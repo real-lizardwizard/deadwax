@@ -136,8 +136,43 @@ matched to MusicBrainz** (point at the first for the release id). You:
 3. **Read the preview**. It shows every tag that would change, file by file; whether the folder
    would move or be renamed (to follow the template, or the artist's current name); and, when
    the album is split across folders, whether it would merge.
-4. **Cover art**: tick **Download cover art** to save the release's cover from the Cover Art
-   Archive, and compare it with the one you have (**Compare full size…**) before replacing it.
+4. **Cover art**: tick **Save this pressing's cover** to save the release's cover from the Cover
+   Art Archive. When the folder already has a cover - one that came with the download, say - the
+   box reads **Replace your cover with this pressing's**, and the line under it says what that does:
+   *This album already has a cover. With this on, Apply deletes it and saves this pressing's cover
+   in its place — at 1200 × 1200. It can't be undone.* (the size is `COVER_ART_SIZE`'s: `1200`
+   here, `500` by default). When the album's only cover is inside its music files, that line
+   reads *This album's cover is stored inside its music files. This one will be saved beside them
+   — at 1200 × 1200 — and shown instead. The files keep theirs, so nothing is lost.* With the box
+   ticked and nothing to fetch - the release has no MusicBrainz id, or the files join a folder
+   that has a cover of its own - it says that instead: *This pressing has no cover to save.*
+   (*Your cover is kept: this pressing has none to save in its place.* with a cover there), or *No
+   cover is saved: the folder these files are joining keeps its own.* When the image there is one
+   Apply keeps - not named like a cover (`cdart.png`, `scan001.jpg`) - the line, ticked or not,
+   says *This folder already has an image (cdart.png). This pressing's cover will be saved beside
+   it, at 1200 × 1200, and shown instead. The image already there stays.*; when it's a link, *Your
+   cover (folder.jpg) is a link to somewhere else, so it stays.* Either way nothing is replaced, so
+   the box reads **Save this pressing's cover**. Compare the two
+   (**Compare full size…**) before ticking it. Under what would change, a line of its own says
+   *Your cover is kept.* or *Your cover will be replaced with this pressing's.* (*This pressing's
+   cover will be shown instead. The image already there (cdart.png) stays.* when it's kept, or
+   the link line), and
+   when another cover file in the folder would still be shown before the new one, it says so:
+   *cover.jpeg will still be the cover you see. It isn't removed.* - or, saving at full size, when
+   the new file's name isn't known until it's fetched, *cover.jpeg may still be the cover you
+   see.* Below the two covers, **Replace your cover with this one** swaps the cover alone and
+   changes nothing else, then says *Replaced your cover (cover.png) with this pressing's.* - once
+   the old file is gone. Where nothing is replaced it's **Save this cover**: with no cover file in
+   the folder (it then says *Saved this pressing's cover (cover.jpg).*), and over an image Apply
+   keeps or a link, the tooltip following the same reading of the folder - *This folder already
+   has an image (cdart.png). This one will be saved beside it and shown instead. The image already
+   there stays.*, or *Your cover (folder.jpg) is a link to somewhere else, so it stays. Nothing
+   else changes.* When the old file is gone but another cover is still shown first, it says both:
+   *Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg will still be the cover you
+   see. It isn't removed.* - each file named as it is on disk, capitals and all, since on a disk
+   that tells case apart `cover.jpeg` and `Cover.jpeg` are two files. When the old one was left
+   where it was, it says that instead (*Saved
+   cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove.*).
 5. **Apply** writes the tags, fetches the cover and moves the folder. There's no undo, which is
    why the preview shows everything first. When the apply changes both the album's tags and its
    folder, it writes the tags, pauses, then renames. That pause lets Navidrome see the new tags
@@ -160,6 +195,23 @@ matched to MusicBrainz** (point at the first for the release id). You:
    that's enough, because a scan after a change is the one the change caused, or covers
    everything. With a second library in Navidrome, or an admin scanning some other folder at
    that moment, the rename can come before this album has been scanned.
+
+**Replacing a cover deletes the one it replaces.** Replacing the folder's cover - with the cover on
+when you **Apply**, or the cover alone, from beside the two covers - saves the release's cover as
+`cover.jpg` (at the 250, 500 and 1200 sizes the Cover Art Archive always sends a JPEG; at `full` the
+original can be a PNG, GIF or WebP, saved as `cover.png`, `cover.gif` or `cover.webp`), and only then
+deletes the cover file the folder had, so the new one is the one shown. That's a file named as a cover -
+`cover`, `folder`, `front`, `album`, `albumart`, `albumartsmall` or `thumb`, in any case, such as
+`folder.jpg`, `Cover.jpg` or `cover.png`. When it has the very name the new cover is saved under
+(`cover.jpg` over `cover.jpg`), it's overwritten instead; a full-size PNG saved as `cover.png` deletes a
+`cover.jpg`. It can't be undone. If saving the new cover fails, the old one stays, and so does one that
+changed while the new one was being fetched. Only that one file is ever deleted: if another `cover.*` in the
+folder would still be shown first - a `cover.jpeg` beside the new `cover.jpg` - it's left as it is, and
+deadwax says so (*Saved cover.jpg, but cover.jpeg is still shown first…*) in the editor after **Apply**,
+and in the **Event log** either way ([troubleshooting](troubleshooting.md#a-replaced-cover-still-shows-the-old-one)).
+Never deleted: a folder's only picture under another name (`scan001.jpg`, `cdart.png` - the new cover is
+shown before it anyway), a cover that's a link to somewhere else, a picture in a folder with no music of
+its own (an artist's folder, a `Scans` folder), and a cover only inside the files.
 
 **Cancel** closes the panel; nothing is written until **Apply**, which then says what it did (*Updated
 the tags in 12 files, saved cover.jpg, moved the folder to match its tags.*), or what it couldn't. For
@@ -238,7 +290,8 @@ the Release tab.*). While one works its button says so (*Getting the cover…*),
 said in a line **under the button** - on a phone too, which shows no tooltips.
 
 - **Get cover** fetches the cover of the release the album's tags name, from the Cover Art
-  Archive, at `COVER_ART_SIZE`, and saves it as `cover.jpg` (or `.png`). It only appears on albums
+  Archive, at `COVER_ART_SIZE`, and saves it as `cover.jpg` (`cover.png`, `.gif` or `.webp` for a
+  full-size original that isn't a JPEG). It only appears on albums
   that have a release id and no cover, and it never replaces one. To replace a cover, use
   **Release**, where you can compare the two. *The Cover Art Archive has no front cover for that
   release.* and a failure (*The Cover Art Archive couldn't be reached - try again.*) are told apart,

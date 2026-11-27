@@ -80,6 +80,36 @@ Look at the album in the library (**Library care → Rescan** first) and in slsk
 whatever hadn't been filed yet is still in slskd's folder. Anything missing is dealt with as in the
 section above. **Clear done** removes the row.
 
+## A download said it was damaged
+
+"The copy from glassbeads was damaged (extra data after the end of 3 of 11 songs)…", in the event log or on
+the download's row. A FLAC in that copy wasn't whole: bytes after the end of its music that aren't a tag,
+the file cut short, or a frame of music failing its checksum. deadwax checks every FLAC before filing, so
+none of that copy was filed, and the download moved to its next source by itself
+([downloading](downloading.md#when-a-download-arrives-damaged)) - **there is nothing to do** but let it
+finish. The rest of the message says how the new source differs from the damaged one.
+
+- **"…and there is no other source."** Every source on the list has been tried. **Get** it again: a fresh
+  search lists the sources sharing it now, and a good copy from one of them is filed even when its folder
+  has the same name as the damaged one's (slskd writes it beside it, with digits added to each name).
+- **"…and the sources asked next wouldn't send it; asking the next."** Those refused, and the next ones on
+  the list are asked at the next check, three at a time - **there is nothing to do**.
+- **"…slskd couldn't be reached to ask the next source; it asks again shortly."** slskd isn't answering (or
+  isn't connected to Soulseek): nobody on the list is used up, and it moves on once slskd is back. If it
+  stays, see [Settings' Connections says slskd isn't connected](#settings-connections-says-slskd-isnt-connected).
+- **"…and no other source would send it."** Every source left on the list refused. **Get** it again.
+- **"…and it wasn't tried again: …"** The album has meanwhile been filed, or is coming, some other way.
+- The damaged files are still in slskd's download folder, as a cancelled download's are. deadwax remembers
+  each one, and never files it later - not with the next source's download, a fresh **Get**, after a
+  restart, or with **Same source again** (which fetches the copy again and checks it again: the same damage
+  refuses it again) - so they are safe to delete from there.
+- **If every download says it**, the files are probably being damaged on your side: check the disk and the
+  `/downloads` mount, and slskd's own folders, before blaming the people sharing them. The event log names
+  each song and what was wrong with it ("2000 bytes after the end of the audio", "the file ends inside the
+  last frame", "frame 10 fails its checksum").
+
+There is no setting to file a damaged copy anyway, and deadwax never trims or repairs one.
+
 ## Requests says why a download stopped, or wasn't added
 
 Under **Needs attention** (and on a **Done** row that wasn't added) Requests says why in a listener's
@@ -99,6 +129,9 @@ runs deadwax can put it right, everyone else is told **"Tell whoever runs deadwa
   transfers), looks the same to deadwax, even mid-download - if every download says it at once, see
   [below](#requests-shows-nothing-moving-or-cant-update-your-requests-right-now).
 - **"Cancelled."**: you (or someone) cancelled it with its ✕.
+- **"The copy from … was damaged (…) and there is no other source."** (or "…no other source would send
+  it."): a song of it wasn't whole, so none of it was filed, and there was nowhere left to move it
+  ([A download said it was damaged](#a-download-said-it-was-damaged)).
 - **"It downloaded, but deadwax couldn't find its files to add them to your library."**: nothing could
   be organized - almost always `SLSKD_DOWNLOAD_PATH` not pointing at the files slskd writes
   ([Downloads finish, but nothing appears in my library](#downloads-finish-but-nothing-appears-in-my-library)).
@@ -664,6 +697,43 @@ deadwax. An empty square in a cover's place, in the list or on the album's page,
 
 A cover deadwax has fetched is kept (up to 128 MB, in a `deadwax-covers` folder beside the player's cache),
 so once one has shown it shows again without asking the Archive.
+
+## A replaced cover still shows the old one
+
+Replacing a cover saves the release's cover as `cover.jpg` (`cover.png`, `cover.gif` or `cover.webp`
+for a full-size original that isn't a JPEG) and deletes the one cover file it replaces
+([the library](library.md#release-matching-it-to-a-release)). deadwax picks a folder's cover by its
+name - `cover` first, then `folder`, `front`, `album`… - and among several `cover.*` files the one that
+sorts first, so the only file that can still come before the new cover is another `cover.*`: a
+`cover.jpeg` beside the new `cover.jpg`, or a `Cover.jpg` on a disk that tells capitals apart. A
+`folder.jpg` or `front.png` left behind never does. When something is left, deadwax says so in the
+editor after **Apply**, and in the **Event log** either way:
+
+- *Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as
+  it was.* deadwax deletes only the cover it replaced, never a second one. If you don't want the other,
+  delete it from the album's folder yourself.
+- *Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove.* The
+  old cover was a symbolic link; deadwax never deletes one, or what it points to. Remove the link
+  yourself if it should go.
+- *Saved cover.jpg, but the old folder.jpg was left where it is - the folder holds no music of its own,
+  so it isn't taken for an album.* The folder has no audio files directly in it (an artist's folder, or
+  a disc's scans), so deadwax deletes nothing there. Delete the old picture yourself if it should go.
+- *Saved cover.jpg, but the old folder.jpg was left where it is - it changed while the new cover was
+  being fetched.* Something rewrote or replaced the old cover in the moments between deadwax choosing it
+  and saving the new one, so it may not be the file deadwax chose; it's left alone. Look at the folder,
+  and replace the cover again if the old one should still go.
+- *Saved cover.jpg, but the old folder.jpg was left where it is - the new cover couldn't be made safe on
+  disk first: …* deadwax makes sure the new cover is really on the disk before it deletes the old one, so
+  that a power cut just then can't leave you with neither, and the disk refused. Both covers are there;
+  check the disk (the words after the colon say what it answered), then replace the cover again.
+- *Saved cover.jpg, but the old folder.jpg couldn't be removed: …* The new cover is saved (and an
+  **Apply**'s tags are written, and stay), but the user deadwax runs as isn't allowed to delete that
+  file. Delete it yourself, or give the folder's files to that user.
+- *Saved cover.jpg - the old folder.jpg was already gone, so there was nothing to remove.* Something
+  else deleted it while the new cover was being fetched. Nothing to do.
+
+A folder's only picture under another name (`scan001.jpg`, `cdart.png`) is never deleted, and nothing
+is said about it: the new cover is shown before it anyway.
 
 ## Lyrics are missing, or land late
 
