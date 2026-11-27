@@ -7738,27 +7738,37 @@ and the magnifying glass still only changed colour when you pressed it. Until no
 the screen and came down by what it lacked; every fix to that found another moment it read wrong. Now the
 magnifying glass, the switch and the ••• are in iOS's own bar at the top - the bar every page you push has, that its
 Back sits in - so iOS keeps them clear of the island and the status bar itself, and nothing measures anything. They
-look as they did: two bare white glyphs and the switch, on black, with no glassy circles behind them; the bar does
-what an album page's bar does as the page scrolls under it. Where the switch doesn't fit between the two glyphs (a large text size, four pages), it moves to a row of its
-own just under the bar, and the glyphs stay up. Find's field, the offline banner and the pages are under the bar as
-before. Debug's Library **Top** line is gone with the measuring. This replaces 249 and 615. On the Mac nothing has
-changed.
+look as they did: two bare white glyphs and the switch, on black, with no glassy circles behind them. Where the
+switch doesn't fit in the room iOS's bar leaves it between the two glyphs (about where it did before: four pages -
+logins off - on most phones at the standard text size; on a narrow phone, Yours' three at the two largest standard
+sizes and All's at the largest), it moves to a row of its own just under the bar, and the glyphs stay up. Find's
+field, the offline banner and the pages are under the bar as before. The pages the •••'s **Downloaded** opens, and its
+**Your albums** while deadwax can't be reached, keep their large titles. Debug's Library **Top** line is gone with
+the measuring. This replaces 249 and 615. On the Mac nothing has changed.
 
 - **652 The Library's top.** **Not done yet.** On the phone:
   - **Clear of the island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly below the
     Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind the glyphs or the
-    switch. Then the same each time: from a cold start (swipe deadwax away in the app switcher, then open it); after
-    leaving the app a while (another app, or the phone locked, for some minutes) and coming back to it; after opening
-    Now Playing and its cover full screen, then closing both; after turning the phone on its side and back (the app
-    itself stays upright); and at the largest text size, where the switch moves to a row just under the bar
-    and the two glyphs stay up, nothing cut short. Scroll a page up: it passes under the bar as an album page's list
-    does, and the glyphs and the switch stay put and readable over it - say if the bar's look as it does (a grey bar,
-    a line, a blur) isn't what you want there. Push an album and go back: the top hasn't moved. With Wi-Fi and
-    WireGuard off, the offline banner shows under the bar, not over it.
+    switch, and the page's line (its count, its order, Yours | All) wholly below the bar. Then the same each time:
+    from a cold start (swipe deadwax away in the app switcher, then open it) - and as it opens, "Library" never shows
+    large and then jumps; after leaving the app a while (another app, or the phone locked, for some minutes) and
+    coming back to it, the line still wholly below the bar; after opening Now Playing and its cover full screen, then
+    closing both; after turning the phone on its side and back (the app itself stays upright). Scroll a page up: the
+    list goes under the page's line, and the bar and the line stay put. Push an album and go back: the top hasn't
+    moved. With Wi-Fi and WireGuard off, the offline banner shows under the bar, not over it.
+  - **Where the switch moves.** At the largest text size on a narrow phone with three pages (or on most phones with
+    four, logins off, at the standard size), the switch moves to a row just under the bar, the two glyphs stay up, and
+    no word of it is cut short. Then step the text size down until it goes back up into the bar: at no size is it
+    squeezed between the glyphs with its words cut or its gaps gone - it is either whole in the bar or on its own row.
+    (This is what says the room the app measures in the bar is the bar's whole room between the glyphs.) While it is
+    under the bar, the bar between the two glyphs is empty: no "Library" is drawn there.
   - **Find.** Press the magnifying glass: the field opens under the bar, with the keyboard up. Type a few letters:
-    the list narrows. **Cancel**: the field closes and the whole list is back. Afterwards the switch, the ••• and the
+    the list narrows. With Find still open, switch to another page (swipe, or tap its word): the field shows that
+    page's own words. **Cancel**: the field closes and the whole list is back. Afterwards the switch, the ••• and the
     line's choices (the order, Grid and List, Yours | All) all still answer. Then leave the app for a while, come
     back, and do Find again - the same.
+  - **Pushed pages.** From the •••, **Downloaded**: its title is large, as before. While deadwax can't be reached,
+    •••'s **Your albums** the same.
   - **VoiceOver** reads the magnifying glass ("Find in albums"), then the switch ("Library pages"), then "More for the
     Library" - or, with the switch under the bar, the magnifying glass and the ••• first, then the switch.
   - On Ethan's phone too, or "not done yet". On the Mac, the Library's top is as it was.

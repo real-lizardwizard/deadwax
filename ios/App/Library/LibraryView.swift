@@ -205,6 +205,7 @@ struct LibraryView<Desk: View>: View {
             // the moment before the phone's path is known: nothing drawn rather than the wrong list
             Color.clear
                 .navigationTitle("Library")
+                .libraryRootTitle()
                 .showsOfflineBanner()
         case .downloaded:
             pager(albums: .downloaded)
@@ -217,6 +218,7 @@ struct LibraryView<Desk: View>: View {
                     .controlSize(.large)
                     .accessibilityLabel(NavidromeGate.connecting)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .libraryRootTitle()
                     .showsOfflineBanner()
             case .closed(let closed):
                 NavidromeGateView(closed: closed) { settingUp = true }
@@ -764,6 +766,7 @@ struct NavidromeGateView: View {
             .padding(16)
         }
         .navigationTitle("Library")
+        .libraryRootTitle()
         .pullToRefresh { await library.checkNavidrome() }
     }
 }
@@ -782,5 +785,12 @@ private extension View {
         } else {
             self
         }
+    }
+
+    /// (27 Nov) The root's moments before its pages - the phone's path not yet known, Navidrome being asked, its gate -
+    /// drawn with their title inline, as the pages' bar is (LibraryBar): a cold start never shows a large "Library"
+    /// that jumps as the pages come. The Mac's as it was.
+    func libraryRootTitle() -> some View {
+        navigationBarTitleDisplayMode(Platform.mac ? .automatic : .inline)
     }
 }

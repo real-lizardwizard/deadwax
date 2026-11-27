@@ -517,6 +517,11 @@ def test_the_librarys_top_is_in_ioss_own_bar():
     hiding = sorted(name for name, text in sources.items() if ".toolbar(.hidden, for: .navigationBar)" in text)
     assert hiding == ["Info/InfoView.swift", "Library/LibraryView.swift", "Player/MacPanels.swift",
                       "UpNext/UpNextScreen.swift"], hiding
+    # ...and no other way of hiding it anywhere: `.toolbar(.hidden)` with no bar named (all of them), the visibility
+    # modifier, the bar among several, the old navigationBarHidden
+    other = re.compile(r"\.toolbar\(\.hidden\)|toolbarVisibility\(\s*\.hidden|for: [^)]*\.navigationBar\s*,|"
+                       r"for: [^)]*,\s*\.navigationBar|navigationBarHidden\(|\.toolbar\(removing:")
+    assert not [name for name, text in sources.items() if other.search(look.bare(text))]
     assert ".toolbar(.hidden, for: .navigationBar)" not in look.phone_path(library)
     assert library.count(".toolbar(.hidden, for: .navigationBar)") == 1
     mac_top = library[library.index("if Platform.mac {", library.index("private func top(over pages:")):]
@@ -546,10 +551,20 @@ def test_the_librarys_top_is_in_ioss_own_bar():
                                            "LibraryBarItem(placement: .principal) {",
                                            "LibraryBarItem(placement: .topBarTrailing) {\n                more\n")]
     assert places == sorted(places)
-    principal = bar[places[1]:places[2]]
-    assert "switcher\n                        .frame(idealWidth: room, maxWidth: room)" in principal
-    assert "if folds {" in principal and "Color.clear\n                        .frame(width: 0, height: 0)" in principal
+    principal = re.sub(r"\s+", " ", bar[places[1]:places[2]])
+    # the principal item: a clear full-width view in both states, reading the slot iOS gives it (alone, folded - the
+    # place held so iOS draws no title), and the switch over it in the room, unfolded
+    assert principal.startswith(
+        "LibraryBarItem(placement: .principal) { ZStack { Color.clear .frame(maxWidth: .infinity, maxHeight: 0) "
+        ".onGeometryChange(for: CGFloat.self) { (place: GeometryProxy) -> CGFloat in place.size.width } action: { "
+        "(width: CGFloat) -> Void in slot = width } .accessibilityHidden(true) if !folds { switcher "
+        ".frame(idealWidth: room, maxWidth: room) } } },"), principal
     assert bar.count("LibraryBarItem(placement:") == 3 and "ToolbarItem(" not in bar
+    # nothing on the bar's items stops a tap: no item disabled, nothing in them out of hit testing
+    for code in (bar, top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryTopRow")],
+                 library[library.index("private func switcher("):library.index("private func more(")],
+                 library[library.index("private func more("):library.index("private func menuItem(")]):
+        assert ".allowsHitTesting(false)" not in code and not re.search(r"\.disabled\((?!!item\.enabled)", code), code[:80]
     # no glass behind any of them on iOS 26 and later (iOS's glass circles: "a no-no", James): each item's shared
     # background hidden, behind the SDK's availability, as Edit album's chip is; the bar's only toolbar
     items = top[top.index("fileprivate func libraryBarItems<"):top.index("private struct LibraryTopRow: Layout {")]
@@ -670,10 +685,18 @@ def test_nothing_measures_the_librarys_top():
         assert ".padding(.top" not in code, name
         assert not re.search(r"safeArea|frame\(in:|convert\(|\.minY|\.maxY|UIViewRepresentable|import UIKit"
                              r"|DispatchQueue|NotificationCenter|KeyWindow|\.global", code), name
-    # every geometry read in the Library's top is a width, and the page reads none
+        # nothing moved down or up by what was measured: no offset, no vertical or top padding but a constant's
+        assert not re.search(r"\.offset\(", code), name
+        assert not re.search(r"\.padding\(\s*(?:\.vertical|\[[^\]]*\.top|EdgeInsets\(\s*top)", code), name
+        measured = r"\b(?:needs|wide|slot|room|clearance)\b"
+        for padding in re.findall(r"\.padding\(\s*\.(\w+)\s*,([^)\n]*)\)", code):
+            assert padding[0] in ("horizontal", "bottom", "leading", "trailing"), (name, padding)
+            assert not re.search(measured, padding[1]), (name, padding)
+    # every geometry read in the Library's top is a width - the Mac's row's two, the bar's need, page and slot - and
+    # the page reads none
     reads = re.findall(r"\.onGeometryChange\(for: (\w+)\.self\) \{ \((\w+): GeometryProxy\) -> \w+ in\s+(\S+)", top)
-    assert len(reads) == 4 and all(kind == "CGFloat" and read == f"{proxy}.size.width" for kind, proxy, read in reads)
-    assert top.count(".onGeometryChange(") == 4 and ".onGeometryChange(" not in view
+    assert len(reads) == 5 and all(kind == "CGFloat" and read == f"{proxy}.size.width" for kind, proxy, read in reads)
+    assert top.count(".onGeometryChange(") == 5 and ".onGeometryChange(" not in view
     presenting = (APP / "Shared" / "Presenting.swift").read_text(encoding="utf-8")
     assert "onDismiss: gone(" not in presenting and presenting.count("onDismiss: onDismiss)") == 4
     debug = (APP / "Models" / "DebugModel.swift").read_text(encoding="utf-8")
@@ -696,17 +719,26 @@ def test_the_switch_folds_out_of_the_bar_by_width_alone():
     top = look.bare((APP / "Library" / "LibraryTop.swift").read_text(encoding="utf-8"))
     bar = top[top.index("struct LibraryBar<"):top.index("struct LibraryFindButton: View {")]
     flat = re.sub(r"\s+", " ", bar)
-    assert ("private var folds: Bool { wide > 0 && LibraryTopFit.folds(needs: Double(needs), width: Double(wide)) }"
-            in flat)
-    assert ("private var room: CGFloat? { wide > 0 ? CGFloat(LibraryTopFit.room(width: Double(wide))) : nil }" in flat)
+    # (27 Nov, the review) the bar's room is the slot iOS gives its principal item, measured - never the old row's
+    # width - 128, whose glyphs sat 12 from the switch where the bar's 44 pt items sit further in - and width - 136 until
+    # the slot is read
+    assert ("private var folds: Bool { wide > 0 && LibraryTopFit.barFolds(needs: Double(needs), slot: Double(slot), "
+            "width: Double(wide)) }") in flat
+    assert ("private var room: CGFloat? { wide > 0 ? CGFloat(LibraryTopFit.barRoom(slot: Double(slot), width: "
+            "Double(wide))) : nil }") in flat
+    assert "LibraryTopFit.room(" not in bar and "LibraryTopFit.folds(" not in bar
     assert ("DWSegmentedNeed(words: pages) .dynamicTypeSize(...DynamicTypeSize.xxxLarge) .onGeometryChange(for: "
             "CGFloat.self) { (need: GeometryProxy) -> CGFloat in need.size.width } action: { (width: CGFloat) -> Void in "
             "needs = width }") in flat
     assert ("} .onGeometryChange(for: CGFloat.self) { (page: GeometryProxy) -> CGFloat in page.size.width } action: { "
             "(width: CGFloat) -> Void in wide = width }") in flat
-    # the only state the geometry writes is those two widths; `folds` and `room` read nothing else
-    assert re.findall(r"@State private var (\w+)", bar) == ["needs", "wide"]
-    assert re.findall(r"action: \{ \(width: CGFloat\) -> Void in (\w+) = width \}", flat) == ["needs", "wide"]
+    # the only state the geometry writes is those three widths; `folds` and `room` read nothing else
+    assert re.findall(r"@State private var (\w+)", bar) == ["needs", "wide", "slot"]
+    assert re.findall(r"action: \{ \(width: CGFloat\) -> Void in (\w+) = width \}", flat) == ["needs", "wide", "slot"]
+    # the slot read in both states, never inside the fold's branch, so folding can't change what it reads
+    principal = flat[flat.index("LibraryBarItem(placement: .principal) {"):flat.index("LibraryBarItem(placement: "
+                                                                                       ".topBarTrailing)")]
+    assert principal.index("slot = width") < principal.index("if !folds {")
     # folded: the switch first under the bar, 16 in from each edge (LibraryTopFit.foldedRoom), capped at xxxLarge, then
     # Find's field while it is open, then the page
     drawn = bar[bar.index("VStack(spacing: 0) {"):]
@@ -719,6 +751,11 @@ def test_the_switch_folds_out_of_the_bar_by_width_alone():
                                             "LibrarySwitch.swift").read_text(encoding="utf-8")))
     assert "public static func folds(needs: Double, width: Double) -> Bool { needs > room(width: width) }" in switch
     assert "public static func foldedRoom(width: Double) -> Double { width - 2 * PhoneLook.rowSide }" in switch
+    assert ("public static let barItem: Double = 44 public static let barGap: Double = 8 public static func "
+            "barRoom(slot: Double, width: Double) -> Double { slot > 0 ? slot : width - 2 * (PhoneLook.rowSide + barItem "
+            "+ barGap) }") in switch
+    assert ("public static func barFolds(needs: Double, slot: Double, width: Double) -> Bool { needs > barRoom(slot: "
+            "slot, width: width) }") in switch
     # VoiceOver reads the bar from its leading end - Find, the switch, the ••• - and folded the bar's two before the
     # switch under it: Core's reading order, as the Mac's row has it by its priorities
     assert ("public static func reading(folds: Bool) -> [Part] { folds ? [.find, .more, .switcher] : "
@@ -759,8 +796,37 @@ def test_find_opens_under_the_bar_and_nothing_follows_it():
     for code in (top, library):
         assert "DispatchQueue" not in code and "asyncAfter" not in code and "NotificationCenter" not in code
     assert re.findall(r"\} action: \{ \((\w+): \w+\) -> Void in (\w+) = \1 \}", flat(top)) == [
-        ("width", "needs"), ("width", "wide"), ("width", "needs"), ("width", "wide")]
+        ("width", "needs"), ("width", "wide"), ("width", "needs"), ("width", "wide"), ("width", "slot")]
     assert ".onGeometryChange(" not in library
+
+
+def test_the_librarys_titles_are_as_they_were():
+    # (27 Nov, the review) The Library's root bar is inline now (LibraryBar), and a pushed page left `.automatic` takes
+    # the mode of the page under it: All albums, Downloaded, All artists and All songs, pushed over the root, keep their
+    # large titles as before, said - the Mac's `.automatic` as it was. And the root's moments before its pages (the
+    # phone's path not yet known, Navidrome being asked, its gate) draw "Library" inline, as the pages' bar does, so a
+    # cold start never shows a large title that jumps as the pages come.
+    look = _phone_look()
+    kept = "\n                    .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)\n"
+    for name, title in (("AlbumsScreen", ".navigationTitle(title(personal: personal))"),
+                        ("ArtistsScreen", ".navigationTitle(ArtistWords.title(shownScope, personal: personal))"),
+                        ("SongsScreen", ".navigationTitle(SongWords.title(personal: personal))")):
+        code = look.bare((APP / "Library" / f"{name}.swift").read_text(encoding="utf-8"))
+        pushed = code[code.index("            } else {\n", code.index("if let page {")):]
+        pushed = pushed[:pushed.index(".pullToRefresh {")]
+        assert title in pushed and pushed.index(title) < pushed.index(kept.strip()), name
+        assert kept in pushed and code.count("navigationBarTitleDisplayMode") == 1, name
+    library = look.bare((APP / "Library" / "LibraryView.swift").read_text(encoding="utf-8"))
+    root = library[library.index("@ViewBuilder private var root: some View {"):library.index("private var gate:")]
+    flat = re.sub(r"\s+", " ", root)
+    assert "case nil: Color.clear .navigationTitle(\" \") .libraryRootTitle() .showsOfflineBanner()" in flat
+    assert (".accessibilityLabel(NavidromeGate.connecting) .frame(maxWidth: .infinity, maxHeight: .infinity) "
+            ".libraryRootTitle() .showsOfflineBanner()") in flat
+    gate = library[library.index("struct NavidromeGateView"):]
+    assert ".navigationTitle(\"       \")\n        .libraryRootTitle()\n        .pullToRefresh {" in gate
+    assert ("func libraryRootTitle() -> some View {\n        navigationBarTitleDisplayMode(Platform.mac ? .automatic : "
+            ".inline)\n    }") in library
+    assert library.count(".libraryRootTitle()") == 3
 
 
 def test_the_greys_read_on_black():

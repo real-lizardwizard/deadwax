@@ -24015,14 +24015,16 @@ bar every pushed page (an album, a playlist) has always had, and that no report 
 
 - **LibraryBar** (Library/LibraryTop.swift), the iPhone's alone, wraps the page (the banner and the pager) and puts the
   row's three in the bar as ToolbarItems: **Find** (LibraryFindButton - the row's own Button, PhoneCircleStyle, its
-  label and large-content viewer) at `.topBarLeading`; the **switch** at `.principal`, given the room between the two
-  circles - `frame(idealWidth: room, maxWidth: room)`, `room` Core's `LibraryTopFit.room(width:)` (the page's width less
-  2 x (16 in + 36 circle + 12 gap) = width - 128), nil before the first width so the switch takes its own ideal; the
-  **•••** at `.topBarTrailing`. Each item is `.dynamicTypeSize(...xxxLarge)` as the row was. The faces are the row's,
-  unchanged: bare white glyphs (21 in a 36 face, a 44 target, the ••• in the accent while its menu is open) and
-  DWSegmented large.
+  label and large-content viewer) at `.topBarLeading`; the **switch** at `.principal`, given the room iOS gives that
+  item - `frame(idealWidth: room, maxWidth: room)`, `room` Core's `LibraryTopFit.barRoom(slot:width:)`: the principal
+  item's `slot` as measured (after review - see below), the page's width less 136 until it is, nil before the first
+  width so the switch takes its own ideal; the **•••** at `.topBarTrailing`. Each item is
+  `.dynamicTypeSize(...xxxLarge)` as the row was. The faces are the row's, unchanged: bare white glyphs (21 in a 36
+  face, a 44 target) and DWSegmented large.
 - **No title drawn**: `.navigationBarTitleDisplayMode(.inline)`, and the principal item takes the title's place;
-  `.navigationTitle("Library")` stays, for a pushed page's Back and its long-press menu.
+  `.navigationTitle("Library")` stays, for a pushed page's Back and its long-press menu. The pages pushed over the root
+  that had large titles keep them, said (`.large` on the phone), and the root's moments before its pages are inline
+  too (after review, below).
 - **No glass.** iOS 26 groups bar items on a shared glass background. The installed SDK (Xcode's iPhoneOS27.2.sdk,
   SwiftUI's arm64e-apple-ios.swiftinterface) declares `sharedBackgroundVisibility(_ visibility: Visibility)` on
   `ToolbarContent` and on `CustomizableToolbarContent`, `@available(iOS 26.0, macOS 26.0, *)`, with no placement named
@@ -24034,14 +24036,17 @@ bar every pushed page (an album, a playlist) has always had, and that no report 
   (`libraryBarItems`, fileprivate in LibraryTop.swift: two `toolbar {}`s of the same three items, LibraryBarItem's),
   the same guard as Edit/EditAlbumSheet.swift's. Kept local and small: a shared no-glass helper is another builder's.
 - **The bar's dress**: nothing is set on it - no toolbarBackground, no scroll edge effect, no appearance proxy - as
-  AlbumView and PlaylistView set nothing on theirs. The page is `.background(DWPalette.page)`. So the Library's top
-  does as an album page's top does when a list scrolls under it (on iOS 27.2 its soft scroll edge). Only the phone
-  shows whether that reads as James wants (check 652 asks).
-- **The fold, by width alone.** Two widths, each an `onGeometryChange` of a `size.width`: `needs`, the switch's equal
-  segments' need (DWSegmentedNeed, drawn hidden behind the page at the same xxxLarge cap), and `wide`, the page's
-  width. `folds` is `wide > 0 && LibraryTopFit.folds(needs:width:)`, as the row's was. Folded, the principal item is a
-  0 x 0 `Color.clear`, hidden from VoiceOver (so iOS draws no title in its place), and the switch is the first thing in
-  the page's VStack, 16 in each side (PhoneLook.rowSide), with (52 - 40) / 2 = 6 under it - the room the row's fold left
+  AlbumView and PlaylistView set nothing on theirs. The page is `.background(DWPalette.page)`. Each Library page draws
+  its quiet line above its own ScrollView, so a list scrolls under the page's line, never under the bar: the bar and
+  the line stay put.
+- **The fold, by width alone.** Three widths, each an `onGeometryChange` of a `size.width`: `needs`, the switch's
+  equal segments' need (DWSegmentedNeed, drawn hidden behind the page at the same xxxLarge cap); `wide`, the page's
+  width; and `slot`, the principal item's width as iOS lays it out, read from a `Color.clear.frame(maxWidth: .infinity,
+  maxHeight: 0)` in the principal item in both states (alone, folded; behind the switch, not). `folds` is `wide > 0 &&
+  LibraryTopFit.barFolds(needs:slot:width:)` - `needs > slot`, or `needs > width - 136` until a slot is read. The slot
+  is the same folded or not, so the fold can't feed back into what it reads. Folded, the clear view alone holds the
+  principal place (hidden from VoiceOver, so iOS draws no title there), and the switch is the first thing in the
+  page's VStack, 16 in each side (PhoneLook.rowSide), with (52 - 40) / 2 = 6 under it - the room the row's fold left
   under the switch; Find and ••• stay in the bar. Nothing reads a height, a top, a frame in a space or a safe area.
 - **Under the bar**, in the page's VStack as before: the folded switch, Find's field (when `finding`), the offline banner,
   the pager.
@@ -24079,8 +24084,8 @@ LibraryView) -> `openFind()` sets `@State finding` (in `.snappy` unless Reduce M
 -> LibraryBar's `if finding { find }` draws the field in the page's VStack, under the bar (not inside a branch that
 isn't shown: the VStack is the page itself) -> the field's `.task { findFocused = true }` and `.focused($findFocused)`
 put the keyboard up -> it is bound to the shown page's own words, which filter that page -> Cancel's `closeFind()`
-clears every page's words and hides it. The only state anything's geometry writes is `needs` and `wide`, two widths
-Find never changes; nothing is written during a layout from a frame, a top or a safe area; no DispatchQueue, timer or
+clears every page's words and hides it. The only state anything's geometry writes is `needs`, `wide` and `slot`, three
+widths Find never changes; nothing is written during a layout from a frame, a top or a safe area; no DispatchQueue, timer or
 NotificationCenter is left near it. So no loop can run through Find, and nothing can move the three under a finger.
 
 **What stopped it on James's phone (b51a90a, with 105425b4) is not proven** - no trace was taken on that build, and no
@@ -24119,27 +24124,74 @@ Yours | All with the switch's own line) and no `#available` inside any toolbar b
 shared `.flatToolbar` (Shared/FlatToolbar.swift) is another slice's, not yet merged; this one is local, for the
 coordinator to fold in.
 
+### After review (27 Nov)
+
+The review found nothing that brings the island back, stops Find or breaks the Mac, and four things to fix (built after
+merging ios's R19, the Library's line and main's 2.1.56):
+
+1. **Pushed pages lost their large titles.** The root's bar is inline, and a pushed page left `.automatic` takes the
+   mode of the page under it - so AlbumsScreen's, ArtistsScreen's and SongsScreen's pushed branches (••• > Downloaded,
+   ••• > Your albums while offline, All artists, All songs) went inline. Each now says
+   `.navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)` - large on the phone as before, the Mac's as it
+   was. (The other pages a Library stack pushes set their own: AlbumView, ArtistView and PlaylistView inline,
+   DownloadedPlaylistsScreen large.)
+2. **The fold measured the old row, not the bar.** `room` was the row's width - 128 (glyphs 12 from the switch), but
+   the bar's glyphs are 44 pt items at UIKit's margin with UIKit's spacing, so in a band of widths the switch was
+   squeezed out of its 12 pt gaps before it folded. Now the principal item carries a clear full-width view in both
+   states, its width the `slot`, and Core's `LibraryTopFit.barRoom(slot:width:)` / `barFolds(needs:slot:width:)` fold
+   where `needs > slot` - width - 136 (each side's 16 + 44 + 8, `barItem`, `barGap`) until a slot is read. The slot is
+   the same folded or not: no loop. LibrarySwitchTests' `theBarFoldsTheSwitchWhereItsSlotCantHoldIt` holds the rule.
+3. **Docs and notes**: check 652's scroll step was wrong (each Library page draws its line above its own ScrollView:
+   the list goes under the line, and the bar and the line stay put); these notes said twice that the ••• is in the
+   accent while its menu is open, which PhoneTop.swift says it isn't (dropped); 615's step (switch pages with Find
+   open: the field shows that page's words) is back in 652; the fold at the largest text size is said for the phones
+   and pages it holds for; and 652 asks for the page's line wholly below the bar after a cold start and after the app
+   has been away.
+4. **A cold start drew a large "Library" first.** The root's moments before its pages - `case nil` (the path not yet
+   known), `.connecting` and NavidromeGateView - set no mode, so the title came large and jumped as the pager's bar
+   went inline. Each now has `.libraryRootTitle()` (LibraryView.swift's private extension:
+   `navigationBarTitleDisplayMode(Platform.mac ? .automatic : .inline)`).
+
+The tests widen with them: the hiding scan catches `.toolbar(.hidden)`, `toolbarVisibility(.hidden, ...)`, the bar
+among several (`for: .navigationBar, .tabBar`), `navigationBarHidden` and `.toolbar(removing:)`; the measuring scan an
+`.offset(`, a vertical, `[.top]` or EdgeInsets padding, and any padding from `needs`, `wide`, `slot`, `room` or
+`clearance`; no `.disabled` or `.allowsHitTesting(false)` on the bar's items; the principal's slot view in both states;
+and `test_the_librarys_titles_are_as_they_were` (the three pushed branches' large, the root's three inline).
+Planted and seen failing (in a scratch copy), then dropped: a pushed branch's `.large` taken away (Downloaded's);
+the bar's room back to `LibraryTopFit.room` (width - 128); `.libraryRootTitle()` taken off the root's `case nil`; and
+for the wider scans, `.toolbarVisibility(.hidden, for: .navigationBar)` with an `.offset(y: needs)` on LibraryBar, and
+the bar's Find `.allowsHitTesting(false)`, then `.disabled(finding)`.
+
 ### Verified, and what only the phone can tell
 
-**Verified** on James's Mac: the unsigned iPhone Debug build and the Mac Catalyst Release build (both BUILD SUCCEEDED,
-no warning in the app's code); swift test (2525 Core tests in 258 suites, 158 Audio in 17, 12 more, all passed;
-TopClearanceTests' 13 gone with it); check_project; pyflakes src tests; the full pytest (6286 passed, 1 skipped, and
-1 failed - test_play_history.py's `test_a_bad_start_is_skipped_and_the_rest_taken`, which fixes its NOW at import and
-counts NOW + 1 hour as the future: that run took 74 minutes on a loaded Mac, and the file alone passes, 51 of 51); every
-ui/test/*.sim.cjs (100) on Node 22; the planted faults above.
+**Verified** on James's Mac, for the first commit and again after review on the tree merged with ios: the unsigned
+iPhone Debug build and the Mac Catalyst Release build (both BUILD SUCCEEDED, no warning in the app's code, both times);
+swift test (after review 2529 Core tests in 258 suites, the slot's among them, 158 Audio in 17, 12 more, all passed;
+TopClearanceTests' 13 went with the first commit); check_project; pyflakes src tests; the full pytest (after review
+6403 passed, 1 skipped, in 34 minutes. The first run's one failure, test_play_history.py's
+`test_a_bad_start_is_skipped_and_the_rest_taken`, fixes its NOW at import and counts NOW + 1 hour as the future: that
+run took 74 minutes on a loaded Mac, and the file alone passes, 51 of 51); every ui/test/*.sim.cjs (100) on Node 22 -
+all passed the first time; after the merge 98, with iossearchsaved and iossearchsongs failing as they do on ios's own
+tip (25503e24): main's 2.1.51 dropped searchList.ts's `isSaved` and songs.ts's `SONG_ROWS_SHOWN` as read by nothing,
+and ios/scripts/export-search-saved-vectors.cjs and export-search-songs-vectors.cjs still read them - not this slice's
+files; the planted faults above.
 
 **Not verified** - the phone's (docs/ios.md check 652, which replaces 249 and 615; nothing here ran in a simulator):
 
 - The bar under the island and the status bar at every moment the row was found in it: a cold start, back after the
   app has been away a while, after Now Playing and its cover full screen, at the largest text size. That iOS's bar is
   placed right where SwiftUI's safe area for the old row wasn't is the bet, on the evidence of every pushed page.
-- No glass behind the three on iOS 27.2, the faces as they were (bare white, the ••• in the accent while its menu is
-  open), and the bar's look as a page scrolls under it - nothing set, so iOS's own, as the album pages'.
-- The fold's room assumes the bar puts each glyph where the row did (16 in, 12 from the switch: width - 128). If iOS's
-  bar puts its items further in, there is a band a few points wide where the switch is given less than the room and
-  squeezed rather than folded - the largest text size shows it.
-- Find: the field and keyboard, the list narrowing, Cancel, and the switch, the ••• and the line answering after - then
-  the same after the app has been away. And VoiceOver's order in the bar, and folded.
+- No glass behind the three on iOS 27.2, and the faces as they were (bare white); the page's line wholly below the bar
+  after a cold start and after the app has been away.
+- The slot: that the principal item's full-width clear view really spans the room iOS leaves between Find and the •••
+  (SwiftUI proposes the principal item that width, as a `.frame(maxWidth: .infinity)` principal is known to take - not
+  seen here), so the switch folds exactly where it would be squeezed; and that iOS draws no "Library" in the principal
+  place while folded.
+- The pushed pages' large titles (••• > Downloaded, and ••• > Your albums while offline; All artists and All songs
+  where they are pushed) and a cold start's inline "Library", with no jump as the pages come.
+- Find: the field and keyboard, the list narrowing, a page switched with Find open showing that page's words, Cancel,
+  and the switch, the ••• and the line answering after - then the same after the app has been away. And VoiceOver's
+  order in the bar, and folded.
 - Ethan's phone, and the Mac's Library top unchanged (its build is the only check of it here).
 
 ## The Library's line underlines what is chosen (27 Nov)

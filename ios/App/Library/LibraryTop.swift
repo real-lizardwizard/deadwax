@@ -94,15 +94,16 @@ struct LibraryTop<Find: View, Switch: View, More: View>: View {
 /// (27 Nov) The iPhone's Library top in iOS's own navigation bar (notes/ios.md "The Library's top in iOS's bar (27
 /// Nov)"), inline and with no title drawn - the page's `navigationTitle("Library")` is kept for the Back of a page pushed
 /// over it - as an album's page has its own items in the bar (AlbumView's `bar`): Find's glyph at the bar's leading
-/// end, the switch of the pages as its principal item, given the room between the two glyphs (LibraryTopFit.room), and
-/// the ••• at its trailing end, the same faces as the Mac's row (PhoneCircleStyle, DWSegmented large), each capped at
-/// xxxLarge and, on iOS 26 and later, with no glass behind it (`libraryBarItems`). VoiceOver reads the bar from its
-/// leading end: Find, the switch, the •••.
+/// end, the switch of the pages as its principal item, given the room iOS gives that item between the two glyphs (its
+/// `slot`, measured - LibraryTopFit.barRoom), and the ••• at its trailing end, the same faces as the Mac's row
+/// (PhoneCircleStyle, DWSegmented large), each capped at xxxLarge and, on iOS 26 and later, with no glass behind it
+/// (`libraryBarItems`). VoiceOver reads the bar from its leading end: Find, the switch, the •••.
 ///
-/// Where the switch's equal segments need more than that room (LibraryTopFit.folds, as the row's fold), it leaves the
-/// bar for a row of its own at the top of the page, under the bar, as far in from each edge as the row's sides
+/// Where the switch's equal segments need more than that slot (LibraryTopFit.barFolds), it leaves the bar for a row
+/// of its own at the top of the page, under the bar, as far in from each edge as the row's sides
 /// (LibraryTopFit.foldedRoom); Find and the ••• stay in the bar, and VoiceOver reads them, then the switch under them -
-/// LibraryTopFit.reading's folded order. The fold is decided from widths alone: the page's width and what the switch
+/// LibraryTopFit.reading's folded order. The fold is decided from widths alone: the page's width, the principal item's
+/// slot (a clear full-width view in it in both states, so the fold never changes what it reads) and what the switch
 /// needs across (DWSegmentedNeed, hidden behind the page), each read with onGeometryChange. Only the top safe area was
 /// ever wrong under the old hidden bar, never a width - and no height, top or safe area is read here.
 ///
@@ -126,9 +127,11 @@ struct LibraryBar<Find: View, Switch: View, More: View, Content: View>: View {
     /// Under the bar, after Find's field: the offline banner and the pager.
     @ViewBuilder let content: Content
 
-    /// What the switch needs across, and the page's width: the fold, decided from these two widths alone.
+    /// What the switch needs across, the page's width, and the room iOS gives the bar's principal item (`slot`, 0
+    /// until read): the fold, decided from these widths alone.
     @State private var needs: CGFloat = 0
     @State private var wide: CGFloat = 0
+    @State private var slot: CGFloat = 0
 
     var body: some View {
         let folds = self.folds
@@ -170,14 +173,22 @@ struct LibraryBar<Find: View, Switch: View, More: View, Content: View>: View {
                 LibraryFindButton(label: findLabel, open: openFind)
             },
             LibraryBarItem(placement: .principal) {
-                if folds {
-                    // folded, the switch is the page's first row: the principal place held empty, so iOS draws no title
+                ZStack {
+                    // the room iOS gives the principal item between Find and the •••, read for the fold - there in
+                    // both states, the same width either way, so the fold can't move what it reads; alone, folded, it
+                    // holds the principal place so iOS draws no title there
                     Color.clear
-                        .frame(width: 0, height: 0)
+                        .frame(maxWidth: .infinity, maxHeight: 0)
+                        .onGeometryChange(for: CGFloat.self) { (place: GeometryProxy) -> CGFloat in
+                            place.size.width
+                        } action: { (width: CGFloat) -> Void in
+                            slot = width
+                        }
                         .accessibilityHidden(true)
-                } else {
-                    switcher
-                        .frame(idealWidth: room, maxWidth: room)
+                    if !folds {
+                        switcher
+                            .frame(idealWidth: room, maxWidth: room)
+                    }
                 }
             },
             LibraryBarItem(placement: .topBarTrailing) {
@@ -185,15 +196,16 @@ struct LibraryBar<Find: View, Switch: View, More: View, Content: View>: View {
             })
     }
 
-    /// The switch folds out of the bar where its segments need more than the room between the glyphs
-    /// (LibraryTopFit.folds) - nothing laid out yet, not.
+    /// The switch folds out of the bar where its segments need more than the principal item's slot (LibraryTopFit
+    /// .barFolds) - nothing laid out yet, not.
     private var folds: Bool {
-        wide > 0 && LibraryTopFit.folds(needs: Double(needs), width: Double(wide))
+        wide > 0 && LibraryTopFit.barFolds(needs: Double(needs), slot: Double(slot), width: Double(wide))
     }
 
-    /// The switch's room in the bar, between the glyphs (LibraryTopFit.room) - nil before the page's width is read.
+    /// The switch's room in the bar: the slot iOS gives it (LibraryTopFit.barRoom), the page's width less 136 until
+    /// that is read - nil before the page's width is read.
     private var room: CGFloat? {
-        wide > 0 ? CGFloat(LibraryTopFit.room(width: Double(wide))) : nil
+        wide > 0 ? CGFloat(LibraryTopFit.barRoom(slot: Double(slot), width: Double(wide))) : nil
     }
 }
 
