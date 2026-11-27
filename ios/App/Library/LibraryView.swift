@@ -14,11 +14,13 @@ import SwiftUI
 /// shuffles your library (2.8's PullShuffle; 3.5's graphic) - never refreshes: the Library refreshes itself as it
 /// shows, and the •••'s Refresh asks now.
 ///
-/// THE TOP (the squared look, 14 Nov - LibraryTop): James, "the search bar is kinda in the way". The navigation bar is
-/// hidden on the pager and the Library draws its own top. Since the redesign's slice R2b (notes/ios.md "The redesign,
-/// slice R2b: the Library's top, one row again"; James, 25 Nov: "The top of the library on iOS is actually kinda a
-/// mess, can we streamline it a bit?") it is one row again, iLibrary's .ltop: Find's circle, the switch of the pages
-/// (the pages in the order kept, the page shown lit) and the •••'s circle; the offline banner under it. Each page's
+/// THE TOP (the squared look, 14 Nov - LibraryTop): James, "the search bar is kinda in the way". Since the redesign's
+/// slice R2b (notes/ios.md "The redesign, slice R2b: the Library's top, one row again"; James, 25 Nov: "The top of the
+/// library on iOS is actually kinda a mess, can we streamline it a bit?") it is one row again, iLibrary's .ltop: Find's
+/// glyph, the switch of the pages (the pages in the order kept, the page shown lit) and the •••'s glyph; the offline
+/// banner under it. Since 27 Nov (notes/ios.md "The Library's top in iOS's bar (27 Nov)") the iPhone's row is in iOS's
+/// own navigation bar (LibraryBar), as every other page's top is, and nothing measures where it stands; the Mac keeps
+/// the bar hidden and its row over the page (LibraryTop), as it was. Each page's
 /// quiet line is its own (PhoneMeta): its count, its order (out of the •••) or Playlists' New playlist…, and at its end
 /// Albums' Grid and List, then Yours | All with a library of your own (LibraryLineEnd - All: All music's albums,
 /// artists and songs as the pages, where the •••'s All music pushed them). Downloaded is the •••'s again. R2 (the same
@@ -203,6 +205,7 @@ struct LibraryView<Desk: View>: View {
             // the moment before the phone's path is known: nothing drawn rather than the wrong list
             Color.clear
                 .navigationTitle("Library")
+                .libraryRootTitle()
                 .showsOfflineBanner()
         case .downloaded:
             pager(albums: .downloaded)
@@ -215,6 +218,7 @@ struct LibraryView<Desk: View>: View {
                     .controlSize(.large)
                     .accessibilityLabel(NavidromeGate.connecting)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .libraryRootTitle()
                     .showsOfflineBanner()
             case .closed(let closed):
                 NavidromeGateView(closed: closed) { settingUp = true }
@@ -296,17 +300,17 @@ struct LibraryView<Desk: View>: View {
         if let scrolled, scrolled != page { page = scrolled }
     }
 
-    /// The pages side by side under the Library's own top (since R2b iLibrary's one row - Find, the switch, the •••), a
-    /// swipe between them; the navigation bar hidden; the offline banner between the top and the pages.
+    /// The pages side by side under the Library's top (since R2b iLibrary's one row - Find, the switch, the •••), a
+    /// swipe between them; the offline banner between the top and the pages.
     ///
-    /// One above the other in a VStack (15 Nov, James: "on the app the top bar is obstructed by the Dynamic Island"):
-    /// the top, the banner, the pager. A VStack is laid out in the safe area whatever its children do, so the top's row
-    /// always starts under the status bar and the Dynamic Island, where an inset on the pager - a scroll view, free to
-    /// run under the status bar - put it in the island's strip; only the top's own fill reaches up behind the status bar
-    /// (LibraryTop). The pages end at the top's foot rather than scrolling under it.
+    /// (27 Nov) On the iPhone the top is in iOS's own bar (LibraryBar - the page's `top`): Find, the switch and the •••
+    /// as its items, the switch on a row of its own under the bar where it doesn't fit between the two glyphs; under the
+    /// bar, Find's field while it is open, the banner and the pager, one above the other in a VStack - given iOS's own
+    /// safe area under a visible bar, as every other page is. Nothing measures where the top stands any more.
     ///
     /// (R2) On the Mac, Albums and Artists at the root are the Mac's own pages (MacLibrary's - `desk`), drawn in the
-    /// pager's place under their own toolbar; its Playlists and Songs are the phone's, borrowed.
+    /// pager's place under their own toolbar; its Playlists and Songs are the phone's, borrowed - under its own row
+    /// (LibraryTop), iOS's bar hidden, as before.
     private func pager(albums: AlbumList) -> some View {
         let order = shownOrder
         let can = shuffleCan
@@ -316,17 +320,7 @@ struct LibraryView<Desk: View>: View {
         // (R5) and Playlists, the Mac's own list - whatever the side, playlists being no scope's
         let desk = Platform.mac && (list != .downloaded && (shownPage == .albums || shownPage == .artists)
             || shownPage == .playlists) ? self.desk : nil
-        return VStack(spacing: 0) {
-            if desk == nil {
-                LibraryTop(finding: finding, findLabel: findPrompt(shownPage), openFind: { openFind() },
-                           pages: order.map { (each: LibraryPage) -> String in each.title }) {
-                    findField(shownPage)
-                } switcher: {
-                    switcher(order)
-                } more: {
-                    more(albums: list, can: can)
-                }
-            }
+        let pages = VStack(spacing: 0) {
             // the banner under the top, not over it: TabStack leaves the Library's to it
             OfflineBanner()
             if let desk {
@@ -356,15 +350,52 @@ struct LibraryView<Desk: View>: View {
                 }
             }
         }
-        // the title the pages pushed over it go back to; the bar itself is the Library's own top
-        .navigationTitle("Library")
-        .toolbar(.hidden, for: .navigationBar)
-        // (the Mac app, slice 2) ⌘R: the •••'s Refresh, while the Library shows; nothing on the iPhone, where the pull
-        // shuffles and the ••• has it
-        .refreshCommand { refresh() }
-        .appSheet(isPresented: $editingOrder) {
-            EditOrderSheet(saved: $savedOrder, personal: server.access.hasLibrary)
-                .macSheet()
+        return top(over: pages, order: order, list: list, can: can, shownPage: shownPage, macsOwn: desk != nil)
+            // the title the pages pushed over it go back to - never drawn on the root itself (LibraryBar's principal
+            // item is the switch; the Mac's bar is hidden)
+            .navigationTitle("Library")
+            // (the Mac app, slice 2) ⌘R: the •••'s Refresh, while the Library shows; nothing on the iPhone, where the
+            // pull shuffles and the ••• has it
+            .refreshCommand { refresh() }
+            .appSheet(isPresented: $editingOrder) {
+                EditOrderSheet(saved: $savedOrder, personal: server.access.hasLibrary)
+                    .macSheet()
+            }
+    }
+
+    /// (27 Nov) The Library's top over `pages`. On the iPhone in iOS's own bar (LibraryBar): Find, the switch - or, where
+    /// it doesn't fit between the glyphs, a row of its own under the bar - and the •••, with Find's field under them while
+    /// it is open. On the Mac iOS's bar is hidden and its own row (LibraryTop) is over the phone's pages it draws, as it
+    /// was - none over its own (`desk`).
+    @ViewBuilder
+    private func top(over pages: some View, order: [LibraryPage], list: AlbumList, can: ShuffleCan,
+                     shownPage: LibraryPage, macsOwn: Bool) -> some View {
+        let words = order.map { (each: LibraryPage) -> String in each.title }
+        if Platform.mac {
+            VStack(spacing: 0) {
+                if !macsOwn {
+                    LibraryTop(finding: finding, findLabel: findPrompt(shownPage), openFind: { openFind() },
+                               pages: words) {
+                        findField(shownPage)
+                    } switcher: {
+                        switcher(order)
+                    } more: {
+                        more(albums: list, can: can)
+                    }
+                }
+                pages
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        } else {
+            LibraryBar(finding: finding, findLabel: findPrompt(shownPage), openFind: { openFind() }, pages: words) {
+                findField(shownPage)
+            } switcher: {
+                switcher(order)
+            } more: {
+                more(albums: list, can: can)
+            } content: {
+                pages
+            }
         }
     }
 
@@ -735,6 +766,7 @@ struct NavidromeGateView: View {
             .padding(16)
         }
         .navigationTitle("Library")
+        .libraryRootTitle()
         .pullToRefresh { await library.checkNavidrome() }
     }
 }
@@ -753,5 +785,12 @@ private extension View {
         } else {
             self
         }
+    }
+
+    /// (27 Nov) The root's moments before its pages - the phone's path not yet known, Navidrome being asked, its gate -
+    /// drawn with their title inline, as the pages' bar is (LibraryBar): a cold start never shows a large "Library"
+    /// that jumps as the pages come. The Mac's as it was.
+    func libraryRootTitle() -> some View {
+        navigationBarTitleDisplayMode(Platform.mac ? .automatic : .inline)
     }
 }

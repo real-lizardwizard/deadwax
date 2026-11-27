@@ -81,6 +81,9 @@ struct SongsScreen: View {
             } else {
                 list(page: nil)
                     .navigationTitle(SongWords.title(personal: personal))
+                    // large, as it was: pushed over the Library's root, whose bar (27 Nov) is inline, `.automatic`
+                    // would take the root's
+                    .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)
                     .searchable(text: $ownTyped, placement: .navigationBarDrawer(displayMode: .always),
                                 prompt: Text(SongWords.findPlaceholder))
                     .autocorrectionDisabled()

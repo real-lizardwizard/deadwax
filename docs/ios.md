@@ -790,7 +790,9 @@ grey. Tap a page's word to go to it, or swipe left and right between the pages, 
 switch's words grow with the text size, up to the tab bar's largest; where the pages don't fit across beside the two
 glyphs with room between their words (four pages - logins off - on most phones at the standard text size; on a
 narrow phone, Yours' three at the two largest standard sizes and All's at the largest), the switch moves onto a row of
-its own under them, rather than cut a word short. The Library opens on the first page each time the app starts,
+its own under them, rather than cut a word short. The row is in iOS's own bar at the top of the screen, as a pushed
+page's Back is, on the same black, so iOS keeps it clear of the Dynamic Island and the status bar; when the switch
+moves under it, the two glyphs stay up there. The Library opens on the first page each time the app starts,
 and when someone else signs in; after that it stays on the page you left it on. Tap the Library tab while you're on
 it, and the page goes back to its top.
 
@@ -2163,14 +2165,16 @@ bar does.
 **Now Playing**: along the top, **Close** at the left and **Turntable** and **•••** at the right, each a purple word
 or glyph on the page with no box round it; the cover, as wide as the screen less a margin either side (a little
 smaller while paused); the song's title, and under it "artist — album" in purple (tap it to go to the album - a song
-that names no album has it in grey, and it goes nowhere). Beside the title, in small typewriter figures, where the song
-is in what you queued ("3 of 11") and its format ("FLAC 16/44.1", "MP3"), as the Mac's player bar says them; a song
-added with Play Next has no place, and with neither known there's nothing there. VoiceOver reads them as one: "3 of 11,
-FLAC, 16-bit, 44.1 kHz". At the accessibility text sizes they go under the title, so it keeps its room. Under them:
+that names no album has it in grey, and it goes nowhere), with the whole width to themselves. Under them:
 
 - **The scrubber**, a squared-off bar sunk into the page that thickens under your finger: tap a place to go there, or
-  drag and let go. The clocks under it, in the same typewriter figures, say how far in the song is
-  and how much is left. VoiceOver reads it as "Position in the song", in 5-second steps.
+  drag and let go. The clocks under it, in small typewriter figures, say how far in the song is and how much is left.
+  Between them, in the same figures a shade dimmer, where the song is in what you queued and its format - "3 of 11 ·
+  FLAC 16/44.1", as the Mac's player bar says it; a song added with Play Next has no place, so the format alone, and
+  with neither known there's nothing there. Where the three don't fit across - the largest text sizes, or a long count
+  like "1,612 of 2,100" - it takes a line of its own under the clocks, centred. VoiceOver reads the scrubber as
+  "Position in the song", in 5-second steps, and then the line between the clocks as one: "3 of 11, FLAC, 16-bit,
+  44.1 kHz".
 - **Shuffle, previous, play/pause, next, Repeat.** Previous goes back to the song before in a song's
   first 3 seconds; after that, or on the first song, it starts the song again. Repeat goes from off to
   **Repeat all** to **Repeat one** and back to off, and this phone remembers it.
@@ -3354,12 +3358,8 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
     until iOS has run one: iOS decides when, and may not at all. A run before the phone's first unlock
     after a restart does nothing and isn't listed (the Downloads events say so).
 - **Library**: how many albums each list had, whether it came new or the kept one still stood, and
-  how long it took to come. **Top**: the Library's top row as it was last measured, for when the row
-  sits in the Dynamic Island - "row 0 · window 62 · down 62 · nothing presented · SwiftUI 0, safe 0 ·
-  after presentation gone": where the row's top was in the app's window, the window's room at its top
-  (the status bar's and the island's), how far the row came down, whether a sheet or Now Playing was
-  over it then (its room is kept as it was while one is), what SwiftUI itself said of the row, and
-  what asked for the measure. "Not measured yet" until the Library has shown.
+  how long it took to come. (Its **Top** line, the Library's top as it was last measured, went on 27 Nov: the top is
+  in iOS's own bar now and nothing measures it - check 652.)
 - At the bottom, how long this install runs. In its last two days, it also says to run install.sh
   before then.
 
@@ -5430,6 +5430,11 @@ above the edge and the island's room, so the row ends up under the island. One t
 before. **Not done yet** on that build: the first sentence below, from a cold start (swipe deadwax away in the app
 switcher, then open it) and from the Home Screen with it already running, then the rest of the check.
 
+**Replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov).** On 27 Nov James found the row in the island
+again after the app had been away a while, and the magnifying glass only changing colour. The measuring is gone: the
+row is in iOS's own bar now, which iOS keeps clear of the island itself. 249 stays as it was below, for the record;
+its Debug **Top** line is gone with the measuring. Do 652 instead.
+
 - **249 Clear of the Dynamic Island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly
   below the Dynamic Island and the status bar's time and battery, none of them touching it, with the bar's colour
   running up behind the status bar and nothing of the pages showing there. The row's foot and the line under it (the
@@ -6810,7 +6815,8 @@ used to push them. The ••• is Shuffle, **Downloaded**, Refresh and Edit or
   each album once. Left open past midnight, "today" becomes "yesterday".
 - **529 The Library's top.** **Not done yet.** On the phone, the Library's top is one row - the magnifying glass, the
   switch of the pages and the •••, 16 points in from each edge - clear of the Dynamic Island, and still clear after
-  opening Now Playing and going back. The page's quiet line is under it, its words and marks bare, nothing boxed.
+  opening Now Playing and going back (the island's part is [652](#the-librarys-top-in-ioss-own-bar-652)'s since 27 Nov,
+  the row in iOS's own bar, its glyphs as far in from each edge as iOS puts a bar's). The page's quiet line is under it, its words and marks bare, nothing boxed.
   VoiceOver reads the magnifying glass by the page's Find ("Find in albums"), the switch as "Library pages" with the
   page you're on selected, then "More for the Library"; on the line, Grid and List with the one showing selected, and
   Yours | All as "Your library or all music" with the side you're on selected. At the largest text size (and the
@@ -6972,10 +6978,10 @@ FLAC if you have one, and open Now Playing.
   before. (Along the top, **Close** at the left, **Turntable** and **•••** at the right: purple, with no box round any
   of them, each easy to tap. Close closes Now Playing; so does a swipe down from the top row or the cover. The cover
   is as wide as the screen less the same margin either side as everything under it. The title is white and bold,
-  "Artist — Album" under it in purple - tap it: the album opens. Beside the title, at its right, two small typewriter
-  lines in grey, "3 of 11" over "FLAC 16/44.1" (or "MP3" for a lossy song), its first line level with the title's -
-  skip a song: the number moves on; add a song with Play Next and play it: no number, the format alone. Make the text
-  the largest accessibility size: the two lines go under the title, and the title keeps its room. The scrubber is
+  "Artist — Album" under it in purple - tap it: the album opens. Nothing is beside the title (since 655): between the
+  scrubber's two times, one small typewriter line a shade dimmer than they are, "3 of 11 · FLAC 16/44.1" (or "3 of 11 ·
+  MP3" for a lossy song) - skip a song: the number moves on; add a song with Play Next and play it: no number, the
+  format alone. At the largest text sizes it goes under the times, on a line of its own (655). The scrubber is
   sunk into the page - a dark track with a thin line round it, the part played grey inside it - and grows under your
   finger as before; tap and drag still seek where you let go, and VoiceOver still reads "Position in the song" and
   moves 5 seconds a swipe. Its times under it are in the typewriter figures and hold still as they count. Shuffle,
@@ -7531,6 +7537,10 @@ the Library's top clear of the Dynamic Island, and the app stopped answering. No
 while Find is open. And the grey words were faint on the black at the app's small sizes, so every grey is brighter now;
 the purple is as it was.
 
+**615 is replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov)**: on that build the magnifying glass still
+only changed colour on James's phone, and the code that kept the top clear is gone now, with Debug's Library top line
+615 reads. 615 stays below as it was; do 652's Find instead. 616 stands.
+
 - **615 Find.** **Not done yet.** On the phone, from a fresh start: tap the magnifying glass - the field comes up under
   the top with the keyboard, and the app keeps answering. Type a few letters (the page narrows), switch pages, then
   **Cancel**. Then the magnifying glass, the page switch and the ••• each work again, and the top hasn't moved at any
@@ -7726,7 +7736,49 @@ slice.
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
 
-### No circles in the bars (653)
+#### The Library's top in iOS's own bar (652)
+
+You opened the app after it had been away a while and the Library's top was under the Dynamic Island again (27 Nov),
+and the magnifying glass still only changed colour when you pressed it. Until now the top measured where it stood on
+the screen and came down by what it lacked; every fix to that found another moment it read wrong. Now the
+magnifying glass, the switch and the ••• are in iOS's own bar at the top - the bar every page you push has, that its
+Back sits in - so iOS keeps them clear of the island and the status bar itself, and nothing measures anything. They
+look as they did: two bare white glyphs and the switch, on black, with no glassy circles behind them. Where the
+switch doesn't fit in the room iOS's bar leaves it between the two glyphs (about where it did before: four pages -
+logins off - on most phones at the standard text size; on a narrow phone, Yours' three at the two largest standard
+sizes and All's at the largest), it moves to a row of its own just under the bar, and the glyphs stay up. Find's
+field, the offline banner and the pages are under the bar as before. The pages the •••'s **Downloaded** opens, and its
+**Your albums** while deadwax can't be reached, keep their large titles. Debug's Library **Top** line is gone with
+the measuring. This replaces 249 and 615. On the Mac nothing has changed.
+
+- **652 The Library's top.** **Not done yet.** On the phone:
+  - **Clear of the island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly below the
+    Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind the glyphs or the
+    switch, and the page's line (its count, its order, Yours | All) wholly below the bar. Then the same each time:
+    from a cold start (swipe deadwax away in the app switcher, then open it) - and as it opens, "Library" never shows
+    large and then jumps; after leaving the app a while (another app, or the phone locked, for some minutes) and
+    coming back to it, the line still wholly below the bar; after opening Now Playing and its cover full screen, then
+    closing both; after turning the phone on its side and back (the app itself stays upright). Scroll a page up: the
+    list goes under the page's line, and the bar and the line stay put. Push an album and go back: the top hasn't
+    moved. With Wi-Fi and WireGuard off, the offline banner shows under the bar, not over it.
+  - **Where the switch moves.** At the largest text size on a narrow phone with three pages (or on most phones with
+    four, logins off, at the standard size), the switch moves to a row just under the bar, the two glyphs stay up, and
+    no word of it is cut short. Then step the text size down until it goes back up into the bar: at no size is it
+    squeezed between the glyphs with its words cut or its gaps gone - it is either whole in the bar or on its own row.
+    (This is what says the room the app measures in the bar is the bar's whole room between the glyphs.) While it is
+    under the bar, the bar between the two glyphs is empty: no "Library" is drawn there.
+  - **Find.** Press the magnifying glass: the field opens under the bar, with the keyboard up. Type a few letters:
+    the list narrows. With Find still open, switch to another page (swipe, or tap its word): the field shows that
+    page's own words. **Cancel**: the field closes and the whole list is back. Afterwards the switch, the ••• and the
+    line's choices (the order, Grid and List, Yours | All) all still answer. Then leave the app for a while, come
+    back, and do Find again - the same.
+  - **Pushed pages.** From the •••, **Downloaded**: its title is large, as before. While deadwax can't be reached,
+    •••'s **Your albums** the same.
+  - **VoiceOver** reads the magnifying glass ("Find in albums"), then the switch ("Library pages"), then "More for the
+    Library" - or, with the switch under the bar, the magnifying glass and the ••• first, then the switch.
+  - On Ethan's phone too, or "not done yet". On the Mac, the Library's top is as it was.
+
+#### No circles in the bars (653)
 
 On the iPhone, iOS 26 put every button in a page's top bar on a round grey glass - the back button, **Edit** and the
 **•••** on an album's page and a playlist's, the **•••** on an artist's, the back on the album you don't have and on
@@ -7761,7 +7813,7 @@ glass, and nothing changes; the Mac doesn't change.
   too, or "not done yet". On the Mac, an album's, an artist's, a playlist's and the album you don't have's toolbars
   are as they were, and a playlist's **Edit** still has **Cancel** and **Done**.
 
-### The Library's line shows what is chosen (654)
+#### The Library's line shows what is chosen (654)
 
 You said it wasn't clear which of Yours and All was chosen on the Library's line, nor which of the grid and list
 marks (27 Nov), and chose the underline. Each of the four is grey now until it's the chosen one, which is white over
@@ -7783,6 +7835,67 @@ nothing on the line has moved and nothing works any differently.
   words, and whether a tap just between two of them takes the nearer. On Ethan's phone too, or "not done yet". On the
   Mac, the Library while deadwax can't be reached (its Downloaded albums) shows the grid and list marks this way too,
   at the size they were; nothing else on the Mac changes.
+
+#### Now Playing's readout under the scrubber (655)
+
+**Not done yet.** On the phones alone: Now Playing's "3 of 11 · FLAC 16/44.1" has moved from beside the title to
+between the scrubber's two times. The Mac's player bar keeps its own, as it was. Nothing plays any differently.
+
+- **655 The title's row, and the readout between the times.** **Not done yet.** On Green Anole, then on Ethan's phone:
+  queue an album and open Now Playing. The title, and "Artist — Album" under it, have the whole width with nothing
+  beside them - a long title runs on to the right-hand margin before it is cut short. Under the scrubber, one line:
+  the time played at the left, "3 of 11 · FLAC 16/44.1" in the middle, the time left at the right, all in the same
+  small typewriter figures, the middle one a shade dimmer than the times. The times are at the bar's two ends, as
+  before. The middle one is centred on the screen's width rather than in the gap the times leave, so it sits about
+  3.6 points off that gap's middle (the time left has its minus sign): that way it holds still as the clocks count and
+  gain or lose a figure. Skip a song: the number moves on. Play a song added with Play Next: the format alone, still
+  centred. With VoiceOver on, after "Position in the song" it reads "3 of 11, FLAC, 16-bit, 44.1 kHz", as before. Make
+  the text the largest accessibility size: the readout takes a line of its own under the times, centred - never
+  beside the title - and the bar and its times rise by that line, the titles with them; the play buttons and
+  everything under them stay where they were. Tap **Turntable** and back at that size: nothing jumps - the titles and
+  everything above them stay put through the swap. The turntable shows no readout of the song's place, and at that
+  size alone its record has a line less room. (Say whether the middle line reads well between the times, or sits too
+  close to either.)
+
+#### Faster (670-676)
+
+The app asks deadwax for less of what it already had, so pages you've seen before open sooner. Nothing plays any
+differently.
+
+- **670 Covers after a restart.** **Not done yet.** Scroll your Albums, quit the app (swipe it away), open it and scroll
+  the same albums: the covers are there at once, not grey squares filling in (some may be asked again and come back
+  unchanged - a cover is kept a day at most before deadwax is asked whether it still stands). Quit again, turn WireGuard
+  off and open it: the covers you'd seen still show, where they were grey; turn WireGuard back on and they're asked
+  again. Replace an album's cover in Edit album and wait for Navidrome's scan (a few seconds): its page and its tile
+  show the new one. Then quit, open the app again and look at that album's tile and its page: still the new cover, never
+  the old one. Do the same for an artist with Artist images, Save: once Navidrome has scanned, their tile in Artists
+  shows the new picture, after a quit and an open too. If one ever still shows the old picture, it's right again within
+  a day at the latest.
+- **671 An album opened again.** **Not done yet.** Open an album, go back, open it again: its songs are there at once,
+  with no wait. Open an artist, wait for Play to light up, then open one of their albums: its songs are there at once
+  too, and Play plays them straight away. Change something in Edit album (a title, say) and go back to the album: it
+  shows the change, not the old songs - and the same when you opened Edit album from Settings > Manage rather than from
+  the album, once Navidrome has scanned. Add an album to your library (or remove it), from its page or from Get's store
+  line, then open its artist: the album's "in your library" mark follows. Sign out and in as someone else: nothing of
+  the first person's albums shows before deadwax answers.
+- **672 Edit album after a restart.** **Not done yet.** Quit the app, open it, and open Edit album on an album (or
+  Settings > Manage > Edit an album): the folder is found sooner than it was on the first try after a restart. Change
+  something in it, quit, open it again and edit it: it shows the change.
+- **673 Artists, switching back and forth.** **Not done yet.** In the Library, switch between Albums, Artists and Songs
+  a few times within a minute: Artists doesn't flicker or redraw each time you come back to it (the server's log shows
+  one `/navidrome/artists` for the minute, not one per switch). Wait over a minute and switch again, or pull down on
+  Artists: it asks again. Move an artist's albums under their current name, then go back to Artists: the new name shows
+  once Navidrome has scanned the move (a few seconds; go back to Artists again if it hasn't yet).
+- **674 Artist pages in a row.** **Not done yet.** Open an artist, go back, open another, and another: each page's
+  albums you have are marked as quickly as the first (the server's log shows one `/library/owned` for the run, not one
+  per page). Pull down on an artist page: it asks again. Play and Shuffle light up as soon as they did before.
+- **675 Requests, nothing moving.** **Not done yet.** Open Requests with nothing downloading: the server's log shows
+  `/download/jobs` about once a second, not twice, and the list sits still. Start a download: from the next look the
+  progress moves as smoothly as it did before.
+- **676 The Mac, and someone else.** **Not done yet.** Do 670 to 675 on the Mac app too - in Albums and Artists as a
+  list as well as tiles: open an album or artist by selecting it, select another, then the first again, and its songs
+  are there at once. Then sign in as someone else (or on the other phone): their albums, artists and Edit album show
+  only theirs, never the first person's.
 
 ## What it can't do yet
 
