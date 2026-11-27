@@ -359,9 +359,44 @@ public enum RetagWords {
 
     /// `coverLine(plan)` (cover words, 27 Nov): the cover's own line under the summary whenever the folder has a cover
     /// to lose - kept, or replaced with the pressing's; nil with none there, where the summary says one is downloaded.
+    /// (cover removal, review) A replace that deletes nothing (`removes` nil, from a server that names it) keeps the
+    /// image there - a link said as one; another cover still shown first is said after (`coverShownFirst`).
     public static func coverLine(_ plan: RetagPlan) -> String? {
         guard !(plan.art.existing ?? "").isEmpty else { return nil }
-        return plan.art.action == "replace" ? "Your cover will be replaced with this pressing's." : "Your cover is kept."
+        guard plan.art.action == "replace" else { return "Your cover is kept." }
+        let warning = coverShownFirst(plan.art)
+        if plan.art.saysRemoves, (plan.art.removes ?? "").isEmpty {
+            if plan.art.removesRefused == "link" { return coverLink(plan.art.existing) + (warning.map { " \($0)" } ?? "") }
+            if let warning { return "\(coverStays) \(warning)" }
+            return "This pressing's cover will be shown instead. The image already there (\(plan.art.existing ?? "")) stays."
+        }
+        return "Your cover will be replaced with this pressing's." + (warning.map { " \($0)" } ?? "")
+    }
+
+    /// Names said as one (`orList`): "a", "a or b", "a, b or c".
+    static func orList(_ names: [String]) -> String {
+        guard names.count > 1 else { return names.joined() }
+        return "\(names.dropLast().joined(separator: ", ")) or \(names[names.count - 1])"
+    }
+
+    /// (cover removal, review) A replace that keeps the image there - one that isn't cover-named, or a link.
+    static let coverStays = "The image already there stays."
+
+    /// (cover removal, final) A cover the server won't remove because it is a link (`removes_refused` "link",
+    /// `coverLink`): why it stays, and nothing about deleting - the save may not happen at all (a link named cover.jpg
+    /// is never written through).
+    static func coverLink(_ name: String?) -> String { "Your cover (\(name ?? "")) is a link to somewhere else, so it stays." }
+
+    /// (cover removal, review) Another cover file Apply leaves that will be shown before this pressing's, said before
+    /// Apply (`coverShownFirst`): the one the preview knows will be, or - when it can't know the new file's name (a
+    /// cover at full size, its name following its type) - the cover files that may be. Nil with none, and from a
+    /// server that doesn't say.
+    public static func coverShownFirst(_ art: RetagArtPlan) -> String? {
+        guard art.saysStillShownFirst else { return nil }
+        if let first = art.stillShownFirst {
+            return first.first.map { "\($0) will still be the cover you see. It isn't removed." }
+        }
+        return art.alsoCovers.isEmpty ? nil : "\(orList(art.alsoCovers)) may still be the cover you see."
     }
 
     /// `applyingLabel(plan)`.
@@ -448,8 +483,11 @@ public enum RetagWords {
     /// The size the cover would be saved at, as the line says it: " — at 1200 × 1200", or none.
     static func coverSize(_ size: String?) -> String {
         guard let size, !size.isEmpty else { return "" }
-        return " — \(size == "full" ? "at full size" : "at \(size) × \(size)")"
+        return " — \(coverAt(size))"
     }
+
+    /// The size itself (`coverAt`): "at 1200 × 1200", or "at full size".
+    static func coverAt(_ size: String) -> String { size == "full" ? "at full size" : "at \(size) × \(size)" }
 
     /// A cover file there: what the switch does to it, and that it is for good (James, 27 Nov: the replace deletes the
     /// old file - its server change is its own commit).
@@ -461,6 +499,24 @@ public enum RetagWords {
     static let coverInside = "This album's cover is stored inside its music files."
     static let coverInsideKept = "The files keep theirs, so nothing is lost."
 
+    /// (cover removal) The preview's cover when it speaks for the file there (`coverPlanned`): from a server that names
+    /// the file a replace deletes (`removes`) - with the switch off too, where it says what a replace WOULD do (its
+    /// `action` alone says what this Apply does). Nil without one - none yet, one from a server from before the
+    /// removal - when a cover file there is said to go, as before.
+    static func coverPlanned(_ plan: RetagPlan?) -> RetagArtPlan? {
+        guard let plan, plan.art.saysRemoves else { return nil }
+        return plan.art
+    }
+
+    /// (cover removal, final) The preview's cover when a cover file is there that a replace keeps (`removes` nil,
+    /// `coverKept`): a link, or an image under another name (cdart.png). Nil when the file goes, or with no preview
+    /// that says.
+    static func coverKept(_ plan: RetagPlan?, art: String) -> RetagArtPlan? {
+        guard coverThere(plan, art: art) == "file", let planned = coverPlanned(plan), (planned.removes ?? "").isEmpty
+        else { return nil }
+        return planned
+    }
+
     /// The line under the switch (`coverHint`). (Review) Once a preview is in for what the page shows, it follows the
     /// preview's cover: asked for and not planned - no id to look a cover up by, or the files join a folder with a
     /// cover of its own - it says so. Otherwise what the switch does, by the cover there: a file replaced (and that it
@@ -468,11 +524,22 @@ public enum RetagWords {
     public static func coverHint(_ plan: RetagPlan?, fetchArt: Bool, art: String) -> String {
         let there = coverThere(plan, art: art)
         if let plan, fetchArt, plan.art.action.isEmpty {
-            if plan.merge { return "Apply saves no cover: the folder these files join keeps its own." }
-            return there == "file" ? "Your cover is kept: Apply has no cover to save in its place."
-                : "Apply has no cover to save."
+            if plan.merge { return "No cover is saved: the folder these files are joining keeps its own." }
+            return there == "file" ? "Your cover is kept: this pressing has none to save in its place."
+                : "This pressing has no cover to save."
         }
         let size = coverSize(plan?.art.size)
+        // (cover removal) "deletes it" and "It can't be undone." only where the file goes - said with the switch off
+        // too, from the preview's word for what a replace would do: one that deletes nothing keeps the image there,
+        // named - a link said as one - and the new one is shown instead unless another cover is still shown first
+        if let kept = coverKept(plan, art: art) {
+            if kept.removesRefused == "link" { return coverLink(kept.existing) }
+            // (App Design's words) the image named, the size between commas
+            let at = (kept.size ?? "").isEmpty ? "" : ", \(coverAt(kept.size ?? ""))"
+            let instead = coverShownFirst(kept) != nil ? "" : "\(at.isEmpty ? "" : ",") and shown instead"
+            return "This folder already has an image (\(kept.existing ?? "")). This pressing's cover will be saved beside "
+                + "it\(at)\(instead). \(coverStays)"
+        }
         if there == "file" { return "\(coverReplaces)\(size). \(coverForGood)" }
         if there == "embedded" {
             return "\(coverInside) This one will be saved beside them\(size.isEmpty ? "" : "\(size) —") and shown "
@@ -482,24 +549,58 @@ public enum RetagWords {
     }
 
     /// The cover-only button (`coverOnlyLabel`), and what it does (`coverOnlyHint`): a cover file beside the tracks
-    /// (`art` "file") is replaced; a cover inside the files stays, and one is saved beside them - as with none.
-    public static func coverOnly(art: String) -> String {
-        art == "file" ? "Replace your cover with this one" : "Save cover only"
+    /// is replaced; a cover inside the files stays, and one is saved beside them - as with none. (cover removal, final)
+    /// The cover there as the preview read it, as the switch's words; the cover alone has no preview of its own, so the
+    /// retag preview's cover is its preview (the server plans both from the same listing): a cover file a replace keeps
+    /// - a link, an image under another name - said so, "deletes" and "It can't be undone." only where the file goes,
+    /// and another cover still shown first said after. Without a preview, the scan's cover, as before.
+    public static func coverOnly(_ plan: RetagPlan?, art: String) -> String {
+        coverThere(plan, art: art) == "file" ? "Replace your cover with this one" : "Save cover only"
     }
-    public static func coverOnlyHint(art: String) -> String {
-        if art == "file" { return "Deletes your current cover and saves this one. Nothing else changes. \(coverForGood)" }
-        if art == "embedded" {
+    public static func coverOnlyHint(_ plan: RetagPlan?, art: String) -> String {
+        let there = coverThere(plan, art: art)
+        let warning = there == "file" ? coverPlanned(plan).flatMap { coverShownFirst($0) } : nil
+        let after = warning.map { " \($0)" } ?? ""
+        if let kept = coverKept(plan, art: art) {
+            if kept.removesRefused == "link" { return "\(coverLink(kept.existing)) Nothing else changes.\(after)" }
+            return "This folder already has an image (\(kept.existing ?? "")). This one will be saved beside "
+                + "it\(warning == nil ? " and shown instead" : ""). \(coverStays)\(after)"
+        }
+        if there == "file" { return "Deletes your current cover and saves this one. Nothing else changes. \(coverForGood)\(after)" }
+        if there == "embedded" {
             return "\(coverInside) This one will be saved beside them and shown instead. \(coverInsideKept)"
         }
         return "Save this cover into the album folder, and change nothing else."
     }
 
-    /// What the cover alone did (`coverSaved`): "Replaced your cover (cover.png) with this pressing's."; one saved
-    /// beside a cover inside the files (`art`, the album's before the save) shown instead; else "Saved cover.jpg.".
+    /// What the cover alone did with no cover file replaced (`coverWritten`), by the album's `art` before the save:
+    /// beside a cover inside the files, shown instead, the files keeping theirs; beside a cover file, the file saved;
+    /// with none, this pressing's cover, named (App Design's, 27 Nov).
+    static func coverWritten(_ written: String?, art: String) -> String {
+        if art == "embedded" { return "Saved \(written ?? ""). \(coverInside) This one is shown instead; the files keep theirs." }
+        return art == "file" ? "Saved \(written ?? "")." : "Saved this pressing's cover (\(written ?? ""))."
+    }
+
+    /// A cover file there, gone - deleted, or written over (`coverReplaced`).
+    static func coverReplaced(_ name: String) -> String { "Replaced your cover (\(name)) with this pressing's." }
+
+    /// What the cover alone did, from its answer (`coverSaved`). (cover removal, 27 Nov) "Replaced your cover (…)"
+    /// only when the old file is gone: the one the answer says it removed, or the very file it wrote over (cover.jpg
+    /// over cover.jpg - Cover.jpg on a disk that doesn't tell case apart). Anything it has to say about the old cover -
+    /// another still shown first, the old one left where it was - is said instead, never "replaced". A server from
+    /// before the removal answers no `removed`: then its `replaced`, as before.
     public static func coverSaved(_ fetched: CoverFetched, art: String) -> String {
-        if let replaced = fetched.replaced, !replaced.isEmpty { return "Replaced your cover (\(replaced)) with this pressing's." }
-        return "Saved \(fetched.written ?? "")."
-            + (art == "embedded" ? " \(coverInside) This one is shown instead; the files keep theirs." : "")
+        guard fetched.saysRemoved else {
+            if let replaced = fetched.replaced, !replaced.isEmpty { return coverReplaced(replaced) }
+            return coverWritten(fetched.written, art: art)
+        }
+        if !fetched.problems.isEmpty { return fetched.problems.map { ErrorWords.asSentence($0) }.joined(separator: " ") }
+        if let removed = fetched.removed, !removed.isEmpty { return coverReplaced(removed) }
+        if let replaced = fetched.replaced, !replaced.isEmpty, let written = fetched.written, !written.isEmpty,
+           written.lowercased() == replaced.lowercased() {
+            return coverReplaced(replaced)
+        }
+        return coverWritten(fetched.written, art: art)
     }
 
     // the comparison's (ArtComparison's open, MetadataEditor.tsx's full-size pair)

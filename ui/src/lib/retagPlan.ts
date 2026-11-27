@@ -6,7 +6,8 @@
  * leaves.
  */
 
-import type { RetagPlan, RetagResults } from '../api/types'
+import type { CoverSavedAnswer, RetagArtPlan, RetagPlan, RetagResults } from '../api/types'
+import { asSentence } from './errorWords'
 import { filesWord } from './format'
 
 /** What the editor says while a preview is on its way: the tracklist arrives separately from the list of pressings,
@@ -71,14 +72,49 @@ export function changeSummary(plan: Pick<RetagPlan, 'changed_file_count' | 'file
     + (plan.moves ? (plan.merge ? ', and the files would join the other disc' : ', and the folder would be renamed') : '')
 }
 
+/** Names said as one: "a", "a or b", "a, b or c". */
+function orList(names: readonly string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
+}
+
+/** (cover removal, review) A replace that keeps the image there - one that isn't cover-named, or a link: said so. */
+const COVER_STAYS = 'The image already there stays.'
+
+/** (cover removal, final) A cover the server won't remove because it is a link (`removes_refused` "link"): why it stays,
+ *  and nothing about deleting - the save may not happen at all (a link named cover.jpg is never written through). */
+function coverLink(name: string | null): string {
+  return `Your cover (${name}) is a link to somewhere else, so it stays.`
+}
+
+/**
+ * (cover removal, review) Another cover file Apply leaves that will be shown before this pressing's, said before Apply:
+ * the one the preview knows will be, or - when it can't know the new file's name (a cover at full size, its name
+ * following its type) - the cover files that may be. Null with none, and from a server that doesn't say.
+ */
+export function coverShownFirst(art: Pick<RetagArtPlan, 'still_shown_first' | 'also_covers'>): string | null {
+  const first = art.still_shown_first
+  if (first === undefined) return null
+  if (first !== null) return first.length > 0 ? `${first[0]} will still be the cover you see. It isn't removed.` : null
+  const others = art.also_covers ?? []
+  return others.length > 0 ? `${orList(others)} may still be the cover you see.` : null
+}
+
 /**
  * (cover words, 27 Nov) The cover's own line under the summary, whenever the album has a cover to lose: kept, or
  * replaced with the pressing's - said plainly, since a cover the folder came with may be one you chose. Null with no
- * cover there, where the summary says one would be downloaded.
+ * cover there, where the summary says one would be downloaded. (cover removal, review) A replace that deletes nothing
+ * (`removes` null, from a server that names it) keeps the image there - a link said as one; another cover still shown
+ * first is said after.
  */
 export function coverLine(plan: Pick<RetagPlan, 'art'>): string | null {
   if (!plan.art.existing) return null
-  return plan.art.action === 'replace' ? "Your cover will be replaced with this pressing's." : 'Your cover is kept.'
+  if (plan.art.action !== 'replace') return 'Your cover is kept.'
+  const warning = coverShownFirst(plan.art)
+  if (plan.art.removes !== undefined && !plan.art.removes) {
+    if (plan.art.removes_refused === 'link') return coverLink(plan.art.existing) + (warning ? ` ${warning}` : '')
+    return warning ? `${COVER_STAYS} ${warning}` : `This pressing's cover will be shown instead. The image already there (${plan.art.existing}) stays.`
+  }
+  return "Your cover will be replaced with this pressing's." + (warning ? ` ${warning}` : '')
 }
 
 /**
@@ -97,9 +133,14 @@ export function coverToggle(plan: Pick<RetagPlan, 'art'> | null, albumArt: strin
   return coverThere(plan, albumArt) === 'file' ? "Replace your cover with this pressing's" : 'Download cover art'
 }
 
-/** The size the cover would be saved at - chosen in the settings, so said: " — at 1200 × 1200", or none. */
+/** The size the cover would be saved at - chosen in the settings, so said: "at 1200 × 1200", or "at full size". */
+function coverAt(size: string): string {
+  return size === 'full' ? 'at full size' : `at ${size} × ${size}`
+}
+
+/** ...as the line says it: " — at 1200 × 1200", or none. */
 function coverSize(size: string | undefined): string {
-  return size ? ` — ${size === 'full' ? 'at full size' : `at ${size} × ${size}`}` : ''
+  return size ? ` — ${coverAt(size)}` : ''
 }
 
 /** A cover file there: what the tick does to it, and that it is for good (James, 27 Nov: the replace deletes the old
@@ -112,6 +153,23 @@ const COVER_INSIDE = "This album's cover is stored inside its music files."
 const COVER_INSIDE_KEPT = 'The files keep theirs, so nothing is lost.'
 
 /**
+ * (cover removal) The preview's cover when it speaks for the file there: from a server that names the file a replace
+ * deletes (`removes`) - with the tick off too, where it says what a replace WOULD do (its `action` alone says what this
+ * Apply does). Null without one - none yet, one from a server from before the removal - when a cover file there is said
+ * to go, as before.
+ */
+function coverPlanned(plan: Pick<RetagPlan, 'art'> | null): RetagArtPlan | null {
+  return plan && plan.art.removes !== undefined ? plan.art : null
+}
+
+/** (cover removal, final) The preview's cover when a cover file is there that a replace keeps (`removes` null): a link,
+ *  or an image under another name (cdart.png). Null when the file goes, or with no preview that says. */
+function coverKept(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): RetagArtPlan | null {
+  const planned = coverPlanned(plan)
+  return coverThere(plan, albumArt) === 'file' && planned && !planned.removes ? planned : null
+}
+
+/**
  * The line under the cover box's tick. (Review) Once a preview is in for what the page shows, it follows the preview's
  * cover: asked for and not planned - the release has no id to look a cover up by, or the files join a folder with a
  * cover of its own - it says so, rather than what the tick would do. Otherwise what the tick does, by the cover there:
@@ -120,10 +178,21 @@ const COVER_INSIDE_KEPT = 'The files keep theirs, so nothing is lost.'
 export function coverHint(plan: Pick<RetagPlan, 'art' | 'merge'> | null, fetchArt: boolean, albumArt: string): string {
   const there = coverThere(plan, albumArt)
   if (plan && fetchArt && !plan.art.action) {
-    if (plan.merge) return 'Apply saves no cover: the folder these files join keeps its own.'
-    return there === 'file' ? 'Your cover is kept: Apply has no cover to save in its place.' : 'Apply has no cover to save.'
+    if (plan.merge) return 'No cover is saved: the folder these files are joining keeps its own.'
+    return there === 'file' ? 'Your cover is kept: this pressing has none to save in its place.' : 'This pressing has no cover to save.'
   }
   const size = coverSize(plan?.art.size)
+  //? (cover removal) "deletes it" and "It can't be undone." only where the file goes - said with the tick off too, from
+  //? the preview's word for what a replace would do: one that deletes nothing keeps the image there, named - a link
+  //? said as one - and the new one is shown instead unless another cover is still the one you see (App Design's words:
+  //? the size between commas)
+  const kept = coverKept(plan, albumArt)
+  if (kept?.removes_refused === 'link') return coverLink(kept.existing)
+  if (kept) {
+    const at = kept.size ? `, ${coverAt(kept.size)}` : ''
+    const instead = coverShownFirst(kept) ? '' : `${at ? ',' : ''} and shown instead`
+    return `This folder already has an image (${kept.existing}). This pressing's cover will be saved beside it${at}${instead}. ${COVER_STAYS}`
+  }
   if (there === 'file') return `${COVER_REPLACES}${size}. ${COVER_FOR_GOOD}`
   if (there === 'embedded') {
     return `${COVER_INSIDE} This one will be saved beside them${size ? `${size} —` : ''} and shown instead. ${COVER_INSIDE_KEPT}`
@@ -132,23 +201,58 @@ export function coverHint(plan: Pick<RetagPlan, 'art' | 'merge'> | null, fetchAr
 }
 
 /** Compare covers' button: a cover file there is replaced; a cover inside the files stays, and one is saved beside
- *  them - as with none. */
-export function coverOnlyLabel(albumArt: string): string {
-  return albumArt === 'file' ? 'Replace your cover with this one' : 'Save cover only'
+ *  them - as with none. (cover removal, final) The cover there as the preview read it, as the cover box's words. */
+export function coverOnlyLabel(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): string {
+  return coverThere(plan, albumArt) === 'file' ? 'Replace your cover with this one' : 'Save cover only'
 }
 
-/** ...and what it does. */
-export function coverOnlyHint(albumArt: string): string {
-  if (albumArt === 'file') return `Deletes your current cover and saves this one. Nothing else changes. ${COVER_FOR_GOOD}`
-  if (albumArt === 'embedded') return `${COVER_INSIDE} This one will be saved beside them and shown instead. ${COVER_INSIDE_KEPT}`
+/** ...and what it does. (cover removal, final) It has no preview of its own: the retag preview's cover is its preview
+ *  (the server plans both from the same listing), so a cover file a replace keeps - a link, an image under another
+ *  name - is said so, and "deletes" and "It can't be undone." only where the file goes. Another cover still shown
+ *  first is said after: there is no line under a summary here to say it. Without a preview, the scan's cover, as before. */
+export function coverOnlyHint(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): string {
+  const there = coverThere(plan, albumArt)
+  const planned = coverPlanned(plan)
+  const warning = there === 'file' && planned ? coverShownFirst(planned) : null
+  const after = warning ? ` ${warning}` : ''
+  const kept = coverKept(plan, albumArt)
+  if (kept?.removes_refused === 'link') return `${coverLink(kept.existing)} Nothing else changes.${after}`
+  if (kept) {
+    return `This folder already has an image (${kept.existing}). This one will be saved beside it${warning ? '' : ' and shown instead'}. ${COVER_STAYS}${after}`
+  }
+  if (there === 'file') return `Deletes your current cover and saves this one. Nothing else changes. ${COVER_FOR_GOOD}${after}`
+  if (there === 'embedded') return `${COVER_INSIDE} This one will be saved beside them and shown instead. ${COVER_INSIDE_KEPT}`
   return 'Save this cover into the album folder, and change nothing else.'
 }
 
-/** What the cover alone did: a cover replaced says it was yours, and which file it was; one saved beside a cover
- *  inside the files (the album's `art` before it was saved), that it is shown instead and the files keep theirs. */
-export function coverSaved(result: { written: string | null; replaced?: string | null }, albumArt: string): string {
-  if (result.replaced) return `Replaced your cover (${result.replaced}) with this pressing's.`
-  return `Saved ${result.written}.` + (albumArt === 'embedded' ? ` ${COVER_INSIDE} This one is shown instead; the files keep theirs.` : '')
+/** What the cover alone did, with no cover file replaced, by the album's `art` before it was saved: beside a cover inside
+ *  the files, shown instead, the files keeping theirs; beside a cover file, the file saved; with none, this pressing's
+ *  cover, named (App Design's, 27 Nov). */
+function coverWritten(written: string | null, albumArt: string): string {
+  if (albumArt === 'embedded') return `Saved ${written}. ${COVER_INSIDE} This one is shown instead; the files keep theirs.`
+  return albumArt === 'file' ? `Saved ${written}.` : `Saved this pressing's cover (${written}).`
+}
+
+/** A cover file there, gone: deleted, or written over. */
+function coverReplaced(name: string): string {
+  return `Replaced your cover (${name}) with this pressing's.`
+}
+
+/**
+ * What the cover alone did, from its answer. (cover removal, 27 Nov) "Replaced your cover (…)" only when the old file
+ * is gone: the one the answer says it removed, or the very file it wrote over (cover.jpg over cover.jpg - Cover.jpg
+ * on a disk that doesn't tell case apart). Anything it has to say about the old cover - another still shown first, the
+ * old one left where it was (a link, a folder with no music of its own, one changed while the new one was fetched) - is
+ * said instead, in the server's own sentences (each begins "saved cover.jpg"), and never "replaced". A server from
+ * before the removal answers no `removed`: then its `replaced`, as before.
+ */
+export function coverSaved(result: CoverSavedAnswer, albumArt: string): string {
+  if (result.removed === undefined) return result.replaced ? coverReplaced(result.replaced) : coverWritten(result.written, albumArt)
+  const problems = result.problems ?? []
+  if (problems.length > 0) return problems.map((problem) => asSentence(problem)).join(' ')
+  if (result.removed) return coverReplaced(result.removed)
+  const over = !!result.replaced && !!result.written && result.written.toLowerCase() === result.replaced.toLowerCase()
+  return over && result.replaced ? coverReplaced(result.replaced) : coverWritten(result.written, albumArt)
 }
 
 /**

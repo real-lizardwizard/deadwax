@@ -896,14 +896,15 @@ export function MetadataEditor(
                     type="button"
                     class="columns-toggle-button"
                     disabled={savingArt}
-                    title={coverOnlyHint(album.art)}
+                    title={coverOnlyHint(coverPlan, album.art)}
                     onClick={() => void saveArtOnly()}
                   >
                     {/* (cover words, 27 Nov) only a cover file beside the tracks is replaced - a cover inside the
-                        files stays where it is, and this saves one beside them (lib/retagPlan.ts) */}
+                        files stays where it is, and this saves one beside them; its words follow the preview's cover,
+                        its preview too (lib/retagPlan.ts) */}
                     {savingArt
                       ? <Loading label="Saving…" />
-                      : coverOnlyLabel(album.art)}
+                      : coverOnlyLabel(coverPlan, album.art)}
                   </button>
 
                   {artResult && <span class="text white-tertiary metadata-hint">{artResult}</span>}

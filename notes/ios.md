@@ -23901,3 +23901,64 @@ its own commit, so "deletes it" and "It can't be undone" stay. The rest of the r
   (under the summary, over the changes), its captions' call (the preview, the scan, the pressing), the phone's Changes
   line and What Apply does line, and the switch's calls on both. Each was dropped in turn and the test failed for
   each (seven mutations). ReleaseCards re-pinned again for the Cover card's calls.
+
+**What the server says it removes (cover removal, af9f4668 and 101c6136).** The server's own commits make a replace
+delete the cover file it replaces - only one named as a cover, in a folder with music, unchanged since the plan - and
+say so; the words follow what they say, on the web and in the app alike (lib/retagPlan.ts, RetagWords, through the
+vectors), and keep the words above wherever a server says nothing - the web is served by its own server, but the app
+may meet one from before. The fields are 101c6136's final names: `art.removes`, `removes_refused` ("link",
+"not_a_cover_name", "not_an_album"), `also_covers`, `still_shown_first` (null at full size or with no size), and
+`removes_identity`, which the app never reads (the write checks it). They are filled with the switch off too - what a
+replace WOULD do - and only `action` says what an Apply does:
+
+- **"deletes it" and "It can't be undone."** only where the file goes: from a server that names `art.removes`
+  (coverPlanned - with the switch off as well as on), they're said only when it names a file. A replace that deletes
+  nothing (`removes` null, coverKept) under another name - cdart.png, scan001.jpg, `removes_refused`
+  "not_a_cover_name" - says "This folder already has an image (cdart.png). This pressing's cover will be saved beside
+  it(, at 1200 × 1200,) and shown instead. The image already there stays.", and the cover's line "This pressing's
+  cover will be shown instead. The image already there (cdart.png) stays." A link (`removes_refused` "link") says
+  only why it stays, "Your cover (folder.jpg) is a link to somewhere else, so it stays." (coverLink - the fewest true
+  words: a link named cover.jpg isn't written through at all, so not even "saved beside it"), under the switch and as
+  the cover's line, with a cover still shown first after it. "not_an_album" can't come from a preview (plan_retag
+  refuses a folder with no audio); it reads as a kept image if it ever does. No preview, or no `removes`: as before.
+- **Another cover still shown first**, said after the cover's line before Apply (coverShownFirst): "<the first of
+  still_shown_first> will still be the cover you see. It isn't removed."; `still_shown_first` null (a cover at full
+  size, its name unknown until fetched) with `also_covers`: "a or b may still be the cover you see." - and the
+  kept-image lines drop "shown instead" ("The image already there stays. …"). Absent: nothing said.
+- **Compare covers' button and line** (coverOnlyLabel, coverOnlyHint) take the retag preview's cover: the cover alone
+  has no preview route, and the server pins that its plan and the retag preview's agree (plan_cover_removal over the
+  same listing). So "Deletes your current cover and saves this one. Nothing else changes. It can't be undone." only
+  where the file goes; a kept image "This folder already has an image (cdart.png). This one will be saved beside it
+  and shown instead. The image already there stays."; a link "Your cover (folder.jpg) is a link to somewhere else, so
+  it stays. Nothing else changes."; a cover still shown first said after each (there's no cover's line here to say
+  it). The button reads the cover there as the switch does (coverThere: the preview's, else the scan's). Without a
+  preview (none yet, one being redone): the scan's words, as before - which err towards "deletes".
+- **The cover alone's answer** (coverSaved): "Replaced your cover (X)" only for the `removed` X, or the very file
+  written over (`written` the same name as `replaced`, case aside - Cover.jpg on a disk that doesn't tell case apart);
+  any `problems` are said instead, each as a sentence, in src/retag.py's own words, never "replaced" - one left as a
+  link, one in a folder with no music of its own ("…was left where it is - the folder holds no music of its own, so it
+  isn't taken for an album."), one changed while the new one was fetched, one already gone, another still shown first;
+  neither, "Saved cover.jpg." - or, with no cover there before, "Saved this pressing's cover (cover.jpg).". No
+  `removed`: `replaced` as before. Apply's sentence never said "replaced", and its problems were drawn already on both
+  devices.
+- **App Design's review (27 Nov)** renamed the nothing-to-fetch lines too: "This pressing has no cover to save.",
+  "Your cover is kept: this pressing has none to save in its place.", "No cover is saved: the folder these files are
+  joining keeps its own." (for "Apply has no cover to save." and the rest, b1862299's). "Saved this pressing's cover
+  (…)" fits each place it's drawn: the web's metadata-hint span and Compare covers' Text (the phone's and the Mac's
+  sheet) wrap, and already hold the longer embedded line.
+- **Models**: RetagArtPlan reads removes, removes_refused, also_covers, still_shown_first, and tells absent from null
+  (saysRemoves, saysStillShownFirst) - never removes_identity; CoverFetched reads removed (saysRemoved) and problems.
+- **Tests**: the vectors' coverPlans (360 fixed plans: every art before and since, then the switch on and off over
+  each removal - the file named, kept under another name, a link, no music, no reason given - at no size, 1200 and
+  full, with the shown-first lists), every plan's cover box now carrying Compare covers' button and line too, and
+  saved (18 answers × 3 scan covers, decoded as the app decodes them, src/retag.py's sentences among them), made
+  without the random stream so the 120 plans stay as they were. test_ios_edit_contract checks every field the app
+  reads is in the preview (switch on and off) and the cover alone's answer (`_save_cover_alone` since 101c6136), with
+  no exemption: on this branch, before the server's commits are merged, three checks fail for those fields - the
+  preview's and the cover alone's in test_ios_edit_contract, and test_ios_edit_parts_contract's Get cover (its
+  answer read as CoverFetched) - and all pass with 101c6136's src/retag.py and src/routes/library.py in place.
+
+Flagged for App Design: the link words (theirs to reword); the labels "Replace your cover with this pressing's" and
+"Replace your cover with this one" are unchanged over a kept image or a link (the cover you see is replaced, the file
+stays); the cover alone's answer when the old file was removed AND another is still shown first says only the server's
+sentence, not that the old one went. Not verified: any of it against a real server or drawn on a device.

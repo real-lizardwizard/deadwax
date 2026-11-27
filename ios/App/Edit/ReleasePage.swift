@@ -700,7 +700,7 @@ struct CompareCoversView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 if retag.savingCover { ProgressView() }
-                                Text(retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(art: album.art))
+                                Text(retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(retag.currentPlan, art: album.art))
                                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                                     .multilineTextAlignment(.center)
                             }
@@ -716,7 +716,7 @@ struct CompareCoversView: View {
                                 .foregroundStyle(DWPalette.text)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(RetagWords.coverOnlyHint(art: album.art))
+                        Text(RetagWords.coverOnlyHint(retag.currentPlan, art: album.art))
                             .font(Typeface.Phone.text(.small))
                             .foregroundStyle(DWPalette.t2)
                             .fixedSize(horizontal: false, vertical: true)

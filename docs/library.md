@@ -145,13 +145,30 @@ matched to MusicBrainz** (point at the first for the release id). You:
    reads *This album's cover is stored inside its music files. This one will be saved beside them
    — at 1200 × 1200 — and shown instead. The files keep theirs, so nothing is lost.* With the box
    ticked and nothing to fetch - the release has no MusicBrainz id, or the files join a folder
-   that has a cover of its own - it says that instead: *Apply has no cover to save.* (*Your cover
-   is kept: Apply has no cover to save in its place.* with a cover there), or *Apply saves no
-   cover: the folder these files join keeps its own.* Compare the two (**Compare full size…**)
-   before ticking it. Under what would change, a line of its own says *Your cover is kept.* or
-   *Your cover will be replaced with this pressing's.* Below the two covers, **Replace your cover
-   with this one** swaps the cover alone and changes nothing else (**Save cover only** when the
-   folder has no cover file), then says *Replaced your cover (cover.png) with this pressing's.*
+   that has a cover of its own - it says that instead: *This pressing has no cover to save.*
+   (*Your cover is kept: this pressing has none to save in its place.* with a cover there), or *No
+   cover is saved: the folder these files are joining keeps its own.* When the image there is one
+   Apply keeps - not named like a cover (`cdart.png`, `scan001.jpg`) - the line, ticked or not,
+   says *This folder already has an image (cdart.png). This pressing's cover will be saved beside
+   it, at 1200 × 1200, and shown instead. The image already there stays.*; when it's a link, *Your
+   cover (folder.jpg) is a link to somewhere else, so it stays.* Compare the two
+   (**Compare full size…**) before ticking it. Under what would change, a line of its own says
+   *Your cover is kept.* or *Your cover will be replaced with this pressing's.* (*This pressing's
+   cover will be shown instead. The image already there (cdart.png) stays.* when it's kept, or
+   the link line), and
+   when another cover file in the folder would still be shown before the new one, it says so:
+   *cover.jpeg will still be the cover you see. It isn't removed.* - or, saving at full size, when
+   the new file's name isn't known until it's fetched, *cover.jpeg may still be the cover you
+   see.* Below the two covers, **Replace your cover with this one** swaps the cover alone and
+   changes nothing else (**Save cover only** when the folder has no cover file, which then says
+   *Saved this pressing's cover (cover.jpg).*), then says *Replaced your cover (cover.png) with
+   this pressing's.* - once the old file is gone. Its tooltip follows the same reading of the
+   folder: over an image Apply keeps, *This folder already has an image (cdart.png). This one will
+   be saved beside it and shown instead. The image already there stays.*; over a link, *Your cover
+   (folder.jpg) is a link to somewhere else, so it stays. Nothing else changes.* When
+   another cover is still shown first, or the old one was left where it was, it says that instead
+   (*Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder,
+   left as it was.*).
 5. **Apply** writes the tags, fetches the cover and moves the folder. There's no undo, which is
    why the preview shows everything first. When the apply changes both the album's tags and its
    folder, it writes the tags, pauses, then renames. That pause lets Navidrome see the new tags

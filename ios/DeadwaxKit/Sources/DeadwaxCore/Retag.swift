@@ -459,18 +459,31 @@ public struct CoverFetchBody: Encodable, Sendable, Equatable {
 public struct CoverFetched: Decodable, Sendable, Equatable {
     public let written: String?
     public let replaced: String?
+    /// (cover removal, 27 Nov) The cover file a replace deleted - nil when it wrote over that very file, or removed
+    /// nothing - and whether the answer says (`saysRemoved`: a server from before the removal answers no `removed`).
+    public let removed: String?
+    public let saysRemoved: Bool
+    /// What the save has to say about the old cover: one left where it was, one still shown first.
+    public let problems: [String]
 
-    enum CodingKeys: String, CodingKey { case written, replaced }
+    enum CodingKeys: String, CodingKey { case written, replaced, removed, problems }
 
-    public init(written: String?, replaced: String?) {
+    public init(written: String?, replaced: String?, removed: String? = nil, saysRemoved: Bool = false,
+                problems: [String] = []) {
         self.written = written
         self.replaced = replaced
+        self.removed = removed
+        self.saysRemoved = saysRemoved
+        self.problems = problems
     }
 
     public init(from decoder: any Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         written = fields.looseField(String.self, .written)
         replaced = fields.looseField(String.self, .replaced)
+        removed = fields.looseField(String.self, .removed)
+        saysRemoved = fields.contains(.removed)
+        problems = fields.looseList(String.self, .problems) ?? []
     }
 }
 
@@ -578,19 +591,45 @@ public struct RetagFileChange: Sendable, Equatable, Decodable {
 }
 
 /// What a retag would do about the cover (RetagArtPlan): '' nothing, 'download', 'replace'; the cover there now; the
-/// size it would be saved at ('250', '500', '1200', 'full' - laid on by the preview route).
+/// size it would be saved at ('250', '500', '1200', 'full' - laid on by the preview route). (cover removal, 27 Nov)
+/// `removes`: the cover file a replace deletes once the new one is saved - nil on one that keeps the image there, with
+/// `removesRefused` saying why ("link", "not_a_cover_name", "not_an_album") - and whether the plan says (`saysRemoves`:
+/// a server from before the removal answers no `removes`). Filled with the switch off too: what a replace WOULD do;
+/// `action` alone says what Apply does. `alsoCovers`: the other cover-named files, left where they are;
+/// `stillShownFirst`: those still shown before the new cover - nil when that can't be known before it's fetched (a
+/// cover at full size, or no size), told apart from a server that doesn't say by `saysStillShownFirst`. The plan's
+/// `removes_identity` is never read: the write checks it.
 public struct RetagArtPlan: Sendable, Equatable, Decodable {
     public let action: String
     public let reason: String
     public let existing: String?
+    public let removes: String?
+    public let saysRemoves: Bool
+    public let removesRefused: String?
+    public let alsoCovers: [String]
+    public let stillShownFirst: [String]?
+    public let saysStillShownFirst: Bool
     public let size: String?
 
-    enum CodingKeys: String, CodingKey { case action, reason, existing, size }
+    enum CodingKeys: String, CodingKey {
+        case action, reason, existing, removes, size
+        case removesRefused = "removes_refused"
+        case alsoCovers = "also_covers"
+        case stillShownFirst = "still_shown_first"
+    }
 
-    public init(action: String = "", reason: String = "", existing: String? = nil, size: String? = nil) {
+    public init(action: String = "", reason: String = "", existing: String? = nil, removes: String? = nil,
+                saysRemoves: Bool = false, removesRefused: String? = nil, alsoCovers: [String] = [],
+                stillShownFirst: [String]? = nil, saysStillShownFirst: Bool = false, size: String? = nil) {
         self.action = action
         self.reason = reason
         self.existing = existing
+        self.removes = removes
+        self.saysRemoves = saysRemoves
+        self.removesRefused = removesRefused
+        self.alsoCovers = alsoCovers
+        self.stillShownFirst = stillShownFirst
+        self.saysStillShownFirst = saysStillShownFirst
         self.size = size
     }
 
@@ -599,6 +638,12 @@ public struct RetagArtPlan: Sendable, Equatable, Decodable {
         action = fields.looseField(String.self, .action) ?? ""
         reason = fields.looseField(String.self, .reason) ?? ""
         existing = fields.looseField(String.self, .existing)
+        removes = fields.looseField(String.self, .removes)
+        saysRemoves = fields.contains(.removes)
+        removesRefused = fields.looseField(String.self, .removesRefused)
+        alsoCovers = fields.looseList(String.self, .alsoCovers) ?? []
+        stillShownFirst = fields.looseList(String.self, .stillShownFirst)
+        saysStillShownFirst = fields.contains(.stillShownFirst)
         size = fields.looseField(String.self, .size)
     }
 }

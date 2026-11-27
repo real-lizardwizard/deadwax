@@ -51,6 +51,12 @@ def reads(struct: str) -> set[str]:
     return set(keys.values())
 
 
+def cover_alone_answer():
+    """The function whose dict is the cover alone's answer: since the cover removal (101c6136) /library/art/fetch takes
+    the album's lock and answers from _save_cover_alone; before it, the route itself."""
+    return getattr(library_route, "_save_cover_alone", library_route.fetch_cover_art)
+
+
 def sends(struct: str) -> set[str]:
     """Every key an Encodable struct can send: the keys its CodingKeys name (its encode(to:) writes no other)."""
     return reads(struct)
@@ -168,6 +174,13 @@ def test_the_preview_holds_what_the_phone_reads(client):
         for tag, change in file["changes"].items():
             assert reads("TagChange") == set(change), tag
     assert reads("RetagArtPlan") <= set(plan["art"]), reads("RetagArtPlan") - set(plan["art"])
+    # (cover removal) the cover a replace deletes, and what stays, said with the cover off too; the identity the write
+    # checks is the server's own, never read
+    assert {"removes", "removes_refused", "also_covers", "still_shown_first"} <= reads("RetagArtPlan")
+    assert "removes_identity" not in reads("RetagArtPlan")
+    off = client.post("/deadwax/library/retag/preview", json={"album_path": ALBUM, "release": RELEASE, "fetch_art": False})
+    assert off.status_code == 200, off.text
+    assert reads("RetagArtPlan") <= set(off.json()["art"]), reads("RetagArtPlan") - set(off.json()["art"])
     # a merge's detail, named as plan_retag names it
     source = inspect.getsource(retag_module)
     for key in reads("RetagMerge"):
@@ -197,7 +210,8 @@ def test_an_apply_answers_what_the_phone_reads(client):
 
 
 def test_the_cover_alone_answers_what_the_phone_reads():
-    assert reads("CoverFetched") <= returned_keys(library_route.fetch_cover_art)
+    assert {"removed", "problems"} <= reads("CoverFetched")
+    assert reads("CoverFetched") <= returned_keys(cover_alone_answer()), reads("CoverFetched") - returned_keys(cover_alone_answer())
 
 
 def test_the_marks_answer_what_the_phone_reads(client):

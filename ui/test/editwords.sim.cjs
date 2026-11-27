@@ -110,19 +110,124 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
     [R.coverHint(plan({ art: { ...file, reason: 'this release has no MusicBrainz id to look art up by' } }), true, 'file'),
       R.coverHint(plan({ art: none }), true, ''), R.coverHint(plan({ art: file, moves: true, merge: true }), true, 'file'),
       R.coverHint(null, true, 'file')],
-    ['Your cover is kept: Apply has no cover to save in its place.', 'Apply has no cover to save.',
-      'Apply saves no cover: the folder these files join keeps its own.',
+    ['Your cover is kept: this pressing has none to save in its place.', 'This pressing has no cover to save.',
+      'No cover is saved: the folder these files are joining keeps its own.',
       "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place. It can't be undone."])
-  check('Compare covers\' button and its line: a cover file replaced, a cover inside the files outshone, else saved',
-    ['file', 'embedded', ''].map((art) => [R.coverOnlyLabel(art), R.coverOnlyHint(art)]),
+  check('Compare covers\' button and its line, before a preview: a cover file replaced, a cover inside the files outshone, else saved',
+    ['file', 'embedded', ''].map((art) => [R.coverOnlyLabel(null, art), R.coverOnlyHint(null, art)]),
     [['Replace your cover with this one', "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."],
       ['Save cover only', "This album's cover is stored inside its music files. This one will be saved beside them and shown instead. The files keep theirs, so nothing is lost."],
       ['Save cover only', 'Save this cover into the album folder, and change nothing else.']])
-  check('...and what it did: your cover replaced, named; one saved beside the files\' own; one saved',
+  check('...and what it did: your cover replaced, named; one saved beside the files\' own; one saved beside a cover file; this pressing\'s, with none',
     [R.coverSaved({ written: 'cover.jpg', replaced: 'cover.png' }, 'file'), R.coverSaved({ written: 'cover.jpg', replaced: null }, 'embedded'),
-      R.coverSaved({ written: 'cover.jpg', replaced: '' }, '')],
+      R.coverSaved({ written: 'cover.jpg', replaced: null }, 'file'), R.coverSaved({ written: 'cover.jpg', replaced: '' }, '')],
     ["Replaced your cover (cover.png) with this pressing's.",
-      "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the files keep theirs.", 'Saved cover.jpg.'])
+      "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the files keep theirs.", 'Saved cover.jpg.',
+      "Saved this pressing's cover (cover.jpg)."])
+  //? (cover removal, 27 Nov) the server names the file a replace deletes (plan.art.removes) and the one it did
+  //? (`removed`, with its `problems`): "It can't be undone." and "Replaced your cover" follow them, and an answer from a
+  //? server from before - no such fields - keeps the words it had
+  const REPLACES = "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place"
+  const replacing = { ...file, action: 'replace' }
+  check('"deletes it" and "It can\'t be undone." only when the preview says the file goes - with the tick off too (the server\'s final: what a replace WOULD do); before one and from an older server, as before',
+    [R.coverHint(plan({ art: { ...replacing, removes: 'cover.jpg' } }), true, 'file'),
+      R.coverHint(plan({ art: replacing }), true, 'file'),
+      R.coverHint(plan({ art: { ...file, removes: 'cover.jpg' } }), false, 'file'),
+      R.coverHint(plan({ art: { ...file, existing: 'cdart.png', removes: null, removes_refused: 'not_a_cover_name', also_covers: [], still_shown_first: [] } }), false, 'file'),
+      R.coverHint(plan({ art: file }), false, 'file'),
+      R.coverHint(null, true, 'file')],
+    [`${REPLACES} — at 1200 × 1200. It can't be undone.`, `${REPLACES} — at 1200 × 1200. It can't be undone.`,
+      `${REPLACES} — at 1200 × 1200. It can't be undone.`,
+      "This folder already has an image (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image already there stays.",
+      `${REPLACES} — at 1200 × 1200. It can't be undone.`, `${REPLACES}. It can't be undone.`])
+  //? (cover removal, review) a replace that deletes nothing - the image there isn't cover-named, or is a link - keeps it
+  const keeping = { ...replacing, existing: 'cdart.png', removes: null, removes_refused: 'not_a_cover_name', also_covers: [], still_shown_first: [] }
+  check('...a replace that deletes nothing: the image there stays, and the new one is shown instead unless another still is',
+    [R.coverHint(plan({ art: keeping }), true, 'file'), R.coverHint(plan({ art: { ...keeping, size: undefined } }), true, 'file'),
+      R.coverHint(plan({ art: { ...keeping, still_shown_first: ['cover.jpg'] } }), true, 'file'),
+      R.coverLine(plan({ art: keeping })), R.coverLine(plan({ art: { ...keeping, still_shown_first: ['cover.jpg'] } }))],
+    ["This folder already has an image (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image already there stays.",
+      "This folder already has an image (cdart.png). This pressing's cover will be saved beside it and shown instead. The image already there stays.",
+      "This folder already has an image (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200. The image already there stays.",
+      "This pressing's cover will be shown instead. The image already there (cdart.png) stays.",
+      "The image already there stays. cover.jpg will still be the cover you see. It isn't removed."])
+  check('...at full size, and without a size, with another cover still the one you see',
+    [R.coverHint(plan({ art: { ...keeping, size: 'full' } }), true, 'file'),
+      R.coverHint(plan({ art: { ...keeping, size: undefined, still_shown_first: null, also_covers: ['cover.jpeg'] } }), true, 'file')],
+    ["This folder already has an image (cdart.png). This pressing's cover will be saved beside it, at full size, and shown instead. The image already there stays.",
+      "This folder already has an image (cdart.png). This pressing's cover will be saved beside it. The image already there stays."])
+  check('...another cover still shown first, said before Apply: the one known, or - its name unknown - those that may be',
+    [R.coverLine(plan({ art: { ...replacing, removes: 'cover.png', also_covers: ['cover.jpeg'], still_shown_first: ['cover.jpeg'] } })),
+      R.coverLine(plan({ art: { ...replacing, removes: 'cover.png', also_covers: ['cover.jpeg', 'folder.jpg'], still_shown_first: null } })),
+      R.coverLine(plan({ art: { ...replacing, removes: 'cover.png', also_covers: ['cover.jpeg'], still_shown_first: [] } })),
+      R.coverLine(plan({ art: { ...replacing, removes: 'cover.png', also_covers: [], still_shown_first: null } })),
+      R.coverLine(plan({ art: replacing }))],
+    ["Your cover will be replaced with this pressing's. cover.jpeg will still be the cover you see. It isn't removed.",
+      "Your cover will be replaced with this pressing's. cover.jpeg or folder.jpg may still be the cover you see.",
+      "Your cover will be replaced with this pressing's.", "Your cover will be replaced with this pressing's.",
+      "Your cover will be replaced with this pressing's."])
+  check('...listed as one, by or',
+    [['a'], ['a', 'b'], ['a', 'b', 'c']].map((names) => R.coverShownFirst({ still_shown_first: null, also_covers: names })),
+    ['a may still be the cover you see.', 'a or b may still be the cover you see.', 'a, b or c may still be the cover you see.'])
+  //? (cover removal, final) a link the server won't remove: why it stays, never "deletes" or "can't be undone" - under
+  //? the tick (off or on), under the summary (with another cover still shown first after it) and in Compare covers
+  const linking = { ...replacing, existing: 'folder.jpg', removes: null, removes_refused: 'link', also_covers: [], still_shown_first: [] }
+  const LINKED = 'Your cover (folder.jpg) is a link to somewhere else, so it stays.'
+  const linkWords = [R.coverHint(plan({ art: linking }), true, 'file'), R.coverHint(plan({ art: { ...linking, action: '' } }), false, 'file'),
+    R.coverLine(plan({ art: linking })), R.coverLine(plan({ art: { ...linking, also_covers: ['cover.jpeg'], still_shown_first: ['cover.jpeg'] } })),
+    R.coverOnlyHint(plan({ art: linking }), 'file'), R.coverOnlyHint(plan({ art: { ...linking, action: '' } }), '')]
+  check('a cover that is a link: it stays, said why, wherever the cover is said',
+    linkWords, [LINKED, LINKED, LINKED, `${LINKED} cover.jpeg will still be the cover you see. It isn't removed.`,
+      `${LINKED} Nothing else changes.`, `${LINKED} Nothing else changes.`])
+  check('...and none of them says it deletes, or that it can\'t be undone', linkWords.some((line) => /delet|undone/i.test(line)), false)
+  check('Compare covers, its preview the retag preview\'s cover: the file goes (and another may still be shown); kept under another name; none there; an older server',
+    [R.coverOnlyHint(plan({ art: { ...file, removes: 'cover.jpg', also_covers: [], still_shown_first: [] } }), 'file'),
+      R.coverOnlyHint(plan({ art: { ...file, existing: 'Cover.jpg', removes: 'Cover.jpg', also_covers: ['cover.jpeg'], still_shown_first: ['cover.jpeg'] } }), 'file'),
+      R.coverOnlyHint(plan({ art: keeping }), 'file'), R.coverOnlyHint(plan({ art: { ...keeping, action: '' } }), 'embedded'),
+      R.coverOnlyHint(plan({ art: { ...keeping, still_shown_first: ['cover.gif'] } }), 'file'),
+      R.coverOnlyLabel(plan({ art: keeping }), ''), R.coverOnlyLabel(plan({ art: none }), 'file'), R.coverOnlyHint(plan({ art: none }), 'file'),
+      R.coverOnlyHint(plan({ art: file }), 'file')],
+    ["Deletes your current cover and saves this one. Nothing else changes. It can't be undone.",
+      "Deletes your current cover and saves this one. Nothing else changes. It can't be undone. cover.jpeg will still be the cover you see. It isn't removed.",
+      'This folder already has an image (cdart.png). This one will be saved beside it and shown instead. The image already there stays.',
+      'This folder already has an image (cdart.png). This one will be saved beside it and shown instead. The image already there stays.',
+      'This folder already has an image (cdart.png). This one will be saved beside it. The image already there stays. cover.gif will still be the cover you see. It isn\'t removed.',
+      'Replace your cover with this one', 'Save cover only', 'Save this cover into the album folder, and change nothing else.',
+      "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."])
+  const shownFirst = "saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was"
+  const linked = "saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove"
+  check('...what the cover alone did, from a server that removes the old cover: replaced only once it is gone - removed, or written over',
+    [R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [] }, 'file'),
+      R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg' }, 'file'),
+      R.coverSaved({ written: 'cover.jpg', replaced: 'cover.jpg', removed: null, problems: [] }, 'file'),
+      R.coverSaved({ written: 'cover.jpg', replaced: 'Cover.jpg', removed: null, problems: [] }, 'file'),
+      R.coverSaved({ written: 'cover.png', replaced: 'cover.jpg', removed: null, problems: [] }, 'file'),
+      R.coverSaved({ written: 'cover.jpg', replaced: null, removed: null, problems: [] }, 'embedded'),
+      R.coverSaved({ written: 'cover.jpg', replaced: null, removed: null, problems: [] }, '')],
+    ["Replaced your cover (folder.jpg) with this pressing's.", "Replaced your cover (folder.jpg) with this pressing's.",
+      "Replaced your cover (cover.jpg) with this pressing's.", "Replaced your cover (Cover.jpg) with this pressing's.", 'Saved cover.png.',
+      "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the files keep theirs.",
+      "Saved this pressing's cover (cover.jpg)."])
+  check('...what it has to say about the old cover - one still shown first, one left where it was - said instead, never "replaced"',
+    [R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [shownFirst] }, 'file'),
+      R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [linked, shownFirst] }, 'file'),
+      R.coverSaved({ written: 'cover.jpg', replaced: 'cover.jpg', removed: null, problems: [shownFirst] }, 'file')],
+    ["Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was.",
+      "Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove. Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was.",
+      "Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was."])
+  //? (cover removal, final) src/retag.py's own sentences for an old cover left where it was: a folder with no music of
+  //? its own (the cover alone's alone - a retag refuses such a folder), one changed since the plan, one already gone; and
+  //? an image under another name, kept, with nothing to say
+  const noMusic = "saved cover.jpg, but the old front.jpg was left where it is - the folder holds no music of its own, so it isn't taken for an album"
+  const changed = 'saved cover.jpg, but the old folder.jpg was left where it is - it changed while the new cover was being fetched'
+  const gone = 'saved cover.jpg - the old folder.jpg was already gone, so there was nothing to remove'
+  const leftWords = [noMusic, changed, gone].map((line) => R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [line] }, 'file'))
+  check('...the server\'s own sentence for a cover left where it was - no music in the folder, changed, already gone - and a kept image saved beside',
+    [...leftWords, R.coverSaved({ written: 'cover.jpg', replaced: 'cdart.png', removed: null, problems: [] }, 'file')],
+    ["Saved cover.jpg, but the old front.jpg was left where it is - the folder holds no music of its own, so it isn't taken for an album.",
+      'Saved cover.jpg, but the old folder.jpg was left where it is - it changed while the new cover was being fetched.',
+      'Saved cover.jpg - the old folder.jpg was already gone, so there was nothing to remove.', 'Saved cover.jpg.'])
+  check('...never "Replaced"', leftWords.some((line) => /[Rr]eplaced/.test(line)), false)
   check('Apply while it works: plain, waiting for Navidrome (no number), or its seconds',
     [R.applyingLabel(null), R.applyingLabel(plan()), R.applyingLabel(plan({ rename_wait: 90, rename_by: 'navidrome' })), R.applyingLabel(plan({ rename_wait: 10, rename_by: 'timer' }))],
     ['Applying', 'Applying', 'Applying, waiting for Navidrome', 'Applying, renaming in 10s'])
@@ -213,11 +318,11 @@ console.log('\nthe editors draw them, and keep none of the words themselves')
     ['renameWaitWords(plan)', 'mergeWords(plan)', '{NOTHING_TO_CHANGE}', 'changeSummary(plan)', 'applyingLabel(plan)', 'appliedWords(results)',
       'writeFailedWords(results.failed)', 'planningLabel(loadingRelease)', 'moveLabel(plan)', '{ failed: PREVIEW_FAILED }', '{ failed: APPLY_FAILED }',
       '{coverLine(plan)}', '{coverToggle(coverPlan, album.art)}', '{coverHint(coverPlan, fetchArt, album.art)}',
-      'title={coverOnlyHint(album.art)}', ': coverOnlyLabel(album.art)}', 'setArtResult(coverSaved(result, album.art))',
+      'title={coverOnlyHint(coverPlan, album.art)}', ': coverOnlyLabel(coverPlan, album.art)}', 'setArtResult(coverSaved(result, album.art))',
       'const coverPlan = planning ? null : plan'].map((call) => editor.includes(call)),
     Array(18).fill(true))
   check('...and none of their words, nor the helpers, kept there',
-    [/would change|Nothing to change\.|Applying, |stays behind|renames the folder once|moved the folder to match|Couldn't write|Couldn't (?:work out|apply) the changes|Fetching the tracklist|Your cover (?:is kept|will be replaced)|[Yy]our cover|Download cover art|saved into the album folder|cover only|music files|It can't be undone|Saved \$\{/.test(editor),
+    [/would change|Nothing to change\.|Applying, |stays behind|renames the folder once|moved the folder to match|Couldn't write|Couldn't (?:work out|apply) the changes|Fetching the tracklist|Your cover (?:is kept|will be replaced)|[Yy]our cover|Download cover art|saved into the album folder|cover only|music files|It can't be undone|is a link to somewhere|already has an image|Saved \$\{/.test(editor),
       /function (?:discWords|applyingLabel)\b/.test(editor)],
     [false, false])
   check('the tag editor: the placeholder and the note through lib/tagEdit.ts, and none of their words',
