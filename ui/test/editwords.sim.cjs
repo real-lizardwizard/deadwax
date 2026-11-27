@@ -87,6 +87,42 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
       R.coverLine(plan({ art: { action: 'replace', reason: '', existing: 'cover.jpg' } })),
       R.coverLine(plan()), R.coverLine(plan({ art: { action: 'download', reason: '', existing: null } }))],
     ['Your cover is kept.', 'Your cover is kept.', "Your cover will be replaced with this pressing's.", null, null])
+  //? (cover words, review) the cover box: a preview's cover when there is one, else the scan's; the line following
+  //? the preview - asked for and not planned says so - else what the tick does, by the cover there
+  const file = { action: '', reason: '', existing: 'cover.jpg', size: '1200' }
+  const none = { action: '', reason: '', existing: null, size: '1200' }
+  check('the tick: your cover by the preview, else by the scan; a cover only inside the files is downloaded beside them',
+    [R.coverToggle(plan({ art: file }), ''), R.coverToggle(plan({ art: none }), 'file'), R.coverToggle(null, 'file'),
+      R.coverToggle(null, 'embedded'), R.coverToggle(null, '')],
+    ["Replace your cover with this pressing's", 'Download cover art', "Replace your cover with this pressing's", 'Download cover art', 'Download cover art'])
+  check('...its line, a cover file there: what the tick does (off or on) and its size; before a preview, the scan\'s cover',
+    [R.coverHint(plan({ art: file }), false, 'file'), R.coverHint(plan({ art: { ...file, action: 'replace', size: 'full' } }), true, 'file'),
+      R.coverHint(null, false, 'file')],
+    ["This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 × 1200. It can't be undone.",
+      "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at full size. It can't be undone.",
+      "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place. It can't be undone."])
+  check('...a cover only inside the files: saved beside them and shown instead, the files keeping theirs; with none, downloaded',
+    [R.coverHint(plan({ art: none }), false, 'embedded'), R.coverHint(null, false, 'embedded'), R.coverHint(plan({ art: { ...none, action: 'download' } }), true, '')],
+    ["This album's cover is stored inside its music files. This one will be saved beside them — at 1200 × 1200 — and shown instead. The files keep theirs, so nothing is lost.",
+      "This album's cover is stored inside its music files. This one will be saved beside them and shown instead. The files keep theirs, so nothing is lost.",
+      'From the Cover Art Archive, saved into the album folder — at 1200 × 1200'])
+  check('...asked for and not planned: no id to look one up by, or the files join a folder with a cover of its own',
+    [R.coverHint(plan({ art: { ...file, reason: 'this release has no MusicBrainz id to look art up by' } }), true, 'file'),
+      R.coverHint(plan({ art: none }), true, ''), R.coverHint(plan({ art: file, moves: true, merge: true }), true, 'file'),
+      R.coverHint(null, true, 'file')],
+    ['Your cover is kept: Apply has no cover to save in its place.', 'Apply has no cover to save.',
+      'Apply saves no cover: the folder these files join keeps its own.',
+      "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place. It can't be undone."])
+  check('Compare covers\' button and its line: a cover file replaced, a cover inside the files outshone, else saved',
+    ['file', 'embedded', ''].map((art) => [R.coverOnlyLabel(art), R.coverOnlyHint(art)]),
+    [['Replace your cover with this one', "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."],
+      ['Save cover only', "This album's cover is stored inside its music files. This one will be saved beside them and shown instead. The files keep theirs, so nothing is lost."],
+      ['Save cover only', 'Save this cover into the album folder, and change nothing else.']])
+  check('...and what it did: your cover replaced, named; one saved beside the files\' own; one saved',
+    [R.coverSaved({ written: 'cover.jpg', replaced: 'cover.png' }, 'file'), R.coverSaved({ written: 'cover.jpg', replaced: null }, 'embedded'),
+      R.coverSaved({ written: 'cover.jpg', replaced: '' }, '')],
+    ["Replaced your cover (cover.png) with this pressing's.",
+      "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the files keep theirs.", 'Saved cover.jpg.'])
   check('Apply while it works: plain, waiting for Navidrome (no number), or its seconds',
     [R.applyingLabel(null), R.applyingLabel(plan()), R.applyingLabel(plan({ rename_wait: 90, rename_by: 'navidrome' })), R.applyingLabel(plan({ rename_wait: 10, rename_by: 'timer' }))],
     ['Applying', 'Applying', 'Applying, waiting for Navidrome', 'Applying, renaming in 10s'])
@@ -176,10 +212,12 @@ console.log('\nthe editors draw them, and keep none of the words themselves')
   check('the release editor: each line through lib/retagPlan.ts',
     ['renameWaitWords(plan)', 'mergeWords(plan)', '{NOTHING_TO_CHANGE}', 'changeSummary(plan)', 'applyingLabel(plan)', 'appliedWords(results)',
       'writeFailedWords(results.failed)', 'planningLabel(loadingRelease)', 'moveLabel(plan)', '{ failed: PREVIEW_FAILED }', '{ failed: APPLY_FAILED }',
-      '{coverLine(plan)}'].map((call) => editor.includes(call)),
-    Array(12).fill(true))
+      '{coverLine(plan)}', '{coverToggle(coverPlan, album.art)}', '{coverHint(coverPlan, fetchArt, album.art)}',
+      'title={coverOnlyHint(album.art)}', ': coverOnlyLabel(album.art)}', 'setArtResult(coverSaved(result, album.art))',
+      'const coverPlan = planning ? null : plan'].map((call) => editor.includes(call)),
+    Array(18).fill(true))
   check('...and none of their words, nor the helpers, kept there',
-    [/would change|Nothing to change\.|Applying, |stays behind|renames the folder once|moved the folder to match|Couldn't write|Couldn't (?:work out|apply) the changes|Fetching the tracklist|Your cover (?:is kept|will be replaced)/.test(editor),
+    [/would change|Nothing to change\.|Applying, |stays behind|renames the folder once|moved the folder to match|Couldn't write|Couldn't (?:work out|apply) the changes|Fetching the tracklist|Your cover (?:is kept|will be replaced)|[Yy]our cover|Download cover art|saved into the album folder|cover only|music files|It can't be undone|Saved \$\{/.test(editor),
       /function (?:discWords|applyingLabel)\b/.test(editor)],
     [false, false])
   check('the tag editor: the placeholder and the note through lib/tagEdit.ts, and none of their words',

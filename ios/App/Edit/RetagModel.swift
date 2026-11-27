@@ -273,7 +273,7 @@ final class RetagModel {
         let outcome: RetagFlow.Outcome
         do {
             let saved = try await client.fetchCover(CoverFetchBody(albumPath: path, replace: true, releaseMbid: coverRelease))
-            coverResult = RetagWords.coverSaved(saved)
+            coverResult = RetagWords.coverSaved(saved, art: album.art)
             outcome = .applied
         } catch {
             outcome = RetagFlow.outcome(of: error)

@@ -140,11 +140,18 @@ matched to MusicBrainz** (point at the first for the release id). You:
    Archive. When the folder already has a cover - one that came with the download, say - the box
    reads **Replace your cover with this pressing's**, and the line under it says what that does:
    *This album already has a cover. With this on, Apply deletes it and saves this pressing's cover
-   in its place. It can't be undone.* Compare the two (**Compare full size…**) before ticking it.
-   Under what would change, a line of its own says *Your cover is kept.* or *Your cover will be
-   replaced with this pressing's.* Below the two covers, **Replace your cover with this one** swaps
-   the cover alone and changes nothing else (**Save cover only** when the folder has no cover
-   file), then says *Replaced your cover (cover.png) with this pressing's.*
+   in its place — at 1200 × 1200. It can't be undone.* (the size is `COVER_ART_SIZE`'s: `1200`
+   here, `500` by default). When the album's only cover is inside its music files, that line
+   reads *This album's cover is stored inside its music files. This one will be saved beside them
+   — at 1200 × 1200 — and shown instead. The files keep theirs, so nothing is lost.* With the box
+   ticked and nothing to fetch - the release has no MusicBrainz id, or the files join a folder
+   that has a cover of its own - it says that instead: *Apply has no cover to save.* (*Your cover
+   is kept: Apply has no cover to save in its place.* with a cover there), or *Apply saves no
+   cover: the folder these files join keeps its own.* Compare the two (**Compare full size…**)
+   before ticking it. Under what would change, a line of its own says *Your cover is kept.* or
+   *Your cover will be replaced with this pressing's.* Below the two covers, **Replace your cover
+   with this one** swaps the cover alone and changes nothing else (**Save cover only** when the
+   folder has no cover file), then says *Replaced your cover (cover.png) with this pressing's.*
 5. **Apply** writes the tags, fetches the cover and moves the folder. There's no undo, which is
    why the preview shows everything first. When the apply changes both the album's tags and its
    folder, it writes the tags, pauses, then renames. That pause lets Navidrome see the new tags

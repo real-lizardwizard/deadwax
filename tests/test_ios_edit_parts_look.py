@@ -417,6 +417,39 @@ def test_the_cover_pointer_names_compare_only_while_release_shows_it():
     assert "DiscArtPicture(path: album.path, file: name) .frame(width: Self.side, height: Self.side)" in mac
 
 
+def test_the_cover_words_are_drawn_on_each_device():
+    """(Cover words, review of f17f0bf2) The cover's words are Core's (RetagWords, EditAlbumPage.Words - held to the
+    web by the vectors), and each place draws them: the Mac's What Apply does the cover's own line under the summary,
+    over Show every change's list; its two captions from coverCaptions, which knows the preview, the scan and whether
+    a pressing's cover is shown; the phone's Changes the line over the files, and its What Apply does under the
+    summary. The switch's words on both follow the preview for what the page shows (currentPlan), else the scan."""
+    mac = bare(source("Mac/Edit/MacReleaseTab.swift"))
+    preview = flat(body(mac, "@ViewBuilder private func preview(_ plan: RetagPlan) -> some View {"))
+    line = "if let coverLine = RetagWords.coverLine(plan) { Text(coverLine)"
+    assert preview.count(line) == 1, "the Mac's What Apply does draws the cover's line"
+    assert (preview.index("Text(RetagWords.changeSummary(plan))") < preview.index(line)
+            < preview.index("if showingChanges, plan.changedFileCount > 0 {")), "under the summary, over the changes"
+    box = flat(body(mac, "private var coverBox: some View {"))
+    assert "let plan = retag.currentPlan" in box
+    assert ("let captions = EditAlbumPage.Words.coverCaptions(plan, art: album.art, "
+            "pressing: retag.coverRelease != nil)") in box
+    assert box.count("cover(captions.folder) {") == 1 and box.count("cover(captions.pressing) {") == 1
+    assert "Words.inTheFolder" not in mac and "Words.thisPressing" not in mac, "the captions only through coverCaptions"
+    assert "Text(RetagWords.coverHint(plan, fetchArt: retag.fetchArt, art: album.art))" in box
+    phone = bare(source("Edit/ReleasePage.swift"))
+    changes = flat(body(phone, "struct ChangesView: View {"))
+    assert changes.count(line) == 1, "the phone's Changes draws the cover's line"
+    assert changes.index(line) < changes.index("ForEach(Array(plan.changedFiles.enumerated())"), "over the files"
+    cards = flat(body(phone, "struct ReleaseCards: View {"))
+    assert cards.count(line) == 1, "the phone's What Apply does draws the cover's line"
+    assert cards.rindex("Text(RetagWords.changeSummary(plan))") < cards.index(line), "under the summary"
+    assert "let plan = retag.currentPlan" in cards
+    assert "Text(RetagWords.coverToggle(plan, art: album.art))" in cards
+    assert "Text(RetagWords.coverHint(plan, fetchArt: retag.fetchArt, art: album.art))" in cards
+    for name in ("Edit/ReleasePage.swift", "Mac/Edit/MacReleaseTab.swift"):
+        assert "art.existing" not in bare(source(name)), f"{name}: the cover there is RetagWords.coverThere's call"
+
+
 # ----------------------------------------------------------------------------- Lyrics
 
 def test_the_lyrics_line_is_the_albums_as_the_editor_holds_it_and_no_track_is_drawn():
@@ -490,7 +523,7 @@ def test_the_checkbox_is_dw_css_on_each_device():
     assert "if showsWords {" in box
     # the Mac's Release cover switch is the look's checkbox now; MacCheckbox kept for its users, none of them R11's
     # (Settings', and R14's People)
-    assert "DWCheckbox(words: RetagWords.coverToggle(existing: existing)," in flat(bare(source("Mac/Edit/MacReleaseTab.swift")))
+    assert "DWCheckbox(words: RetagWords.coverToggle(plan, art: album.art)," in flat(bare(source("Mac/Edit/MacReleaseTab.swift")))
     users = [path.relative_to(APP).as_posix() for path in sorted(APP.rglob("*.swift"))
              if "MacCheckbox(" in bare(path.read_text(encoding="utf-8"))]
     assert users == ["Mac/Manage/MacPeoplePage.swift", "Mac/Settings/MacSettingsRoot.swift"], users

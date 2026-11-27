@@ -322,6 +322,18 @@ import Testing
         diffs.done()
     }
 
+    /// (Cover words, review) The cover box's words for `plan` (or none) under each cover the scan could have read, with
+    /// the switch off and on - lib/retagPlan.ts's coverToggle and coverHint.
+    static func coverBox(_ at: String, _ plan: RetagPlan?, _ rows: Web, _ diffs: ScreenDiffs) {
+        diffs.check("\(at): the scan's covers", rows.list.compactMap { $0["art"].string }, ["", "file", "embedded"])
+        for row in rows.list {
+            let art = row["art"].string!
+            diffs.text("\(at): cover box \(art)", RetagWords.coverToggle(plan, art: art), row["toggle"])
+            diffs.text("\(at): cover line \(art), off", RetagWords.coverHint(plan, fetchArt: false, art: art), row["off"])
+            diffs.text("\(at): cover line \(art), on", RetagWords.coverHint(plan, fetchArt: true, art: art), row["on"])
+        }
+    }
+
     // MARK: the payload
 
     static func candidate(_ row: Web) -> RetagCandidate? {
@@ -433,8 +445,7 @@ import Testing
             diffs.text("\(at): summary", RetagWords.changeSummary(plan), row["summary"])
             diffs.text("\(at): cover's line", RetagWords.coverLine(plan), row["coverLine"])
             diffs.text("\(at): applying", RetagWords.applying(plan), row["applying"])
-            diffs.text("\(at): cover box", RetagWords.coverToggle(existing: plan.art.existing), row["coverToggle"])
-            diffs.text("\(at): cover line", RetagWords.coverHint(existing: plan.art.existing, size: plan.art.size), row["coverHint"])
+            Self.coverBox("\(at)", plan, row["covers"], diffs)
             diffs.text("\(at): edition", RetagWords.editionPlaceholder(plan), row["editionPlaceholder"])
         }
         for (at, row) in plans["results"].list.enumerated() {
@@ -449,8 +460,7 @@ import Testing
         }
         let none = plans["noPlan"]
         diffs.text("no plan: applying", RetagWords.applying(nil), none["applying"])
-        diffs.text("no plan: cover box", RetagWords.coverToggle(existing: nil), none["coverToggle"])
-        diffs.text("no plan: cover line", RetagWords.coverHint(existing: nil, size: nil), none["coverHint"])
+        Self.coverBox("no plan", nil, none["covers"], diffs)
         diffs.text("no plan: edition", RetagWords.editionPlaceholder(nil), none["editionPlaceholder"])
         for row in plans["covers"].list {
             let art = row["art"].string!
@@ -458,7 +468,8 @@ import Testing
             diffs.text("cover only line \(art)", RetagWords.coverOnlyHint(art: art), row["hint"])
         }
         for row in plans["saved"].list {
-            diffs.text("saved", RetagWords.coverSaved(CoverFetched(written: row["written"].string, replaced: row["replaced"].string)),
+            diffs.text("saved \(row["art"])", RetagWords.coverSaved(CoverFetched(written: row["written"].string, replaced: row["replaced"].string),
+                                                             art: row["art"].string!),
                        row["said"])
         }
         for row in plans["originals"].list {

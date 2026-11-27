@@ -82,6 +82,76 @@ export function coverLine(plan: Pick<RetagPlan, 'art'>): string | null {
 }
 
 /**
+ * (cover words, review) Which cover the album has, as the cover's words see it: a cover file in the folder ('file'),
+ * one only inside the music files ('embedded'), or none (''). A preview's own word for the file when there is one
+ * for what the page shows (it read the folder just now); else - before the first, while one is redone, after one
+ * failed - the scan's (`album.art`).
+ */
+export function coverThere(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): 'file' | 'embedded' | '' {
+  if (plan) return plan.art.existing ? 'file' : albumArt === 'embedded' ? 'embedded' : ''
+  return albumArt === 'file' || albumArt === 'embedded' ? albumArt : ''
+}
+
+/** The cover box's words beside its tick: a cover file there is said to be yours, and what takes its place. */
+export function coverToggle(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): string {
+  return coverThere(plan, albumArt) === 'file' ? "Replace your cover with this pressing's" : 'Download cover art'
+}
+
+/** The size the cover would be saved at - chosen in the settings, so said: " — at 1200 × 1200", or none. */
+function coverSize(size: string | undefined): string {
+  return size ? ` — ${size === 'full' ? 'at full size' : `at ${size} × ${size}`}` : ''
+}
+
+/** A cover file there: what the tick does to it, and that it is for good (James, 27 Nov: the replace deletes the old
+ *  file - its server change is its own commit). */
+const COVER_REPLACES = "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place"
+const COVER_FOR_GOOD = "It can't be undone."
+/** A cover only inside the music files: a file beside them is shown first everywhere, and the files keep theirs
+ *  (App Design's words, 27 Nov - before it, and the short form after). */
+const COVER_INSIDE = "This album's cover is stored inside its music files."
+const COVER_INSIDE_KEPT = 'The files keep theirs, so nothing is lost.'
+
+/**
+ * The line under the cover box's tick. (Review) Once a preview is in for what the page shows, it follows the preview's
+ * cover: asked for and not planned - the release has no id to look a cover up by, or the files join a folder with a
+ * cover of its own - it says so, rather than what the tick would do. Otherwise what the tick does, by the cover there:
+ * a file replaced (and that it can't be undone), a cover inside the files outshone, or one downloaded - with its size.
+ */
+export function coverHint(plan: Pick<RetagPlan, 'art' | 'merge'> | null, fetchArt: boolean, albumArt: string): string {
+  const there = coverThere(plan, albumArt)
+  if (plan && fetchArt && !plan.art.action) {
+    if (plan.merge) return 'Apply saves no cover: the folder these files join keeps its own.'
+    return there === 'file' ? 'Your cover is kept: Apply has no cover to save in its place.' : 'Apply has no cover to save.'
+  }
+  const size = coverSize(plan?.art.size)
+  if (there === 'file') return `${COVER_REPLACES}${size}. ${COVER_FOR_GOOD}`
+  if (there === 'embedded') {
+    return `${COVER_INSIDE} This one will be saved beside them${size ? `${size} —` : ''} and shown instead. ${COVER_INSIDE_KEPT}`
+  }
+  return `From the Cover Art Archive, saved into the album folder${size}`
+}
+
+/** Compare covers' button: a cover file there is replaced; a cover inside the files stays, and one is saved beside
+ *  them - as with none. */
+export function coverOnlyLabel(albumArt: string): string {
+  return albumArt === 'file' ? 'Replace your cover with this one' : 'Save cover only'
+}
+
+/** ...and what it does. */
+export function coverOnlyHint(albumArt: string): string {
+  if (albumArt === 'file') return `Deletes your current cover and saves this one. Nothing else changes. ${COVER_FOR_GOOD}`
+  if (albumArt === 'embedded') return `${COVER_INSIDE} This one will be saved beside them and shown instead. ${COVER_INSIDE_KEPT}`
+  return 'Save this cover into the album folder, and change nothing else.'
+}
+
+/** What the cover alone did: a cover replaced says it was yours, and which file it was; one saved beside a cover
+ *  inside the files (the album's `art` before it was saved), that it is shown instead and the files keep theirs. */
+export function coverSaved(result: { written: string | null; replaced?: string | null }, albumArt: string): string {
+  if (result.replaced) return `Replaced your cover (${result.replaced}) with this pressing's.`
+  return `Saved ${result.written}.` + (albumArt === 'embedded' ? ` ${COVER_INSIDE} This one is shown instead; the files keep theirs.` : '')
+}
+
+/**
  * What the Apply button says while it works. A pause before the rename is named, so a button
  * busy for a while doesn't read as stuck: the seconds when it is a fixed wait, and no number when
  * it is waiting for Navidrome, which ends when Navidrome has scanned rather than on a clock.

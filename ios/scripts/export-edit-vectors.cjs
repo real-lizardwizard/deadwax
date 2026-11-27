@@ -13,7 +13,8 @@
  * media, a sigma at a word's end, a merge with files kept back), and over the real pressings MusicBrainz answered
  * (tests/fixtures/pressings/). components/MetadataEditor.tsx's own rules and words - its constants, the payload it
  * lays the fields over, the fields a picked pressing seeds and the album seeds, its two search queries, a row's detail
- * and track count, the cover's lines, and its sentences - are read out of its source by pattern; the expressions are
+ * and track count, and its sentences - are read out of its source by pattern (the cover box's words are lib/retagPlan.ts's
+ * since the cover words' review, run over every cover the scan can read and both ways the tick can be); the expressions are
  * stripped of their types by TypeScript's own transpiler and evaluated as written. A pattern that no longer matches
  * stops this script, naming what moved.
  * Writes ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/edit/edit-vectors.json.
@@ -129,19 +130,6 @@ const trackWords = piece(EDITOR, /\n\s*\{(\(release\.media \?\? \[\]\)\.length >
 const trackWordsOf = compiled(['release', 'tracks'], `return (${trackWords[1]}) + (${trackWords[2]})`)
 const mismatchOf = compiled(['tracks', 'album'], `return Boolean(${piece(EDITOR, /class=\{`metadata-release-tracks\$\{(tracks && tracks !== album\.track_count) \? ' mismatch' : ''\}`\}/, "a row's count differing")[1]})`)
 
-//? the cover's lines
-//? (cover words, 27 Nov) a string of either quote - the words a cover there gets say "your cover" and "pressing's" -
-//? and the hint in three: its words, the size, then (with a cover there) that it can't be undone
-const LITERAL = String.raw`(?:'[^'\n]*'|"[^"\n]*")`
-const TEMPLATE = String.raw`\`[^\`\n]*\``
-const SIZE = String.raw`\` — \$\{plan\.art\.size === 'full' \? 'at full size' : \`at \$\{plan\.art\.size\} × \$\{plan\.art\.size\}\`\}\``
-const COMMENT = String.raw`\{\/\*[^*]*\*\/\}`
-const coverToggleOf = compiled(['plan'], `return (${piece(EDITOR, new RegExp(String.raw`\{(plan\?\.art\.existing \? ${LITERAL} : 'Download cover art')\}`), 'the cover box')[1]})`)
-const coverHint = piece(EDITOR, new RegExp(String.raw`\{(plan\?\.art\.existing\n\s*\? ${LITERAL}\n\s*: ${LITERAL})\}\n\s*${COMMENT}\n\s*\{(plan\?\.art\.size\n\s*\? ${SIZE}\n\s*: '')\}\n\s*${COMMENT}\n\s*\{(plan\?\.art\.existing \? ${LITERAL} : '')\}`), "the cover box's line")
-const coverHintOf = compiled(['plan'], `return (${coverHint[1]}) + (${coverHint[2]}) + (${coverHint[3]})`)
-const coverOnlyOf = compiled(['album'], `return (${piece(EDITOR, new RegExp(String.raw`: (album\.art === 'file' \? ${LITERAL} : 'Save cover only')\}`), 'the cover alone')[1]})`)
-const coverOnlyHintOf = compiled(['album'], `return (${piece(EDITOR, new RegExp(String.raw`title=\{\n\s*(album\.art === 'file'\n\s*\? ${LITERAL}\n\s*: ${LITERAL})\n\s*\}`), "the cover alone's line")[1]})`)
-const coverSavedOf = compiled(['result'], `return (${piece(EDITOR, new RegExp(String.raw`setArtResult\((result\.replaced \? ${TEMPLATE} : ${TEMPLATE})\)`), 'the cover saved')[1]})`)
 const editionPlaceholderOf = compiled(['plan'], `return (${piece(EDITOR, /placeholder=\{(plan\?\.edition_label \|\| '[^']*')\}/, "the edition's placeholder")[1]})`)
 const originalPlaceholderOf = compiled(['fields'], `return (${piece(EDITOR, /placeholder=\{(fields\.year \|\| '[^']*')\}/, "the original year's placeholder")[1]})`)
 
@@ -651,6 +639,13 @@ function madeResults() {
   }
 }
 
+//? (cover words, review) the cover box's words - lib/retagPlan.ts's - for a plan (or none) under each cover the scan
+//? could have read and each way the tick can be
+const ARTS = ['', 'file', 'embedded']
+function coverBox(plan) {
+  return ARTS.map((art) => ({ art, toggle: Plan.coverToggle(plan, art), off: Plan.coverHint(plan, false, art), on: Plan.coverHint(plan, true, art) }))
+}
+
 function plans() {
   const out = []
   for (let n = 0; n < 120; n++) {
@@ -665,8 +660,7 @@ function plans() {
       summary: Plan.changeSummary(plan),
       coverLine: Plan.coverLine(plan),
       applying: Plan.applyingLabel(plan),
-      coverToggle: coverToggleOf(plan),
-      coverHint: coverHintOf(plan),
+      covers: coverBox(plan),
       editionPlaceholder: editionPlaceholderOf(plan),
     })
   }
@@ -678,10 +672,12 @@ function plans() {
       newProblems: newProblemsOf(result, plan) })
   }
   const discs = [[], [1], [2], [1, 2], [1, 2, 3], [10, 2]].map((list) => ({ discs: list, words: Plan.discWords(list) }))
-  const noPlan = { applying: Plan.applyingLabel(null), coverToggle: coverToggleOf(null), coverHint: coverHintOf(null), editionPlaceholder: editionPlaceholderOf(null) }
-  const covers = [{ art: '' }, { art: 'file' }, { art: 'embedded' }].map((album) => ({ art: album.art, label: coverOnlyOf(album), hint: coverOnlyHintOf(album) }))
-  const saved = [{ written: 'cover.jpg', replaced: null }, { written: 'cover.png', replaced: 'cover.jpg' }, { written: 'cover.jpg', replaced: '' }]
-    .map((result) => ({ ...result, said: coverSavedOf(result) }))
+  const noPlan = { applying: Plan.applyingLabel(null), covers: coverBox(null), editionPlaceholder: editionPlaceholderOf(null) }
+  const covers = ARTS.map((art) => ({ art, label: Plan.coverOnlyLabel(art), hint: Plan.coverOnlyHint(art) }))
+  const saved = []
+  for (const result of [{ written: 'cover.jpg', replaced: null }, { written: 'cover.png', replaced: 'cover.jpg' }, { written: 'cover.jpg', replaced: '' }]) {
+    for (const art of ARTS) saved.push({ ...result, art, said: Plan.coverSaved(result, art) })
+  }
   const originals = ['', '2008', ' '].map((year) => ({ year, placeholder: originalPlaceholderOf({ year }) }))
   const incoming = []
   for (const selectedId of [null, RELEASE_B]) for (const release of ['', RELEASE_A]) incoming.push({ selectedId, release, incoming: incomingOf(selectedId, { release_mbid: release }) })

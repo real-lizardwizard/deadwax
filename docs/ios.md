@@ -1090,9 +1090,14 @@ bottom - with **Revert** and **Apply** at the foot of the page, staying there un
 - **Cover**: a switch, "Download cover art" - or "Replace your cover with this pressing's" when the folder has one -
   on at first only when it has none, beside the folder's cover and the release's. Under it, with no cover there, where
   it comes from and the size it's saved at; with one, "This album already has a cover. With this on, Apply deletes it
-  and saves this pressing's cover in its place — at 1200 × 1200. It can't be undone." **Compare** opens them side by
-  side, larger (Compare covers, below). On the Mac the two covers' captions say "Your cover now" and "Would replace it"
-  once the folder has a cover ("In the folder" and "This pressing" without).
+  and saves this pressing's cover in its place — at 1200 × 1200. It can't be undone."; with one only inside the music
+  files, "This album's cover is stored inside its music files. This one will be saved beside them — at 1200 × 1200 —
+  and shown instead. The files keep theirs, so nothing is lost." With the switch on and nothing to fetch (the release
+  has no MusicBrainz id, or the files join a folder with a cover of its own), it says so instead: "Apply has no cover
+  to save." ("Your cover is kept: Apply has no cover to save in its place." with a cover there; "Apply saves no cover:
+  the folder these files join keeps its own."). **Compare** opens them side by side, larger (Compare covers, below). On
+  the Mac the two covers' captions say "Your cover now" and "Would replace it" once the folder has a cover file ("In the
+  folder" and "This pressing" without, and "This pressing" while no pressing's cover is shown).
 - **What Apply does**, worked out by deadwax as you go: "Working out the changes…" (or "Fetching the tracklist…" while
   a release you chose loads), then anything worth reading first - a track count that differs, files the tracklist
   didn't reach - in amber; when the folder will be renamed, **Folder** with its path now and → its new path (**Merge**
@@ -1123,8 +1128,13 @@ the fields by hand." - and the fields still apply.
 release", through deadwax). Tap either for it full screen. **Replace your cover with this one** - "Deletes your
 current cover and saves this one. Nothing else changes. It can't be undone." - saves the release's cover into the
 folder in place of the one there: "Replaced your cover (cover.png) with this pressing's." With no cover file in the
-folder (none at all, or one only inside the files) it's **Save cover only**, and says "Saved cover.jpg." It's off until the release's cover has shown, so you never save one you haven't seen - and while an Apply
-runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's is (below).
+folder it's **Save cover only**: "Save this cover into the album folder, and change nothing else.", then "Saved
+cover.jpg." When the album's cover is only inside its music files, its line is "This album's cover is stored inside
+its music files. This one will be saved beside them and shown instead. The files keep theirs, so nothing is lost.",
+and after it "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the
+files keep theirs." It's off until the release's cover has shown, so you never save one you haven't seen - and while
+an Apply runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's
+is (below).
 
 **Tags** is the album's files as deadwax reads them from the disk when it opens ("Reading the files…"), in running
 order - a heading for each disc on a set ("Disc 1", "Disc 2"). Each row is a tick, the track's number (its disc first
@@ -7667,7 +7677,12 @@ differently, and an album with no cover reads as it did. The web app's editor sa
   It can't be undone." under it. On the Mac the two covers' captions read "Your cover now" and "Would
   replace it". Then an album with no cover: "Download cover art", "From the Cover Art Archive, saved into the album
   folder", the summary's "the cover would be downloaded" with no line of its own, **Save cover only** - and on the Mac
-  "In the folder" and "This pressing", as before. On both phones and the Mac.
+  "In the folder" and "This pressing", as before. Then an album whose only cover is inside its music files (tagged
+  with its picture, no image file beside the tracks): the switch's line and Compare covers' both read "This album's
+  cover is stored inside its music files. This one will be saved beside them … and shown instead. The files keep
+  theirs, so nothing is lost." On the Mac, open an album with a cover file and look at the captions before the first
+  "Working out the changes…" has finished: "Your cover now" already (and "This pressing", not "Would replace it", until
+  a pressing's cover is shown). On both phones and the Mac.
 
 ## What it can't do yet
 

@@ -214,7 +214,8 @@ struct ReleaseCards: View {
     // MARK: the cover
 
     private var coverSection: some View {
-        let existing = retag.plan?.art.existing
+        // (cover words, review) the preview for what the page shows, else the folder as the scan read it
+        let plan = retag.currentPlan
         let album = retag.album
         return PhoneGroup(legend: EditWords.cover) {
             PhoneCard {
@@ -234,7 +235,7 @@ struct ReleaseCards: View {
                         }
                         .accessibilityHidden(true)
                         Toggle(isOn: Binding(get: { retag.fetchArt }, set: { retag.setFetchArt($0) })) {
-                            Text(RetagWords.coverToggle(existing: existing))
+                            Text(RetagWords.coverToggle(plan, art: album.art))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .toggleStyle(.phoneSwitch)
@@ -247,7 +248,7 @@ struct ReleaseCards: View {
                             .accessibilityLabel(EditWords.compareCovers)
                         }
                     }
-                    Text(RetagWords.coverHint(existing: existing, size: retag.plan?.art.size))
+                    Text(RetagWords.coverHint(plan, fetchArt: retag.fetchArt, art: album.art))
                         .font(Typeface.Phone.text(.small))
                         .foregroundStyle(DWPalette.t2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -633,12 +634,12 @@ struct ChangesView: View {
 
 /// Compare covers (phase8-managing.md 3.3; the web's ArtViewer from the editor): the folder's cover beside the
 /// pressing's - the one chosen, else the one the folder is tagged with - through deadwax's relay of the Cover Art
-/// Archive, never the Archive directly. A tap on either opens it full screen. Replace cover only (Save cover only, with
-/// none there) writes the pressing's cover into the folder and changes nothing else - on only once its cover has come.
-/// (Cover words, 27 Nov) It reads "Replace your cover with this one" now, with a cover file there to delete.
+/// Archive, never the Archive directly. A tap on either opens it full screen. Replace your cover with this one (Save
+/// cover only, with no cover file there) writes the pressing's cover into the folder and changes nothing else - on
+/// only once its cover has come.
 ///
 /// (R20) No List: the two covers side by side on the page's black, a cover not there drawn as its square's hairline with
-/// why inside (no grey fill); Replace cover only the purple, the page's width, what it did and its note under it.
+/// why inside (no grey fill); its button the purple, the page's width, what it did and its note under it.
 struct CompareCoversView: View {
     let model: EditAlbumModel
     let retag: RetagModel
@@ -774,7 +775,7 @@ private enum ReleaseListLook {
     static let rowRoom: CGFloat = 10
     /// Under a file's name in Changes, over its first row.
     static let headingBelow: CGFloat = 6
-    /// Between Replace cover only, what it did and its note.
+    /// Between the cover alone's button, what it did and its note.
     static let footGap: CGFloat = 10
 }
 

@@ -347,14 +347,17 @@ public enum EditAlbumPage {
         public static let compare = "Compare"
         /// The Mac's Cover box: Compare covers, as a sheet.
         public static let compareFullSize = "Compare full size…"
-        /// The Mac's Cover box: the two covers' captions - and (cover words, 27 Nov) once the folder has a cover (the
-        /// plan's `art.existing`, the cover Apply's switch replaces), yours and what would replace it.
+        /// The Mac's Cover box: the two covers' captions - and (cover words, 27 Nov) once the folder has a cover file
+        /// (RetagWords.coverThere: the preview's, else the scan's - before the first preview and after a failed one),
+        /// yours, and - only over a pressing's cover, never an empty box - what would replace it.
         public static let inTheFolder = "In the folder"
         public static let thisPressing = "This pressing"
         public static let yourCoverNow = "Your cover now"
         public static let wouldReplaceIt = "Would replace it"
-        public static func coverCaptions(existing: String?) -> (folder: String, pressing: String) {
-            (existing ?? "").isEmpty ? (inTheFolder, thisPressing) : (yourCoverNow, wouldReplaceIt)
+        public static func coverCaptions(_ plan: RetagPlan?, art: String, pressing: Bool)
+            -> (folder: String, pressing: String) {
+            guard RetagWords.coverThere(plan, art: art) == "file" else { return (inTheFolder, thisPressing) }
+            return (yourCoverNow, pressing ? wouldReplaceIt : thisPressing)
         }
         /// The Mac's What Apply does: every file's changes, under the summary - and put away again.
         public static let showChanges = "Show every change"

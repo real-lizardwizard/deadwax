@@ -431,38 +431,75 @@ public enum RetagWords {
     /// The Original year field's placeholder: the year, else "year".
     public static func originalPlaceholder(_ year: String) -> String { year.isEmpty ? "year" : year }
 
-    /// The cover toggle's label: replacing the cover there - said as yours (cover words, 27 Nov) - or downloading one.
-    public static func coverToggle(existing: String?) -> String {
-        (existing ?? "").isEmpty ? "Download cover art" : "Replace your cover with this pressing's"
+    /// `coverThere(plan, album.art)` (the cover words' review): which cover the album has - a cover file in the folder
+    /// ("file"), one only inside the music files ("embedded"), or none (""). The preview's own word for the file when
+    /// there is one for what the page shows; else (before the first, while one is redone, after one failed) the scan's.
+    public static func coverThere(_ plan: RetagPlan?, art: String) -> String {
+        if let plan { return !(plan.art.existing ?? "").isEmpty ? "file" : art == "embedded" ? "embedded" : "" }
+        return art == "file" || art == "embedded" ? art : ""
     }
 
-    /// The line under it, with the size the cover would be saved at - and, with a cover there, what the switch does to
-    /// it and that it can't be undone.
-    public static func coverHint(existing: String?, size: String?) -> String {
-        let there = !(existing ?? "").isEmpty
-        return (there
-            ? "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover "
-                + "in its place"
-            : "From the Cover Art Archive, saved into the album folder")
-            + ((size ?? "").isEmpty ? "" : " — \(size == "full" ? "at full size" : "at \(size ?? "") × \(size ?? "")")")
-            + (there ? ". It can't be undone." : "")
+    /// The cover toggle's label (`coverToggle`): a cover file there said as yours (cover words, 27 Nov), and what takes
+    /// its place - or downloading one.
+    public static func coverToggle(_ plan: RetagPlan?, art: String) -> String {
+        coverThere(plan, art: art) == "file" ? "Replace your cover with this pressing's" : "Download cover art"
     }
 
-    /// The cover-only button, and what it does: a cover file beside the tracks (`art` "file") is replaced; a cover
-    /// inside the files stays, and one is saved beside them (cover words, 27 Nov - the web's `album.art === 'file'`).
+    /// The size the cover would be saved at, as the line says it: " — at 1200 × 1200", or none.
+    static func coverSize(_ size: String?) -> String {
+        guard let size, !size.isEmpty else { return "" }
+        return " — \(size == "full" ? "at full size" : "at \(size) × \(size)")"
+    }
+
+    /// A cover file there: what the switch does to it, and that it is for good (James, 27 Nov: the replace deletes the
+    /// old file - its server change is its own commit).
+    static let coverReplaces = "This album already has a cover. With this on, Apply deletes it and saves this "
+        + "pressing's cover in its place"
+    static let coverForGood = "It can't be undone."
+    /// A cover only inside the music files: a file beside them is shown first everywhere, and the files keep theirs
+    /// (App Design's words, 27 Nov - before it, and the short form after).
+    static let coverInside = "This album's cover is stored inside its music files."
+    static let coverInsideKept = "The files keep theirs, so nothing is lost."
+
+    /// The line under the switch (`coverHint`). (Review) Once a preview is in for what the page shows, it follows the
+    /// preview's cover: asked for and not planned - no id to look a cover up by, or the files join a folder with a
+    /// cover of its own - it says so. Otherwise what the switch does, by the cover there: a file replaced (and that it
+    /// can't be undone), a cover inside the files outshone, or one downloaded - with its size.
+    public static func coverHint(_ plan: RetagPlan?, fetchArt: Bool, art: String) -> String {
+        let there = coverThere(plan, art: art)
+        if let plan, fetchArt, plan.art.action.isEmpty {
+            if plan.merge { return "Apply saves no cover: the folder these files join keeps its own." }
+            return there == "file" ? "Your cover is kept: Apply has no cover to save in its place."
+                : "Apply has no cover to save."
+        }
+        let size = coverSize(plan?.art.size)
+        if there == "file" { return "\(coverReplaces)\(size). \(coverForGood)" }
+        if there == "embedded" {
+            return "\(coverInside) This one will be saved beside them\(size.isEmpty ? "" : "\(size) —") and shown "
+                + "instead. \(coverInsideKept)"
+        }
+        return "From the Cover Art Archive, saved into the album folder\(size)"
+    }
+
+    /// The cover-only button (`coverOnlyLabel`), and what it does (`coverOnlyHint`): a cover file beside the tracks
+    /// (`art` "file") is replaced; a cover inside the files stays, and one is saved beside them - as with none.
     public static func coverOnly(art: String) -> String {
         art == "file" ? "Replace your cover with this one" : "Save cover only"
     }
     public static func coverOnlyHint(art: String) -> String {
-        art == "file" ? "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."
-            : "Save this cover into the album folder, and change nothing else."
+        if art == "file" { return "Deletes your current cover and saves this one. Nothing else changes. \(coverForGood)" }
+        if art == "embedded" {
+            return "\(coverInside) This one will be saved beside them and shown instead. \(coverInsideKept)"
+        }
+        return "Save this cover into the album folder, and change nothing else."
     }
 
-    /// What the cover alone did: "Replaced your cover (cover.png) with this pressing's.", or "Saved cover.jpg." with
-    /// none there before.
-    public static func coverSaved(_ fetched: CoverFetched) -> String {
-        (fetched.replaced ?? "").isEmpty ? "Saved \(fetched.written ?? "")."
-            : "Replaced your cover (\(fetched.replaced ?? "")) with this pressing's."
+    /// What the cover alone did (`coverSaved`): "Replaced your cover (cover.png) with this pressing's."; one saved
+    /// beside a cover inside the files (`art`, the album's before the save) shown instead; else "Saved cover.jpg.".
+    public static func coverSaved(_ fetched: CoverFetched, art: String) -> String {
+        if let replaced = fetched.replaced, !replaced.isEmpty { return "Replaced your cover (\(replaced)) with this pressing's." }
+        return "Saved \(fetched.written ?? "")."
+            + (art == "embedded" ? " \(coverInside) This one is shown instead; the files keep theirs." : "")
     }
 
     // the comparison's (ArtComparison's open, MetadataEditor.tsx's full-size pair)

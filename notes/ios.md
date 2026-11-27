@@ -23874,3 +23874,30 @@ does; ReleaseFoot draws none of these words and keeps its pin. No word here is d
 (iphone.json, mac.json) hold none of them and are unchanged. Check 649 (docs/ios.md "The cover's words").
 
 Not verified: any of it drawn on a phone or the Mac - the builds compile it, and the words are held by the vectors.
+
+**After review (f17f0bf2's).** James decided (27 Nov) that a replace deletes the old cover file: the server change is
+its own commit, so "deletes it" and "It can't be undone" stay. The rest of the review, in a second commit:
+
+- **Covers only inside the files** (`album.art` "embedded"): saving a file beside them changes the cover everyone
+  sees (load_album_art shows a file first), so the switch's line and Compare covers' line say so in App Design's
+  words: "This album's cover is stored inside its music files. This one will be saved beside them (— at 1200 ×
+  1200 —) and shown instead. The files keep theirs, so nothing is lost." After the cover alone: "Saved cover.jpg. This album's
+  cover is stored inside its music files. This one is shown instead; the files keep theirs." (their short form, in
+  "is" - coverSaved takes the album's art from before the save). App Design's two later conditions - "It can't be
+  undone" only when a file really goes, "Replaced your cover (…)" only when the answer says it went - wait for the
+  server commit's fields.
+- **The cover box's words moved into lib/retagPlan.ts** - coverThere, coverToggle, coverHint, coverOnlyLabel,
+  coverOnlyHint, coverSaved - so the exporter runs them (each plan under each scan cover, the tick off and on) rather
+  than reading the editor by pattern. coverThere is the preview's word for the file when there is a preview for what
+  the page shows (the web's `planning ? null : plan`, the app's `currentPlan`), else the scan's - before the first, while
+  one is redone, after one failed - so the switch, its line and the Mac's captions say "your cover" from the start.
+- **The switch's line follows the preview**: asked for and not planned (no MusicBrainz id, or a merge into a folder
+  with its own cover, retag.py's plan_art and plan_retag) it says "Apply has no cover to save." / "Your cover is kept:
+  Apply has no cover to save in its place." / "Apply saves no cover: the folder these files join keeps its own." -
+  never what the switch would do while the cover's line says "Your cover is kept.".
+- **The Mac's captions**: coverCaptions(plan, art:, pressing:) - "Would replace it" only over a pressing's cover
+  (`coverRelease != nil`), "This pressing" over the empty box.
+- **Tests**: test_ios_edit_parts_look's test_the_cover_words_are_drawn_on_each_device holds the Mac's cover line
+  (under the summary, over the changes), its captions' call (the preview, the scan, the pressing), the phone's Changes
+  line and What Apply does line, and the switch's calls on both. Each was dropped in turn and the test failed for
+  each (seven mutations). ReleaseCards re-pinned again for the Cover card's calls.

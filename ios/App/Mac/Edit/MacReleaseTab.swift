@@ -311,10 +311,11 @@ struct MacReleaseTab: View {
     // MARK: Cover
 
     private var coverBox: some View {
-        let existing = retag.plan?.art.existing
+        // (cover words, review) the preview for what the page shows, else the folder as the scan read it - before
+        // the first and after one failed too; "Would replace it" only over a pressing's cover
+        let plan = retag.currentPlan
         let album = retag.album
-        // (cover words, 27 Nov) with a cover there: "Your cover now" and "Would replace it"
-        let captions = EditAlbumPage.Words.coverCaptions(existing: existing)
+        let captions = EditAlbumPage.Words.coverCaptions(plan, art: album.art, pressing: retag.coverRelease != nil)
         return MacGroupBox(legend: EditWords.cover) {
             HStack(alignment: .top, spacing: 10) {
                 cover(captions.folder) {
@@ -331,10 +332,10 @@ struct MacReleaseTab: View {
                 VStack(alignment: .leading, spacing: 7) {
                     // (R11) the drawing's checkbox (`<input type="checkbox">Replace cover.jpg`), the look's - its words
                     // the web's since (cover words, 27 Nov)
-                    DWCheckbox(words: RetagWords.coverToggle(existing: existing),
+                    DWCheckbox(words: RetagWords.coverToggle(plan, art: album.art),
                                on: Binding(get: { retag.fetchArt }, set: { retag.setFetchArt($0) }))
                         .disabled(retag.flow.applying)
-                    Text(RetagWords.coverHint(existing: existing, size: retag.plan?.art.size))
+                    Text(RetagWords.coverHint(plan, fetchArt: retag.fetchArt, art: album.art))
                         .font(Typeface.Mac.text(.small))
                         .foregroundStyle(DWPalette.t3)
                         .fixedSize(horizontal: false, vertical: true)

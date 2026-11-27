@@ -34,7 +34,12 @@ import {
   appliedWords,
   applyingLabel,
   changeSummary,
+  coverHint,
   coverLine,
+  coverOnlyHint,
+  coverOnlyLabel,
+  coverSaved,
+  coverToggle,
   mergeWords,
   moveLabel,
   planningLabel,
@@ -633,6 +638,9 @@ export function MetadataEditor(
   const renameWait = plan ? renameWaitWords(plan) : null
   const merging = plan ? mergeWords(plan) : null
   const foundCurrent = releases.some((r) => isCurrentRelease(r, taggedRelease))
+  //? (cover words, review) the preview the cover box's words follow - none while one is being redone (it was made with
+  //? the tick as it was), and none before the first or after one failed: the folder as the scan read it, then
+  const coverPlan = planning ? null : plan
 
   //? What put this album in the queue. Recomputed from the album prop rather than passed in,
   //? so it follows the refreshed album after an apply and the list visibly shrinks as you fix
@@ -661,8 +669,8 @@ export function MetadataEditor(
         //? already names when nothing is selected
         releaseMbid: selectedId ?? album.release_mbid ?? null,
       })
-      //? (cover words, 27 Nov) a cover replaced says it was yours, and which file it was
-      setArtResult(result.replaced ? `Replaced your cover (${result.replaced}) with this pressing's.` : `Saved ${result.written}.`)
+      //? (cover words, 27 Nov) a cover replaced says it was yours, and which file it was (lib/retagPlan.ts)
+      setArtResult(coverSaved(result, album.art))
       onApplied(album.path)
     } catch (caught) {
       setArtResult(sayError(caught, '', { failed: "Couldn't save the cover." }))
@@ -888,42 +896,27 @@ export function MetadataEditor(
                     type="button"
                     class="columns-toggle-button"
                     disabled={savingArt}
-                    title={
-                      album.art === 'file'
-                        ? "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."
-                        : 'Save this cover into the album folder, and change nothing else.'
-                    }
+                    title={coverOnlyHint(album.art)}
                     onClick={() => void saveArtOnly()}
                   >
                     {/* (cover words, 27 Nov) only a cover file beside the tracks is replaced - a cover inside the
-                        files stays where it is, and this saves one beside them */}
+                        files stays where it is, and this saves one beside them (lib/retagPlan.ts) */}
                     {savingArt
                       ? <Loading label="Saving…" />
-                      : album.art === 'file' ? 'Replace your cover with this one' : 'Save cover only'}
+                      : coverOnlyLabel(album.art)}
                   </button>
 
                   {artResult && <span class="text white-tertiary metadata-hint">{artResult}</span>}
                 </div>
               )}
 
+              {/* (cover words, 27 Nov) the cover there said as yours, and the line under the tick following the
+                  preview for what the page shows - or, without one, the folder as the scan read it (lib/retagPlan.ts) */}
               <label class="metadata-checkbox">
                 <input type="checkbox" checked={fetchArt}
                        onChange={(e) => setFetchArt((e.target as HTMLInputElement).checked)} />
-                <span class="text default-secondary">
-                  {/* (cover words, 27 Nov) a cover there is said to be yours, and what takes its place */}
-                  {plan?.art.existing ? "Replace your cover with this pressing's" : 'Download cover art'}
-                </span>
-                <span class="text white-tertiary metadata-hint">
-                  {plan?.art.existing
-                    ? "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place"
-                    : 'From the Cover Art Archive, saved into the album folder'}
-                  {/* the size is chosen in the settings tab, so say which one this will be */}
-                  {plan?.art.size
-                    ? ` — ${plan.art.size === 'full' ? 'at full size' : `at ${plan.art.size} × ${plan.art.size}`}`
-                    : ''}
-                  {/* ...and, with a cover there, that losing it is for good */}
-                  {plan?.art.existing ? ". It can't be undone." : ''}
-                </span>
+                <span class="text default-secondary">{coverToggle(coverPlan, album.art)}</span>
+                <span class="text white-tertiary metadata-hint">{coverHint(coverPlan, fetchArt, album.art)}</span>
               </label>
 
               {planning && (
