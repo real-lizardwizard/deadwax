@@ -363,8 +363,8 @@ def test_the_mac_album_pages_more_opens_the_whole_words_beside_it():
     assert ("func appPopover<Shown: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Shown) -> "
             "some View { modifier(CarriedPopover(isPresented: isPresented, shown: content)) }") in presenting
     carried = body(presenting, "private struct CarriedPopover<Shown: View>: ViewModifier {")
-    assert ("content.popover(isPresented: isPresented) { shown() .carryingApp(carried) .onDisappear(perform: gone(nil)) "
-            "}") in carried
+    # (27 Nov) its going no longer said - the Library's top measures nothing now
+    assert "content.popover(isPresented: isPresented) { shown() .carryingApp(carried) }" in carried
     # the Mac album page alone presents it; the phone's pages never do
     uses = {name: code(name).count(".appPopover(") for name in (SECTION, ALBUM, ARTIST, MAC_ARTIST, MAC_ALBUM)}
     assert uses == {SECTION: 0, ALBUM: 0, ARTIST: 0, MAC_ARTIST: 0, MAC_ALBUM: 1}, uses

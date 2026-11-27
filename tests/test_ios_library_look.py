@@ -3,7 +3,8 @@ Library's top and pages as iLibrary, iArtists and iPlaylists draw them on the ph
 own column lists (Albums.dc.html, Artists.dc.html) - held to dw.css (ios/design/dw.css, the canvas's copy) where it
 names a value, to the drawings' numbers where only a drawing does, and to James's answer 1 (25 Nov, "Today's behaviour,
 new look"): Find kept, the pages in the order kept, Songs never beside your own albums, Yours | All in the All music
-menu's place, each page's sort, and the pager's swipe, the pull and TopClearance as they were.
+menu's place, each page's sort, and the pager's swipe and the pull as they were. (27 Nov) The iPhone's row is in iOS's
+own navigation bar (LibraryBar) and nothing measures it - TopClearance is gone; the Mac keeps its row (LibraryTop).
 
 Since slice R2b (notes/ios.md "The redesign, slice R2b: the Library's top, one row again" - James, 25 Nov: "The top of
 the library on iOS is actually kinda a mess, can we streamline it a bit?", "lets put the grid/list next to yours/all")
@@ -152,15 +153,17 @@ def test_the_librarys_top_is_one_row_with_find_kept():
     top = bare(source("Library/LibraryTop.swift"))
     drawn = body(top, "var body: some View {")
     row = body(drawn, "LibraryTopRow {")
-    order = [row.index(part) for part in ("Button(action: openFind)", "switcher\n", "more\n",
+    order = [row.index(part) for part in ("LibraryFindButton(label: findLabel, open: openFind)", "switcher\n", "more\n",
                                           "DWSegmentedNeed(words: pages)")]
     assert order == sorted(order)
     assert "PhoneTop(" not in top and "AppTab.library.title" not in top and "sides" not in drawn
     raw = source("Library/LibraryTop.swift")
     assert raw.count('Image(systemName: "magnifyingglass")') == 1
-    find = flat(row[row.index("Button(action: openFind)"):row.index("switcher\n")])
-    assert ".buttonStyle(PhoneCircleStyle())" in find and ".accessibilityLabel(findLabel)" in find
-    assert ".accessibilityShowsLargeContentViewer {" in find
+    # (27 Nov) Find's glyph is one view, the Mac's row's and the phone's bar's alike
+    find = flat(body(top, "struct LibraryFindButton: View {"))
+    assert ".buttonStyle(PhoneCircleStyle())" in find and ".accessibilityLabel(label)" in find
+    assert ".accessibilityShowsLargeContentViewer {" in find and "Button(action: open)" in find
+    assert top.count("LibraryFindButton(label: findLabel, open: openFind)") == 2
     # capped at xxxLarge, as the bars are - the row, not Find's field under it
     assert flat(drawn).count(".dynamicTypeSize(...DynamicTypeSize.xxxLarge)") == 1
     assert re.search(r"LibraryTopRow \{.*\}\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.xxxLarge\)\s*if finding",
@@ -169,8 +172,13 @@ def test_the_librarys_top_is_one_row_with_find_kept():
     assert re.search(r"if finding \{\s*find\s*\.padding", drawn)
     view = bare(source("Library/LibraryView.swift"))
     assert re.search(r"LibraryTop\(finding: finding, findLabel: findPrompt\(shownPage\), openFind: \{ openFind\(\) \},"
-                     r"\s*pages: order\.map \{ \(each: LibraryPage\) -> String in each\.title \}\) \{"
+                     r"\s*pages: words\) \{"
                      r"\s*findField\(shownPage\)\s*\} switcher: \{\s*switcher\(order\)\s*\} more: \{", view)
+    # (27 Nov) the phone's bar the same three, and Find's field under it
+    assert re.search(r"LibraryBar\(finding: finding, findLabel: findPrompt\(shownPage\), openFind: \{ openFind\(\) \},"
+                     r"\s*pages: words\) \{"
+                     r"\s*findField\(shownPage\)\s*\} switcher: \{\s*switcher\(order\)\s*\} more: \{", view)
+    assert "let words = order.map { (each: LibraryPage) -> String in each.title }" in view
     # the magnifying glass opens Find where it is closed, and focuses its field (again, where it is open)
     opening = flat(body(view, "private func openFind()"))
     assert opening == ("private func openFind() { if !finding { if reduceMotion { finding = true } else { "
@@ -212,7 +220,7 @@ def test_the_row_is_laid_out_where_core_puts_each_view():
     # .place - LibrarySwitchTests holds the frames: Find leading, the ••• trailing, the switch between them or folded
     # under them); its need is the fourth view, measured at its own size, and the switch is measured in the room offered
     top = bare(source("Library/LibraryTop.swift"))
-    layout = top[top.index("private struct LibraryTopRow: Layout {"):top.index("private struct TopProbe:")]
+    layout = top[top.index("private struct LibraryTopRow: Layout {"):]
     assert flat(body(layout, "func sizeThatFits(")) == (
         "func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { guard let row = "
         "placed(proposal.width, subviews) else { return .zero } return CGSize(width: row.width, height: row.height) }")
@@ -244,7 +252,8 @@ def test_voiceover_reads_the_row_as_it_is_drawn():
     # LibrarySwitchTests); the row is one container, its fold read back from what was last laid out
     top = bare(source("Library/LibraryTop.swift"))
     row = flat(body(top, "LibraryTopRow {"))
-    for part, after in ((".find", "Label(findLabel, systemImage: \" \") }"), (".switcher", "switcher"), (".more", "more")):
+    for part, after in ((".find", "LibraryFindButton(label: findLabel, open: openFind)"), (".switcher", "switcher"),
+                        (".more", "more")):
         assert f"{after} .accessibilitySortPriority(LibraryTopFit.priority({part}, folds: folds))" in row, part
     assert row.count(".accessibilitySortPriority(") == 3
     drawn = flat(body(top, "var body: some View {"))
@@ -260,14 +269,24 @@ def test_voiceover_reads_the_row_as_it_is_drawn():
             "[.find, .switcher, .more] }") in switch
 
 
-def test_the_top_still_clears_the_dynamic_island():
-    # TopClearance read as before (test_ios_palette.py holds the probe): the row comes down by the room, read in take()
+def test_the_macs_row_is_as_it_was_and_the_phones_is_in_the_bar():
+    # (27 Nov - test_ios_palette.py holds the bar, its placements and its glass) The Mac keeps iOS's bar hidden and its
+    # row over the phone's pages it draws, as it was, less the measuring - which gave it 0 there (its page under the
+    # desktop frame's title strip, at least the window's top inset tall); its own pages (`desk`) have no row. The phone
+    # draws LibraryBar alone.
     top = bare(source("Library/LibraryTop.swift"))
-    drawn = body(top, "var body: some View {")
-    assert ".padding(.top, clearance)" in drawn
-    assert re.search(r"TopProbe\(eyes: eyes\) \{ \(sample: TopProbe\.Sample\) -> Void in\s*take\(sample\)\s*\}", drawn)
-    take = body(top, "private func take(")
-    assert "TopClearance.room(kept: Double(clearance)" in take and "clearance = CGFloat(room)" in take
+    drawn = flat(body(top, "var body: some View {"))
+    assert ".padding(.top" not in top and "clearance" not in top
+    assert drawn.endswith(".frame(maxWidth: .infinity) .background { Palette.page .ignoresSafeArea(.container, edges: "
+                          ".top) } }"), drawn[-160:]
+    view = bare(source("Library/LibraryView.swift"))
+    chosen = flat(body(view, "private func top(over pages:"))
+    assert re.search(r"if Platform\.mac \{ VStack\(spacing: 0\) \{ if !macsOwn \{ LibraryTop\(.*\} pages \} "
+                     r"\.toolbar\(\.hidden, for: \.navigationBar\) \} else \{ LibraryBar\(", chosen), chosen
+    assert "return top(over: pages, order: order, list: list, can: can, shownPage: shownPage, macsOwn: desk != nil)" in view
+    frame = bare(source("Root/DesktopFrame.swift"))
+    assert "MacTitleStrip(title: title, height: strip)" in frame
+    assert "max(CGFloat(MacLook.titleHeight), titleBar)" in frame and "frame.safeAreaInsets.top" in frame
 
 
 def test_the_switch_moves_the_pager_and_downloaded_is_in_the_more():
@@ -284,9 +303,13 @@ def test_the_switch_moves_the_pager_and_downloaded_is_in_the_more():
     pager = body(view, "private func pager(albums: AlbumList)")
     assert ".scrollPosition(id: $scrolled, anchor: .center)" in pager and ".scrollTargetBehavior(.paging)" in pager
     assert ".pagerPhase(moving: $paging, settled: settled)" in pager
-    # the banner straight under the top: no strip of the pages, no chips, nothing pushed from it
-    order = [pager.index(part) for part in ("LibraryTop(", "OfflineBanner()")]
+    # the banner straight under the top: no strip of the pages, no chips, nothing pushed from it - (27 Nov) the top is
+    # drawn over the pages by `top(over:)`, the Mac's row or the phone's bar
+    order = [pager.index(part) for part in ("OfflineBanner()", "ScrollView(.horizontal)", "return top(over: pages")]
     assert order == sorted(order)
+    chosen = body(view, "private func top(over pages:")
+    for drawn in ("LibraryTop(", "LibraryBar("):
+        assert chosen.index(drawn) < chosen.index("pages\n", chosen.index(drawn)), drawn
     assert "PhoneStrip" not in view and "LibraryStrip" not in view and "func strip(" not in view
     # Downloaded is the •••'s again, pushed on the tab's path as the old •••'s and R2's strip's were - and, while the
     # Albums page is Downloaded, the way back to the albums in its place (Core's topSections)
@@ -510,6 +533,9 @@ def test_the_rows_switch_fits_beside_its_circles_or_folds_under_them():
     top = flat(bare(source("Library/LibraryTop.swift")))
     assert re.search(r"LibraryTopRow \{.*DWSegmentedNeed\(words: pages\).*\} \.dynamicTypeSize\(\.\.\.DynamicTypeSize\.xxxLarge\) "
                      r"if finding", top)
+    # (27 Nov) and the phone's bar's: its need measured at the same cap, the switch drawn at it in the bar or folded
+    assert "DWSegmentedNeed(words: pages) .dynamicTypeSize(...DynamicTypeSize.xxxLarge) .onGeometryChange(" in top
+    assert "ToolbarItem(placement: placement) { item .dynamicTypeSize(...DynamicTypeSize.xxxLarge) }" in top
 
 
 def test_each_pages_line_gives_way_inside_itself_before_it_folds():
