@@ -3419,12 +3419,14 @@ opens that output's own page (**‹ EQ** at its top goes back) - then **EQ on**,
 them: the curve in a sunken box, its line under it in Courier Prime; then the groups, each a box with its name set
 into its top edge: **Correction** - the correction's name and where it's from, and **Find your headphones…**
 (**Choose a correction…** for an output that isn't headphones), which opens the picker, with AutoEq's suggestion and
-its **Not now** under them - and **Tone** - **Preset**, the tone's button to the presets, **Save as Preset…** while
-it's Custom, and the sliders. In Advanced, the filters and **Preamp** follow. **Advanced** is a checkbox under them,
-and **Forget This Output** is at the foot of an output's own page. There's no Other outputs list: an output's Rename
-and Forget are on its own page (its **•••** > **Rename…**, and Forget This Output). Each page the EQ opens - the
-presets, the picker, a correction's page, a filter's editor - has **‹ EQ** at its top where a bar was, and its name
-under it.
+its **Not now** under them - and **Tone** - **Preset**, the tone's button to the presets (as wide as the tone's name,
+a long one cut short), **Save as Preset…** while it's Custom, and the sliders, shorter than the phone's: each a sunken
+track with a small grey cap. **Advanced** is a checkbox under them; ticked, it becomes the name set into the top edge
+of a box holding the filters (untick it there), and **Preamp** follows. **Forget This Output** is at the foot of an
+output's own page. There's no Other outputs list: an output's Rename and Forget are on its own page (its **•••** >
+**Rename…**, and Forget This Output). Each page the EQ opens - the presets, the picker, a correction's page, a
+filter's editor - has **‹** and the page it came from at its top where a bar was (**‹ EQ**, or **‹ Correction** on
+a correction's page opened from the picker), and its name under it.
 
 **While the EQ is off, everything still works, and any change turns it on**: choosing a preset or
 moving a slider switches it on (VoiceOver says "EQ on"). Turning the switch off brings back the
@@ -3453,8 +3455,8 @@ stays for as long as the page is open, so you can try a few presets and go back 
 | Small Speakers | For small speakers that can't play deep bass: the upper bass lifted instead. |
 | Spoken Word | For podcasts and audiobooks: rumble cut, voices clearer. |
 
-Your own presets are listed under **Your presets**: touch and hold one (on the Mac, right-click it) for
-**Rename** or **Delete**, which are VoiceOver's actions on it too. A name
+Your own presets are listed under **Your presets**: swipe one left, or touch and hold it (on the Mac, right-click
+it), for **Rename** or **Delete**, which are VoiceOver's actions on it too. A name
 can be up to 40 characters, and can't be one already used, a built-in's included, whatever its
 capitals or accents ("There's already a preset called "Bass Boost"."). Deleting a preset an output
 uses leaves that output's sliders where they were, as Custom. Presets are shared by every output;
@@ -3586,8 +3588,10 @@ width in octaves, "12 dB/oct" for a shelf's slope, "Left" or "Right" after it fo
 Each has its own switch. A filter above the highest note an output plays says "Above what this
 output plays, so it's left out." Tap a filter to edit it; touch and hold it for **Delete** (on the Mac,
 right-click it; or **Delete Filter** in its editor, or VoiceOver's action). On the phone each filter's switch is the
-purple one; on the Mac each filter is one row of a box - its checkbox, its type and its numbers in Courier Prime. Leaving the editor with a number still being typed - **Back**, the strip, or the sheet put away - keeps it, as
-leaving the field does, if it's in range. Under the filters:
+purple one; on the Mac each filter is one row of a box - its checkbox, its type and its numbers in Courier Prime,
+**Left** or **Right** before the width there, so a line too long for the panel loses the width and never the ear -
+and "Above what this output plays…" under a row left out. Leaving the editor with a number still being typed -
+**Back**, the strip, or the sheet put away - keeps it, as leaving the field does, if it's in range. Under the filters:
 
 - **Add Filter**: a peak at 1000 Hz, 0 dB, Q 1, opened for you to edit. You can add up to 64 filters
   for each ear; past that it says "64 filters is the most you can add". (A file can bring up to 74 -
@@ -7648,22 +7652,30 @@ Have something playing on headphones, with a correction from AutoEq and a preset
   - **Correction**: the correction's name (bold) and where it's from, and **Find your headphones…** (for headphones;
     **Choose a correction…** for anything else), which opens the picker. AutoEq's suggestion, when there is one,
     sits under it with **Not now** beside it.
-  - **Tone**: **Preset** and the tone's button, which opens the presets; **Save as Preset…** while the tone is
-    Custom; then the ten sliders. A preset of yours with a long name is cut short, its whole name in the tooltip.
-  - Tick **Advanced** (under the groups): the curve grows its handles, and the filters follow, one row each in a
-    box - its checkbox, its type, its numbers in Courier Prime. Click one for its editor; right-click it for
-    **Delete**. Under them **Add Filter**, **Import…**, **Paste** and **Export…**. Then **Preamp**: **Automatic**,
+  - **Tone**: **Preset** and the tone's button, which opens the presets - as wide as the tone's name, its words at
+    its left; **Save as Preset…** while the tone is Custom; then the ten sliders, shorter than the phone's: each a
+    sunken track with a small grey cap, the scale and the held value in Courier Prime. A preset of yours with a long
+    name is cut short, its whole name in the tooltip.
+  - Tick **Advanced** (under the groups): it becomes the name set into the top edge of the filters' box - "Advanced"
+    once on the page - and unticking it there puts it back. The curve grows its handles, and the filters follow, one
+    row each in the box - its checkbox, its type, its numbers in Courier Prime, **Left** or **Right** before the width.
+    A filter above what the output plays is amber, with "Above what this output plays, so it's left out." under its
+    row. Click one for its editor; right-click it for **Delete**. Under them **Add Filter**, **Import…**, **Paste** and
+    **Export…**. Then **Preamp**: **Automatic**,
     a checkbox, with its value in Courier Prime; untick it for the stepper. Right-click the Correction row for
     **Back to AutoEq's**.
   - On an output's own page (from the pop-up), **Forget This Output** is red at the foot, and asks first.
   Nothing on the page needs scrolling sideways, and everything works as before.
 - **627 The Mac's EQ pages.** **Not done yet.** Open each from the EQ page: the presets (**Preset**), the picker
   (**Find your headphones…**), a correction's page (a result of the picker's), and a filter's editor (in Advanced).
-  Each has **‹ EQ** at its top in purple and its name under it, large and bold, and its parts in the same boxes.
+  Each has **‹** and the page it came from at its top in purple - **‹ EQ**, and on a correction's page opened from
+  the picker **‹ Correction** - and its name under it, large and bold, and its parts in the same boxes. The page's
+  edge lines up under the EQ page's **Output**.
   - **The presets**: opening them changes nothing - the tick stays on the tone you had until you click another.
     Right-click a preset of yours for **Rename** and **Delete**.
-  - **The picker**: its search field is the Mac's sunken field at the top; type a name and the results come as
-    before. **None** and the correction you have are at the top.
+  - **The picker**: its search field is the Mac's sunken field at the top, with a ✕ at its end once you've typed
+    that empties it; type a name and the results come as before. **None** and the correction you have are at the
+    top.
   - **A correction's page**: its curve in a sunken box, **Use for …** purple and as wide as the page, Other
     measurements, and **AutoEq on GitHub**.
   - **A filter's editor**: its curve in a sunken box; **Type**, a pop-up; Frequency, Gain and Q in sunken fields -
@@ -7672,17 +7684,19 @@ Have something playing on headphones, with a correction from AutoEq and a preset
 - **628 The phone's EQ pages.** **Not done yet.** On the phone, the EQ page itself looks exactly as before. Open
   each page from it - the presets, the picker, a correction's page, a filter's editor, and an import's preview (Paste
   in Advanced) - and each is black, with grey headings over rows on thin lines and no grey boxes.
-  - **The presets**: a tap chooses, as before, and opening them chooses nothing. Touch and hold a preset of yours
-    for **Rename** and **Delete** (it was a swipe).
-  - **The picker**: the search field is a dark sunken box at the top, its edge purple while you type.
+  - **The presets**: a tap chooses, as before, and opening them chooses nothing. Swipe a preset of yours left for
+    **Rename** and **Delete**, as before - or touch and hold it for the same two.
+  - **The picker**: the search field is a dark sunken box at the top, its edge purple while you type, and a ✕ at its
+    end once you've typed empties it.
   - **A correction's page**: **Use for …** is the purple button across the page.
   - **A filter's editor**: each number in a dark sunken box, red when it's out of range; **Type** a menu, **Ear**
     the app's segments, **On** the purple switch, **Delete Filter** red.
   - **An import's preview**: **For** is a menu of the outputs; Import and Cancel as before.
 - **629 Naming.** **Not done yet.** **•••** > **Rename…**, and Tone's **Save as Preset…**: a sheet, the name in a
   dark sunken box (on the Mac the Mac's field), with **Cancel** and **Save** at its top. Save a preset under a name
-  already used ("Bass Boost"): the sheet stays, with why under the box. A good name saves and closes it. On the Mac,
-  Escape cancels it.
+  already used ("Bass Boost"): the sheet stays, with why under the box - and VoiceOver says why. A good name saves and
+  closes it. On the Mac the sheet is small (not the window's height); Escape cancels it and leaves the panel open;
+  Return saves it once.
 - **630 Both phones.** **Not done yet.** On Green Anole, 628 and 629. On Ethan's phone, 628 and 629, or "not done
   yet".
 

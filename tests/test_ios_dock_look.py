@@ -102,7 +102,8 @@ def test_no_dock_tab_has_a_bar_a_title_or_a_done():
             assert gone not in drawn, f"{page}: {gone}"
     #? (R16's review) the EQ kept its bar, root and pages, until R17: its root's ••• (Rename…, Back to AutoEq's) was in
     #? that bar. (R17) Its root's bar hidden in the dock, the ••• in the dock's header beside Output and EQ on; an
-    #? output's own page, and every page pushed on the dock's stack, `‹ EQ` (tests/test_ios_eq_look.py)
+    #? output's own page, and every page pushed on the dock's stack, `‹ EQ` - (R17's review) `‹` and the page under it,
+    #? `.eqDockBack` (tests/test_ios_eq_look.py)
     dock_eq = flat(member(panels, "struct DockEQ: View"))
     assert "NavigationStack(path: $stack.path) { EQScreen(opened: .now) .navigationDestination(for: EQRoute.self)" in dock_eq
     assert ".toolbar" not in dock_eq
@@ -110,7 +111,7 @@ def test_no_dock_tab_has_a_bar_a_title_or_a_done():
     eq_top = flat(member(screen, "private func top"))
     assert ("} else if inSidePanel { content .toolbar(.hidden, for: .navigationBar) .safeAreaInset(edge: .top, spacing: "
             "0) { dockHeader(output, setting: setting, advanced: advanced) .background(DWPalette.panel) } "
-            ".dockBack(opened == .now ? nil : EQWords.nowPlaying) } else {") in eq_top
+            ".eqDockBack(opened) } else {") in eq_top
     #? You's stack and the EQ sheet's keep the system's bar, as before
     assert (".navigationTitle(EQWords.Screen.title) .navigationBarTitleDisplayMode(done == nil && !inSidePanel ? .large : "
             ".inline) .toolbar { ToolbarItem(placement: .topBarTrailing) { more(output, setting: setting, advanced: "

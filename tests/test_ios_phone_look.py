@@ -1556,8 +1556,11 @@ def boxes(files: dict[str, str], name: str) -> list[tuple[int, str, list[str]]]:
         dress = "" if match.group(0).startswith(".") else dressed(files, name, match.start())
         around = blocks_around(code, match.start())
         if around and re.search(r"\bHStack\s*(\([^()]*\))?\s*$", around[0][1]):
-            # the stack it shares with a glyph (the Library's Find: the magnifying glass and the field on one well)
-            dress += " " + chain(code, reader.closing(code, around[0][0]) + 1)
+            # the stack it shares with a glyph (the Library's Find: the magnifying glass and the field on one well) -
+            # (R17's review) and the bodies of the modifiers it names (the EQ's Correction search: the field and its ✕
+            # in one HStack on HoldoutField's well)
+            stack = chain(code, reader.closing(code, around[0][0]) + 1)
+            dress += " " + stack + " " + modifiers_named(files, stack)
         found.append((code.count("\n", 0, match.start()) + 1, dress, held_by(files, name, match.start())))
     return found
 

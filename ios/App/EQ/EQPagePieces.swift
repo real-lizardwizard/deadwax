@@ -6,21 +6,32 @@ import SwiftUI
 /// preview and the name sheet - on either device: flat on the phone (R1c: PhoneGroup's headings over rows on hairlines,
 /// on the EQ page's own ground), and on the Mac the dock's groups (DockGroup's `.group`, the dock's type and sizes, on the
 /// panel's ground), as the Mac's EQ page draws them. A file both devices draw can't name App/Mac (test_ios_mac_reach),
-/// so the Mac's halves are the dock's pieces (Player/MacPanels.swift's DockGroup, DockType, DockLook).
+/// so the Mac's halves are the dock's pieces (Player/MacPanels.swift's DockGroup, DockType, DockLook). (R17's review) A
+/// page whose rows swipe on the phone (Preset's) is a plain List there, drawn flat the same way (EQPageList).
 enum EQPageLook {
     /// The phone's page: 16 in from each side (the EQ page's own), its foot under it (the drawing's).
     static let phoneSide: CGFloat = 16
     static let phoneFoot: CGFloat = 34
-    /// The Mac's: 14 round the page and between its parts (Downloaded.dc.html's EQ panel, `padding: 14px; gap: 14px`).
-    static let macSide: CGFloat = 14
+    /// The Mac's: (R17's review) its sides the dock header's 12, so the page lines up under Output as the drawing's
+    /// does (Downloaded.dc.html's EQ panel has the one `padding` for both); 14 above, below and between its parts (its
+    /// `padding: 14px; gap: 14px`).
+    static let macSide: CGFloat = DockLook.headerSide
+    static let macGap: CGFloat = 14
+    /// A checkbox on the Mac (input[type=checkbox], DWCheckMark's): 13 wide - what a line under a checkbox's row starts
+    /// past.
+    static let macCheckbox: CGFloat = 13
     /// The well round a curve on the Mac (`.well`'s `padding: 6px 0 2px`).
     static let curveWell = EdgeInsets(top: 6, leading: 0, bottom: 2, trailing: 0)
     /// The Mac's room above and below a row in a group (the dock's groups draw no line between their rows).
     static let macRowRoom: CGFloat = 3
     /// The most a value's words take in a Mac's `.btn.sm` (Tone's preset): the panel's 400 less the page's and the
-    /// group's sides, "Preset", Save as Preset… and the gaps leave about 185 for the button, its sides and its chevron
-    /// (test_ios_eq_look.py works it out).
+    /// group's sides (12 each), "Preset", Save as Preset… and the three gaps of 8 (the Spacer's two among them) leave
+    /// about 181 for the button - its sides (8 each), the gap of 6 and its chevron leave the words about 143, so 140 at
+    /// most, and the button its words' own width up to that (EQAtMost; test_ios_eq_look.py works it out).
     static let macValueMost: CGFloat = 140
+    /// (R17's review) The ✕ that empties a field (Correction's search), at the field's end: on the phone 36 wide, a
+    /// finger's 44 with the well's 8 inside it; on the Mac 24, whose pointer is exact (Search's own, SearchLook.clear).
+    static var clear: CGFloat { Platform.mac ? 24 : 36 }
 
     /// A row's words: the phone's 16 (.go), the dock's 13.
     static var words: Font { Platform.mac ? DockType.words : Typeface.Phone.text(.row) }
@@ -38,17 +49,17 @@ enum EQPageLook {
 
 /// A page of the EQ's: its parts down a scroll on the EQ's ground (the panel's, as the EQ page's on both) - on the phone
 /// 16 in from each side, one under another (each group keeps its own room above it), the drawing's foot under them; on
-/// the Mac 14 round them and 14 between them.
+/// the Mac 12 in from each side (the dock header's), 14 above and below them and between them.
 struct EQPageScroll<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Platform.mac ? EQPageLook.macSide : 0) {
+            VStack(alignment: .leading, spacing: Platform.mac ? EQPageLook.macGap : 0) {
                 content
             }
             .padding(Platform.mac
-                     ? EdgeInsets(top: EQPageLook.macSide, leading: EQPageLook.macSide, bottom: EQPageLook.macSide,
+                     ? EdgeInsets(top: EQPageLook.macGap, leading: EQPageLook.macSide, bottom: EQPageLook.macGap,
                                   trailing: EQPageLook.macSide)
                      : EdgeInsets(top: CGFloat(PhoneLook.topGap) / 2, leading: EQPageLook.phoneSide,
                                   bottom: EQPageLook.phoneFoot, trailing: EQPageLook.phoneSide))
@@ -96,6 +107,116 @@ struct EQPageGroup<Content: View>: View {
                 }
             }
         }
+    }
+}
+
+/// (R17's review) The phone's page whose rows swipe (Preset's: James swipes his presets, as he did before R17): a plain
+/// List - DownloadsScreen's, AlbumView's and PlaylistView's way of being flat with swipes - drawn as EQPageScroll and
+/// PhoneGroup draw a page: on the EQ's ground, the page's 16 either side, its top and its foot, no cell behind a row and
+/// none of the List's lines (each row its own hairline: `eqListRow`), each group's legend a row of its own (EQListHead).
+/// The phone's alone: on the Mac the page is EQPageScroll's, its groups the dock's, a right-click for what a swipe does.
+struct EQPageList<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        List {
+            content
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.top, CGFloat(PhoneLook.topGap) / 2, for: .scrollContent)
+        .contentMargins(.bottom, EQPageLook.phoneFoot, for: .scrollContent)
+        .background(DWPalette.panel)
+    }
+}
+
+/// (R17's review) A group's top in EQPageList, as PhoneGroup draws it: its legend - the legend's 13, semibold, in the
+/// second colour, a header to VoiceOver - with the group's room above it and under it; with no legend the room alone,
+/// which VoiceOver passes over.
+struct EQListHead: View {
+    var legend: String? = nil
+
+    var body: some View {
+        if let legend {
+            Text(legend)
+                .font(Typeface.Phone.text(.legend).weight(.semibold))
+                .foregroundStyle(DWPalette.t2)
+                .lookHeight(PhoneLook.legendLine)
+                .padding(.leading, CGFloat(PhoneLook.legendSide))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, CGFloat(PhoneLook.groupAbove - PhoneLook.legendLift))
+                .padding(.bottom, CGFloat(PhoneLook.legendLift - PhoneLook.legendLine + PhoneLook.groupEnds))
+                .accessibilityAddTraits(.isHeader)
+                .eqListRow()
+        } else {
+            Color.clear
+                .frame(height: CGFloat(PhoneLook.groupAbove + PhoneLook.groupEnds))
+                .accessibilityHidden(true)
+                .eqListRow()
+        }
+    }
+}
+
+/// (R17's review) A group on the Mac whose legend is its checkbox - Advanced's, which turns the group on: the dock's
+/// `.group` (a box's edge, 14 above its rows and 12 round them, as DockGroup's MacGroupBox draws it) with the checkbox
+/// and its words set into the edge where a legend stands, in the legend's type, so "Advanced" is said once - the
+/// drawing's legend - and still turns Advanced off. One element for VoiceOver: a toggle, its words, ticked or not.
+struct EQCheckedGroup<Content: View>: View {
+    let legend: String
+    @Binding var on: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DockLook.factRows) {
+            content
+        }
+        // .group: padding 14px 12px 12px, its edge the line's
+        .padding(EdgeInsets(top: 14, leading: DockLook.headerSide, bottom: DockLook.headerSide,
+                            trailing: DockLook.headerSide))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
+        .overlay(alignment: .topLeading) {
+            // .legend: top -9px, left 9px inside the 1 pt edge, padding 0 6px, 16 tall, on the panel's ground
+            Button {
+                on.toggle()
+            } label: {
+                HStack(spacing: DockLook.headerGap) {
+                    DWCheckMark(on: on)
+                    Text(legend)
+                        .font(DockType.heading)
+                        .foregroundStyle(DWPalette.label)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, DockLook.headerGap)
+                .frame(height: 16)
+                .background(DWPalette.panel)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .offset(x: 10, y: -8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(legend)
+            .accessibilityAddTraits(on ? [.isToggle, .isSelected] : .isToggle)
+        }
+        .padding(.top, DockLook.factGap)
+    }
+}
+
+/// (R17's review) Its one view no wider than `most`: offered no more, whatever it is offered - an offer of any width
+/// too, as a button's own `fixedSize` makes it - so words in it are cut short past the most and are otherwise their own
+/// width, from its leading edge (Tone's preset's button, fitted, never a box of the most).
+struct EQAtMost: Layout {
+    let most: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let view = subviews.first else { return .zero }
+        return view.sizeThatFits(ProposedViewSize(width: min(proposal.width ?? most, most), height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }
 
@@ -250,6 +371,21 @@ extension View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lookHeight(PhoneLook.goRow)
                 .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
+        }
+    }
+
+    /// (R17's review) A row of EQPageList on the phone: no cell behind it and none of the List's lines, the page's 16
+    /// either side; the last of its group with its hairline clipped, as PhoneGroup clips it (`last`). Nothing on the Mac,
+    /// whose groups hold their rows.
+    @ViewBuilder func eqListRow(last: Bool = false) -> some View {
+        if Platform.mac {
+            self
+        } else {
+            padding(.bottom, last ? -1 : 0)
+                .clipped()
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: EQPageLook.phoneSide, bottom: 0, trailing: EQPageLook.phoneSide))
+                .listRowBackground(Color.clear)
         }
     }
 

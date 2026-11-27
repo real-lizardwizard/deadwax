@@ -336,20 +336,22 @@ struct EQHandles {
 /// The selected filter's numbers, above the plot (3.8): the caption's readout (Courier Prime since 25 Nov: they move as
 /// a handle is dragged) semibold on a chip of `barTrack` (a control's corners since the squared look), as a held
 /// slider's value is - stopped at `.xxxLarge` and cut in the middle (3.15); the filter's row says it in full. Its room
-/// is kept while nothing is selected, so the plot never moves.
+/// is kept while nothing is selected, so the plot never moves. (R17) On the Mac in the dock's readout, on the card's
+/// colour with a chip's corners - as the Mac's held slider's value is.
 struct EQHandleCapsule: View {
     let text: String?
 
     var body: some View {
         Text(text ?? " ")
-            .font(Typeface.readout(.caption))
+            .font(Platform.mac ? DockType.readout : Typeface.readout(.caption))
             .fontWeight(.semibold)
             .lineLimit(1)
             .truncationMode(.middle)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Palette.barTrack, in: Corners.controlShape)
+            .background(Platform.mac ? DWPalette.card : Palette.barTrack,
+                        in: Platform.mac ? DWCorners.chipShape : Corners.controlShape)
             .opacity(text == nil ? 0 : 1)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 16)
@@ -357,7 +359,8 @@ struct EQHandleCapsule: View {
 }
 
 /// The handles over the plot (3.8): a 14 pt circle in `accent` with a 1.5 pt `barTrack` edge for each, the selected
-/// one 18 pt and white. A finger within 22 pt of one takes the nearest: a tap selects it, a drag past 4 pt moves its
+/// one 18 pt and white - (R17) on the Mac in the look's accent and white, edged in the well's colour, the curve's well
+/// they sit in. A finger within 22 pt of one takes the nearest: a tap selects it, a drag past 4 pt moves its
 /// frequency sideways and its gain up and down (Core's EQHandleDrag, from where it engaged, so nothing jumps). Only
 /// those circles take a finger - a touch anywhere else on the curve scrolls the page. A pinch anywhere on the plot
 /// widens or narrows a filter: the one being dragged, else the nearest within 44 pt of the fingers' middle, else the
@@ -385,6 +388,11 @@ struct EQHandleLayer: View {
         let y: Double
     }
 
+    /// A handle's face, the selected one's and their edge: (R17) the look's on the Mac.
+    private static var face: Color { Platform.mac ? DWPalette.acc : Palette.accent }
+    private static var chosen: Color { Platform.mac ? DWPalette.text : Color.white }
+    private static var edge: Color { Platform.mac ? DWPalette.well : Palette.barTrack }
+
     @State private var dragging: Dragging?
     @State private var pinching: Pinching?
     @State private var held = false
@@ -402,8 +410,8 @@ struct EQHandleLayer: View {
                 ForEach(spots) { (spot: Spot) in
                     let selected = spot.id == handles.selected
                     Circle()
-                        .fill(selected ? Color.white : Palette.accent)
-                        .overlay(Circle().strokeBorder(Palette.barTrack, lineWidth: 1.5))
+                        .fill(selected ? Self.chosen : Self.face)
+                        .overlay(Circle().strokeBorder(Self.edge, lineWidth: 1.5))
                         .frame(width: selected ? 18 : 14, height: selected ? 18 : 14)
                         .position(x: spot.x, y: spot.y)
                 }

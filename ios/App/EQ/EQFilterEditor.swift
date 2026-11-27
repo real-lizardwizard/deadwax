@@ -21,16 +21,16 @@ import SwiftUI
 ///
 /// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): no
 /// Form - flat on the phone, its rows in R1c's groups (PhoneGroup) under the system's bar; on the Mac the dock's groups
-/// under `‹ EQ` and the filter's name (`.dockBack`, EQPageTitle). The curve on the page on the phone, in its well on the
-/// Mac; Type the look's pop-up (DWPopUp), Ear the look's segments (DWSegmented), On the phone's switch or the Mac's
-/// checkbox (EQPageSwitch), and each number's field on the look's well (HoldoutField) - the same rules, the same calls.
+/// under `‹` and the page it was pushed from (`.eqDockBack`) and the filter's name (EQPageTitle). The curve on the page
+/// on the phone, in its well on the Mac; Type the look's pop-up (DWPopUp), Ear the look's segments (DWSegmented), On
+/// the phone's switch or the Mac's checkbox (EQPageSwitch), and each number's field on the look's well (HoldoutField) -
+/// the same rules, the same calls.
 struct EQFilterEditor: View {
     let page: EQFilterPage
 
     @Environment(EQModel.self) private var eq
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.inSidePanel) private var inSidePanel
 
     /// What was typed in each field, not yet applied.
     @State private var editing: [EQField: String] = [:]
@@ -87,7 +87,7 @@ struct EQFilterEditor: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .eqDoneButton()
-        .dockBack(inSidePanel ? EQWords.nowPlaying : nil)
+        .eqDockBack(.filter(page))
         .onChange(of: focus) { (was: EQField?, _: EQField?) -> Void in
             // a field left: what was typed in it applied (or refused)
             if let was { commit(was, output) }
@@ -163,6 +163,9 @@ struct EQFilterEditor: View {
                 DWPopUp(words: EQWords.Advanced.type(f.kind), size: Platform.mac ? .small : .standard) {
                     ForEach(EQKind.allCases, id: \.self) { (kind: EQKind) in
                         Button {
+                            // (R17's review) the type it is already, chosen again: nothing changes - neither what is
+                            // typed in the fields nor the filter
+                            guard kind != f.kind else { return }
                             editedElsewhere()
                             edit(EQEditorRules.changingKind(f, to: kind), output)
                         } label: {

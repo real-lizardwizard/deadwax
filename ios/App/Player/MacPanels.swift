@@ -18,9 +18,10 @@ import SwiftUI
 /// (The panel review's R16 - notes/ios.md "The panel review, R16: the Mac's dock tabs (2026-11-26)"; James, 26 Nov:
 /// "on mac, if i go to "info" next to the play bar, everything is still rounded") No tab's page has a system bar, a
 /// title or a Done: it starts right under the folder tabs, its own controls in a DockHeader, a page pushed inside it
-/// with DockBack in place of the system's back. (R16's review) The EQ alone keeps its bar for now, root and pages - its
-/// ••• (Rename…, Back to AutoEq's) lives there until R17 draws the EQ's own header. The panel closes with Escape - this
-/// view's own key (DockEscapeKey), through MacFrame.escape, the main window's one owner, as DockDone's key had it - with
+/// with DockBack in place of the system's back. (R16's review) The EQ alone kept its bar, root and pages, until (the
+/// panel review's R17) its root drew its own header - its ••• (Rename…, Back to AutoEq's) beside Output and EQ on - and
+/// its pages DockBack. The panel closes with Escape - this view's own key (DockEscapeKey), through MacFrame.escape, the
+/// main window's one owner, as the dock's old Done's key had it - with
 /// the tab's View key, or (R19) a click on the open tab (MacDock.clicked). A page that has an Escape of its own for now
 /// says so (`dockHoldsEscape`), and the panel's key stands aside while it does: the Queue's Done in Edit, and (R19)
 /// Sources while its words are edited - its open tab's click doing nothing then too.
@@ -91,7 +92,7 @@ struct MacPanel: View {
 /// (R16) The panel's Escape: a button the dock holds but never shows (none of its own words, nothing to see, nothing
 /// VoiceOver reads, never a Tab stop - RowSizeAlternateKey's way), pressed by Escape whenever MacFrame.escape says
 /// Escape is the panel's - after a field with the cursor, before the page's own (a playlist's Edit) - and no page in
-/// the dock holds Escape itself. The panel put away, as DockDone did.
+/// the dock holds Escape itself. The panel put away, as the dock's old Done did.
 private struct DockEscapeKey: View {
     let held: Bool
 
@@ -155,22 +156,10 @@ private struct DockEmpty: View {
 }
 
 extension EnvironmentValues {
-    /// (The Mac app, slice 3) A page drawn in the desktop frame's side panel: its Done puts the panel away
-    /// (AppNavigation.closePanel). False everywhere else, where Done dismisses its sheet as before.
+    /// (The Mac app, slice 3) A page drawn in the desktop frame's side panel - (R16, R17) with no bar and no Done of its
+    /// own there: its header, DockBack on a page pushed inside it, and the panel's Escape. False everywhere else, where a
+    /// page's Done dismisses its sheet as before.
     @Entry var inSidePanel = false
-}
-
-/// (R3) The dock's Done - (R16) left only on the EQ's pages, its root and those it pushes on its stack (EQDoneButton),
-/// which keep the system's bar until R17 draws the root's header and gives the pages DockBack: the panel put away. No
-/// key of its own now: Escape is the panel's (DockEscapeKey).
-struct DockDone: View {
-    let words: String
-
-    @Environment(AppNavigation.self) private var navigation
-
-    var body: some View {
-        Button(words) { navigation.closePanel() }
-    }
 }
 
 // MARK: the dock's pieces (R16)
@@ -650,10 +639,10 @@ private struct DockArtistInfo: View {
 /// sheet's), its pages pushed on it. (R3's review) The Mac's one EQ: a file shared to deadwax, dropped on the window or
 /// chosen in File > Import EQ File… shows this tab (SharedEQFile) and its preview comes up over it as the EQ sheet's did -
 /// once the tab has been up a moment (one presented as it is drawn isn't shown), over the page as it stands, Cancel's
-/// answer if it is put away; Import… on the page keeps its own (EQImportRows). (R16's review) Its bar kept, root and
-/// pages, as they were - its title, the root's ••• (Rename…, and Back to AutoEq's in Advanced) and DockDone - the one
-/// tab that keeps one, so nothing the EQ offers is lost before R17 draws the root's header (a DockHeader, from
-/// EQScreen's own `top`) and gives the pages DockBack. Escape is the panel's, as on every tab.
+/// answer if it is put away; Import… on the page keeps its own (EQImportRows). (R16's review) Its bar was kept, root and
+/// pages, until (the panel review's R17) the root drew its own header - a DockHeader, from EQScreen's own `top`, with
+/// the root's ••• (Rename…, and Back to AutoEq's in Advanced) - and the pages DockBack, `‹` and the page under each.
+/// Escape is the panel's, as on every tab.
 private struct DockEQ: View {
     @Environment(AppNavigation.self) private var navigation
     @State private var stack = EQSheetStack()

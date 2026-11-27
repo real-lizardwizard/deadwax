@@ -1054,10 +1054,9 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     lyrics = panels[panels.index("struct LyricsPanel: View {"):]
     assert ".onAppear {\n            lyrics.showing = true" in lyrics and ".onDisappear { lyrics.showing = false }" in lyrics
     assert "LyricsView(lyrics: shown, covered: false, docked: true)" in lyrics and "LyricsWords.nothingPlaying" in lyrics
-    #? (R16) no Done on a tab's page: the panel put away by Escape's key in MacPanel - DockDone only the EQ's pushed pages'
-    done = panels[panels.index("struct DockDone: View {"):panels.index("enum DockType {")]
-    assert "navigation.closePanel()" in done and ".escapeCloses(" not in done
-    assert "DockDone(" not in lyrics and "DockDone(" not in panels.replace("struct DockDone: View {", "")
+    #? (R16) no Done on a tab's page: the panel put away by Escape's key in MacPanel - (R17's review) and DockDone, which
+    #? the EQ's pages alone had kept, gone with their bar
+    assert "DockDone" not in panels
     key = panels[panels.index("private struct DockEscapeKey: View {"):panels.index("final class DockEscapeHolds")]
     assert "navigation.closePanel()" in key
     eq = bare(app["EQ/EQRoute.swift"])
@@ -1841,8 +1840,12 @@ def test_edit_albums_sheet_is_sized_by_the_window_and_managings_pages_are_readab
     assert re.search(r"\.onGeometryChange\(for: Double\.self\) \{ \(frame: GeometryProxy\) -> Double in\s*"
                      r"Double\(frame\.size\.height - max\(CGFloat\(MacLook\.titleHeight\), frame\.safeAreaInsets\.top\)\)"
                      r"\s*\} action: \{ \(now: Double\) -> Void in\s*height = now\s*\}", frame)
-    # only Edit album's: the other sheets keep the system's own size
-    assert sum(bare(text).count(".sizedSheet(") for name, text in app.items() if name != PLATFORM) == 1
+    # only Edit album's: the other sheets keep the system's own size - and (R17's review) the EQ's name sheet, a small
+    # sheet of its own size (EQMacPage.nameSheet), never the window's height
+    assert {name: bare(text).count(".sizedSheet(") for name, text in app.items()
+            if name != PLATFORM and ".sizedSheet(" in bare(text)} == {"Root/DesktopFrame.swift": 1,
+                                                                      "EQ/EQNameAlert.swift": 1}
+    assert ".sizedSheet(EQMacPage.nameSheet)" in bare(app["EQ/EQNameAlert.swift"])
     mac, phone = _halves()
     sized = _body(mac, "@ViewBuilder func sizedSheet(_ size: MacFrame.Size) -> some View {")
     assert re.search(r"if #available\(iOS 18\.0, \*\) \{\s*presentationSizing\(WindowSheetSizing\(size: size\)\)\s*\} else \{\s*"

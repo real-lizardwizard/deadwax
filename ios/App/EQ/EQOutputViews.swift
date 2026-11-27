@@ -7,11 +7,10 @@ import SwiftUI
 /// A row of Other outputs (3.12), the phone's (R3b): a row of its group (PhoneGo) - the output's symbol in the third
 /// colour, its name at the row's 16, its short setting ("Off", "Bass Boost") in the second colour and the chevron at
 /// its end - one element. (The panel review's R17) The phone's alone now: the Mac's Other outputs are its EQ header's
-/// pop-up, so the Mac's half (a Settings row) went, and `phone` stays as the phone's page passes it.
+/// pop-up, so the Mac's half (a Settings row) went - and (R17's review) the `phone` it no longer read with it.
 struct EQOtherOutputRow: View {
     let output: EQOutput
     let short: String
-    var phone = false
 
     var body: some View {
         PhoneGo {

@@ -16,9 +16,11 @@ import SwiftUI
 /// - Empty, searching, no match, and a failure in a listener's words with Try again (3.17).
 ///
 /// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): flat
-/// on the phone, its groups R1c's (PhoneGroup) under the system's bar; on the Mac the dock's groups under `‹ EQ` and
-/// the page's name (`.dockBack`, EQPageTitle). The field is the page's own, on the look's well at its top (HoldoutField:
-/// DWWellField's on the phone), where `.searchable`'s was - the same words, asked the same way.
+/// on the phone, its groups R1c's (PhoneGroup) under the system's bar; on the Mac the dock's groups under `‹ EQ` (the
+/// page it was pushed from: `.eqDockBack`) and the page's name (EQPageTitle). The field is the page's own, on the look's
+/// well at its top (HoldoutField: DWWellField's on the phone), where `.searchable`'s was - the same words, asked the
+/// same way - (R17's review) a search field to VoiceOver, its ✕ ("Clear text", Search's own) emptying it while there
+/// are words.
 struct EQCorrectionScreen: View {
     let key: String
 
@@ -26,7 +28,6 @@ struct EQCorrectionScreen: View {
     @Environment(ServerModel.self) private var server
     @Environment(Reachability.self) private var reachability
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.inSidePanel) private var inSidePanel
 
     /// What's in the field.
     @State private var text = ""
@@ -73,13 +74,32 @@ struct EQCorrectionScreen: View {
         let shownAbove = Set(suggested.map(\.id))
         EQPageScroll {
             EQPageTitle(words: EQWords.Picker.title)
-            TextField(EQWords.Picker.prompt, text: $text, prompt: Text(EQWords.Picker.prompt))
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.search)
-                .focused($typing, equals: .search)
-                .modifier(HoldoutField(focus: $typing, field: .search))
-                .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupEnds) * 3)
+            // (R17's review) a search field to VoiceOver, as `.searchable`'s was, and its ✕ while there are words: the
+            // field and the ✕ on the one well, as Search's are
+            HStack(spacing: 0) {
+                TextField(EQWords.Picker.prompt, text: $text, prompt: Text(EQWords.Picker.prompt))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.search)
+                    .focused($typing, equals: .search)
+                    .accessibilityAddTraits(.isSearchField)
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: Platform.mac ? "xmark.circle.fill" : "xmark")
+                            .font(Platform.mac ? Typeface.symbol(size: 11, weight: .regular)
+                                               : Typeface.Phone.text(.small).weight(.semibold))
+                            .foregroundStyle(DWPalette.t3)
+                            .frame(minWidth: EQPageLook.clear)
+                            .contentShape(DWTarget(face: Rectangle()))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(SearchWords.clear)
+                }
+            }
+            .modifier(HoldoutField(focus: $typing, field: .search))
+            .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupEnds) * 3)
             if let gone {
                 EQPageNote(gone)
             }
@@ -107,7 +127,7 @@ struct EQCorrectionScreen: View {
         .navigationTitle(EQWords.Picker.title)
         .navigationBarTitleDisplayMode(.inline)
         .eqDoneButton()
-        .dockBack(inSidePanel ? EQWords.nowPlaying : nil)
+        .eqDockBack(.correction(key))
         .onAppear(perform: start)
         .task(id: Ask(text: text, attempt: attempt)) {
             await search()

@@ -296,8 +296,10 @@ def test_the_drag_down_still_closes_now_playing():
 #? (The panel review's R17, on purpose) James chose to have the Mac's EQ redrawn: the List is Downloaded.dc.html's EQ
 #? panel now - its header (`dockHeader`), its page (`dockPage` and its parts, the region "the Mac's page (R17, …)") and
 #? its filter row, EQDockFilterRow - pinned here, comments blanked, as R17 drew it (tests/test_ios_eq_look.py holds what
-#? it draws; the phone's groups are pinned by digest there).
-EQ_SCREEN_LIST = "0f5c31d8467a636ba024b15dbd3fe0a9d938766abdf8b703a1da1c22d0df9c98"
+#? it draws; the phone's groups are pinned by digest there). (R17's review) Re-pinned for the review's fixes: the
+#? header's crossfade and trait, Advanced said once (dockAdvanced, EQCheckedGroup), the preset button fitted
+#? (EQAtMost), the root's way back (`.eqDockBack`), and the filter row's numbers (macDetail) and its left-out line.
+EQ_SCREEN_LIST = "38e9d6c6bba2eabd69fe3098d0712768cd85e7ca7271a19976eac838c16e39ca"
 
 
 def mac_filter_row(text: str) -> str:
@@ -321,7 +323,9 @@ def test_eq_screens_mac_page_is_as_r17_drew_it():
     row = mac_filter_row(text)
     for phone in (".font(nil", ".tint(", "phone", "Phone", "PhoneLook", "toggleStyle", "Platform."):
         assert phone not in row, phone
-    assert re.findall(r"\.font\(([^()]*(?:\([^()]*\))?[^()]*)\)", row) == ["DockType.words", "DockType.readout"]
+    #? (R17's review) and the left-out line under it in the dock's label
+    assert re.findall(r"\.font\(([^()]*(?:\([^()]*\))?[^()]*)\)", row) == ["DockType.words", "DockType.readout",
+                                                                         "DockType.label"]
     #? the Mac's page draws the Mac's row; the phone's groups the phone's, never the Mac's
     groups = code(EQ_SCREEN)[text.index("    // MARK: the phone's groups"):]
     assert "EQDockFilterRow(row:" in the_list(text) and "EQPhoneFilterRow(" not in the_list(text)

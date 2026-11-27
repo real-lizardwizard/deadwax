@@ -4,7 +4,8 @@ import SwiftUI
 /// The EQ page (eq.md 3.2, 3.3): one output's EQ, top to bottom - the output and its switch, the curve and the line
 /// under it, the correction (the Correction row and AutoEq's suggestion, slice 4), the tone (Preset, the ten sliders,
 /// Save as Preset…), Other outputs, and Forget This Output for one that isn't connected. Titled "EQ", large when pushed
-/// from You, inline in the Mac's side panel; a ••• with "Rename…".
+/// from You, inline where it is presented with a Done - and (R17) untitled in the Mac's side panel, whose header names
+/// the output; a ••• with "Rename…".
 ///
 /// **Drawn** (the redesign, slice R3b - notes/ios.md "The redesign, slice R3b: the Queue, Info and the EQ inside";
 /// iEQ.dc.html): on the phone as iEQ - the output as a button across the page (EQOutputButton: AirPlay's own picker
@@ -14,23 +15,25 @@ import SwiftUI
 /// switch (PhoneSwitchStyle - a real Toggle to VoiceOver) and the •••. Pushed on You's stack, the system's bar as
 /// before, the switch on the output's card. (The panel review's R17 - notes/ios.md "The panel review, R17: the EQ on
 /// both devices (2026-11-26)") On the Mac, Downloaded.dc.html's EQ panel: no bar - a DockHeader (Output, EQ on, the
-/// •••) - the curve in its well, and Correction, Tone, the filters and Preamp as the dock's groups. Every
-/// control makes the same EQModel call it did, so the sound is as it was; the phone's groups aren't a List, so their
-/// rows have no swipes: Not now is a button beside the suggestion, a filter is deleted in its editor (Delete Filter) or
-/// by VoiceOver's action, and Other outputs' Rename and Forget are VoiceOver's actions on the row and the output's own
-/// page's (its ••• Rename… and Forget This Output).
+/// •••) - the curve in its well, and Correction, Tone, Advanced (its checkbox the group's legend) and Preamp as the
+/// dock's groups. Every control makes the same EQModel call it did, so the sound is as it was. Neither device's page is a
+/// List, so its rows have no swipes: Not now is a button beside the suggestion; a filter is deleted in its editor
+/// (Delete Filter), by a long press (a right-click on the Mac) or by VoiceOver's action; Other outputs' Rename and Forget
+/// are a long press and VoiceOver's actions on the phone's row, and on either the output's own page's (its ••• Rename…
+/// and Forget This Output). The Preset page's own presets swipe on the phone (EQPresetsScreen).
 ///
 /// **Advanced** (3.8, slice 5; one switch per phone, after Other outputs): the curve grows to 220 pt with a handle for
 /// each correction filter that is on and the selected one's numbers above it; Correction lists the filters by
-/// frequency (each a row to its editor, with its switch, swiped to delete), Add Filter, Import from Files…, Paste and
-/// Export…; a changed AutoEq correction goes back to AutoEq's from the Correction row's menu and the •••; and Preamp,
-/// after Tone, sets it by hand. Imports from here are previewed over this page, For starting on its output.
+/// frequency (each a row to its editor, with its switch, deleted by a long press or a right-click), Add Filter, Import
+/// from Files…, Paste and Export…; a changed AutoEq correction goes back to AutoEq's from the Correction row's menu and
+/// the •••; and Preamp, after Tone, sets it by hand. Imports from here are previewed over this page, For starting on
+/// its output.
 ///
 /// - **Which output** (3.2, Core's EQPage): opened from You or Now Playing's EQ, the page is the output now's and
 ///   follows the route - only while it is on top (nothing pushed or presented over it, its tab shown, Now Playing not
 ///   over You), and never under a finger. When it switches, the name crossfades and VoiceOver hears "EQ for …".
-///   Opened from Other outputs, it stays on its output. The alerts and the dialog capture the output they were opened
-///   for.
+///   Opened from Other outputs, it stays on its output. The name sheets and the dialog capture the output they were
+///   opened for.
 /// - **While Off, every control still works**, and a change turns the EQ on (EQModel says "EQ on").
 struct EQScreen: View {
     /// `.now` (You's row, Now Playing's EQ) or `.output(key)` (Other outputs).
@@ -48,6 +51,7 @@ struct EQScreen: View {
     @Environment(\.inSidePanel) private var inSidePanel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The sheet's stack, in the sheet over Now Playing; nil on You's.
     @Environment(EQSheetStack.self) private var sheetStack: EQSheetStack?
 
@@ -123,7 +127,8 @@ struct EQScreen: View {
 
     /// (R3b) The page's top. In Now Playing's sheet the sheet's own (`sheetTop`): "EQ on" and the ••• at its right - and
     /// no Done, `‹ Now Playing` puts the sheet down. (R17) In the Mac's side panel no bar: the dock's header
-    /// (`dockHeader`), and `‹ EQ` over an output's own page. Elsewhere titled "EQ", the ••• in the toolbar, and Done
+    /// (`dockHeader`), and `‹ EQ` over an output's own page (the page under it: `.eqDockBack`). Elsewhere titled "EQ",
+    /// the ••• in the toolbar, and Done
     /// where the page is the sheet's (EQDoneButton), as before.
     @ViewBuilder
     private func top<Content: View>(_ content: Content, output: EQOutput, setting: EQOutputSetting,
@@ -136,14 +141,15 @@ struct EQScreen: View {
                 }
         } else if inSidePanel {
             //? (R17) the dock's: no bar - its header (Output, EQ on, the •••) a DockHeader at the page's top on the
-            //? panel's ground; an output's own page, pushed on the dock's stack, goes back with `‹ EQ` above it
+            //? panel's ground; an output's own page, pushed on the dock's stack, goes back with `‹ EQ` above it - the
+            //? page under it, an EQ page either way (the root none)
             content
                 .toolbar(.hidden, for: .navigationBar)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     dockHeader(output, setting: setting, advanced: advanced)
                         .background(DWPalette.panel)
                 }
-                .dockBack(opened == .now ? nil : EQWords.nowPlaying)
+                .eqDockBack(opened)
         } else {
             content
                 .navigationTitle(EQWords.Screen.title)
@@ -268,7 +274,12 @@ struct EQScreen: View {
                 }
             }
             .help(shown)
+            // (R17's review) as EQOutputHeader's was: the name crossfades when the page follows the route, and VoiceOver
+            // reads it as the page's header
+            .contentTransition(.opacity)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: output.key)
             .accessibilityLabel(EQWords.Screen.outputSaid(output.name, connected: connected))
+            .accessibilityAddTraits(.isHeader)
         } trailing: {
             DWCheckbox(words: EQWords.Screen.on, on: Binding<Bool>(get: { setting.on }, set: { (now: Bool) -> Void in
                 eq.setOn(now, for: output)
@@ -278,10 +289,11 @@ struct EQScreen: View {
         }
     }
 
-    /// (R17) The Mac's page (Downloaded.dc.html's EQ panel, 14 round and between its parts): the curve in its well and the
-    /// line under it; the dock's groups - Correction, Tone, and in Advanced the filters and Preamp; the Advanced checkbox
-    /// and its note; Forget This Output. Each control makes the same EQModel call the phone's group's does. Other outputs
-    /// are the header's pop-up; their Rename and Forget each output's own page's (its ••• Rename…, Forget This Output).
+    /// (R17) The Mac's page (Downloaded.dc.html's EQ panel; its sides the dock header's 12, 14 between its parts): the
+    /// curve in its well and the line under it; the dock's groups - Correction, Tone, Advanced (its checkbox; on, the
+    /// filters in its group, the checkbox its legend) and its note, and in Advanced Preamp; Forget This Output. Each
+    /// control makes the same EQModel call the phone's group's does. Other outputs are the header's pop-up; their Rename
+    /// and Forget each output's own page's (its ••• Rename…, Forget This Output).
     private func dockPage(_ page: EQPage, output: EQOutput, setting: EQOutputSetting, connected: Bool,
                           advanced: Bool) -> some View {
         let key = output.key
@@ -289,15 +301,9 @@ struct EQScreen: View {
             dockCurve(output, setting: setting, connected: connected, held: page.held > 0, advanced: advanced)
             dockCorrection(output, setting: setting, advanced: advanced)
             dockTone(output, tone: setting.tone)
+            dockAdvanced(output, setting: setting, advanced: advanced)
             if advanced {
-                dockFilters(output, setting: setting)
                 dockPreamp(output, setting: setting)
-            }
-            VStack(alignment: .leading, spacing: DockLook.headerGap) {
-                DWCheckbox(words: EQWords.Advanced.title, on: Binding<Bool>(get: { advanced }, set: { (now: Bool) -> Void in
-                    eq.advanced = now
-                }))
-                EQPageNote(EQWords.Advanced.footer)
             }
             if EQScreenRules.forgets(page, met: eq.settings.output(key) != nil) {
                 Button(role: .destructive) {
@@ -452,10 +458,13 @@ struct EQScreen: View {
                     push(.presets(output.key))
                 } label: {
                     HStack(spacing: DockLook.headerGap) {
-                        // a preset of yours may have a long name: cut short, the whole in `.help` and to VoiceOver
-                        Text(value)
-                            .lineLimit(1)
-                            .frame(maxWidth: EQPageLook.macValueMost)
+                        // a preset of yours may have a long name: the button its words' own width, up to the most, cut
+                        // short past it - the whole in `.help` and to VoiceOver (R17's review: never a box of the most,
+                        // the words centred in it)
+                        EQAtMost(most: EQPageLook.macValueMost) {
+                            Text(value)
+                                .lineLimit(1)
+                        }
                         Image(systemName: "chevron.right")
                             .accessibilityHidden(true)
                     }
@@ -481,45 +490,66 @@ struct EQScreen: View {
         }
     }
 
-    /// (R17) Advanced's filters (3.8; the drawing's Advanced `.group`): the filters low to high in a box, a row each
-    /// (EQDockFilterRow: its checkbox, its type, its numbers - a click to its editor, Delete on a right-click), then Add
-    /// Filter (pushed into its editor; faded at 64 to an ear, saying so), Import…, Paste (3.9) and Export… (3.11).
+    /// (R17) Advanced (3.8; the drawing's Advanced `.group`) - (R17's review) said once: off, its checkbox alone; on, the
+    /// drawing's group with that checkbox as its legend (EQCheckedGroup), the filters in it. Its note under it either way,
+    /// and "64 filters is the most…" above that when Add Filter is faded.
+    private func dockAdvanced(_ output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
+        let turned = Binding<Bool>(get: { advanced }, set: { (now: Bool) -> Void in
+            eq.advanced = now
+        })
+        return VStack(alignment: .leading, spacing: DockLook.headerGap) {
+            if advanced {
+                EQCheckedGroup(legend: EQWords.Advanced.title, on: turned) {
+                    dockFilters(output, setting: setting)
+                }
+                if !EQAdvancedRules.canAdd(setting.correction) {
+                    EQPageNote(EQWords.Advanced.mostFilters)
+                }
+            } else {
+                DWCheckbox(words: EQWords.Advanced.title, on: turned)
+            }
+            EQPageNote(EQWords.Advanced.footer)
+        }
+    }
+
+    /// (R17) Advanced's filters: the filters low to high in a box, a row each (EQDockFilterRow: its checkbox, its type,
+    /// its numbers - a click to its editor, Delete on a right-click), then Add Filter (pushed into its editor; faded at 64
+    /// to an ear, saying so), Import…, Paste (3.9) and Export… (3.11).
+    @ViewBuilder
     private func dockFilters(_ output: EQOutput, setting: EQOutputSetting) -> some View {
         let key = output.key
         let correction = setting.correction
         let canAdd = EQAdvancedRules.canAdd(correction)
         let rows = EQAdvancedRules.rows(correction, rate: eq.rate(key))
-        return EQPageGroup(legend: EQWords.Advanced.title, note: canAdd ? nil : EQWords.Advanced.mostFilters) {
-            if !rows.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(rows, id: \.filter.id) { (row: EQFilterRow) in
-                        EQDockFilterRow(row: row, last: row.filter.id == rows.last?.filter.id, open: {
-                            push(.filter(EQFilterPage(output: key, id: row.filter.id)))
-                        }, setOn: { (on: Bool) -> Void in
-                            eq.setFilter(row.filter.id, on: on, for: output)
-                        }, delete: {
-                            eq.deleteFilter(row.filter.id, for: output)
-                        })
-                    }
+        if !rows.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(rows, id: \.filter.id) { (row: EQFilterRow) in
+                    EQDockFilterRow(row: row, last: row.filter.id == rows.last?.filter.id, open: {
+                        push(.filter(EQFilterPage(output: key, id: row.filter.id)))
+                    }, setOn: { (on: Bool) -> Void in
+                        eq.setFilter(row.filter.id, on: on, for: output)
+                    }, delete: {
+                        eq.deleteFilter(row.filter.id, for: output)
+                    })
                 }
-                .clipShape(DWCorners.boxShape)
-                .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
             }
-            HStack(spacing: DockLook.headerGap) {
-                Button(EQWords.Advanced.addFilter) {
-                    if let id = eq.addFilter(for: output) { push(.filter(EQFilterPage(output: key, id: id))) }
-                }
-                .disabled(!canAdd)
-                Spacer(minLength: 0)
-                EQImportRows(page: pageID, key: key)
-                EQExportMenu(setting: setting, settings: eq.settings, rate: eq.rate(key))
-                    .menuStyle(.button)
-                    .menuIndicator(.hidden)
-            }
-            .labelStyle(.titleOnly)
-            .buttonStyle(DWButtonStyle(size: .small))
-            .padding(.top, DockLook.factRows)
+            .clipShape(DWCorners.boxShape)
+            .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
         }
+        HStack(spacing: DockLook.headerGap) {
+            Button(EQWords.Advanced.addFilter) {
+                if let id = eq.addFilter(for: output) { push(.filter(EQFilterPage(output: key, id: id))) }
+            }
+            .disabled(!canAdd)
+            Spacer(minLength: 0)
+            EQImportRows(page: pageID, key: key)
+            EQExportMenu(setting: setting, settings: eq.settings, rate: eq.rate(key))
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+        }
+        .labelStyle(.titleOnly)
+        .buttonStyle(DWButtonStyle(size: .small))
+        .padding(.top, DockLook.factRows)
     }
 
     /// A page pushed from this one - on the sheet's own stack (the dock's too), or You's.
@@ -920,8 +950,7 @@ struct EQScreen: View {
         PhoneGroup(legend: EQWords.Outputs.others) {
             ForEach(EQScreenRules.others(eq.settings, shown: key, device: Platform.device), id: \.key) { other in
                 EQLink(route: .output(other.key)) {
-                    EQOtherOutputRow(output: other.output(Platform.device), short: EQWords.shortSetting(other, in: eq.settings),
-                                     phone: true)
+                    EQOtherOutputRow(output: other.output(Platform.device), short: EQWords.shortSetting(other, in: eq.settings))
                 }
                 .buttonStyle(.plain)
                 //? (R3b's review) the List's swipe, as a long press: the group isn't a List
@@ -989,7 +1018,8 @@ struct EQScreen: View {
         }
     }
 
-    /// The page switched to the route: VoiceOver hears "EQ for James's AirPods Pro" (the header crossfades itself).
+    /// The page switched to the route: VoiceOver hears "EQ for James's AirPods Pro" (the name crossfades itself - the
+    /// phone's EQOutputButton's, the Mac's dock header's).
     private func switched() {
         guard let key = page?.output else { return }
         EQModel.say(EQWords.Said.route(eq.output(key).name))
@@ -1035,11 +1065,13 @@ struct EQScreen: View {
 }
 
 /// (R17) A filter's row on the Mac (Advanced's box, Downloaded.dc.html's `.box .row`): its checkbox, its type, and its
-/// numbers ("105 Hz · +2.6 dB · Q 0.70", its ear after them when it is one ear's) in Courier Prime in the second colour -
-/// the look's amber for a filter left out at this rate, saying so in its `.help` - as tall as View ▸ Row Size's rows,
-/// on the box's rowline; a click opens its editor, a right-click has Delete. Cut short past the panel's room, the whole
-/// in its `.help`. One element for VoiceOver, as the phone's row: "Filter 3: peak at 8903 hertz, plus 6 decibels, Q
-/// 1.66", its value On or Off, its double tap the editor, its actions Delete and Turn Off (or On).
+/// numbers ("105 Hz · +2.6 dB · Left · Q 0.70" - R17's review: the ear before the width, `macDetail`, so a line cut
+/// short loses the width and never the ear) in Courier Prime in the second colour - the look's amber for a filter left
+/// out at this rate, and under the row "Above what this output plays, so it's left out.", as the phone's row says it -
+/// as tall as View ▸ Row Size's rows, on the box's rowline; a click opens its editor, a right-click has Delete. Cut short
+/// past the panel's room, the whole in its `.help`. One element for VoiceOver, as the phone's row: "Filter 3: peak at
+/// 8903 hertz, plus 6 decibels, Q 1.66", its value On or Off, its double tap the editor, its actions Delete and Turn Off
+/// (or On).
 struct EQDockFilterRow: View {
     let row: EQFilterRow
     /// The box's last row: no rowline under it, the box's edge is.
@@ -1051,7 +1083,7 @@ struct EQDockFilterRow: View {
     var body: some View {
         let f = row.filter
         let type = EQWords.Advanced.type(f.kind)
-        let detail = EQWords.Advanced.detail(f)
+        let detail = EQWords.Advanced.macDetail(f)
         // its words worked out apart from the view, so the compiler checks each on its own (one expression timed out)
         let whole: String = row.leftOut ? type + " " + detail + "\n" + EQWords.Advanced.above : type + " " + detail
         let spoken: String = EQWords.Advanced.said(f, number: row.number)
@@ -1059,28 +1091,39 @@ struct EQDockFilterRow: View {
         let toggle: String = f.on ? EQWords.Advanced.turnOff : EQWords.Advanced.turnOn
         let state: String = f.on ? EQWords.Advanced.on : EQWords.Advanced.off
         let numbers: Color = row.leftOut ? DWPalette.amberText : DWPalette.t2
-        return HStack(spacing: DockLook.factGap) {
-            DWCheckbox(words: EQWords.Advanced.switchSaid(row.number), on: Binding<Bool>(get: { f.on }, set: setOn),
-                       showsWords: false)
-            Button(action: open) {
-                HStack(spacing: DockLook.factGap) {
-                    Text(type)
-                        .font(DockType.words)
-                        .foregroundStyle(DWPalette.head)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(detail)
-                        .font(DockType.readout)
-                        .foregroundStyle(numbers)
-                        .lineLimit(1)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: DockLook.factGap) {
+                DWCheckbox(words: EQWords.Advanced.switchSaid(row.number), on: Binding<Bool>(get: { f.on }, set: setOn),
+                           showsWords: false)
+                Button(action: open) {
+                    HStack(spacing: DockLook.factGap) {
+                        Text(type)
+                            .font(DockType.words)
+                            .foregroundStyle(DWPalette.head)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(detail)
+                            .font(DockType.readout)
+                            .foregroundStyle(numbers)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .dockRowHeight()
+            if row.leftOut {
+                // (R17's review) why it is amber, under the row as the phone's says it: under its type, past the checkbox
+                Text(EQWords.Advanced.above)
+                    .font(DockType.label)
+                    .foregroundStyle(DWPalette.amberText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, EQPageLook.macCheckbox + DockLook.factGap)
+                    .padding(.bottom, DockLook.headerGap)
+            }
         }
         .padding(.horizontal, DockLook.rowSide)
-        .dockRowHeight()
         .overlay(alignment: .bottom) {
             if !last { DWRule(colour: DWPalette.rowline) }
         }

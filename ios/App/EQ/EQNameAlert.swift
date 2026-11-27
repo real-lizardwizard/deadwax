@@ -23,7 +23,9 @@ extension View {
     /// (The panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)") A sheet of the
     /// look's where it was iOS's alert: James, 25 Nov, "any place you can input text should be a box" - an alert's field
     /// is iOS's own, so the name's field is the look's well (HoldoutField) in a sheet of its own on the EQ's ground,
-    /// Cancel at its top left and Save at its right, as the import's preview has them.
+    /// Cancel at its top left and Save at its right, as the import's preview has them. (R17's review) On the Mac a small
+    /// sheet (EQMacPage.nameSheet), never the window's height; while it is up Escape is its Cancel's alone - the dock's
+    /// own key stands aside (`dockHoldsEscape`) - and Return with Save's own key saves once.
     func eqNameAlert(_ ask: Binding<EQNameAsk?>) -> some View {
         modifier(EQNameAlert(ask: ask))
     }
@@ -34,15 +36,19 @@ private struct EQNameAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // (R17's review) the dock's Escape stands aside while the sheet is up: Escape is the sheet's Cancel alone
+            .dockHoldsEscape(ask != nil)
             .appSheet(item: $ask) { (asked: EQNameAsk) in
                 EQNameSheet(asked: asked) { ask = nil }
                     .macSheet()
+                    .sizedSheet(EQMacPage.nameSheet)
             }
     }
 }
 
 /// The sheet itself: its title in its bar, Cancel (Escape on the Mac) and Save; the field on the look's well with the
-/// cursor in it, Return saving; a refusal's words under it in the problem's red, what was typed kept.
+/// cursor in it, Return saving; a refusal's words under it in the problem's red, what was typed kept - and (R17's
+/// review) said to VoiceOver, as the alert's message was heard.
 private struct EQNameSheet: View {
     let asked: EQNameAsk
     let close: () -> Void
@@ -50,6 +56,9 @@ private struct EQNameSheet: View {
     @State private var text: String
     /// Save's refusal, in words: shown until the next Save.
     @State private var problem: String?
+    /// (R17's review) Saved already: Return in the field and Save's own key (Return, on the Mac) both press Save - the
+    /// second finds it saved. A reference, so the second sees the first at once, in the same key press.
+    @State private var saved = SaveOnce()
     @FocusState private var typing: Typing?
 
     /// The sheet's one field.
@@ -98,12 +107,22 @@ private struct EQNameSheet: View {
         .onAppear { typing = .name }
     }
 
-    /// Save: the name given to what the sheet was opened for, and the sheet put down - or, refused, its words shown.
+    /// Save: the name given to what the sheet was opened for, and the sheet put down - or, refused, its words shown and
+    /// said. Once: a second press of the same key, or of Save, after it saved does nothing.
     private func save() {
+        guard !saved.done else { return }
         if let refused = asked.done(text) {
             problem = refused
+            EQModel.say(refused)
         } else {
+            saved.done = true
             close()
         }
     }
+}
+
+/// EQNameSheet's latch: whether its Save has saved.
+@MainActor
+private final class SaveOnce {
+    var done = false
 }

@@ -14,6 +14,13 @@ the phone. This holds what R17 drew:
   - Every place you type on the look's well; a choice made only by a tap; the header and the rows fit the dock's 400.
   - Every control makes the EQModel call it made (test_ios_nowplaying_pages_look.py compares the Mac's page's calls
     with the phone's groups'): nothing the EQ does changed.
+
+R17's review (notes/ios.md "R17, after review"): the Mac's sliders and the curve's capsule and handles drawn from the
+look (the phone's halves folded back to R3b's digests here); the name sheet's refusal said, Escape its own, Save once,
+a small sheet on the Mac; the Mac filter row's left-out line, and its ear before its width; your presets swiping on
+the phone again (a plain List drawn flat); the preset button fitted; the header's crossfade and its header trait; the
+way back named after the page under it (`‹ Correction`); a Type chosen again changing nothing; the search field's
+trait and its ✕; the page's side the header's; "Advanced" said once.
 """
 
 import hashlib
@@ -85,7 +92,9 @@ PHONE_PARTS = {
         "private func cardAdvancedRows": "cae81bac2031b45e",
         "private func toneCard": "14fb36cad8a6fe31",
         "private func preampCard": "8fa031624fd4c5e0",
-        "private func othersCard": "6ed158d7b3a708bf",
+        #? (R17's review) re-pinned: EQOtherOutputRow's constant `phone: true` dropped (the Mac's list, its other
+        #? caller, went in R17) - PHONE_FOLDS folds it back to R3b's 6ed158d7b3a708bf
+        "private func othersCard": "55ab2abf7e0d622a",
         "private func cardNote": "8114c86d0a26883c",
         "private static func cardColour": "15cdbcc9c7283d84",
         "private func onSwitch": "1add60ebcbe831e7",
@@ -98,8 +107,52 @@ PHONE_PARTS = {
     },
     "EQ/EQOutputViews.swift": {"struct EQOutputButton: View": "db1747af7b2b691b"},
 }
-#? the sliders and the curve, whole: R17 frames them, and changes neither
-PHONE_FILES = {"EQ/EQSliders.swift": "cd915485d139744a", "EQ/EQCurveView.swift": "e125335b100e33dd"}
+#? the sliders and the curve, whole - (R17's review) re-pinned: their Mac halves drawn from the look (the review's fix
+#? 1 - Downloaded.dc.html's 4 by 84 wells, 16 by 8 caps, the scale in mono; the capsule and the handles in the look's
+#? colours), the phone's halves as they were. PHONE_FOLDS proves it: each file with those Mac halves taken back out
+#? is R3b's, to the digit (PHONE_FILES_AT_R3B).
+PHONE_FILES = {"EQ/EQSliders.swift": "5595c591f1f82590", "EQ/EQCurveView.swift": "62f2d3301187e5a6"}
+PHONE_FILES_AT_R3B = {"EQ/EQSliders.swift": "cd915485d139744a", "EQ/EQCurveView.swift": "e125335b100e33dd"}
+#? (R17's review) what changed in each since b51a90a5, as (now, then) - comments blanked, white space folded. Each is a
+#? Mac half alone (a ternary's or a branch's), or a phone value kept where the Mac's now matches it (the zero line, the
+#? fill, the scale's colour), or a name (the knob, wide and tall since the Mac's is no circle) at the phone's numbers.
+PHONE_FOLDS = {
+    "EQ/EQSliders.swift": [
+        ("static var track: CGFloat { phone ? 200 : 84 } static var knobWide: CGFloat { phone ? 24 : 16 } "
+         "static var knobTall: CGFloat { phone ? 24 : 8 }",
+         "static let track: CGFloat = 200 static let knob: CGFloat = 24"),
+        (".fill(DWPalette.buttonEdge)", ".fill(Self.phone ? DWPalette.buttonEdge : Palette.textTertiary)"),
+        ("Typeface.Look.mono(.count) }", "Typeface.caption2 }"),
+        ("static var labelColour: Color { DWPalette.t3 }",
+         "static var labelColour: Color { phone ? DWPalette.t3 : Palette.quiet }"),
+        (".fill(DWPalette.acc)", ".fill(EQSliders.phone ? DWPalette.acc : Palette.accent)"),
+        (".frame(width: EQSliders.knobWide, height: EQSliders.knobTall)",
+         ".frame(width: EQSliders.knob, height: EQSliders.knob)"),
+        ("EQSliders.knobTall / 2", "EQSliders.knob / 2"),
+        (": DockType.readout.weight(.semibold))", ": Typeface.readout(.caption).weight(.semibold))"),
+        ("DWWell() } }", "Corners.trackShape .fill(Palette.barTrack) .overlay(Corners.trackShape.strokeBorder("
+                         "Palette.barEdge, lineWidth: 1 / max(displayScale, 1))) } }"),
+        ("DWCorners.meterShape .fill(DWPalette.meterFill) .overlay(DWCorners.meterShape.strokeBorder(DWPalette.buttonEdge, "
+         "lineWidth: 1))", "Circle() .fill(Color.white) .shadow(color: .black.opacity(0.3), radius: 3, y: 2)"),
+        ("DWCorners.chipShape.fill(DWPalette.card)", "Corners.controlShape.fill(Palette.barTrack)"),
+        (".font(Platform.mac ? DockType.readout : Typeface.readout(.body)) .foregroundStyle(Platform.mac ? DWPalette.t2 : "
+         "Palette.quiet)", ".font(Typeface.readout(.body)) .foregroundStyle(Palette.quiet)"),
+    ],
+    "EQ/EQCurveView.swift": [
+        (".font(Platform.mac ? DockType.readout : Typeface.readout(.caption))", ".font(Typeface.readout(.caption))"),
+        (".background(Platform.mac ? DWPalette.card : Palette.barTrack, in: Platform.mac ? DWCorners.chipShape : "
+         "Corners.controlShape)", ".background(Palette.barTrack, in: Corners.controlShape)"),
+        ("private static var face: Color { Platform.mac ? DWPalette.acc : Palette.accent } private static var chosen: "
+         "Color { Platform.mac ? DWPalette.text : Color.white } private static var edge: Color { Platform.mac ? "
+         "DWPalette.well : Palette.barTrack } ", ""),
+        (".fill(selected ? Self.chosen : Self.face)", ".fill(selected ? Color.white : Palette.accent)"),
+        (".strokeBorder(Self.edge, lineWidth: 1.5)", ".strokeBorder(Palette.barTrack, lineWidth: 1.5)"),
+    ],
+    "private func othersCard": [
+        ("short: EQWords.shortSetting(other, in: eq.settings)) }",
+         "short: EQWords.shortSetting(other, in: eq.settings), phone: true) }"),
+    ],
+}
 #? the page's top in Now Playing's sheet, and pushed on You's stack: as R3b left them
 PHONE_TOPS = {"if let sheet {": "cdfd36b409040fdb", "} else {": "092f15cfad895e0b"}
 
@@ -108,11 +161,39 @@ def digest(text: str) -> str:
     return hashlib.sha256(flat(text).strip().encode()).hexdigest()[:16]
 
 
+def fold(text: str, folds: list) -> str:
+    """`text` (folded flat) with each (now, then) put back as it was - each found once, `EQSliders.knobTall / 2` its
+    three."""
+    for now, then in folds:
+        assert text.count(now) == (3 if now == "EQSliders.knobTall / 2" else 1), now
+        text = text.replace(now, then)
+    return text
+
+
 def test_the_phones_eq_page_is_as_r3b_drew_it():
     found = {name: {part: digest(member(code(source(name)), part)) for part in parts}
              for name, parts in PHONE_PARTS.items()}
     assert found == PHONE_PARTS
     assert {name: digest(code(source(name))) for name in PHONE_FILES} == PHONE_FILES
+    #? (R17's review) and folded back, R3b's own: the sliders and the curve changed in their Mac halves alone
+    for name, then in PHONE_FILES_AT_R3B.items():
+        assert digest(fold(flat(code(source(name))), PHONE_FOLDS[name])) == then, name
+    others = flat(member(code(source(SCREEN)), "private func othersCard"))
+    assert digest(fold(others, PHONE_FOLDS["private func othersCard"])) == "6ed158d7b3a708bf"
+    #? each Mac half where it stands: the well, the cap and the chip's face in their `else`s; the phone's as they were
+    sliders = code(source("EQ/EQSliders.swift"))
+    for part, mac, phone in (("@ViewBuilder private var trackFace", "DWWell()", "DWCorners.boxShape"),
+                             ("@ViewBuilder private var knob", "DWCorners.meterShape", "Circle()"),
+                             ("@ViewBuilder private var chipFace", "DWCorners.chipShape.fill(DWPalette.card)",
+                              "DWCorners.buttonShape.fill(DWPalette.card)")):
+        drawn = member(sliders, part)
+        assert flat(drawn).strip().startswith("if EQSliders.phone {"), part
+        phone_side = block(drawn, drawn.index("{"))
+        assert mac in drawn[drawn.index(phone_side) + len(phone_side):] and mac not in phone_side, part
+        assert phone in phone_side, part
+    #? the Mac's numbers (Downloaded.dc.html's): the track 84, the cap 16 by 8 - the phone's 200 and 24 kept
+    assert "static var track: CGFloat { phone ? 200 : 84 }" in flat(sliders)
+    assert "static var knobWide: CGFloat { phone ? 24 : 16 } static var knobTall: CGFloat { phone ? 24 : 8 }" in flat(sliders)
     top = member(code(source(SCREEN)), "private func top")
     tops = {}
     for branch in PHONE_TOPS:
@@ -139,20 +220,42 @@ def test_the_macs_eq_page_is_downloadeds_panel():
                                              "more(output, setting: setting, advanced: advanced)")]
     assert order == sorted(order), order
     assert ".buttonStyle(DWButtonStyle(size: .small, fills: true))" in header and ".help(shown)" in header
+    #? (R17's review) as EQOutputHeader's: the name crossfades as the page follows the route (none with Reduce Motion),
+    #? a header to VoiceOver
+    assert (".help(shown) .contentTransition(.opacity) .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), "
+            "value: output.key) .accessibilityLabel(EQWords.Screen.outputSaid(output.name, connected: connected)) "
+            ".accessibilityAddTraits(.isHeader)") in header
+    assert "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in screen
     assert "EQScreenRules.showsOthers(page) ? EQScreenRules.others(eq.settings, shown: output.key, device: Platform.device)" in header
-    #? the page: the curve in its well, then the groups, the Advanced checkbox and Forget This Output
+    #? the page: the curve in its well, then the groups - Advanced's its checkbox, or the group it heads - Preamp in
+    #? Advanced, and Forget This Output
     page = flat(member(screen, "private func dockPage"))
     order = [page.index(part) for part in ("return EQPageScroll {", "dockCurve(", "dockCorrection(", "dockTone(",
-                                           "if advanced { dockFilters(", "dockPreamp(",
-                                           "DWCheckbox(words: EQWords.Advanced.title,", "eq.advanced = now",
-                                           "EQPageNote(EQWords.Advanced.footer)", "askForget(key, isPage: true)",
+                                           "dockAdvanced(output, setting: setting, advanced: advanced)",
+                                           "if advanced { dockPreamp(", "askForget(key, isPage: true)",
                                            "DWButtonStyle(kind: .danger, size: .small)")]
     assert order == sorted(order), order
+    #? (R17's review) "Advanced" said once, as the drawing has it: off, its checkbox; on, the checkbox the legend of the
+    #? group holding the filters (EQCheckedGroup) - its note under it either way
+    advanced = flat(member(screen, "private func dockAdvanced"))
+    assert "let turned = Binding<Bool>(get: { advanced }, set: { (now: Bool) -> Void in eq.advanced = now })" in advanced
+    order = [advanced.index(part) for part in (
+        "if advanced { EQCheckedGroup(legend: EQWords.Advanced.title, on: turned) { dockFilters(output, setting: setting) }",
+        "if !EQAdvancedRules.canAdd(setting.correction) { EQPageNote(EQWords.Advanced.mostFilters) }",
+        "} else { DWCheckbox(words: EQWords.Advanced.title, on: turned) }", "EQPageNote(EQWords.Advanced.footer)")]
+    assert order == sorted(order), order
+    assert advanced.count("EQWords.Advanced.title") == 2 and "EQPageGroup(" not in advanced
+    checked = flat(member(code(source(PIECES)), "struct EQCheckedGroup<Content: View>: View"))
+    for part in ("Button { on.toggle() } label: { HStack(spacing: DockLook.headerGap) { DWCheckMark(on: on) Text(legend) "
+                 ".font(DockType.heading) .foregroundStyle(DWPalette.label) .lineLimit(1) }",
+                 ".background(DWPalette.panel)", ".offset(x: 10, y: -8) .accessibilityElement(children: .ignore) "
+                 ".accessibilityLabel(legend) .accessibilityAddTraits(on ? [.isToggle, .isSelected] : .isToggle)",
+                 ".overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))"):
+        assert part in checked, part
     curve = flat(member(screen, "private func dockCurve"))
     assert "handles: advanced ? handles(output, correction: setting.correction) : nil, well: true) .eqCurveWell()" in curve
     for part, legend in (("private func dockCorrection", "EQWords.Correction.header"),
                          ("private func dockTone", "EQWords.Tone.header"),
-                         ("private func dockFilters", "EQWords.Advanced.title"),
                          ("private func dockPreamp", "EQWords.Preamp.header")):
         assert f"EQPageGroup(legend: {legend}," in flat(member(screen, part)), part
     #? Correction's row: the correction, where it's from, the drawing's button to the picker; one element
@@ -177,44 +280,101 @@ def test_the_macs_eq_page_is_downloadeds_panel():
                  ".lineLimit(1)", ".help(", ".accessibilityElement(children: .ignore)", ".accessibilityAction { open() }",
                  ".accessibilityAction(named: EQWords.Advanced.delete, delete)"):
         assert part in row, part
+    #? (R17's review) its numbers the ear before the width (Core's macDetail; EQMacPageTests), and a filter left out
+    #? says so under its row, as the phone's does - in its amber, past the checkbox, wrapping
+    assert "let detail = EQWords.Advanced.macDetail(f)" in row and "Text(detail)" in row
+    assert (".dockRowHeight() if row.leftOut { Text(EQWords.Advanced.above) .font(DockType.label) "
+            ".foregroundStyle(DWPalette.amberText) .fixedSize(horizontal: false, vertical: true) "
+            ".padding(.leading, EQPageLook.macCheckbox + DockLook.factGap)") in row
+    detail = flat(member((CORE / "EQMacPage.swift").read_text(encoding="utf-8"), "public static func macDetail"))
+    order = [detail.index(part) for part in ('parts.append("Left")', 'parts.append("Right")',
+                                             "if let w = width(f) { parts.append(w) }")]
+    assert order == sorted(order), order
     #? the Mac's page in the look's pieces alone: no List, no system type or colours, no swipes
     raw = source(SCREEN)
     region = code(raw)[raw.index("// MARK: the Mac's page (R17"):raw.index("// MARK: the phone's groups")]
     region += member(screen, "struct EQDockFilterRow: View")
     assert not old_look(region), old_look(region)
     assert not SYSTEM.search(region), SYSTEM.search(region).group(0)
-    #? EQDoneButton is the sheet's Done alone; DockDone's definition is left, used nowhere now
+    #? EQDoneButton is the sheet's Done alone; (R17's review) DockDone, used nowhere since, gone
     route = code(source("EQ/EQRoute.swift"))
     assert "DockDone(" not in route and "inSidePanel" not in route[route.index("private struct EQDoneButton"):]
-    assert "struct DockDone: View {" in code(source("Player/MacPanels.swift"))
+    assert "DockDone" not in code(source("Player/MacPanels.swift"))
 
 
 # ----------------------------------------------------------------------------- the pushed pages, both devices
 
-#? the old look's and the system's holders: none on the EQ's pages now
+#? the old look's and the system's holders: none on the EQ's pages now - (R17's review) but the plain List your presets
+#? swipe on, on the phone (EQPageList, and YourPresetActions' swipe: LISTED)
 SYSTEM = re.compile(r"\bList\s*\{|\bForm\s*\{|\bSection\s*\{|\bPicker\(|\.pickerStyle\(|PrimaryFace|\.searchable\(|"
                     r"\.listStyle\(|\.swipeActions|\.alert\(|LabeledContent|\.bordered|\.borderless")
 R17_FILES = ["EQ/EQPagePieces.swift", "EQ/EQPresetsScreen.swift", "EQ/EQCorrectionScreen.swift",
              "EQ/EQProfileScreen.swift", "EQ/EQFilterEditor.swift", "EQ/EQImport.swift", "EQ/EQNameAlert.swift",
              "EQ/EQOutputViews.swift"]
-#? each pushed page: its own page's name on the Mac (the bar that said it hidden there), `‹ EQ` in the dock
-PUSHED = {"EQ/EQPresetsScreen.swift": "EQWords.Presets.title", "EQ/EQCorrectionScreen.swift": "EQWords.Picker.title",
-          "EQ/EQProfileScreen.swift": "page.name", "EQ/EQFilterEditor.swift": "title"}
+#? each pushed page: its own page's name on the Mac (the bar that said it hidden there), `‹` and the page under it in
+#? the dock (R17's review: `.eqDockBack`, its own route)
+PUSHED = {"EQ/EQPresetsScreen.swift": ("EQWords.Presets.title", ".presets(key)"),
+          "EQ/EQCorrectionScreen.swift": ("EQWords.Picker.title", ".correction(key)"),
+          "EQ/EQProfileScreen.swift": ("page.name", ".profile(page)"),
+          "EQ/EQFilterEditor.swift": ("title", ".filter(page)")}
+#? (R17's review) the system's pieces allowed, each in its one place: the List, plain, on the phone alone
+LISTED = {PIECES: "struct EQPageList<Content: View>: View",
+          "EQ/EQPresetsScreen.swift": "private struct YourPresetActions: ViewModifier"}
+
+
+def unlisted(name: str, text: str) -> str:
+    """`text` with its LISTED member taken out."""
+    if name not in LISTED:
+        return text
+    found = re.search(r"(?<![\w.])" + re.escape(LISTED[name]) + r"\b[^{]*\{", text)
+    inside = block(text, found.end() - 1)
+    return text[:found.start()] + text[found.end() + len(inside) + 1:]
 
 
 def test_the_pushed_pages_are_drawn_from_the_eqs_pieces():
     for name in R17_FILES:
         text = code(source(name))
         assert not old_look(text), (name, old_look(text))
-        assert not SYSTEM.search(text), (name, SYSTEM.search(text).group(0))
-    for name, title in PUSHED.items():
+        assert not SYSTEM.search(unlisted(name, text)), (name, SYSTEM.search(unlisted(name, text)).group(0))
+    #? (R17's review) the phone's List: plain, no cell, no line, the page's ground; your presets' swipe the phone's
+    #? alone - Delete red at the trailing edge, never a full swipe, and Rename - a right-click on the Mac (VoiceOver's
+    #? actions there; a swipe's buttons are VoiceOver's on the phone), the long press on both
+    listed = flat(member(code(source(PIECES)), LISTED[PIECES]))
+    assert listed.strip().startswith("@ViewBuilder let content: Content var body: some View { List { content } "
+                                     ".listStyle(.plain) .scrollContentBackground(.hidden)"), listed
+    row = flat(member(code(source(PIECES)), "func eqListRow"))
+    assert row.strip().startswith("if Platform.mac { self } else {") and (
+        ".listRowSeparator(.hidden)" in row and ".listRowBackground(Color.clear)" in row)
+    actions = member(code(source("EQ/EQPresetsScreen.swift")), LISTED["EQ/EQPresetsScreen.swift"])
+    assert ".contextMenu {" in flat(actions).split("if Platform.mac")[0]
+    assert ".accessibilityActions {" in mac_half(actions) and ".swipeActions" not in mac_half(actions)
+    assert (".swipeActions(edge: .trailing, allowsFullSwipe: false) { Button(EQWords.Presets.delete, role: .destructive, "
+            "action: delete) Button(EQWords.Presets.rename, action: rename) }") in flat(phone_half(actions))
+    presets = flat(member(code(source("EQ/EQPresetsScreen.swift")), "var body: some View"))
+    assert (".modifier(YourPresetActions(rename: { askRename(preset) }, delete: { eq.deletePreset(preset.id) })) "
+            ".eqListRow(last: preset.id == yours.last?.id)") in presets
+    page = member(code(source("EQ/EQPresetsScreen.swift")), "private func page")
+    assert "EQPageScroll {" in mac_half(page) and "EQPageList {" in phone_half(page)
+    for name, (title, route) in PUSHED.items():
         body = flat(member(code(source(name)), "var body: some View"))
-        assert body.index("EQPageScroll {") < body.index(f"EQPageTitle(words: {title})"), name
-        assert ".eqDoneButton() .dockBack(inSidePanel ? EQWords.nowPlaying : nil)" in body, name
-        assert "@Environment(\\.inSidePanel) private var inSidePanel" in code(source(name)), name
+        opening = "page {" if name == "EQ/EQPresetsScreen.swift" else "EQPageScroll {"
+        assert body.index(opening) < body.index(f"EQPageTitle(words: {title})"), name
+        assert f".eqDoneButton() .eqDockBack({route})" in body, name
+        assert "inSidePanel" not in code(source(name)), name
     #? an output's own page, pushed on the dock's stack, `‹ EQ` too; the dock's root none
     top = flat(member(code(source(SCREEN)), "private func top"))
-    assert ".dockBack(opened == .now ? nil : EQWords.nowPlaying)" in top
+    assert ".eqDockBack(opened)" in top
+    #? (R17's review) `‹` and the page under this one on the dock's stack (Core's EQMacPage.under, EQMacPageTests): a
+    #? profile from the picker `‹ Correction`, from another measurement's page that one's name; the root's none
+    route = code(source("EQ/EQRoute.swift"))
+    assert flat(member(route, "var backWords: String")).strip() == (
+        "switch self { case .now, .output, .filter: return EQWords.Screen.title case .presets: return "
+        "EQWords.Presets.title case .correction: return EQWords.Picker.title case .profile(let page): return page.name }")
+    back = flat(member(route, "private struct EQDockBack: ViewModifier"))
+    assert "@Environment(EQSheetStack.self) private var stack: EQSheetStack?" in back
+    assert ("let under = EQMacPage.under(route, in: stack?.path ?? []) ?? .now return content.dockBack(inSidePanel && "
+            "route != .now ? under.backWords : nil)") in back
+    assert "EQWords.nowPlaying" not in flat(route)
     #? every curve on them drawn for a well - in it on the Mac, on the page on the phone
     #? (the phone's EQ page's own curve, R3b's, on the page: one of EQScreen's two, pinned above)
     for name, curves, in_wells in (("EQ/EQProfileScreen.swift", 1, 1), ("EQ/EQFilterEditor.swift", 1, 1),
@@ -236,6 +396,9 @@ def test_the_pushed_pages_are_drawn_from_the_eqs_pieces():
                  "EQPageSwitch(words: EQWords.Editor.on,", "DWButtonStyle(kind: .danger,",
                  "edit(EQEditorRules.changingKind(f, to: kind), output)", "eq.setFilter(page.id, on: now, for: output)"):
         assert part in editor, part
+    #? (R17's review) the type it is already, chosen again, changes nothing: what is typed stays, the filter isn't edited
+    assert ("Button { guard kind != f.kind else { return } editedElsewhere() "
+            "edit(EQEditorRules.changingKind(f, to: kind), output) }") in editor
     #? the import's For the look's pop-up, the choice the preview's own (nothing imported until Import)
     imported = flat(member(code(source("EQ/EQImport.swift")), "private func preview"))
     assert "DWPopUp(words: shown," in imported and "Button { chosen = o.key }" in imported
@@ -286,7 +449,23 @@ def test_every_place_you_type_on_the_eqs_pages_is_the_looks_well():
     sheet = flat(code(source("EQ/EQNameAlert.swift")))
     assert ".appSheet(item: $ask) {" in sheet and ".macSheet()" in sheet and ".alert(" not in sheet
     assert "Button(asked.cancel, action: close) .escapeCloses()" in sheet
-    assert "if let refused = asked.done(text) { problem = refused } else { close() }" in sheet
+    #? (R17's review) the refusal said to VoiceOver too, as the alert's message was; Save once - Return in the field and
+    #? Save's own key both press it; while the sheet is up the dock's Escape stands aside, so Escape is the sheet's
+    #? Cancel alone; on the Mac a small sheet (EQMacPage.nameSheet), never the window's height
+    assert ("private func save() { guard !saved.done else { return } if let refused = asked.done(text) { problem = refused "
+            "EQModel.say(refused) } else { saved.done = true close() } }") in sheet
+    assert ".onSubmit(save)" in sheet and "ToolbarItem(placement: .confirmationAction) { Button(action: save) {" in sheet
+    assert "@State private var saved = SaveOnce()" in sheet and "private final class SaveOnce { var done = false }" in sheet
+    assert ".dockHoldsEscape(ask != nil) .appSheet(item: $ask) {" in sheet
+    assert ".macSheet() .sizedSheet(EQMacPage.nameSheet)" in sheet
+    #? (R17's review) Correction's search: a search field to VoiceOver, its ✕ there once something is typed - a flat
+    #? glyph, the field's end, "Clear" to VoiceOver - its well the field's and the ✕'s both (HoldoutField round them)
+    search = flat(member(code(source("EQ/EQCorrectionScreen.swift")), "var body: some View"))
+    assert ".accessibilityAddTraits(.isSearchField)" in search
+    assert ('if !text.isEmpty { Button { text = "" } label: { Image(systemName: Platform.mac ? "xmark.circle.fill" : '
+            '"xmark")') in search
+    assert (".frame(minWidth: EQPageLook.clear) .contentShape(DWTarget(face: Rectangle())) } .buttonStyle(.plain) "
+            ".accessibilityLabel(SearchWords.clear) } } .modifier(HoldoutField(focus: $typing, field: .search))") in search
     #? the field's red over the well's own colour, the problem's line under it
     editor = flat(code(source("EQ/EQFilterEditor.swift")))
     assert (".foregroundStyle(problem == nil ? DWPalette.fieldText : DWPalette.redChipText) .focused($focus, equals: field) "
@@ -344,20 +523,37 @@ def test_the_macs_header_and_rows_fit_the_dock():
     assert 'public static let findHeadphones = EQWords.Picker.prompt + "…"' in page
     assert 'public static let chooseOne = "Choose a correction…"' in page
     #? the header: 12 in from each side, 6 between its five (Output, the output, the Spacer, EQ on, the •••) - the
-    #? output's name has what's left, cut short past it
+    #? output's name has what's left, cut short past it: (R17's review) less the pop-up's own sides and its caret (8
+    #? wide, 6 from the words) where there are other outputs
     header = 400 - 2 * 12
     fixed = (fonts.words("Output", SMALL) + 4 * 6 + BOX + 6 + fonts.words("EQ on", BASE)
              + 2 * SIDE + SYMBOL * SMALL)
-    assert header - fixed >= 200, header - fixed
-    #? a group's row: the page's 14 and the group's 12 either side
-    row = 400 - 2 * 14 - 2 * 12
+    caret = float(re.search(r"\.frame\(width: (\d+), height: 4\)", source("Look/DWPopUp.swift")).group(1))
+    assert header - fixed - (2 * SIDE + 6 + caret) >= 180, header - fixed - (2 * SIDE + 6 + caret)
+    #? a group's row: (R17's review) the page's 12 - the dock header's, EQPageLook.macSide - and the group's 12 either side
+    assert "static let macSide: CGFloat = DockLook.headerSide" in source(PIECES)
+    assert "static let headerSide: CGFloat = 12" in source("Player/MacPanels.swift")
+    row = 400 - 2 * 12 - 2 * 12
     for find in ("Find your headphones…", "Choose a correction…"):
         #? Correction's: the button, and at least 140 for the correction's name beside it
         assert row - 8 - small_button(find) >= 140, (find, row - 8 - small_button(find))
-    #? Tone's: Preset, its value's button (its words 160 at most - EQPageLook.macValueMost), Save as Preset…
+    #? Tone's: Preset, its value's button (its words 140 at most - EQPageLook.macValueMost - its sides, the gap of 6
+    #? and its chevron), the Spacer, Save as Preset… - 8 between each, the Spacer's two included
     most = float(re.search(r"static let macValueMost: CGFloat = (\d+)", source(PIECES)).group(1))
-    tone = fonts.words("Preset", SMALL) + 8 + 2 * SIDE + most + 6 + SYMBOL * SMALL + 8 + small_button("Save as Preset…")
+    assert most == 140
+    button = 2 * SIDE + most + 6 + SYMBOL * SMALL
+    tone = fonts.words("Preset", SMALL) + 3 * 8 + button + small_button("Save as Preset…")
     assert tone <= row, tone
+    #? and EQPagePieces' words say the same: about 181 for the button, about 143 for its words
+    room = row - fonts.words("Preset", SMALL) - 3 * 8 - small_button("Save as Preset…")
+    assert (round(room), round(room - (button - most))) == (181, 143), room
+    said = re.sub(r"\s*///\s*", " ", source(PIECES))
+    assert "leave about 181 for the button" in said and "the words about 143" in said
+    #? (R17's review) a filter's row: the box's sides (10 each), its checkbox, 8 to the type, 8 either side of the
+    #? Spacer - and the ear always shown at the longest type, the width cut first ("High shelf", a 5-digit frequency
+    #? with its decimal, a gain of two digits)
+    filters = row - 2 * 10 - BOX - 8 - fonts.words("High shelf", BASE) - 2 * 8
+    assert fonts.readout("19999.9 Hz · -24.0 dB · Right", 11.5) <= filters, filters
     #? Advanced's: Add Filter, Import…, Paste (iOS's own button, its glyph and words) and Export…, 6 apart
     buttons = (small_button("Add Filter") + small_button("Import…") + small_button("Paste", symbol=True)
                + small_button("Export…") + 3 * 6)
@@ -379,3 +575,9 @@ def test_the_docs_say_what_to_check():
     assert "**On the Mac** the EQ tab is drawn the Mac's way, with no bar." in guide
     for gone in ("swipe one for **Rename**", "on the Mac,\nswipe it", "swipe it for **Delete**"):
         assert gone not in guide, gone
+    #? (R17's review) your presets swipe on the phone again; the way back names the page under it; the Mac's row's ear
+    assert "swipe one left, or touch and hold it (on the Mac, right-click\nit), for **Rename** or **Delete**" in guide
+    assert "(**‹ EQ**, or **‹ Correction** on\na correction's page opened from the picker)" in guide
+    assert "**Left** or **Right** before the width there" in guide
+    assert "Swipe a preset of yours left for\n    **Rename** and **Delete**, as before" in section
+    assert "(it was a swipe)" not in section and "Return saves it once." in section

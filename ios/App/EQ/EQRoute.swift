@@ -25,6 +25,18 @@ enum EQRoute: Hashable {
         case .presets, .correction, .profile, .filter: return false
         }
     }
+
+    /// (R17's review) The page's name, as the dock's `‹` over a page pushed from it says it: the EQ page's "EQ", the
+    /// Preset page's, the correction picker's, a profile's own name. A filter's editor pushes nothing, so is never one:
+    /// "EQ", the page it was opened from, stands for it.
+    var backWords: String {
+        switch self {
+        case .now, .output, .filter: return EQWords.Screen.title
+        case .presets: return EQWords.Presets.title
+        case .correction: return EQWords.Picker.title
+        case .profile(let page): return page.name
+        }
+    }
 }
 
 /// One filter's editor's address (3.8): the output it is for, and the filter's id - kept as the filter is edited, so
@@ -144,6 +156,25 @@ extension View {
     func eqDoneButton() -> some View {
         modifier(EQDoneButton())
     }
+
+    /// (R17) A page pushed on the dock's EQ stack: its bar hidden, `‹ <where you came from>` at its top (`.dockBack`) -
+    /// (R17's review) the page under it on the stack (EQMacPage.under), "EQ" where that is the EQ page at its root: a
+    /// profile pushed from Correction says `‹ Correction`. Nothing on the phone, nor for the dock's root itself.
+    func eqDockBack(_ route: EQRoute) -> some View {
+        modifier(EQDockBack(route: route))
+    }
+}
+
+private struct EQDockBack: ViewModifier {
+    let route: EQRoute
+
+    @Environment(\.inSidePanel) private var inSidePanel
+    @Environment(EQSheetStack.self) private var stack: EQSheetStack?
+
+    func body(content: Content) -> some View {
+        let under = EQMacPage.under(route, in: stack?.path ?? []) ?? .now
+        return content.dockBack(inSidePanel && route != .now ? under.backWords : nil)
+    }
 }
 
 private struct EQDoneButton: ViewModifier {
@@ -152,7 +183,7 @@ private struct EQDoneButton: ViewModifier {
     func body(content: Content) -> some View {
         content.toolbar {
             //? (R17) none in the Mac's side panel: its pages have no bar there - the root the dock's header, the pages
-            //? pushed on it `‹ EQ` (`.dockBack`) - and Escape is the panel's own key (DockEscapeKey)
+            //? pushed on it `‹` and the page under them (`.eqDockBack`) - and Escape is the panel's own key (DockEscapeKey)
             if let done {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(EQWords.Screen.done) { done() }

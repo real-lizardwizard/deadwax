@@ -9,20 +9,21 @@ import SwiftUI
 /// - **Custom** comes first while the tone is Custom - and stays for the page's life once it has been, so tapping it
 ///   puts back where you left the sliders after trying a few presets.
 /// - **The nine built-ins**, in 3.6's order, each with its note.
-/// - **Your presets**, when you have any: their names, no note; Rename and Delete on a long press (a right-click on the
-///   Mac), and VoiceOver's actions. Deleting the one an output uses leaves its sliders where they were, as Custom.
+/// - **Your presets**, when you have any: their names, no note; Rename and Delete on a swipe and a long press on the
+///   phone, a right-click and VoiceOver's actions on the Mac. Deleting the one an output uses leaves its sliders where
+///   they were, as Custom.
 ///
 /// Rows as Normalization's (PlaybackSection): one element each, the name its label, the note its hint, `.isSelected`
 /// on the chosen one - and a row chooses only when it is tapped (EQChoiceRow): opening the page chooses nothing.
 ///
 /// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): flat
-/// on the phone, its groups R1c's (PhoneGroup) under the system's bar; on the Mac the dock's groups under `‹ EQ` and
-/// the page's name (`.dockBack`, EQPageTitle) - no List, no swipes.
+/// on the phone, its groups drawn as R1c's (PhoneGroup's) under the system's bar - (R17's review) on a plain List
+/// (EQPageList), so your presets swipe as they did before R17; on the Mac the dock's groups under `‹ EQ` (the page it
+/// was pushed from: `.eqDockBack`) and the page's name (EQPageTitle), a right-click for the swipe.
 struct EQPresetsScreen: View {
     let key: String
 
     @Environment(EQModel.self) private var eq
-    @Environment(\.inSidePanel) private var inSidePanel
     /// Custom's gains, from the first time the tone was Custom while the page was open.
     @State private var custom: [Double]?
     @State private var ask: EQNameAsk?
@@ -31,51 +32,75 @@ struct EQPresetsScreen: View {
         let output = eq.output(key)
         let tone = eq.setting(output).tone
         let gone = EQScreenRules.goneLine(.pushed(key, route: eq.route.key), name: output.name)
-        EQPageScroll {
+        let yours = eq.settings.presets
+        page {
             EQPageTitle(words: EQWords.Presets.title)
             if let gone {
                 EQPageNote(gone)
+                    .eqListRow()
             }
-            EQPageGroup {
+            group(nil) {
                 if let custom {
                     EQChoiceRow(name: EQWords.Presets.custom, note: EQWords.Presets.customNote,
                                 chosen: Self.isCustom(tone)) {
                         eq.choose(.custom(custom), for: output)
                     }
+                    .eqListRow()
                 }
                 ForEach(EQGraphic.presets, id: \.id) { (preset: EQPreset) in
                     EQChoiceRow(name: preset.name, note: preset.note, chosen: tone == .preset(preset.id)) {
                         eq.choose(.preset(preset.id), for: output)
                     }
+                    .eqListRow(last: preset.id == EQGraphic.presets.last?.id)
                 }
             }
-            if !eq.settings.presets.isEmpty {
-                EQPageGroup(legend: EQWords.Presets.yours) {
-                    ForEach(eq.settings.presets, id: \.id) { (preset: EQYourPreset) in
+            if !yours.isEmpty {
+                group(EQWords.Presets.yours) {
+                    ForEach(yours, id: \.id) { (preset: EQYourPreset) in
                         EQChoiceRow(name: preset.name, note: nil, chosen: tone == .yours(preset.id)) {
                             eq.choose(.yours(preset.id), for: output)
                         }
-                        //? the List's swipe, as a long press (a right-click on the Mac): the page isn't a List now
-                        .contextMenu {
-                            Button(EQWords.Presets.rename, systemImage: "pencil") { askRename(preset) }
-                            Button(EQWords.Presets.delete, systemImage: "trash", role: .destructive) {
-                                eq.deletePreset(preset.id)
-                            }
-                        }
-                        .accessibilityActions {
-                            Button(EQWords.Presets.rename) { askRename(preset) }
-                            Button(EQWords.Presets.delete) { eq.deletePreset(preset.id) }
-                        }
+                        .modifier(YourPresetActions(rename: { askRename(preset) }, delete: { eq.deletePreset(preset.id) }))
+                        .eqListRow(last: preset.id == yours.last?.id)
                     }
                 }
             }
         }
         .navigationTitle(EQWords.Presets.title)
         .eqDoneButton()
-        .dockBack(inSidePanel ? EQWords.nowPlaying : nil)
+        .eqDockBack(.presets(key))
         .eqNameAlert($ask)
         .onChange(of: tone, initial: true) { _, now in
             if case .custom(let gains) = now { custom = gains }
+        }
+    }
+
+    /// (R17's review) The page: on the Mac EQPageScroll's, its parts the dock's; on the phone a plain List drawn flat
+    /// (EQPageList), so your presets' rows swipe.
+    @ViewBuilder
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        if Platform.mac {
+            EQPageScroll {
+                content()
+            }
+        } else {
+            EQPageList {
+                content()
+            }
+        }
+    }
+
+    /// A group of the page's: on the Mac the dock's (EQPageGroup), its rows in it; on the phone its legend - or, with
+    /// none, its room - a row of the List's own above its rows (EQListHead), each row the List's (`eqListRow`).
+    @ViewBuilder
+    private func group<Rows: View>(_ legend: String?, @ViewBuilder rows: () -> Rows) -> some View {
+        if Platform.mac {
+            EQPageGroup(legend: legend) {
+                rows()
+            }
+        } else {
+            EQListHead(legend: legend)
+            rows()
         }
     }
 
@@ -92,5 +117,31 @@ struct EQPresetsScreen: View {
     private static func isCustom(_ tone: EQTone) -> Bool {
         if case .custom = tone { return true }
         return false
+    }
+}
+
+/// (R17's review) Your preset's Rename and Delete: on the phone a swipe, as before R17 (Delete red, at the trailing
+/// edge, never a full swipe: the row stays until you choose one), and a long press; on the Mac a right-click and
+/// VoiceOver's actions - a swipe's buttons are VoiceOver's actions on the phone already.
+private struct YourPresetActions: ViewModifier {
+    let rename: () -> Void
+    let delete: () -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let menu = content.contextMenu {
+            Button(EQWords.Presets.rename, systemImage: "pencil", action: rename)
+            Button(EQWords.Presets.delete, systemImage: "trash", role: .destructive, action: delete)
+        }
+        if Platform.mac {
+            menu.accessibilityActions {
+                Button(EQWords.Presets.rename, action: rename)
+                Button(EQWords.Presets.delete, action: delete)
+            }
+        } else {
+            menu.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button(EQWords.Presets.delete, role: .destructive, action: delete)
+                Button(EQWords.Presets.rename, action: rename)
+            }
+        }
     }
 }

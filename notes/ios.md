@@ -20708,6 +20708,121 @@ and its action; none of the seven is in that row.
 - MacPanels.swift's comments on DockDone and DockEQ are stale ("until R17"), and DockDone has no caller: left, as the
   brief said, for the coordinator.
 
+### R17, after review (2026-11-27)
+
+The review found the behaviour kept - every control makes its old EQModel call, the phone's root byte-identical, each
+re-pin explained - and asked for these fixes, made after merging `ios` (R19, the Library's line, main's 2.1.56):
+
+1. **The Mac's Tone sliders** are Downloaded.dc.html's: each track a `.well` (DWWell) 4 wide and 84 tall (the phone's
+   200 kept), its cap the drawing's 16 by 8 fader (a meter's fill on a button's edge, the meter's corners - the
+   drawing's own two greys and edge are no tokens, so these are the nearest that are), the scale and the band names in
+   mono 11 in the third colour (Typeface.Look.mono(.count), `.mono.xs.q3`), the held value's chip the card's colour on
+   a chip's corners in the dock's readout. The stepper rows' gain is the dock's readout on the Mac. The curve's capsule
+   (the selected handle's numbers) is the dock's readout on the card's colour on a chip's corners, its handles the
+   look's purple in the well's edge (white when chosen) - small, so redrawn rather than named as a departure.
+   **The phone's halves are as they were**: EQSliders' and EQCurveView's digests are re-pinned (PHONE_FILES), and
+   test_ios_eq_look folds each back - every change since b51a90a5 listed as (now, then) in PHONE_FOLDS, each a Mac half,
+   a phone value kept where the Mac's now matches it (the zero line, the fill, the scale's colour) or the knob's name
+   split in two at the phone's 24 - to R3b's digests, to the digit.
+2. **The name sheet**: a refusal is said to VoiceOver too (`EQModel.say(refused)`, as the alert's message was heard);
+   Escape is its Cancel alone - the dock's own key stands aside while it is up (`.dockHoldsEscape(ask != nil)`), so
+   one press can't reach the panel's key as well; Save saves once (a latch, SaveOnce - a reference, so when one Return
+   presses both the field's submit and Save's own key, the second sees the first at once); and on the Mac a small sheet
+   (`.sizedSheet(EQMacPage.nameSheet)`, 420 by 180), not the window's height.
+3. **The Mac's filter row** says "Above what this output plays, so it's left out." under itself when the filter is
+   left out (the look's amber, DockType.label, past the checkbox, wrapping), as the phone's does; and its numbers are
+   Core's new `EQWords.Advanced.macDetail` - the frequency, the gain, **the ear, then the width** - so a line cut short
+   at 400 loses the width and never the ear. The phone's `detail` keeps its order (width, then ear).
+4. **Your presets swipe on the phone again**: Preset's page is a plain List there (EQPageList: `.listStyle(.plain)`,
+   no cell, no line, the page's ground, R1c's groups drawn by EQListHead and `eqListRow`), and your presets have the
+   swipe they had before R17 - Delete red at the trailing edge, never a full swipe, and Rename - with the long press
+   kept (YourPresetActions). The Mac keeps its page a ScrollView of the dock's groups: a right-click, and VoiceOver's
+   actions. **The filter rows are left as they are**: on the phone they had no swipe before R17 - R3b's EQ page
+   is groups, not a List, and its filter rows' long press stood in for the swipe the old List had, which was the
+   Mac's (its `listPage`, `cards = !Platform.mac`). Putting them on a List would change the phone's root, which the
+   review asked to keep byte-identical; so the phone's root is unchanged, and the Mac's rows have their right-click.
+5. **The preset button** is fitted and its words at its left: EQAtMost, a Layout that offers its one view no more than
+   `macValueMost` (140), whatever it is offered - DWButtonStyle's labels are `fixedSize`, so a `frame(maxWidth:)`
+   inside one is offered nil and never cuts short. The numbers agree now: the row is 352 (the page's sides are 12),
+   "Preset", Save as Preset… and three gaps of 8 (a Spacer's two among them) leave about 181 for the button, and its
+   sides, the 6 and its chevron about 143 for the words. test_ios_eq_look works both out, and the header's fit counts
+   the Output pop-up's own sides and its caret.
+6. **The Mac's header**: the output's name crossfades as the page follows the route (`.contentTransition(.opacity)`,
+   `.animation` at 0.2 s, none with Reduce Motion) and is a header to VoiceOver, as EQOutputHeader's was. EQScreen's
+   docs at the top and on the name say so.
+7. **The way back names the page under it**: `.eqDockBack(route)` reads the dock's stack (EQSheetStack) and finds the
+   page pushed before this one (Core's `EQMacPage.under`, EQMacPageTests); `EQRoute.backWords` says it - EQ for the EQ
+   page, an output's page and a filter's editor, Preset, Correction, or a profile's own name - so a profile pushed from
+   the picker says `‹ Correction`, one from another measurement's page that page's name.
+8. **The filter editor**: choosing the Type it already is changes nothing - `guard kind != f.kind` before both
+   `editedElsewhere()` and the edit, so what is typed in a field isn't dropped.
+9. **Correction's search** is a search field to VoiceOver (`.isSearchField`), and has a ✕ at its end once something is
+   typed (SearchWords.clear, the field's well round both: the field and the ✕ in one HStack under HoldoutField).
+10. **The page's side is the header's 12** (EQPageLook.macSide = DockLook.headerSide), so the page lines up under
+    Output; and **"Advanced" is said once** - off, its checkbox under the groups; on, that checkbox set into the top
+    edge of the group holding the filters as its legend (EQCheckedGroup: the dock group's box, the legend's type, one
+    toggle to VoiceOver), as the drawing has the word once, on the group.
+
+**Leftovers**: DockDone is gone, and MacPanels' and Core's MacDock stale comments ("until R17", "the EQ's Done") are
+rewritten; `EQWords.Screen.toggle` is gone (and its test line); EQOtherOutputRow lost its constant `phone` parameter
+(the Mac's list, its other caller, went in R17 - so othersCard is re-pinned, folded back to R3b's in the test);
+PrimaryFace and SecondaryPill had no callers at the merged tip, so they are gone with their private ButtonFace and the
+five Palette gradients only it drew (primaryFill, primaryFillPressed, primaryEdge, primaryEdgePressed,
+primaryHighlight). Palette.primary and primaryLabel stay (the pull's armed disc). CircleFace has no callers either
+(the Library's top draws PhoneTop's own PhoneCircleFace) but the review named only the two, so it is left, said in the
+file's header. test_ios_palette's three readers of ButtonFaces.swift read where those numbers are drawn now:
+DWPalette's phone purple (every PrimaryButton colour, the press included), DWButtonStyle (no multiply, no filter), and
+the turntable's look button (the secondary gradient turned over pressed).
+
+**Departures, named**: the sliders' cap greys (above); the Mac's sliders keep the zero line, the fill from zero and
+the scale, which the drawing doesn't draw (each is what the slider says); 24 dB over 84 pt is a coarse drag on the Mac
+(the stepper rows and VoiceOver's adjustable steps are unchanged); the fill under the curve (Palette.toggledFill) is
+left on both devices, as EQCurveView's frames were.
+
+**Tests**: test_ios_eq_look.py - the phone's pins re-pinned and folded back (above); the header's crossfade, trait
+and Reduce Motion; dockAdvanced's two forms and EQCheckedGroup; the filter row's line and Core's ear-before-width
+order; your presets' List and swipe (the phone's alone) and the long press; `.eqDockBack(route)` on every pushed page
+and the root, `backWords`, and EQDockBack reading the stack; the editor's guard; the name sheet's save, latch,
+`dockHoldsEscape` and `sizedSheet`; the search field's trait and ✕; the fit worked out at the page's 12 (the header
+less the pop-up's sides and caret, at least 180 for the name; Tone's button about 181 and its words about 143, as
+EQPagePieces says; a filter's ear shown at the longest type); the docs' new words. EQMacPageTests (Core): Correction's
+button words a literal per EQPort case, macDetail, the sheet's size, `under`. Updated for the new shape:
+test_ios_dock_look (`.eqDockBack(opened)`), test_ios_mac and test_ios_eq_look (no DockDone anywhere),
+test_ios_phone_look (a field sharing an HStack now reads the bodies of the modifiers its stack names - the search's
+HoldoutField), test_ios_palette (TICKING's three EQ readouts; ButtonFaces' readers moved, above), EQWordsTests (the
+toggle's line gone).
+
+**Mutations** (the scratch script r17/mutate2.py, on a copy of the worktree, each put back byte for byte): R17's seven
+again - all caught, as before (the typing rule's now at the field's HStack) - and eleven for the review's fixes:
+
+| fix | mutation | caught by |
+| --- | --- | --- |
+| 1 | The Mac's slider track back to the phone's 200 | test_the_phones_eq_page_is_as_r3b_drew_it (the Mac's numbers, the re-pin) |
+| 1 | A Mac half leaking into the phone: the track's well drawn on both | test_the_phones_eq_page_is_as_r3b_drew_it (the digest, the fold, the branch) |
+| 2 | The name sheet's refusal unsaid (`EQModel.say` removed) | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well |
+| 2 | The name sheet saves twice (its latch never set) | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well |
+| 3 | The Mac filter row's left-out line gone | test_the_macs_eq_page_is_downloadeds_panel |
+| 3 | The ear after the width again (Core's macDetail) | test_the_macs_eq_page_is_downloadeds_panel; EQMacPageTests (Swift) |
+| 4 | Your presets' swipe gone on the phone | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 4 | Your presets back on a ScrollView on the phone (no List to swipe on) | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 7 | A profile's way back says EQ, whatever is under it | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 7 | The way back names the page itself, not the one under it | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 7 | Core's `under` gives the stack's first page, not the one before | EQMacPageTests (Swift) |
+| 8 | A Type chosen again edits the filter (its guard removed) | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+
+**Verified**: the full pytest (6408 passed, 1 skipped); DeadwaxKit's swift test (swift-testing 2545 in 260 suites, 158
+in 17, 12 in 1; XCTest none); check_project.py; pyflakes over src and tests; iosframe.sim's `--check`; the iOS Debug
+and Mac Catalyst Release builds (BUILD SUCCEEDED, only the usual appintents warning). Of the 35 sims that read the app
+or its docs (vocabulary.sim among them), 33 pass; **iossearchsaved and iossearchsongs fail at the merged tip, not from
+this change**: main's 2.1.51 ("four names nothing read are gone") took `isSaved` and `SONG_ROWS_SHOWN` out of
+ui/src/lib, and ios/scripts' export-search-saved-vectors.cjs and export-search-songs-vectors.cjs still read them (the
+first throws, the second drops `songRowsShown` from its vectors). Nothing here touches ui/, those scripts or their
+fixtures; left for whoever owns the merge.
+
+**Not verified**: how any of it looks or reads on either device (checks 625-630) - the swipe on a flat List, the fader
+caps at 84 pt, the legend checkbox, the name sheet at 420 by 180, the ✕ in the search field, the crossfade. The Mac
+smoke run wasn't done: James's app was running.
+
 ## The panel review, R18: sheets, faces and banners (2026-11-26)
 
 The panel review's rows M11-M16, P2 and P4-P9 (panel-review.md): sheets and one-offs no slice had drawn - Add to a

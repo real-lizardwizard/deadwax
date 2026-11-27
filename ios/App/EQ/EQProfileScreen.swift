@@ -16,7 +16,8 @@ import SwiftUI
 ///
 /// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): flat
 /// on the phone - the curve on the page, its notes and R1c's groups (PhoneGroup) under the system's bar; on the Mac
-/// under `‹ EQ` and the profile's name (`.dockBack`, EQPageTitle), the curve in its well and the dock's groups. Use for
+/// under `‹` and the page it was pushed from - `‹ Correction` from the picker (`.eqDockBack`) - and the profile's name
+/// (EQPageTitle), the curve in its well and the dock's groups. Use for
 /// … is the purple button (DWButtonStyle's `.pri`) across the page.
 struct EQProfileScreen: View {
     let page: AutoEqPage
@@ -24,7 +25,6 @@ struct EQProfileScreen: View {
     @Environment(EQModel.self) private var eq
     @Environment(ServerModel.self) private var server
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.inSidePanel) private var inSidePanel
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The sheet's stack, over Now Playing - none on You's.
     @Environment(EQSheetStack.self) private var sheetStack: EQSheetStack?
@@ -85,7 +85,7 @@ struct EQProfileScreen: View {
         .navigationTitle(page.name)
         .navigationBarTitleDisplayMode(.inline)
         .eqDoneButton()
-        .dockBack(inSidePanel ? EQWords.nowPlaying : nil)
+        .eqDockBack(.profile(page))
         .task(id: attempt) {
             await load()
         }

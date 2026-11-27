@@ -59,12 +59,14 @@ ALONE = [
     ("EQ/EQCurveView.swift",
      "private var labelFont: Font { well ? Typeface.Phone.mono(.extraSmall) : Typeface.caption2 }",
      "the curve's axis: a row of its labels only, each in that font"),
+    #? (R17's review) the Mac's halves the look's: the scale and the bands in `.mono.xs.q3` (Typeface.Look.mono's .count,
+    #? 11), the held value in the dock's readout - each alone still
     ("EQ/EQSliders.swift",
-     "static var labelFont: Font { phone ? Typeface.Phone.mono(.extraSmall) : Typeface.caption2 }",
+     "static var labelFont: Font { phone ? Typeface.Phone.mono(.extraSmall) : Typeface.Look.mono(.count) }",
      "the bands' frequencies, each alone under its slider"),
     ("EQ/EQSliders.swift",
      ".font(EQSliders.phone ? Typeface.Phone.mono(.extraSmall).weight(.semibold)\n"
-     "                                          : Typeface.readout(.caption).weight(.semibold))",
+     "                                          : DockType.readout.weight(.semibold))",
      "a held slider's value, alone on its chip over the knob"),
     ("Look/DWChip.swift", "Text(count)\n            .font(Typeface.Look.mono(.count).weight(.semibold))",
      "a count's badge: a box of its own, centred in its row as .count is"),

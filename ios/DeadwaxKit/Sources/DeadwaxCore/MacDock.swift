@@ -249,8 +249,9 @@ public enum SharedEQFile: Sendable, Equatable {
 
 extension MacFrame {
     /// Escape's one owner with the dock's tab showing (nil: the panel closed) - MacDock.escape, under the name every
-    /// owner of it calls (a panel's Done, a playlist's Edit Cancel): the Queue's, Info's, Lyrics' and the EQ's Done own
-    /// it while their tab shows, the page while none does.
+    /// owner of it calls (the dock's own key, a playlist's Edit Cancel): the dock's tab owns it while one shows - (R16,
+    /// R17) every tab's, the EQ's too, through the panel's own key, no tab with a Done of its own - the page while none
+    /// does.
     public static func escape(typing: Bool, panel: MacDock.Tab?) -> Escape {
         MacDock.escape(typing: typing, shown: panel)
     }
