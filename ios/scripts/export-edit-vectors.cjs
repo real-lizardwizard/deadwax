@@ -130,12 +130,18 @@ const trackWordsOf = compiled(['release', 'tracks'], `return (${trackWords[1]}) 
 const mismatchOf = compiled(['tracks', 'album'], `return Boolean(${piece(EDITOR, /class=\{`metadata-release-tracks\$\{(tracks && tracks !== album\.track_count) \? ' mismatch' : ''\}`\}/, "a row's count differing")[1]})`)
 
 //? the cover's lines
-const coverToggleOf = compiled(['plan'], `return (${piece(EDITOR, /\{(plan\?\.art\.existing \? `Replace \$\{plan\.art\.existing\}` : 'Download cover art')\}/, 'the cover box')[1]})`)
-const coverHint = piece(EDITOR, /\{(plan\?\.art\.existing\n\s*\? '[^']*'\n\s*: '[^']*')\}\n\s*\{\/\*[^*]*\*\/\}\n\s*\{(plan\?\.art\.size\n\s*\? ` — \$\{plan\.art\.size === 'full' \? 'at full size' : `at \$\{plan\.art\.size\} × \$\{plan\.art\.size\}`\}`\n\s*: '')\}/, "the cover box's line")
-const coverHintOf = compiled(['plan'], `return (${coverHint[1]}) + (${coverHint[2]})`)
-const coverOnlyOf = compiled(['album'], `return (${piece(EDITOR, /: (album\.art \? 'Replace cover only' : 'Save cover only')\}/, 'the cover alone')[1]})`)
-const coverOnlyHintOf = compiled(['album'], `return (${piece(EDITOR, /title=\{\n\s*(album\.art\n\s*\? '[^']*'\n\s*: '[^']*')\n\s*\}/, "the cover alone's line")[1]})`)
-const coverSavedOf = compiled(['result'], `return (${piece(EDITOR, /setArtResult\((`Saved \$\{result\.written\}\$\{result\.replaced \? `, replacing \$\{result\.replaced\}` : ''\}\.`)\)/, 'the cover saved')[1]})`)
+//? (cover words, 27 Nov) a string of either quote - the words a cover there gets say "your cover" and "pressing's" -
+//? and the hint in three: its words, the size, then (with a cover there) that it can't be undone
+const LITERAL = String.raw`(?:'[^'\n]*'|"[^"\n]*")`
+const TEMPLATE = String.raw`\`[^\`\n]*\``
+const SIZE = String.raw`\` — \$\{plan\.art\.size === 'full' \? 'at full size' : \`at \$\{plan\.art\.size\} × \$\{plan\.art\.size\}\`\}\``
+const COMMENT = String.raw`\{\/\*[^*]*\*\/\}`
+const coverToggleOf = compiled(['plan'], `return (${piece(EDITOR, new RegExp(String.raw`\{(plan\?\.art\.existing \? ${LITERAL} : 'Download cover art')\}`), 'the cover box')[1]})`)
+const coverHint = piece(EDITOR, new RegExp(String.raw`\{(plan\?\.art\.existing\n\s*\? ${LITERAL}\n\s*: ${LITERAL})\}\n\s*${COMMENT}\n\s*\{(plan\?\.art\.size\n\s*\? ${SIZE}\n\s*: '')\}\n\s*${COMMENT}\n\s*\{(plan\?\.art\.existing \? ${LITERAL} : '')\}`), "the cover box's line")
+const coverHintOf = compiled(['plan'], `return (${coverHint[1]}) + (${coverHint[2]}) + (${coverHint[3]})`)
+const coverOnlyOf = compiled(['album'], `return (${piece(EDITOR, new RegExp(String.raw`: (album\.art === 'file' \? ${LITERAL} : 'Save cover only')\}`), 'the cover alone')[1]})`)
+const coverOnlyHintOf = compiled(['album'], `return (${piece(EDITOR, new RegExp(String.raw`title=\{\n\s*(album\.art === 'file'\n\s*\? ${LITERAL}\n\s*: ${LITERAL})\n\s*\}`), "the cover alone's line")[1]})`)
+const coverSavedOf = compiled(['result'], `return (${piece(EDITOR, new RegExp(String.raw`setArtResult\((result\.replaced \? ${TEMPLATE} : ${TEMPLATE})\)`), 'the cover saved')[1]})`)
 const editionPlaceholderOf = compiled(['plan'], `return (${piece(EDITOR, /placeholder=\{(plan\?\.edition_label \|\| '[^']*')\}/, "the edition's placeholder")[1]})`)
 const originalPlaceholderOf = compiled(['fields'], `return (${piece(EDITOR, /placeholder=\{(fields\.year \|\| '[^']*')\}/, "the original year's placeholder")[1]})`)
 
@@ -657,6 +663,7 @@ function plans() {
       renameWait: Plan.renameWaitWords(plan),
       merge: Plan.mergeWords(plan),
       summary: Plan.changeSummary(plan),
+      coverLine: Plan.coverLine(plan),
       applying: Plan.applyingLabel(plan),
       coverToggle: coverToggleOf(plan),
       coverHint: coverHintOf(plan),

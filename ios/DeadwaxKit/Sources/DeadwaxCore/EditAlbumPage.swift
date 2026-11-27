@@ -347,9 +347,15 @@ public enum EditAlbumPage {
         public static let compare = "Compare"
         /// The Mac's Cover box: Compare covers, as a sheet.
         public static let compareFullSize = "Compare full size…"
-        /// The Mac's Cover box: the two covers' captions.
+        /// The Mac's Cover box: the two covers' captions - and (cover words, 27 Nov) once the folder has a cover (the
+        /// plan's `art.existing`, the cover Apply's switch replaces), yours and what would replace it.
         public static let inTheFolder = "In the folder"
         public static let thisPressing = "This pressing"
+        public static let yourCoverNow = "Your cover now"
+        public static let wouldReplaceIt = "Would replace it"
+        public static func coverCaptions(existing: String?) -> (folder: String, pressing: String) {
+            (existing ?? "").isEmpty ? (inTheFolder, thisPressing) : (yourCoverNow, wouldReplaceIt)
+        }
         /// The Mac's What Apply does: every file's changes, under the summary - and put away again.
         public static let showChanges = "Show every change"
         public static let hideChanges = "Hide the changes"

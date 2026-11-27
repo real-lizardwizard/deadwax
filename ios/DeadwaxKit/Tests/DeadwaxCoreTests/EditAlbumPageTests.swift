@@ -173,6 +173,14 @@ import Testing
         #expect(EditAlbumPage.Words.foot(.artwork) == "Pictures are saved into the album folder.")
         #expect(EditAlbumPage.Words.foot(.lyrics) == "Lyrics come from LRCLIB, one .lrc beside each track.")
         #expect(EditAlbumPage.Words.foot(.delete).isEmpty)
+        // (cover words, 27 Nov) the Mac's two covers' captions: yours and what would replace it once the folder has a
+        // cover, the words they had with none (nor before a preview says)
+        for existing in [nil, ""] as [String?] {
+            let none = EditAlbumPage.Words.coverCaptions(existing: existing)
+            #expect(none.folder == "In the folder" && none.pressing == "This pressing")
+        }
+        let there = EditAlbumPage.Words.coverCaptions(existing: "cover.jpg")
+        #expect(there.folder == "Your cover now" && there.pressing == "Would replace it")
     }
 
     // MARK: Tags (R11)

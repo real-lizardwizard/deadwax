@@ -23838,3 +23838,39 @@ which compares both Mac About views whole; `..._more_opens_the_whole_words_besid
   album page's row doing nothing (borderless); VoiceOver reading the words as one element with its More / Less and link
   actions, and the headings rotor stopping on About (its heading a header now).
 - Offline: a page opened before drawing its kept About, one not opened since the app started drawing none (504).
+
+## Your cover, in plain words (2026-11-27)
+
+James, from the App Design session: "make it more clear when replacing an existing album cover" - Ethan, editing an
+album whose download came with a cover he liked, replaced it without realising. Phrasing only: no confirmation dialog
+and no cover sizes (R15 plans both), and an album with no cover reads exactly as before. The web changed first, and
+the app follows it through the vectors (ui/src's MetadataEditor.tsx and lib/retagPlan.ts -> export-edit-vectors.cjs ->
+edit-vectors.json -> RetagWords, replayed by EditVectorTests).
+
+- **The switch** (coverToggle, a cover there): "Replace cover.jpg" -> "Replace your cover with this pressing's".
+- **Its line** (coverHint): "This album already has a cover - only replace it if the new one is better" -> "This album
+  already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 × 1200.
+  It can't be undone." The proposal's "Ticking this deletes it" became "With this on, Apply deletes it": the web's
+  vocabulary sim forbids "Tick" in the editors (batch 5), and the phone's is a switch. The size sits before the last
+  sentence, so the web's span is three pieces now (the words, the size, the tail) and the exporter reads all three.
+- **What Apply does**: changeSummary drops ", the cover would be replaced"; coverLine(plan) is a line of its own
+  whenever the plan names a cover there - "Your cover is kept." (the switch off, or nothing to fetch) or "Your cover
+  will be replaced with this pressing's." (art.action "replace") - nil with none, where the summary still says ", the
+  cover would be downloaded". Drawn wherever the summary is: the web's foot, the phone's What Apply does (under the
+  summary's row to Changes) and the top of Changes, the Mac's What Apply does under the summary.
+- **The Mac's captions**: EditAlbumPage.Words.coverCaptions(existing:) - "Your cover now" / "Would replace it" once
+  the plan names a cover there, "In the folder" / "This pressing" without (and before the first preview).
+- **Compare covers' button** (coverOnly) and its line (coverOnlyHint): "Replace cover only" -> "Replace your cover
+  with this one", "Replace the cover on disk with this one, and change nothing else." -> "Deletes your current cover
+  and saves this one. Nothing else changes. It can't be undone." Keyed on `album.art === 'file'` now, not any art: a
+  cover only inside the files is never deleted (the server's fetch replaces a cover FILE, find_cover_file), so that
+  album reads "Save cover only" and its line, as the server's answer ("Saved cover.jpg.") always said. RetagWords'
+  `coverOnly(hasArt:)` became `coverOnly(art:)`.
+- **After it** (coverSaved): "Saved cover.jpg, replacing cover.png." -> "Replaced your cover (cover.png) with this
+  pressing's."; "Saved cover.jpg." with nothing replaced.
+
+ReleaseCards re-pinned (tests/test_ios_holdouts_look.py R10_PIECES) for its one change, the cover's line in What Apply
+does; ReleaseFoot draws none of these words and keeps its pin. No word here is device-aware, so the words fixtures
+(iphone.json, mac.json) hold none of them and are unchanged. Check 649 (docs/ios.md "The cover's words").
+
+Not verified: any of it drawn on a phone or the Mac - the builds compile it, and the words are held by the vectors.

@@ -137,7 +137,14 @@ matched to MusicBrainz** (point at the first for the release id). You:
    would move or be renamed (to follow the template, or the artist's current name); and, when
    the album is split across folders, whether it would merge.
 4. **Cover art**: tick **Download cover art** to save the release's cover from the Cover Art
-   Archive, and compare it with the one you have (**Compare full size…**) before replacing it.
+   Archive. When the folder already has a cover - one that came with the download, say - the box
+   reads **Replace your cover with this pressing's**, and the line under it says what that does:
+   *This album already has a cover. With this on, Apply deletes it and saves this pressing's cover
+   in its place. It can't be undone.* Compare the two (**Compare full size…**) before ticking it.
+   Under what would change, a line of its own says *Your cover is kept.* or *Your cover will be
+   replaced with this pressing's.* Below the two covers, **Replace your cover with this one** swaps
+   the cover alone and changes nothing else (**Save cover only** when the folder has no cover
+   file), then says *Replaced your cover (cover.png) with this pressing's.*
 5. **Apply** writes the tags, fetches the cover and moves the folder. There's no undo, which is
    why the preview shows everything first. When the apply changes both the album's tags and its
    folder, it writes the tags, pauses, then renames. That pause lets Navidrome see the new tags

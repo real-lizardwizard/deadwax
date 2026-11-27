@@ -76,10 +76,17 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
   check('the summary: files, then the cover and the folder',
     [R.changeSummary(plan()), R.changeSummary(plan({ changed_file_count: 1, file_count: 1 })), R.changeSummary(plan({ changed_file_count: 0 }))],
     ['3 of 12 files would change', '1 of 1 file would change', '0 of 12 files would change'])
-  check('...a cover downloaded and the folder renamed; a cover replaced and the files joining the other disc',
-    [R.changeSummary(plan({ art: { action: 'download' }, moves: true })), R.changeSummary(plan({ art: { action: 'replace' }, moves: true, merge: true }))],
+  check('...a cover downloaded and the folder renamed; a cover replaced (said on its own line) and the files joining the other disc',
+    [R.changeSummary(plan({ art: { action: 'download' }, moves: true })), R.changeSummary(plan({ art: { action: 'replace', existing: 'cover.png' }, moves: true, merge: true }))],
     ['3 of 12 files would change, the cover would be downloaded, and the folder would be renamed',
-      '3 of 12 files would change, the cover would be replaced, and the files would join the other disc'])
+      '3 of 12 files would change, and the files would join the other disc'])
+  //? (cover words, 27 Nov) a cover the folder has: its own line, whether it stays or goes; none with no cover there
+  check('the cover\'s line: kept with the box off (or nothing to fetch), replaced with it on; none with no cover there',
+    [R.coverLine(plan({ art: { action: '', reason: '', existing: 'cover.jpg' } })),
+      R.coverLine(plan({ art: { action: '', reason: 'no release to fetch art for', existing: 'cover.jpg' } })),
+      R.coverLine(plan({ art: { action: 'replace', reason: '', existing: 'cover.jpg' } })),
+      R.coverLine(plan()), R.coverLine(plan({ art: { action: 'download', reason: '', existing: null } }))],
+    ['Your cover is kept.', 'Your cover is kept.', "Your cover will be replaced with this pressing's.", null, null])
   check('Apply while it works: plain, waiting for Navidrome (no number), or its seconds',
     [R.applyingLabel(null), R.applyingLabel(plan()), R.applyingLabel(plan({ rename_wait: 90, rename_by: 'navidrome' })), R.applyingLabel(plan({ rename_wait: 10, rename_by: 'timer' }))],
     ['Applying', 'Applying', 'Applying, waiting for Navidrome', 'Applying, renaming in 10s'])
@@ -168,10 +175,11 @@ console.log('\nthe editors draw them, and keep none of the words themselves')
   const dialog = code('components/DeleteAlbumDialog.tsx')
   check('the release editor: each line through lib/retagPlan.ts',
     ['renameWaitWords(plan)', 'mergeWords(plan)', '{NOTHING_TO_CHANGE}', 'changeSummary(plan)', 'applyingLabel(plan)', 'appliedWords(results)',
-      'writeFailedWords(results.failed)', 'planningLabel(loadingRelease)', 'moveLabel(plan)', '{ failed: PREVIEW_FAILED }', '{ failed: APPLY_FAILED }'].map((call) => editor.includes(call)),
-    Array(11).fill(true))
+      'writeFailedWords(results.failed)', 'planningLabel(loadingRelease)', 'moveLabel(plan)', '{ failed: PREVIEW_FAILED }', '{ failed: APPLY_FAILED }',
+      '{coverLine(plan)}'].map((call) => editor.includes(call)),
+    Array(12).fill(true))
   check('...and none of their words, nor the helpers, kept there',
-    [/would change|Nothing to change\.|Applying, |stays behind|renames the folder once|moved the folder to match|Couldn't write|Couldn't (?:work out|apply) the changes|Fetching the tracklist/.test(editor),
+    [/would change|Nothing to change\.|Applying, |stays behind|renames the folder once|moved the folder to match|Couldn't write|Couldn't (?:work out|apply) the changes|Fetching the tracklist|Your cover (?:is kept|will be replaced)/.test(editor),
       /function (?:discWords|applyingLabel)\b/.test(editor)],
     [false, false])
   check('the tag editor: the placeholder and the note through lib/tagEdit.ts, and none of their words',

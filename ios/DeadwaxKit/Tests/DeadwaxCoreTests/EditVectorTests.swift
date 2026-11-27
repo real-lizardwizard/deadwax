@@ -431,6 +431,7 @@ import Testing
             diffs.text("\(at): rename wait", RetagWords.renameWait(plan), row["renameWait"])
             diffs.text("\(at): merge", RetagWords.merge(plan), row["merge"])
             diffs.text("\(at): summary", RetagWords.changeSummary(plan), row["summary"])
+            diffs.text("\(at): cover's line", RetagWords.coverLine(plan), row["coverLine"])
             diffs.text("\(at): applying", RetagWords.applying(plan), row["applying"])
             diffs.text("\(at): cover box", RetagWords.coverToggle(existing: plan.art.existing), row["coverToggle"])
             diffs.text("\(at): cover line", RetagWords.coverHint(existing: plan.art.existing, size: plan.art.size), row["coverHint"])
@@ -453,8 +454,8 @@ import Testing
         diffs.text("no plan: edition", RetagWords.editionPlaceholder(nil), none["editionPlaceholder"])
         for row in plans["covers"].list {
             let art = row["art"].string!
-            diffs.text("cover only \(art)", RetagWords.coverOnly(hasArt: !art.isEmpty), row["label"])
-            diffs.text("cover only line \(art)", RetagWords.coverOnlyHint(hasArt: !art.isEmpty), row["hint"])
+            diffs.text("cover only \(art)", RetagWords.coverOnly(art: art), row["label"])
+            diffs.text("cover only line \(art)", RetagWords.coverOnlyHint(art: art), row["hint"])
         }
         for row in plans["saved"].list {
             diffs.text("saved", RetagWords.coverSaved(CoverFetched(written: row["written"].string, replaced: row["replaced"].string)),

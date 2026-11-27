@@ -34,6 +34,7 @@ import {
   appliedWords,
   applyingLabel,
   changeSummary,
+  coverLine,
   mergeWords,
   moveLabel,
   planningLabel,
@@ -660,7 +661,8 @@ export function MetadataEditor(
         //? already names when nothing is selected
         releaseMbid: selectedId ?? album.release_mbid ?? null,
       })
-      setArtResult(`Saved ${result.written}${result.replaced ? `, replacing ${result.replaced}` : ''}.`)
+      //? (cover words, 27 Nov) a cover replaced says it was yours, and which file it was
+      setArtResult(result.replaced ? `Replaced your cover (${result.replaced}) with this pressing's.` : `Saved ${result.written}.`)
       onApplied(album.path)
     } catch (caught) {
       setArtResult(sayError(caught, '', { failed: "Couldn't save the cover." }))
@@ -887,15 +889,17 @@ export function MetadataEditor(
                     class="columns-toggle-button"
                     disabled={savingArt}
                     title={
-                      album.art
-                        ? 'Replace the cover on disk with this one, and change nothing else.'
+                      album.art === 'file'
+                        ? "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."
                         : 'Save this cover into the album folder, and change nothing else.'
                     }
                     onClick={() => void saveArtOnly()}
                   >
+                    {/* (cover words, 27 Nov) only a cover file beside the tracks is replaced - a cover inside the
+                        files stays where it is, and this saves one beside them */}
                     {savingArt
                       ? <Loading label="Saving…" />
-                      : album.art ? 'Replace cover only' : 'Save cover only'}
+                      : album.art === 'file' ? 'Replace your cover with this one' : 'Save cover only'}
                   </button>
 
                   {artResult && <span class="text white-tertiary metadata-hint">{artResult}</span>}
@@ -906,16 +910,19 @@ export function MetadataEditor(
                 <input type="checkbox" checked={fetchArt}
                        onChange={(e) => setFetchArt((e.target as HTMLInputElement).checked)} />
                 <span class="text default-secondary">
-                  {plan?.art.existing ? `Replace ${plan.art.existing}` : 'Download cover art'}
+                  {/* (cover words, 27 Nov) a cover there is said to be yours, and what takes its place */}
+                  {plan?.art.existing ? "Replace your cover with this pressing's" : 'Download cover art'}
                 </span>
                 <span class="text white-tertiary metadata-hint">
                   {plan?.art.existing
-                    ? 'This album already has a cover - only replace it if the new one is better'
+                    ? "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place"
                     : 'From the Cover Art Archive, saved into the album folder'}
                   {/* the size is chosen in the settings tab, so say which one this will be */}
                   {plan?.art.size
                     ? ` — ${plan.art.size === 'full' ? 'at full size' : `at ${plan.art.size} × ${plan.art.size}`}`
                     : ''}
+                  {/* ...and, with a cover there, that losing it is for good */}
+                  {plan?.art.existing ? ". It can't be undone." : ''}
                 </span>
               </label>
 
@@ -984,6 +991,10 @@ export function MetadataEditor(
 
             {!applyError && plan && !plan.empty && (
               <span class="text default-muted metadata-summary">{changeSummary(plan)}</span>
+            )}
+            {/* (cover words, 27 Nov) a cover there gets a line of its own: kept, or replaced */}
+            {!applyError && plan && !plan.empty && coverLine(plan) !== null && (
+              <span class="text default-muted metadata-summary">{coverLine(plan)}</span>
             )}
 
             {/*

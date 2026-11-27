@@ -4,9 +4,9 @@ import SwiftUI
 /// The Mac's Edit album, its Release tab (the redesign, slice R10 - notes/ios.md "The redesign, slice R10: Edit album,
 /// the folder list and Release"; Main.dc.html): the phone's Release and Choose a release on one tab - Pressing (the
 /// MusicBrainz search, Find releases and the pressings found, best first, one picked filling the fields), Fields,
-/// Cover (the folder's and the pressing's, Replace cover.jpg, Compare full size… in a sheet) and What Apply does, its
-/// every change shown under it on asking. Two columns from an editor of 620, one under it; Needs a look's issues and
-/// marks over them, as the web's Release tab has them.
+/// Cover (the folder's and the pressing's, Replace your cover with this pressing's, Compare full size… in a sheet) and
+/// What Apply does, its every change shown under it on asking. Two columns from an editor of 620, one under it; Needs
+/// a look's issues and marks over them, as the web's Release tab has them.
 ///
 /// Every rule is the phone's (RetagModel, EditAlbumModel): the same fields set the same way, the same search, the same
 /// preview - and Apply, in the foot (MacEditFooter), sends the preview's body for the server to plan again. Return in
@@ -313,12 +313,14 @@ struct MacReleaseTab: View {
     private var coverBox: some View {
         let existing = retag.plan?.art.existing
         let album = retag.album
+        // (cover words, 27 Nov) with a cover there: "Your cover now" and "Would replace it"
+        let captions = EditAlbumPage.Words.coverCaptions(existing: existing)
         return MacGroupBox(legend: EditWords.cover) {
             HStack(alignment: .top, spacing: 10) {
-                cover(EditAlbumPage.Words.inTheFolder) {
+                cover(captions.folder) {
                     FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 200)
                 }
-                cover(EditAlbumPage.Words.thisPressing) {
+                cover(captions.pressing) {
                     if let release = retag.coverRelease {
                         ArchiveCover(addresses: ArchiveCoverID.addresses(release: release, group: groupOf(release)),
                                      size: ArchiveCoverSize.row)
@@ -327,7 +329,8 @@ struct MacReleaseTab: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 7) {
-                    // (R11) the drawing's checkbox (`<input type="checkbox">Replace cover.jpg`), the look's
+                    // (R11) the drawing's checkbox (`<input type="checkbox">Replace cover.jpg`), the look's - its words
+                    // the web's since (cover words, 27 Nov)
                     DWCheckbox(words: RetagWords.coverToggle(existing: existing),
                                on: Binding(get: { retag.fetchArt }, set: { retag.setFetchArt($0) }))
                         .disabled(retag.flow.applying)
@@ -442,6 +445,11 @@ struct MacReleaseTab: View {
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
                 }
+            }
+            // (cover words, 27 Nov) a cover there gets its own line, under the summary: kept, or replaced
+            if let coverLine = RetagWords.coverLine(plan) {
+                Text(coverLine)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if showingChanges, plan.changedFileCount > 0 {
                 changes(plan)

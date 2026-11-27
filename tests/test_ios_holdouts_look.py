@@ -326,9 +326,10 @@ def test_buttons_rows_and_voiceover():
 
 
 #? R10's pieces of the Release file, as R10 drew them (sha-256 of each declaration's text, its first 16): R20 redrew
-#? only the pages they push
+#? only the pages they push. (Cover words, 27 Nov) ReleaseCards re-pinned on purpose: What Apply does draws the cover's
+#? own line under the summary (RetagWords.coverLine) - its one change; ReleaseFoot draws none of the cover's words
 R10_PIECES = {
-    "struct ReleaseCards: View {": "a9e19eea5d3c4f63",
+    "struct ReleaseCards: View {": "051ea3e442310d8e",
     "private struct ReleaseYearFace: ViewModifier {": "2013f7572b2c2cac",
     "struct ReleaseFoot: View {": "abd7fd67de36f384",
     "struct RetagPressingRow: View {": "4fb3234280c25323",

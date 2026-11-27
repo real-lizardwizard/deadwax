@@ -63,12 +63,22 @@ export function mergeWords(plan: Pick<RetagPlan, 'merge' | 'merge_detail'>): str
 /** The preview of an album that already carries the release, as chosen. */
 export const NOTHING_TO_CHANGE = 'Nothing to change.'
 
-/** The line at the editor's foot over a preview with something to change: how many files, and the cover and folder. */
+/** The line at the editor's foot over a preview with something to change: how many files, and the cover and folder.
+ *  (cover words, 27 Nov) A cover replaced is said by coverLine, on a line of its own, not here. */
 export function changeSummary(plan: Pick<RetagPlan, 'changed_file_count' | 'file_count' | 'art' | 'moves' | 'merge'>): string {
   return `${plan.changed_file_count} of ${filesWord(plan.file_count)} would change`
     + (plan.art.action === 'download' ? ', the cover would be downloaded' : '')
-    + (plan.art.action === 'replace' ? ', the cover would be replaced' : '')
     + (plan.moves ? (plan.merge ? ', and the files would join the other disc' : ', and the folder would be renamed') : '')
+}
+
+/**
+ * (cover words, 27 Nov) The cover's own line under the summary, whenever the album has a cover to lose: kept, or
+ * replaced with the pressing's - said plainly, since a cover the folder came with may be one you chose. Null with no
+ * cover there, where the summary says one would be downloaded.
+ */
+export function coverLine(plan: Pick<RetagPlan, 'art'>): string | null {
+  if (!plan.art.existing) return null
+  return plan.art.action === 'replace' ? "Your cover will be replaced with this pressing's." : 'Your cover is kept.'
 }
 
 /**

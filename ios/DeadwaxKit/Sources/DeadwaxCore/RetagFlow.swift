@@ -214,8 +214,8 @@ public struct RetagFlow: Sendable, Equatable {
 
     // MARK: the cover alone
 
-    /// Replace cover only / Save cover only may be pressed: in reach, no write under way, the folder read since the last
-    /// gap or write.
+    /// The cover alone (Replace your cover with this one / Save cover only) may be pressed: in reach, no write under
+    /// way, the folder read since the last gap or write.
     public var canSaveCover: Bool { online && !applying && !savingCover && !needsRead }
 
     /// The cover alone pressed: false when it isn't on.
@@ -350,12 +350,18 @@ public enum RetagWords {
     /// `filesWord(n)`.
     public static func files(_ count: Int) -> String { "\(count) \(count == 1 ? "file" : "files")" }
 
-    /// `changeSummary(plan)`.
+    /// `changeSummary(plan)`. (Cover words, 27 Nov) A cover replaced is said by `coverLine`, on a line of its own.
     public static func changeSummary(_ plan: RetagPlan) -> String {
         "\(plan.changedFileCount) of \(files(plan.fileCount)) would change"
             + (plan.art.action == "download" ? ", the cover would be downloaded" : "")
-            + (plan.art.action == "replace" ? ", the cover would be replaced" : "")
             + (plan.moves ? (plan.merge ? ", and the files would join the other disc" : ", and the folder would be renamed") : "")
+    }
+
+    /// `coverLine(plan)` (cover words, 27 Nov): the cover's own line under the summary whenever the folder has a cover
+    /// to lose - kept, or replaced with the pressing's; nil with none there, where the summary says one is downloaded.
+    public static func coverLine(_ plan: RetagPlan) -> String? {
+        guard !(plan.art.existing ?? "").isEmpty else { return nil }
+        return plan.art.action == "replace" ? "Your cover will be replaced with this pressing's." : "Your cover is kept."
     }
 
     /// `applyingLabel(plan)`.
@@ -425,28 +431,38 @@ public enum RetagWords {
     /// The Original year field's placeholder: the year, else "year".
     public static func originalPlaceholder(_ year: String) -> String { year.isEmpty ? "year" : year }
 
-    /// The cover toggle's label: replacing the cover there, or downloading one.
+    /// The cover toggle's label: replacing the cover there - said as yours (cover words, 27 Nov) - or downloading one.
     public static func coverToggle(existing: String?) -> String {
-        (existing ?? "").isEmpty ? "Download cover art" : "Replace \(existing ?? "")"
+        (existing ?? "").isEmpty ? "Download cover art" : "Replace your cover with this pressing's"
     }
 
-    /// The line under it, with the size the cover would be saved at.
+    /// The line under it, with the size the cover would be saved at - and, with a cover there, what the switch does to
+    /// it and that it can't be undone.
     public static func coverHint(existing: String?, size: String?) -> String {
-        ((existing ?? "").isEmpty ? "From the Cover Art Archive, saved into the album folder"
-            : "This album already has a cover - only replace it if the new one is better")
+        let there = !(existing ?? "").isEmpty
+        return (there
+            ? "This album already has a cover. With this on, Apply deletes it and saves this pressing's cover "
+                + "in its place"
+            : "From the Cover Art Archive, saved into the album folder")
             + ((size ?? "").isEmpty ? "" : " — \(size == "full" ? "at full size" : "at \(size ?? "") × \(size ?? "")")")
+            + (there ? ". It can't be undone." : "")
     }
 
-    /// The cover-only button, and what it does.
-    public static func coverOnly(hasArt: Bool) -> String { hasArt ? "Replace cover only" : "Save cover only" }
-    public static func coverOnlyHint(hasArt: Bool) -> String {
-        hasArt ? "Replace the cover on disk with this one, and change nothing else."
+    /// The cover-only button, and what it does: a cover file beside the tracks (`art` "file") is replaced; a cover
+    /// inside the files stays, and one is saved beside them (cover words, 27 Nov - the web's `album.art === 'file'`).
+    public static func coverOnly(art: String) -> String {
+        art == "file" ? "Replace your cover with this one" : "Save cover only"
+    }
+    public static func coverOnlyHint(art: String) -> String {
+        art == "file" ? "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."
             : "Save this cover into the album folder, and change nothing else."
     }
 
-    /// What the cover alone did: "Saved cover.jpg, replacing cover.png."
+    /// What the cover alone did: "Replaced your cover (cover.png) with this pressing's.", or "Saved cover.jpg." with
+    /// none there before.
     public static func coverSaved(_ fetched: CoverFetched) -> String {
-        "Saved \(fetched.written ?? "")\((fetched.replaced ?? "").isEmpty ? "" : ", replacing \(fetched.replaced ?? "")")."
+        (fetched.replaced ?? "").isEmpty ? "Saved \(fetched.written ?? "")."
+            : "Replaced your cover (\(fetched.replaced ?? "")) with this pressing's."
     }
 
     // the comparison's (ArtComparison's open, MetadataEditor.tsx's full-size pair)

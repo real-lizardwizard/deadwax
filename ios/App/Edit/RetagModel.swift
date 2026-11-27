@@ -19,7 +19,7 @@ final class RetagModel {
     /// The folder, as the scan last read it.
     private(set) var album: ScanAlbum
     private(set) var fields: RetagFields
-    /// "Download cover art" / "Replace cover.jpg": on by default only when the folder has no cover.
+    /// "Download cover art" / "Replace your cover with this pressing's": on by default only when the folder has none.
     private(set) var fetchArt: Bool
     /// What was typed in Choose a release's search field.
     var typed = ""
@@ -263,10 +263,10 @@ final class RetagModel {
 
     // MARK: the cover alone
 
-    /// Replace cover only / Save cover only (MetadataEditor's `saveArtOnly`): the pressing's cover written into the
-    /// folder, nothing else changed - off while a write runs or the folder is to be read again (RetagFlow.canSaveCover).
-    /// What came of it, as an apply's: written, refused (said), or maybe written - no answer, or a 5xx - the folder
-    /// read again. Nil when it couldn't start.
+    /// Replace your cover with this one / Save cover only (MetadataEditor's `saveArtOnly`): the pressing's cover written
+    /// into the folder, nothing else changed - off while a write runs or the folder is to be read again
+    /// (RetagFlow.canSaveCover). What came of it, as an apply's: written, refused (said), or maybe written - no answer,
+    /// or a 5xx - the folder read again. Nil when it couldn't start.
     func saveCoverOnly(path: String) async -> RetagFlow.Outcome? {
         guard let client, flow.beginCover() else { return nil }
         coverResult = nil
