@@ -53,7 +53,8 @@ struct MBArtistView: View {
         }
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") with no glass behind it on iOS 26 and later
+        .flatToolbar {
             ToolbarItem(placement: .principal) {
                 Text(route.name)
                     .font(Platform.mac ? Typeface.Look.text(.field).weight(.semibold)

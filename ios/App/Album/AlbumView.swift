@@ -149,7 +149,7 @@ struct AlbumView<Desk: View>: View {
         .refreshCommand { refresh() }
         .navigationTitle(model.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { bar }
+        .flatToolbar { bar }
         .task(id: taskKey) {
             model.online = reachability.online
             await model.load(key: taskKey, client: server.client, personal: server.access.hasLibrary, player: player,
@@ -347,8 +347,11 @@ struct AlbumView<Desk: View>: View {
     // MARK: the bar (R5)
 
     /// The phone's bar (iAlbum's top row): the title once the hero's has scrolled away, Edit for whoever may, and the
-    /// ••• - iOS's back before them. On the Mac, whose toolbar is MacAlbumPage's, (R5's review) the title alone, as a
-    /// playlist's page has it: its place held, unseen, the hero saying the name - so the two pages' bars agree.
+    /// ••• - the way back before them (appRoutes' - on iOS 26 and later the app's own, AppBack.swift). On the Mac, whose
+    /// toolbar is MacAlbumPage's, (R5's review) the title alone, as a playlist's page has it: its place held, unseen, the
+    /// hero saying the name - so the two pages' bars agree. (27 Nov - notes/ios.md "No circles in the bars (27 Nov)")
+    /// Every item with no glass behind it on iOS 26 and later (the page's `flatToolbar`): Edit the accent's words, the
+    /// ••• a bare glyph - the Mac's as they were.
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             Text(model.name)

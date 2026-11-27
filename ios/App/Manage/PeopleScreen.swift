@@ -47,7 +47,7 @@ struct PeopleScreen: View {
         }
         .navigationTitle(People.title)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(flow.writing != nil)
+        .appBackHidden(flow.writing != nil)
         .editOutOfReach(!online && flow.state != nil)
         .scrollDismissesKeyboard(.interactively)
         .transaction { (transaction: inout Transaction) -> Void in
@@ -260,7 +260,7 @@ struct PersonScreen: View {
         .modifier(PersonFoot(person: flow.view == .list && people.allowed ? person : nil))
         .navigationTitle(person?.name ?? People.title)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(flow.writing != nil)
+        .appBackHidden(flow.writing != nil)
         .editOutOfReach(!online && flow.state != nil)
         .scrollDismissesKeyboard(.interactively)
         .transaction { (transaction: inout Transaction) -> Void in

@@ -453,7 +453,8 @@ def test_the_pages_draw_as_the_spec_says():
     assert "now.admin == asked.admin { people.flip(now) }" in screen
     # the sheets: Add, Reset, Remove - none closed while its write is out
     assert sheets.count(".interactiveDismissDisabled(flow.writing != nil)") == 3
-    assert screen.count(".navigationBarBackButtonHidden(flow.writing != nil)") == 2
+    # (27 Nov) no way back while a write is out (AppBack.swift's appBackHidden - tests/test_ios_flat_bars.py)
+    assert screen.count(".appBackHidden(flow.writing != nil)") == 2 and "navigationBarBackButtonHidden" not in screen
     for words in ("People.userLabel", "People.displayLabel", "People.passwordLabel", "People.againLabel",
                   "People.formProblem(flow.add)", "People.newPasswordLabel", "People.newAgainLabel",
                   "People.resetProblem(flow.resetPasswords, user: user)", "People.removeLines(shown)",

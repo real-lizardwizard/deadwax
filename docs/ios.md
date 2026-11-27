@@ -946,7 +946,9 @@ Library - see [Set up Navidrome](#set-up-navidrome).
 - **Play** plays the album from its first song. **Shuffle** plays it in a random order, with Shuffle
   on. Play is the purple button, square, and Shuffle beside it its word in purple with no face (at the largest text
   sizes one over the other).
-- **The top row**: ‹ back, and at the right **Edit** (see below), then the **•••**.
+- **The top row**: ‹ back, named for the page it goes back to (**‹ Library**), and at the right **Edit** (see
+  below), then the **•••** - purple words and a bare •••, with no circle behind any of them. Swipe from the
+  screen's left edge to go back, as anywhere in the app.
 - **Pull down** at the top of the page, a good way past it, as on the Library's pages (see [Shuffling your
   library](#shuffling-your-library)): the ring over the cover fills, "Pull to shuffle"; at the line a tick and the
   purple disc, "Release to shuffle"; let go and the album plays just as **Shuffle** plays it. While deadwax can't be
@@ -1630,7 +1632,8 @@ For someone who can **Edit albums** or **Look after the library** (everyone whil
 them on, Navidrome's admins and whoever an admin gave those), an artist's page offers what the web app's
 artist page offers them - only while deadwax can be reached, and only what that person may do. On the phone
 **Artist images…** and **Move albums…** are on the strip over the albums, after Studio only and Everything, and
-**Which artist is this?** is in the **•••** at the top right; on the Mac all three are at the end of the page's
+**Which artist is this?** is in the **•••** at the top right (a bare •••, no circle round it); on the Mac all
+three are at the end of the page's
 toolbar (in its **•••** in a narrow window):
 
 - **Artist images…** (Edit albums), once the library files albums under their name. It's dimmed for a
@@ -7863,6 +7866,42 @@ the measuring. This replaces 249 and 615. On the Mac nothing has changed.
   - **VoiceOver** reads the magnifying glass ("Find in albums"), then the switch ("Library pages"), then "More for the
     Library" - or, with the switch under the bar, the magnifying glass and the ••• first, then the switch.
   - On Ethan's phone too, or "not done yet". On the Mac, the Library's top is as it was.
+
+#### No circles in the bars (653)
+
+On the iPhone, iOS 26 put every button in a page's top bar on a round grey glass - the back button, **Edit** and the
+**•••** on an album's page and a playlist's, the **•••** on an artist's, the back on the album you don't have and on
+an artist you don't have. You asked for them gone (27 Nov): now they're the app's own words and marks, straight on the
+page as the drawings have them - the back is **‹** and the name of the page it goes back to in purple (**‹ Library**),
+**Edit** is purple words, and the **•••** is bare. The way back is the app's own on every page you push in a tab,
+since iOS has no way to take the glass off its own: it still goes back with a swipe from the screen's left edge or
+from the middle of the page, and VoiceOver still calls it "Library, Back". What it can't do is iOS's long press on the
+back button that listed the pages behind it. If iOS's own back - with its circle - shows on one of those pages, the
+app couldn't keep the swipe there, so it left iOS's back as it was; say which page. On iOS 18 and earlier there's no
+glass, and nothing changes; the Mac doesn't change.
+
+- **653 No circles.** **Not done yet.** On Green Anole: from the Library, push one page (open an album), then swipe
+  from the screen's left edge, and once more from the middle of the page: each follows your finger and goes back, and
+  coming back halfway and letting go keeps the page. Then open the album again. Its top row is **‹ Library** in purple
+  at the left - just the **‹** for a moment as it opens, never "Back" turning into the name - and **Edit** in purple
+  words and a bare **•••** at the right, with no circle or capsule behind any of them; the same as you scroll the
+  cover away (the album's name in the middle). Swipe right from the album's cover: it goes back. Swipe right on one of
+  its songs: it still adds the song to the queue, not going back. Open its artist: **‹** and the album's name (or **‹
+  Back** for a long one), and a bare **•••** when it holds Which artist is this?, no circles. Search for an album you
+  don't have and open it: **‹ Search**, no circle; and an artist you don't have: **‹ Search**, and their name in the
+  middle once you scroll, no circle. Open one of your playlists: **‹** and the page you came from, **Edit** in purple
+  words and a bare **•••**, no circles. Tap **Edit**: the back is gone, with **Cancel** at the left and **Done** at
+  the right in words, no circles - and a swipe from the edge or the middle does nothing while it's open; **Cancel**
+  brings the back again. On each, tap the back: it goes back; swipe from the edge and from the middle: it goes back.
+  In the EQ's filter editor (Settings > Playback > EQ, **Advanced** on, tap a filter or **Add Filter**), drag the
+  filter's handle on its curve to the right: it moves, and the page doesn't go back - and the same with a handle on
+  the EQ page's own curve. With VoiceOver on, the back reads "Library, Back" (the page it goes back to, then Back),
+  and a two-finger scrub goes back - from the page, and with the back itself selected. At the largest text sizes,
+  touch and hold the back: it shows large, as the tab bar's buttons do. In Settings > Manage > People, while a change
+  is being saved the back is gone and a swipe from the edge or the middle does nothing, as before. On Ethan's phone
+  too, or "not done yet". The Library's own top (652) still has no circles behind the magnifying glass, the switch or
+  the •••. On the Mac, an album's, an artist's, a playlist's and the album you don't have's toolbars are as they
+  were, and a playlist's **Edit** still has **Cancel** and **Done**.
 
 #### The Library's line shows what is chosen (654)
 

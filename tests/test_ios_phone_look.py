@@ -975,8 +975,13 @@ def test_the_phones_pieces_read_and_grow_as_the_plan_says():
     assert ".frame(height: keyboardUp ? 0 : height)" in foot
     assert "keyboardWillShowNotification" in foot and "keyboardWillHideNotification" in foot
     # the back link is read as iOS's own back button is: the page, then "Back"
-    assert ".accessibilityLabel(PhonePieceWords.back(to: words))" in top
-    assert re.search(r'public static func back\(to page: String\) -> String \{\s*"\\\(page\), Back"\s*\}',
+    assert ".accessibilityLabel(PhonePieceWords.back(to: page ?? words))" in top
+    # (27 Nov) the page's name read in place of the words drawn when they aren't it ("Back", for a long name)
+    assert "var page: String?" in top[top.index("struct PhoneBack"):top.index("struct PhoneBigTitle")]
+    # ("Back" alone for a page with no name - the app's back on a page under with none, AppBack.swift)
+    assert re.search(r'public static func back\(to page: String\) -> String \{\s*'
+                     r'page\.trimmingCharacters\(in: \.whitespacesAndNewlines\)\.isEmpty \? backAlone : "\\\(page\), Back"\s*\}'
+                     r'\s*(?:///.*\n\s*)*public static let backAlone = "Back"',
                      DWLOOK.read_text(encoding="utf-8"))
     # the switch fades while it can't be used, as every control the app can't use does
     assert "@Environment(\\.isEnabled) private var enabled" in switch
@@ -1772,9 +1777,12 @@ R17_PAGES = {"EQ/EQPagePieces.swift", "EQ/EQPresetsScreen.swift", "EQ/EQCorrecti
 #? MusicBrainz, what went wrong, the manual search (already the look's) - in the phone's sizes and the look's buttons
 R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Get/ManualSearchSheet.swift",
              "Root/RootView.swift"}
+#? (27 Nov, no circles in the bars) the app's own back on a page pushed on a tab, PhoneBack in the bar's leading place
+#? (tests/test_ios_flat_bars.py holds what it draws)
+FLAT_BARS = {"Shared/AppBack.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
-          | R19_PAGES | R20_PAGES)
+          | R19_PAGES | R20_PAGES | FLAT_BARS)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",
