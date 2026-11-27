@@ -23892,17 +23892,17 @@ alone. docs/ios.md check 653.
   what Now Playing's `sheetTopItems` and Edit album's `matchedChip` already do.
 - **The back: AppBack** (ios/App/Shared/AppBack.swift), `.appBack(route.takesAppBack)` at the end of appRoutes()
   (Routes.swift), so every page pushed on a tab's stack takes it with no edit of its own. On iOS 26 and later on the
-  phone (`AppBack.draws`): iOS's back hidden (`navigationBarBackButtonHidden(true)`), and PhoneBack drawn in a
-  `.topBarLeading` item in a `.flatToolbar`, popping with SwiftUI's `dismiss` ("Pop the current view from a
-  ``NavigationStack``", DismissAction's words). Before iOS 26, and on the Mac, the page as it was: `content`
-  untouched. The name is the page under's, read from UIKit's own navigation items by a hidden UIViewController
+  phone (`AppBack.draws`), while the page's swipe back is the gate's (below, "After review"): iOS's back hidden, and
+  PhoneBack drawn in a `.topBarLeading` item in a `.flatToolbar`, popping with SwiftUI's `dismiss` ("Pop the current
+  view from a ``NavigationStack``", DismissAction's words). Before iOS 26, and on the Mac, the page as it was:
+  `content` untouched. The name is the page under's, read from UIKit's own navigation items by a hidden UIViewController
   (BackHook, a background UIViewControllerRepresentable): the controller under it in the stack, its
   `backBarButtonItem?.title`, else `backButtonTitle`, else `title` - the order UIKit's back takes it
   (PhoneBackRule.name). A name wider than a third of the page (measured in the back's own face) gives way to "Back"
   (PhoneBackRule.words, `longest = 3`), as iOS's default display mode falls back to a generic title. VoiceOver:
   PhoneBack's label is `PhonePieceWords.back(to: page ?? words)` - "Library, Back", the page's name read even when
-  "Back" is drawn, "Back" alone for a page with no name - and the page answers the two-finger scrub
-  (`accessibilityAction(.escape)`).
+  "Back" is drawn, "Back" alone for a page with no name - and the page and the back itself answer the two-finger
+  scrub (`accessibilityAction(.escape)`).
 - **The swipe.** Hiding iOS's back takes the edge swipe with it, so the swipe is UIKit's own gestures still -
   UINavigationController's `interactivePopGestureRecognizer` ("pop the top view controller off the navigation stack
   when a person swipes horizontally from the leading edge of the screen") and iOS 26's
@@ -23911,10 +23911,9 @@ alone. docs/ios.md check 653.
   the one UIKit had, and asks `PhoneBackRule.swipeBegins(pages:moving:hidden:)` - more than one controller on the
   stack, no transition under way, the page not hiding its way back. On a controller of the stack that isn't an
   AppBack page, the answer is UIKit's own delegate's (and more than one page). The content pop is refused where
-  something under the finger wants the same pan: over a cell (the album's rows' swipe to queue), a control, or a
-  horizontal scroller not at its start (Similar Artists' row) - and the rest of its delegate's questions are
-  forwarded to UIKit's own (`responds(to:)`, `forwardingTarget(for:)`), so its coordination with the page's other
-  gestures stays UIKit's. The pop itself - its animation, following the finger, cancelling - is UIKit's.
+  something under the finger wants the same pan: a List's song row carrying Add to Queue (marked), a control, or a
+  horizontal scroller not at its start (Similar Artists' row). Its other questions are answered as "After review"
+  says. The pop itself - its animation, following the finger, cancelling - is UIKit's.
 - **Pages that hide their way back keep hiding it**: PeopleScreen (both, while `flow.writing`) and
   ChangePasswordScreen (while `flow.changing`) say `.appBackHidden(...)` instead of
   `navigationBarBackButtonHidden(...)` - a preference their AppBack reads (no back drawn, no swipe, no escape); on an
@@ -23925,6 +23924,61 @@ alone. docs/ios.md check 653.
 - **Lost** with iOS's own back: the long press that lists the pages behind it.
 - **The Mac doesn't change**: flatToolbar is the plain `toolbar` on `Platform.mac`; `AppBack.draws` is false there (and
   appRoutes is the phone's - the Mac's stacks are macRoutes'); appBackHidden is navigationBarBackButtonHidden there.
+
+### After review (27 Nov)
+
+The first commit's review found five holes. All of them are fixed in the second commit:
+
+- **The mid-page swipe was refused over every List cell.** AlbumView.page() is one List, so the hero, the notes, the
+  foot and About are all cells: a swipe right from an album's cover didn't go back, nor anywhere on Downloads or the
+  EQ's pushed pages. Now only a row whose swipe right is its own refuses it: AddToQueueSwipe's `.list` rows say
+  `.keepsSwipeRight(offered)`, a mark (SwipeRightKept, an inert UIView in the row's background, the iPhone on iOS 26
+  alone) that `clear()` looks for inside the cell under the finger. Controls and sideways scrollers still refuse. The
+  stack rows (Songs, Search) were never cells: their hand-drawn pan already makes the content pop wait
+  (`shouldBeRequiredToFailBy`, AddToQueueSwipe.swift).
+- **It failed shut.** When the hook found no stack, iOS's back was hidden anyway, with no gate and no swipe back. Now
+  it fails open, and PhoneBackRule.drawsOwn decides (tested on Linux). iOS's back is put away only while the page's
+  stack's swipe from the edge has the gate on it (`BackGates.edgeInstalled`: the recognizer's delegate is the gate).
+  - Each page looks as it appears. `.gated` draws the app's back, `.ungated` keeps iOS's, and `.unasked` (its first
+    frames) goes by what the tab's first page found of the same stack.
+  - That first look is `appBackStack()`, round appRoutes' destinations: the tab's root page puts the gates on as the
+    tab shows and tells the pages pushed after it, through the environment (BackStackSeen). So a push draws the app's
+    back from its first frame rather than iOS's for a frame.
+  - The stack is found among the hook's parents, else along the responder chain (the last controller before the first
+    navigation controller).
+  - A content swipe that isn't a UIPanGestureRecognizer is looked under at `location(in:)`, its direction left to
+    UIKit, rather than refused.
+  - A page that writes while iOS's back still shows hides that one, as before (`navigationBarBackButtonHidden(own ||
+    hidden)`).
+- **The content pop's delegate.** The iPhoneOS 27.2 header for `interactiveContentPopGestureRecognizer` says only
+  "Use this property to retrieve the gesture recognizer and tie it to the behavior of other gesture recognizers in your
+  user interface". It says nothing of its delegate, for or against, so the content pop keeps its gate.
+- **The edge gate dropped UIKit's other answers** (it forwarded only for the content pop, through `responds(to:)` and
+  `forwardingTarget(for:)`, against what the header comment claimed). Both gates now answer every question in the open:
+  `shouldReceive` a touch, simultaneous recognition, and both failure requirements.
+  - While the page on top isn't an AppBack page (`BackGates.atAppBack`), each goes to UIKit's own delegate.
+  - While it is, UIKit's defaults: every touch, alone, waiting for nothing and waited for by nothing. Only
+    `shouldBegin` is the app's rule.
+  - `own` is held strongly, since the swipe holds only the gate now, and the Objective-C forwarding is gone.
+  - What that costs: on an AppBack page, whatever coordination UIKit's own delegate gave the content pop with the
+    page's scroll views (beyond what `clear()` refuses) is the defaults'. That's the phone's to judge.
+- **VoiceOver, the Large Content Viewer, and the first frame.**
+  - The PhoneBack in the leading item has its own `accessibilityAction(.escape)`, for the scrub with focus in the bar.
+  - It has `.accessibilityShowsLargeContentViewer` (the chevron and its words, "Back" while they're empty), as
+    PhoneTabItem and NowPlayingView do for their capped controls.
+  - "Not read yet" is a state of its own (`PhoneBackRule.Under.unread`): the chevron alone holds the back's place
+    (`words` is ""), and "Back" stays for a page read with no name.
+  - **Left:** a page underneath renamed while it is covered. No key-value observation of UIKit's navigation items was
+    added, so the back keeps the old name until the page shows again.
+
+New tests in tests/test_ios_flat_bars.py:
+- the swipe yields only to a marked row, a control or a scroller, and the broad cell check is pinned out;
+- iOS's back stays unless the swipe is gated;
+- the gate answers every question on its pages and UIKit's delegate does on the others;
+- every `.appBackHidden` call is on a page appRoutes draws (PeopleScreen, PersonScreen, ChangePasswordScreen),
+  since anywhere else on iOS 26 it is a preference nobody reads.
+
+DeadwaxCore's PhoneBackRuleTests gained `drawsOwn` and the unread words.
 
 ### Still with glass - not this slice's (the follow-up list)
 
@@ -23963,5 +24017,8 @@ Nothing ran in a simulator (none is used here). Whether iOS 26 really draws no g
 items (and no capsule round Edit and the •••); the app's back's place and size beside the page's title; the name read
 from the page under at the right moment (BackHook asks as the page appears); the edge swipe and the content swipe
 following the finger, cancelling, and never beginning on a tab's first page, mid-transition or while People saves; a
-right swipe on an album's song still queueing it, and Similar Artists' row still scrolling; VoiceOver's "Library,
+swipe right from an album's cover going back, and one on its song still queueing it (the mark found in the cell under
+the finger: whether SwiftUI's List puts a row's UIViewRepresentable inside its UICollectionViewCell is the phone's to
+show); whether the tab's first page's look reaches the pages pushed after it (the environment through
+navigationDestination), or each page draws iOS's back for its first frames; Similar Artists' row still scrolling; VoiceOver's "Library,
 Back" and the scrub; Ethan's phone; and the Mac unchanged.

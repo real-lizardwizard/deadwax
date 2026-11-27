@@ -146,6 +146,12 @@ def test_the_artists_dots_are_a_bare_glyph():
 
 # ----------------------------------------------------------------------------- the way back
 
+def routed_pages() -> set[str]:
+    """The page types appRoutes draws, one for each AppRoute."""
+    destinations = body(code(source(ROUTES)), "func appRoutes() -> some View {")
+    return set(re.findall(r"\bcase \.\w+(?:\(let \w+\))?: (\w+)\(", destinations))
+
+
 def test_every_page_a_tab_pushes_draws_the_apps_back():
     routes = code(source(ROUTES))
     destinations = body(routes, "func appRoutes() -> some View {")
@@ -153,6 +159,9 @@ def test_every_page_a_tab_pushes_draws_the_apps_back():
     assert re.search(r"\.clearsPlayer\(\)\s*\.showsOfflineBanner\(\)\s*\.toolbar\(\.hidden, for: \.tabBar\)\s*"
                      r"\.appBack\(route\.takesAppBack\)\s*\}", destinations)
     assert routes.count(".appBack(") == 1
+    # and the stack gated from the tab's first page, round the destinations (so they read what it found)
+    assert re.search(r"\.appBack\(route\.takesAppBack\)\s*\}\s*\.appBackStack\(\)\s*\}\s*$", destinations), destinations[-200:]
+    assert routes.count(".appBackStack(") == 1
     # the Mac's stacks never: their pages are macRoutes', its toolbars its own
     for path in sorted((APP / "Mac").rglob("*.swift")):
         assert "appBack" not in code(path.read_text(encoding="utf-8")), path.name
@@ -160,6 +169,7 @@ def test_every_page_a_tab_pushes_draws_the_apps_back():
     back = code(source(BACK))
     takes = flat(body(back, "var takesAppBack: Bool {"))
     assert takes == "var takesAppBack: Bool { if case .playlist = self { return false } return true }", takes
+    assert {"AlbumView", "ArtistView", "GroupView", "PeopleScreen", "PersonScreen", "ChangePasswordScreen"} <= routed_pages()
 
 
 def test_the_apps_back_is_flat_words_and_pops():
@@ -171,25 +181,64 @@ def test_the_apps_back_is_flat_words_and_pops():
                      "return true } return false }"), draws
     modifier = body(back, "private struct AppBack: ViewModifier {")
     shown = flat(modifier[modifier.index("func body(content: Content) -> some View {"):])
-    assert shown.startswith("func body(content: Content) -> some View { if drawn && Self.draws { content "
-                            ".navigationBarBackButtonHidden(true) .flatToolbar { if !hidden { "
-                            "ToolbarItem(placement: .topBarLeading) {"), shown
-    # the leading item: PhoneBack (the accent's words, VoiceOver's "Library, Back"), popping with SwiftUI's dismiss, its
-    # glass hidden as the other items'
+    assert shown.startswith("func body(content: Content) -> some View { if drawn && Self.draws { "
+                            "let own = PhoneBackRule.drawsOwn(page: gate, stack: seen?.gated == true) "
+                            "let words = PhoneBackRule.words(under, nameWidth: Double(nameWidth), pageWidth: "
+                            "Double(pageWidth)) content .navigationBarBackButtonHidden(own || hidden) .flatToolbar { "
+                            "if own && !hidden { ToolbarItem(placement: .topBarLeading) {"), shown[:600]
+    # the leading item: PhoneBack (the accent's words, VoiceOver's "Library, Back"), popping with SwiftUI's dismiss, in the
+    # flat toolbar; the scrub from the back itself; held large, as the tab bar's capped items are
     item = flat(code(raw[raw.index("ToolbarItem(placement: .topBarLeading) {"):]))
-    assert item.startswith("ToolbarItem(placement: .topBarLeading) { PhoneBack(words: PhoneBackRule.words(name: under, "
-                           "nameWidth: Double(nameWidth), pageWidth: Double(pageWidth)), page: under ?? \"\") { dismiss() } "
-                           ".dynamicTypeSize(...DynamicTypeSize.xxxLarge) } } } .background {"), item[:400]
+    assert item.startswith("ToolbarItem(placement: .topBarLeading) { PhoneBack(words: words, page: under.name ?? \"\") { "
+                           "dismiss() } .dynamicTypeSize(...DynamicTypeSize.xxxLarge) .accessibilityAction(.escape) { "
+                           "dismiss() } .accessibilityShowsLargeContentViewer { Label { Text(words.isEmpty ? "
+                           "PhonePieceWords.backAlone : words) } icon: { Image(systemName: \" \") } } } } } "
+                           ".background {"), item[:600]
+    assert 'icon: {\n                                    Image(systemName: "chevron.left")' in raw
     assert not flattened(back)
-    # VoiceOver's scrub goes back too, unless the page has put its way back away
+    # VoiceOver's scrub goes back from the page too, unless the page has put its way back away
     assert ".accessibilityAction(.escape) { if !hidden { dismiss() } }" in shown
     # an older iOS, and a page that keeps iOS's own: the page as it was
     assert shown.endswith("} else { content } } }"), shown[-80:]
-    # the name is UIKit's for the page under, as iOS's own back takes it
+    # the name is UIKit's for the page under, as iOS's own back takes it - unread until then (the chevron alone)
+    assert "@State private var under: PhoneBackRule.Under = .unread" in back
+    assert "let now = PhoneBackRule.Under.read(name) if under != now { under = now }" in shown
     hook = flat(body(back, "private func hook() {"))
-    assert ("let item = pages[at - 1].navigationItem let name = PhoneBackRule.name(backItem: "
-            "item.backBarButtonItem?.title, backTitle: item.backButtonTitle, title: item.title)") in hook
-    assert "DispatchQueue.main.async { named(name) }" in hook
+    assert ("let item = pages[at - 1].navigationItem name = .some(PhoneBackRule.name(backItem: "
+            "item.backBarButtonItem?.title, backTitle: item.backButtonTitle, title: item.title))") in hook
+    assert "DispatchQueue.main.async { gated(installed) if let name { named(name) } }" in hook
+    rule = flat(code((CORE / "PhoneBackRule.swift").read_text(encoding="utf-8")))
+    assert "guard case .read(let name) = under else { return \"\" }" in rule
+
+
+def test_ioss_back_stays_unless_the_swipe_is_gated():
+    back = code(source(BACK))
+    # the page's own look decides once it has looked; before that, what the tab's first page found of the same stack
+    rule = flat(code((CORE / "PhoneBackRule.swift").read_text(encoding="utf-8")))
+    assert ("public static func drawsOwn(page: Gate, stack: Bool) -> Bool { switch page { case .gated: return true "
+            "case .ungated: return false case .unasked: return stack } }") in rule
+    # a look that finds no stack says so: iOS's back stays, and its swipe
+    hook = flat(body(back, "private func hook() {"))
+    assert hook.startswith("private func hook() { let gated = self.gated let named = self.named guard let placed else { "
+                           "DispatchQueue.main.async { gated(false) } return }"), hook[:300]
+    assert "let installed = gates.edgeInstalled" in hook
+    # gated: the stack's swipe from the edge has the gate on it, now
+    installed = flat(body(back, "var edgeInstalled: Bool {"))
+    assert installed == ("var edgeInstalled: Bool { guard let swipe = stack?.interactivePopGestureRecognizer, let edge "
+                         "else { return false } return swipe.delegate === edge }"), installed
+    # the page's state from its look, and the tab's first page's from its own
+    modifier = flat(body(back, "private struct AppBack: ViewModifier {"))
+    assert "@State private var gate: PhoneBackRule.Gate = .unasked" in modifier
+    assert ("BackSwipe(root: false, hidden: hidden) { (gated: Bool) -> Void in let now: PhoneBackRule.Gate = gated ? "
+            ".gated : .ungated if gate != now { gate = now } }") in modifier
+    stack = flat(body(back, "private struct AppBackStack: ViewModifier {"))
+    assert ("if AppBack.draws { content .environment(seen) .background { BackSwipe(root: true, hidden: false) { "
+            "(gated: Bool) -> Void in if seen.gated != gated { seen.gated = gated } }") in stack
+    # the stack found among the hook's parents, else along the responder chain
+    placed = flat(body(back, "private var placed: (page: UIViewController, stack: UINavigationController)? {"))
+    assert "var next: UIResponder? = viewIfLoaded?.next" in placed
+    assert ("if let stack = one as? UINavigationController { guard let page, stack.viewControllers.contains(page) else { "
+            "return nil } return (page, stack) }") in placed
 
 
 def test_the_swipe_back_is_uikits_own_and_the_apps_rule_decides_it():
@@ -208,24 +257,68 @@ def test_the_swipe_back_is_uikits_own_and_the_apps_rule_decides_it():
     # any other page (a playlist's): UIKit's own answer, never on the root
     assert ("guard let top = stack.topViewController, let hook = pages.object(forKey: top) else { return "
             "stack.viewControllers.count > 1 && (own?.gestureRecognizerShouldBegin?(swipe) ?? true) }") in begins
-    # from the content: not on what takes a sideways drag of its own (a row's Add to Queue, a control, a sideways list)
     assert "return kind == .edge || Self.clear(swipe)" in begins
-    clear = flat(body(back, "private static func clear(_ swipe: UIGestureRecognizer) -> Bool {"))
-    assert "if at is UICollectionViewCell || at is UITableViewCell || at is UIControl { return false }" in clear
-    assert "guard ahead > abs(moved.y) else { return false }" in clear
-    gate = flat(body(back, "private final class BackGate: NSObject, UIGestureRecognizerDelegate {"))
-    assert ("func gestureRecognizerShouldBegin(_ swipe: UIGestureRecognizer) -> Bool { gates?.begins(swipe, kind: kind, "
-            "own: own) ?? false }") in gate
-    # the content's swipe hands UIKit's own delegate every other question; the edge's has only the one answer
-    assert ("nonisolated override func forwardingTarget(for selector: Selector!) -> Any? { kind == .content && "
-            "own?.responds(to: selector) == true ? own : nil }") in gate
-    # the gates held while their stack is: a recognizer holds its delegate weakly
-    assert "NSMapTable<UINavigationController, BackGates>.weakToStrongObjects()" in back
-    assert "private var edge: BackGate?" in back and "private var content: BackGate?" in back
     # the rule itself (Core, PhoneBackRuleTests)
     rule = flat(code((CORE / "PhoneBackRule.swift").read_text(encoding="utf-8")))
     assert ("public static func swipeBegins(pages: Int, moving: Bool, hidden: Bool) -> Bool { pages > 1 && !moving && "
             "!hidden }") in rule
+    # the gates held while their stack is: a recognizer holds its delegate weakly
+    assert "NSMapTable<UINavigationController, BackGates>.weakToStrongObjects()" in back
+    assert "private var edge: BackGate?" in back and "private var content: BackGate?" in back
+
+
+def test_the_swipe_from_the_page_yields_only_to_what_takes_the_same_drag():
+    back = code(source(BACK))
+    clear = flat(body(back, "private static func clear(_ swipe: UIGestureRecognizer) -> Bool {"))
+    # a pan: towards the trailing edge, more sideways than not, looked under where it began; any other swipe where it is
+    assert "guard ahead > abs(moved.y) else { return false }" in clear
+    assert "} else { start = swipe.location(in: view) }" in clear
+    assert "guard let pan = swipe as? UIPanGestureRecognizer" not in clear
+    # a control keeps it, and a sideways scroller not at its start
+    assert "if at is UIControl { return false }" in clear
+    assert "if abs(scroll.contentOffset.x - first) > 1 { return false }" in clear
+    # a cell only when it is marked as keeping its swipe right - an album's cover, notes and foot are cells too
+    assert ("if at is UICollectionViewCell || at is UITableViewCell, SwipeRightKept.marks(at) { return false }"
+            in clear)
+    assert not re.search(r"if at is UICollectionViewCell \|\| at is UITableViewCell( \|\| at is UIControl)? \{", clear)
+    marks = flat(body(back, "static func marks(_ cell: UIView) -> Bool {"))
+    assert ("var looking: [UIView] = [cell] while let at = looking.popLast() { if at is SwipeRightKeptView { return true } "
+            "looking.append(contentsOf: at.subviews) } return false") in marks
+    # the mark: on a List's song row while its Add to Queue is offered, on the iPhone on iOS 26 alone
+    kept = flat(body(back, "func keepsSwipeRight(_ kept: Bool) -> some View {"))
+    assert kept == ("func keepsSwipeRight(_ kept: Bool) -> some View { if AppBack.draws { background { if kept { "
+                    "SwipeRightKept() } } } else { self } }"), kept
+    swipe = flat(body(code(source("Player/AddToQueueSwipe.swift")), "private struct AddToQueueRow: ViewModifier {"))
+    assert "case .list: content .keepsSwipeRight(offered) .swipeActions(edge: .leading, allowsFullSwipe: true) {" in swipe
+    # marked nowhere else: every other row takes the swipe back
+    markers = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
+                     if ".keepsSwipeRight(" in code(path.read_text(encoding="utf-8")))
+    assert markers == ["Player/AddToQueueSwipe.swift"], markers
+
+
+def test_the_gate_answers_every_question_on_its_pages_and_uikit_on_the_others():
+    gate = flat(body(code(source(BACK)), "private final class BackGate: NSObject, UIGestureRecognizerDelegate {"))
+    # UIKit's own delegate held, strongly: the swipe holds only the gate now
+    assert "private let own: (any UIGestureRecognizerDelegate)?" in gate
+    assert "weak var own" not in gate
+    assert "private var answers: Bool { gates?.atAppBack ?? false }" in gate
+    assert ("func gestureRecognizerShouldBegin(_ swipe: UIGestureRecognizer) -> Bool { guard let gates else { return "
+            "own?.gestureRecognizerShouldBegin?(swipe) ?? true } return gates.begins(swipe, kind: kind, own: own) }") in gate
+    # on a page drawing the app's back, UIKit's defaults; on any other, UIKit's own delegate's answers
+    for question, default in (("shouldReceive touch: UITouch", "true"),
+                              ("shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer", "false"),
+                              ("shouldRequireFailureOf other: UIGestureRecognizer", "false"),
+                              ("shouldBeRequiredToFailBy other: UIGestureRecognizer", "false")):
+        label, argument = question.split(" ")[0], question.split(" ")[1].rstrip(":")
+        answer = (f"func gestureRecognizer(_ swipe: UIGestureRecognizer, {question}) -> Bool {{ guard !answers else {{ "
+                  f"return {default} }} return own?.gestureRecognizer?(swipe, {label}: {argument}) ?? {default} }}")
+        assert answer in gate, question
+    # nothing forwarded by the Objective-C runtime any more: each question answered in the open
+    assert "forwardingTarget" not in gate and "responds(to:" not in gate and "nonisolated" not in gate
+    # whose page is on top
+    at = flat(body(code(source(BACK)), "var atAppBack: Bool {"))
+    assert at == ("var atAppBack: Bool { guard let top = stack?.topViewController else { return false } return "
+                  "pages.object(forKey: top) != nil }"), at
 
 
 def test_the_pages_that_hid_the_back_still_hide_it():
@@ -240,7 +333,7 @@ def test_the_pages_that_hid_the_back_still_hide_it():
                       ), hidden
     assert ".onPreferenceChange(AppBackHidden.self) { (now: Bool) -> Void in hidden = now }" in flat(back)
     # read by the swipe too: the hook carries it to the gate
-    assert "hook.hidden = hidden" in back and "BackSwipe(hidden: hidden)" in back
+    assert "hook.hidden = hidden" in back and "BackSwipe(root: false, hidden: hidden)" in back
     # iOS's own back hidden nowhere else on the phone but a playlist's while it edits (it keeps iOS's back) and the
     # app's back itself; the Mac's pages as they were
     hiders = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
@@ -248,3 +341,23 @@ def test_the_pages_that_hid_the_back_still_hide_it():
     assert hiders == ["Mac/Edit/MacEditWindow.swift", "Mac/Manage/MacPeoplePage.swift", "Playlists/PlaylistView.swift",
                       "Shared/AppBack.swift"], hiders
     assert ".navigationBarBackButtonHidden(editing)" in code(source("Playlists/PlaylistView.swift"))
+
+
+def test_every_page_that_hides_its_way_back_is_one_appRoutes_draws():
+    # appBackHidden is a preference only a page's AppBack reads: anywhere else, on iOS 26, it would hide nothing
+    pages = routed_pages()
+    calls = []
+    for path in sorted(APP.rglob("*.swift")):
+        name = path.relative_to(APP).as_posix()
+        if name == BACK:
+            continue
+        text = code(path.read_text(encoding="utf-8"))
+        for match in re.finditer(r"\.appBackHidden\(", text):
+            owner = re.findall(r"^(?:private |fileprivate )?struct (\w+)", text[:match.start()], flags=re.M)
+            calls.append((name, owner[-1] if owner else None))
+    assert calls == [("Manage/PeopleScreen.swift", "PeopleScreen"), ("Manage/PeopleScreen.swift", "PersonScreen"),
+                     ("You/ChangePasswordScreen.swift", "ChangePasswordScreen")], calls
+    for name, owner in calls:
+        assert owner in pages, (name, owner)
+    # and the rule catches one that isn't (the planted check of the reading)
+    assert "PersonRow" not in pages

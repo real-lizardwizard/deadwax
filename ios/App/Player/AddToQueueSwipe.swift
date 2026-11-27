@@ -80,6 +80,9 @@ private struct AddToQueueRow: ViewModifier {
         switch place {
         case .list:
             content
+                // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") the swipe right the row's own: iOS 26's swipe
+                // back from the page's content never begins on it (AppBack.swift)
+                .keepsSwipeRight(offered)
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     if offered {
                         Button {

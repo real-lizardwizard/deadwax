@@ -1136,5 +1136,8 @@ extension View {
             // (AppBack.swift - notes/ios.md "No circles in the bars (27 Nov)")
             .appBack(route.takesAppBack)
         }
+        // (27 Nov) the stack's swipes back gated as the tab shows, so a page pushed on it draws the app's back from its
+        // first frame (AppBack.swift)
+        .appBackStack()
     }
 }
