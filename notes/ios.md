@@ -24165,6 +24165,8 @@ bar every pushed page (an album, a playlist) has always had, and that no report 
   `buildLimitedAvailability` is iOS 17.5+, so the `if #available(iOS 26.0, *)` is a View-level branch
   (`libraryBarItems`, fileprivate in LibraryTop.swift: two `toolbar {}`s of the same three items, LibraryBarItem's),
   the same guard as Edit/EditAlbumSheet.swift's. Kept local and small: a shared no-glass helper is another builder's.
+  (Since the no-circles slice's fourth commit the three are made in `.flatToolbar { }`, that shared helper, and
+  `libraryBarItems` is gone - "No circles in the bars (27 Nov)" below.)
 - **The bar's dress**: nothing is set on it - no toolbarBackground, no scroll edge effect, no appearance proxy - as
   AlbumView and PlaylistView set nothing on theirs. The page is `.background(DWPalette.page)`. Each Library page draws
   its quiet line above its own ScrollView, so a list scrolls under the page's line, never under the bar: the bar and
@@ -24252,7 +24254,8 @@ ToolbarContentBuilder's `buildLimitedAvailability`, iOS 17.5 in the 27.2 SDK, ag
 item of the iOS 26 one hidden (the switch among them: on a capsule it would be glass, and the Library's line lights its
 Yours | All with the switch's own line) and no `#available` inside any toolbar block of LibraryTop or LibraryView. A
 shared `.flatToolbar` (Shared/FlatToolbar.swift) is another slice's, not yet merged; this one is local, for the
-coordinator to fold in.
+coordinator to fold in. (Folded in since: "No circles in the bars (27 Nov)", the fourth commit - the version asked
+once, in FlatToolbar.swift, at the view.)
 
 ### After review (27 Nov)
 
@@ -24368,7 +24371,10 @@ alone. docs/ios.md check 653.
   (`.flatToolbar { bar }` - its principal, Edit, •••), ArtistView (its principal and •••, the ••• now `ellipsis`, not
   `ellipsis.circle`) and GroupView (its principal); and, in the third commit (after R19's merge), PlaylistView
   (`.flatToolbar { toolbar(proxy) }` - its principal, Cancel and Done while Edit is open, else Edit and •••) and
-  MBArtistView (its principal). No page names `sharedBackgroundVisibility` or `#available` itself.
+  MBArtistView (its principal); and, in the fourth commit (after 23d250ac's merge), the Library's top in iOS's bar
+  (LibraryTop.swift's LibraryBar: its three LibraryBarItems - Find, the principal's slot and switch, the ••• - made in
+  one `.flatToolbar { }`, where `libraryBarItems` had hidden each item's glass behind its own view-level `if
+  #available`). No page names `sharedBackgroundVisibility` or `#available` itself.
   **Why the whole toolbar, not each item** (a ToolbarContent modifier, `.flatBarItem()`, was the first draft): the OS's
   version has to be asked of a view. Asked of a ToolbarContent, an `if #available` is ToolbarContentBuilder's
   `buildLimitedAvailability(_ content: any ToolbarContent)`, which the SDK marks `@available(iOS 17.5, …)` - and the app
@@ -24489,13 +24495,28 @@ The second commit's re-check found four more, fixed in the third commit:
   editor, and on the EQ page's curve - it moves and the page doesn't go back. A SwiftUI drag on a pushed page against
   the content pop is exactly what N3 leaves to UIKit's own delegate.
 
+The fourth commit (after 23d250ac's merge - the vector fix, speed A, the readout, the Library's top in iOS's bar):
+
+- **The event and the press are the app's own on an AppBack page**, as the touch is. N3 had forwarded
+  `shouldReceive` an event and a press to UIKit's own delegate everywhere, and the third commit's Not verified named
+  the risk: hiding iOS's back is exactly when that delegate might refuse, and the event is asked first, so a refusal
+  there and the swipe could never begin. On a page drawing the app's back the gate now answers true to all three
+  without asking; on every other page all three are UIKit's own, as before. The relationships (simultaneous,
+  require-failure, be-required-to-fail) stay UIKit's on every page, as N3 asked.
+- **The Library's bar folded into `.flatToolbar`.** LibraryBar's `.libraryBarItems(…, …, …)` (two whole `toolbar {}`s
+  behind a view-level `if #available`, each item's glass hidden on its own) is `.flatToolbar { … }` holding the same
+  three LibraryBarItems in the same order, the last of the bar's modifiers as before; `libraryBarItems` is gone. Nothing
+  it draws or reads changed: each item still LibraryBarItem's ToolbarItem capped at xxxLarge, the principal still the
+  clear full-width view reading the slot in both states with the switch over it only unfolded, VoiceOver's order the
+  bar's from its leading end. The one difference is where the hiding is said: on the three as one ToolbarContent, as
+  the album's `bar` has had it since the first commit, rather than on each (Not verified, below).
+
 ### Still with glass - not this slice's (the follow-up list)
 
 From `grep ToolbarItem` under ios/App outside Mac/, after this commit:
 
-- **The Library's top** (LibraryView, LibraryTop): left to the Library's top slice, in another session, which adds
-  two `.toolbar { }` of its own with `sharedBackgroundVisibility`, to be folded into flatToolbar after it lands; not
-  touched here.
+- **The Library's top**: folded into flatToolbar in the fourth commit (above). LibraryView's Edit order sheet keeps its
+  Done (with the sheets below).
 - **Pushed pages' trailing items**: EQScreen (its `ellipsis.circle`, line 159), AlbumsScreen's trailing group,
   ArtistsScreen, RequestsScreen, EventLogScreen's group, NeedsLookScreen, PeopleScreen's group, EditAlbumSheet's
   trailing item, EQRoute's Done.
@@ -24509,20 +24530,25 @@ From `grep ToolbarItem` under ios/App outside Mac/, after this commit:
 
 ### Tests
 
-tests/test_ios_flat_bars.py: every ToolbarItem on the album, artist, release-group, playlist and MusicBrainz-artist
-pages lies in a `.flatToolbar` (counted: 3, 2, 1, 5, 1; the album's in `bar`, drawn by `.flatToolbar { bar }` alone,
-the playlist's in `toolbar(_:)`, drawn by `.flatToolbar { toolbar(proxy) }` alone), and none of the five has a plain
-`.toolbar`, with planted pages proving the check catches an item in a plain toolbar and a builder - property or
-function - drawn by one; the modifier's whole text (hidden on iOS 26, the plain toolbar on the Mac and before); the
+tests/test_ios_flat_bars.py: every ToolbarItem on the album, artist, release-group, playlist, MusicBrainz-artist and
+Library-top pages lies in a `.flatToolbar` (counted: 3, 2, 1, 5, 1, 1; the album's in `bar`, drawn by `.flatToolbar {
+bar }` alone, the playlist's in `toolbar(_:)`, drawn by `.flatToolbar { toolbar(proxy) }` alone, the Library's in
+LibraryBarItem, a ToolbarContent of its own made only inside the `.flatToolbar`), and none of the six has a plain
+`.toolbar`, with planted pages proving the check catches an item in a plain toolbar and a builder - property, function
+or ToolbarContent struct - drawn by one; the Library's three in their order, its principal's slot and switch as
+before, no `libraryBarItems`, `sharedBackgroundVisibility` or `#available` left in LibraryTop; the modifier's whole
+text (hidden on iOS 26, the plain toolbar on the Mac and before); the
 artist's ••• is `ellipsis`, never `ellipsis.circle`; appRoutes ends in `.appBack()`, `takesAppBack` is gone and
 nothing under Mac/ draws it; TabStack keeps BackStackSeen, hooks its root and tells its NavigationStack, and no other
 file does; the back is PhoneBack in a flat leading item that dismisses, with escape, and the page itself where it
-isn't drawn; the swipe is UIKit's two recognizers with BackGate their delegate (`own` weakly, two questions its own,
-five UIKit's) and the rule Core's; the pages that hid the back still hide it, a playlist while it edits among them,
+isn't drawn; the swipe is UIKit's two recognizers with BackGate their delegate (`own` weakly; whether it begins and
+the event, touch and press its own on an AppBack page; the three relationships UIKit's everywhere) and the rule
+Core's; the pages that hid the back still hide it, a playlist while it edits among them,
 and `navigationBarBackButtonHidden(` is left only in AppBack.swift and two Mac pages. DeadwaxCore's
 PhoneBackRuleTests: the swipe's rule, the name's order, a long name giving way to "Back" (130 of 390 keeps it, 131
 doesn't), and VoiceOver's words. test_ios_change_password, test_ios_people, test_ios_phone_look and
-test_ios_mac_reach follow the new names.
+test_ios_mac_reach follow the new names; test_ios_palette's Library-top pins read the flat bar where they read
+`libraryBarItems`' two toolbars.
 
 ### Not verified - only the phones can say (653)
 
@@ -24534,9 +24560,8 @@ swipe right from an album's cover going back, and one on its song still queueing
 the finger: whether SwiftUI's List puts a row's UIViewRepresentable inside its UICollectionViewCell is the phone's to
 show); whether the tab's first page's look reaches the pages pushed after it (the environment on the NavigationStack),
 or each page draws iOS's back for its first frames; Similar Artists' row still scrolling; the EQ's handles dragged to
-the right moving, not going back (UIKit's own delegate's relationships, N3); whether UIKit's own delegate answers the
-event question in a way that turns the swipe away while iOS's back is hidden (if the swipe never begins on a page with
-the app's back, that is the first place to look - the touch question is answered for exactly that reason); a
+the right moving, not going back (UIKit's own delegate's relationships, N3); the Library's three with no glass now
+that the hiding is said once for the three rather than on each (as the album's bar has it - 652 and 653 look); a
 playlist's Cancel and Done with no glass (iOS 26 may still draw `.confirmationAction`'s Done prominent, tinted, whatever
 the shared background), and the back coming back on Cancel; VoiceOver's "Library, Back" and the scrub; Ethan's phone;
 and the Mac unchanged, a playlist's Edit on it too.

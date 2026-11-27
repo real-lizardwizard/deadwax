@@ -7810,8 +7810,9 @@ glass, and nothing changes; the Mac doesn't change.
   and a two-finger scrub goes back - from the page, and with the back itself selected. At the largest text sizes,
   touch and hold the back: it shows large, as the tab bar's buttons do. In Settings > Manage > People, while a change
   is being saved the back is gone and a swipe from the edge or the middle does nothing, as before. On Ethan's phone
-  too, or "not done yet". On the Mac, an album's, an artist's, a playlist's and the album you don't have's toolbars
-  are as they were, and a playlist's **Edit** still has **Cancel** and **Done**.
+  too, or "not done yet". The Library's own top (652) still has no circles behind the magnifying glass, the switch or
+  the •••. On the Mac, an album's, an artist's, a playlist's and the album you don't have's toolbars are as they
+  were, and a playlist's **Edit** still has **Cancel** and **Done**.
 
 #### The Library's line shows what is chosen (654)
 

@@ -558,28 +558,22 @@ def test_the_librarys_top_is_in_ioss_own_bar():
         "LibraryBarItem(placement: .principal) { ZStack { Color.clear .frame(maxWidth: .infinity, maxHeight: 0) "
         ".onGeometryChange(for: CGFloat.self) { (place: GeometryProxy) -> CGFloat in place.size.width } action: { "
         "(width: CGFloat) -> Void in slot = width } .accessibilityHidden(true) if !folds { switcher "
-        ".frame(idealWidth: room, maxWidth: room) } } },"), principal
+        ".frame(idealWidth: room, maxWidth: room) } } }"), principal
     assert bar.count("LibraryBarItem(placement:") == 3 and "ToolbarItem(" not in bar
     # nothing on the bar's items stops a tap: no item disabled, nothing in them out of hit testing
     for code in (bar, top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryTopRow")],
                  library[library.index("private func switcher("):library.index("private func more(")],
                  library[library.index("private func more("):library.index("private func menuItem(")]):
         assert ".allowsHitTesting(false)" not in code and not re.search(r"\.disabled\((?!!item\.enabled)", code), code[:80]
-    # no glass behind any of them on iOS 26 and later (iOS's glass circles: "a no-no", James): each item's shared
-    # background hidden, behind the SDK's availability, as Edit album's chip is; the bar's only toolbar
-    items = top[top.index("fileprivate func libraryBarItems<"):top.index("private struct LibraryTopRow: Layout {")]
-    assert re.sub(r"\s+", " ", items[items.index("if #available"):]).startswith(
-        "if #available(iOS 26.0, *) { toolbar { find.sharedBackgroundVisibility(.hidden) "
-        "middle.sharedBackgroundVisibility(.hidden) more.sharedBackgroundVisibility(.hidden) } } else { toolbar { find "
-        "middle more } }")
-    assert top.count("toolbar {") == 2 and top.count(".toolbar(") == 0
-    # no item of the Library's bar without it (the switch too: on a capsule it would be glass, and the line under it
-    # lights its Yours | All with the switch's own line) - each item handed in, each hidden on iOS 26
-    flat = items[items.index("if #available(iOS 26.0, *) {"):items.index("} else {")]
-    flat = flat[flat.index("toolbar {") + len("toolbar {"):flat.rindex("}")]
-    lines = [line.strip() for line in flat.splitlines() if line.strip()]
-    assert lines == [f"{name}.sharedBackgroundVisibility(.hidden)" for name in ("find", "middle", "more")], lines
-    assert len(lines) == bar.count("LibraryBarItem(placement:")
+    # no glass behind any of them on iOS 26 and later (iOS's glass circles: "a no-no", James): (27 Nov, no circles in the
+    # bars) the three in the one flat bar every pushed page's items are in, `.flatToolbar { }` (FlatToolbar.swift, its
+    # own test tests/test_ios_flat_bars.py), the bar's only toolbar
+    assert top.count(".flatToolbar {") == 1 and top.count("toolbar {") == 0 and top.count(".toolbar(") == 0
+    assert "sharedBackgroundVisibility" not in top and "libraryBarItems" not in top
+    # no item of the Library's bar outside it (the switch too: on a capsule it would be glass, and the line under it
+    # lights its Yours | All with the switch's own line) - the three made inside it, and nowhere else
+    items = bar[bar.index(".flatToolbar {"):]
+    assert items.count("LibraryBarItem(placement:") == bar.count("LibraryBarItem(placement:") == 3
     # and the version asked at the view, never inside toolbar content: an `if #available` there is
     # ToolbarContentBuilder's buildLimitedAvailability, iOS 17.5 in the SDK, a crash on 17.0-17.4 swiftc doesn't flag
     def braced(text, opening):
@@ -589,11 +583,12 @@ def test_the_librarys_top_is_in_ioss_own_bar():
             if depth == 0:
                 return text[opening + 1:at]
         raise AssertionError(text[opening:opening + 80])
-    contents = [braced(text, match.end() - 1) for text in (top, library) for match in re.finditer(r"toolbar \{", text)]
-    # the bar's two (iOS 26's, then before it) and Edit order's sheet's Done
-    assert len(contents) == 3 and "sharedBackgroundVisibility" in contents[0]
+    contents = [braced(text, match.end() - 1) for text in (top, library)
+                for match in re.finditer(r"(?:\btoolbar|\.flatToolbar) \{", text)]
+    # the bar's flat one and Edit order's sheet's Done
+    assert len(contents) == 2 and "LibraryBarItem(placement: .topBarLeading)" in contents[0]
     assert not [content for content in contents if "#available" in content], contents
-    item = top[top.index("private struct LibraryBarItem<"):top.index("fileprivate func libraryBarItems<")]
+    item = top[top.index("private struct LibraryBarItem<"):top.index("private struct LibraryTopRow: Layout {")]
     assert "ToolbarItem(placement: placement) {\n            item\n                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)" in item
     # the same faces as the Mac's row: Find's glyph and the ••• PhoneCircleStyle's, the switch DWSegmented large
     find = top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryBarItem<")]

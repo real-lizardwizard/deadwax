@@ -26,14 +26,15 @@ import UIKit
 // THE SWIPE BACK. The swipe is UIKit's own gesture still (UINavigationController's `interactivePopGestureRecognizer`, and
 // iOS 26's `interactiveContentPopGestureRecognizer`, from anywhere on the page - its header says to "retrieve the gesture
 // recognizer and tie it to the behavior of other gesture recognizers", and nothing of its delegate). The gate (BackGate) is
-// each one's delegate, holding the one UIKit had. While the page on top draws the app's back, the gate answers two
-// questions itself: whether the swipe begins - by PhoneBackRule.swipeBegins (a page under, nothing moving, the way back
-// not put away), the swipe from the content not where something under the finger takes the same drag (BackGates.clear) -
-// and whether it takes a touch (every one: iOS's own back is hidden, and UIKit's delegate may turn the swipe away for
-// that). Everything else - what it recognizes beside, what it waits for and what waits for it, whether it takes an
-// event or a press - is UIKit's own delegate's on every page, so the two swipes and the page's scrolling keep the
-// order UIKit gives them (its defaults where it has no delegate: alone, waiting for nothing). On any other page of the
-// stack (the tab's first page, under the swipe's start) every question is UIKit's own delegate's, as before.
+// each one's delegate, holding the one UIKit had. While the page on top draws the app's back, the gate answers
+// whether the swipe begins - by PhoneBackRule.swipeBegins (a page under, nothing moving, the way back not put away),
+// the swipe from the content not where something under the finger takes the same drag (BackGates.clear) - and
+// whether it takes what reaches it: every event, touch and press, never asking UIKit's delegate, since iOS's own back
+// is hidden there and that is exactly when UIKit's delegate might turn the swipe away, and then it could never
+// begin. What it recognizes beside, what it waits for and what waits for it are UIKit's own delegate's on every page,
+// so the two swipes and the page's scrolling keep the order UIKit gives them (its defaults where it has no
+// delegate: alone, waiting for nothing). On any other page of the stack (the tab's first page, under the swipe's
+// start) every question is UIKit's own delegate's, as before.
 // The pop itself, its animation and its cancelling, are UIKit's.
 //
 // LOST with iOS's own: the long press on the back button that lists the pages under it; and a page under renamed while
@@ -435,10 +436,10 @@ private final class BackGates {
 }
 
 /// The delegate of one of a stack's swipes back, holding UIKit's own (`own`). While the page on top draws the app's back
-/// (BackGates.atAppBack) it answers two questions itself: whether the swipe begins (the app's rule) and whether it takes a
-/// touch (every one). Every other question - what it recognizes beside, what it waits for and what waits for it, whether
-/// it takes an event or a press - goes to UIKit's own delegate on every page, UIKit's defaults where there is none; and on
-/// any other page so do those two, as if the gate weren't there.
+/// (BackGates.atAppBack) it answers itself whether the swipe begins (the app's rule) and whether it takes an event, a
+/// touch or a press (every one). What it recognizes beside, what it waits for and what waits for it go to UIKit's own
+/// delegate on every page, UIKit's defaults where there is none; and on any other page so does everything, as if the
+/// gate weren't there.
 @MainActor
 private final class BackGate: NSObject, UIGestureRecognizerDelegate {
     enum Kind {
@@ -490,12 +491,18 @@ private final class BackGate: NSObject, UIGestureRecognizerDelegate {
         own?.gestureRecognizer?(swipe, shouldBeRequiredToFailBy: other) ?? false
     }
 
+    // (the review, 27 Nov) what reaches the swipe: the app's own on a page drawing the app's back, as the touch is -
+    // UIGestureRecognizer.h asks the event first, "once before either -gestureRecognizer:shouldReceiveTouch: or
+    // -gestureRecognizer:shouldReceivePress:", and a refusal there would stop the swipe before the touch is asked
+
     func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldReceive event: UIEvent) -> Bool {
-        own?.gestureRecognizer?(swipe, shouldReceive: event) ?? true
+        guard !answers else { return true }
+        return own?.gestureRecognizer?(swipe, shouldReceive: event) ?? true
     }
 
     func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
-        own?.gestureRecognizer?(swipe, shouldReceive: press) ?? true
+        guard !answers else { return true }
+        return own?.gestureRecognizer?(swipe, shouldReceive: press) ?? true
     }
 }
 

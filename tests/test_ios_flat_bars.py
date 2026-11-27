@@ -1,8 +1,9 @@
 """No circles in the bars (notes/ios.md "No circles in the bars (27 Nov)"; James, 27 Nov: "Also circular buttons in album
 artist and playlist pages are a no-no"). On iOS 26 and later the navigation bar draws its items and iOS's own back button
-on glass - the circles he saw. The album's page, an artist's, the album you don't have, a playlist's and an artist found
-on MusicBrainz put every bar item through one modifier, FlatToolbar.swift's `flatToolbar { }` (`toolbar { }` with the
-glass hidden on iOS 26 and later, the Mac's toolbars untouched); the artist's ••• is a bare "ellipsis"; and every page
+on glass - the circles he saw. The album's page, an artist's, the album you don't have, a playlist's, an artist found
+on MusicBrainz and the Library's own top put every bar item through one modifier, FlatToolbar.swift's `flatToolbar { }`
+(`toolbar { }` with the glass hidden on iOS 26 and later, the Mac's toolbars untouched); the artist's ••• is a bare
+"ellipsis"; and every page
 pushed on a tab draws the app's own back in iOS's place (AppBack.swift: `‹ Library` in the accent's words, its glass
 hidden too), iOS's swipe back kept through UIKit's own recognizers with the app deciding when it may begin (Core's
 PhoneBackRule, tested on Linux).
@@ -20,7 +21,7 @@ APP = IOS / "App"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 
 PAGES = ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift", "Playlists/PlaylistView.swift",
-         "Search/MBArtistView.swift")
+         "Search/MBArtistView.swift", "Library/LibraryTop.swift")
 FLAT = "Shared/FlatToolbar.swift"
 BACK = "Shared/AppBack.swift"
 ROUTES = "Shared/Routes.swift"
@@ -73,10 +74,16 @@ def toolbar_items(text: str) -> list[int]:
 def flat_spans(text: str) -> list[tuple[int, int]]:
     """What each `.flatToolbar { … }` in `text` (code alone) holds - and each ToolbarContentBuilder's body, a property
     (the album's `bar`) or a function (a playlist's `toolbar(_:)`), when it is used nowhere but as a whole
-    `.flatToolbar { name }` or `.flatToolbar { name(…) }`."""
+    `.flatToolbar { name }` or `.flatToolbar { name(…) }`; and each ToolbarContent of the file's own (the Library's
+    `LibraryBarItem`) when every one of it made is inside a `.flatToolbar { … }`."""
     spans = []
     for match in re.finditer(r"\.flatToolbar \{", text):
         spans.append((match.end() - 1, swift.closer(text, match.end() - 1)))
+    toolbars = list(spans)
+    for match in re.finditer(r"\bstruct (\w+)(?:<[^>{]*>)?: ToolbarContent \{", text):
+        made = [use.start() for use in re.finditer(rf"\b{match.group(1)}\(", text)]
+        if made and all(any(start < at < end for start, end in toolbars) for at in made):
+            spans.append((match.end() - 1, swift.closer(text, match.end() - 1)))
     for match in re.finditer(r"@ToolbarContentBuilder (?:private )?var (\w+): some ToolbarContent \{", text):
         name = match.group(1)
         uses = len(re.findall(rf"\b{name}\b", text)) - 1
@@ -98,7 +105,7 @@ def flattened(text: str) -> list[int]:
 
 # ----------------------------------------------------------------------------- the bar's items
 
-def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
+def test_every_item_on_the_six_pages_goes_through_the_flat_modifier():
     counts = {}
     for name in PAGES:
         text = code(source(name))
@@ -106,9 +113,11 @@ def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
         counts[name] = len(items)
         assert not flattened(text), f"{name}: a ToolbarItem with its glass, at {flattened(text)}"
     # the album's title, Edit and its •••; the artist's name and its •••; the album you don't have's title; a playlist's
-    # name, Cancel and Done while it edits, else Edit and its •••; an artist found on MusicBrainz's name
+    # name, Cancel and Done while it edits, else Edit and its •••; an artist found on MusicBrainz's name; the Library's
+    # one LibraryBarItem, made three times
     assert counts == {"Album/AlbumView.swift": 3, "Artist/ArtistView.swift": 2, "Search/GroupView.swift": 1,
-                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 1}, counts
+                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 1,
+                      "Library/LibraryTop.swift": 1}, counts
     # and no other way into those bars: no ToolbarItemGroup, no `.toolbar` at all, one `.flatToolbar` each (the album's
     # `{ bar }`, the playlist's `{ toolbar(proxy) }`)
     for name in PAGES:
@@ -116,6 +125,32 @@ def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
         assert "ToolbarItemGroup" not in text and ".toolbar" not in text and text.count(".flatToolbar {") == 1, name
     assert ".flatToolbar { bar }" in code(source("Album/AlbumView.swift"))
     assert ".flatToolbar { toolbar(proxy) }" in code(source("Playlists/PlaylistView.swift"))
+
+
+def test_the_librarys_top_is_flat_in_one_place():
+    # (27 Nov) the Library's three in iOS's bar - Find, the switch (or the slot held empty, folded), the ••• - in the one
+    # flat bar, in the bar's order, each a LibraryBarItem; nothing of the bar's own left to hide the glass or ask the OS
+    top = code(source("Library/LibraryTop.swift"))
+    bar = body(top, "struct LibraryBar<")
+    flat_bar = flat(body(bar, ".flatToolbar {"))
+    made = [flat_bar.index(part) for part in ("LibraryBarItem(placement: .topBarLeading) { LibraryFindButton(",
+                                              "LibraryBarItem(placement: .principal) { ZStack {",
+                                              "LibraryBarItem(placement: .topBarTrailing) { more }")]
+    assert made == sorted(made) and flat_bar.count("LibraryBarItem(") == 3 and top.count("LibraryBarItem(") == 3
+    assert flat_bar.endswith("LibraryBarItem(placement: .topBarTrailing) { more } }"), flat_bar[-120:]
+    # the slot's clear view in both states, the switch over it only unfolded - as before
+    assert ("ZStack { Color.clear .frame(maxWidth: .infinity, maxHeight: 0) .onGeometryChange(for: CGFloat.self) { (place: "
+            "GeometryProxy) -> CGFloat in place.size.width } action: { (width: CGFloat) -> Void in slot = width } "
+            ".accessibilityHidden(true) if !folds { switcher .frame(idealWidth: room, maxWidth: room) } }") in flat_bar
+    # each item capped as the bars are, and nothing else in the item
+    item = flat(body(top, "private struct LibraryBarItem<"))
+    assert item == ("private struct LibraryBarItem<Item: View>: ToolbarContent { let placement: ToolbarItemPlacement "
+                    "@ViewBuilder let item: Item var body: some ToolbarContent { ToolbarItem(placement: placement) { item "
+                    ".dynamicTypeSize(...DynamicTypeSize.xxxLarge) } } }"), item
+    # the old per-item hiding gone with its `if #available`
+    assert "libraryBarItems" not in top and "sharedBackgroundVisibility" not in top and "#available" not in top
+    # the last of the bar's modifiers, as it was
+    assert flat(body(bar, "var body: some View {")).endswith("LibraryBarItem(placement: .topBarTrailing) { more } } }")
 
 
 def test_the_check_finds_an_item_left_with_its_glass():
@@ -137,6 +172,16 @@ def test_the_check_finds_an_item_left_with_its_glass():
     assert len(flattened(code(function + "Text(a)\n    .toolbar { bar(proxy) }\n"))) == 1
     assert len(flattened(code(function + "Text(a)\n    .flatToolbar { bar(proxy) }\nText(b)\n    .toolbar { bar(proxy) }\n"
                               ))) == 1
+    # a ToolbarContent of the page's own (the Library's `LibraryBarItem`): flat only while every one made is in a flat bar
+    item = ("private struct Item<Face: View>: ToolbarContent {\n    let placement: ToolbarItemPlacement\n"
+            "    @ViewBuilder let face: Face\n\n    var body: some ToolbarContent {\n"
+            "        ToolbarItem(placement: placement) {\n            face\n        }\n    }\n}\n")
+    assert not flattened(code(item + "Text(a)\n    .flatToolbar {\n        Item(placement: .principal) { Text(t) }\n"
+                                     "        Item(placement: .topBarTrailing) { Text(u) }\n    }\n"))
+    assert len(flattened(code(item + "Text(a)\n    .toolbar {\n        Item(placement: .principal) { Text(t) }\n    }\n"))) == 1
+    assert len(flattened(code(item + "Text(a)\n    .flatToolbar {\n        Item(placement: .principal) { Text(t) }\n    }\n"
+                                     "Text(b)\n    .toolbar {\n        Item(placement: .principal) { Text(t) }\n    }\n"))) == 1
+    assert len(flattened(code(item))) == 1
 
 
 def test_the_modifier_hides_the_glass_on_ios_26_and_never_on_the_mac():
@@ -343,7 +388,7 @@ def test_the_swipe_from_the_page_yields_only_to_what_takes_the_same_drag():
     assert markers == ["Player/AddToQueueSwipe.swift"], markers
 
 
-def test_the_gate_answers_two_questions_on_its_pages_and_uikit_the_rest():
+def test_the_gate_answers_what_reaches_the_swipe_on_its_pages_and_uikit_the_rest():
     gate = flat(body(code(source(BACK)), "private final class BackGate: NSObject, UIGestureRecognizerDelegate {"))
     # (the review, 27 Nov) UIKit's own delegate held weakly, as the swipe held it: the stack holds it (it can be the stack
     # itself), and a strong hold would keep the stack - BackGates.all's weak key - alive through its own value
@@ -354,19 +399,22 @@ def test_the_gate_answers_two_questions_on_its_pages_and_uikit_the_rest():
     assert held == ("private weak var gates: BackGates? let kind: Kind private weak var own: (any "
                     "UIGestureRecognizerDelegate)?"), held
     assert "private var answers: Bool { gates?.atAppBack ?? false }" in gate
-    # the app's: whether the swipe begins, and whether it takes a touch (every one, on a page drawing the app's back)
+    # the app's: whether the swipe begins, and whether it takes what reaches it - every event, touch and press, never
+    # UIKit's delegate's word, on a page drawing the app's back (iOS's back hidden there, when that delegate might refuse,
+    # and the event is asked first: a refusal there and the swipe could never begin); UIKit's own on any other page
     assert ("func gestureRecognizerShouldBegin(_ swipe: UIGestureRecognizer) -> Bool { guard let gates else { return "
             "own?.gestureRecognizerShouldBegin?(swipe) ?? true } return gates.begins(swipe, kind: kind, own: own) }") in gate
-    assert ("func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { guard !answers "
-            "else { return true } return own?.gestureRecognizer?(swipe, shouldReceive: touch) ?? true }") in gate
-    assert gate.count("answers") == 2
+    for question in ("shouldReceive event: UIEvent", "shouldReceive touch: UITouch", "shouldReceive press: UIPress"):
+        argument = question.split(" ")[1].rstrip(":")
+        answer = (f"func gestureRecognizer(_ swipe: UIGestureRecognizer, {question}) -> Bool {{ guard !answers else {{ "
+                  f"return true }} return own?.gestureRecognizer?(swipe, shouldReceive: {argument}) ?? true }}")
+        assert answer in gate, question
+    assert gate.count("answers") == 4
     # UIKit's own delegate's on every page, its defaults where there is none: the order UIKit gives the two swipes and the
-    # page's scrolling, and whether an event or a press reaches the swipe at all
+    # page's scrolling
     for question, default in (("shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer", "false"),
                               ("shouldRequireFailureOf other: UIGestureRecognizer", "false"),
-                              ("shouldBeRequiredToFailBy other: UIGestureRecognizer", "false"),
-                              ("shouldReceive event: UIEvent", "true"),
-                              ("shouldReceive press: UIPress", "true")):
+                              ("shouldBeRequiredToFailBy other: UIGestureRecognizer", "false")):
         label, argument = question.split(" ")[0], question.split(" ")[1].rstrip(":")
         answer = (f"func gestureRecognizer(_ swipe: UIGestureRecognizer, {question}) -> Bool {{ "
                   f"own?.gestureRecognizer?(swipe, {label}: {argument}) ?? {default} }}")

@@ -97,7 +97,8 @@ struct LibraryTop<Find: View, Switch: View, More: View>: View {
 /// end, the switch of the pages as its principal item, given the room iOS gives that item between the two glyphs (its
 /// `slot`, measured - LibraryTopFit.barRoom), and the ••• at its trailing end, the same faces as the Mac's row
 /// (PhoneCircleStyle, DWSegmented large), each capped at xxxLarge and, on iOS 26 and later, with no glass behind it
-/// (`libraryBarItems`). VoiceOver reads the bar from its leading end: Find, the switch, the •••.
+/// (`flatToolbar`, FlatToolbar.swift, as an album's, an artist's and a playlist's bars have it). VoiceOver reads the
+/// bar from its leading end: Find, the switch, the •••.
 ///
 /// Where the switch's equal segments need more than that slot (LibraryTopFit.barFolds), it leaves the bar for a row
 /// of its own at the top of the page, under the bar, as far in from each edge as the row's sides
@@ -168,10 +169,13 @@ struct LibraryBar<Find: View, Switch: View, More: View, Content: View>: View {
         }
         .background(DWPalette.page)
         .navigationBarTitleDisplayMode(.inline)
-        .libraryBarItems(
+        // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") the three with no glass behind them on iOS 26 and
+        // later, through the modifier the pushed pages' bars take; the OS's version asked of the view, never inside
+        // toolbar content
+        .flatToolbar {
             LibraryBarItem(placement: .topBarLeading) {
                 LibraryFindButton(label: findLabel, open: openFind)
-            },
+            }
             LibraryBarItem(placement: .principal) {
                 ZStack {
                     // the room iOS gives the principal item between Find and the •••, read for the fold - there in
@@ -190,10 +194,11 @@ struct LibraryBar<Find: View, Switch: View, More: View, Content: View>: View {
                             .frame(idealWidth: room, maxWidth: room)
                     }
                 }
-            },
+            }
             LibraryBarItem(placement: .topBarTrailing) {
                 more
-            })
+            }
+        }
     }
 
     /// The switch folds out of the bar where its segments need more than the principal item's slot (LibraryTopFit
@@ -236,31 +241,6 @@ private struct LibraryBarItem<Item: View>: ToolbarContent {
         ToolbarItem(placement: placement) {
             item
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        }
-    }
-}
-
-extension View {
-    /// (27 Nov) The Library's three in iOS's bar - on iOS 26 and later each with no glass behind it, as the drawings'
-    /// top has none (iOS 26's own glass circles behind bar items: "circular buttons ... are a no-no", James, 27 Nov).
-    /// `sharedBackgroundVisibility(.hidden)` on each item, the SDK's ToolbarContent modifier (iOS 26.0), as Now Playing's
-    /// sheetTopItems and Edit album's chip have it.
-    @ViewBuilder
-    fileprivate func libraryBarItems<Find: View, Middle: View, More: View>(
-        _ find: LibraryBarItem<Find>, _ middle: LibraryBarItem<Middle>, _ more: LibraryBarItem<More>
-    ) -> some View {
-        if #available(iOS 26.0, *) {
-            toolbar {
-                find.sharedBackgroundVisibility(.hidden)
-                middle.sharedBackgroundVisibility(.hidden)
-                more.sharedBackgroundVisibility(.hidden)
-            }
-        } else {
-            toolbar {
-                find
-                middle
-                more
-            }
         }
     }
 }
