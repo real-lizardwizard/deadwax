@@ -107,6 +107,9 @@ struct AlbumsScreen: View {
             } else {
                 shelf(personal: personal, page: nil)
                     .navigationTitle(title(personal: personal))
+                    // large, as it was: pushed over the Library's root, whose bar (27 Nov) is inline, `.automatic`
+                    // would take the root's
+                    .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)
                     .searchable(text: $ownTyped, placement: .navigationBarDrawer(displayMode: .always),
                                 prompt: Text(LibraryWords.findPlaceholder))
                     .autocorrectionDisabled()

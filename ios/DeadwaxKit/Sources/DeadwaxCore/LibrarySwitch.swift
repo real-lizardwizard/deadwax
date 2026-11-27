@@ -208,6 +208,22 @@ public enum LibraryTopFit {
         needs > room(width: width)
     }
 
+    /// (27 Nov) The iPhone's top is iOS's bar: each glyph a 44 pt item (`barItem`), placed at UIKit's margin and
+    /// spaced by UIKit, so the switch's room there is what iOS gives the bar's principal item - its `slot`, as measured.
+    /// Until a slot has been measured (0), the page's width less what the bar is taken to keep: each side's 16 in, its
+    /// item and a `barGap` of 8 - 136 in all.
+    public static let barItem: Double = 44
+    public static let barGap: Double = 8
+
+    public static func barRoom(slot: Double, width: Double) -> Double {
+        slot > 0 ? slot : width - 2 * (PhoneLook.rowSide + barItem + barGap)
+    }
+
+    /// The switch folds out of the bar where what it `needs` across is more than the bar's room for it.
+    public static func barFolds(needs: Double, slot: Double, width: Double) -> Bool {
+        needs > barRoom(slot: slot, width: width)
+    }
+
     /// The row `width` wide - or, asked its own width (nil), as wide as its switch's `needs` beside the circles: whether
     /// the switch folds, and the room it is offered across.
     public struct Row: Sendable, Equatable {
