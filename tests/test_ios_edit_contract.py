@@ -51,6 +51,12 @@ def reads(struct: str) -> set[str]:
     return set(keys.values())
 
 
+def cover_alone_answer():
+    """The function whose dict is the cover alone's answer: since the cover removal (101c6136) /library/art/fetch takes
+    the album's lock and answers from _save_cover_alone; before it, the route itself."""
+    return getattr(library_route, "_save_cover_alone", library_route.fetch_cover_art)
+
+
 def sends(struct: str) -> set[str]:
     """Every key an Encodable struct can send: the keys its CodingKeys name (its encode(to:) writes no other)."""
     return reads(struct)
@@ -168,6 +174,13 @@ def test_the_preview_holds_what_the_phone_reads(client):
         for tag, change in file["changes"].items():
             assert reads("TagChange") == set(change), tag
     assert reads("RetagArtPlan") <= set(plan["art"]), reads("RetagArtPlan") - set(plan["art"])
+    # (cover removal) the cover a replace deletes, and what stays, said with the cover off too; the identity the write
+    # checks is the server's own, never read
+    assert {"removes", "removes_refused", "also_covers", "still_shown_first"} <= reads("RetagArtPlan")
+    assert "removes_identity" not in reads("RetagArtPlan")
+    off = client.post("/deadwax/library/retag/preview", json={"album_path": ALBUM, "release": RELEASE, "fetch_art": False})
+    assert off.status_code == 200, off.text
+    assert reads("RetagArtPlan") <= set(off.json()["art"]), reads("RetagArtPlan") - set(off.json()["art"])
     # a merge's detail, named as plan_retag names it
     source = inspect.getsource(retag_module)
     for key in reads("RetagMerge"):
@@ -196,8 +209,27 @@ def test_an_apply_answers_what_the_phone_reads(client):
     assert "results = try fields.decode(RetagResults.self, forKey: .results)" in swift_struct("RetagResponse")
 
 
-def test_the_cover_alone_answers_what_the_phone_reads():
-    assert reads("CoverFetched") <= returned_keys(library_route.fetch_cover_art)
+def test_the_cover_alone_answers_what_the_phone_reads(tmp_path):
+    assert {"removed", "problems"} <= reads("CoverFetched")
+    assert reads("CoverFetched") <= returned_keys(cover_alone_answer()), reads("CoverFetched") - returned_keys(cover_alone_answer())
+    # (App Design, 27 Nov) once the old cover is gone, the words name another still shown first from the server's own
+    # sentence (RetagWords.stillShownAfter, lib/retagPlan.ts's): remove_replaced_cover's, made over a real folder, is the
+    # vectors' SHOWN_FIRST, around the name the words take out of it
+    album = tmp_path / "Portishead" / "Third (2008)"
+    album.mkdir(parents=True)
+    for name in ("01 Silence.flac", "folder.jpg", "cover.jpeg"):
+        (album / name).write_bytes(bytes(64))
+    plan = {"existing": "folder.jpg",
+            **retag_module.plan_cover_removal(sorted(album.iterdir()), album / "folder.jpg", "1200")}
+    (album / "cover.jpg").write_bytes(bytes(64))
+    removed, problems = retag_module.remove_replaced_cover(album, album / "cover.jpg", plan, tmp_path)
+    assert removed == "folder.jpg" and not (album / "folder.jpg").exists()
+    tail = " is still shown first - another cover in the album's folder, left as it was"
+    assert problems == [f"saved cover.jpg, but cover.jpeg{tail}"], problems
+    exporter = (CORE.parents[2] / "scripts" / "export-edit-vectors.cjs").read_text(encoding="utf-8")
+    assert f'const SHOWN_FIRST = "{problems[0]}"' in exporter
+    assert f'"{tail}"' in (CORE / "RetagFlow.swift").read_text(encoding="utf-8")
+    assert f'"{tail}"' in (CORE.parents[3] / "ui" / "src" / "lib" / "retagPlan.ts").read_text(encoding="utf-8")
 
 
 def test_the_marks_answer_what_the_phone_reads(client):

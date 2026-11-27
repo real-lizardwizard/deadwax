@@ -66,6 +66,7 @@ import Testing
     @Test func theFixtureIsThere() {
         #expect(fixture["made_by"].string == "ios/scripts/export-edit-vectors.cjs")
         expectMadeFrom(fixture, ["ui/src/lib/albumEdit.ts", "ui/src/lib/release.ts", "ui/src/lib/retagPlan.ts",
+                                 "ui/src/lib/errorWords.ts",
                                  "ui/src/lib/metadataQueue.ts", "ui/src/lib/typedMatch.ts", "ui/src/lib/releasePayload.ts",
                                  "ui/src/components/MetadataEditor.tsx the payload",
                                  "ui/src/components/MetadataEditor.tsx the fields a pick seeds",
@@ -76,6 +77,8 @@ import Testing
         #expect(fixture["statuses"].list.count == 220)
         #expect(fixture["payloads"].list.count == 140)
         #expect(fixture["plans"]["plans"].list.count == 120)
+        #expect(fixture["plans"]["coverPlans"].list.count == 360)
+        #expect(fixture["plans"]["saved"].list.count == 66)
         #expect(fixture["pressings"].list.count == 4)
     }
 
@@ -322,6 +325,21 @@ import Testing
         diffs.done()
     }
 
+    /// (Cover words, review) The cover box's words for `plan` (or none) under each cover the scan could have read, with
+    /// the switch off and on - lib/retagPlan.ts's coverToggle and coverHint.
+    static func coverBox(_ at: String, _ plan: RetagPlan?, _ rows: Web, _ diffs: ScreenDiffs) {
+        diffs.check("\(at): the scan's covers", rows.list.compactMap { $0["art"].string }, ["", "file", "embedded"])
+        for row in rows.list {
+            let art = row["art"].string!
+            diffs.text("\(at): cover box \(art)", RetagWords.coverToggle(plan, art: art), row["toggle"])
+            diffs.text("\(at): cover line \(art), off", RetagWords.coverHint(plan, fetchArt: false, art: art), row["off"])
+            diffs.text("\(at): cover line \(art), on", RetagWords.coverHint(plan, fetchArt: true, art: art), row["on"])
+            // (cover removal, final) Compare covers' button and line, the retag preview's cover their preview
+            diffs.text("\(at): cover only \(art)", RetagWords.coverOnly(plan, art: art), row["only"])
+            diffs.text("\(at): cover only line \(art)", RetagWords.coverOnlyHint(plan, art: art), row["onlyHint"])
+        }
+    }
+
     // MARK: the payload
 
     static func candidate(_ row: Web) -> RetagCandidate? {
@@ -431,10 +449,20 @@ import Testing
             diffs.text("\(at): rename wait", RetagWords.renameWait(plan), row["renameWait"])
             diffs.text("\(at): merge", RetagWords.merge(plan), row["merge"])
             diffs.text("\(at): summary", RetagWords.changeSummary(plan), row["summary"])
+            diffs.text("\(at): cover's line", RetagWords.coverLine(plan), row["coverLine"])
             diffs.text("\(at): applying", RetagWords.applying(plan), row["applying"])
-            diffs.text("\(at): cover box", RetagWords.coverToggle(existing: plan.art.existing), row["coverToggle"])
-            diffs.text("\(at): cover line", RetagWords.coverHint(existing: plan.art.existing, size: plan.art.size), row["coverHint"])
+            Self.coverBox("\(at)", plan, row["covers"], diffs)
             diffs.text("\(at): edition", RetagWords.editionPlaceholder(plan), row["editionPlaceholder"])
+        }
+        // (cover removal, 27 Nov) every art a preview can answer - no `removes`, null, the file a replace deletes - and a
+        // replace (or the switch off, the server's final) keeping the image there - not cover-named, a link - or with
+        // another cover still (or maybe) shown first
+        for (at, row) in plans["coverPlans"].list.enumerated() {
+            let body = try #require(row["body"].string)
+            let plan = try RetagPlan.read(Data(body.utf8))
+            diffs.text("cover plan \(at): summary", RetagWords.changeSummary(plan), row["summary"])
+            diffs.text("cover plan \(at): cover's line", RetagWords.coverLine(plan), row["coverLine"])
+            Self.coverBox("cover plan \(at)", plan, row["covers"], diffs)
         }
         for (at, row) in plans["results"].list.enumerated() {
             let results = Self.decoded(RetagResults.self, row["results"])
@@ -448,17 +476,12 @@ import Testing
         }
         let none = plans["noPlan"]
         diffs.text("no plan: applying", RetagWords.applying(nil), none["applying"])
-        diffs.text("no plan: cover box", RetagWords.coverToggle(existing: nil), none["coverToggle"])
-        diffs.text("no plan: cover line", RetagWords.coverHint(existing: nil, size: nil), none["coverHint"])
+        Self.coverBox("no plan", nil, none["covers"], diffs)
         diffs.text("no plan: edition", RetagWords.editionPlaceholder(nil), none["editionPlaceholder"])
-        for row in plans["covers"].list {
-            let art = row["art"].string!
-            diffs.text("cover only \(art)", RetagWords.coverOnly(hasArt: !art.isEmpty), row["label"])
-            diffs.text("cover only line \(art)", RetagWords.coverOnlyHint(hasArt: !art.isEmpty), row["hint"])
-        }
-        for row in plans["saved"].list {
-            diffs.text("saved", RetagWords.coverSaved(CoverFetched(written: row["written"].string, replaced: row["replaced"].string)),
-                       row["said"])
+        // the cover alone's answers as the app decodes them: a server's from before the removal and since
+        for (at, row) in plans["saved"].list.enumerated() {
+            let answer = Self.decoded(CoverFetched.self, row["answer"])
+            diffs.text("saved \(at) \(row["art"])", RetagWords.coverSaved(answer, art: row["art"].string!), row["said"])
         }
         for row in plans["originals"].list {
             diffs.text("original \(row["year"])", RetagWords.originalPlaceholder(row["year"].string!), row["placeholder"])

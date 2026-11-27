@@ -8,12 +8,14 @@
  * Tests/DeadwaxCoreTests/EditVectorTests.swift.
  *
  * Compiles lib/albumEdit.ts, lib/release.ts, lib/retagPlan.ts, lib/metadataQueue.ts, lib/typedMatch.ts, lib/owned.ts,
- * lib/format.ts, lib/permissions.ts and lib/releasePayload.ts with the repo's TypeScript and runs them AS THEY ARE over
+ * lib/format.ts, lib/permissions.ts, lib/releasePayload.ts and lib/errorWords.ts (retagPlan's asSentence) with the repo's
+ * TypeScript and runs them AS THEY ARE over
  * made inputs, plain to awkward (folded names, a scan with two folders of one release, credits of nobody, video
  * media, a sigma at a word's end, a merge with files kept back), and over the real pressings MusicBrainz answered
  * (tests/fixtures/pressings/). components/MetadataEditor.tsx's own rules and words - its constants, the payload it
  * lays the fields over, the fields a picked pressing seeds and the album seeds, its two search queries, a row's detail
- * and track count, the cover's lines, and its sentences - are read out of its source by pattern; the expressions are
+ * and track count, and its sentences - are read out of its source by pattern (the cover box's words are lib/retagPlan.ts's
+ * since the cover words' review, run over every cover the scan can read and both ways the tick can be); the expressions are
  * stripped of their types by TypeScript's own transpiler and evaluated as written. A pattern that no longer matches
  * stops this script, naming what moved.
  * Writes ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/edit/edit-vectors.json.
@@ -41,7 +43,7 @@ const FIXTURE = path.join(REPO, 'ios', 'DeadwaxKit', 'Tests', 'DeadwaxCoreTests'
 const CHECK = process.argv.includes('--check')
 const MADE_BY = 'ios/scripts/export-edit-vectors.cjs'
 const SOURCES = ['lib/albumEdit.ts', 'lib/release.ts', 'lib/retagPlan.ts', 'lib/metadataQueue.ts', 'lib/typedMatch.ts',
-  'lib/owned.ts', 'lib/format.ts', 'lib/permissions.ts', 'lib/releasePayload.ts']
+  'lib/owned.ts', 'lib/format.ts', 'lib/permissions.ts', 'lib/releasePayload.ts', 'lib/errorWords.ts']
 const EDITOR = 'components/MetadataEditor.tsx'
 const PRESSINGS = ['dummy', 'slow-rush', 'third', 'wish-you-were-here-experience']
 
@@ -129,13 +131,6 @@ const trackWords = piece(EDITOR, /\n\s*\{(\(release\.media \?\? \[\]\)\.length >
 const trackWordsOf = compiled(['release', 'tracks'], `return (${trackWords[1]}) + (${trackWords[2]})`)
 const mismatchOf = compiled(['tracks', 'album'], `return Boolean(${piece(EDITOR, /class=\{`metadata-release-tracks\$\{(tracks && tracks !== album\.track_count) \? ' mismatch' : ''\}`\}/, "a row's count differing")[1]})`)
 
-//? the cover's lines
-const coverToggleOf = compiled(['plan'], `return (${piece(EDITOR, /\{(plan\?\.art\.existing \? `Replace \$\{plan\.art\.existing\}` : 'Download cover art')\}/, 'the cover box')[1]})`)
-const coverHint = piece(EDITOR, /\{(plan\?\.art\.existing\n\s*\? '[^']*'\n\s*: '[^']*')\}\n\s*\{\/\*[^*]*\*\/\}\n\s*\{(plan\?\.art\.size\n\s*\? ` — \$\{plan\.art\.size === 'full' \? 'at full size' : `at \$\{plan\.art\.size\} × \$\{plan\.art\.size\}`\}`\n\s*: '')\}/, "the cover box's line")
-const coverHintOf = compiled(['plan'], `return (${coverHint[1]}) + (${coverHint[2]})`)
-const coverOnlyOf = compiled(['album'], `return (${piece(EDITOR, /: (album\.art \? 'Replace cover only' : 'Save cover only')\}/, 'the cover alone')[1]})`)
-const coverOnlyHintOf = compiled(['album'], `return (${piece(EDITOR, /title=\{\n\s*(album\.art\n\s*\? '[^']*'\n\s*: '[^']*')\n\s*\}/, "the cover alone's line")[1]})`)
-const coverSavedOf = compiled(['result'], `return (${piece(EDITOR, /setArtResult\((`Saved \$\{result\.written\}\$\{result\.replaced \? `, replacing \$\{result\.replaced\}` : ''\}\.`)\)/, 'the cover saved')[1]})`)
 const editionPlaceholderOf = compiled(['plan'], `return (${piece(EDITOR, /placeholder=\{(plan\?\.edition_label \|\| '[^']*')\}/, "the edition's placeholder")[1]})`)
 const originalPlaceholderOf = compiled(['fields'], `return (${piece(EDITOR, /placeholder=\{(fields\.year \|\| '[^']*')\}/, "the original year's placeholder")[1]})`)
 
@@ -645,6 +640,80 @@ function madeResults() {
   }
 }
 
+//? (cover words, review) the cover box's words - lib/retagPlan.ts's - for a plan (or none) under each cover the scan
+//? could have read and each way the tick can be; (cover removal, final) and Compare covers' button and line, whose
+//? preview is the retag preview's cover
+const ARTS = ['', 'file', 'embedded']
+function coverBox(plan) {
+  return ARTS.map((art) => ({ art, toggle: Plan.coverToggle(plan, art), off: Plan.coverHint(plan, false, art), on: Plan.coverHint(plan, true, art),
+    only: Plan.coverOnlyLabel(plan, art), onlyHint: Plan.coverOnlyHint(plan, art) }))
+}
+
+//? (cover removal, 27 Nov) the cover's words over every art a preview can answer, one plan each - a server's from
+//? before the removal (no `removes`) and since (null, or the file a replace deletes) - made here, not drawn at random, so
+//? the 120 above stay the plans they were. (Review) Then a replace's - and, the server's final, the tick off's, whose
+//? cover says what a replace WOULD do: deleting the cover there or keeping the image (not cover-named, a link, or a
+//? reason the client doesn't know), with other cover files still shown first, none, or - at full size - maybe
+function coverPlan(art) {
+  const plan = { album_path: 'Portishead/Third (2008)', source: '/music/Portishead/Third (2008)', target: null, target_path: null,
+    moves: false, merge: false, merge_detail: null, edition_label: '', files: [], changed_file_count: 1, file_count: 12,
+    matched_tracks: 12, expected_tracks: 12, art, problems: [], empty: false }
+  return { body: JSON.stringify(plan), summary: Plan.changeSummary(plan), coverLine: Plan.coverLine(plan), covers: coverBox(plan) }
+}
+
+function coverPlans() {
+  const out = []
+  for (const action of ['', 'download', 'replace']) for (const existing of [null, 'cover.jpg', 'folder.png'])
+    for (const removes of [undefined, null, 'cover.jpg', 'folder.png']) for (const size of [undefined, '1200']) {
+      out.push(coverPlan({ action, reason: '', existing, removes, size }))
+    }
+  const removals = [['cover.png', null, 'cover.png'], [null, null, 'cdart.png'], [null, 'not_a_cover_name', 'cdart.png'],
+    [null, 'link', 'folder.jpg'], [null, 'not_an_album', 'front.jpg'], [null, undefined, 'cdart.png']]
+  for (const action of ['replace', '']) for (const [removes, refused, existing] of removals)
+    for (const size of [undefined, '1200', 'full']) for (const first of [undefined, [], ['cover.jpeg', 'folder.jpg'], null])
+      for (const also of [[], ['cover.jpeg', 'folder.jpg']]) {
+        out.push(coverPlan({ action, reason: '', existing, removes, removes_refused: refused, removes_identity: removes ? [1, 2, 3, 4] : null,
+          also_covers: also, still_shown_first: first, size }))
+      }
+  return out
+}
+
+//? (cover removal, 27 Nov) the cover alone's answers: a server's from before the removal (written and replaced alone),
+//? and since - the file removed, the very file written over (in either case), a cover saved beside another, and what
+//? it has to say about the old cover, in src/retag.py's own sentences (remove_replaced_cover's); (App Design, 27 Nov) the
+//? old one gone with another still shown first, that one named from the sentence, its case as on disk (cover.jpeg stays
+//? lower case, Cover.jpeg keeps its capital: two files on a disk that tells case apart) - and a sentence it can't be
+//? named from
+const SHOWN_FIRST = "saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was"
+const SHOWN_FIRST_PNG = "saved cover.png, but Cover.jpeg is still shown first - another cover in the album's folder, left as it was"
+const SHOWN_FIRST_CAPITAL = "saved cover.jpg, but Cover.jpeg is still shown first - another cover in the album's folder, left as it was"
+const LEFT = "saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove"
+const NO_MUSIC = "saved cover.jpg, but the old front.jpg was left where it is - the folder holds no music of its own, so it isn't taken for an album"
+const CHANGED = 'saved cover.jpg, but the old folder.jpg was left where it is - it changed while the new cover was being fetched'
+const GONE = "saved cover.jpg - the old folder.jpg was already gone, so there was nothing to remove"
+const ANSWERS = [
+  { written: 'cover.jpg', replaced: null }, { written: 'cover.png', replaced: 'cover.jpg' }, { written: 'cover.jpg', replaced: '' },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [] },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg' },
+  { written: 'cover.jpg', replaced: 'cover.jpg', removed: null, problems: [] },
+  { written: 'cover.jpg', replaced: 'Cover.jpg', removed: null, problems: [] },
+  { written: 'cover.png', replaced: 'cover.jpg', removed: null, problems: [] },
+  { written: 'cover.jpg', replaced: null, removed: null, problems: [] },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [SHOWN_FIRST] },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [LEFT, SHOWN_FIRST] },
+  { written: 'cover.jpg', replaced: 'cover.jpg', removed: null, problems: [SHOWN_FIRST] },
+  { written: 'cover.jpg', replaced: 'cover.jpg', problems: [SHOWN_FIRST] },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [LEFT] },
+  { written: 'cover.jpg', replaced: 'front.jpg', removed: null, problems: [NO_MUSIC] },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [CHANGED] },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [GONE] },
+  { written: 'cover.jpg', replaced: 'cdart.png', removed: null, problems: [] },
+  { written: 'cover.png', replaced: 'cover.gif', removed: 'cover.gif', problems: [SHOWN_FIRST_PNG] },
+  { written: 'cover.jpg', replaced: 'COVER.JPG', removed: 'COVER.JPG', problems: [SHOWN_FIRST_CAPITAL] },
+  { written: 'cover.png', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [SHOWN_FIRST] },
+  { written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: ['the old folder.jpg went, and something else was said'] },
+]
+
 function plans() {
   const out = []
   for (let n = 0; n < 120; n++) {
@@ -657,9 +726,9 @@ function plans() {
       renameWait: Plan.renameWaitWords(plan),
       merge: Plan.mergeWords(plan),
       summary: Plan.changeSummary(plan),
+      coverLine: Plan.coverLine(plan),
       applying: Plan.applyingLabel(plan),
-      coverToggle: coverToggleOf(plan),
-      coverHint: coverHintOf(plan),
+      covers: coverBox(plan),
       editionPlaceholder: editionPlaceholderOf(plan),
     })
   }
@@ -671,14 +740,13 @@ function plans() {
       newProblems: newProblemsOf(result, plan) })
   }
   const discs = [[], [1], [2], [1, 2], [1, 2, 3], [10, 2]].map((list) => ({ discs: list, words: Plan.discWords(list) }))
-  const noPlan = { applying: Plan.applyingLabel(null), coverToggle: coverToggleOf(null), coverHint: coverHintOf(null), editionPlaceholder: editionPlaceholderOf(null) }
-  const covers = [{ art: '' }, { art: 'file' }, { art: 'embedded' }].map((album) => ({ art: album.art, label: coverOnlyOf(album), hint: coverOnlyHintOf(album) }))
-  const saved = [{ written: 'cover.jpg', replaced: null }, { written: 'cover.png', replaced: 'cover.jpg' }, { written: 'cover.jpg', replaced: '' }]
-    .map((result) => ({ ...result, said: coverSavedOf(result) }))
+  const noPlan = { applying: Plan.applyingLabel(null), covers: coverBox(null), editionPlaceholder: editionPlaceholderOf(null) }
+  const saved = []
+  for (const answer of ANSWERS) for (const art of ARTS) saved.push({ answer, art, said: Plan.coverSaved(answer, art) })
   const originals = ['', '2008', ' '].map((year) => ({ year, placeholder: originalPlaceholderOf({ year }) }))
   const incoming = []
   for (const selectedId of [null, RELEASE_B]) for (const release of ['', RELEASE_A]) incoming.push({ selectedId, release, incoming: incomingOf(selectedId, { release_mbid: release }) })
-  return { plans: out, results, discs, noPlan, covers, saved, originals, incoming }
+  return { plans: out, coverPlans: coverPlans(), results, discs, noPlan, saved, originals, incoming }
 }
 
 /* ===== output: plain ASCII ===== */

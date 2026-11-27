@@ -25415,3 +25415,158 @@ all, and gives it back (the server log across two cold launches should show the 
 day, each a 304 - check 670); that Cache.db holds no `deadwax_session` after the next Mac install (the grep above); that
 the old folder is gone; that Edit's new cover and Artist images' Save each show after the scan and after a relaunch
 (check 670); the "in your library" marks following an Add from the store line (check 671).
+
+## Your cover, in plain words (2026-11-27)
+
+James, from the App Design session: "make it more clear when replacing an existing album cover" - Ethan, editing an
+album whose download came with a cover he liked, replaced it without realising. Phrasing only: no confirmation dialog
+and no cover sizes (R15 plans both), and an album with no cover reads exactly as before. The web changed first, and
+the app follows it through the vectors (ui/src's MetadataEditor.tsx and lib/retagPlan.ts -> export-edit-vectors.cjs ->
+edit-vectors.json -> RetagWords, replayed by EditVectorTests).
+
+- **The switch** (coverToggle, a cover there): "Replace cover.jpg" -> "Replace your cover with this pressing's".
+- **Its line** (coverHint): "This album already has a cover - only replace it if the new one is better" -> "This album
+  already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 × 1200.
+  It can't be undone." The proposal's "Ticking this deletes it" became "With this on, Apply deletes it": the web's
+  vocabulary sim forbids "Tick" in the editors (batch 5), and the phone's is a switch. The size sits before the last
+  sentence, so the web's span is three pieces now (the words, the size, the tail) and the exporter reads all three.
+- **What Apply does**: changeSummary drops ", the cover would be replaced"; coverLine(plan) is a line of its own
+  whenever the plan names a cover there - "Your cover is kept." (the switch off, or nothing to fetch) or "Your cover
+  will be replaced with this pressing's." (art.action "replace") - nil with none, where the summary still says ", the
+  cover would be downloaded". Drawn wherever the summary is: the web's foot, the phone's What Apply does (under the
+  summary's row to Changes) and the top of Changes, the Mac's What Apply does under the summary.
+- **The Mac's captions**: EditAlbumPage.Words.coverCaptions(existing:) - "Your cover now" / "Would replace it" once
+  the plan names a cover there, "In the folder" / "This pressing" without (and before the first preview).
+- **Compare covers' button** (coverOnly) and its line (coverOnlyHint): "Replace cover only" -> "Replace your cover
+  with this one", "Replace the cover on disk with this one, and change nothing else." -> "Deletes your current cover
+  and saves this one. Nothing else changes. It can't be undone." Keyed on `album.art === 'file'` now, not any art: a
+  cover only inside the files is never deleted (the server's fetch replaces a cover FILE, find_cover_file), so that
+  album reads "Save cover only" and its line, as the server's answer ("Saved cover.jpg.") always said. RetagWords'
+  `coverOnly(hasArt:)` became `coverOnly(art:)`.
+- **After it** (coverSaved): "Saved cover.jpg, replacing cover.png." -> "Replaced your cover (cover.png) with this
+  pressing's."; "Saved cover.jpg." with nothing replaced.
+
+ReleaseCards re-pinned (tests/test_ios_holdouts_look.py R10_PIECES) for its one change, the cover's line in What Apply
+does; ReleaseFoot draws none of these words and keeps its pin. No word here is device-aware, so the words fixtures
+(iphone.json, mac.json) hold none of them and are unchanged. Check 649 (docs/ios.md "The cover's words").
+
+Not verified: any of it drawn on a phone or the Mac - the builds compile it, and the words are held by the vectors.
+
+**After review (f17f0bf2's).** James decided (27 Nov) that a replace deletes the old cover file: the server change is
+its own commit, so "deletes it" and "It can't be undone" stay. The rest of the review, in a second commit:
+
+- **Covers only inside the files** (`album.art` "embedded"): saving a file beside them changes the cover everyone
+  sees (load_album_art shows a file first), so the switch's line and Compare covers' line say so in App Design's
+  words: "This album's cover is stored inside its music files. This one will be saved beside them (— at 1200 ×
+  1200 —) and shown instead. The files keep theirs, so nothing is lost." After the cover alone: "Saved cover.jpg. This album's
+  cover is stored inside its music files. This one is shown instead; the files keep theirs." (their short form, in
+  "is" - coverSaved takes the album's art from before the save). App Design's two later conditions - "It can't be
+  undone" only when a file really goes, "Replaced your cover (…)" only when the answer says it went - wait for the
+  server commit's fields.
+- **The cover box's words moved into lib/retagPlan.ts** - coverThere, coverToggle, coverHint, coverOnlyLabel,
+  coverOnlyHint, coverSaved - so the exporter runs them (each plan under each scan cover, the tick off and on) rather
+  than reading the editor by pattern. coverThere is the preview's word for the file when there is a preview for what
+  the page shows (the web's `planning ? null : plan`, the app's `currentPlan`), else the scan's - before the first, while
+  one is redone, after one failed - so the switch, its line and the Mac's captions say "your cover" from the start.
+- **The switch's line follows the preview**: asked for and not planned (no MusicBrainz id, or a merge into a folder
+  with its own cover, retag.py's plan_art and plan_retag) it says "Apply has no cover to save." / "Your cover is kept:
+  Apply has no cover to save in its place." / "Apply saves no cover: the folder these files join keeps its own." -
+  never what the switch would do while the cover's line says "Your cover is kept.".
+- **The Mac's captions**: coverCaptions(plan, art:, pressing:) - "Would replace it" only over a pressing's cover
+  (`coverRelease != nil`), "This pressing" over the empty box.
+- **Tests**: test_ios_edit_parts_look's test_the_cover_words_are_drawn_on_each_device holds the Mac's cover line
+  (under the summary, over the changes), its captions' call (the preview, the scan, the pressing), the phone's Changes
+  line and What Apply does line, and the switch's calls on both. Each was dropped in turn and the test failed for
+  each (seven mutations). ReleaseCards re-pinned again for the Cover card's calls.
+
+**What the server says it removes (cover removal, af9f4668 and 101c6136).** The server's own commits make a replace
+delete the cover file it replaces - only one named as a cover, in a folder with music, unchanged since the plan - and
+say so; the words follow what they say, on the web and in the app alike (lib/retagPlan.ts, RetagWords, through the
+vectors), and keep the words above wherever a server says nothing - the web is served by its own server, but the app
+may meet one from before. The fields are 101c6136's final names: `art.removes`, `removes_refused` ("link",
+"not_a_cover_name", "not_an_album"), `also_covers`, `still_shown_first` (null at full size or with no size), and
+`removes_identity`, which the app never reads (the write checks it). They are filled with the switch off too - what a
+replace WOULD do - and only `action` says what an Apply does:
+
+- **"deletes it" and "It can't be undone."** only where the file goes: from a server that names `art.removes`
+  (coverPlanned - with the switch off as well as on), they're said only when it names a file. A replace that deletes
+  nothing (`removes` null, coverKept) under another name - cdart.png, scan001.jpg, `removes_refused`
+  "not_a_cover_name" - says "This folder already has an image (cdart.png). This pressing's cover will be saved beside
+  it(, at 1200 × 1200,) and shown instead. The image already there stays.", and the cover's line "This pressing's
+  cover will be shown instead. The image already there (cdart.png) stays." A link (`removes_refused` "link") says
+  only why it stays, "Your cover (folder.jpg) is a link to somewhere else, so it stays." (coverLink - the fewest true
+  words: a link named cover.jpg isn't written through at all, so not even "saved beside it"), under the switch and as
+  the cover's line, with a cover still shown first after it. "not_an_album" can't come from a preview (plan_retag
+  refuses a folder with no audio); it reads as a kept image if it ever does. No preview, or no `removes`: as before.
+- **Another cover still shown first**, said after the cover's line before Apply (coverShownFirst): "<the first of
+  still_shown_first> will still be the cover you see. It isn't removed."; `still_shown_first` null (a cover at full
+  size, its name unknown until fetched) with `also_covers`: "a or b may still be the cover you see." - and the
+  kept-image lines drop "shown instead" ("The image already there stays. …"). Absent: nothing said.
+- **Compare covers' button and line** (coverOnlyLabel, coverOnlyHint) take the retag preview's cover: the cover alone
+  has no preview route, and the server pins that its plan and the retag preview's agree (plan_cover_removal over the
+  same listing). So "Deletes your current cover and saves this one. Nothing else changes. It can't be undone." only
+  where the file goes; a kept image "This folder already has an image (cdart.png). This one will be saved beside it
+  and shown instead. The image already there stays."; a link "Your cover (folder.jpg) is a link to somewhere else, so
+  it stays. Nothing else changes."; a cover still shown first said after each (there's no cover's line here to say
+  it). The button reads the cover there as the switch does (coverThere: the preview's, else the scan's). Without a
+  preview (none yet, one being redone): the scan's words, as before - which err towards "deletes".
+- **The cover alone's answer** (coverSaved): "Replaced your cover (X)" only for the `removed` X, or the very file
+  written over (`written` the same name as `replaced`, case aside - Cover.jpg on a disk that doesn't tell case apart);
+  any `problems` are said instead, each as a sentence, in src/retag.py's own words, never "replaced" - one left as a
+  link, one in a folder with no music of its own ("…was left where it is - the folder holds no music of its own, so it
+  isn't taken for an album."), one changed while the new one was fetched, one already gone, another still shown first
+  (since App Design's ruling, below, the old one gone and another still shown first says both); neither, "Saved
+  cover.jpg." - or, with no cover there before, "Saved this pressing's cover (cover.jpg).". No
+  `removed`: `replaced` as before. Apply's sentence never said "replaced", and its problems were drawn already on both
+  devices.
+- **App Design's review (27 Nov)** renamed the nothing-to-fetch lines too: "This pressing has no cover to save.",
+  "Your cover is kept: this pressing has none to save in its place.", "No cover is saved: the folder these files are
+  joining keeps its own." (for "Apply has no cover to save." and the rest, b1862299's). "Saved this pressing's cover
+  (…)" fits each place it's drawn: the web's metadata-hint span and Compare covers' Text (the phone's and the Mac's
+  sheet) wrap, and already hold the longer embedded line.
+- **Models**: RetagArtPlan reads removes, removes_refused, also_covers, still_shown_first, and tells absent from null
+  (saysRemoves, saysStillShownFirst) - never removes_identity; CoverFetched reads removed (saysRemoved) and problems.
+- **Tests**: the vectors' coverPlans (360 fixed plans: every art before and since, then the switch on and off over
+  each removal - the file named, kept under another name, a link, no music, no reason given - at no size, 1200 and
+  full, with the shown-first lists), every plan's cover box now carrying Compare covers' button and line too, and
+  saved (22 answers × 3 scan covers - 18, then the ruling's 3 and a capital on disk - decoded as the app decodes them, src/retag.py's sentences among them), made
+  without the random stream so the 120 plans stay as they were. test_ios_edit_contract checks every field the app
+  reads is in the preview (switch on and off) and the cover alone's answer (`_save_cover_alone` since 101c6136), with
+  no exemption: on this branch, before the server's commits are merged, three checks fail for those fields - the
+  preview's and the cover alone's in test_ios_edit_contract, and test_ios_edit_parts_contract's Get cover (its
+  answer read as CoverFetched) - and all pass with 101c6136's src/retag.py and src/routes/library.py in place.
+
+**App Design's ruling on the three flags (27 Nov).** The link words stand: "Your cover (folder.jpg) is a link to
+somewhere else, so it stays." The other two:
+
+- **The labels never say "Replace" when nothing is replaced** (coverGoes, on the web and in RetagWords): "Replace your
+  cover with this pressing's" (the switch) and "Replace your cover with this one" (Compare covers' button) only where
+  the cover file goes - the preview names it as removed or written over (`removes`), or there's no preview that says
+  (none yet, a server from before the removal), as the lines under them say "deletes". Where the old one stays - an
+  image a replace keeps (`removes` null: not cover-named, a link, no music), a cover only inside the files, or no cover
+  file at all - "Save this pressing's cover" and "Save this cover". So "Download cover art" and "Save cover only" are
+  gone, with no cover too: the ruling named that case. Both apps draw these through Core (ReleasePage's switch and
+  Compare covers, MacReleaseTab's checkbox, the Mac's Compare covers sheet being the phone's view); MetadataEditor
+  draws the web's.
+- **The cover alone, the old one gone and another still shown first**: both said, in that order - "Replaced your cover
+  (Cover.jpg) with this pressing's. cover.jpeg will still be the cover you see. It isn't removed." The other cover is
+  named from the server's sentence (remove_replaced_cover's "saved cover.jpg, but cover.jpeg is still shown first -
+  another cover in the album's folder, left as it was": the answer names it nowhere else), only when it begins "saved
+  <written>, but " and ends with that tail - any other is said as the server says it, after "Replaced". The name is
+  said as the server gives it, its case as it is on disk, even at the sentence's start (App Design's second ruling,
+  27 Nov: their first example's "Cover.jpg" was a file named that, not a rule - on OMV's disk, which tells case apart,
+  cover.jpeg and Cover.jpeg are two files, and capitalising one names the other). "Gone" is the same as
+  "Replaced" always meant here: removed, or the very file written over - the write-over with another shown first reads
+  the same way. With the old one left where it was, the server's sentences, as before.
+- **Pinned**: test_the_cover_alone_answers_what_the_phone_reads makes remove_replaced_cover's sentence over a real folder
+  (folder.jpg removed, cover.jpeg still first) and checks it is the vectors' SHOWN_FIRST, around the tail both words
+  files hold - so a server that rewords it fails there, not on a device. The vectors' answers grow to 22: one naming
+  another file written, one with another sentence, and two with a capital on disk (Cover.jpeg still first after
+  cover.gif, and after COVER.JPG - a case-sensitive disk's), beside the lower-case cover.jpeg ones, so the case is kept
+  as given both ways; editwords.sim says it too. A mutation capitalising the name again, and one lower-casing it,
+  each fail editwords and the vectors' --check on the web and EditVectorTests in the app.
+
+**App Design's second ruling (27 Nov)**: "Save this pressing's cover" and "Save this cover" stand with no cover too; a
+cover written over reads "Replaced"; and a sentence that starts with a file's name keeps the name as it is on disk -
+before Apply ("cover.jpeg will still be the cover you see.", as it was) and in the cover alone's answer alike. Not
+verified: any of it against a real server or drawn on a device.

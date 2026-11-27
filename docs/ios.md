@@ -1123,17 +1123,37 @@ bottom - with **Revert** and **Apply** at the foot of the page, staying there un
   the years with the number pad, **Done** above the keyboard. Choosing a release fills them in from it (Edition left
   blank, worked out from the release). "Blank fields are left alone rather than cleared. The folder is named after the
   original year and the edition, so a remaster files under the album's own year."
-- **Cover**: a switch, "Download cover art" - or "Replace cover.jpg" when the folder has one - on at first only when it
-  has none, with where it comes from and the size it's saved at under it, beside the folder's cover and the release's.
-  **Compare** opens them side by side, larger (Compare covers, below).
+- **Cover**: a switch, "Save this pressing's cover" - or "Replace your cover with this pressing's" when the folder has
+  one that a replace takes away -
+  on at first only when it has none, beside the folder's cover and the release's. Under it, with no cover there, where
+  it comes from and the size it's saved at; with one, "This album already has a cover. With this on, Apply deletes it
+  and saves this pressing's cover in its place — at 1200 × 1200. It can't be undone."; with one only inside the music
+  files, "This album's cover is stored inside its music files. This one will be saved beside them — at 1200 × 1200 —
+  and shown instead. The files keep theirs, so nothing is lost." With the switch on and nothing to fetch (the release
+  has no MusicBrainz id, or the files join a folder with a cover of its own), it says so instead: "This pressing has no
+  cover to save." ("Your cover is kept: this pressing has none to save in its place." with a cover there; "No cover is
+  saved: the folder these files are joining keeps its own."). When the image there is one Apply keeps - not named like
+  a cover (cdart.png, scan001.jpg) - the switch's line, on or off, says "This folder already has an image
+  (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image already
+  there stays."; when it's a link, "Your cover (folder.jpg) is a link to somewhere else, so it stays." Either way
+  nothing is replaced, so the switch reads "Save this pressing's cover". **Compare**
+  opens them side by side, larger (Compare covers, below). On
+  the Mac the two covers' captions say "Your cover now" and "Would replace it" once the folder has a cover file ("In the
+  folder" and "This pressing" without, and "This pressing" while no pressing's cover is shown).
 - **What Apply does**, worked out by deadwax as you go: "Working out the changes…" (or "Fetching the tracklist…" while
   a release you chose loads), then anything worth reading first - a track count that differs, files the tracklist
   didn't reach - in amber; when the folder will be renamed, **Folder** with its path now and → its new path (**Merge**
   when the discs of one release join one folder, and what moves where); when the rename waits, why ("Writes the tags
   first and renames the folder once Navidrome has scanned them (usually a few seconds), so Navidrome keeps this
   album's plays, ratings and favourites."); and "3 of 12 files would change, and the folder would be renamed", which
-  opens **Changes** - each file's tags, what each holds now and what it would hold. Or "Nothing to change." It's worked
-  out again a moment after you stop typing.
+  opens **Changes** - each file's tags, what each holds now and what it would hold. Or "Nothing to change." When the
+  folder has a cover, a line of its own under that says what happens to it: "Your cover is kept." with the switch off,
+  "Your cover will be replaced with this pressing's." with it on (and at the top of Changes too) - or "This pressing's
+  cover will be shown instead. The image already there (cdart.png) stays." when the image there is kept ("Your cover
+  (folder.jpg) is a link to somewhere else, so it stays." for a link). When another
+  cover file in the folder would still be shown before the new one, it says so after: "cover.jpeg will still be the
+  cover you see. It isn't removed." - or, saving at full size, when the new file's name isn't known until it's fetched,
+  "cover.jpeg may still be the cover you see." It's worked out again a moment after you stop typing.
 - **Apply**: on once What Apply does is for what the page shows now and has something to change. It writes the tags,
   renames the folder and saves the cover, as the web app's Apply does; nothing on the sheet can close it while it runs,
   and it says what it's waiting for: "Applying, waiting for Navidrome", or "Applying, renaming in 20s". Then what it
@@ -1151,10 +1171,24 @@ MusicBrainz is away: "MusicBrainz is unreachable right now, so there's nothing t
 the fields by hand." - and the fields still apply.
 
 **Compare covers** shows the folder's cover ("Current", or "No cover on disk") beside the release's ("From this
-release", through deadwax). Tap either for it full screen. **Replace cover only** (or **Save cover only**, when the
-folder has none) saves the release's cover into the folder and changes nothing else: "Saved cover.jpg, replacing
-cover.png." It's off until the release's cover has shown, so you never save one you haven't seen - and while an Apply
-runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's is (below).
+release", through deadwax). Tap either for it full screen. **Replace your cover with this one** - "Deletes your
+current cover and saves this one. Nothing else changes. It can't be undone." - saves the release's cover into the
+folder in place of the one there: "Replaced your cover (cover.png) with this pressing's." - once the old file is gone.
+Its line follows What Apply does' reading of the folder, and where nothing is replaced the button is **Save this
+cover**: over an image Apply keeps, "This folder already has an image (cdart.png). This one will be saved beside it and
+shown instead. The image already there stays."; over a link, "Your cover (folder.jpg) is a link to somewhere else, so
+it stays. Nothing else changes."; and when another cover would still be shown first, it says so after. When the old
+file is gone but another cover is still shown first, what it did says both: "Replaced your cover (Cover.jpg) with this
+pressing's. cover.jpeg will still be the cover you see. It isn't removed." - each file named as it is on disk, capitals
+and all, as everywhere the cover's words name one. When the old one was left where it was, it
+says that instead ("Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't
+remove."). With no cover file in the folder it's **Save this cover** too: "Save this cover into the album folder, and
+change nothing else.", then "Saved this pressing's cover (cover.jpg)." When the album's cover is only inside its music
+files, it's **Save this cover**, its line "This album's cover is stored inside its music files. This one will be saved
+beside them and shown instead. The files keep theirs, so nothing is lost.", and after it "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the
+files keep theirs." It's off until the release's cover has shown, so you never save one you haven't seen - and while
+an Apply runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's
+is (below).
 
 **Tags** is the album's files as deadwax reads them from the disk when it opens ("Reading the files…"), in running
 order - a heading for each disc on a set ("Disc 1", "Disc 2"). Each row is a tick, the track's number (its disc first
@@ -5775,8 +5809,8 @@ same album's Edit in the web app.
   what it did, or "deadwax may have finished this - looking again" - and never offer the same Apply again? Does the web
   app show the album as applied?
 - **326 Covers.** Release > **Compare covers…**: the folder's and the release's side by side; a tap opens one full
-  screen. **Replace cover only**: "Saved cover.jpg, replacing …", the header's cover changes, and so does the album
-  page's after a moment.
+  screen. **Replace your cover with this one** (since 649; **Replace cover only** before): "Replaced your cover (…)
+  with this pressing's.", the header's cover changes, and so does the album page's after a moment.
 - **327 Typed work.** Type in a field, then swipe the sheet down: it stays. **Close**: "Discard changes?" - Keep editing
   keeps what you typed; Discard closes it. During an Apply, Close is dimmed.
 - **328 Out of reach mid-edit.** With the editor open on Release, turn Wi-Fi and WireGuard off: the amber line at the
@@ -7819,11 +7853,53 @@ Nothing on them works any differently. The EQ's Correction search and a filter's
   black list on thin lines, with the search field at the top as before; the chosen pressing has a purple tick, and a
   tap only chooses (the fields fill, and nothing is written until **Apply**). Each pressing's row looks exactly as it
   did. **Changes** shows each file's name in the typewriter face over its changes. **Compare covers** shows the two
-  covers on black: a missing one is a thin square with words in it, and **Replace cover only** is purple and as wide
-  as the page. Tap a cover: it opens full screen on black with **Close** in purple words (on the Mac, from Artwork or
-  Tags, a button).
+  covers on black: a missing one is a thin square with words in it, and **Replace your cover with this one** (**Save
+  this cover** with no cover file there - its words since 650) is purple and as wide as the page. Tap a cover: it opens
+  full screen on black with **Close** in purple words (on the Mac, from Artwork or Tags, a button).
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
+
+#### The cover's words (649)
+
+You asked (27 Nov) for Edit album to say plainly when it would replace a cover the album already has: Ethan replaced
+a cover that came with a download, one he liked, without realising. Only the words changed - nothing works
+differently, and an album with no cover reads as it did. The web app's editor says the same.
+
+- **649 Your cover, in plain words.** **Not done yet.** Open Edit album > Release on an album with a cover file in its
+  folder. The switch (on the Mac a checkbox) reads **Replace your cover with this pressing's**, off, and under it "This
+  album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 ×
+  1200. It can't be undone." (the size is Server settings' cover size). Change a field: under "1 of 12 files would
+  change" (its own numbers) is a line of its own, "Your cover is kept." Turn the switch on: it says "Your cover will be
+  replaced with this pressing's.", the summary no longer says "the cover would be replaced", and on the phone Changes
+  says it at the top. Don't Apply - turn the switch off, or Revert. **Compare covers** (on the Mac, Compare full size…)
+  has **Replace your cover with this one**, with "Deletes your current cover and saves this one. Nothing else changes.
+  It can't be undone." under it. On the Mac the two covers' captions read "Your cover now" and "Would
+  replace it". Then an album with no cover: "Save this pressing's cover", "From the Cover Art Archive, saved into the
+  album folder", the summary's "the cover would be downloaded" with no line of its own, **Save this cover** - and on the Mac
+  "In the folder" and "This pressing", as before. Then an album whose only cover is inside its music files (tagged
+  with its picture, no image file beside the tracks): the switch's line and Compare covers' both read "This album's
+  cover is stored inside its music files. This one will be saved beside them … and shown instead. The files keep
+  theirs, so nothing is lost." On the Mac, open an album with a cover file and look at the captions before the first
+  "Working out the changes…" has finished: "Your cover now" already (and "This pressing", not "Would replace it", until
+  a pressing's cover is shown). On both phones and the Mac.
+- **650 What a replace really removes.** **Not done yet.** Needs a server that removes the cover it replaces (the
+  server's own commits); with one from before, every word reads as in 649. In an album folder whose only image is
+  cdart.png, open Edit album > Release: the switch reads **Save this pressing's cover** (no "Replace"), and Compare
+  covers' button **Save this cover**. With the switch off and then on, its line reads "This folder already has an
+  image (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image
+  already there stays." (no "deletes it", no "It can't be undone"), and, on, What Apply does "This pressing's cover
+  will be shown instead. The image already there (cdart.png) stays." Compare covers' line there reads "This folder
+  already has an image (cdart.png). This one will be saved beside it and shown instead. The image already there
+  stays." Then an album whose only cover file is folder.jpg, a link to a file elsewhere: the switch's line, What Apply
+  does and Compare covers' line each say "Your cover (folder.jpg) is a link to somewhere else, so it stays." (Compare
+  covers' adds "Nothing else changes."), none says it deletes, and the labels read **Save this pressing's cover** and
+  **Save this cover** again. Then a folder with two cover files (Cover.jpg and cover.jpeg on a disk that tells case
+  apart, say) where the one left would still outrank the new one: the labels say "Replace" there; on, What Apply does
+  reads "Your cover will be replaced with this pressing's." and then "cover.jpeg will still be the cover you see. It
+  isn't removed." (at full size, "… may still be the cover you see."), and Compare covers' line ends with it too.
+  **Replace your cover with this one** there says "Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg
+  will still be the cover you see. It isn't removed." - cover.jpeg in lower case, as it is on disk. On both phones and
+  the Mac.
 
 #### The Library's top in iOS's own bar (652)
 
