@@ -14,6 +14,13 @@ import SwiftUI
 ///   shown again. Each row is the headphone's name, its best source and form, and how many more measurements there
 ///   are; a tap pushes its profile's page.
 /// - Empty, searching, no match, and a failure in a listener's words with Try again (3.17).
+///
+/// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): flat
+/// on the phone, its groups R1c's (PhoneGroup) under the system's bar; on the Mac the dock's groups under `‹ EQ` (the
+/// page it was pushed from: `.eqDockBack`) and the page's name (EQPageTitle). The field is the page's own, on the look's
+/// well at its top (HoldoutField: DWWellField's on the phone), where `.searchable`'s was - the same words, asked the
+/// same way - (R17's review) a search field to VoiceOver, its ✕ ("Clear text", Search's own) emptying it while there
+/// are words.
 struct EQCorrectionScreen: View {
     let key: String
 
@@ -32,6 +39,13 @@ struct EQCorrectionScreen: View {
     /// Try again's count: a new ask for the same words.
     @State private var attempt = 0
     @State private var started = false
+    /// The field's cursor: the well's edge reads it.
+    @FocusState private var typing: Typing?
+
+    /// The page's one field.
+    private enum Typing: Hashable {
+        case search
+    }
 
     private struct Found {
         let query: String
@@ -58,48 +72,62 @@ struct EQCorrectionScreen: View {
         let suggested = EQSuggestionRules.shows(output, setting, suggestion, online: reachability.online)
             ? (suggestion?.rows ?? []) : []
         let shownAbove = Set(suggested.map(\.id))
-        List {
-            Section {
-                choiceRow(EQWords.Picker.none, note: nil, chosen: setting.correction == nil) { () -> Void in
+        EQPageScroll {
+            EQPageTitle(words: EQWords.Picker.title)
+            // (R17's review) a search field to VoiceOver, as `.searchable`'s was, and its ✕ while there are words: the
+            // field and the ✕ on the one well, as Search's are
+            HStack(spacing: 0) {
+                TextField(EQWords.Picker.prompt, text: $text, prompt: Text(EQWords.Picker.prompt))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.search)
+                    .focused($typing, equals: .search)
+                    .accessibilityAddTraits(.isSearchField)
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: Platform.mac ? "xmark.circle.fill" : "xmark")
+                            .font(Platform.mac ? Typeface.symbol(size: 11, weight: .regular)
+                                               : Typeface.Phone.text(.small).weight(.semibold))
+                            .foregroundStyle(DWPalette.t3)
+                            .frame(minWidth: EQPageLook.clear)
+                            .contentShape(DWTarget(face: Rectangle()))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(SearchWords.clear)
+                }
+            }
+            .modifier(HoldoutField(focus: $typing, field: .search))
+            .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupEnds) * 3)
+            if let gone {
+                EQPageNote(gone)
+            }
+            EQPageGroup {
+                EQChoiceRow(name: EQWords.Picker.none, note: nil, chosen: setting.correction == nil) {
                     eq.use(nil, for: output)
                     dismiss()
                 }
                 if let correction = setting.correction {
-                    choiceRow(EQWords.Correction.value(correction), note: EQWords.Correction.source(correction),
-                              chosen: true) {
+                    EQChoiceRow(name: EQWords.Correction.value(correction), note: EQWords.Correction.source(correction),
+                                chosen: true) {
                         dismiss()
                     }
                 }
-            } header: {
-                Group {
-                    if let gone {
-                        Text(gone)
-                            .font(Typeface.footnote)
-                            .foregroundStyle(Palette.quiet)
-                            .textCase(nil)
-                    }
-                }
-                .font(Typeface.footnote)
             }
             if !suggested.isEmpty {
-                Section {
-                    ForEach(suggested) { row in
+                EQPageGroup(legend: EQWords.Picker.suggested(output.name)) {
+                    ForEach(suggested) { (row: AutoEqResult) in
                         resultRow(row)
                     }
-                } header: {
-                    Text(EQWords.Picker.suggested(output.name))
-                        .font(Typeface.footnote)
                 }
             }
             results(excluding: shownAbove)
         }
-        .listStyle(.insetGrouped)
         .navigationTitle(EQWords.Picker.title)
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: EQWords.Picker.prompt)
-        .autocorrectionDisabled()
-        .textInputAutocapitalization(.never)
         .eqDoneButton()
+        .eqDockBack(.correction(key))
         .onAppear(perform: start)
         .task(id: Ask(text: text, attempt: attempt)) {
             await search()
@@ -108,71 +136,57 @@ struct EQCorrectionScreen: View {
 
     // MARK: the results
 
-    /// The AutoEq section in its state: nothing asked (the empty words), searching, a failure, no match, or the rows.
+    /// The AutoEq group in its state: nothing asked (the empty words), searching, a failure, no match, or the rows.
     @ViewBuilder
     private func results(excluding shownAbove: Set<String>) -> some View {
         if AutoEqAsk.query(text) == nil {
-            Section {
-            } footer: {
-                Group {
-                    Text(EQWords.Picker.empty)
-                        .font(Typeface.footnote)
-                        .foregroundStyle(Palette.quiet)
-                }
-                .font(Typeface.footnote)
-            }
+            EQPageNote(EQWords.Picker.empty)
         } else if searching {
-            Section {
-                HStack(spacing: 10) {
+            EQPageGroup(legend: EQWords.Picker.header) {
+                HStack(spacing: CGFloat(PhoneLook.goGap)) {
                     ProgressView()
                     Text(EQWords.Picker.searching)
-                        .foregroundStyle(Palette.quiet)
+                        .font(EQPageLook.words)
+                        .foregroundStyle(DWPalette.t2)
                 }
+                .eqPageRow()
                 .accessibilityElement(children: .combine)
-            } header: {
-                Text(EQWords.Picker.header)
-                    .font(Typeface.footnote)
             }
         } else if let failed {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
+            EQPageGroup(legend: EQWords.Picker.header) {
+                VStack(alignment: .leading, spacing: CGFloat(PhoneLook.goGap)) {
                     // a deadwax from before its AutoEq routes is AutoEqAsk.failure's: ErrorWords' own words, and
                     // the version it needs for whoever runs deadwax
                     ErrorNote(failed.error, retry: true)
                     if ErrorWords.kind(of: failed.error) != .notFound {
                         Button(EQWords.Picker.tryAgain) { attempt += 1 }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(Corners.controlBorder)
+                            .buttonStyle(DWButtonStyle(size: .small))
                     }
                 }
-                .padding(.vertical, 4)
-            } header: {
-                Text(EQWords.Picker.header)
-                    .font(Typeface.footnote)
+                .eqPageRow()
             }
         } else if let found {
             let rows = found.answer.results.filter { !shownAbove.contains($0.id) }
             if found.answer.results.isEmpty {
-                Section {
-                    VStack(alignment: .leading, spacing: 4) {
+                EQPageGroup(legend: EQWords.Picker.header) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(EQWords.Picker.noMatch(found.query))
+                            .font(EQPageLook.words)
+                            .foregroundStyle(EQPageLook.rowText)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(EQWords.Picker.tryTheModel)
-                            .font(Typeface.footnote)
-                            .foregroundStyle(Palette.quiet)
+                            .font(EQPageLook.detail)
+                            .foregroundStyle(DWPalette.t2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .eqPageRow()
                     .accessibilityElement(children: .combine)
-                } header: {
-                    Text(EQWords.Picker.header)
-                        .font(Typeface.footnote)
                 }
             } else if !rows.isEmpty {
-                Section {
-                    ForEach(rows) { row in
+                EQPageGroup(legend: EQWords.Picker.header) {
+                    ForEach(rows) { (row: AutoEqResult) in
                         resultRow(row)
                     }
-                } header: {
-                    Text(EQWords.Picker.header)
-                        .font(Typeface.footnote)
                 }
             }
         }
@@ -181,48 +195,10 @@ struct EQCorrectionScreen: View {
     /// A result: its name, and "crinacle · in-ear · 3 more measurements" - one element, the line its hint; a tap
     /// pushes its profile.
     private func resultRow(_ row: AutoEqResult) -> some View {
-        let line = EQWords.Picker.row(source: row.source, form: row.form, more: row.others.count)
-        return EQLink(route: .profile(AutoEqPage(output: key, row: row))) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.name)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(line)
-                    .font(Typeface.footnote)
-                    .foregroundStyle(Palette.quiet)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(row.name)
-            .accessibilityHint(line)
+        EQLink(route: .profile(AutoEqPage(output: key, row: row))) {
+            EQGoRow(name: row.name, detail: EQWords.Picker.row(source: row.source, form: row.form, more: row.others.count))
         }
-    }
-
-    /// None, or the correction there is - as the presets' rows: one element, `.isSelected` on the chosen one.
-    private func choiceRow(_ name: String, note: String?, chosen: Bool, choose: @escaping () -> Void) -> some View {
-        Button(action: choose) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name)
-                        .foregroundStyle(.primary)
-                    if let note {
-                        Text(note)
-                            .font(Typeface.footnote)
-                            .foregroundStyle(Palette.quiet)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "checkmark")
-                    .font(Typeface.symbol(.body).weight(.semibold))
-                    .foregroundStyle(Palette.accent)
-                    .opacity(chosen ? 1 : 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name)
-        .accessibilityHint(note ?? "")
-        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+        .buttonStyle(.plain)
     }
 
     // MARK: asking

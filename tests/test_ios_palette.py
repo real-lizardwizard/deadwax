@@ -9,7 +9,8 @@ corners (--dw-radius-control; square on the phone since 15 Nov, Corners.control)
 and edge are darkened by brightness(0.92) (--dw-primary-pressed) and its label left white - the web's filter darkens the
 label too, under AA at its top (slice 3b's review) - and the secondary pill beside it turns its gradient over
 (--dw-secondary-bg-active), as the web's .pl-pill does. PrimaryButton (ios/DeadwaxKit/Sources/DeadwaxCore/PrimaryButton.swift) holds those
-numbers for the app's PrimaryFace; this reads both sides, so a change on either fails here. (The deck's tokens.json
+numbers for the app's phone purple (DWPalette's phonePrimary*, drawn by DWButtonStyle - PrimaryFace's, until R17's
+review deleted it); this reads both sides, so a change on either fails here. (The deck's tokens.json
 holds the turntable's colours; the primary's are held here instead, so the deck's fixtures need no regenerating.)
 The contrast its label was measured with is PrimaryButtonTests' (Swift), from these same numbers.
 """
@@ -21,6 +22,15 @@ REPO = Path(__file__).resolve().parent.parent
 SWIFT = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore" / "PrimaryButton.swift"
 THEME_CSS = REPO / "interface" / "styles" / "theme.css"
 PLAYER_CSS = REPO / "interface" / "player" / "player.css"
+
+
+def code_of_text(text: str) -> str:
+    # a Swift file's code, its line comments taken off
+    return "\n".join(line.split("//", 1)[0] for line in text.splitlines())
+
+
+def code_of(path: Path) -> str:
+    return code_of_text(path.read_text(encoding="utf-8"))
 
 
 def token(css: Path, name: str) -> str:
@@ -118,16 +128,20 @@ def test_no_button_in_the_app_is_drawn_with_the_tint():
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
             if tint.search(line.split("//", 1)[0])]
     assert not left, left
+    # (R17's review) PrimaryFace is gone - every button it drew is the look's (DWButtonStyle) - and the phone's purple
+    # is DWPalette's, from these same numbers: every colour of them, the press included (DWButtonStyle presses by
+    # PrimaryButton.pressed's darkened pair, never a filter). Not the radius - PrimaryButton.radius keeps the web's 4,
+    # and the phone's corners are DWCorners', square - nor largeHeight, which the look's large button holds as DWLook's
     faces = REPO / "ios" / "App" / "Shared" / "ButtonFaces.swift"
-    text = faces.read_text(encoding="utf-8")
-    # (15 Nov, actual corners) every number but the radius: PrimaryButton.radius keeps the web's 4, and the phone's
-    # face takes Corners.control, square
-    for name in ("top", "bottom", "edge", "highlight", "label", "pressedTop", "pressedBottom", "pressedEdge",
-                 "largeHeight"):
-        assert re.search(rf"\bPrimaryButton\.{name}\b", text), f"the app's face doesn't draw PrimaryButton.{name}"
-    assert "PrimaryButton.radius" not in text and "let radius = Corners.control" in text
+    assert not re.search(r"\b(PrimaryFace|SecondaryPill|ButtonFace)\b", code_of(faces))
+    palette = (REPO / "ios" / "App" / "Look" / "DWPalette.swift").read_text(encoding="utf-8")
+    phone = palette[palette.index("// MARK: the phone's primary"):palette.index("// MARK: fields and wells")]
+    for name in ("top", "bottom", "edge", "highlight", "label", "pressedTop", "pressedBottom", "pressedEdge"):
+        assert re.search(rf"\bPrimaryButton\.{name}\b", phone), f"the phone's purple doesn't draw PrimaryButton.{name}"
+    assert "PrimaryButton.radius" not in phone
+    style = (REPO / "ios" / "App" / "Look" / "DWButtonStyle.swift").read_text(encoding="utf-8")
     # the label is never darkened with the fill: no multiply over the whole button
-    assert "colorMultiply" not in text and ".brightness(" not in text
+    assert "colorMultiply" not in code_of_text(style) and ".brightness(" not in code_of_text(style)
 
 
 def test_the_secondary_pill_turns_its_gradient_over_when_pressed():
@@ -146,8 +160,9 @@ def test_the_secondary_pill_turns_its_gradient_over_when_pressed():
     assert pressed, "DeadwaxApp.swift has no secondaryFillPressed"
     stops = re.findall(r"TurntablePalette\.(\w+)", pressed.group(1))
     assert stops == ["secondaryFillBottom", "secondaryFillTop"], stops
-    faces = (REPO / "ios" / "App" / "Shared" / "ButtonFaces.swift").read_text(encoding="utf-8")
-    assert "pressed ? Palette.secondaryFillPressed : Palette.secondaryFill" in faces
+    # (R17's review) SecondaryPill is gone: the look button over the turntable turns the same gradient over
+    look = (REPO / "ios" / "App" / "Player" / "Turntable" / "TurntableView.swift").read_text(encoding="utf-8")
+    assert "configuration.isPressed ? Palette.secondaryFillPressed : Palette.secondaryFill" in look
 
 
 # The squared look (14 Nov, notes/ios.md "The squared look"). James, on the phone at app 0.11: "maybe square off the
@@ -212,8 +227,7 @@ def test_every_corner_in_the_app_is_a_token():
         if re.search(r"\bCapsule\(\)|[(:]\s*\.capsule\b", code):
             left.append(f"{name}:{number} a capsule")
     assert not left, left
-    faces = (APP / "Shared" / "ButtonFaces.swift").read_text(encoding="utf-8")
-    assert "let radius = Corners.control" in faces
+    # (R17's review) the primary's face, which took Corners.control too, gone with PrimaryFace
     look = (APP / "Player" / "Turntable" / "TurntableView.swift").read_text(encoding="utf-8")
     look = look[look.index("private struct LookFace"):look.index("private struct LookGlyph")]
     chip = (APP / "Player" / "NowPlayingView.swift").read_text(encoding="utf-8")
@@ -513,9 +527,10 @@ def test_the_librarys_top_is_in_ioss_own_bar():
     library = look.bare(sources["Library/LibraryView.swift"])
     top = look.bare(sources["Library/LibraryTop.swift"])
     # no page hides the navigation bar on the phone outside a sheet and the Mac: the Library's is the Mac's half alone,
-    # and the other three are the Mac's side panel (Info's and the Queue's without a sheet, the dock's pushed pages)
+    # and the other four are the Mac's side panel (Info's and the Queue's without a sheet, the dock's pushed pages,
+    # and - R17 - the EQ's root there, EQScreen's `top`)
     hiding = sorted(name for name, text in sources.items() if ".toolbar(.hidden, for: .navigationBar)" in text)
-    assert hiding == ["Info/InfoView.swift", "Library/LibraryView.swift", "Player/MacPanels.swift",
+    assert hiding == ["EQ/EQScreen.swift", "Info/InfoView.swift", "Library/LibraryView.swift", "Player/MacPanels.swift",
                       "UpNext/UpNextScreen.swift"], hiding
     # ...and no other way of hiding it anywhere: `.toolbar(.hidden)` with no bar named (all of them), the visibility
     # modifier, the bar among several, the old navigationBarHidden
@@ -1149,28 +1164,36 @@ TICKING = [
     # the EQ's values under a finger: a held slider's, a stepper's (the accessibility sizes' row, not drawn), the
     # selected handle's, the hand preamp's, a filter's row - and deadwax's own preamp, which moves as a band is dragged
     # (iEQ draws it in mono)
+    # - (R17's review) the Mac's in the dock's readout (DockType.readout), as Downloaded.dc.html's `.mono` - the phone's as
+    # they were
     ("EQ/EQSliders.swift", ".font(EQSliders.phone ? Typeface.Phone.mono(.extraSmall).weight(.semibold)\n"
-                           "                                          : Typeface.readout(.caption).weight(.semibold))", None),
-    ("EQ/EQSliders.swift", "Text(EQWords.held(gain))\n                .font(Typeface.readout(.body))", "the EQ stepper's value"),
-    ("EQ/EQCurveView.swift", "Text(text ?? \" \")\n            .font(Typeface.readout(.caption))", None),
-    ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                            .font(Typeface.readout(.body))", None),
+                           "                                          : DockType.readout.weight(.semibold))", None),
+    ("EQ/EQSliders.swift", "Text(EQWords.held(gain))\n                .font(Platform.mac ? DockType.readout : "
+                           "Typeface.readout(.body))", "the EQ stepper's value"),
+    ("EQ/EQCurveView.swift", "Text(text ?? \" \")\n            .font(Platform.mac ? DockType.readout : "
+                             "Typeface.readout(.caption))", None),
+    # - (R17) the Mac's in the dock's readout (DockType.readout, `.mono.xs`), as Downloaded.dc.html's EQ panel draws them
+    ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                                .font(DockType.readout)", None),
     ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                            .font(Typeface.Phone.mono(.small))",
      None),
     ("EQ/EQScreen.swift",
-     "Text(EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)))\n"
-     "                        .font(Typeface.readout(.body))", None),
+     "value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),\n"
+     "                             mono: true)", None),
     ("EQ/EQScreen.swift",
      "value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),\n"
      "                        mono: true)", None),
-    ("EQ/EQScreen.swift", "Text(EQWords.Advanced.detail(f))\n                        .font(Typeface.readout(.footnote))", None),
+    #? (R17's review) the Mac's filter row in a VStack now, its left-out line under it
+    ("EQ/EQScreen.swift", "Text(detail)\n                            .font(DockType.readout)", None),
     ("EQ/EQScreen.swift", "Text(EQWords.Advanced.detail(f))\n                        .font(Typeface.Phone.mono(.extraSmall))",
      None),
     # Debug's measurements (not drawn): every one, below - (R20) each a HoldoutFact's value, or a line of its own
     ("You/DebugView.swift", "Text(value)\n                    .font(Platform.mac ? Typeface.Look.mono(.smallButton) "
                             ": Typeface.Phone.mono(.small))", "Debug's measurements"),
 ]
-#? (a readout face, or what chooses one: a status bar fact named a readout, a fact's row set in mono)
-READOUT_FONT = re.compile(r"Typeface\.readout\(|Typeface\.(Mac|Phone|Look)\.mono\(|readouts: |mono: true")
+#? (a readout face, or what chooses one: a status bar fact named a readout, a fact's row set in mono - and (R17) the
+#? dock's readout, R16's DockType.readout: Typeface.Mac.mono(.label), named for a file both devices share)
+READOUT_FONT = re.compile(r"Typeface\.readout\(|Typeface\.(Mac|Phone|Look)\.mono\(|readouts: |mono: true|"
+                          r"DockType\.(?:readout|smallReadout)\b")
 #? the four departures from the drawings, for James
 DEPARTURES = {"the Mac status bar's speed", "You's Downloads value", "the EQ stepper's value", "Debug's measurements"}
 #? what went back to the words, as drawn, after review (25 Nov): none of it is in the readout face again

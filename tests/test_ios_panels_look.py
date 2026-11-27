@@ -290,51 +290,51 @@ def test_the_drag_down_still_closes_now_playing():
     assert ".offset(y: dragY)" in body_of(now)
 
 
-# ----------------------------------------------------------------------------- EQScreen's List, the Mac's
+# ----------------------------------------------------------------------------- EQScreen's Mac page
 
-#? (R3b) EQScreen's List - the Mac's side panel's page, `listPage` and its sections, and (R3b's review) its filter row,
-#? EQFilterRowView - with its comments blanked, as R3 left it: R3b redrew the phone's EQ as groups of its own beside it
-#? (test_ios_nowplaying_pages_look.py; the phone's filter row is EQPhoneFilterRow), and left the Mac's List alone.
-#? (the app's fonts, 25 Nov) only these changed since: the hand preamp's value, deadwax's own preamp's (iEQ's mono) and
-#? a filter row's numbers in the readout face (`.monospacedDigit()` did nothing in Libre Franklin) - test_ios_palette.py's
-#? TICKING - and both preamp rows on their label's baseline (`.labeledContentStyle(.readout)`: centred, a readout's
-#? shorter line set it higher - test_ios_readout_rows.py).
-EQ_SCREEN_LIST = "d3d92f6a41ac5e514ff0156197ea5fe1db8f58a2087585669c46c4a9535a966b"
+#? (R3b) EQScreen's List - the Mac's side panel's page - was pinned here as R3 left it, beside the phone's groups R3b drew.
+#? (The panel review's R17, on purpose) James chose to have the Mac's EQ redrawn: the List is Downloaded.dc.html's EQ
+#? panel now - its header (`dockHeader`), its page (`dockPage` and its parts, the region "the Mac's page (R17, …)") and
+#? its filter row, EQDockFilterRow - pinned here, comments blanked, as R17 drew it (tests/test_ios_eq_look.py holds what
+#? it draws; the phone's groups are pinned by digest there). (R17's review) Re-pinned for the review's fixes: the
+#? header's crossfade and trait, Advanced said once (dockAdvanced, EQCheckedGroup), the preset button fitted
+#? (EQAtMost), the root's way back (`.eqDockBack`), and the filter row's numbers (macDetail) and its left-out line.
+EQ_SCREEN_LIST = "38e9d6c6bba2eabd69fe3098d0712768cd85e7ca7271a19976eac838c16e39ca"
 
 
 def mac_filter_row(text: str) -> str:
-    """EQFilterRowView, the Mac's List's filter row, comments blanked: its declaration to its closing brace."""
+    """EQDockFilterRow, the Mac's page's filter row, comments blanked: its declaration to its closing brace."""
     code_text = reader.views(text)[0]
-    start = text.index("struct EQFilterRowView: View {")
+    start = text.index("struct EQDockFilterRow: View {")
     return code_text[start:text.index("\n}\n", start) + 2]
 
 
 def the_list(text: str) -> str:
     code_text = reader.views(text)[0]
-    page = code_text[text.index("    private func listPage("):text.index("    /// What the suggestion is asked again on:")]
-    sections = code_text[text.index("    // MARK: the sections"):text.index("    // MARK: the phone's groups")]
-    lines = [line.rstrip() for line in (page + sections + mac_filter_row(text)).splitlines()]
+    page = code_text[text.index("    // MARK: the Mac's page (R17"):text.index("    // MARK: the phone's groups")]
+    lines = [line.rstrip() for line in (page + mac_filter_row(text)).splitlines()]
     return "\n".join(line for line in lines if line.strip())
 
 
-def test_eq_screens_list_is_as_r3_left_it():
+def test_eq_screens_mac_page_is_as_r17_drew_it():
     text = EQ_SCREEN.read_text(encoding="utf-8")
     assert hashlib.sha256(the_list(text).encode()).hexdigest() == EQ_SCREEN_LIST
-    #? (R3b's review) the Mac's filter row takes the List's font and accent: no nil font or tint, which resets them, no
-    #? tint at all, the type's line in the List's own font (only the detail lines set theirs, as R3 had them), and no
-    #? phone path - the phone's row is a struct of its own
+    #? the Mac's filter row is the Mac's alone: no phone path - the phone's row is a struct of its own - and no tint
     row = mac_filter_row(text)
-    for reset in (".font(nil", ".tint(", "phone", "Phone", "PhoneLook", "toggleStyle", "Platform."):
-        assert reset not in row, reset
-    assert re.findall(r"\.font\(([^()]*(?:\([^()]*\))?[^()]*)\)", row) == ["Typeface.readout(.footnote)",
-                                                                           "Typeface.footnote"]
-    #? the Mac's List draws the Mac's row; the phone's groups the phone's, never the Mac's
+    for phone in (".font(nil", ".tint(", "phone", "Phone", "PhoneLook", "toggleStyle", "Platform."):
+        assert phone not in row, phone
+    #? (R17's review) and the left-out line under it in the dock's label
+    assert re.findall(r"\.font\(([^()]*(?:\([^()]*\))?[^()]*)\)", row) == ["DockType.words", "DockType.readout",
+                                                                         "DockType.label"]
+    #? the Mac's page draws the Mac's row; the phone's groups the phone's, never the Mac's
     groups = code(EQ_SCREEN)[text.index("    // MARK: the phone's groups"):]
-    assert "EQFilterRowView(row:" in the_list(text) and "EQPhoneFilterRow(" not in the_list(text)
-    assert "EQPhoneFilterRow(row:" in groups and "EQFilterRowView(" not in groups
+    assert "EQDockFilterRow(row:" in the_list(text) and "EQPhoneFilterRow(" not in the_list(text)
+    assert "EQPhoneFilterRow(row:" in groups and "EQDockFilterRow(" not in groups
     reads = [line.strip() for line in reader.views(text)[0].splitlines() if "inSidePanel" in line]
     assert reads == ["@Environment(\\.inSidePanel) private var inSidePanel",
-                     ".navigationBarTitleDisplayMode(done == nil && !inSidePanel ? .large : .inline)"], reads
+                     "} else if inSidePanel {",
+                     ".navigationBarTitleDisplayMode(done == nil && !inSidePanel ? .large : .inline)",
+                     "let small = sheet != nil || inSidePanel"], reads
 
 
 # ----------------------------------------------------------------------------- the dock's own words and tokens

@@ -64,7 +64,7 @@ import Testing
         #expect(W.Screen.connected == "Connected now" && W.Screen.notConnected == "Not connected")
         #expect(W.Screen.outputSaid("James's AirPods Pro", connected: true) == "James's AirPods Pro, connected now")
         #expect(W.Screen.outputSaid("Headphones", connected: false) == "Headphones, not connected")
-        #expect(W.Screen.toggle == "EQ" && W.Screen.toggleSaid("James's AirPods Pro") == "EQ for James's AirPods Pro")
+        #expect(W.Screen.toggleSaid("James's AirPods Pro") == "EQ for James's AirPods Pro")
         #expect(W.Screen.airPlayFooter == "Over AirPlay, a change is heard about 2 seconds later.")
         #expect(W.Screen.off == "Off: nothing changes the sound.")
         #expect(W.Screen.flat == "Flat: nothing changes the sound yet.")

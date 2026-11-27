@@ -1,7 +1,7 @@
 import DeadwaxCore
 import SwiftUI
 
-/// One correction filter's editor (eq.md 3.8): a Form titled "Filter 3" - its place in the list, low to high - bound
+/// One correction filter's editor (eq.md 3.8): a page titled "Filter 3" - its place in the list, low to high - bound
 /// to the output and the filter it was opened for (3.2), its rules Core's EQEditorRules.
 ///
 /// - **The filter's own curve** at the top, 120 pt, its handle draggable and pinchable as on the EQ page.
@@ -18,6 +18,13 @@ import SwiftUI
 ///   when you change it.
 /// - A finger on the curve, the slider or a stepper holds the file's save until it is up, as the sliders do. The
 ///   filter gone (deleted here, or the correction replaced): the page goes back, once.
+///
+/// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): no
+/// Form - flat on the phone, its rows in R1c's groups (PhoneGroup) under the system's bar; on the Mac the dock's groups
+/// under `‹` and the page it was pushed from (`.eqDockBack`) and the filter's name (EQPageTitle). The curve on the page
+/// on the phone, in its well on the Mac; Type the look's pop-up (DWPopUp), Ear the look's segments (DWSegmented), On
+/// the phone's switch or the Mac's checkbox (EQPageSwitch), and each number's field on the look's well (HoldoutField) -
+/// the same rules, the same calls.
 struct EQFilterEditor: View {
     let page: EQFilterPage
 
@@ -42,45 +49,45 @@ struct EQFilterEditor: View {
         let correction = eq.setting(output).correction
         let filter = correction?.filters.first { (f: EQFilter) -> Bool in f.id == page.id }
         let gone = EQScreenRules.goneLine(.pushed(page.output, route: eq.route.key), name: output.name)
-        Form {
+        let title = EQWords.Editor.title(EQAdvancedRules.number(of: page.id, in: correction) ?? 0)
+        EQPageScroll {
+            EQPageTitle(words: title)
             if let filter {
                 curveSection(filter, output: output, gone: gone)
                 typeSection(filter, output: output)
                 widthSection(filter, output: output)
                 if EQAdvancedRules.showsEar(correction) {
-                    Section {
-                        Picker(EQWords.Editor.ear, selection: Binding<EQChannel>(get: { filter.channel },
-                                                                                set: { (now: EQChannel) -> Void in
-                            var g = filter
-                            g.channel = now
-                            edit(g, output)
-                        })) {
-                            Text(EQWords.Editor.both).tag(EQChannel.all)
-                            Text(EQWords.Editor.left).tag(EQChannel.left)
-                            Text(EQWords.Editor.right).tag(EQChannel.right)
-                        }
-                        .pickerStyle(.segmented)
-                    } header: {
-                        Text(EQWords.Editor.ear)
-                            .font(Typeface.footnote)
+                    EQPageGroup(legend: EQWords.Editor.ear) {
+                        DWSegmented(options: [EQChannel.all, .left, .right], words: Self.ear,
+                                    chosen: Binding<EQChannel>(get: { filter.channel }, set: { (now: EQChannel) -> Void in
+                                        var g = filter
+                                        g.channel = now
+                                        edit(g, output)
+                                    }), spoken: EQWords.Editor.ear, large: !Platform.mac)
+                            .eqPageRow()
                     }
                 }
-                Section {
-                    Toggle(EQWords.Editor.on, isOn: Binding<Bool>(get: { filter.on }, set: { (now: Bool) -> Void in
+                EQPageGroup {
+                    EQPageSwitch(words: EQWords.Editor.on, on: Binding<Bool>(get: { filter.on }, set: { (now: Bool) -> Void in
                         eq.setFilter(page.id, on: now, for: output)
                     }))
                 }
-                Section {
-                    Button(EQWords.Editor.deleteFilter, role: .destructive) {
-                        eq.deleteFilter(page.id, for: output)
-                        goBack()
-                    }
+                Button(role: .destructive) {
+                    eq.deleteFilter(page.id, for: output)
+                    goBack()
+                } label: {
+                    Text(EQWords.Editor.deleteFilter)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .multilineTextAlignment(.center)
                 }
+                .buttonStyle(DWButtonStyle(kind: .danger, size: Platform.mac ? .small : .standard, fills: !Platform.mac))
+                .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
             }
         }
-        .navigationTitle(EQWords.Editor.title(EQAdvancedRules.number(of: page.id, in: correction) ?? 0))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .eqDoneButton()
+        .eqDockBack(.filter(page))
         .onChange(of: focus) { (was: EQField?, _: EQField?) -> Void in
             // a field left: what was typed in it applied (or refused)
             if let was { commit(was, output) }
@@ -108,9 +115,19 @@ struct EQFilterEditor: View {
         edit(left, output)
     }
 
+    /// Ear's segments' words.
+    private static func ear(_ channel: EQChannel) -> String {
+        switch channel {
+        case .all: return EQWords.Editor.both
+        case .left: return EQWords.Editor.left
+        case .right: return EQWords.Editor.right
+        }
+    }
+
     // MARK: the sections
 
-    /// The filter's own curve, its handle on it - and, its output gone, the line saying so above it.
+    /// The filter's own curve, its handle on it - in its well on the Mac - and, its output gone, the line saying so above
+    /// it.
     private func curveSection(_ f: EQFilter, output: EQOutput, gone: String?) -> some View {
         let handles = EQHandles(handles: f.on ? [EQHandleRules.handle(f)] : [], selected: f.id, capsule: nil,
                                 showsCapsule: false,
@@ -123,36 +140,48 @@ struct EQFilterEditor: View {
                                     edit(g, output)
                                 },
                                 hold: { (down: Bool) -> Void in hold(down) })
-        return Section {
-            EQCurveView(drawing: EQDrawing.filter(f, rate: eq.rate(page.output)), name: output.name,
-                        animated: holding == 0, height: 120, handles: handles)
-                .listRowInsets(EdgeInsets())
-        } header: {
-            Group {
-                if let gone {
-                    Text(gone)
-                        .font(Typeface.footnote)
-                        .foregroundStyle(Palette.quiet)
-                        .textCase(nil)
-                }
+        return VStack(alignment: .leading, spacing: CGFloat(PhoneLook.groupEnds) * 3) {
+            if let gone {
+                EQPageNote(gone)
             }
-            .font(Typeface.footnote)
+            EQCurveView(drawing: EQDrawing.filter(f, rate: eq.rate(page.output)), name: output.name,
+                        animated: holding == 0, height: 120, handles: handles, well: true)
+                .eqCurveWell()
         }
+        .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupEnds) * 6)
     }
 
     /// Type, Frequency (its field, its slider, a corner shelf's line) and Gain.
     private func typeSection(_ f: EQFilter, output: EQOutput) -> some View {
-        Section {
-            Picker(EQWords.Editor.type, selection: Binding<EQKind>(get: { f.kind }, set: { (now: EQKind) -> Void in
-                editedElsewhere()
-                edit(EQEditorRules.changingKind(f, to: now), output)
-            })) {
-                ForEach(EQKind.allCases, id: \.self) { (kind: EQKind) in
-                    Text(EQWords.Advanced.type(kind)).tag(kind)
+        EQPageGroup {
+            HStack(spacing: CGFloat(PhoneLook.goGap)) {
+                Text(EQWords.Editor.type)
+                    .font(EQPageLook.words)
+                    .foregroundStyle(EQPageLook.rowText)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                DWPopUp(words: EQWords.Advanced.type(f.kind), size: Platform.mac ? .small : .standard) {
+                    ForEach(EQKind.allCases, id: \.self) { (kind: EQKind) in
+                        Button {
+                            // (R17's review) the type it is already, chosen again: nothing changes - neither what is
+                            // typed in the fields nor the filter
+                            guard kind != f.kind else { return }
+                            editedElsewhere()
+                            edit(EQEditorRules.changingKind(f, to: kind), output)
+                        } label: {
+                            if kind == f.kind {
+                                Label(EQWords.Advanced.type(kind), systemImage: "checkmark")
+                            } else {
+                                Text(EQWords.Advanced.type(kind))
+                            }
+                        }
+                    }
                 }
+                .accessibilityLabel(EQWords.Editor.type)
+                .accessibilityValue(EQWords.Advanced.type(f.kind))
             }
-            .pickerStyle(.menu)
-            VStack(alignment: .leading, spacing: 6) {
+            .eqPageRow()
+            VStack(alignment: .leading, spacing: CGFloat(PhoneLook.groupEnds) * 3) {
                 field(.frequency, label: EQWords.Editor.frequency, unit: EQWords.Editor.hz, filter: f, output: output,
                       steps: false)
                 Slider(value: Binding<Double>(get: { EQEditorRules.place(f.fc) }, set: { (place: Double) -> Void in
@@ -165,13 +194,15 @@ struct EQFilterEditor: View {
                 .accessibilityValue("\(EQWords.number(f.fc)) \(EQWords.Editor.hz)")
                 if let note = EQEditorRules.cornerNote(f) {
                     Text(note)
-                        .font(Typeface.footnote)
-                        .foregroundStyle(Palette.quiet)
+                        .font(EQPageLook.detail)
+                        .foregroundStyle(DWPalette.t2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .eqPageRow()
             if f.kind.hasGain {
                 field(.gain, label: EQWords.Editor.gain, unit: EQWords.Editor.dB, filter: f, output: output, steps: true)
+                    .eqPageRow()
             }
         }
     }
@@ -185,20 +216,23 @@ struct EQFilterEditor: View {
         case .slope: (label, unit) = (EQWords.Editor.slope, EQWords.Editor.dBAnOctave)
         default: (label, unit) = (EQWords.Editor.q, nil)
         }
-        return Section {
+        return EQPageGroup {
             field(which, label: label, unit: unit, filter: f, output: output, steps: true)
+                .eqPageRow()
             if which != .q, let converted = EQEditorRules.usingQ(f) {
                 Button(EQWords.Editor.useQ) {
                     editedElsewhere()
                     edit(converted, output)
                 }
+                .buttonStyle(DWButtonStyle(size: .small))
+                .eqPageRow()
             }
         }
     }
 
-    /// A number's row: its label, the field (the phone's decimal mark; red while what was applied is out of range),
-    /// its unit and - for Gain and the width - a stepper; the field's line under it. Label and field above the
-    /// stepper at the accessibility sizes.
+    /// A number's row: its label, the field on the look's well (the phone's decimal mark; red while what was applied is
+    /// out of range), its unit and - for Gain and the width - a stepper; the field's line under it. Label and field
+    /// above the stepper at the accessibility sizes.
     private func field(_ field: EQField, label: String, unit: String?, filter f: EQFilter, output: EQOutput,
                        steps: Bool) -> some View {
         let typed = editing[field]
@@ -215,20 +249,25 @@ struct EQFilterEditor: View {
             layout {
                 HStack(spacing: 8) {
                     Text(label)
+                        .font(EQPageLook.words)
+                        .foregroundStyle(EQPageLook.rowText)
                     Spacer(minLength: 8)
+                    // the problem's red over the field's own colour: the well's modifier sets the field's after this
                     TextField(label, text: Binding<String>(get: { shown }, set: { (now: String) -> Void in
                         editing[field] = now
                     }), prompt: placeholder.map { Text($0) })
                     .keyboardType(.numbersAndPunctuation)
                     .multilineTextAlignment(.trailing)
-                    .foregroundStyle(problem == nil ? Color.primary : Palette.danger)
+                    .foregroundStyle(problem == nil ? DWPalette.fieldText : DWPalette.redChipText)
                     .focused($focus, equals: field)
                     .submitLabel(.done)
                     .onSubmit { commit(field, output) }
+                    .modifier(HoldoutField(focus: $focus, field: field))
                     .frame(maxWidth: 120)
                     if let unit {
                         Text(unit)
-                            .foregroundStyle(Palette.quiet)
+                            .font(EQPageLook.detail)
+                            .foregroundStyle(DWPalette.t2)
                             .accessibilityHidden(true)
                     }
                 }
@@ -247,8 +286,8 @@ struct EQFilterEditor: View {
             }
             if let problem {
                 Text(problem)
-                    .font(Typeface.footnote)
-                    .foregroundStyle(Palette.danger)
+                    .font(EQPageLook.detail)
+                    .foregroundStyle(DWPalette.redChipText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

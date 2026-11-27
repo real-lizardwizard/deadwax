@@ -4,7 +4,8 @@ import SwiftUI
 /// The EQ page (eq.md 3.2, 3.3): one output's EQ, top to bottom - the output and its switch, the curve and the line
 /// under it, the correction (the Correction row and AutoEq's suggestion, slice 4), the tone (Preset, the ten sliders,
 /// Save as Preset…), Other outputs, and Forget This Output for one that isn't connected. Titled "EQ", large when pushed
-/// from You, inline in the Mac's side panel; a ••• with "Rename…".
+/// from You, inline where it is presented with a Done - and (R17) untitled in the Mac's side panel, whose header names
+/// the output; a ••• with "Rename…".
 ///
 /// **Drawn** (the redesign, slice R3b - notes/ios.md "The redesign, slice R3b: the Queue, Info and the EQ inside";
 /// iEQ.dc.html): on the phone as iEQ - the output as a button across the page (EQOutputButton: AirPlay's own picker
@@ -12,23 +13,27 @@ import SwiftUI
 /// outputs and Advanced as the look's groups (PhoneGroup), the sliders' knobs round (EQSliders). In Now Playing's sheet
 /// (`sheet`, its EQ tab) the top is the sheet's: `‹ Now Playing`, the strip, and at its right "EQ on" as the purple
 /// switch (PhoneSwitchStyle - a real Toggle to VoiceOver) and the •••. Pushed on You's stack, the system's bar as
-/// before, the switch on the output's card. On the Mac, in the side panel, the inset grouped List as it was. Every
-/// control makes the same EQModel call it did, so the sound is as it was; the phone's groups aren't a List, so their
-/// rows have no swipes: Not now is a button beside the suggestion, a filter is deleted in its editor (Delete Filter) or
-/// by VoiceOver's action, and Other outputs' Rename and Forget are VoiceOver's actions on the row and the output's own
-/// page's (its ••• Rename… and Forget This Output).
+/// before, the switch on the output's card. (The panel review's R17 - notes/ios.md "The panel review, R17: the EQ on
+/// both devices (2026-11-26)") On the Mac, Downloaded.dc.html's EQ panel: no bar - a DockHeader (Output, EQ on, the
+/// •••) - the curve in its well, and Correction, Tone, Advanced (its checkbox the group's legend) and Preamp as the
+/// dock's groups. Every control makes the same EQModel call it did, so the sound is as it was. Neither device's page is a
+/// List, so its rows have no swipes: Not now is a button beside the suggestion; a filter is deleted in its editor
+/// (Delete Filter), by a long press (a right-click on the Mac) or by VoiceOver's action; Other outputs' Rename and Forget
+/// are a long press and VoiceOver's actions on the phone's row, and on either the output's own page's (its ••• Rename…
+/// and Forget This Output). The Preset page's own presets swipe on the phone (EQPresetsScreen).
 ///
 /// **Advanced** (3.8, slice 5; one switch per phone, after Other outputs): the curve grows to 220 pt with a handle for
 /// each correction filter that is on and the selected one's numbers above it; Correction lists the filters by
-/// frequency (each a row to its editor, with its switch, swiped to delete), Add Filter, Import from Files…, Paste and
-/// Export…; a changed AutoEq correction goes back to AutoEq's from the Correction row's menu and the •••; and Preamp,
-/// after Tone, sets it by hand. Imports from here are previewed over this page, For starting on its output.
+/// frequency (each a row to its editor, with its switch, deleted by a long press or a right-click), Add Filter, Import
+/// from Files…, Paste and Export…; a changed AutoEq correction goes back to AutoEq's from the Correction row's menu and
+/// the •••; and Preamp, after Tone, sets it by hand. Imports from here are previewed over this page, For starting on
+/// its output.
 ///
 /// - **Which output** (3.2, Core's EQPage): opened from You or Now Playing's EQ, the page is the output now's and
 ///   follows the route - only while it is on top (nothing pushed or presented over it, its tab shown, Now Playing not
 ///   over You), and never under a finger. When it switches, the name crossfades and VoiceOver hears "EQ for …".
-///   Opened from Other outputs, it stays on its output. The alerts and the dialog capture the output they were opened
-///   for.
+///   Opened from Other outputs, it stays on its output. The name sheets and the dialog capture the output they were
+///   opened for.
 /// - **While Off, every control still works**, and a change turns the EQ on (EQModel says "EQ on").
 struct EQScreen: View {
     /// `.now` (You's row, Now Playing's EQ) or `.output(key)` (Other outputs).
@@ -42,14 +47,15 @@ struct EQScreen: View {
     @Environment(Reachability.self) private var reachability
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.eqDone) private var done
-    /// (The Mac redesign, R3) In the Mac's side panel, the dock's EQ tab: its title inline, as in the sheet.
+    /// (The Mac redesign, R3) In the Mac's side panel, the dock's EQ tab - (R17) its header the dock's, with no bar.
     @Environment(\.inSidePanel) private var inSidePanel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The sheet's stack, in the sheet over Now Playing; nil on You's.
     @Environment(EQSheetStack.self) private var sheetStack: EQSheetStack?
 
-    /// (R3b) iEQ's groups on the phone; the Mac's side panel's inset List as it was.
+    /// (R3b) iEQ's groups on the phone; (R17) the Mac's, Downloaded.dc.html's EQ panel.
     private var cards: Bool { !Platform.mac }
     /// (R3b) The phone's page's sides, the room above the curve's well, and under the page (the drawing's foot).
     private static let side: CGFloat = 16
@@ -120,8 +126,10 @@ struct EQScreen: View {
     }
 
     /// (R3b) The page's top. In Now Playing's sheet the sheet's own (`sheetTop`): "EQ on" and the ••• at its right - and
-    /// no Done, `‹ Now Playing` puts the sheet down. Elsewhere titled "EQ", the ••• in the toolbar, and Done where the
-    /// page is the sheet's or the side panel's (EQDoneButton), as before.
+    /// no Done, `‹ Now Playing` puts the sheet down. (R17) In the Mac's side panel no bar: the dock's header
+    /// (`dockHeader`), and `‹ EQ` over an output's own page (the page under it: `.eqDockBack`). Elsewhere titled "EQ",
+    /// the ••• in the toolbar, and Done
+    /// where the page is the sheet's (EQDoneButton), as before.
     @ViewBuilder
     private func top<Content: View>(_ content: Content, output: EQOutput, setting: EQOutputSetting,
                                     advanced: Bool) -> some View {
@@ -131,6 +139,17 @@ struct EQScreen: View {
                     onSwitch(output, on: setting.on)
                     more(output, setting: setting, advanced: advanced)
                 }
+        } else if inSidePanel {
+            //? (R17) the dock's: no bar - its header (Output, EQ on, the •••) a DockHeader at the page's top on the
+            //? panel's ground; an output's own page, pushed on the dock's stack, goes back with `‹ EQ` above it - the
+            //? page under it, an EQ page either way (the root none)
+            content
+                .toolbar(.hidden, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    dockHeader(output, setting: setting, advanced: advanced)
+                        .background(DWPalette.panel)
+                }
+                .eqDockBack(opened)
         } else {
             content
                 .navigationTitle(EQWords.Screen.title)
@@ -145,9 +164,10 @@ struct EQScreen: View {
     }
 
     /// The •••: Rename…, and in Advanced "Back to AutoEq's" for a changed AutoEq correction. (R3b) In the sheet's top a
-    /// small button of the look's, square.
+    /// small button of the look's, square - (R17) and in the dock's header, a `.btn.sm`.
     private func more(_ output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
         let key = output.key
+        let small = sheet != nil || inSidePanel
         return Menu {
             Button(EQWords.Screen.rename, systemImage: "pencil") { askRename(key) }
             if advanced && EQAdvancedRules.goesBack(setting.correction) {
@@ -156,9 +176,9 @@ struct EQScreen: View {
                 }
             }
         } label: {
-            Image(systemName: sheet == nil ? "ellipsis.circle" : "ellipsis")
+            Image(systemName: small ? "ellipsis" : "ellipsis.circle")
         }
-        .modifier(EQMoreLook(inSheet: sheet != nil))
+        .modifier(EQMoreLook(inSheet: small))
         .accessibilityLabel(EQWords.Screen.more)
     }
 
@@ -188,49 +208,15 @@ struct EQScreen: View {
         size > .xxLarge
     }
 
-    /// The page: (R3b) iEQ's groups on the phone, the inset List on the Mac.
+    /// The page: (R3b) iEQ's groups on the phone; (R17) on the Mac, Downloaded.dc.html's EQ panel.
     @ViewBuilder
     private func content(_ page: EQPage, output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
         let connected = output.key == eq.route.key
         if cards {
             cardsPage(page, output: output, setting: setting, connected: connected, advanced: advanced)
         } else {
-            listPage(page, output: output, setting: setting, connected: connected, advanced: advanced)
+            dockPage(page, output: output, setting: setting, connected: connected, advanced: advanced)
         }
-    }
-
-    /// The Mac's: the inset grouped List, as it was.
-    private func listPage(_ page: EQPage, output: EQOutput, setting: EQOutputSetting, connected: Bool,
-                          advanced: Bool) -> some View {
-        let key = output.key
-        return List {
-            outputSection(output, on: setting.on, connected: connected)
-            curveSection(output, setting: setting, connected: connected, held: page.held > 0, advanced: advanced)
-            correctionSection(output, setting: setting, advanced: advanced)
-            toneSection(output, tone: setting.tone)
-            if advanced {
-                preampSection(output, setting: setting)
-            }
-            if EQScreenRules.showsOthers(page) {
-                othersSection(key)
-            }
-            Section {
-                Toggle(EQWords.Advanced.title, isOn: Binding<Bool>(get: { advanced }, set: { (now: Bool) -> Void in
-                    eq.advanced = now
-                }))
-            } footer: {
-                Text(EQWords.Advanced.footer)
-                    .font(Typeface.footnote)
-            }
-            if EQScreenRules.forgets(page, met: eq.settings.output(key) != nil) {
-                Section {
-                    Button(EQWords.Outputs.forgetThis, role: .destructive) {
-                        askForget(key, isPage: true)
-                    }
-                }
-            }
-        }
-        .listStyle(.insetGrouped)
     }
 
     /// What the suggestion is asked again on: the output shown, deadwax in reach, the output without a correction.
@@ -240,62 +226,383 @@ struct EQScreen: View {
         let correction: Bool
     }
 
-    // MARK: the sections
+    // MARK: the Mac's page (R17, Downloaded.dc.html's EQ panel)
 
-    /// 1. The output, and its switch - the AirPlay footer when it is AirPlay.
-    private func outputSection(_ output: EQOutput, on: Bool, connected: Bool) -> some View {
-        Section {
-            EQOutputHeader(output: output, connected: connected)
-            Toggle(EQWords.Screen.toggle, isOn: Binding<Bool>(get: { on }, set: { (now: Bool) -> Void in
+    /// (R17) The Mac's header (the panel's first row, Downloaded.dc.html's): "Output" and the page's output - a pop-up of
+    /// Other outputs where the page has them, each to its own page, as Other outputs' rows were - then "EQ on" as a
+    /// checkbox and the •••, every button a `.btn.sm` (DockHeader). The output's name is cut short past its room, the
+    /// whole in its `.help` and to VoiceOver.
+    private func dockHeader(_ output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
+        let page = current
+        let connected = output.key == eq.route.key
+        let others = EQScreenRules.showsOthers(page)
+            ? EQScreenRules.others(eq.settings, shown: output.key, device: Platform.device) : []
+        let shown = connected ? output.name : output.name + " · " + EQWords.Screen.notConnected
+        return DockHeader {
+            Text(EQWords.Screen.output)
+                .font(DockType.small)
+                .foregroundStyle(DWPalette.t2)
+                .accessibilityHidden(true)
+            Group {
+                if others.isEmpty {
+                    Text(shown)
+                        .font(DockType.words)
+                        .foregroundStyle(DWPalette.head)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Menu {
+                        ForEach(others, id: \.key) { (other: EQOutputSetting) in
+                            Button {
+                                push(.output(other.key))
+                            } label: {
+                                Text(other.output(Platform.device).name)
+                                Text(EQWords.shortSetting(other, in: eq.settings))
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: DockLook.headerGap) {
+                            Text(shown)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            DWCaret(colour: DWPalette.buttonText)
+                        }
+                    }
+                    .menuStyle(.button)
+                    .menuIndicator(.hidden)
+                    .buttonStyle(DWButtonStyle(size: .small, fills: true))
+                }
+            }
+            .help(shown)
+            // (R17's review) as EQOutputHeader's was: the name crossfades when the page follows the route, and VoiceOver
+            // reads it as the page's header
+            .contentTransition(.opacity)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: output.key)
+            .accessibilityLabel(EQWords.Screen.outputSaid(output.name, connected: connected))
+            .accessibilityAddTraits(.isHeader)
+        } trailing: {
+            DWCheckbox(words: EQWords.Screen.on, on: Binding<Bool>(get: { setting.on }, set: { (now: Bool) -> Void in
                 eq.setOn(now, for: output)
             }))
             .accessibilityLabel(EQWords.Screen.toggleSaid(output.name))
-        } footer: {
-            Group {
-                if output.isAirPlay {
-                    Text(EQWords.Screen.airPlayFooter)
-                }
-            }
-            .font(Typeface.footnote)
+            more(output, setting: setting, advanced: advanced)
         }
     }
 
-    /// 2. The curve, edge to edge, and the line under it (3.3) - for an admin, the engine's own words under the line
-    /// when its unit couldn't be made. Not connected, "Not connected: this is what it plays when it is." above it. In
-    /// Advanced, 220 pt with the correction's handles and the selected one's capsule (3.8).
-    private func curveSection(_ output: EQOutput, setting: EQOutputSetting, connected: Bool, held: Bool,
-                              advanced: Bool) -> some View {
+    /// (R17) The Mac's page (Downloaded.dc.html's EQ panel; its sides the dock header's 12, 14 between its parts): the
+    /// curve in its well and the line under it; the dock's groups - Correction, Tone, Advanced (its checkbox; on, the
+    /// filters in its group, the checkbox its legend) and its note, and in Advanced Preamp; Forget This Output. Each
+    /// control makes the same EQModel call the phone's group's does. Other outputs are the header's pop-up; their Rename
+    /// and Forget each output's own page's (its ••• Rename…, Forget This Output).
+    private func dockPage(_ page: EQPage, output: EQOutput, setting: EQOutputSetting, connected: Bool,
+                          advanced: Bool) -> some View {
+        let key = output.key
+        return EQPageScroll {
+            dockCurve(output, setting: setting, connected: connected, held: page.held > 0, advanced: advanced)
+            dockCorrection(output, setting: setting, advanced: advanced)
+            dockTone(output, tone: setting.tone)
+            dockAdvanced(output, setting: setting, advanced: advanced)
+            if advanced {
+                dockPreamp(output, setting: setting)
+            }
+            if EQScreenRules.forgets(page, met: eq.settings.output(key) != nil) {
+                Button(role: .destructive) {
+                    askForget(key, isPage: true)
+                } label: {
+                    Text(EQWords.Outputs.forgetThis)
+                        .lineLimit(1)
+                }
+                .buttonStyle(DWButtonStyle(kind: .danger, size: .small))
+            }
+        }
+    }
+
+    /// (R17) The curve in its well (`.well`, Downloaded.dc.html's), edge to edge of the page's room - "Not connected: …"
+    /// above it for an output that isn't, in Advanced 220 pt with the correction's handles - and under it the line, in
+    /// the drawing's `.mono.xs` (for an admin the engine's own words under it when its unit couldn't be made), and the
+    /// AirPlay line for an AirPlay output.
+    private func dockCurve(_ output: EQOutput, setting: EQOutputSetting, connected: Bool, held: Bool,
+                           advanced: Bool) -> some View {
         let key = output.key
         let line = eq.line(key)
-        return Section {
+        return VStack(alignment: .leading, spacing: DockLook.headerGap) {
+            if !connected {
+                EQPageNote(EQWords.Screen.notConnectedLine)
+            }
             EQCurveView(drawing: eq.drawing(key), name: output.name, animated: !held,
                         height: advanced ? 220 : EQCurveView.height,
-                        handles: advanced ? handles(output, correction: setting.correction) : nil)
-                .listRowInsets(EdgeInsets())
-        } header: {
-            Group {
-                if !connected {
-                    Text(EQWords.Screen.notConnectedLine)
-                        .font(Typeface.footnote)
-                        .foregroundStyle(Palette.quiet)
-                        .textCase(nil)
-                }
+                        handles: advanced ? handles(output, correction: setting.correction) : nil, well: true)
+                .eqCurveWell()
+            Text(line.text)
+                .font(DockType.readout)
+                .foregroundStyle(line.tone == .quiet ? DWPalette.t3 : Self.cardColour(line.tone))
+                .fixedSize(horizontal: false, vertical: true)
+            if line.tone == .danger, server.access.seesDetail, let problem = eq.unitProblem {
+                Text(problem)
+                    .font(DockType.readout)
+                    .foregroundStyle(DWPalette.t3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             }
-            .font(Typeface.footnote)
-        } footer: {
-            Group {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(line.text)
-                        .foregroundStyle(Self.color(line.tone))
-                    if line.tone == .danger, server.access.seesDetail, let problem = eq.unitProblem {
-                        Text(problem)
-                            .font(Typeface.mono(.footnote))
-                            .foregroundStyle(Palette.quiet)
-                            .textSelection(.enabled)
+            if output.isAirPlay {
+                EQPageNote(EQWords.Screen.airPlayFooter)
+            }
+        }
+    }
+
+    /// (R17) Correction (the drawing's `.group`): the correction's name, where it's from under it, and the button to the
+    /// picker - one row, a right-click Back to AutoEq's in Advanced as the phone's long press (and the •••'s); AutoEq's
+    /// suggestion with Not now beside it. One element each for VoiceOver.
+    private func dockCorrection(_ output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
+        let key = output.key
+        let suggestion = eq.suggestion(key)
+        let shows = EQSuggestionRules.shows(output, setting, suggestion, online: reachability.online)
+        let value = EQWords.Correction.value(setting.correction)
+        let source = setting.correction.map(EQWords.Correction.source)
+        let find = EQWords.Correction.find(output)
+        return EQPageGroup(legend: EQWords.Correction.header, note: EQWords.Correction.footer(output)) {
+            HStack(spacing: DockLook.factGap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(value)
+                        .font(DockType.words.weight(.semibold))
+                        .foregroundStyle(DWPalette.head)
+                        .lineLimit(1)
+                        .help(value)
+                    if let source {
+                        Text(source)
+                            .font(DockType.label)
+                            .foregroundStyle(DWPalette.t2)
+                            .lineLimit(1)
+                            .help(source)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button(find) { push(.correction(key)) }
+                    .buttonStyle(DWButtonStyle(size: .small))
+            }
+            .contentShape(Rectangle())
+            .contextMenu {
+                if advanced && EQAdvancedRules.goesBack(setting.correction) {
+                    Button(EQWords.Correction.backToAutoEq, systemImage: "arrow.uturn.backward") {
+                        eq.backToAutoEq(for: output)
                     }
                 }
             }
-            .font(Typeface.footnote)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(EQWords.Correction.header)
+            .accessibilityValue([value, source].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityHint(find)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { push(.correction(key)) }
+            if shows, let suggestion, let lines = suggestion.lines {
+                dockSuggestion(output, route: Self.route(suggestion, for: key), lines: lines)
+            }
+        }
+    }
+
+    /// (R17) AutoEq's suggestion (3.7) in Correction's group: its two lines to the profile or the picker, and Not now
+    /// beside it, which puts it away for good. One element for VoiceOver: the suggestion, its default action the page,
+    /// Not now its action.
+    private func dockSuggestion(_ output: EQOutput, route: EQRoute, lines: (title: String, detail: String)) -> some View {
+        HStack(spacing: DockLook.factGap) {
+            Button {
+                push(route)
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: DockLook.factGap) {
+                    Image(systemName: "wand.and.stars")
+                        .font(DockType.small)
+                        .foregroundStyle(DWPalette.acc)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lines.title)
+                            .font(DockType.words)
+                            .foregroundStyle(DWPalette.head)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(lines.detail)
+                            .font(DockType.label)
+                            .foregroundStyle(DWPalette.t2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button(EQWords.Correction.notNow) { eq.mark(.notNow, for: output) }
+                .buttonStyle(DWButtonStyle(size: .small))
+        }
+        .padding(.top, DockLook.factRows)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lines.title)
+        .accessibilityHint(lines.detail)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { push(route) }
+        .accessibilityAction(named: EQWords.Correction.notNow) { eq.mark(.notNow, for: output) }
+        .onAppear { eq.mark(.shown, for: output) }
+    }
+
+    /// (R17) Tone (the drawing's `.group`): Preset - the tone's value as a `.btn.sm`, to the presets - and Save as Preset…
+    /// while the tone is Custom; the ten sliders (ten stepper rows at the accessibility sizes, 3.15).
+    private func dockTone(_ output: EQOutput, tone: EQTone) -> some View {
+        let gains = eq.settings.gains(tone)
+        let change = { (band: Int, gain: Double) -> Void in
+            eq.setBand(band, to: gain, for: output)
+        }
+        let value = EQWords.Tone.value(tone, in: eq.settings)
+        return EQPageGroup(legend: EQWords.Tone.header, note: EQWords.Tone.footer) {
+            HStack(spacing: DockLook.factGap) {
+                Text(EQWords.Tone.preset)
+                    .font(DockType.small)
+                    .foregroundStyle(DWPalette.t2)
+                    .accessibilityHidden(true)
+                Button {
+                    push(.presets(output.key))
+                } label: {
+                    HStack(spacing: DockLook.headerGap) {
+                        // a preset of yours may have a long name: the button its words' own width, up to the most, cut
+                        // short past it - the whole in `.help` and to VoiceOver (R17's review: never a box of the most,
+                        // the words centred in it)
+                        EQAtMost(most: EQPageLook.macValueMost) {
+                            Text(value)
+                                .lineLimit(1)
+                        }
+                        Image(systemName: "chevron.right")
+                            .accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(DWButtonStyle(size: .small))
+                .help(value)
+                .accessibilityLabel(EQWords.Tone.preset)
+                .accessibilityValue(value)
+                Spacer(minLength: 0)
+                if Self.isCustom(tone) {
+                    Button(EQWords.Tone.saveAsPreset) { askSave(output) }
+                        .buttonStyle(DWButtonStyle(size: .small))
+                }
+            }
+            if dynamicTypeSize.isAccessibilitySize {
+                ForEach(gains.indices, id: \.self) { band in
+                    EQStepperRow(band: band, gain: gains[band], onChange: change, onHold: hold)
+                        .font(DockType.words)
+                }
+            } else {
+                EQSliders(gains: gains, onChange: change, onHold: hold)
+            }
+        }
+    }
+
+    /// (R17) Advanced (3.8; the drawing's Advanced `.group`) - (R17's review) said once: off, its checkbox alone; on, the
+    /// drawing's group with that checkbox as its legend (EQCheckedGroup), the filters in it. Its note under it either way,
+    /// and "64 filters is the most…" above that when Add Filter is faded.
+    private func dockAdvanced(_ output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
+        let turned = Binding<Bool>(get: { advanced }, set: { (now: Bool) -> Void in
+            eq.advanced = now
+        })
+        return VStack(alignment: .leading, spacing: DockLook.headerGap) {
+            if advanced {
+                EQCheckedGroup(legend: EQWords.Advanced.title, on: turned) {
+                    dockFilters(output, setting: setting)
+                }
+                if !EQAdvancedRules.canAdd(setting.correction) {
+                    EQPageNote(EQWords.Advanced.mostFilters)
+                }
+            } else {
+                DWCheckbox(words: EQWords.Advanced.title, on: turned)
+            }
+            EQPageNote(EQWords.Advanced.footer)
+        }
+    }
+
+    /// (R17) Advanced's filters: the filters low to high in a box, a row each (EQDockFilterRow: its checkbox, its type,
+    /// its numbers - a click to its editor, Delete on a right-click), then Add Filter (pushed into its editor; faded at 64
+    /// to an ear, saying so), Import…, Paste (3.9) and Export… (3.11).
+    @ViewBuilder
+    private func dockFilters(_ output: EQOutput, setting: EQOutputSetting) -> some View {
+        let key = output.key
+        let correction = setting.correction
+        let canAdd = EQAdvancedRules.canAdd(correction)
+        let rows = EQAdvancedRules.rows(correction, rate: eq.rate(key))
+        if !rows.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(rows, id: \.filter.id) { (row: EQFilterRow) in
+                    EQDockFilterRow(row: row, last: row.filter.id == rows.last?.filter.id, open: {
+                        push(.filter(EQFilterPage(output: key, id: row.filter.id)))
+                    }, setOn: { (on: Bool) -> Void in
+                        eq.setFilter(row.filter.id, on: on, for: output)
+                    }, delete: {
+                        eq.deleteFilter(row.filter.id, for: output)
+                    })
+                }
+            }
+            .clipShape(DWCorners.boxShape)
+            .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
+        }
+        HStack(spacing: DockLook.headerGap) {
+            Button(EQWords.Advanced.addFilter) {
+                if let id = eq.addFilter(for: output) { push(.filter(EQFilterPage(output: key, id: id))) }
+            }
+            .disabled(!canAdd)
+            Spacer(minLength: 0)
+            EQImportRows(page: pageID, key: key)
+            EQExportMenu(setting: setting, settings: eq.settings, rate: eq.rate(key))
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+        }
+        .labelStyle(.titleOnly)
+        .buttonStyle(DWButtonStyle(size: .small))
+        .padding(.top, DockLook.factRows)
+    }
+
+    /// A page pushed from this one - on the sheet's own stack (the dock's too), or You's.
+    private func push(_ route: EQRoute) {
+        if let sheetStack {
+            sheetStack.path.append(route)
+        } else {
+            navigation.open(.eq(route))
+        }
+    }
+
+    /// (R17) Preamp (3.8, Advanced): Automatic as a checkbox - deadwax's preamp shown, a fact in Courier Prime; off,
+    /// yours, a stepper of 0.1 dB from -30 to +12 - and its note under the group; when it takes away less than the
+    /// curve's top, the amber line that says loud songs may clip.
+    private func dockPreamp(_ output: EQOutput, setting: EQOutputSetting) -> some View {
+        let drawing = eq.drawing(output.key)
+        let hand = { () -> Double? in
+            if case .hand(let dB) = setting.preamp { return dB }
+            return nil
+        }()
+        return VStack(alignment: .leading, spacing: DockLook.headerGap) {
+            EQPageGroup(legend: EQWords.Preamp.header,
+                        note: hand == nil ? EQWords.Preamp.automaticFooter : EQWords.Preamp.handFooter) {
+                DWCheckbox(words: EQWords.Preamp.automatic, on: Binding<Bool>(get: { hand == nil }, set: { (now: Bool) -> Void in
+                    eq.setAutomaticPreamp(now, for: output)
+                }))
+                if let hand {
+                    Stepper(value: Binding<Double>(get: { hand }, set: { (now: Double) -> Void in
+                        eq.setHandPreamp(now, for: output)
+                    }), in: -30...12, step: 0.1, onEditingChanged: { (down: Bool) -> Void in hold(down) }) {
+                        // in the readout face, on the label's baseline as the fact beside it is: it counts as the
+                        // stepper is held
+                        HStack(alignment: .firstTextBaseline, spacing: DockLook.factGap) {
+                            Text(EQWords.Preamp.row)
+                                .font(DockType.small)
+                                .foregroundStyle(DWPalette.t2)
+                                .frame(width: DockLook.factLabel, alignment: .leading)
+                            Text(EQWords.Preamp.value(hand))
+                                .font(DockType.readout)
+                                .foregroundStyle(DWPalette.text)
+                        }
+                    }
+                    .accessibilityValue(EQWords.decibelsSaid(hand))
+                } else {
+                    // deadwax's own preamp: it moves as a band is dragged
+                    DockFact(label: EQWords.Preamp.row,
+                             value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),
+                             mono: true)
+                }
+            }
+            if let hand, setting.on, drawing.top + hand > 1e-9 {
+                EQPageNote(EQWords.Screen.hand(hand, top: drawing.top), colour: DWPalette.amberText)
+            }
         }
     }
 
@@ -315,155 +622,6 @@ struct EQScreen: View {
                          hold: { (down: Bool) -> Void in hold(down) })
     }
 
-    /// 3. Correction (3.2, 3.7): the Correction row - its value None or the correction's name, where it's from under
-    /// the label - pushing the picker; and, when it applies, AutoEq's suggestion: one headphone's profile, or the
-    /// picker searched for the output's name. Swipe (or VoiceOver's action) for Not now, which puts it away for good.
-    /// In Advanced (3.8) the Correction row's menu has "Back to AutoEq's" for a changed AutoEq correction, and the
-    /// section grows its filters, Add Filter, Import from Files…, Paste and Export….
-    private func correctionSection(_ output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
-        let suggestion = eq.suggestion(output.key)
-        let shows = EQSuggestionRules.shows(output, setting, suggestion, online: reachability.online)
-        return Section {
-            EQLink(route: .correction(output.key)) {
-                LabeledContent {
-                    Text(EQWords.Correction.value(setting.correction))
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(EQWords.Correction.header)
-                        if let correction = setting.correction {
-                            Text(EQWords.Correction.source(correction))
-                                .font(Typeface.footnote)
-                                .foregroundStyle(Palette.quiet)
-                        }
-                    }
-                }
-            }
-            .contextMenu {
-                if advanced && EQAdvancedRules.goesBack(setting.correction) {
-                    Button(EQWords.Correction.backToAutoEq, systemImage: "arrow.uturn.backward") {
-                        eq.backToAutoEq(for: output)
-                    }
-                }
-            }
-            if shows, let suggestion, let lines = suggestion.lines {
-                EQLink(route: Self.route(suggestion, for: output.key)) {
-                    EQSuggestionRow(title: lines.title, detail: lines.detail)
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button(EQWords.Correction.notNow) { eq.mark(.notNow, for: output) }
-                }
-                .accessibilityAction(named: EQWords.Correction.notNow) { eq.mark(.notNow, for: output) }
-                .onAppear { eq.mark(.shown, for: output) }
-            }
-            if advanced {
-                advancedRows(output, setting: setting)
-            }
-        } header: {
-            Text(EQWords.Correction.header)
-                .font(Typeface.footnote)
-        } footer: {
-            Text(EQWords.Correction.footer(output))
-                .font(Typeface.footnote)
-        }
-    }
-
-    /// Advanced's rows in Correction (3.8): the filters low to high - each to its editor, its switch at the right, a
-    /// filter left out at this rate saying so - swiped to delete; Add Filter (pushed into its editor; disabled at 64
-    /// to an ear, saying so); Import from Files… and Paste (3.9); Export… (3.11).
-    @ViewBuilder
-    private func advancedRows(_ output: EQOutput, setting: EQOutputSetting) -> some View {
-        let key = output.key
-        let correction = setting.correction
-        let canAdd = EQAdvancedRules.canAdd(correction)
-        ForEach(EQAdvancedRules.rows(correction, rate: eq.rate(key)), id: \.filter.id) { (row: EQFilterRow) in
-            EQFilterRowView(row: row, open: {
-                push(.filter(EQFilterPage(output: key, id: row.filter.id)))
-            }, setOn: { (on: Bool) -> Void in
-                eq.setFilter(row.filter.id, on: on, for: output)
-            }, delete: {
-                eq.deleteFilter(row.filter.id, for: output)
-            })
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button(EQWords.Advanced.delete, role: .destructive) { eq.deleteFilter(row.filter.id, for: output) }
-            }
-        }
-        Button {
-            if let id = eq.addFilter(for: output) { push(.filter(EQFilterPage(output: key, id: id))) }
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Label(EQWords.Advanced.addFilter, systemImage: "plus")
-                if !canAdd {
-                    Text(EQWords.Advanced.mostFilters)
-                        .font(Typeface.footnote)
-                        .foregroundStyle(Palette.quiet)
-                }
-            }
-        }
-        .disabled(!canAdd)
-        EQImportRows(page: pageID, key: key)
-        EQExportMenu(setting: setting, settings: eq.settings, rate: eq.rate(key))
-    }
-
-    /// A page pushed from this one - on the sheet's own stack, or You's.
-    private func push(_ route: EQRoute) {
-        if let sheetStack {
-            sheetStack.path.append(route)
-        } else {
-            navigation.open(.eq(route))
-        }
-    }
-
-    /// 5. Preamp (3.8, Advanced): Automatic, on by default - deadwax's preamp, shown; off, yours, a stepper of 0.1 dB
-    /// from -30 to +12, and when it takes away less than the curve's top, the line that says loud songs may clip.
-    private func preampSection(_ output: EQOutput, setting: EQOutputSetting) -> some View {
-        let key = output.key
-        let drawing = eq.drawing(key)
-        let hand = { () -> Double? in
-            if case .hand(let dB) = setting.preamp { return dB }
-            return nil
-        }()
-        return Section {
-            Toggle(EQWords.Preamp.automatic, isOn: Binding<Bool>(get: { hand == nil }, set: { (now: Bool) -> Void in
-                eq.setAutomaticPreamp(now, for: output)
-            }))
-            if let hand {
-                Stepper(value: Binding<Double>(get: { hand }, set: { (now: Double) -> Void in
-                    eq.setHandPreamp(now, for: output)
-                }), in: -30...12, step: 0.1, onEditingChanged: { (down: Bool) -> Void in hold(down) }) {
-                    LabeledContent(EQWords.Preamp.row) {
-                        // in the readout face (25 Nov), as the phone's: it counts as the stepper is held - on the
-                        // label's baseline, where a centred row would set it higher
-                        Text(EQWords.Preamp.value(hand))
-                            .font(Typeface.readout(.body))
-                    }
-                    .labeledContentStyle(.readout)
-                }
-                .accessibilityValue(EQWords.decibelsSaid(hand))
-            } else {
-                // deadwax's own preamp, in the readout face as iEQ draws it (25 Nov): it moves as a band is dragged
-                LabeledContent(EQWords.Preamp.row) {
-                    Text(EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)))
-                        .font(Typeface.readout(.body))
-                }
-                .labeledContentStyle(.readout)
-            }
-        } header: {
-            Text(EQWords.Preamp.header)
-                .font(Typeface.footnote)
-        } footer: {
-            Group {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(hand == nil ? EQWords.Preamp.automaticFooter : EQWords.Preamp.handFooter)
-                    if let hand, setting.on, drawing.top + hand > 1e-9 {
-                        Text(EQWords.Screen.hand(hand, top: drawing.top))
-                            .foregroundStyle(Palette.amber)
-                    }
-                }
-            }
-            .font(Typeface.footnote)
-        }
-    }
-
     /// The automatic preamp an output would play at, on - shown while it is Off, as every control still works there.
     private func automaticPreamp(_ output: EQOutput, _ setting: EQOutputSetting) -> Double {
         var on = setting
@@ -475,58 +633,6 @@ struct EQScreen: View {
     private static func route(_ suggestion: EQSuggestion, for key: String) -> EQRoute {
         if case .one(let row) = suggestion { return .profile(AutoEqPage(output: key, row: row)) }
         return .correction(key)
-    }
-
-    /// 4. Tone: the Preset row, the ten sliders - ten stepper rows at the accessibility sizes (3.15) - and Save as
-    /// Preset… while the tone is Custom.
-    private func toneSection(_ output: EQOutput, tone: EQTone) -> some View {
-        let gains = eq.settings.gains(tone)
-        let change = { (band: Int, gain: Double) -> Void in
-            eq.setBand(band, to: gain, for: output)
-        }
-        return Section {
-            EQLink(route: .presets(output.key)) {
-                LabeledContent(EQWords.Tone.preset, value: EQWords.Tone.value(tone, in: eq.settings))
-            }
-            if dynamicTypeSize.isAccessibilitySize {
-                ForEach(gains.indices, id: \.self) { band in
-                    EQStepperRow(band: band, gain: gains[band], onChange: change, onHold: hold)
-                }
-            } else {
-                EQSliders(gains: gains, onChange: change, onHold: hold)
-                    .listRowInsets(EdgeInsets())
-            }
-            if Self.isCustom(tone) {
-                Button(EQWords.Tone.saveAsPreset) { askSave(output) }
-                    .foregroundStyle(Palette.accent)
-            }
-        } header: {
-            Text(EQWords.Tone.header)
-                .font(Typeface.footnote)
-        } footer: {
-            Text(EQWords.Tone.footer)
-                .font(Typeface.footnote)
-        }
-    }
-
-    /// 6. Other outputs (3.12): each to its own page; swipe for Rename and Forget (never the speaker), which asks first.
-    private func othersSection(_ key: String) -> some View {
-        Section {
-            ForEach(EQScreenRules.others(eq.settings, shown: key, device: Platform.device), id: \.key) { other in
-                EQLink(route: .output(other.key)) {
-                    EQOtherOutputRow(output: other.output(Platform.device), short: EQWords.shortSetting(other, in: eq.settings))
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if EQScreenRules.forgets(other.key) {
-                        Button(EQWords.Outputs.forget, role: .destructive) { askForget(other.key, isPage: false) }
-                    }
-                    Button(EQWords.Outputs.rename) { askRename(other.key) }
-                }
-            }
-        } header: {
-            Text(EQWords.Outputs.others)
-                .font(Typeface.footnote)
-        }
     }
 
     // MARK: the phone's groups (R3b, iEQ)
@@ -844,8 +950,7 @@ struct EQScreen: View {
         PhoneGroup(legend: EQWords.Outputs.others) {
             ForEach(EQScreenRules.others(eq.settings, shown: key, device: Platform.device), id: \.key) { other in
                 EQLink(route: .output(other.key)) {
-                    EQOtherOutputRow(output: other.output(Platform.device), short: EQWords.shortSetting(other, in: eq.settings),
-                                     phone: true)
+                    EQOtherOutputRow(output: other.output(Platform.device), short: EQWords.shortSetting(other, in: eq.settings))
                 }
                 .buttonStyle(.plain)
                 //? (R3b's review) the List's swipe, as a long press: the group isn't a List
@@ -913,7 +1018,8 @@ struct EQScreen: View {
         }
     }
 
-    /// The page switched to the route: VoiceOver hears "EQ for James's AirPods Pro" (the header crossfades itself).
+    /// The page switched to the route: VoiceOver hears "EQ for James's AirPods Pro" (the name crossfades itself - the
+    /// phone's EQOutputButton's, the Mac's dock header's).
     private func switched() {
         guard let key = page?.output else { return }
         EQModel.say(EQWords.Said.route(eq.output(key).name))
@@ -956,83 +1062,82 @@ struct EQScreen: View {
         if case .custom = tone { return true }
         return false
     }
-
-    private static func color(_ tone: EQLine.Tone) -> Color {
-        switch tone {
-        case .quiet: return Palette.quiet
-        case .amber: return Palette.amber
-        case .danger: return Palette.danger
-        }
-    }
 }
 
-/// AutoEq's suggestion's row (3.7): `wand.and.stars` in accent, its two lines - one element, the chevron the link's.
-struct EQSuggestionRow: View {
-    let title: String
-    let detail: String
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: "wand.and.stars")
-                .foregroundStyle(Palette.accent)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(detail)
-                    .font(Typeface.footnote)
-                    .foregroundStyle(Palette.quiet)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// One correction filter's row (3.8): its type, and under it "105 Hz · +2.6 dB · Q 0.70" (its ear after it when it is
-/// one ear's) in the footnote's readout `quiet` - a filter left out at this rate saying so in amber - tapped
-/// for its editor; its switch at the right. For VoiceOver the row is one element, "Filter 3: peak at 8903 hertz, plus
-/// 6 decibels, Q 1.66", its value On or Off, its actions Delete and Turn Off (or On); the switch is its own, "Filter 3
-/// on".
-struct EQFilterRowView: View {
+/// (R17) A filter's row on the Mac (Advanced's box, Downloaded.dc.html's `.box .row`): its checkbox, its type, and its
+/// numbers ("105 Hz · +2.6 dB · Left · Q 0.70" - R17's review: the ear before the width, `macDetail`, so a line cut
+/// short loses the width and never the ear) in Courier Prime in the second colour - the look's amber for a filter left
+/// out at this rate, and under the row "Above what this output plays, so it's left out.", as the phone's row says it -
+/// as tall as View ▸ Row Size's rows, on the box's rowline; a click opens its editor, a right-click has Delete. Cut short
+/// past the panel's room, the whole in its `.help`. One element for VoiceOver, as the phone's row: "Filter 3: peak at
+/// 8903 hertz, plus 6 decibels, Q 1.66", its value On or Off, its double tap the editor, its actions Delete and Turn Off
+/// (or On).
+struct EQDockFilterRow: View {
     let row: EQFilterRow
+    /// The box's last row: no rowline under it, the box's edge is.
+    let last: Bool
     let open: () -> Void
     let setOn: (Bool) -> Void
     let delete: () -> Void
 
     var body: some View {
         let f = row.filter
-        HStack(spacing: 12) {
-            Button(action: open) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(EQWords.Advanced.type(f.kind))
-                        .foregroundStyle(.primary)
-                    // (25 Nov) the readout face, as the phone's row: its numbers move as a handle on the curve is dragged
-                    Text(EQWords.Advanced.detail(f))
-                        .font(Typeface.readout(.footnote))
-                        .foregroundStyle(Palette.quiet)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if row.leftOut {
-                        Text(EQWords.Advanced.above)
-                            .font(Typeface.footnote)
-                            .foregroundStyle(Palette.amber)
-                            .fixedSize(horizontal: false, vertical: true)
+        let type = EQWords.Advanced.type(f.kind)
+        let detail = EQWords.Advanced.macDetail(f)
+        // its words worked out apart from the view, so the compiler checks each on its own (one expression timed out)
+        let whole: String = row.leftOut ? type + " " + detail + "\n" + EQWords.Advanced.above : type + " " + detail
+        let spoken: String = EQWords.Advanced.said(f, number: row.number)
+            + (row.leftOut ? ". " + EQWords.Advanced.above : "")
+        let toggle: String = f.on ? EQWords.Advanced.turnOff : EQWords.Advanced.turnOn
+        let state: String = f.on ? EQWords.Advanced.on : EQWords.Advanced.off
+        let numbers: Color = row.leftOut ? DWPalette.amberText : DWPalette.t2
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: DockLook.factGap) {
+                DWCheckbox(words: EQWords.Advanced.switchSaid(row.number), on: Binding<Bool>(get: { f.on }, set: setOn),
+                           showsWords: false)
+                Button(action: open) {
+                    HStack(spacing: DockLook.factGap) {
+                        Text(type)
+                            .font(DockType.words)
+                            .foregroundStyle(DWPalette.head)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(detail)
+                            .font(DockType.readout)
+                            .foregroundStyle(numbers)
+                            .lineLimit(1)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(EQWords.Advanced.said(f, number: row.number)
-                                + (row.leftOut ? ". " + EQWords.Advanced.above : ""))
-            .accessibilityValue(f.on ? EQWords.Advanced.on : EQWords.Advanced.off)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: EQWords.Advanced.delete, delete)
-            .accessibilityAction(named: f.on ? EQWords.Advanced.turnOff : EQWords.Advanced.turnOn) { setOn(!f.on) }
-            Toggle(EQWords.Advanced.switchSaid(row.number), isOn: Binding<Bool>(get: { f.on }, set: setOn))
-                .labelsHidden()
+            .dockRowHeight()
+            if row.leftOut {
+                // (R17's review) why it is amber, under the row as the phone's says it: under its type, past the checkbox
+                Text(EQWords.Advanced.above)
+                    .font(DockType.label)
+                    .foregroundStyle(DWPalette.amberText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, EQPageLook.macCheckbox + DockLook.factGap)
+                    .padding(.bottom, DockLook.headerGap)
+            }
         }
+        .padding(.horizontal, DockLook.rowSide)
+        .overlay(alignment: .bottom) {
+            if !last { DWRule(colour: DWPalette.rowline) }
+        }
+        .help(whole)
+        .contextMenu {
+            Button(EQWords.Advanced.delete, systemImage: "trash", role: .destructive, action: delete)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityValue(state)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { open() }
+        .accessibilityAction(named: EQWords.Advanced.delete, delete)
+        .accessibilityAction(named: toggle) { setOn(!f.on) }
     }
 }
 
@@ -1040,7 +1145,7 @@ struct EQFilterRowView: View {
 /// the second colour, the look's amber for one left out, 46 tall at least on the group's hairline; its switch the phone's
 /// own (PhoneSwitchStyle, as every switch on the phone's pages - the knob the look's), "Filter 3 on" to VoiceOver. The
 /// group isn't a List, so it has no swipe: a long press has Delete, as the List's swipe had; VoiceOver's actions Delete
-/// and Turn Off (or On), as the Mac's row's. The Mac's row is EQFilterRowView, as it was.
+/// and Turn Off (or On), as the Mac's row's (R17: EQDockFilterRow).
 struct EQPhoneFilterRow: View {
     let row: EQFilterRow
     let open: () -> Void

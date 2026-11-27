@@ -114,7 +114,8 @@ struct EQImportRows: View {
             guard let text = strings.first else { return }
             read { EQImportReading.pasted(text, forKey: key) }
         }
-        .buttonBorderShape(Corners.controlBorder)
+        // (R17) the look's button corners (the phone's the same as Corners.control, so it is drawn as it was there)
+        .buttonBorderShape(.roundedRectangle(radius: DWCorners.button))
         .labelStyle(.titleAndIcon)
     }
 
@@ -159,6 +160,11 @@ struct EQImportSheetContent: View {
 /// replaces, and what was skipped. Import sets it as For's correction (crossfaded when that output is playing), turns
 /// the EQ on, and closes. Refused, the whole file: "Can't import this file", the reason - for whoever runs deadwax the
 /// line itself, or iOS's words, under it - and only Done.
+///
+/// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): no
+/// List - flat on the phone (R1c's groups), the dock's groups on the Mac, on the EQ's ground; For the look's pop-up
+/// (DWPopUp), the curve on the page on the phone and in its well on the Mac. Its bar (Cancel, Import, Done) is a
+/// sheet's, as before.
 struct EQImportPreview: View {
     let item: EQImportItem
 
@@ -179,6 +185,7 @@ struct EQImportPreview: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
+        .presentationBackground(DWPalette.panel)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -219,71 +226,90 @@ struct EQImportPreview: View {
         let correction = EQImportRules.correction(name: item.name, text: item.text, reading: reading)
         let lines = EQImportRules.preview(name: item.name, reading: reading, for: setting, in: eq.settings,
                                           rate: eq.rate(key))
-        return List {
-            Section {
-                Text(lines.from)
-                    .font(Typeface.footnote)
-                    .foregroundStyle(Palette.quiet)
-                Picker(EQWords.Import.forLabel, selection: Binding<String>(get: { key }, set: { (now: String) -> Void in
-                    chosen = now
-                })) {
-                    ForEach(outputs, id: \.key) { (o: EQOutputSetting) in
-                        Text(o.shownName).tag(o.key)
+        let shown = outputs.first { $0.key == key }?.shownName ?? output.name
+        return EQPageScroll {
+            EQPageNote(lines.from)
+            EQPageGroup {
+                HStack(spacing: CGFloat(PhoneLook.goGap)) {
+                    Text(EQWords.Import.forLabel)
+                        .font(EQPageLook.words)
+                        .foregroundStyle(EQPageLook.rowText)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    DWPopUp(words: shown, size: Platform.mac ? .small : .standard) {
+                        ForEach(outputs, id: \.key) { (o: EQOutputSetting) in
+                            Button {
+                                chosen = o.key
+                            } label: {
+                                if o.key == key {
+                                    Label(o.shownName, systemImage: "checkmark")
+                                } else {
+                                    Text(o.shownName)
+                                }
+                            }
+                        }
                     }
+                    .accessibilityLabel(EQWords.Import.forLabel)
+                    .accessibilityValue(shown)
                 }
-                .pickerStyle(.menu)
+                .eqPageRow()
             }
-            Section {
-                EQCurveView(drawing: EQDrawing.profile(correction, for: output, in: eq.settings), name: output.name)
-                    .listRowInsets(EdgeInsets())
-            }
-            Section {
+            EQCurveView(drawing: EQDrawing.profile(correction, for: output, in: eq.settings), name: output.name,
+                        well: true)
+                .eqCurveWell()
+                .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
+            EQPageGroup {
                 // by place: two ears converted alike say the same words
                 ForEach(Array(lines.summary.enumerated()), id: \.offset) { (_: Int, line: String) in
-                    Text(line)
+                    Self.line(line)
                 }
-                Text(lines.preamp)
+                Self.line(lines.preamp)
                 if let replaces = lines.replaces {
-                    Text(replaces)
-                        .foregroundStyle(Palette.quiet)
+                    Self.line(replaces, colour: DWPalette.t2)
                 }
             }
             if !lines.skipped.isEmpty {
-                Section {
+                EQPageGroup(legend: EQWords.Import.skipped) {
                     ForEach(Array(lines.skipped.enumerated()), id: \.offset) { (_: Int, note: String) in
-                        Text(note)
-                            .font(Typeface.footnote)
+                        Self.line(note, font: EQPageLook.detail)
                     }
-                } header: {
-                    Text(EQWords.Import.skipped)
-                        .font(Typeface.footnote)
                 }
             }
         }
-        .listStyle(.insetGrouped)
+    }
+
+    /// A line of what was read, in a group's row: its words wrapping.
+    private static func line(_ words: String, colour: Color = EQPageLook.rowText, font: Font = EQPageLook.words) -> some View {
+        Text(words)
+            .font(font)
+            .foregroundStyle(colour)
+            .fixedSize(horizontal: false, vertical: true)
+            .eqPageRow()
     }
 
     private func refused(_ refusal: APORefusal) -> some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(EQWords.Import.refusedTitle)
-                        .font(Typeface.headline)
-                    Text(refusal.text)
-                        .font(Typeface.body)
+        EQPageScroll {
+            VStack(alignment: .leading, spacing: CGFloat(PhoneLook.goGap)) {
+                Text(EQWords.Import.refusedTitle)
+                    .font(EQPageLook.words.weight(.semibold))
+                    .foregroundStyle(EQPageLook.rowText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(refusal.text)
+                    .font(EQPageLook.words)
+                    .foregroundStyle(DWPalette.t2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if server.access.seesDetail, let detail = detail(refusal) {
+                    Text(detail)
+                        .font(EQPageLook.readout)
+                        .foregroundStyle(DWPalette.t2)
                         .fixedSize(horizontal: false, vertical: true)
-                    if server.access.seesDetail, let detail = detail(refusal) {
-                        Text(detail)
-                            .font(Typeface.mono(.footnote))
-                            .foregroundStyle(Palette.quiet)
-                            .textSelection(.enabled)
-                    }
+                        .textSelection(.enabled)
                 }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .combine)
             }
+            .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
+            .accessibilityElement(children: .combine)
         }
-        .listStyle(.insetGrouped)
     }
 
     /// For whoever runs deadwax (3.17): iOS's words for a file it couldn't read, else the refused line itself.

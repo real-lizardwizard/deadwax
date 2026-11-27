@@ -346,12 +346,15 @@ def test_r10s_pieces_are_as_r10_drew_them():
 
 def test_docs_say_what_is_left():
     docs = DOCS.read_text(encoding="utf-8")
-    left = docs[docs.index("**Not flat yet**"):]
-    left = left[:left.index("\n\n")]
-    assert "Correction's search and a filter's editor" in left
-    said = left[:left.index("(")]
-    for page in ("Debug", "Artist images", "Move albums", "Choose a release", "Compare covers"):
-        assert page not in said, page
+    #? (the panel review's R17) nothing is left: the EQ's own pages were the last, flat since 625-630, so the "Not flat
+    #? yet" paragraph is gone, the phone's flat check saying where each was drawn
+    assert "**Not flat yet**" not in docs
+    flat = docs[docs.index("#### The phone, flat (612-614)"):]
+    flat = flat[:flat.index("- **612 ")]
+    assert ("(The EQ's own pages - Correction's search and a filter's editor among them - are flat since 625-630; "
+            "Settings' Debug\npage, an artist's Artist images, Move albums and Which artist is this? sheets, and the "
+            "pages Edit album's Release\nopens since 645-648.)") in flat
+    assert "#### The EQ on both devices (625-630)" in docs
     assert "#### The known holdouts (645-648)" in docs
     for number in (645, 646, 647, 648):
         assert re.search(rf"^- \*\*{number} [^*]+\.\*\* \*\*Not done yet\.\*\*", docs, re.M), number

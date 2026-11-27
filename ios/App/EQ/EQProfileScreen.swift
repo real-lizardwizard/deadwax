@@ -13,12 +13,19 @@ import SwiftUI
 /// - **Other measurements** of the same headphone, each its own page; the footer's credit and "AutoEq on GitHub".
 /// - Loading, a failure in a listener's words with Try again - a 404's own sentence and no button (3.17) - and a file
 ///   the reader refuses: "deadwax couldn't read this correction.", the reader's words under it for an admin.
+///
+/// **Drawn** (the panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)"): flat
+/// on the phone - the curve on the page, its notes and R1c's groups (PhoneGroup) under the system's bar; on the Mac
+/// under `‹` and the page it was pushed from - `‹ Correction` from the picker (`.eqDockBack`) - and the profile's name
+/// (EQPageTitle), the curve in its well and the dock's groups. Use for
+/// … is the purple button (DWButtonStyle's `.pri`) across the page.
 struct EQProfileScreen: View {
     let page: AutoEqPage
 
     @Environment(EQModel.self) private var eq
     @Environment(ServerModel.self) private var server
     @Environment(AppNavigation.self) private var navigation
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The sheet's stack, over Now Playing - none on You's.
     @Environment(EQSheetStack.self) private var sheetStack: EQSheetStack?
 
@@ -37,107 +44,87 @@ struct EQProfileScreen: View {
         let output = eq.output(page.output)
         let setting = eq.setting(output)
         let gone = EQScreenRules.goneLine(.pushed(page.output, route: eq.route.key), name: output.name)
-        List {
-            Section {
-                content(output)
-            } header: {
-                Group {
-                    if let gone {
-                        Text(gone)
-                            .font(Typeface.footnote)
-                            .foregroundStyle(Palette.quiet)
-                            .textCase(nil)
-                    }
-                }
-                .font(Typeface.footnote)
-            } footer: {
-                Group {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(EQWords.Profile.measured(source: page.shown.source, rig: page.shown.rig, form: page.shown.form))
-                        if let loaded, case .success(let correction) = loaded.reading {
-                            Text(EQWords.Profile.summary(filters: correction.filters.count, preamp: correction.preamp.all))
-                        }
-                    }
-                    .font(Typeface.footnote)
-                    .foregroundStyle(Palette.quiet)
-                }
-                .font(Typeface.footnote)
+        EQPageScroll {
+            EQPageTitle(words: page.name)
+            if let gone {
+                EQPageNote(gone)
             }
-            if let loaded, case .success(let correction) = loaded.reading {
-                Section {
-                    useButton(correction, output: output, used: setting.uses(loaded.profile.id))
+            VStack(alignment: .leading, spacing: CGFloat(PhoneLook.groupEnds) * 3) {
+                content(output)
+                EQPageNote(EQWords.Profile.measured(source: page.shown.source, rig: page.shown.rig, form: page.shown.form))
+                if let loaded, case .success(let correction) = loaded.reading {
+                    EQPageNote(EQWords.Profile.summary(filters: correction.filters.count, preamp: correction.preamp.all))
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+            }
+            .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupEnds) * 6)
+            if let loaded, case .success(let correction) = loaded.reading {
+                useButton(correction, output: output, used: setting.uses(loaded.profile.id))
+                    .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
             }
             if !page.others.isEmpty {
-                Section {
+                EQPageGroup(legend: EQWords.Profile.others) {
                     ForEach(page.others, id: \.id) { other in
                         EQLink(route: .profile(page.showing(other))) {
-                            Text(EQWords.Profile.other(source: other.source, form: other.form))
+                            EQGoRow(name: EQWords.Profile.other(source: other.source, form: other.form))
                         }
-                    }
-                } header: {
-                    Text(EQWords.Profile.others)
-                        .font(Typeface.footnote)
-                }
-            }
-            Section {
-            } footer: {
-                Group {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(EQWords.Profile.footer)
-                        if let address = URL(string: EQWords.Profile.gitHubAddress) {
-                            Link(EQWords.Profile.gitHub, destination: address)
-                                .font(Typeface.footnote)
-                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .font(Typeface.footnote)
             }
+            VStack(alignment: .leading, spacing: CGFloat(PhoneLook.goGap)) {
+                EQPageNote(EQWords.Profile.footer)
+                if let address = URL(string: EQWords.Profile.gitHubAddress) {
+                    Link(EQWords.Profile.gitHub, destination: address)
+                        .font(EQPageLook.note)
+                        .foregroundStyle(DWPalette.acc)
+                        .padding(.horizontal, Platform.mac ? 0 : CGFloat(PhoneLook.legendSide))
+                }
+            }
+            .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
         }
-        .listStyle(.insetGrouped)
         .navigationTitle(page.name)
         .navigationBarTitleDisplayMode(.inline)
         .eqDoneButton()
+        .eqDockBack(.profile(page))
         .task(id: attempt) {
             await load()
         }
     }
 
-    /// The first section's row: the curve, the reader's refusal, a failure, or loading.
+    /// The page's top: the curve - in its well on the Mac, on the page on the phone - the reader's refusal, a failure,
+    /// or loading.
     @ViewBuilder
     private func content(_ output: EQOutput) -> some View {
         if let loaded {
             switch loaded.reading {
             case .success(let correction):
                 EQCurveView(drawing: EQDrawing.profile(correction, for: output, in: eq.settings), name: page.name,
-                            animated: false)
-                    .listRowInsets(EdgeInsets())
+                            animated: false, well: true)
+                    .eqCurveWell()
             case .failure(let refusal):
                 VStack(alignment: .leading, spacing: 6) {
                     Text(EQWords.Profile.notRead)
-                        .foregroundStyle(Palette.danger)
+                        .font(EQPageLook.words)
+                        .foregroundStyle(DWPalette.redChipText)
+                        .fixedSize(horizontal: false, vertical: true)
                     if server.access.seesDetail {
                         Text(refusal.text)
-                            .font(Typeface.mono(.footnote))
-                            .foregroundStyle(Palette.quiet)
+                            .font(EQPageLook.readout)
+                            .foregroundStyle(DWPalette.t2)
+                            .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                     }
                 }
-                .padding(.vertical, 4)
             }
         } else if let failed {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: CGFloat(PhoneLook.goGap)) {
                 ErrorNote(failed, gone: EQWords.Profile.gone, retry: true)
                 // a measurement AutoEq no longer has won't come back by asking again
                 if ErrorWords.kind(of: failed) != .notFound {
                     Button(EQWords.Picker.tryAgain) { attempt += 1 }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(Corners.controlBorder)
+                        .buttonStyle(DWButtonStyle(size: .small))
                 }
             }
-            .padding(.vertical, 4)
         } else {
             HStack {
                 Spacer()
@@ -148,7 +135,8 @@ struct EQProfileScreen: View {
         }
     }
 
-    /// "Use for James's AirPods Pro" - or, once used, "Used for …", disabled, with a checkmark.
+    /// "Use for James's AirPods Pro" - or, once used, "Used for …", faded, with a checkmark: the purple button across
+    /// the page, its words three lines at most at the accessibility sizes.
     private func useButton(_ correction: EQCorrection, output: EQOutput, used: Bool) -> some View {
         Button {
             use(correction, for: output)
@@ -160,11 +148,10 @@ struct EQProfileScreen: View {
                     Text(EQWords.Profile.use(output.name))
                 }
             }
-            .font(Typeface.headline)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            .multilineTextAlignment(.center)
         }
-        .buttonStyle(PrimaryFace())
+        .buttonStyle(DWButtonStyle(kind: .pri, fills: true))
         .disabled(used)
     }
 
