@@ -492,7 +492,8 @@ def test_the_phones_own_type_is_its_rules_scaled():
     names = [name for group in sizes for name in group if name]
     scaled = phone[phone.index("var scaled:"):phone.index("static func text")]
     lines = re.findall(r"case \.(\w+): return \(([0-9.]+), \.(\w+)\)\s*// (dw\.ph|drawn): (.+) (font-size)\n", scaled)
-    assert [name for name, *_ in lines] == names and len(names) == 10, (names, lines)
+    #? (credits, slice C2) eleven: `credit`, what a credited person did and a credit's names (.cr > .did)
+    assert [name for name, *_ in lines] == names and len(names) == 11, (names, lines)
     for name, points, style, source, selector, _ in lines:
         if source == "drawn":
             assert float(points) == TYPE_FROM_DRAWINGS[name], name
@@ -1762,9 +1763,12 @@ R20_PAGES = {"You/DebugView.swift", "Artist/ArtistImagesSheet.swift", "Artist/Ar
 #? MusicBrainz, what went wrong, the manual search (already the look's) - in the phone's sizes and the look's buttons
 R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Get/ManualSearchSheet.swift",
              "Root/RootView.swift"}
+#? (credits, slice C2) Info's Credits: the phone's group flat on its hairlines (iInfo's), the Mac's box in the dock's own
+#? pieces (MacInfoSong's) - tests/test_ios_credits_look.py holds what each draws
+C2_PAGES = {"Info/CreditsGroup.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R18_PAGES
-          | R19_PAGES | R20_PAGES)
+          | R19_PAGES | R20_PAGES | C2_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",

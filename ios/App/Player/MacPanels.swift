@@ -548,6 +548,10 @@ private struct DockInfo: View {
             case .artist(let artist)?:
                 DockArtistInfo(artist: artist)
                     .id(artist.id)
+            case .song(let song)?:
+                // (C2) a song of an album page: Info as for the song playing, about this one
+                InfoView(about: song)
+                    .id(song.id)
             case nil:
                 InfoView()
             }
@@ -558,6 +562,7 @@ private struct DockInfo: View {
         switch subject {
         case .album: return .album
         case .artist: return .artist
+        case .song: return .song
         }
     }
 }

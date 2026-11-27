@@ -194,12 +194,16 @@ import Testing
         for playing in [false, true] {
             #expect(MacDock.infoSubject(selected: .album, playing: playing) == .selected(.album))
             #expect(MacDock.infoSubject(selected: .artist, playing: playing) == .selected(.artist))
+            // (credits, slice C2) a song selected on an album page: its own Info, whatever is playing
+            #expect(MacDock.infoSubject(selected: .song, playing: playing) == .selected(.song))
         }
         #expect(MacDock.infoSubject(selected: nil, playing: true) == .playing)
         #expect(MacDock.infoSubject(selected: nil, playing: false) == .nothing)
         // and its heading says which
         #expect(MacDock.Words.heading(.selected(.album)) == "Selected album")
         #expect(MacDock.Words.heading(.selected(.artist)) == "Selected artist")
+        #expect(MacDock.Words.heading(.selected(.song)) == "Selected song")
+        #expect(MacDock.Selected.allCases == [.album, .artist, .song])
         #expect(MacDock.Words.heading(.playing) == "Playing")
         #expect(MacDock.Words.heading(.nothing) == nil)
         // the selected artist's page, worded as Info's Go to album

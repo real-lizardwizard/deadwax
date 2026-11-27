@@ -335,6 +335,10 @@ def test_the_lit_line_follows_the_song_in_the_dock_with_no_follow_button():
 
 #? (R16) the phone-only parts of the Queue, Info and Lyrics, digested (comments out, spacing made one) as at 8696ce8a,
 #? before R16: the dock's redraw changes none of them. A deliberate change to one changes its digest here, in its commit.
+#? (Credits, slice C2) Info's phonePage, phoneAbout, goes, goToArtist and aboutFacts re-pinned: the Credits group between
+#? This song and The album, and Info for a song of an album page (`about`: its entry in place of the one playing, the
+#? page's identity by the song's id too, Sound's Format alone and no EQ row for it, no Go to album, its sheet put down
+#? before Go to artist) - test_ios_credits_look.py holds each of those.
 PHONE_PARTS = {
     QUEUE: ("private func phoneTop", "static func folds", "private func toHistory", "private func phoneFoot",
             "private var modeButtons", "private func playingRow", "private func heading", "struct QueueTimeLeftLine: View",
@@ -357,17 +361,17 @@ PHONE_DIGESTS = {
     "UpNext/UpNextScreen.swift: private func playRow": "7ea15e0e3732e8c3",
     "UpNext/UpNextScreen.swift: private func historyRow": "6bd384e5e9d81847",
     "UpNext/UpNextScreen.swift: private func pastRow": "a65e039fd1424741",
-    "Info/InfoView.swift: private func phonePage": "7431faec1698024c",
+    "Info/InfoView.swift: private func phonePage": "6715eb0a8712bb26",
     "Info/InfoView.swift: private func songRow": "6d6ccd0fe3dcf0a7",
-    "Info/InfoView.swift: private func phoneAbout": "88ace1dcfb2bad74",
-    "Info/InfoView.swift: private func goes": "e596f866d32b1c67",
-    "Info/InfoView.swift: private func goToArtist": "b1d22ee308700e66",
+    "Info/InfoView.swift: private func phoneAbout": "bc5d91672c273edb",
+    "Info/InfoView.swift: private func goes": "37ce05b1df288a38",
+    "Info/InfoView.swift: private func goToArtist": "15e9e429820d5a99",
     "Info/InfoView.swift: private func phoneDebug": "56bb0bbfde2655f7",
     "Info/InfoView.swift: struct InfoKV: View": "5da77226ea8940c6",
     "Info/InfoView.swift: struct InfoEQRow: View": "f562d790b525cac3",
     "Info/InfoView.swift: struct InfoDebugRow: View": "ffc3415906246ab4",
     "Info/InfoView.swift: struct InfoButtonWords: View": "209cdc0e9314cbb8",
-    "Info/InfoView.swift: private func aboutFacts": "09b8435ec67a5a34",
+    "Info/InfoView.swift: private func aboutFacts": "b0f369aedb65a098",
     "Info/InfoView.swift: private func debugSections": "442818dcb0b15004",
     "Player/LyricsView.swift: private func lineText": "a9f8af0b0e48c416",
     "Player/LyricsView.swift: private func follow": "c4bdb009da5be438",

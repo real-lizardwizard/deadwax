@@ -140,6 +140,11 @@ public enum Routes {
     // Last.fm calls similar to a song, by its id, title and artist - asked with 30 s to answer (`timeouts`): a cold
     // scope's list is read a 2,000-song page at a time, as the Shuffle's, and Last.fm waited for 4 s besides
     public static let lastfmRadio = Endpoint(method: "GET", path: "/deadwax/lastfm/radio", query: ["song_id", "title", "artist", "scope"])
+    // (Credits, slice C2 - deadwax-plans/credits.md, server 2.1.54) A song's credits for Info - who played what, who
+    // wrote it, who produced it - by Navidrome's song id, as the asker: `SongCredits`, always a 200 but for a song you
+    // may not have (404). Asked with 20 s to answer (`timeouts`): MusicBrainz is waited for 8 s at most
+    // (CREDITS_DEADLINE_S), after Navidrome's getSong and getAlbum
+    public static let songCredits = Endpoint(method: "GET", path: "/deadwax/credits/song/{song_id}", query: [])
     // Phase 5, slice 4's (phase5-search.md 6.4): what MusicBrainz's answers saved on deadwax hold matching the words
     // (`SavedSearchAnswer`, server 2.0.0-player.56) - asked beside the library as the words settle, given up after
     // `SearchSaved.waitMs`; the three searches above take `offset` for More from MusicBrainz
@@ -282,6 +287,7 @@ public enum Routes {
         describeArtist, describeAlbum,
         searchArtists, searchSongs, artistFacts, discography,
         lastfmArtist, lastfmRadio,
+        songCredits,
         savedSearch,
         jobs, cancelJob, retryJob, retryJobSame, clearJobs,
         storeState, findCandidates, enqueue, preferences,
@@ -401,8 +407,10 @@ public enum Routes {
     /// description is one MusicBrainz lookup with its ten attempts (an artist's the facts' own, an album's its release
     /// group's), then Wikidata and Wikipedia (8 s each), with Navidrome's and Last.fm's (4 s at most) beside it - no
     /// bound on the server - so both are given the facts' 120, and nothing waits for them: the block is the page's
-    /// foot - tests/test_ios_contract.py holds them there.
-    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, lastfmRadio: 30, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240]
+    /// foot - tests/test_ios_contract.py holds them there. A song's credits (C2): Navidrome's getSong and getAlbum, then
+    /// MusicBrainz waited for 8 s at most (CREDITS_DEADLINE_S) before the answer is `unavailable` - so 20, and nothing
+    /// of Info waits for it - tests/test_ios_credits_contract.py holds it past the deadline.
+    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240]
 }
 
 /// The Cover Art Archive's thumbnail sizes the app asks deadwax's relay for (`Routes.archiveCover`'s `size`, which takes

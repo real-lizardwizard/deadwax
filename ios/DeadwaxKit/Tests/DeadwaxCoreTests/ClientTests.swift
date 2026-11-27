@@ -374,7 +374,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
     }
 
     @Test func everyRouteIsDeadwaxsOwn() {
-        #expect(Routes.all.count == 114)
+        #expect(Routes.all.count == 115)
         #expect(Set(Routes.all).count == Routes.all.count)
         for endpoint in Routes.all {
             #expect(endpoint.path.hasPrefix("/deadwax/"))
@@ -443,7 +443,10 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
         // (Last.fm, A3) the radio, 30 s: a cold scope's list read a page at a time, and Last.fm's 4 s besides
         // (Last.fm, slice A4: About) an artist's or an album's description, 120 s each, the facts' own: one MusicBrainz
         // lookup with its ten attempts, then Wikidata and Wikipedia - nothing waits for it at the page's foot
-        let longer: [Endpoint: Double] = [Routes.albumIndex: 30, Routes.lastfmRadio: 30, Routes.autoEqSearch: 20,
+        // (credits C2) a song's credits, 20 s: Navidrome's song and album, then MusicBrainz waited for 8 s at most
+        // (CREDITS_DEADLINE_S) - past both, and Info drawn meanwhile
+        let longer: [Endpoint: Double] = [Routes.albumIndex: 30, Routes.lastfmRadio: 30, Routes.songCredits: 20,
+                                          Routes.autoEqSearch: 20,
                                           Routes.autoEqProfile: 20,
                                           Routes.libraryOwned: 30, Routes.fullySearch: 20, Routes.releaseGroup: 60,
                                           Routes.searchArtists: 20, Routes.searchSongs: 20, Routes.artistFacts: 120,

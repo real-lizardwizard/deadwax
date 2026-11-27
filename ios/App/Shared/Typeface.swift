@@ -300,6 +300,8 @@ extension Typeface {
             case row
             /// The drawings' small and extra-small words and readouts (.s, .xs).
             case small, extraSmall
+            /// (Credits, C2) What a credited person did, and a credit's names, beside the row's words (.cr > .did).
+            case credit
 
             /// Its size, and the text style it scales with.
             var scaled: (points: CGFloat, style: Font.TextStyle) {
@@ -314,6 +316,7 @@ extension Typeface {
                 case .row: return (16, .callout)                // dw.ph: .go font-size
                 case .small: return (13, .footnote)             // dw.ph: .s font-size
                 case .extraSmall: return (12, .caption)         // dw.ph: .xs font-size
+                case .credit: return (14, .footnote)            // dw.ph: .cr > .did font-size
                 }
             }
         }

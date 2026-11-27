@@ -367,6 +367,21 @@
 .dw.ph .foot2, .dw.ph .home { background: none; }
 .dw.ph .foot2 { border-top-color: #1c1b22; }
 
+/* Credits (James, 27 Nov: "it would be great to be able to see who is playing what instruments in each song").
+   A person and what they did, from MusicBrainz, in a song's Info. .cr is one credit: .who the person, .did the
+   instrument or the job. .crh is a small head inside the box (On this song, Written by, Production); .note the line
+   that says which level of credit this is and where it came from. The spec is deadwax-plans/credits.md. */
+.dw .cr { min-height: 24px; display: flex; align-items: baseline; gap: 10px; }
+.dw .cr > .who { flex: 1; min-width: 0; color: #fff; }
+.dw .cr > .did { flex: none; max-width: 60%; color: var(--t2); text-align: right; }
+.dw .crh { margin: 12px 0 3px; color: var(--label); font-size: 11.5px; font-weight: 600; }
+.dw .crh:first-of-type { margin-top: 0; }
+.dw .note { color: var(--t3); font-size: 12px; line-height: 1.45; }
+.dw.ph .cr { min-height: 42px; align-items: center; border-bottom: 1px solid #23212b; font-size: 16px; }
+.dw.ph .cr > .did { font-size: 14px; }
+.dw.ph .crh { margin: 14px 0 0; font-size: 13px; }
+.dw.ph .note { padding: 10px 0 0; font-size: 13px; }
+
 /* The Library's line, which one is chosen (James, 27 Nov: "it's not immediately clear which of 'yours' or 'all' is
    selected, and most others in that row"). The first drawing made the chosen one white and the other purple, while
    the tab bar and every strip mark the chosen one WITH purple. .opt is a choice in the line: grey until chosen, then

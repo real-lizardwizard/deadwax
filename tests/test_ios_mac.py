@@ -551,6 +551,8 @@ ESCAPES = {
     "Mac/Edit/MacAlbumEditor.swift": 1, "Mac/Edit/MacTagsTab.swift": 1,
     #? (R16) the dock has no Done: MacPanels' one Escape is the panel's own key (DockEscapeKey), Info has none, and the
     #? Queue's one is its Done while in Edit
+    #? (credits C2) a song's Info as a sheet, from an album page's song row: its bar's Done (songInfoBar), never Info's
+    "Info/SongInfo.swift": 1,
 }
 
 
@@ -737,7 +739,10 @@ def test_the_mac_is_called_what_the_web_calls_it():
 
 #? every sheet's root, and each full-screen cover's - but Now Playing's, whose Find and Settings… close it
 SHEET_ROOTS = {
-    "Album/AlbumView.swift": 1, "Artist/ArtistView.swift": 1, "EQ/EQImport.swift": 1, "EQ/EQRoute.swift": 1,
+    #? (credits C2) AlbumView's second, a song row's Song info (SongInfoSheet); InfoView's one, Choose a release's Edit
+    #? album over Info itself on the phone (AppNavigation's albumEdit is the tabs', under Now Playing's cover)
+    "Album/AlbumView.swift": 2, "Info/InfoView.swift": 1,
+    "Artist/ArtistView.swift": 1, "EQ/EQImport.swift": 1, "EQ/EQRoute.swift": 1,
     "Edit/ArtworkLyricsPages.swift": 1, "Edit/ReleasePage.swift": 1, "Edit/TagsPages.swift": 1,
     "Library/LibraryView.swift": 2, "Manage/PeopleScreen.swift": 3, "Player/CoverViewer.swift": 1,
     #? (R3) Now Playing's one sheet (its Queue, Info and EQ) and Add to a playlist - its three sheets were one each

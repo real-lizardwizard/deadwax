@@ -73,6 +73,8 @@ struct AlbumView<Desk: View>: View {
     @State private var askedHere = false
     /// The album Album info is open for (its sheet).
     @State private var albumInfo: Album?
+    /// (Credits, C2) The song "Song info" is open for (its sheet) - on the phone; the Mac's follows its row's selection.
+    @State private var songInfo: InfoSong?
     /// The page's pull to shuffle.
     @State private var pull = ShufflePull()
     /// (A4's review) `/library/owned`'s count of ends (SearchModel.ownedAnswers) as this page asked it - nil until it
@@ -179,6 +181,10 @@ struct AlbumView<Desk: View>: View {
         }
         .appSheet(item: $albumInfo) { album in
             AlbumInfoSheet(album: album)
+                .macSheet()
+        }
+        .appSheet(item: $songInfo) { (about: InfoSong) in
+            SongInfoSheet(about: about)
                 .macSheet()
         }
         .onChange(of: download) { _, now in ended(now) }
@@ -339,9 +345,12 @@ struct AlbumView<Desk: View>: View {
         }
     }
 
-    /// A song's own •••: the one song, as a song - its row's on the phone, its row's right-click and ••• on the Mac.
+    /// A song's own •••: the one song, as a song - its row's on the phone, its row's right-click and ••• on the Mac -
+    /// (C2) with Song info, its sheet here (the Mac's page puts its own in: the row selected, Info in the side panel).
     private func rowMenu(_ song: Song, of album: Album) -> QueueMenuRequest {
-        QueueMenuRequest(pick: .song(song, of: album), album: album, gone: model.goneButHere)
+        var request = QueueMenuRequest(pick: .song(song, of: album), album: album, gone: model.goneButHere)
+        request.songInfo = { songInfo = InfoSong(song: song, album: album) }
+        return request
     }
 
     // MARK: the bar (R5)

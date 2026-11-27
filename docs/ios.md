@@ -2543,6 +2543,22 @@ takes away their soft top and bottom edges. Nothing about lyrics is on the lock 
   day ("yesterday", "3 days ago", "12 Nov") only when Navidrome says when it last played, and no Played row for a
   song never played - and **Written by** when Navidrome says; then the rest of **Sound** (below), **Plays from** and
   the **EQ**.
+- **Credits**: who played on the song, from MusicBrainz. The heading says whose they are: "Credits · on this song"
+  when MusicBrainz credits the song itself, "Credits · on the album" when it only credits the whole album, and "The
+  band in 1980" when it credits nobody but knows who was in the band the year the album came out ("The band's
+  members" when it doesn't say when each of them was in it). Each person is a row - their name, and what they did
+  ("lead vocals", "bass guitar", "drums · left 1978") - and tapping one opens their MusicBrainz artist page. Then
+  **Written by** (or **Music by** and **Words by**) and **Produced by**, a line each. Under them a line saying where
+  they're from - "From MusicBrainz", or "MusicBrainz lists these for the whole album, not song by song.", or for the
+  band "... These were the band's members that year; others may have played." - and **N more credits** ("4 more
+  credits"), which shows the rest of the production where it is: engineers, mix, mastering. When MusicBrainz has none:
+  "MusicBrainz has no credits for this album yet." and **Add them on MusicBrainz**, which opens the release's page on
+  musicbrainz.org in Safari, beside the app. For an album that isn't matched to a release: "This album isn't matched to
+  a release, so its credits can't be looked up." - and, for someone who may edit albums, **Choose a release in Edit
+  album**, which opens Edit album. While they're on their way the group says "Loading credits", and the rest of Info is
+  already there; if MusicBrainz didn't answer in time, "Credits couldn't be looked up just now." and they're asked
+  again the next time Info opens. Credits once shown are kept until the app is closed, so going back to a song shows
+  them at once - also while deadwax can't be reached. Out of reach, a song whose credits weren't seen has none.
 - **The album**: **Released**, **Label**, **Songs**, with logins on **This pressing** - which pressing it is - and
   for an admin **Folder**, its folder on the server. **Album info**, under them, opens [everything known about the
   album](#album-info) inside Info - its Back goes back to Info. From a playlist, it's the whole album's, not only
@@ -2556,6 +2572,18 @@ On the Mac:
 - **The album**: click it to go to its page. With logins on, it says which pressing it is, and an admin
   also sees its folder on the server. **Album info**, under it, opens everything known about the album inside Info.
 - **The artist.**
+- **Credits**, a box above the song's facts, with nothing folded away: who played on it under **On this song** (or
+  **On the album**, or **The band in 1980**) - click a name for their MusicBrainz artist page - then **Written by**,
+  then **Production**: each job (Producer, Engineer, Mix, Mastering and the rest) with its people, and **Recorded**
+  ("April to May 1980") when MusicBrainz dates the players' credits. The same lines under it, and the same ways on, as
+  the phone's.
+
+**Info for any song**: on an album page, a song's **•••** has **Song info** (VoiceOver has it among the row's actions),
+which opens Info for that song rather than the one playing - on the phone in a sheet of its own (**Done** closes it),
+on the Mac in the side panel, with the song's row selected. On the Mac, the side panel's Info follows the song row
+selected on an album page ("Selected song" at its top) and goes back to the song playing when no row is. It's that
+song's About and Credits; its Sound is its **Format** alone - Gapless, Normalization and the EQ are how a song is played
+once it's queued - and it has no Go to album (the album is the page you're on) and no Debug tab.
 
 On both:
 
@@ -7745,6 +7773,51 @@ nothing on the line has moved and nothing works any differently.
   words, and whether a tap just between two of them takes the nearer. On Ethan's phone too, or "not done yet". On the
   Mac, the Library while deadwax can't be reached (its Downloaded albums) shows the grid and list marks this way too,
   at the size they were; nothing else on the Mac changes.
+
+### Credits on Info (656-665)
+
+Info now shows who played on a song, from MusicBrainz (see [Info](#info)): on the phone a **Credits** group between
+This song and The album, on the Mac a Credits box above the song's facts. And Info can be opened for any song of an
+album page, not only the one playing: its **•••** has **Song info**. None of this needs a setting.
+
+- **656 A song's own credits.** **Not done yet.** Play Back in Black (AC/DC's album of 1980) and open Info: under This
+  song, "Credits · on this song", then the five of them - lead vocals first - each with what they did at the right,
+  then **Written by** and **Produced by** a line each, and "From MusicBrainz" with
+  **N more credits** beside it. The rest of Info was there before the credits came ("Loading credits" while they do).
+  Say if a long instrument list wraps badly, or a name is cut short.
+- **657 More credits, and a person's page.** **Not done yet.** Tap **N more credits**: the engineers, mix and
+  mastering appear under Produced by, where they are, and the button goes. Tap Brian Johnson: Now Playing goes down and
+  his MusicBrainz artist page opens. Come back and open Info on the next song: its credits are its own, folded again.
+- **658 The album's credits, and the band.** **Not done yet.** Find a song MusicBrainz credits only on its album
+  ("Credits · on the album", "MusicBrainz lists these for the whole album, not song by song."), and one with no credits
+  but a band ("The band in 1978" or the album's year, never "on this song"; "These were the band's members that year;
+  others may have played."). Say what you found, and whether the words read right.
+- **659 Nothing, and the way on.** **Not done yet.** A song of an album MusicBrainz knows but credits nothing on:
+  "MusicBrainz has no credits for this album yet." and **Add them on MusicBrainz**. Tap it: the release's page opens in
+  Safari, beside the app, and the music doesn't stop; come back and Info is where you left it.
+- **660 An album with no release.** **Not done yet.** A song of an album not matched to a release: "This album isn't
+  matched to a release, so its credits can't be looked up." As an admin (or someone who may edit albums), **Choose a
+  release in Edit album** under it opens Edit album for that album; signed in as someone who may not, there is no
+  button.
+- **661 Out of reach.** **Not done yet.** Open Info on two songs, then turn WireGuard off and open Info on each again:
+  their credits are there at once. On a third song you hadn't opened, there is no Credits group, and nothing else in
+  Info is missing. Turn WireGuard back on: the third song's credits come.
+- **662 Song info on the phone.** **Not done yet.** On an album page, a song's **•••** (not the one playing) >
+  **Song info**: a sheet titled Info with **Done**, that song's cover and facts, its Credits, and The album - no Go to
+  album, no Debug tab, and the music playing doesn't change. **Go to artist** puts the sheet down and opens the artist.
+  With VoiceOver, the song's row has **Song info** among its actions.
+- **663 The Mac's Credits box.** **Not done yet.** On the Mac, play Back in Black and open the side panel's Info: a
+  **Credits** box between the buttons and the song's facts, with **On this song** and the five of them (click a name:
+  their MusicBrainz page), **Written by**, **Production** with every job and **Recorded** "April to May 1980" last, and
+  "From MusicBrainz". Nothing is folded away.
+- **664 The Mac's Info follows the song selected.** **Not done yet.** On an album page, click a song that isn't
+  playing: Info says "Selected song" and is about it, its credits a moment later. Move with ↑ and ↓ through a few
+  songs quickly: Info follows, and the credits are of the song you stop on. Right-click a song > **Song info**: the row
+  is selected and Info opens. Click away so no song is selected (another page): Info is the song playing again.
+- **665 Both phones.** **Not done yet.** On Green Anole, 656-662 and at the largest text size (the iPhone's Settings >
+  Accessibility > Display & Text Size > Larger Text, at its end): the credits' rows put what each person did under
+  their name, **N more credits** goes under its line, and nothing is cut short. On Ethan's phone, 656, 657 and 662, or
+  "not done yet". On the Mac, 663 and 664.
 
 ## What it can't do yet
 

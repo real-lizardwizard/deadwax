@@ -44,12 +44,21 @@ import SwiftUI
 /// in `.group`s - Properties (the song's, Sound's, Plays from and the EQ), The album - each a `.kv` of DockFact, a
 /// number, a time or a path in Courier Prime; Debug's sections as groups too. Album info is pushed with `‹ Info`
 /// (DockBack) in the bar's place.
+///
+/// (Credits, slice C2 - notes/ios.md "Credits on Info, slice C2 (27 Nov)"; deadwax-plans/credits.md) Credits, the song's
+/// from MusicBrainz (CreditsModel asks, CreditsGroup draws, Core's CreditsBlock words): on the phone a group between This
+/// song and The album, on the Mac a box between the ways on and Properties. The rest of Info never waits for them.
+/// And Info for any song of an album page, not only the one playing (`about`, InfoSong): its row's ••• "Song info" - on
+/// the phone this page in a sheet of its own (`done`: its bar titled Info, its Done), on the Mac the side panel's Info,
+/// following the row selected. About such a song is a playing song's but Sound's Format alone, no EQ, no Debug and no
+/// Go to album (the album is the page it came from); Go to artist and a performer's row put the sheet down first.
 struct InfoView: View {
     @Environment(PlayerModel.self) private var player
     @Environment(EQModel.self) private var eq
     @Environment(ServerModel.self) private var server
     @Environment(DownloadModel.self) private var downloads
     @Environment(AppNavigation.self) private var navigation
+    @Environment(Reachability.self) private var reachability
     /// (The Mac app, slice 3) Drawn in the desktop frame's side panel - (R16) Album info pushed with `‹ Info` there.
     @Environment(\.inSidePanel) private var inSidePanel
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -57,7 +66,15 @@ struct InfoView: View {
     private let sheet: SheetTop?
     /// (R3b) About or Debug, the sheet's when it hands one over (kept while another tab shows), else this page's own.
     private let handed: Binding<InfoTab>?
+    /// (C2) A song of an album page, shown in place of the one playing - nil: the song playing.
+    private let about: InfoSong?
+    /// (C2) This page's own sheet's Done (SongInfoSheet) - nil in Now Playing's sheet and the Mac's side panel.
+    private let done: (() -> Void)?
     @State private var own: InfoTab = .about
+    /// (C2) The song's credits, asked as it shows.
+    @State private var credits = CreditsModel()
+    /// (C2) "Choose a release in Edit album" on the phone: Edit album over this page.
+    @State private var editing: AlbumEditRequest?
     @State private var said: InfoAsk.Said?
     @State private var raw: (albumID: String, answer: RawJSON?)?
     /// Debug's second hand: the engine's rows are read again as it moves.
@@ -74,18 +91,24 @@ struct InfoView: View {
     private static let goesGap: CGFloat = 8
     private static let foot: CGFloat = 34
 
-    init(sheet: SheetTop? = nil, picked: Binding<InfoTab>? = nil) {
+    init(sheet: SheetTop? = nil, picked: Binding<InfoTab>? = nil, about: InfoSong? = nil, done: (() -> Void)? = nil) {
         self.sheet = sheet
         handed = picked
+        self.about = about
+        self.done = done
     }
 
     /// About or Debug, wherever it is kept.
     private var picked: Binding<InfoTab> { handed ?? $own }
 
+    /// (C2) The song shown: the album page's, else the one playing.
+    private var shown: QueueEntry? { about?.entry ?? player.current }
+
     var body: some View {
         let admin = server.access.isAdmin
-        let tabs = InfoTab.tabs(admin: admin)
-        let tab = InfoTab.shown(picked.wrappedValue, admin: admin)
+        //? (C2) Debug is the song playing's - how it is sent, the engine - so a song of an album page has About alone
+        let tabs = InfoTab.tabs(admin: admin && about == nil)
+        let tab = InfoTab.shown(picked.wrappedValue, admin: admin && about == nil)
         NavigationStack {
             page(tabs: tabs, tab: tab, admin: admin)
                 //? by value, on the stack's root rather than the List (drawn afresh for each song): the page stays on the
@@ -96,8 +119,16 @@ struct InfoView: View {
                         .dockBack(inSidePanel ? InfoWords.title : nil)
                 }
         }
-        .task(id: player.current?.track.id) { await askDetails() }
+        .task(id: shown?.track.id) { await askDetails() }
+        //? (C2) the credits: asked again for another song, another person, or deadwax come back
+        .task(id: "\(server.person)|\(shown?.track.id ?? "")|\(reachability.online)") { await askCredits() }
         .task(id: rawAsk(tab)) { await askRaw(tab) }
+        //? (C2) "Choose a release in Edit album" on the phone: over this page, which is over the tabs (Now Playing's
+        //? cover, or a song's sheet) - the Mac's is Settings' Edit an album page (AppNavigation.editAlbum)
+        .appSheet(item: $editing) { (request: AlbumEditRequest) in
+            EditAlbumSheet(request: request)
+                .macSheet()
+        }
         .task(id: tab) { await ticking(tab) }
         .onChange(of: admin) { _, now in
             //? the role gone: About, and the Debug chosen before forgotten when it comes back
@@ -116,6 +147,11 @@ struct InfoView: View {
         if let sheet {
             phonePage(tabs: tabs, tab: tab, admin: admin)
                 .sheetTop(sheet) {}
+        } else if let done, !inSidePanel {
+            //? (C2) a song of an album page, in a sheet of its own: the phone's page under the sheet's bar (SongInfoSheet's)
+            phonePage(tabs: tabs, tab: tab, admin: admin)
+                .background(DWPalette.page)
+                .songInfoBar(done)
         } else {
             macPage(tabs: tabs, tab: tab, admin: admin)
                 .toolbar(.hidden, for: .navigationBar)
@@ -126,7 +162,7 @@ struct InfoView: View {
 
     @ViewBuilder
     private func phonePage(tabs: [InfoTab], tab: InfoTab, admin: Bool) -> some View {
-        if let entry = player.current {
+        if let entry = shown {
             let facts = aboutFacts(entry, folders: admin)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -147,7 +183,8 @@ struct InfoView: View {
             }
             .scrollContentBackground(.hidden)
             //? each tab, and each song, from its top
-            .id("\(tab.rawValue)|\(entry.key)")
+            //? (C2) and by the song's id too: an album page's songs share one key, and Credits' "N more credits" folds again
+            .id("\(tab.rawValue)|\(entry.key)|\(entry.track.id)")
         } else {
             Spacer()
         }
@@ -182,24 +219,29 @@ struct InfoView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// iInfo's About: This song, The album, and the two ways on.
+    /// iInfo's About: This song, (C2) Credits, The album, and the two ways on.
     @ViewBuilder
     private func phoneAbout(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
-        let song = player.song(for: entry) ?? Song(queued: track)
-        let sound = LevelWords.soundRows(song: song, level: track.level, key: entry.key, decisions: player.levelDecisions,
-                                         live: track.albumId.flatMap { player.loudness(albumID: $0) })
+        let song = songShown(entry)
+        let sound = soundRows(entry)
         //? Sound's Format first, as iInfo's This song has it, then the song's facts, then the rest of how it sounds
         let format = sound.prefix(1).map { InfoRow(label: $0.label, value: $0.value, mono: true) }
-        let rest = sound.dropFirst().map { InfoRow(label: $0.label, value: $0.value) }
+        let rest = Array(sound.dropFirst())
         PhoneGroup(legend: AboutFactWords.thisSong) {
             ForEach(format + facts.song + rest, id: \.label) { (row: InfoRow) in
                 InfoKV(row: row)
             }
             InfoKV(row: InfoRow(label: DownloadWords.playsFrom, value: playsFrom(track.id)))
-            // the EQ, only while it is on - a view of its own, so the EQ's changes redraw it alone
-            InfoEQRow()
+            // the EQ, only while it is on - a view of its own, so the EQ's changes redraw it alone - and (C2) only for
+            // the song playing, whose sound it is
+            if about == nil { InfoEQRow() }
         }
+
+        // (C2) Credits, between This song and The album (iInfo)
+        PhoneCreditsGroup(state: credits.state(for: track.id), canEdit: canEdit(entry),
+                          goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
+                          chooseRelease: { chooseRelease(entry) })
 
         let card = AboutCard.about(track: AboutTrack(entry: track), album: playedAbout(track), details: saidDetails(track)).album
         let id = card?.id.flatMap { $0.isEmpty ? nil : $0 }
@@ -209,8 +251,9 @@ struct InfoView: View {
                     InfoKV(row: row)
                 }
                 if let id, let card {
-                    //? the album as it was played from - or, for a playlist's songs, a stub Album info asks the whole of
-                    let album = player.playedAlbum(id: id)
+                    //? the album as it was played from - or, for a playlist's songs, a stub Album info asks the whole of -
+                    //? (C2) or the album page's, for one of its songs
+                    let album = about?.album ?? player.playedAlbum(id: id)
                         ?? Album(id: id, name: card.title, artist: track.artist, coverArt: card.coverArt, partial: true)
                     NavigationLink(value: AlbumInfoPush(album: album)) {
                         PhoneGo {
@@ -232,7 +275,8 @@ struct InfoView: View {
     @ViewBuilder
     private func goes(_ entry: QueueEntry, card: About.AlbumCard?, artistID: String?) -> some View {
         let track = entry.track
-        let route = card.flatMap { PlayedAlbum.route(id: $0.id, track: track, player: player) }
+        //? (C2) no Go to album for a song of an album page: that page is under this one
+        let route = about == nil ? card.flatMap { PlayedAlbum.route(id: $0.id, track: track, player: player) } : nil
         if route != nil || artistID != nil {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Self.goesGap))
                                                       : AnyLayout(HStackLayout(spacing: Self.goesGap))
@@ -261,9 +305,48 @@ struct InfoView: View {
     /// Go to artist: Now Playing put down, the artist's page pushed on the tab shown - never twice over itself, as Go to
     /// album's own (AppNavigation.openAlbum).
     private func goToArtist(_ id: String, name: String) {
+        done?()
         navigation.nowPlayingShown = false
         if case .artist(let shown)? = navigation.shownStack.last, shown.id == id { return }
         navigation.open(.artist(ArtistRoute(id: id, preview: Artist(id: id, name: name))))
+    }
+
+    // MARK: Credits (C2)
+
+    /// A performer's row: their MusicBrainz artist page (MBArtistView, by their id) on the tab shown - Now Playing or
+    /// the song's sheet put down first, never pushed twice over itself.
+    private func goToCredited(_ row: CreditsRow) {
+        guard let mbid = row.id else { return }
+        done?()
+        navigation.nowPlayingShown = false
+        if case .mbArtist(let shown)? = navigation.shownStack.last, shown.mbid == mbid { return }
+        navigation.open(.mbArtist(MBArtistRoute(mbid: mbid, name: row.name)))
+    }
+
+    /// Whether "Choose a release in Edit album" is offered: to someone the web gives the album's Edit (Managing.albumEdit),
+    /// while deadwax can be reached and the song's album is known.
+    private func canEdit(_ entry: QueueEntry) -> Bool {
+        Managing.albumEdit(server.access.permissions).shown && reachability.online && editRequest(entry) != nil
+    }
+
+    /// Edit album for the song's album: the album page's, else the album the queue was played from, else what the
+    /// entry says of it (Edit album asks the rest).
+    private func editRequest(_ entry: QueueEntry) -> AlbumEditRequest? {
+        if let album = about?.album ?? entry.track.albumId.flatMap({ (id: String) -> Album? in player.playedAlbum(id: id) }) {
+            return AlbumEditRequest(target: .album(AlbumEdit.Subject(album)))
+        }
+        guard let id = entry.track.albumId, !id.isEmpty else { return nil }
+        return AlbumEditRequest(target: .album(AlbumEdit.Subject(id: id, name: entry.track.album, artist: entry.track.artist)))
+    }
+
+    /// "Choose a release in Edit album": Edit album - over this page on the phone, Settings' Edit an album on the Mac.
+    private func chooseRelease(_ entry: QueueEntry) {
+        guard let request = editRequest(entry) else { return }
+        if MacFrame.drawsDesktop(Platform.device) {
+            navigation.editAlbum(request)
+        } else {
+            editing = request
+        }
     }
 
     /// iInfo's Debug: its sections as groups, each row its label, its value and its note.
@@ -280,9 +363,15 @@ struct InfoView: View {
 
     // MARK: About
 
-    /// The album the queue was played from, as About reads it.
+    /// The album the queue was played from, as About reads it - (C2) the album page's, for one of its songs.
     private func playedAbout(_ track: QueueTrack) -> AboutAlbum? {
-        track.albumId.flatMap { player.playedAlbum(id: $0) }.map(AboutAlbum.init(album:))
+        if let about { return AboutAlbum(album: about.album) }
+        return track.albumId.flatMap { player.playedAlbum(id: $0) }.map(AboutAlbum.init(album:))
+    }
+
+    /// (C2) The song as Navidrome sent it: the album page's, else the player's, else as its entry says.
+    private func songShown(_ entry: QueueEntry) -> Song {
+        about?.song ?? player.song(for: entry) ?? Song(queued: entry.track)
     }
 
     /// What has been said of the song playing.
@@ -294,7 +383,7 @@ struct InfoView: View {
     /// rate from the song as the player has it (Navidrome's song; nil for a queue put back, which says none).
     private func aboutFacts(_ entry: QueueEntry, folders: Bool) -> AboutFacts {
         let track = entry.track
-        let song = player.song(for: entry)
+        let song = about?.song ?? player.song(for: entry)
         return AboutCard.facts(track: AboutTrack(entry: track), album: playedAbout(track), details: saidDetails(track),
                                folders: folders, size: song?.size, bitRate: song?.bitRate, now: now)
     }
@@ -303,7 +392,7 @@ struct InfoView: View {
 
     @ViewBuilder
     private func macPage(tabs: [InfoTab], tab: InfoTab, admin: Bool) -> some View {
-        if let entry = player.current {
+        if let entry = shown {
             let facts = aboutFacts(entry, folders: admin)
             ScrollView {
                 VStack(alignment: .leading, spacing: DockLook.gap) {
@@ -321,7 +410,8 @@ struct InfoView: View {
             }
             .scrollContentBackground(.hidden)
             //? each tab, and each song, from its top
-            .id("\(tab.rawValue)|\(entry.key)")
+            //? (C2) and by the song's id too: an album page's songs share one key, and Credits' "N more credits" folds again
+            .id("\(tab.rawValue)|\(entry.key)|\(entry.track.id)")
         } else {
             Spacer()
         }
@@ -331,7 +421,7 @@ struct InfoView: View {
     /// its facts in Courier Prime - one element, every line wrapping.
     private func macSong(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
-        let song = player.song(for: entry) ?? Song(queued: track)
+        let song = songShown(entry)
         let format = soundRows(entry).first?.value
         let readout = MacDock.Words.facts([format, AboutCard.sizeLine(size: song.size, bitRate: song.bitRate)])
         return HStack(alignment: .top, spacing: DockLook.gap) {
@@ -369,13 +459,15 @@ struct InfoView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Sound's rows for the queue's entry (LevelWords.soundRows): Format, Gapless, Normalization.
+    /// Sound's rows for the queue's entry (LevelWords.soundRows): Format, Gapless, Normalization - (C2) for a song of an
+    /// album page its Format alone: how it would be sent is the queue's to settle once it is queued.
     private func soundRows(_ entry: QueueEntry) -> [InfoRow] {
         let track = entry.track
-        let song = player.song(for: entry) ?? Song(queued: track)
-        return LevelWords.soundRows(song: song, level: track.level, key: entry.key, decisions: player.levelDecisions,
-                                    live: track.albumId.flatMap { player.loudness(albumID: $0) })
+        let rows = LevelWords.soundRows(song: songShown(entry), level: track.level, key: entry.key,
+                                        decisions: player.levelDecisions,
+                                        live: track.albumId.flatMap { player.loudness(albumID: $0) })
             .map { InfoRow(label: $0.label, value: $0.value) }
+        return about == nil ? rows : Array(rows.prefix(1))
     }
 
     /// The Mac's About: Info's ways on as a row of the look's buttons - Go to album the primary, Go to artist, Album info
@@ -384,9 +476,10 @@ struct InfoView: View {
     @ViewBuilder
     private func macAbout(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
-        let song = player.song(for: entry) ?? Song(queued: track)
+        let song = songShown(entry)
         let card = AboutCard.about(track: AboutTrack(entry: track), album: playedAbout(track), details: saidDetails(track)).album
-        let route = card.flatMap { PlayedAlbum.route(id: $0.id, track: track, player: player) }
+        //? (C2) no Go to album for a song of an album page: that page is beside this one
+        let route = about == nil ? card.flatMap { PlayedAlbum.route(id: $0.id, track: track, player: player) } : nil
         let artistID = facts.artistID ?? song.artistId.flatMap { $0.isEmpty ? nil : $0 }
         let id = card?.id.flatMap { $0.isEmpty ? nil : $0 }
         if route != nil || artistID != nil || id != nil {
@@ -401,8 +494,9 @@ struct InfoView: View {
                 }
                 Spacer(minLength: 0)
                 if let id, let card {
-                    //? the album as it was played from - or, for a playlist's songs, a stub Album info asks the whole of
-                    let album = player.playedAlbum(id: id)
+                    //? the album as it was played from - or, for a playlist's songs, a stub Album info asks the whole of -
+                    //? (C2) or the album page's, for one of its songs
+                    let album = about?.album ?? player.playedAlbum(id: id)
                         ?? Album(id: id, name: card.title, artist: track.artist, coverArt: card.coverArt, partial: true)
                     NavigationLink(value: AlbumInfoPush(album: album)) {
                         Text(AlbumInfoWords.title)
@@ -412,6 +506,11 @@ struct InfoView: View {
             }
         }
 
+        // (C2) Credits, between the ways on and Properties (MacInfoSong)
+        MacCreditsGroup(state: credits.state(for: track.id), canEdit: canEdit(entry),
+                        goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
+                        chooseRelease: { chooseRelease(entry) })
+
         let sound = soundRows(entry)
         //? Sound's Format first, as the phone's This song has it, then the song's facts, then the rest of how it sounds
         let format = sound.prefix(1).map { InfoRow(label: $0.label, value: $0.value, mono: true) }
@@ -420,8 +519,9 @@ struct InfoView: View {
                 DockFact(label: row.label, value: row.value, mono: row.mono)
             }
             DockFact(label: DownloadWords.playsFrom, value: playsFrom(track.id))
-            // the EQ, only while it is on - a view of its own, so the EQ's changes redraw it alone
-            InfoEQFact()
+            // the EQ, only while it is on - a view of its own, so the EQ's changes redraw it alone - and (C2) only for
+            // the song playing, whose sound it is
+            if about == nil { InfoEQFact() }
         }
 
         if !facts.album.isEmpty {
@@ -490,14 +590,29 @@ struct InfoView: View {
 
     // MARK: asking
 
-    /// The song's details and its album's folders, for the song playing (InfoAsk.details).
+    /// (C2) A song of an album page in the Mac's side panel, which follows the selection: its asks wait for the
+    /// selection to rest (the Library's lists' 200 ms), so a row passed with ↑↓ asks nothing.
+    private var rests: Bool { about != nil && inSidePanel }
+
+    /// The song's details and its album's folders, for the song shown (InfoAsk.details).
     private func askDetails() async {
-        guard let track = player.current?.track, let client = server.client else { return }
+        guard let track = shown?.track, let client = server.client else { return }
         let songID = track.id
         said = said.flatMap { $0.songID == songID ? $0 : nil }
+        if rests {
+            try? await Task.sleep(for: .milliseconds(200))
+            if Task.isCancelled { return }
+        }
         await InfoAsk.details(songID: songID, albumID: track.albumId, bridge: server.access.hasLibrary, client: client) { details in
             said = InfoAsk.Said(songID: songID, details: details)
         }
+    }
+
+    /// (C2) The song's credits (CreditsModel): what the session keeps drawn at once, else asked - never holding the rest.
+    private func askCredits() async {
+        guard let songID = shown?.track.id else { return }
+        await credits.show(songID: songID, person: server.person, client: server.client, online: reachability.online,
+                           rests: rests)
     }
 
     /// What Debug's raw album is asked for: the album the queue was played from, while Debug shows - nil otherwise.

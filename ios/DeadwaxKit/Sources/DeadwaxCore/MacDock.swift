@@ -133,9 +133,10 @@ public enum MacDock {
         return shown == nil ? .page : .panel
     }
 
-    /// What a list on the page in front has selected (MacSelection's subject's kind).
+    /// What a list on the page in front has selected (MacSelection's subject's kind) - (credits, slice C2) a song of
+    /// an album page among them, whose Info is the song's own.
     public enum Selected: String, Sendable, CaseIterable {
-        case album, artist
+        case album, artist, song
     }
 
     /// What Info is about.
@@ -176,6 +177,7 @@ public enum MacDock {
         /// The headings Info's page carries, saying what it is about.
         public static let selectedAlbum = "Selected album"
         public static let selectedArtist = "Selected artist"
+        public static let selectedSong = "Selected song"
         public static let playing = "Playing"
         /// The selected artist's Info: their page (as Info's "Go to album" goes to the album's).
         public static let goToArtist = "Go to artist"
@@ -215,12 +217,13 @@ public enum MacDock {
             }.joined(separator: " · ")
         }
 
-        /// Info's heading - what it is about: the selected album, the selected artist, or the song playing; none with
-        /// nothing.
+        /// Info's heading - what it is about: the selected album, the selected artist, (C2) the selected song, or the
+        /// song playing; none with nothing.
         public static func heading(_ subject: Subject) -> String? {
             switch subject {
             case .selected(.album): return selectedAlbum
             case .selected(.artist): return selectedArtist
+            case .selected(.song): return selectedSong
             case .playing: return playing
             case .nothing: return nil
             }
