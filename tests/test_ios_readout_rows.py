@@ -131,6 +131,12 @@ ALONE = [
     ("Shared/SheetLook.swift",
      "static var mono: Font { Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.small) }",
      "the folder's path and the address unreached, each a line of its own in a VStack"),
+    # (R17) the EQ's pages' readout face, defined once (EQPageLook): read at a refusal's own words, for whoever runs
+    # deadwax, under the words that say it on a correction's page and an import's - a line of its own down a VStack
+    # each, nothing beside it
+    ("EQ/EQPagePieces.swift",
+     "static var readout: Font { Platform.mac ? DockType.readout : Typeface.Phone.mono(.extraSmall) }",
+     "a refusal's own words, a line of its own under the words that say it"),
 ]
 
 

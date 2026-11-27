@@ -1399,7 +1399,9 @@ TEXT_INPUTS = {
     # (R20) Artist images' search and Which artist is this?'s (ArtistMoveSheet's file) on the look's wells: HoldoutField
     # (DebugView's), DWWellField's on the phone - no List round them now
     "Artist/ArtistImagesSheet.swift": [WELL], "Artist/ArtistMoveSheet.swift": [WELL],
-    "EQ/EQCorrectionScreen.swift": [SYSTEM], "EQ/EQFilterEditor.swift": [SYSTEM], "EQ/EQNameAlert.swift": [SYSTEM],
+    # (R17) the EQ's three on the look's wells (HoldoutField): Correction's search where `.searchable`'s was, a filter's
+    # numbers out of the Form (one helper), and a name in a sheet of the look's where iOS's alert was
+    "EQ/EQCorrectionScreen.swift": [WELL], "EQ/EQFilterEditor.swift": [WELL], "EQ/EQNameAlert.swift": [WELL],
     "Edit/ChooseFolderView.swift": [SYSTEM],
     # (R10) Release's fields on the look's wells (Artist, Album, Year, Original, Edition: one helper), Choose a release's
     # search iOS's own still
@@ -1753,8 +1755,13 @@ R18_PAGES = {"Playlists/PlaylistPicker.swift", "Edit/ChooseFolderView.swift", "A
 #? from the holdouts' pieces (DebugView's HoldoutPage, HoldoutGroup...), the Mac's groups on the Mac; Release's pushed
 #? pages are R10's file's (tests/test_ios_holdouts_look.py holds what each draws)
 R20_PAGES = {"You/DebugView.swift", "Artist/ArtistImagesSheet.swift", "Artist/ArtistMoveSheet.swift"}
+#? (the panel review's R17) the EQ's pushed pages - Preset, Correction, a profile, a filter's editor, an import's preview
+#? and the name sheet - flat on the phone from the EQ's pages' pieces (EQPagePieces.swift: R1c's groups), the dock's
+#? groups on the Mac; the EQ page itself is R3b's file's (tests/test_ios_eq_look.py holds what each draws)
+R17_PAGES = {"EQ/EQPagePieces.swift", "EQ/EQPresetsScreen.swift", "EQ/EQCorrectionScreen.swift",
+             "EQ/EQProfileScreen.swift", "EQ/EQFilterEditor.swift", "EQ/EQImport.swift", "EQ/EQNameAlert.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
-          | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R18_PAGES
+          | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
           | R20_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES

@@ -5,8 +5,8 @@ rounded." No slice had redrawn the inside of the dock's tabs; this holds what R1
 
   - No tab's page has a system bar, a title or a Done; Escape still puts the panel away - MacPanel's own key, through
     MacFrame.escape, the one owner - standing aside while a page holds Escape itself (the Queue's Done in Edit,
-    Sources' Close until R19). (R16's review) The EQ alone keeps its bar, root and pages, until R17 draws its header:
-    its root's ••• (Rename…, Back to AutoEq's) is there, and the Mac has nowhere else to reach it.
+    Sources' Close until R19). (R16's review) The EQ alone kept its bar, root and pages, until R17 drew its header:
+    its root's ••• (Rename…, Back to AutoEq's) is in that header now, beside Output and EQ on.
   - DockHeader and DockBack, the dock's two pieces R17 and R19 build on: a row of `.btn.sm`s, and `‹ <where you came
     from>` in the accent in a pushed page's bar's place (`.dockBack`).
   - Info (a song, an album, an artist), the Queue and Lyrics in the dock's own type, tokens only - no inset list, no
@@ -99,19 +99,26 @@ def test_no_dock_tab_has_a_bar_a_title_or_a_done():
         drawn = member(panels, page)
         for gone in ("NavigationStack", ".navigationTitle(", "DockDone(", ".toolbar {", "ToolbarItem"):
             assert gone not in drawn, f"{page}: {gone}"
-    #? (R16's review) the EQ alone keeps its bar, root and pages, as before R16: its root's ••• (Rename…, Back to
-    #? AutoEq's) is in that bar, so hiding it lost Rename on the Mac - R17 draws the root's header and the pages' DockBack
+    #? (R16's review) the EQ kept its bar, root and pages, until R17: its root's ••• (Rename…, Back to AutoEq's) was in
+    #? that bar. (R17) Its root's bar hidden in the dock, the ••• in the dock's header beside Output and EQ on; an
+    #? output's own page, and every page pushed on the dock's stack, `‹ EQ` (tests/test_ios_eq_look.py)
     dock_eq = flat(member(panels, "struct DockEQ: View"))
     assert "NavigationStack(path: $stack.path) { EQScreen(opened: .now) .navigationDestination(for: EQRoute.self)" in dock_eq
     assert ".toolbar" not in dock_eq
-    eq_top = flat(member(code(source("EQ/EQScreen.swift")), "private func top"))
+    screen = code(source("EQ/EQScreen.swift"))
+    eq_top = flat(member(screen, "private func top"))
+    assert ("} else if inSidePanel { content .toolbar(.hidden, for: .navigationBar) .safeAreaInset(edge: .top, spacing: "
+            "0) { dockHeader(output, setting: setting, advanced: advanced) .background(DWPalette.panel) } "
+            ".dockBack(opened == .now ? nil : EQWords.nowPlaying) } else {") in eq_top
+    #? You's stack and the EQ sheet's keep the system's bar, as before
     assert (".navigationTitle(EQWords.Screen.title) .navigationBarTitleDisplayMode(done == nil && !inSidePanel ? .large : "
             ".inline) .toolbar { ToolbarItem(placement: .topBarTrailing) { more(output, setting: setting, advanced: "
             "advanced) } } .eqDoneButton()") in eq_top
-    assert "Button(EQWords.Screen.rename, systemImage: \"pencil\") { askRename(key) }" in flat(
-        member(code(source("EQ/EQScreen.swift")), "private func more"))
-    assert "if inSidePanel { ToolbarItem(placement: .confirmationAction) { DockDone(words: EQWords.Screen.done) } }" in flat(
-        code(source("EQ/EQRoute.swift")))
+    header = flat(member(screen, "private func dockHeader"))
+    assert header.index("return DockHeader {") < header.index("} trailing: {") < header.index(
+        "more(output, setting: setting, advanced: advanced)")
+    assert "Button(EQWords.Screen.rename, systemImage: \"pencil\") { askRename(key) }" in flat(member(screen, "private func more"))
+    assert "DockDone(" not in flat(code(source("EQ/EQRoute.swift")))
     #? Info's and the Queue's Mac pages hide the stack's bar; neither has a toolbar of its own now
     info = flat(code(source(INFO)))
     assert "macPage(tabs: tabs, tab: tab, admin: admin) .toolbar(.hidden, for: .navigationBar)" in info

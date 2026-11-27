@@ -634,9 +634,11 @@ def test_the_librarys_top_sits_under_the_status_bar():
     assert "KeyWindow.safeArea.bottom" in (APP / "Root" / "MainTabs.swift").read_text(encoding="utf-8")
     sources = {path.relative_to(APP).as_posix(): path.read_text(encoding="utf-8") for path in APP.rglob("*.swift")}
     #? (the panel review's R16) and the Mac's dock: no tab's page has a bar - Info's and the Queue's Mac halves and a
-    #? page pushed with DockBack (MacPanels; the EQ keeps its bar until R17) - none of them the phone's top
+    #? page pushed with DockBack (MacPanels) - and (R17) the EQ's root in the side panel (EQScreen's `top`), none of
+    #? them the phone's top
     assert sorted(name for name, text in sources.items() if ".toolbar(.hidden, for: .navigationBar)" in text) == [
-        "Info/InfoView.swift", "Library/LibraryView.swift", "Player/MacPanels.swift", "UpNext/UpNextScreen.swift"]
+        "EQ/EQScreen.swift", "Info/InfoView.swift", "Library/LibraryView.swift", "Player/MacPanels.swift",
+        "UpNext/UpNextScreen.swift"]
     # what reaches the top edge (any ignore but the bottom's alone): the Library top's fill, RootView's background, Now
     # Playing's black and its blurred cover, and (review) MainTabs's clear reader of the screen's layout - a new one must
     # be a fill too, or keep its content in the safe area
@@ -1039,24 +1041,27 @@ TICKING = [
                            "                                          : Typeface.readout(.caption).weight(.semibold))", None),
     ("EQ/EQSliders.swift", "Text(EQWords.held(gain))\n                .font(Typeface.readout(.body))", "the EQ stepper's value"),
     ("EQ/EQCurveView.swift", "Text(text ?? \" \")\n            .font(Typeface.readout(.caption))", None),
-    ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                            .font(Typeface.readout(.body))", None),
+    # - (R17) the Mac's in the dock's readout (DockType.readout, `.mono.xs`), as Downloaded.dc.html's EQ panel draws them
+    ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                                .font(DockType.readout)", None),
     ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                            .font(Typeface.Phone.mono(.small))",
      None),
     ("EQ/EQScreen.swift",
-     "Text(EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)))\n"
-     "                        .font(Typeface.readout(.body))", None),
+     "value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),\n"
+     "                             mono: true)", None),
     ("EQ/EQScreen.swift",
      "value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),\n"
      "                        mono: true)", None),
-    ("EQ/EQScreen.swift", "Text(EQWords.Advanced.detail(f))\n                        .font(Typeface.readout(.footnote))", None),
+    ("EQ/EQScreen.swift", "Text(detail)\n                        .font(DockType.readout)", None),
     ("EQ/EQScreen.swift", "Text(EQWords.Advanced.detail(f))\n                        .font(Typeface.Phone.mono(.extraSmall))",
      None),
     # Debug's measurements (not drawn): every one, below - (R20) each a HoldoutFact's value, or a line of its own
     ("You/DebugView.swift", "Text(value)\n                    .font(Platform.mac ? Typeface.Look.mono(.smallButton) "
                             ": Typeface.Phone.mono(.small))", "Debug's measurements"),
 ]
-#? (a readout face, or what chooses one: a status bar fact named a readout, a fact's row set in mono)
-READOUT_FONT = re.compile(r"Typeface\.readout\(|Typeface\.(Mac|Phone|Look)\.mono\(|readouts: |mono: true")
+#? (a readout face, or what chooses one: a status bar fact named a readout, a fact's row set in mono - and (R17) the
+#? dock's readout, R16's DockType.readout: Typeface.Mac.mono(.label), named for a file both devices share)
+READOUT_FONT = re.compile(r"Typeface\.readout\(|Typeface\.(Mac|Phone|Look)\.mono\(|readouts: |mono: true|"
+                          r"DockType\.(?:readout|smallReadout)\b")
 #? the four departures from the drawings, for James
 DEPARTURES = {"the Mac status bar's speed", "You's Downloads value", "the EQ stepper's value", "Debug's measurements"}
 #? what went back to the words, as drawn, after review (25 Nov): none of it is in the readout face again

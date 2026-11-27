@@ -139,8 +139,8 @@ struct EQSheet: View {
 }
 
 extension View {
-    /// "Done" at the top right of an EQ page in the sheet (3.2) - and (R3) in the Mac's side panel - nothing on You's
-    /// stack.
+    /// "Done" at the top right of an EQ page in the sheet (3.2) - nothing on You's stack, nor (R17) in the Mac's side
+    /// panel.
     func eqDoneButton() -> some View {
         modifier(EQDoneButton())
     }
@@ -148,16 +148,12 @@ extension View {
 
 private struct EQDoneButton: ViewModifier {
     @Environment(\.eqDone) private var done
-    @Environment(\.inSidePanel) private var inSidePanel
 
     func body(content: Content) -> some View {
         content.toolbar {
-            if inSidePanel {
-                // (R3) in the side panel's EQ: the panel put away, and Escape its (DockDone, MacFrame.escape)
-                ToolbarItem(placement: .confirmationAction) {
-                    DockDone(words: EQWords.Screen.done)
-                }
-            } else if let done {
+            //? (R17) none in the Mac's side panel: its pages have no bar there - the root the dock's header, the pages
+            //? pushed on it `‹ EQ` (`.dockBack`) - and Escape is the panel's own key (DockEscapeKey)
+            if let done {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(EQWords.Screen.done) { done() }
                         .escapeCloses()

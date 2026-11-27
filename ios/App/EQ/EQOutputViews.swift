@@ -4,74 +4,26 @@ import SwiftUI
 // The outputs as the EQ's pages draw them (eq.md 3.2, 3.12). Named EQOutputViews, not the spec's EQOutputs.swift:
 // Core already has an EQOutputs, and one name for two things in two modules is a trap for whoever reads either.
 
-/// The output's row at the top of its EQ page (3.2): its symbol in `.title2` `quiet`, 32 pt wide; its name in
-/// `.headline`; under it "Connected now" or "Not connected". One element with the header trait - "James's AirPods Pro,
-/// connected now". When the page switches to the route, the name and symbol crossfade over 0.2 s (at once under Reduce
-/// Motion).
-struct EQOutputHeader: View {
-    let output: EQOutput
-    let connected: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: output.symbol)
-                .font(Typeface.symbol(.title2))
-                .foregroundStyle(Palette.quiet)
-                .frame(width: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(output.name)
-                    .font(Typeface.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(connected ? EQWords.Screen.connected : EQWords.Screen.notConnected)
-                    .font(Typeface.footnote)
-                    .foregroundStyle(Palette.quiet)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 2)
-        .contentTransition(.opacity)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: output.key)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(EQWords.Screen.outputSaid(output.name, connected: connected))
-        .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// A row of Other outputs (3.12): the output's symbol, its name, its short setting at the right ("Off", "Bass Boost") -
-/// the chevron is its link's. As a Settings row, the value under the name when the two don't fit side by side. (R3b) On
-/// the phone (`phone`) a row of its group (PhoneGo): the symbol in the third colour, the name at the row's 16, the
-/// setting in the second colour and the chevron at its end - one element.
+/// A row of Other outputs (3.12), the phone's (R3b): a row of its group (PhoneGo) - the output's symbol in the third
+/// colour, its name at the row's 16, its short setting ("Off", "Bass Boost") in the second colour and the chevron at
+/// its end - one element. (The panel review's R17) The phone's alone now: the Mac's Other outputs are its EQ header's
+/// pop-up, so the Mac's half (a Settings row) went, and `phone` stays as the phone's page passes it.
 struct EQOtherOutputRow: View {
     let output: EQOutput
     let short: String
     var phone = false
 
     var body: some View {
-        if phone {
-            PhoneGo {
-                Image(systemName: output.symbol)
-                    .foregroundStyle(DWPalette.t3)
-                    .accessibilityHidden(true)
-                Text(output.name)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(short)
-                    .font(Typeface.Phone.text(.small))
-                    .foregroundStyle(DWPalette.t2)
-                PhoneChevron()
-            }
-        } else {
-            LabeledContent {
-                Text(short)
-            } label: {
-                Label {
-                    Text(output.name)
-                } icon: {
-                    Image(systemName: output.symbol)
-                        .foregroundStyle(Palette.quiet)
-                }
-            }
+        PhoneGo {
+            Image(systemName: output.symbol)
+                .foregroundStyle(DWPalette.t3)
+                .accessibilityHidden(true)
+            Text(output.name)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(short)
+                .font(Typeface.Phone.text(.small))
+                .foregroundStyle(DWPalette.t2)
+            PhoneChevron()
         }
     }
 }

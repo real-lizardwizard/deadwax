@@ -460,8 +460,10 @@ PLAYLIST_ROWS = {"Playlists/PlaylistsScreen.swift": 1}
 REQUEST_ROWS = "Mac/Requests/MacRequestsPage.swift"
 #? the phone's own long presses, from before: the EQ's Back to AutoEq and the event log's Copy - a right-click there too;
 #? (R3b's review) and the phone's EQ groups' three, the List's swipes and long press there (a filter's Delete, Other
-#? outputs' Rename and Forget, Correction's Back to AutoEq's) - drawn only on the phone, never in the Mac's List
-PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 4, "Manage/EventLogScreen.swift": 1}
+#? outputs' Rename and Forget, Correction's Back to AutoEq's) - drawn only on the phone. (R17) The Mac's EQ page draws
+#? two of its own, a right-click there: Correction's Back to AutoEq's, as its List's row had, and a filter's Delete, its
+#? List's swipe; and the presets' page (both devices'), Your presets' Rename and Delete - the List's swipe there
+PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 5, "EQ/EQPresetsScreen.swift": 1, "Manage/EventLogScreen.swift": 1}
 
 
 def test_a_right_click_is_the_menus_own_items():
@@ -540,6 +542,8 @@ def test_a_right_click_is_the_menus_own_items():
 ESCAPES = {
     "Album/AlbumInfoView.swift": 1, "Artist/ArtistImagesSheet.swift": 1, "Artist/ArtistMoveSheet.swift": 3,
     "EQ/EQImport.swift": 2, "EQ/EQRoute.swift": 1, "Edit/EditAlbumSheet.swift": 1, "Edit/ReleasePage.swift": 1,
+    #? (R17) the EQ's name sheet's Cancel, where iOS's alert was
+    "EQ/EQNameAlert.swift": 1,
     "Get/ManualSearchSheet.swift": 1, "Get/SourcesSheet.swift": 1, "Library/LibraryView.swift": 1,
     "Manage/PeopleSheets.swift": 3, "Manage/ServerSettingsGroupScreen.swift": 1, "Player/CoverViewer.swift": 1,
     "Player/MacPanels.swift": 1, "Root/MacSidebarView.swift": 1,
@@ -736,6 +740,8 @@ def test_the_mac_is_called_what_the_web_calls_it():
 #? every sheet's root, and each full-screen cover's - but Now Playing's, whose Find and Settings… close it
 SHEET_ROOTS = {
     "Album/AlbumView.swift": 1, "Artist/ArtistView.swift": 1, "EQ/EQImport.swift": 1, "EQ/EQRoute.swift": 1,
+    #? (R17) the EQ's name sheet (Rename…, Save as Preset…), where iOS's alert was
+    "EQ/EQNameAlert.swift": 1,
     "Edit/ArtworkLyricsPages.swift": 1, "Edit/ReleasePage.swift": 1, "Edit/TagsPages.swift": 1,
     "Library/LibraryView.swift": 2, "Manage/PeopleScreen.swift": 3, "Player/CoverViewer.swift": 1,
     #? (R3) Now Playing's one sheet (its Queue, Info and EQ) and Add to a playlist - its three sheets were one each
@@ -1050,7 +1056,9 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     key = panels[panels.index("private struct DockEscapeKey: View {"):panels.index("final class DockEscapeHolds")]
     assert "navigation.closePanel()" in key
     eq = bare(app["EQ/EQRoute.swift"])
-    assert "if inSidePanel {" in eq and "DockDone(words: EQWords.Screen.done)" in eq
+    #? (R17) nor on the EQ's: its root the dock's header, its pages `‹ EQ` - EQDoneButton is the sheet's Done alone
+    done_button = eq[eq.index("private struct EQDoneButton"):]
+    assert "DockDone(" not in eq and "inSidePanel" not in done_button and "if let done {" in done_button
     #? Info: about the selection, else the song playing, its heading saying which (MacDock's)
     info = panels[panels.index("private struct DockInfo"):panels.index("private struct DockEQ")]
     assert "MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil)" in info

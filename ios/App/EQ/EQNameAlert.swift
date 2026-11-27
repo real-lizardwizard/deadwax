@@ -1,7 +1,7 @@
 import DeadwaxCore
 import SwiftUI
 
-/// What a name alert asks for (eq.md 3.2, 3.6): Rename Output, Save as Preset, Rename Preset - its title, the field's
+/// What a name sheet asks for (eq.md 3.2, 3.6): Rename Output, Save as Preset, Rename Preset - its title, the field's
 /// placeholder and first text, its two buttons, and what Save does: nil when it was saved, else the problem in words.
 /// `done` captures the output or preset it was opened for, so whatever connects while it is up, the name goes there.
 struct EQNameAsk: Identifiable {
@@ -11,14 +11,19 @@ struct EQNameAsk: Identifiable {
     var text = ""
     var save: String
     var cancel: String
-    var problem: String?
     let done: @MainActor (String) -> String?
 }
 
 extension View {
-    /// The name alert: a text field, Save and Cancel. Refused, it comes back with the problem under its title - "Give
-    /// it a name.", "There's already a preset called "Bass Boost"." - and what was typed. `ask` is nil again once it
-    /// has saved or been cancelled, and stays set while a refusal brings it back, so a page can tell it is covered.
+    /// The name sheet: a field, Save and Cancel. Refused, it stays up with the problem under the field - "Give it a
+    /// name.", "There's already a preset called "Bass Boost"." - and what was typed. `ask` is nil again once it has
+    /// saved or been cancelled (Cancel, Escape on the Mac, or the sheet put down), and stays set while it is up, so a
+    /// page can tell it is covered.
+    ///
+    /// (The panel review's R17 - notes/ios.md "The panel review, R17: the EQ on both devices (2026-11-26)") A sheet of the
+    /// look's where it was iOS's alert: James, 25 Nov, "any place you can input text should be a box" - an alert's field
+    /// is iOS's own, so the name's field is the look's well (HoldoutField) in a sheet of its own on the EQ's ground,
+    /// Cancel at its top left and Save at its right, as the import's preview has them.
     func eqNameAlert(_ ask: Binding<EQNameAsk?>) -> some View {
         modifier(EQNameAlert(ask: ask))
     }
@@ -26,41 +31,79 @@ extension View {
 
 private struct EQNameAlert: ViewModifier {
     @Binding var ask: EQNameAsk?
-    /// The ask drawn: kept while the alert animates away, so its title doesn't empty as it goes.
-    @State private var drawn: EQNameAsk?
-    @State private var text = ""
-    @State private var shown = false
 
     func body(content: Content) -> some View {
         content
-            .alert(drawn?.title ?? "", isPresented: $shown, presenting: drawn) { (asked: EQNameAsk) in
-                TextField(asked.placeholder, text: $text)
-                Button(asked.save) { save(asked) }
-                Button(asked.cancel, role: .cancel) { ask = nil }
-            } message: { (asked: EQNameAsk) in
-                if let problem = asked.problem { Text(problem) }
-            }
-            .onChange(of: ask?.id) { _, id in
-                guard id != nil, let asked = ask else { return }
-                drawn = asked
-                text = asked.text
-                shown = true
+            .appSheet(item: $ask) { (asked: EQNameAsk) in
+                EQNameSheet(asked: asked) { ask = nil }
+                    .macSheet()
             }
     }
+}
 
-    private func save(_ asked: EQNameAsk) {
-        guard let problem = asked.done(text) else {
-            ask = nil
-            return
+/// The sheet itself: its title in its bar, Cancel (Escape on the Mac) and Save; the field on the look's well with the
+/// cursor in it, Return saving; a refusal's words under it in the problem's red, what was typed kept.
+private struct EQNameSheet: View {
+    let asked: EQNameAsk
+    let close: () -> Void
+
+    @State private var text: String
+    /// Save's refusal, in words: shown until the next Save.
+    @State private var problem: String?
+    @FocusState private var typing: Typing?
+
+    /// The sheet's one field.
+    private enum Typing: Hashable {
+        case name
+    }
+
+    init(asked: EQNameAsk, close: @escaping () -> Void) {
+        self.asked = asked
+        self.close = close
+        _text = State(initialValue: asked.text)
+    }
+
+    var body: some View {
+        NavigationStack {
+            EQPageScroll {
+                VStack(alignment: .leading, spacing: CGFloat(PhoneLook.groupEnds) * 3) {
+                    TextField(asked.placeholder, text: $text, prompt: Text(asked.placeholder))
+                        .submitLabel(.done)
+                        .onSubmit(save)
+                        .focused($typing, equals: .name)
+                        .modifier(HoldoutField(focus: $typing, field: .name))
+                        .accessibilityLabel(asked.title)
+                    if let problem {
+                        EQPageNote(problem, colour: DWPalette.redChipText)
+                    }
+                }
+                .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
+            }
+            .navigationTitle(asked.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(asked.cancel, action: close)
+                        .escapeCloses()
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: save) {
+                        Text(asked.save).bold()
+                    }
+                }
+            }
         }
-        // the alert closes as its button is tapped: it comes back with the problem, and what was typed, once it has
-        var again = asked
-        again.problem = problem
-        again.text = text
-        again.id = UUID()
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
-            ask = again
+        .presentationDetents([.medium])
+        .presentationBackground(DWPalette.panel)
+        .onAppear { typing = .name }
+    }
+
+    /// Save: the name given to what the sheet was opened for, and the sheet put down - or, refused, its words shown.
+    private func save() {
+        if let refused = asked.done(text) {
+            problem = refused
+        } else {
+            close()
         }
     }
 }

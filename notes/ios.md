@@ -20533,6 +20533,181 @@ One review. **Fixed:**
   darker than Info; from an album's ••• it matches the other pages. Check 623 says how it reads.
 - A lyric break's three dots in the dock are still drawn in `Color.primary` (the phone's shared breakRow).
 
+## The panel review, R17: the EQ on both devices (2026-11-26)
+
+James asked for "a full review of the design on every pannel" (26 Nov), and chose to have the Mac's EQ redrawn - R3b
+had kept it an iOS List on purpose - and every page with no drawing built from the canvas's pieces. The panel review
+(~/Desktop/Code/deadwax-plans/panel-review.md) found the EQ the last dock tab drawn the
+old way (R16 kept its bar, its ••• and DockDone, root and pages) and its pushed pages the last "Not flat yet" on the
+phone: Preset, Correction's search, an AutoEq profile, a filter's editor, an import's preview and the name alert, each
+a `.insetGrouped` List in the old Palette and the system's type. R17 draws the Mac's page from Downloaded.dc.html's EQ
+panel and the pushed pages from the canvas's pieces on both devices. Built on b51a90a5. The app is still 0.13 (13).
+`__version__`, the word fixtures (iphone.json and mac.json: no key changed), Core's DeadwaxClient and Routes, the
+engine files (DeadwaxAudio, App/AudioSessionController.swift, QueueController, UpNext), App/Shared/Routes.swift,
+Player/MacPanels.swift (DockDone and DockEQ) and the .xcodeproj are untouched.
+
+**Nothing the EQ does changes.** EQModel has no diff. Every control on the new pages makes the call its old row made
+(the same EQModel method with the same arguments): the values, the writes to eq.json, the presets, the imports, the
+exports and every rule in Core are as they were. **The phone's EQ root is exactly R3b's**, pinned by digest
+(test_ios_eq_look.py's PHONE_PARTS, PHONE_FILES and PHONE_TOPS: every phone group, EQSliders, EQCurveView, the sheet's
+top and You's top). EQ_SCREEN_LIST (test_ios_panels_look.py) is re-pinned, on purpose, to the Mac's new page: it held
+R3's List, and now holds the region "the Mac's page (R17, …)" and EQDockFilterRow.
+
+### The pieces (EQ/EQPagePieces.swift)
+
+A file both devices draw, so its Mac halves are R16's dock pieces and App/Look's (test_ios_mac_reach), never App/Mac.
+
+- **EQPageLook**: the phone's sides 16 and foot 34; the Mac's 14 round the page and between its parts (`padding:
+  14px; gap: 14px`); a curve's well 6 above and 2 under (`.well`); 3 above and below a Mac row; `macValueMost` 140, the
+  most Tone's preset button gives its words. Fonts by device: `words` (DockType.words / Phone .row), `detail`
+  (DockType.label / Phone .extraSmall), `note` (DockType.label / Phone .small), `readout` (DockType.readout / Phone
+  mono .extraSmall); `rowText` (head on the Mac, text on the phone) and `noteColour` (t3 / t2).
+- **EQPageScroll**: the page's parts down a ScrollView on DWPalette.panel (the EQ page's own ground on both).
+- **EQPageGroup(legend:note:)**: on the phone PhoneGroup (R1c: the heading over rows on hairlines, no face); on the Mac
+  DockGroup (`.group`), or with no legend the same box alone (a 1-point DWPalette.line edge on DWCorners.boxShape);
+  the note under it (EQPageNote).
+- **EQPageNote**, **EQPageTitle** (the Mac's page name under `‹ EQ`: DockType.title, two lines, `.help`, a header;
+  nothing on the phone, whose bar says it), **EQChoiceRow** (a choice: name, note, the accent's tick - a Button whose
+  action is the only thing that chooses; one element, `.isSelected` when chosen), **EQGoRow** (EQLink's label: name,
+  detail, the chevron in t3; one element), **EQPageSwitch** (the phone's purple switch, the Mac's DWCheckbox).
+- **`.eqPageRow()`**: on the phone at least PhoneLook.goRow tall on the group's hairline; on the Mac 3 above and below,
+  no line, as DockGroup's rows. **`.eqCurveWell()`**: on the Mac the curve in DWWell, 6 above and 2 under; on the
+  phone `self` (R1c: `.dw.ph div.well:not(.sfield)` has no face).
+
+### The Mac's page (EQScreen.swift's region "the Mac's page (R17, …)")
+
+- **The top**: `top()` has a third branch, `} else if inSidePanel {`: the bar hidden, `dockHeader` in a top
+  safeAreaInset on the panel's ground, and `.dockBack(opened == .now ? nil : EQWords.nowPlaying)` - nothing on the
+  root, `‹ EQ` on an output's own page pushed from the pop-up. The phone's two branches (the sheet's top, You's bar)
+  are word for word R3b's.
+- **dockHeader** (a DockHeader, so every button is `.btn.sm`): "Output" in DockType.small t2 (hidden from VoiceOver),
+  then the output's name - plain words in DockType.words when the page has no others, else a Menu of
+  `EQScreenRules.others` (each the output's name and its short setting, a click `push(.output(key))`, as Other
+  outputs' rows did) labelled with the name and DWCaret, `.btn.sm` filling its room - `.help` and VoiceOver's
+  `outputSaid` either way; then "EQ on" as DWCheckbox (`eq.setOn`) and the ••• (`more`: Rename…, Back to AutoEq's in
+  Advanced; `ellipsis` at the small size, as in the sheet's top).
+- **dockPage**: the curve (`dockCurve`: Not connected's note, EQCurveView `well: true` in `.eqCurveWell()`, 220 tall
+  with handles in Advanced, the line under it in DockType.readout - t3 when quiet, else the card's tone colour - the
+  unit problem for an admin, AirPlay's note); **Correction** (`dockCorrection`: the value semibold and its source,
+  each one line with `.help`, and `Find your headphones…` / `Choose a correction…` as `.btn.sm` to the picker; a
+  right-click Back to AutoEq's in Advanced; one element whose action pushes the picker; then `dockSuggestion`, its two
+  lines a plain button to the route and Not now a `.btn.sm`, one element with Not now as a named action, marked shown
+  on appear as before); **Tone** (`dockTone`: "Preset", the value in a `.btn.sm` with a chevron to the presets - the
+  words at most `macValueMost`, the whole in `.help` and VoiceOver's value - Save as Preset… while Custom, then
+  EQSliders, or EQStepperRows at the accessibility sizes); in Advanced **the filters** (`dockFilters`: EQDockFilterRows
+  in a box, then Add Filter, EQImportRows (Import…, Paste) and EQExportMenu as `.btn.sm`, titles only, the 64 note when
+  full) and **Preamp** (`dockPreamp`: Automatic as DWCheckbox, the hand preamp a Stepper whose value is DockType.readout
+  on its label's baseline, the automatic one a DockFact `mono: true`, the amber clip note under the group); the
+  **Advanced** checkbox and its note; **Forget This Output** as `.danger` `.btn.sm` where `EQScreenRules.forgets`.
+- **EQDockFilterRow**: DWCheckbox (no words; `switchSaid`), then a plain button to the editor - the type in
+  DockType.words, the numbers (`EQWords.Advanced.detail`) in DockType.readout, amber when left out - on Row Size's
+  height (`.dockRowHeight()`) with a rowline unless last; Delete on a right-click; one element with open as its action
+  and Delete and Turn On/Off as named ones. It replaces EQFilterRowView; EQSuggestionRow and EQOutputHeader are gone
+  (EQOtherOutputRow keeps only its phone half), and EQDoneButton loses its `inSidePanel` branch, so DockDone has no
+  caller (left defined, as the brief said; MacPanels.swift's comments on DockDone and DockEQ still say "until R17").
+- Core gains `EQWords.Correction.find(_:)` (`findHeadphones` = "Find your headphones…" for headphones, `chooseOne` =
+  "Choose a correction…" otherwise) in DeadwaxCore/EQMacPage.swift, with EQMacPageTests. Not device-aware, so no word
+  fixture key.
+
+### The pushed pages, on both devices
+
+Each is an EQPageScroll of EQPageGroups, with `.navigationTitle` (the phone's bar), EQPageTitle (the Mac's), and
+`.eqDoneButton()` then `.dockBack(inSidePanel ? EQWords.nowPlaying : nil)`.
+
+- **EQPresetsScreen**: Custom and the nine as EQChoiceRows in a group, Your presets in another. The List's swipe
+  (Rename, Delete) is a `.contextMenu` - a long press, a right-click on the Mac - since the page is no List, and both
+  are VoiceOver actions. Opening it chooses nothing (test_a_choice_is_made_only_by_a_tap).
+- **EQCorrectionScreen**: `.searchable` is gone; its field is the page's own at the top - the same words, the same
+  `.task(id: Ask(text:attempt:))` ask - on HoldoutField (DWWellField on the phone, the plain field on DWWell on the
+  Mac), `.submitLabel(.search)`, no autocorrection or capitals. None and the correction there is are EQChoiceRows, the
+  results EQLinks of EQGoRows, Try again a `.btn` small.
+- **EQProfileScreen**: the curve in `.eqCurveWell()`, its notes, **Use for …** as DWButtonStyle `.pri` filling the
+  page (PrimaryFace gone; three lines at the accessibility sizes), Other measurements as EQGoRows, AutoEq on GitHub.
+- **EQFilterEditor**: the curve in its well; Type as DWPopUp (each item `editedElsewhere()` then `edit(changingKind)`,
+  as the Picker's binding did); each number's field on HoldoutField, red (`redChipText`) out of range with its line
+  under it; the Slider as it was; Use Q instead a small `.btn`; Ear as DWSegmented; On as EQPageSwitch; Delete Filter
+  `.danger`. `leave()`, the commits and the onDisappear order are as they were.
+- **EQImportPreview**: For as DWPopUp (a click only sets `chosen`, as the Picker did), the curve in its well, the lines,
+  Skipped as a group; `refused()` the same scroll. The sheet's ground is DWPalette.panel. PasteButton stays the
+  system's (it can't be styled past its border shape, set to DWCorners.button).
+- **The name alert** (EQNameAlert.swift): an `.alert`'s field is iOS's own and can't be a well, so it is a sheet now
+  (`.appSheet(item:)` and `.macSheet()`): EQNameSheet, the field on HoldoutField with the cursor in it, Return saving,
+  Cancel (Escape on the Mac) and Save in its bar, a refusal's words under the field in redChipText with what was typed
+  kept - where the alert came back with the problem as its message. `EQNameAsk.problem` went with that. The same
+  `done` closure saves, so what is named and where it goes are as before.
+
+### Where it departs from the drawing, or leaves something out
+
+- **A filter is one row** - its checkbox, type and one readout of `EQWords.Advanced.detail` - not the drawing's four
+  columns (Filter / Frequency / Gain / Q): there are no column words in Core, and fixed columns would clip a width in
+  octaves or a slope in 348 points.
+- **No Flat button** in Tone (R3b left it out too): Flat is a preset on the presets page, and a button for it is an
+  action the page doesn't have.
+- **The Output pop-up lists Other outputs** and opens each one's page; the Mac has no Other outputs group, so an
+  output's Rename and Forget are on its own page (••• Rename…, Forget This Output). On the Mac the pop-up can't open
+  AirPlay's picker, as the phone's output button does; the drawing's pop-up implies choosing where the sound goes, which
+  the app can't do from a button.
+- **Preset's button has a chevron**, not the drawing's caret: it pushes a page, it isn't a pop-up.
+- **The curve's line** is under the curve in Courier Prime, where the drawing has a mono line at the panel's foot.
+- **The hand preamp's Stepper** is the system's (as EQStepperRow's are on both devices); only its label is the dock's.
+- **EQCurveView** keeps its own labels (Typeface.Phone.mono) on the Mac: its frames are pinned by digest, and R17 only
+  puts it in a well.
+- **The name sheet** is a sheet where there was an alert (above), on both devices.
+
+### Tests
+
+**tests/test_ios_eq_look.py** (new, 8 tests): the phone's EQ page as R3b drew it (digests); the Mac's page as
+Downloaded.dc.html's panel (the header's order and pieces, the curve in its well, the groups, DockType fonts, no
+system styles, old Palette or Corners); the pushed pages from the pieces (titles, `.dockBack`, every curve `well: true`
+and in `.eqCurveWell()`, the pri Use, the editor's and preview's parts); the pieces flat on the phone and the dock's on
+the Mac; every place you type is the look's well (one field a file, HoldoutField's halves, the name sheet, the editor's
+chain); a choice made only by a tap; the Mac's header and rows fit the 400 panel in Libre Franklin's measured widths
+(ios_fonts: the header's fixed parts leave at least 200 for the name; the find buttons at least 140; the tone row and
+the filter buttons within the group's 348); and the docs' checks 625-630 and the guide's Mac page, with no swipe
+left in it.
+
+Updated for the new shape: test_ios_mac.py (PHONE_LONG_PRESSES - EQScreen 5, EQPresetsScreen 1; ESCAPES and
+SHEET_ROOTS gain the name sheet; EQDoneButton without DockDone), test_ios_phone_look.py (the three fields in
+TEXT_INPUTS as WELL; R17_PAGES in SLICES), test_ios_dock_look.py (the EQ's root in the dock: no bar, its DockHeader,
+`.dockBack`; no DockDone), test_ios_nowplaying_pages_look.py (the Mac region in place of listPage; right-clicks in
+place of swipes), test_ios_panels_look.py (EQ_SCREEN_LIST re-pinned; the Mac's row EQDockFilterRow), test_ios_palette.py
+(the Mac's readouts in TICKING; DockType's readouts in READOUT_FONT; EQScreen among the pages that hide their bar),
+test_ios_readout_rows.py (EQPageLook's readout face in ALONE) and test_ios_holdouts_look.py (the "Not flat yet"
+paragraph gone, the EQ's pages flat since 625-630).
+
+**Verified**: every tests/test_ios_*.py and test_source_bytes (1096 passed, 1 skipped); DeadwaxKit's swift test
+(swift-testing 2539 in 260 suites, 158 in 17, 12 in 1; XCTest none); check_project.py; pyflakes over src and tests;
+the 35 sims that read the app or its docs, iosframe.sim's `--check` and vocabulary.sim among them; the iOS Debug and
+Mac Catalyst Release builds (BUILD SUCCEEDED, only the usual appintents warning). The first Mac build failed:
+EQDockFilterRow's body, its `.help` and VoiceOver words worked out inline, timed out in the type checker, and under
+that `.accessibilityAction(open)` didn't compile (the unnamed action takes a trailing closure). The words are worked
+out beside the view now, and the action is `.accessibilityAction { open() }`.
+
+**Mutations**, each applied to a copy of the worktree (so no build could read a mutated file), seen failing, and put
+back byte for byte (the scratch script r17/mutate.py):
+
+| mutation | caught by |
+| --- | --- |
+| The Mac's curve drawn outside its well (dockCurve's `.eqCurveWell()` removed) | test_the_macs_eq_page_is_downloadeds_panel; test_the_pushed_pages_are_drawn_from_the_eqs_pieces; test_ios_panels_look's test_eq_screens_mac_page_is_as_r17_drew_it |
+| A preset applied when the page is only opened (Presets' `.onAppear` chooses Bass Boost) | test_a_choice_is_made_only_by_a_tap |
+| The filter editor's field loses its box (its HoldoutField removed) | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well; test_ios_phone_look's test_every_place_you_type_on_the_phone_is_still_a_box |
+| The phone's EQ root changes (cardsPage's stack spaced 2) | test_the_phones_eq_page_is_as_r3b_drew_it (digest) |
+| A piece removed (the filter editor's EQPageTitle) | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| The flat rule: the phone's EQPageGroup on a grey card | test_the_eqs_pieces_are_flat_on_the_phone_and_the_docks_on_the_mac |
+| The typing rule: the picker's search back to `.searchable`, its well gone | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well; test_the_pushed_pages_are_drawn_from_the_eqs_pieces; test_ios_phone_look's test_every_place_you_type_on_the_phone_is_still_a_box |
+
+The flat mutation is caught by R17's own test only: test_ios_phone_look's flat checks don't read a piece's phone half
+through its modifiers. The mutations ran before the filter row's two compile fixes, which touch only EQDockFilterRow's words
+and its action; none of the seven is in that row.
+
+### Not done, and not verified
+
+- **Not verified**: how any of it looks or reads on the Mac or the phone (checks 625-630) - the header's fit at 400
+  with a long output name, the pop-up's menu, the Stepper beside the dock's type, the name sheet's height on the Mac.
+  The Mac smoke run wasn't done: James's app was running.
+- MacPanels.swift's comments on DockDone and DockEQ are stale ("until R17"), and DockDone has no caller: left, as the
+  brief said, for the coordinator.
+
 ## The panel review, R18: sheets, faces and banners (2026-11-26)
 
 The panel review's rows M11-M16, P2 and P4-P9 (panel-review.md): sheets and one-offs no slice had drawn - Add to a
