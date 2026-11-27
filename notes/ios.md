@@ -23926,3 +23926,127 @@ test_source_bytes 1093 passed, 1 skipped; all 100 sims passed. The mutations, ea
 open and a background relaunch; that the 23 repaired songs, on the phone as failed or mid-loop, come down once each at
 the next launch and stay; the words on the Downloads screen and in the album's menu; Try again. Nothing ran against a real
 deadwax or Navidrome, nor in a simulator.
+
+### After the review (27 Nov, the second commit)
+
+The review (its fixtures and probe beside it, not in the repo) found that the first commit held the wrong songs: most damage
+reaches the app as `.unreadable`, not `.mismatch`, and Random Access Memories disc 1 - the one that looped - is a valid FLAC.
+
+**Why disc 1 looped: a trailing ID3v1 tag.** CoreAudio counts the 128 bytes of an ID3v1 tag (or an APEv2 tag) after the
+FLAC stream as audio: AVAudioFile's last read throws -39 (eofErr), 544 frames short at 44.1 kHz. The old verifier called
+that `.unreadable`, a try, and a launch gave it one more - the loop. Now `FLACTail.tagBytes` (Core, pure) reads the file's
+last 160 bytes: `TAG` at -128, and an APEv2 footer (`APETAGEX`, its size little-endian at 12, a header when bit 31 of the
+flags at 20 is set) last or just before the ID3v1; a size that doesn't fit the file isn't one. With tags, FLACVerifier
+verifies a clone in `scratch` (the app's temporary folder: the same APFS volume, so `copyItem` is a clone, no bytes
+copied) truncated before them, and removes it in a `defer` - every way out, a stop and a failure included. The
+downloaded file is never opened for writing: its length stays Navidrome's `size`.
+
+**A decode that stops short is damage** (`Outcome.damaged`): a read that throws after AVAudioFile opened the file. The App
+deletes it and applies `.soundMismatch`, as for a mismatch. A file iOS can't open (`AVAudioFile` throws), whose last bytes
+can't be read, or whose clone can't be made stays `.unreadable` - possibly the phone's own trouble, today's rule.
+
+**The 64 KB lead, fixed.** `FLACStreamInfo.read(url)` reads 10 bytes, then `headLength` - the larger of 64 KB and the
+ID3v2 tag's length plus 42 - and `parse` no longer caps at 64 KB. Both reads in DownloadModel (`arrive`, `checkNext`) use
+it. Disc 2 (an ID3v2 of about 76 KB) is decoded now. You > Downloads' verdict reads a FLAC by its suffix
+(`DownloadRules.verdict(_ records:)`, as Info's Plays from already did), so a FLAC kept by size because its STREAMINFO
+couldn't be read is "Checked by size", never "Checked" - a one-line change in DownloadsScreen.swift (R19's file, its look
+untouched). A copy already on a phone that was kept by size stays so until downloaded again: nothing re-reads it.
+
+**Damaged is three of the check's failures** (`soundTries`, a new column, `song.sound_tries`, DownloadDatabase version 7).
+`tries` couldn't say it - it counts every failure - and `.arrived` clears `failure`, so no field said how many copies had
+failed the check. The smallest correct way was a counter: `.soundMismatch` adds one; `.retry` and a matched check set it
+to 0; `isDamaged` is failed with `.soundMismatch` and `soundTries >= maxTries`. Two wrong lengths then one failed check is
+given up on but not damaged: a launch gives it one more try, and the third failed check holds it. The column follows the
+file's version (an older file a migration test opens is written without it).
+
+**The carry-over.** Songs an older build gave up on after a check have no sound tries kept, and many were refused for the
+tags above. At the first launch of this build on a store (the meta row `damage_recheck` unset; a meta read that fails
+carries nothing over), `DownloadRules.atLaunch(_:recheck:)` retries each record failed with `.soundMismatch` or
+`.unreadable`, its tries from 0, then applies `.launched`; settle writes the row after. Their albums are read again too.
+
+**Launch reads, narrower.** `albumsReadAgain` (Core, pure): none while offline; else the albums of damaged songs, and at the
+carry-over's launch those of the songs it asked afresh - not every song that spent a try. `readAgain` takes the list and
+reads the albums one at a time in a single task, stopping when deadwax goes out of reach or the store closes.
+`albumAnswered` writes and reloads nothing when the album equals the one kept and no size changed (Album is Equatable).
+A second identical size answer after the retry changes nothing (`sizeAnswered` compares with `sizeExpected`, which the
+first answer set).
+
+**A playlist's ask is by hand** (`want(..., origin: .playlist(id))`, byHand true): `PlaylistDownloads.actions` asks only
+songs not carrying the playlist's origin, so it asks a song once - at a person's Download, or as the song joins the
+playlist - and never loops. Your library's asks still leave a damaged song held.
+
+**Words.** An admin's advice for a damaged song is "Replace the file on the server, then Try again." (`DownloadWords.
+damagedAdvice`); a listener's is as for every download failure; the detail names both kinds of the check's failure.
+
+**The verifier on synthetic files** (DamagedCopyTests, made in the test from Fixtures/verifier's two FLACs, three frames
+of 1024 each - 4108, 16 and 4108 bytes at 16-bit; 6156, 18 and 6156 at 24-bit), the same at 16/44.1 and 24/96:
+
+| file | outcome |
+| --- | --- |
+| clean | matched |
+| an ID3v1 tail | matched |
+| an APEv2 tail (with its header; without) | matched |
+| APEv2 then ID3v1 | matched |
+| an ID3v2 tag of 80 KB in front (and with an ID3v1 tail) | matched |
+| a seek table | matched |
+| 8 KB of padding | matched |
+| a stale tail with whole frames (frame 0's last 1000 bytes, frame 1 whole, frame 2's first 1000) | damaged (-39 at frame 2048) |
+| a stale tail without them (1960 bytes of frame 2) | damaged (-39) |
+| a stale tail, then an ID3v1 | damaged (-39) |
+| a copy through a reused 6144-byte / 8192-byte buffer (the review's damage.py) | damaged (-39) |
+| cut short by 200 bytes | damaged (-39) |
+| a byte flipped mid-stream | damaged (-39) |
+| whole frames after the stream, starting at a frame's own start | matched - see below |
+
+Each run checks the downloaded file's bytes are unchanged and the scratch folder empty. **Whole frames after the last,
+from a frame boundary, are never decoded**: CoreAudio stops at STREAMINFO's count of samples, and the sound inside it is
+what was hashed, so it is matched - the check and playback (FileSource reads to the same `length`) never reach them; the
+server's own frame parser is what refuses such a file. A real stale tail starts part way into a frame (the reused buffer's
+bytes), so the last true frame's packet runs into it and the decode fails. Pinned in
+`wholeFramesAfterTheStreamFromAFramesStartAreNeverDecoded`.
+
+The review's own files, through the new verifier (a probe test, not committed): every ID3 variant (v1, v2 58 KB with and
+without v1, v2 76 KB with v1, small v2 with v1, random and zero v2) matched at 16/44.1, 24/48 and 24/48 6-channel; `cut`,
+`flip`, `junk2k`, `stale` and quiet_end's four stale shapes damaged (-39); soft_end's four stale shapes mismatch; `zeros3`
+(three zero bytes after the stream) matched; every file's bytes unchanged.
+
+**Playback of an ID3v1-tailed file (reported, not fixed: the engine is untouched).** It hits the same -39. Checked with a
+probe test, not committed, on the review's s16_44_2__v1.flac and s24_48_2__v1.flac beside their clean files: FileSource's
+own 0.5 s reads deliver 352,256 of 352,800 frames (380,928 of 384,000), then the last read throws "iOS couldn't decode
+…: -39"; through the real PlaybackEngine at the app's settings (0.5 s buffers, 2 s ahead), rendered offline, the song is
+the current one when its feed reaches that read, so `feedFailed` calls `fail` at once: the engine goes `.failed` with
+those words and stops, 1.96 s (1.94 s) before the song's end - the lookahead and the last read's frames never heard. The
+clean files play to their last frame and end. What the App does next (PlayerWiring.afterEngineFailure's retry or skip
+for a `.decode` failure) wasn't rendered. Every downloaded copy that carries an ID3v1 or APEv2 tail plays this way - it
+needs the same tail cut in FileSource's length, the engine's slice.
+
+**Verified** on James's Mac: `swift test` - Core 2552 tests in 261 suites, DeadwaxAudioTests 162 in 18 (DamagedCopyTests'
+4 among them), DeadwaxTurntableTests 12 in 1, all passed; both unsigned builds (iOS Debug, Mac Catalyst Release) BUILD
+SUCCEEDED, no warning in a touched file; check_project ok; pyflakes (src, tests) clean; test_ios_*.py and
+test_source_bytes 1094 passed, 1 skipped; every sim passed. (playlists.sim fails under a TMPDIR reached through a
+symlink - /var/folders, not /private/var/folders - because its `require.cache` deletes miss the real path; given the
+real path it passes; under the symlinked one it fails the same way on the commit before this one.) The mutations, each
+applied, seen failing, put back:
+
+| # | mutation | caught by |
+| --- | --- | --- |
+| 1 | the clone not truncated | Swift `validFLACsAreMatchedAndDamagedOnesFailTheCheck` (every tagged file not matched) |
+| 2 | the downloaded file truncated instead of the clone | Swift `validFLACsAreMatchedAndDamagedOnesFailTheCheck` (the copy changed), `theCloneIsGoneOnEveryWayOut` |
+| 3 | a decode error answered `.unreadable`, not `.damaged` | Swift `validFLACsAreMatchedAndDamagedOnesFailTheCheck`, `theCloneIsGoneOnEveryWayOut` |
+| 4 | the 64 KB cap back (`headLength` 64 KB) | Swift `anID3v2TagOfAnySizeIsSkipped`, `aFilesStreamInfoIsReadFromAsMuchOfItsHeadAsItNeeds` |
+| 5 | the first-launch retry removed from `atLaunch` | Swift `theCarryOverAsksAnOlderBuildsCheckedFailuresAfreshOnce` |
+| 6 | settle passing `recheck: false` | test_ios_damaged_downloads `test_a_launch_carries_over_once_and_reads_again_only_damaged_songs_albums_online` |
+| 7 | `albumsReadAgain` reading every record | Swift `aLaunchReadsAgainOnlyTheAlbumsOfDamagedSongs` |
+| 8 | `albumsReadAgain` not skipped offline | Swift `aLaunchReadsAgainOnlyTheAlbumsOfDamagedSongs` |
+| 9 | `isDamaged` without `soundTries >= maxTries` | Swift `theCarryOverAsksAnOlderBuildsCheckedFailuresAfreshOnce`, `aLaunchReadsAgainOnlyTheAlbumsOfDamagedSongs` |
+| 10 | a matched check keeping the count | Swift `damagedIsThreeOfTheChecksFailuresNotOne` |
+| 11 | `sound_tries` never written | Swift `aVersionSixFileIsGivenTheSoundTriesEveryRowKept` |
+| 12 | the verdict by STREAMINFO (`flac != nil`) again | Swift `aFLACCheckedOnlyBySizeIsNeverCountedAsChecked` |
+| 13 | the playlist's ask back to `byHand: false` | test_ios_damaged_downloads `test_a_persons_ask_and_a_playlists_ask_a_damaged_song_afresh_your_librarys_doesnt` |
+| 14 | an unchanged album answer reloading again | test_ios_damaged_downloads `test_every_size_deadwax_gives_goes_through_the_rule_and_an_answer_that_changed_nothing_writes_nothing` |
+| 15 | the launch's reads going on offline | test_ios_damaged_downloads `test_reading_again_asks_one_album_at_a_time_alone_and_compares_its_sizes` |
+
+**Not verified** - only the phones and the Mac can say (check 651): the carry-over at this build's first launch; disc 1
+coming down and staying checked; disc 2, downloaded again, checked; a damaged song held across a close and an open and a
+background relaunch; the words, and an admin's advice; Try again. Nothing ran against a real deadwax or Navidrome, nor in a
+simulator; the clone's APFS behaviour was seen on the Mac's own volume, not a phone's.

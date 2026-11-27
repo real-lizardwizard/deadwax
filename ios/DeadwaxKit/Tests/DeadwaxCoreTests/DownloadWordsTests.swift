@@ -115,7 +115,8 @@ import Testing
         #expect(own.text == "The copy kept arriving the wrong size.")
         #expect(own.advice == "Try again - if it keeps happening, tell whoever runs deadwax." && own.detail == nil)
         let admins = DownloadWords.failure(.soundMismatch, songID: "s", server: server, admin: true, device: .iPhone)
-        #expect(admins.text == "Can't keep this song: the copy on the server is damaged." && admins.advice == "Try again." && admins.detail != nil)
+        #expect(admins.text == "Can't keep this song: the copy on the server is damaged." && admins.advice == "Replace the file on the server, then Try again." && admins.detail != nil)
+        #expect(DownloadWords.failure(.wrongSize, songID: "s", server: server, admin: true, device: .iPhone).advice == "Try again.")
         #expect(DownloadWords.failure(.unreadable, songID: "s", server: nil, admin: false, device: .iPhone).text == "This phone couldn't read the copy.")
         #expect(DownloadWords.failure(.unsaved, songID: "s", server: nil, admin: false, device: .iPhone).text == "This phone couldn't save it.")
     }

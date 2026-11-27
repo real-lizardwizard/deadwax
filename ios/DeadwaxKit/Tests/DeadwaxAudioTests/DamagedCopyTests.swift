@@ -1,0 +1,284 @@
+#if canImport(AVFAudio)
+import AVFAudio
+import DeadwaxCore
+import Foundation
+import Testing
+@testable import DeadwaxAudio
+
+// (27 Nov, notes/ios.md "A damaged song stops looping", after the review) The sound check on real files, made here from
+// the verifier's own FLACs: a valid FLAC that carries tags after its audio (ID3v1, APEv2, both), a big ID3v2 tag in
+// front, a seek table or padding is matched - and the downloaded file is never changed, its clone gone after; a copy
+// with stale bytes after its stream, cut short or with a byte changed fails the check (a mismatch, or a decode that
+// stops short - both damage).
+
+/// The verifier's FLACs (DownloadedCopyTests' fixture): the checkout's, else the test bundle's.
+private func fixture(_ name: String) throws -> Data {
+    let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/verifier/\(name)")
+    if let data = try? Data(contentsOf: checkout) { return data }
+    if let bundled = Bundle.module.resourceURL?.appendingPathComponent("Fixtures/verifier/\(name)"),
+       let data = try? Data(contentsOf: bundled) {
+        return data
+    }
+    throw AudioFailure("Fixtures/verifier/\(name) is in neither the checkout nor the test bundle")
+}
+
+/// A FLAC taken apart: its metadata blocks (type, body) and its audio frames.
+private struct FLACParts {
+    var blocks: [(type: UInt8, body: Data)]
+    var audio: Data
+
+    init(_ flac: Data) throws {
+        let b = [UInt8](flac)
+        try #require(b.count > 8 && b[0] == 0x66 && b[1] == 0x4C && b[2] == 0x61 && b[3] == 0x43)
+        var at = 4
+        var blocks: [(type: UInt8, body: Data)] = []
+        while true {
+            let last = b[at] & 0x80 != 0
+            let length = (Int(b[at + 1]) << 16) | (Int(b[at + 2]) << 8) | Int(b[at + 3])
+            blocks.append((b[at] & 0x7F, Data(b[(at + 4)..<(at + 4 + length)])))
+            at += 4 + length
+            if last { break }
+        }
+        self.blocks = blocks
+        audio = Data(b[at...])
+    }
+
+    /// Put back together, the last block flagged last.
+    var flac: Data {
+        var data = Data("fLaC".utf8)
+        for (index, block) in blocks.enumerated() {
+            let length = block.body.count
+            data.append(contentsOf: [(index == blocks.count - 1 ? 0x80 : 0) | block.type, UInt8((length >> 16) & 0xFF),
+                                     UInt8((length >> 8) & 0xFF), UInt8(length & 0xFF)])
+            data.append(block.body)
+        }
+        return data + audio
+    }
+
+    /// Where each frame begins in `audio`: a sync code whose header's CRC-8 holds.
+    var frames: [Int] {
+        let b = [UInt8](audio)
+        var out: [Int] = []
+        for i in 0..<max(b.count - 16, 0) where b[i] == 0xFF && b[i + 1] & 0xFE == 0xF8 {
+            guard let length = Self.headerLength(b, i), crc8(b[i..<(i + length)]) == b[i + length] else { continue }
+            out.append(i)
+        }
+        return out
+    }
+
+    /// A frame header's length before its CRC-8: sync, codes, the UTF-8 coded number, and the block size and rate the
+    /// codes say follow.
+    static func headerLength(_ b: [UInt8], _ i: Int) -> Int? {
+        let first = b[i + 4]
+        let more: Int
+        switch first {
+        case 0x00...0x7F: more = 0
+        case 0xC0...0xDF: more = 1
+        case 0xE0...0xEF: more = 2
+        case 0xF0...0xF7: more = 3
+        case 0xF8...0xFB: more = 4
+        case 0xFC...0xFD: more = 5
+        case 0xFE: more = 6
+        default: return nil
+        }
+        let block = b[i + 2] >> 4
+        let rate = b[i + 2] & 0x0F
+        return 5 + more + (block == 6 ? 1 : block == 7 ? 2 : 0) + (rate == 12 ? 1 : rate == 13 || rate == 14 ? 2 : 0)
+    }
+}
+
+private func crc8(_ bytes: ArraySlice<UInt8>) -> UInt8 {
+    var crc: UInt8 = 0
+    for byte in bytes {
+        crc ^= byte
+        for _ in 0..<8 { crc = crc & 0x80 != 0 ? (crc << 1) ^ 0x07 : crc << 1 }
+    }
+    return crc
+}
+
+private func be(_ value: Int, _ bytes: Int) -> [UInt8] { (0..<bytes).reversed().map { UInt8((value >> ($0 * 8)) & 0xFF) } }
+
+/// An ID3v2.3 tag of `total` bytes: a title frame, then zero padding.
+private func id3v2(total: Int) -> Data {
+    let title = Data([0]) + Data("A song".utf8)
+    var frame = Data("TIT2".utf8) + Data(be(title.count, 4)) + Data([0, 0]) + title
+    frame.append(Data(repeating: 0, count: total - 10 - frame.count))
+    let size = frame.count
+    let header = Data([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, UInt8((size >> 21) & 0x7F), UInt8((size >> 14) & 0x7F),
+                       UInt8((size >> 7) & 0x7F), UInt8(size & 0x7F)])
+    return header + frame
+}
+
+/// An ID3v1 tag: "TAG", a title, the rest spaces and a genre.
+private let id3v1 = Data("TAG".utf8) + Data("A song".utf8) + Data(repeating: 0x20, count: 118) + Data([0xFF])
+
+/// An APEv2 tag with one item (a title), its header and footer.
+private func apev2(header: Bool = true) -> Data {
+    let value = Data("A song".utf8)
+    let item = Data([UInt8(value.count), 0, 0, 0, 0, 0, 0, 0]) + Data("Title".utf8) + Data([0]) + value
+    func block(isHeader: Bool) -> Data {
+        var b = Data("APETAGEX".utf8)
+        for word in [2000, item.count + 32, 1, (header ? 1 << 31 : 0) | (isHeader ? 1 << 29 : 0)] {
+            b.append(contentsOf: (0..<4).map { UInt8((word >> ($0 * 8)) & 0xFF) })
+        }
+        return b + Data(repeating: 0, count: 8)
+    }
+    return (header ? block(isHeader: true) : Data()) + item + block(isHeader: false)
+}
+
+/// `flac` as a copy through one reused buffer of `block` bytes writes it (the review's damage.py): its last block whole,
+/// the bytes past the stream's end left from the block before.
+private func reusedBuffer(_ flac: Data, _ block: Int) -> Data {
+    var out = Data()
+    var buffer = Data(repeating: 0, count: block)
+    var at = 0
+    while at < flac.count {
+        let chunk = flac[at..<min(at + block, flac.count)]
+        buffer.replaceSubrange(0..<chunk.count, with: chunk)
+        out.append(buffer)
+        at += block
+    }
+    return out
+}
+
+/// Each case of `flac`, by name - and whether it is a valid FLAC (matched) or damaged.
+private func cases(_ flac: Data) throws -> [(name: String, data: Data, valid: Bool)] {
+    let parts = try FLACParts(flac)
+    let frames = parts.frames
+    try #require(frames.count == 3 && frames[0] == 0, "the fixture's three frames of 1024")
+    var seeked = parts
+    let points = frames.enumerated().map { index, offset -> Data in
+        Data(be(index * 1024, 8) + be(offset, 8) + be(1024, 2))
+    }
+    seeked.blocks.insert((3, points.reduce(Data(), +)), at: 1)
+    var padded = parts
+    padded.blocks.append((1, Data(repeating: 0, count: 8_192)))
+    let audioStart = flac.count - parts.audio.count
+    // a reused buffer's bytes after the stream (the review's 23 files): from part way into a frame, with a whole frame
+    // in them or none - and, apart, whole frames alone from a frame's start
+    let withWhole = parts.audio[(frames[1] - 1_000)..<(frames[2] + 1_000)]
+    let partFrame = parts.audio[(frames[2] + 40)..<(frames[2] + 2_000)]
+    var flipped = flac
+    let middle = audioStart + frames[1] + (frames[2] - frames[1]) / 2
+    flipped[middle] ^= 0x5A
+    return [
+        ("clean", flac, true),
+        ("an ID3v1 tail", flac + id3v1, true),
+        ("an APEv2 tail", flac + apev2(), true),
+        ("an APEv2 tail, no header", flac + apev2(header: false), true),
+        ("APEv2 then ID3v1", flac + apev2() + id3v1, true),
+        ("an ID3v2 tag of 80 KB", id3v2(total: 80_000) + flac, true),
+        ("an ID3v2 tag of 80 KB and an ID3v1 tail", id3v2(total: 80_000) + flac + id3v1, true),
+        ("a seek table", seeked.flac, true),
+        ("padding", padded.flac, true),
+        ("a stale tail with whole frames", flac + withWhole, false),
+        ("a stale tail without them", flac + partFrame, false),
+        ("a stale tail, then an ID3v1", flac + partFrame + id3v1, false),
+        ("a reused 6144-byte buffer's copy", reusedBuffer(flac, 6_144), false),
+        ("a reused 8192-byte buffer's copy", reusedBuffer(flac, 8_192), false),
+        ("cut short", flac.prefix(flac.count - 200), false),
+        ("a byte flipped mid-stream", flipped, false),
+    ]
+}
+
+/// A folder of the test's own, deleted after: `music` for the copies, `scratch` for the verifier's clones.
+private func withFolders(_ body: (_ music: URL, _ scratch: URL) throws -> Void) throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("deadwax-damaged-\(UUID().uuidString)", isDirectory: true)
+    let music = root.appendingPathComponent("music", isDirectory: true)
+    let scratch = root.appendingPathComponent("scratch", isDirectory: true)
+    try FileManager.default.createDirectory(at: music, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    try body(music, scratch)
+}
+
+/// The check's failures - a sound that didn't match, a decode that stopped short: the App gives both `.soundMismatch`.
+private func isDamage(_ outcome: FLACVerifier.Outcome) -> Bool {
+    if outcome == .mismatch { return true }
+    if case .damaged = outcome { return true }
+    return false
+}
+
+@Suite struct DamagedCopyTests {
+    @Test func validFLACsAreMatchedAndDamagedOnesFailTheCheck() throws {
+        try withFolders { music, scratch in
+            for name in ["verify-16-44k.flac", "verify-24-96k.flac"] {
+                for (index, item) in try cases(try fixture(name)).enumerated() {
+                    let url = music.appendingPathComponent("\(index).flac")
+                    try item.data.write(to: url)
+                    let info = FLACStreamInfo.read(url)
+                    let outcome = FLACVerifier.verify(url, info: info, scratch: scratch)
+                    print("verifier: \(name) \(item.name): \(item.data.count) bytes - \(outcome)")
+                    if item.valid {
+                        #expect(outcome == .matched, "\(name), \(item.name): \(outcome)")
+                    } else {
+                        #expect(info != nil && isDamage(outcome), "\(name), \(item.name): \(outcome)")
+                    }
+                    // the downloaded file is never changed - its length stays the one deadwax gave - and no clone is left
+                    #expect(try Data(contentsOf: url) == item.data, "\(name), \(item.name): the copy itself unchanged")
+                    #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "\(name), \(item.name)")
+                }
+            }
+        }
+    }
+
+    @Test func wholeFramesAfterTheStreamFromAFramesStartAreNeverDecoded() throws {
+        // What CoreAudio does, pinned: it decodes STREAMINFO's count of samples and stops - whole frames after the last,
+        // from a frame's own start, are never read, by the check or by playback (FileSource reads to the same length).
+        // The sound is what the encoder hashed, so it is matched: deadwax's own parser on the server is what refuses
+        // such a file (notes/ios.md "A damaged song stops looping").
+        try withFolders { music, scratch in
+            for name in ["verify-16-44k.flac", "verify-24-96k.flac"] {
+                let flac = try fixture(name)
+                let parts = try FLACParts(flac)
+                let frames = parts.frames
+                let url = music.appendingPathComponent(name)
+                try (flac + parts.audio[frames[1]..<frames[2]] + parts.audio[frames[0]..<frames[1]]).write(to: url)
+                let outcome = FLACVerifier.verify(url, info: FLACStreamInfo.read(url), scratch: scratch)
+                print("verifier: \(name) whole frames after the stream, from a frame's start: \(outcome)")
+                #expect(outcome == .matched, "\(name): \(outcome)")
+            }
+        }
+    }
+
+    @Test func theCloneIsGoneOnEveryWayOut() throws {
+        try withFolders { music, scratch in
+            let flac = try fixture("verify-16-44k.flac")
+            let url = music.appendingPathComponent("tagged.flac")
+            try (flac + id3v1).write(to: url)
+            let info = FLACStreamInfo.read(url)
+            // stopped before the first chunk
+            #expect(FLACVerifier.verify(url, info: info, scratch: scratch, stop: { true }) == .stopped)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "stopped")
+            // a clone that can't be made (its folder isn't there): the device's trouble, not the copy's
+            let nowhere = scratch.appendingPathComponent("gone", isDirectory: true)
+            guard case .unreadable = FLACVerifier.verify(url, info: info, scratch: nowhere) else {
+                Issue.record("a clone that can't be made is unreadable")
+                return
+            }
+            #expect(try Data(contentsOf: url) == flac + id3v1)
+            // damaged, through a clone
+            try (flac.prefix(flac.count - 200) + id3v1).write(to: url)
+            #expect(isDamage(FLACVerifier.verify(url, info: info, scratch: scratch)))
+            #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "damaged")
+        }
+    }
+
+    @Test func aFileThatCantBeReadIsTheDevicesTroubleNotDamage() throws {
+        try withFolders { music, scratch in
+            let flac = try fixture("verify-16-44k.flac")
+            let info = try #require(FLACStreamInfo.parse(flac))
+            guard case .unreadable = FLACVerifier.verify(music.appendingPathComponent("missing.flac"), info: info,
+                                                         scratch: scratch) else {
+                Issue.record("a file that isn't there is unreadable")
+                return
+            }
+            // its head alone: STREAMINFO, no audio - iOS opens it, and finds none of its frames
+            let url = music.appendingPathComponent("head.flac")
+            try flac.prefix(flac.count - (try FLACParts(flac)).audio.count).write(to: url)
+            let outcome = FLACVerifier.verify(url, info: info, scratch: scratch)
+            #expect(outcome != .matched, "\(outcome)")
+        }
+    }
+}
+#endif

@@ -71,7 +71,8 @@ public enum DownloadRules {
         case arrived(bytes: Int64, check: CopyCheck, flac: FLACFacts?, at: Int64)
         /// Its sound checked: matched (or by size, when the decode found nothing to compare).
         case checked(CopyCheck)
-        /// Its decoded sound didn't match STREAMINFO's MD5: deleted, a try.
+        /// Its decoded sound didn't match STREAMINFO's MD5, or (27 Nov) didn't decode to its end: deleted, a try, and one
+        /// of the check's (`soundTries`).
         case soundMismatch
         /// iOS couldn't open or decode it: deleted, a try.
         case unreadable
@@ -90,12 +91,34 @@ public enum DownloadRules {
         case sizeAnswered(Int64)
     }
 
-    /// (27 Nov, notes/ios.md "A damaged song stops looping") Given up on because its copy's sound didn't match the
-    /// fingerprint its FLAC carries: the copy on the server is damaged, and fetching it again brings the same bytes. It
-    /// stays given up on across launches. Only the sound check's failure is this - a network failure, a wrong length,
-    /// a copy this device couldn't read and a cancel keep their own rules.
+    /// (27 Nov, notes/ios.md "A damaged song stops looping") Given up on after `maxTries` copies failed the sound check
+    /// (`soundTries`) - their sound didn't match the fingerprint the FLAC carries, or didn't decode to its end: the copy
+    /// on the server is damaged, and fetching it again brings the same bytes. It stays given up on across launches. Only
+    /// the check's failures count - a network failure, a wrong length, a copy this device couldn't open or read and a
+    /// cancel keep their own rules, so one check failing after three of those is a launch's one more try, not this.
     public static func isDamaged(_ record: DownloadRecord) -> Bool {
-        record.state == .failed && record.failure == .soundMismatch
+        record.state == .failed && record.failure == .soundMismatch && record.soundTries >= maxTries
+    }
+
+    /// (27 Nov) The key of the store's `meta` row that says its carry-over was made (`carriedOver`).
+    public static let recheckKey = "damage_recheck"
+
+    /// (27 Nov) Asked afresh once, at the first launch of the build that holds damaged songs (`recheckKey` unset): a song
+    /// given up on after a sound check - a sound that didn't match, or a copy iOS couldn't read, which is how an older
+    /// build took a copy that didn't decode to its end. An older build gave such songs up for reasons this one no longer
+    /// does (an ID3v1 or APEv2 tag after the audio, an ID3v2 tag before it over 64 KB), and an album's answer may have
+    /// taught one its new size before its server copy was replaced, so no size change would ever ask for it again.
+    public static func carriedOver(_ record: DownloadRecord) -> Bool {
+        record.state == .failed && (record.failure == .soundMismatch || record.failure == .unreadable)
+    }
+
+    /// (27 Nov) What a launch does to a song's record: at the carry-over's launch (`recheck`), one `carriedOver` asked
+    /// afresh, its tries from 0 - so a copy an older build wrongly refused is kept now, and a damaged one fails its three
+    /// checks and is held; then `launched`.
+    public static func atLaunch(_ record: DownloadRecord, recheck: Bool) -> DownloadRecord {
+        var r = record
+        if recheck, carriedOver(r) { r = apply(.retry, to: r) }
+        return apply(.launched, to: r)
     }
 
     /// (27 Nov) A song the store has, asked for again - a Download, your library's, a downloaded playlist's: one given
@@ -106,11 +129,14 @@ public enum DownloadRules {
         return apply(.retry, to: record)
     }
 
-    /// (27 Nov) Whether a launch reads the song's album again, for the size deadwax gives its file now
-    /// (`sizeAnswered`): a song not here that has spent a try - a damaged one among them. The size is the server copy's
-    /// identity: a damaged one whose size changed is asked afresh, and another learns the size before it is fetched.
-    public static func readsAgainAtLaunch(_ record: DownloadRecord) -> Bool {
-        record.state != .done && record.tries > 0 && !record.isTranscode
+    /// (27 Nov) The albums a launch reads again, one at a time, for the sizes deadwax gives their files now
+    /// (`sizeAnswered` - the size is the server copy's identity): none while offline; else each album with a song held
+    /// as damaged, and (`carried`, at the carry-over's launch) each with a song the carry-over asked afresh, so it
+    /// learns a replaced file's size before it arrives the wrong length. Sorted, each once.
+    public static func albumsReadAgain(_ records: [DownloadRecord], carried: Set<String> = [], online: Bool) -> [String] {
+        guard online else { return [] }
+        let albums = records.filter { isDamaged($0) || carried.contains($0.id) }.map(\.albumID).filter { !$0.isEmpty }
+        return Set(albums).sorted()
     }
 
     /// `record` after `event`.
@@ -167,8 +193,10 @@ public enum DownloadRules {
             r.doneAt = at
         case .checked(let check):
             if r.state == .done { r.check = check }
+            if r.state == .done, check == .matched { r.soundTries = 0 }
         case .soundMismatch:
             r = gone(r)
+            r.soundTries += 1
             r = tried(r, .soundMismatch)
         case .unreadable:
             r = gone(r)
@@ -176,6 +204,7 @@ public enum DownloadRules {
         case .retry:
             r.state = r.state == .done ? .done : .wanted
             r.tries = 0
+            r.soundTries = 0
             r.failure = nil
             r.wait = nil
         case .launched:
@@ -281,13 +310,21 @@ public enum DownloadRules {
         case checking
     }
 
-    /// The verdict of one copy: `isFLAC` - its STREAMINFO was read (FLACFacts).
+    /// The verdict of one copy: `isFLAC` - a FLAC copy (`verdict(_ records:)` reads it from the suffix, so a FLAC whose
+    /// STREAMINFO couldn't be read, kept by size, is never counted as checked).
     public static func verdict(_ check: CopyCheck, isFLAC: Bool) -> Verdict {
         switch check {
         case .unchecked: return .checking
         case .matched: return .checked
         case .bySize: return isFLAC ? .bySize : .checked
         }
+    }
+
+    /// (27 Nov) The verdict of the copies `records` keep - You > Downloads' line: a FLAC is a FLAC by its suffix, as
+    /// Info's Plays from has it, whether or not its STREAMINFO could be read (before, a FLAC with an ID3v2 tag over 64 KB,
+    /// never decoded, read as "checked").
+    public static func verdict(_ records: [DownloadRecord]) -> Verdict {
+        verdict(records.map { ($0.check ?? .unchecked, $0.suffix.lowercased() == "flac") })
     }
 
     /// The verdict of several: checking while any is, else by size when any FLAC was, else checked.

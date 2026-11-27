@@ -252,7 +252,7 @@ struct DownloadShelf {
             let album = downloads.keptAlbum(albumID)
             let bytes = records.reduce(Int64(0)) { $0 + ($1.bytes ?? 0) }
             let total = max(album?.song?.count ?? album?.songCount ?? records.count, records.count)
-            let verdict = DownloadRules.verdict(records.map { ($0.check ?? .unchecked, $0.flac != nil) })
+            let verdict = DownloadRules.verdict(records)
             return Here(id: albumID, album: album, bytes: bytes,
                         line: DownloadWords.downloadedRow(here: records.count, of: total, bytes: bytes), verdict: verdict,
                         songs: records.count, total: total, doneAt: records.map(\.doneAt))

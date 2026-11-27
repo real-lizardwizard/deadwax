@@ -245,6 +245,33 @@ private func withDatabase(_ body: (DownloadDatabase, String) throws -> Void) thr
         }
     }
 
+    // MARK: version 7: a song's sound tries (27 Nov, notes/ios.md "A damaged song stops looping")
+
+    @Test func aVersionSixFileIsGivenTheSoundTriesEveryRowKept() throws {
+        try withDatabase { _, path in
+            let old = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("v6.sqlite").path
+            var song = DownloadRecord(id: "a", albumID: "al", suffix: "flac", sizeExpected: 1_000, state: .failed,
+                                      tries: 3, failure: .soundMismatch, wantedAt: 1)
+            do {
+                let v6 = try DownloadDatabase(path: old, upTo: 6)
+                #expect(try v6.userVersion() == 6)
+                try v6.put(song)
+                #expect(try v6.songs() == [song])
+            }
+            let v7 = try DownloadDatabase(path: old)
+            #expect(try v7.userVersion() == DownloadDatabase.version)
+            // an older build counted no sound tries: its song given up on after a check isn't damaged here, but carried over
+            let carried = try #require(try v7.song("a"))
+            #expect(carried == song && carried.soundTries == 0)
+            #expect(!DownloadRules.isDamaged(carried) && DownloadRules.carriedOver(carried))
+            song.soundTries = 3
+            try v7.put(song)
+            #expect(try v7.song("a")?.soundTries == 3)
+            #expect(try v7.songs() == [song])
+            #expect(DownloadRules.isDamaged(try #require(try v7.song("a"))))
+        }
+    }
+
     @Test func aFileThatIsntADatabaseIsSaidInSQLitesWords() throws {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent("deadwax-bad-\(UUID().uuidString).sqlite").path
         defer { try? FileManager.default.removeItem(atPath: path) }

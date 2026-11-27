@@ -243,17 +243,23 @@ public enum DownloadWords {
             let none = APIFailure.NoAnswer(server: server, method: "GET", path: path, reason: reason, device: device)
             if case .timeout = failure { error = .timeout(none) } else { error = .offline(none) }
         case .wrongSize: return own(wrongSize, raw: "the length wasn't Navidrome's size, three times", admin: admin)
-        case .soundMismatch: return own(soundMismatch, raw: "the decoded audio's MD5 wasn't STREAMINFO's, three times", admin: admin)
+        case .soundMismatch:
+            // (27 Nov, after the review) fetching it again brings the same bytes: whoever runs deadwax replaces the file
+            return own(soundMismatch, raw: "three copies failed the sound check: an MD5 not STREAMINFO's, or a decode that stopped short",
+                       admin: admin, adminAdvice: damagedAdvice)
         case .unreadable: return own(unreadable(device), raw: "iOS couldn't open or decode the file", admin: admin)
         case .unsaved: return own(unsaved(device), raw: "the file couldn't be written", admin: admin)
         }
         return ErrorWords.of(error, admin: admin, gone: songGone)
     }
 
-    static func own(_ text: String, raw: String, admin: Bool) -> ErrorWords.Line {
-        ErrorWords.Line(kind: .other, text: text, advice: admin ? "Try again." : "Try again - if it keeps happening, tell whoever runs deadwax.",
+    static func own(_ text: String, raw: String, admin: Bool, adminAdvice: String = "Try again.") -> ErrorWords.Line {
+        ErrorWords.Line(kind: .other, text: text, advice: admin ? adminAdvice : "Try again - if it keeps happening, tell whoever runs deadwax.",
                         detail: admin && !raw.isEmpty ? raw : nil)
     }
+
+    /// (27 Nov) A damaged song's advice for whoever runs deadwax (`Access.seesDetail`): the server's file is what's wrong.
+    public static let damagedAdvice = "Replace the file on the server, then Try again."
 
     // MARK: Info (4.4)
 
