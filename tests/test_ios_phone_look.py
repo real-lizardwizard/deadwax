@@ -364,8 +364,11 @@ AUTO_HEIGHTS = {"chipHeight"}
 
 
 #? PhoneLook's sizes the drawings' own inline styles give, not dw.css's rules: (R2b) iLibrary's, iArtists' and
-#? iPlaylists' quiet line, `height: 32px; padding-right: 16px` (R2's titled top's three went with it)
-PHONE_FROM_DRAWINGS = {"meta": 32, "metaTrail": 16}
+#? iPlaylists' quiet line, `height: 32px; padding-right: 16px` (R2's titled top's three went with it); (27 Nov, the line
+#? underlines what is chosen) iLibrary's first `.pair`, `margin-right: 14px` - Grid and List's, before Yours | All; and
+#? (its review) their glyphs' ink, iLibrary's svg paths' 4 to 20 of 24 with dw.css's stroke of 2 at its 17 - 12.75,
+#? worked out from the paths by test_ios_library_look.py
+PHONE_FROM_DRAWINGS = {"meta": 32, "metaTrail": 16, "pairAfter": 14, "optInk": 12.75}
 #? the two that stand above what holds them: dw.css's top is negative (`top: -7px`), PhoneLook's lift positive
 NEGATED = {"litLineLift", "legendLift"}
 
@@ -1409,7 +1412,7 @@ TEXT_INPUTS = {
     # (R11) Edit tags' eleven fields on the look's wells, as Release's are (one helper)
     "Edit/TagsPages.swift": [WELL],
     # (R1c's review) Artist and Album on the look's wells, in a flat sheet
-    "Get/ManualSearchSheet.swift": [WELL, WELL], "Get/SourcesSheet.swift": [OWN],
+    "Get/ManualSearchSheet.swift": [WELL, WELL], "Get/SourcesSheet.swift": [WELL],
     "Library/AlbumsScreen.swift": [SYSTEM], "Library/ArtistsScreen.swift": [SYSTEM], "Library/LibraryView.swift": [WELL],
     "Library/SongsScreen.swift": [SYSTEM], "Look/DWField.swift": [WELL],
     # (R13) Library care's Narrow to is DWField now, the look's well - its file holds no field of its own
@@ -1620,8 +1623,10 @@ def test_every_place_you_type_on_the_phone_is_still_a_box():
         assert manual.count(f".focused($focused, equals: .{kind})") == 1, kind
         assert f".focused($focused, equals: .{kind}) .tabs($focused, in: Self.order)" in manual, kind
     assert manual.count("prompt: Text(ManualSearch.") == 2 and manual.count(".foregroundStyle(DWPalette.t3)") == 2
-    assert "Text(ManualSearch.footer) .font(Typeface.footnote) .foregroundStyle(DWPalette.t2)" in manual
-    assert "Button(ManualSearch.search, action: search) .buttonStyle(PrimaryFace())" in manual
+    assert "Text(ManualSearch.footer) .font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2)" in manual
+    # (R19) the look's primary, large and across the page
+    assert ("Button(ManualSearch.search, action: search) .buttonStyle(DWButtonStyle(kind: .pri, size: .large, "
+            "fills: true))") in manual
     # Platform's phone half of searchField is still iOS's own search field in the navigation bar - (R7's review) though
     # Search, its only caller, now draws the look's well of its own (tests/test_ios_search_look.py)
     platform = re.sub(r"\s+", " ", bare((APP / "Shared" / "Platform.swift").read_text(encoding="utf-8")))
@@ -1760,9 +1765,13 @@ R20_PAGES = {"You/DebugView.swift", "Artist/ArtistImagesSheet.swift", "Artist/Ar
 #? groups on the Mac; the EQ page itself is R3b's file's (tests/test_ios_eq_look.py holds what each draws)
 R17_PAGES = {"EQ/EQPagePieces.swift", "EQ/EQPresetsScreen.swift", "EQ/EQCorrectionScreen.swift",
              "EQ/EQProfileScreen.swift", "EQ/EQFilterEditor.swift", "EQ/EQImport.swift", "EQ/EQNameAlert.swift"}
+#? (the panel review's R19) the pages it moved off the old type and Palette that no slice had listed - an artist found on
+#? MusicBrainz, what went wrong, the manual search (already the look's) - in the phone's sizes and the look's buttons
+R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Get/ManualSearchSheet.swift",
+             "Root/RootView.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
-          | R20_PAGES)
+          | R19_PAGES | R20_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",
