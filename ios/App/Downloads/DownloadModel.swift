@@ -236,7 +236,8 @@ final class DownloadModel {
         playlists.note = { [weak self] line in self?.note(line) }
         playlists.carrying = { [weak self] id in self?.carrying(playlist: id) ?? [] }
         playlists.origins = { [weak self] in self?.origins ?? [:] }
-        playlists.ask = { [weak self] songs, id in self?.want(songs, origin: .playlist(id)) }
+        // (27 Nov) a playlist's ask never asks a damaged song afresh: only its Download Again does (DownloadRules.asked)
+        playlists.ask = { [weak self] songs, id in self?.want(songs, origin: .playlist(id), byHand: false) }
         playlists.take = { [weak self] songs, id in
             self?.removeOrigins(DownloadRemoval.playlist(id), from: songs) ?? false
         }
@@ -515,11 +516,15 @@ final class DownloadModel {
         var sizes: [String: Int64] = [:]
         // songs whose copy here isn't that size: not the file deadwax has now
         var refetch: Set<String> = []
+        // (27 Nov) damaged songs whose copy on the server has changed since they failed: asked for afresh
+        var changed = 0
         for song in album.song ?? [] {
             guard let record = records[song.id], !record.isTranscode, let size = song.size, size > 0,
                   record.sizeExpected != size else { continue }
             sizes[song.id] = size
-            if record.state == .done, record.bytes != size { refetch.insert(song.id) }
+            let after = DownloadRules.apply(.sizeAnswered(size), to: record)
+            if record.state == .done, after.state != .done { refetch.insert(song.id) }
+            if DownloadRules.isDamaged(record), !DownloadRules.isDamaged(after) { changed += 1 }
         }
         guard !sizes.isEmpty else {
             reload()
@@ -530,12 +535,11 @@ final class DownloadModel {
             try? FileManager.default.removeItem(at: file)
         }
         update(Array(sizes.keys)) { record in
-            var r = record
-            r.sizeExpected = sizes[r.id]
-            if refetch.contains(r.id), r.state == .done { r = DownloadRules.apply(.fileMissing, to: r) }
-            return r
+            guard let size = sizes[record.id] else { return record }
+            return DownloadRules.apply(.sizeAnswered(size), to: record)
         }
         if !refetch.isEmpty { note("album \(album.id): \(refetch.count) replaced on the server, fetched again") }
+        if changed > 0 { note("album \(album.id): \(changed) damaged, changed on the server since, asked again") }
         replan()
     }
 
@@ -972,7 +976,8 @@ final class DownloadModel {
 
     /// A store just opened, put in step with the session and the disk: tasks lost (the app was gone) back to wanted,
     /// tasks nobody wants cancelled, copies gone from disk forgotten, unchecked ones checked, failed ones given their
-    /// launch's try, albums with no kept answer asked again.
+    /// launch's try (not a damaged one), albums with no kept answer asked again - and at a launch, the albums of songs
+    /// that have spent a try read again for their sizes.
     private func settle(_ opened: DownloadStore) async {
         let outs = await session.tasks().filter { $0.name.server == opened.server && $0.name.person == opened.person }
         guard store === opened else { return }
@@ -1021,6 +1026,16 @@ final class DownloadModel {
         }
         for albumID in Set(records.values.map(\.albumID)) where albums[albumID] == nil {
             keepAlbum(albumID, client: server.client)
+        }
+        // (27 Nov, notes/ios.md "A damaged song stops looping") a launch reads again the album of each song not here that
+        // has spent a try: the size deadwax gives its file now is the server copy's identity - a damaged song whose size
+        // changed is asked for afresh (DownloadRules' sizeAnswered), one that didn't stays given up on
+        if first {
+            let held = records.values.filter(DownloadRules.isDamaged).count
+            if held > 0 { note("launch: \(held) damaged, kept given up on") }
+            for albumID in Set(records.values.filter(DownloadRules.readsAgainAtLaunch).map(\.albumID)) {
+                readAgain(albumID, client: server.client)
+            }
         }
         // every song here with no lyrics kept - downloaded under 0.3, or its ask failed - asked again (4.7)
         if reachability.online {
@@ -1279,7 +1294,9 @@ final class DownloadModel {
 
     // MARK: asking
 
-    private func want(_ songs: [Song], origin: DownloadOrigin, album: Album? = nil) {
+    /// `byHand`: a person's Download (or Download Again) - false for a downloaded playlist's own asks, which leave a
+    /// damaged song given up on (DownloadRules.asked).
+    private func want(_ songs: [Song], origin: DownloadOrigin, album: Album? = nil, byHand: Bool = true) {
         guard let store, !songs.isEmpty else { return }
         let now = ListenTracker.wallMs()
         let albumID = album?.id
@@ -1290,7 +1307,7 @@ final class DownloadModel {
                     let id = albumID ?? song.albumId ?? ""
                     let at = now + Int64(index) // the album's order kept among songs asked together
                     if var record = try store.database.song(song.id) {
-                        if record.state == .failed { record = DownloadRules.apply(.retry, to: record) }
+                        record = DownloadRules.asked(record, byHand: byHand)
                         try store.database.put(record)
                     } else {
                         var record = DownloadRecord(song: song, albumID: id, now: at)
@@ -1338,8 +1355,9 @@ final class DownloadModel {
                         let at = now + Int64(count)
                         count += 1
                         if var record = try store.database.song(followed.id) {
+                            // (27 Nov) a damaged song is left given up on: your library's ask isn't a person's
                             if record.state == .failed {
-                                record = DownloadRules.apply(.retry, to: record)
+                                record = DownloadRules.asked(record, byHand: false)
                                 try store.database.put(record)
                             }
                         } else {
@@ -1882,6 +1900,27 @@ final class DownloadModel {
                 note("album kept: \(album.name ?? albumID)")
             } catch {
                 if !APIFailure.isCancellation(error) { note("album \(albumID) not kept: \(error)") }
+            }
+        }
+    }
+
+    /// (27 Nov) The album's answer alone read again at a launch (`settle`) and kept as an album page's is - its sizes
+    /// compared with the store's (`albumAnswered`). Not its cover or loudness, which `keepAlbum` keeps once. An album
+    /// already being asked isn't asked twice; no answer leaves everything as it was, for the next launch.
+    private func readAgain(_ albumID: String, client: DeadwaxClient?) {
+        guard let client, let store, !albumID.isEmpty, albumsAsked.insert(albumID).inserted else { return }
+        Task {
+            defer {
+                albumsAsked.remove(albumID)
+                replan()
+            }
+            do {
+                let response = try await client.answer(client.request(Routes.album, path: ["album_id": albumID]))
+                let album = try client.decode(Album.self, response)
+                guard self.store === store, songsOfAlbum[albumID] != nil else { return }
+                albumAnswered(album, body: response.body)
+            } catch {
+                if !APIFailure.isCancellation(error) { note("album \(albumID) not read again: \(error)") }
             }
         }
     }

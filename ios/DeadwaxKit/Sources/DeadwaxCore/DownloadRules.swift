@@ -77,10 +77,40 @@ public enum DownloadRules {
         case unreadable
         /// "Try again": asked for afresh, its tries from 0.
         case retry
-        /// A launch: a song given up on gets one more try (until Phase 3's sync takes it over).
+        /// A launch: a song given up on gets one more try (until Phase 3's sync takes it over) - but never a damaged one
+        /// (`isDamaged`, 27 Nov): its copy on the server fails the check every time, so it waits for that copy to change
+        /// (`sizeAnswered`) or for Try again.
         case launched
         /// Its file is gone from the phone (deleted by something else): asked for again.
         case fileMissing
+        /// (27 Nov) deadwax gives the song's file this size now (an album's answer): kept as the size expected. A copy
+        /// here of another length isn't the file deadwax has now, so it is asked for again (8.4's "When the store
+        /// changes a file"); and a damaged song's copy on the server has changed since it failed, so it is asked for
+        /// afresh, its tries from 0. A transcode has no size, and the same size changes nothing.
+        case sizeAnswered(Int64)
+    }
+
+    /// (27 Nov, notes/ios.md "A damaged song stops looping") Given up on because its copy's sound didn't match the
+    /// fingerprint its FLAC carries: the copy on the server is damaged, and fetching it again brings the same bytes. It
+    /// stays given up on across launches. Only the sound check's failure is this - a network failure, a wrong length,
+    /// a copy this device couldn't read and a cancel keep their own rules.
+    public static func isDamaged(_ record: DownloadRecord) -> Bool {
+        record.state == .failed && record.failure == .soundMismatch
+    }
+
+    /// (27 Nov) A song the store has, asked for again - a Download, your library's, a downloaded playlist's: one given
+    /// up on is asked afresh. A damaged one only `byHand` (a person's Download or Download Again): your library and a
+    /// playlist asking it under their own origin leave it given up on, until its copy changes or Try again.
+    public static func asked(_ record: DownloadRecord, byHand: Bool) -> DownloadRecord {
+        guard record.state == .failed, byHand || !isDamaged(record) else { return record }
+        return apply(.retry, to: record)
+    }
+
+    /// (27 Nov) Whether a launch reads the song's album again, for the size deadwax gives its file now
+    /// (`sizeAnswered`): a song not here that has spent a try - a damaged one among them. The size is the server copy's
+    /// identity: a damaged one whose size changed is asked afresh, and another learns the size before it is fetched.
+    public static func readsAgainAtLaunch(_ record: DownloadRecord) -> Bool {
+        record.state != .done && record.tries > 0 && !record.isTranscode
     }
 
     /// `record` after `event`.
@@ -149,12 +179,17 @@ public enum DownloadRules {
             r.failure = nil
             r.wait = nil
         case .launched:
-            if r.state == .failed {
+            if r.state == .failed, !isDamaged(r) {
                 r.state = .wanted
                 r.wait = nil
             }
         case .fileMissing:
             if r.state == .done { r = gone(r) }
+        case .sizeAnswered(let size):
+            guard !r.isTranscode, size > 0, r.sizeExpected != size else { break }
+            if isDamaged(r) { r = apply(.retry, to: r) }
+            r.sizeExpected = size
+            if r.state == .done, r.bytes != size { r = gone(r) }
         }
         return r
     }

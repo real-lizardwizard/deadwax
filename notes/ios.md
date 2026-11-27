@@ -23838,3 +23838,91 @@ which compares both Mac About views whole; `..._more_opens_the_whole_words_besid
   album page's row doing nothing (borderless); VoiceOver reading the words as one element with its More / Less and link
   actions, and the headings rotor stopping on About (its heading a header now).
 - Offline: a page opened before drawing its kept About, one not opened since the app started drawing none (504).
+
+## A damaged song stops looping (2026-11-27)
+
+23 FLACs came to James's server from Soulseek with 807 to 6,140 stale bytes after the end of the audio
+(~/Desktop/Code/deadwax-plans/damaged-downloads.md). On the phone the sound check failed on each, deleted it and asked
+for it again, about 40 times a song in a week. The server's copies are repaired, and the server refuses damaged
+downloads in a change of its own; this is the app's half, so a damaged copy can never loop again.
+
+**What the code did.** FLACVerifier answered `.mismatch` (the decode's frame count wasn't STREAMINFO's, or its MD5 wasn't),
+DownloadModel's `checked` deleted the file and applied `.soundMismatch`, a try. At `maxTries` (3) the record was
+failed(soundMismatch) - but `.launched`, applied at each process's first settle of a store, turned every failed record
+back to wanted with its tries still at 3, so each launch spent **one** more try (the plan says three; `tried` counts on
+from 3, and the old test `tryAgainStartsTheTriesAfreshAndALaunchGivesOneMore` says "one more try"). A launch includes iOS
+relaunching the app in the background for its download session, so a finished download could bring on the next.
+
+**What it does now** (Core's DownloadRules, tested in DamagedDownloadTests):
+- `isDamaged`: failed, and its failure is the sound check's (`.soundMismatch`). Only that: a network failure, a wrong
+  length, a cancel or a wait are not, and nor is `.unreadable` ("This phone couldn't read the copy"), which is as often the
+  phone's own trouble opening or decoding a file as the copy's - those keep today's rule, a launch's one more try.
+- `.launched` leaves a damaged song given up on.
+- `.sizeAnswered(size)`, new: every size deadwax gives a song's file (an album's answer) goes through it. It keeps the size
+  and, as before, takes a copy here of another length off the phone to be fetched again; and a damaged song whose size it
+  isn't is asked for afresh, its tries from 0. albumAnswered's own record changes (the size set, `.fileMissing`) are now
+  this one event; the file deletion stays in the App, decided by what the event did.
+- `asked(_:byHand:)`, new: a song the store has, asked for again. One given up on is retried, as before - but a damaged one
+  only by a person's Download or Download Again. Your library's asks (`wantLibrary`) and a downloaded playlist's
+  (`playlists.ask`, now `want(..., byHand: false)`) give it their origin and leave it given up on: each would otherwise have
+  spent three more tries once, the first time it asked.
+- `readsAgainAtLaunch`: a song not here, not a transcode, that has spent a try. At a launch (`settle`, `first`) each such
+  song's album is read again by the new `readAgain` - the album's answer alone, not its cover or loudness, and never an
+  album `keepAlbum` is already asking - into `albumAnswered`. A damaged song is compared there; any other learns its new
+  size before it is fetched (the repaired 23 are shorter, so one mid-loop on the phone would otherwise arrive the wrong
+  length). Debug's Downloads log says "launch: N damaged, kept given up on" and "album X: N damaged, changed on the
+  server since, asked again".
+
+Try again was already there: Settings > Downloads' Didn't download rows (each album's **Try again**, **Try all again**),
+a song's and an album's Download Again in the download menus, and a playlist's - each `.retry`, which asks a damaged song
+afresh. Nothing on the Downloads screen or the album changed: both draw the failure through `DownloadWords.failure`.
+
+**The server copy's identity is its size** - Navidrome's `size`, kept as `size_expected`. It is the only identity of the
+server's file the app already has: Core's Song decodes no changed time (Subsonic's `created` is when a song was added, not
+when its file changed, and Song doesn't decode it either), and adding one is new server data. No schema change: the
+length check (`lengthMatches`) made the copy that failed exactly `sizeExpected`, so the record at its failure holds the
+size, and only `.sizeAnswered` changes it afterwards - where it is compared. Its limits: a repair that keeps the byte
+count is not seen (Try again is); a raw song asked with no size known (its album's answer failed when it was asked) has
+none at its failure, so its first answered size counts as a change - three more tries, once, then it holds.
+
+**The words** (DownloadWords.soundMismatch): "Can't keep this song: the copy on the server is damaged.", for a listener
+and an admin, whose detail (the MD5's words) is as it was; the verifier's own outcome still goes to Debug's Downloads log.
+The words fixtures changed **by hand**, never with DEADWAX_WORDS_WRITE: `DownloadWords.everyLine[12]` in iphone.json and in
+mac.json. The old sentence came out of docs/ios.md's troubleshooting row, which has a row of its own for the new one.
+
+**Not changed**: FLACVerifier (no diff), the engine (DeadwaxAudio's player, App/AudioSessionController.swift, Core's
+QueueController and UpNext), DeadwaxClient and Core's Routes. Nothing is trimmed on the phone.
+
+**The 64 KB lead** (the plan's "Later"), read, not changed: a FLAC whose ID3v2 tag is larger than about 64 KB is never
+sound-checked - it is kept "by size". `arrive` (DownloadModel.swift, `read(upToCount: 64 * 1024)` into
+`FLACStreamInfo.parse`, then `DownloadRules.checkAfterLength(info)`) reads the first 65,536 bytes; `FLACStreamInfo.parse`
+(FLACStreamInfo.swift lines 24-35) skips an ID3v2 tag by its syncsafe size (`at = 10 + size`, +10 with a footer) and then
+needs `at + 42` bytes to reach STREAMINFO, so a tag over 65,484 bytes makes it answer nil; `checkAfterLength(nil)` is
+`.bySize`, the copy is kept with no check queued, and FLACVerifier.verify (line 32) would answer `.bySize` for nil too.
+So Random Access Memories disc 2 (an ID3v2 of about 76 KB) is kept by size unchecked and disc 1 (about 58 KB) is
+decoded - which fits disc 1 looping and disc 2 not. Why disc 1's decode fails with no stale tail is still open; with this
+change it holds after three tries, saying the server's copy is damaged, which for it may not be true.
+
+**Verified** on James's Mac: `swift test` - Core 2545 tests in 260 suites passed (the new DamagedDownloadTests' 7 among
+them), DeadwaxTurntableTests 12 in 1 suite; DeadwaxAudioTests crashed once with signal 11 mid-run while two builds ran beside it,
+and passed alone after, 158 in 17 suites (nothing of DeadwaxAudio changed); XCTest ran 0 (all swift-testing). Both
+unsigned builds BUILD SUCCEEDED, no warning in a touched file; check_project ok; pyflakes clean; test_ios_*.py and
+test_source_bytes 1093 passed, 1 skipped; all 100 sims passed. The mutations, each applied, seen failing, put back:
+
+| # | mutation | caught by |
+| --- | --- | --- |
+| 1 | `.launched` turns a damaged song back to wanted (`!isDamaged` dropped) | Swift `aDamagedSongStaysGivenUpOnAcrossLaunches` |
+| 2 | `.sizeAnswered` without asking a damaged song afresh | Swift `itIsAskedForAgainWhenTheServersCopyChanges` |
+| 3 | `asked` ignores `byHand` (a library's ask retries a damaged song) | Swift `tryAgainAsksItAfresh` |
+| 4 | `isDamaged` true for any failure | Swift `everyOtherFailureKeepsItsRule`, `tryAgainStartsTheTriesAfreshAndALaunchGivesOneMore` |
+| 5 | `.retry` keeps the tries | Swift `itIsAskedForAgainWhenTheServersCopyChanges`, `tryAgainAsksItAfresh`, `tryAgainStartsTheTriesAfreshAndALaunchGivesOneMore` |
+| 6 | the old words put back | Swift `itSaysSoInAListenersWords`, `whyASongDidntDownload`, `theIPhonesWordsAreAsTheyWere`, `theMacsWordsAreTheOnesWritten` |
+| 7 | settle without the launch's `readAgain` | test_ios_damaged_downloads `test_a_launch_reads_again_the_albums_of_songs_in_trouble` |
+| 8 | the playlist's ask without `byHand: false` | test_ios_damaged_downloads `test_only_a_persons_ask_asks_a_damaged_song_afresh` |
+| 9 | `wantLibrary` back to `.retry` | test_ios_damaged_downloads (as 8) |
+| 10 | `albumAnswered` setting the size itself again | test_ios_damaged_downloads `test_every_size_deadwax_gives_goes_through_the_rule` |
+
+**Not verified** - only the phones and the Mac can say (check 651): that a damaged song stays put across a close and an
+open and a background relaunch; that the 23 repaired songs, on the phone as failed or mid-loop, come down once each at
+the next launch and stay; the words on the Downloads screen and in the album's menu; Try again. Nothing ran against a real
+deadwax or Navidrome, nor in a simulator.

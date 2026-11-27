@@ -7644,6 +7644,24 @@ slice.
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
 
+### Damaged downloads (651)
+
+Some songs came to deadwax from Soulseek damaged: extra bytes after the end of the music. The app's sound check
+caught each one, deleted it and downloaded it again - every time it opened, about 40 times a song in a week. Now a song
+whose copy fails the check three times stays as it is, saying so, and the app downloads it again only when the file on
+deadwax changes, or when you tap **Try again**. A song that failed for any other reason (no connection, the wrong
+size) is tried again each time the app opens, as before. Nothing about the check itself changed, and the app never
+trims or repairs a file.
+
+- **651 A damaged song stays put.** **Not done yet.** Under Settings > Downloads > **Didn't download**, and in the
+  album's download menu, a damaged song says **"Can't keep this song: the copy on the server is damaged."** Close the
+  app from the app switcher and open it again: it isn't downloaded again (Settings > Debug > Downloads' log says
+  "launch: N damaged, kept given up on", with no new "here" line for it). The two albums repaired on deadwax on 27 Nov
+  are the real test: with this build, the next time the app opens their songs come down once each, by themselves
+  (for a song held as damaged, the log says "1 damaged, changed on the server since, asked again"), and stay (Info's **Plays from** says "This
+  phone - checked"). **Try again** downloads a damaged song at once. On the Mac, the same. On Ethan's phone too, or
+  "not done yet".
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
@@ -7722,7 +7740,8 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | Your library's albums stay on **"Waiting for the phone to charge"** (on the Mac, **"…the Mac to charge"**) | Only while charging is on (Settings > Downloads, under Download your library): plug the phone in, or turn it off. Albums you download yourself don't wait for it. On a Mac it waits only while the Mac is on battery: plug it in. A Mac with no battery (a Mac mini, an iMac, a Studio) counts as always plugged in, so it never waits there. |
 | Your library didn't download with the app closed | iOS decides when the app runs in the background, and may not for hours; Background App Refresh off (the iPhone's Settings > General) or Low Power Mode stops it, and so does swiping deadwax away in the app switcher. Opening the app checks and downloads at once. Settings > This phone > Debug > Your library > In the background (an admin's) says whether iOS ran it. |
 | **"Waiting for space on this phone"** (on the Mac, **"…on this Mac"**) | The phone itself is full: make room in the iPhone's Settings > General > iPhone Storage. On the Mac, its disk is: make room (System Settings > General > Storage). |
-| **"2 songs didn't download"**, with why ("The copy kept arriving the wrong size.", "The copy's sound didn't match the original.", "This song isn't on deadwax any more.") | **Try again** in Settings > Downloads. If it keeps failing, the file on the server may be damaged: play it on the web app. |
+| **"2 songs didn't download"**, with why ("The copy kept arriving the wrong size.", "This song isn't on deadwax any more.") | **Try again** in Settings > Downloads. If it keeps failing, the file on the server may be damaged: play it on the web app. |
+| **"Can't keep this song: the copy on the server is damaged."** | Its file on deadwax fails the sound check (bytes after the end of the music, or damage inside), so the app has stopped downloading it. Whoever runs deadwax replaces the file (get the album again from another source); the next time the app opens it downloads the new file by itself. **Try again** in Settings > Downloads tries the same file once more. |
 | Settings > Downloads: **"This phone couldn't read its downloads - close deadwax from the app switcher and open it again."** (on the Mac, **"This Mac couldn't read its downloads - quit deadwax and open it again."**) | Downloads are off until the app opens again; nothing is deleted, and downloaded songs stream meanwhile. If it lasts, the phone (or the Mac) may be nearly full. |
 | **"Not on this phone - it plays once deadwax is back."** | The song isn't downloaded and deadwax can't be reached. Download what you want offline before you go. |
 | The beep album isn't found | Make it with `make-test-album.py` into your music library (see "What you need"), let Navidrome scan it, then Check again in Settings > This phone > Debug (an admin's). |

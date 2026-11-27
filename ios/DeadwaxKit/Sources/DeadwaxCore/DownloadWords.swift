@@ -222,7 +222,9 @@ public enum DownloadWords {
     /// A 404's sentence.
     public static let songGone = "This song isn't on deadwax any more."
     public static let wrongSize = "The copy kept arriving the wrong size."
-    public static let soundMismatch = "The copy's sound didn't match the original."
+    /// (27 Nov) A copy whose sound fails the check is the server's copy damaged: fetching it again brings the same bytes
+    /// (DownloadRules.isDamaged). The verifier's own words are Debug's.
+    public static let soundMismatch = "Can't keep this song: the copy on the server is damaged."
     public static func unreadable(_ device: Device) -> String { "\(device.this) couldn't read the copy." }
     public static func unsaved(_ device: Device) -> String { "\(device.this) couldn't save it." }
 

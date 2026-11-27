@@ -166,7 +166,7 @@
   "DownloadWords.everyLine[9]" : "This album isn't on this phone - it plays once deadwax is back.",
   "DownloadWords.everyLine[10]" : "This song isn't on deadwax any more.",
   "DownloadWords.everyLine[11]" : "The copy kept arriving the wrong size.",
-  "DownloadWords.everyLine[12]" : "The copy's sound didn't match the original.",
+  "DownloadWords.everyLine[12]" : "Can't keep this song: the copy on the server is damaged.",
   "DownloadWords.everyLine[13]" : "This phone couldn't read the copy.",
   "DownloadWords.everyLine[14]" : "This phone couldn't save it.",
   "DownloadWords.everyLine[15]" : "Plays from",
