@@ -182,10 +182,14 @@ public enum DWFlat {
 /// The phone's own pieces' words (App/Phone), the phone's alone.
 public enum PhonePieceWords {
     /// What VoiceOver calls the compact top's back link: the page it goes back to, then "Back", as iOS's own back
-    /// button is read ("Library, Back").
+    /// button is read ("Library, Back"). (27 Nov) A page with no name to give: "Back" alone.
     public static func back(to page: String) -> String {
-        "\(page), Back"
+        page.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? backAlone : "\(page), Back"
     }
+
+    /// (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") The back link's words when the page under has no name to
+    /// give, or one too long to draw beside the bar's own buttons - iOS's own back says "Back" then.
+    public static let backAlone = "Back"
 }
 
 /// The phone's own pieces' sizes (App/Phone), each a `.dw.ph` rule's - or, said so, the drawings' own inline style.

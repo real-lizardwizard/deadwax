@@ -104,6 +104,10 @@ private struct PhoneCircleFace<Label: View>: View {
 struct PhoneBack: View {
     /// The page it goes back to ("Library").
     let words: String
+    /// (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") The page's name when the words drawn aren't it - "Back",
+    /// for a name too long to draw beside the bar's buttons (the app's back, AppBack.swift) - read by VoiceOver in their
+    /// place ("" for a page with no name: "Back" alone).
+    var page: String?
     let action: () -> Void
 
     var body: some View {
@@ -115,7 +119,7 @@ struct PhoneBack: View {
                 .contentShape(DWTarget(face: Rectangle()))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(PhonePieceWords.back(to: words))
+        .accessibilityLabel(PhonePieceWords.back(to: page ?? words))
     }
 }
 

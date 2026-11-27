@@ -235,7 +235,8 @@ struct ArtistView<Desk: View>: View {
         }
         .navigationTitle(model.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") with no glass behind its items on iOS 26 and later
+        .flatToolbar {
             ToolbarItem(placement: .principal) {
                 Text(model.name)
                     .font(Typeface.headline)
@@ -244,7 +245,7 @@ struct ArtistView<Desk: View>: View {
                     .accessibilityHidden(!nameInBar)
             }
             // (R6) the phone's •••: Which artist is this? - Artist images… and Move albums… are the strip's; on the Mac
-            // all three are MacArtistPage's toolbar's
+            // all three are MacArtistPage's toolbar's. (27 Nov) A bare glyph, with no glass behind it
             if offered.who && !onDesk {
                 ToolbarItem(placement: .topBarTrailing) {
                     toolsMenu(offered)
@@ -508,6 +509,7 @@ struct ArtistView<Desk: View>: View {
     }
 
     /// The bar's •••: (R6) Which artist is this?, opening its sheet - Artist images… and Move albums… are the strip's.
+    /// (27 Nov) A bare "ellipsis", as the album's and a playlist's: iOS's circled one was a circle of its own.
     private func toolsMenu(_ offered: ArtistManage.Offered) -> some View {
         Menu {
             if offered.who {
@@ -518,7 +520,7 @@ struct ArtistView<Desk: View>: View {
                 }
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
         }
         .accessibilityLabel(ArtistManageWords.more)
     }

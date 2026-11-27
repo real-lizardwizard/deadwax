@@ -912,7 +912,9 @@ Library - see [Set up Navidrome](#set-up-navidrome).
 - **Play** plays the album from its first song. **Shuffle** plays it in a random order, with Shuffle
   on. Play is the purple button, square, and Shuffle beside it its word in purple with no face (at the largest text
   sizes one over the other).
-- **The top row**: ‹ back, and at the right **Edit** (see below), then the **•••**.
+- **The top row**: ‹ back, named for the page it goes back to (**‹ Library**), and at the right **Edit** (see
+  below), then the **•••** - purple words and a bare •••, with no circle behind any of them. Swipe from the
+  screen's left edge to go back, as anywhere in the app.
 - **Pull down** at the top of the page, a good way past it, as on the Library's pages (see [Shuffling your
   library](#shuffling-your-library)): the ring over the cover fills, "Pull to shuffle"; at the line a tick and the
   purple disc, "Release to shuffle"; let go and the album plays just as **Shuffle** plays it. While deadwax can't be
@@ -1596,7 +1598,8 @@ For someone who can **Edit albums** or **Look after the library** (everyone whil
 them on, Navidrome's admins and whoever an admin gave those), an artist's page offers what the web app's
 artist page offers them - only while deadwax can be reached, and only what that person may do. On the phone
 **Artist images…** and **Move albums…** are on the strip over the albums, after Studio only and Everything, and
-**Which artist is this?** is in the **•••** at the top right; on the Mac all three are at the end of the page's
+**Which artist is this?** is in the **•••** at the top right (a bare •••, no circle round it); on the Mac all
+three are at the end of the page's
 toolbar (in its **•••** in a narrow window):
 
 - **Artist images…** (Edit albums), once the library files albums under their name. It's dimmed for a
@@ -7643,6 +7646,30 @@ slice.
   Tags, a button).
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
+
+### No circles in the bars (653)
+
+On the iPhone, iOS 26 put every button in a page's top bar on a round grey glass - the back button, **Edit** and the
+**•••** on an album's page, the **•••** on an artist's, the back on the album you don't have. You asked for them gone
+(27 Nov): now they're the app's own words and marks, straight on the page as the drawings have them - the back is
+**‹** and the name of the page it goes back to in purple (**‹ Library**), **Edit** is purple words, and the **•••** is
+bare. The way back is the app's own on every page you push in a tab, since iOS has no way to take the glass off its
+own: it still goes back with a swipe from the screen's left edge, and VoiceOver still calls it "Library, Back". What
+it can't do is iOS's long press on the back button that listed the pages behind it. A playlist's page keeps iOS's
+own back, and its circles, until the next build. On iOS 18 and earlier there's no glass, and nothing changes; the Mac
+doesn't change.
+
+- **653 No circles.** **Not done yet.** On Green Anole: open an album from the Library. Its top row is **‹ Library**
+  in purple at the left, and **Edit** in purple words and a bare **•••** at the right, with no circle or capsule behind
+  any of them; the same as you scroll the cover away (the album's name in the middle). Open its artist: **‹** and the
+  album's name (or **‹ Back** for a long one), and a bare **•••** when it holds Which artist is this?, no circles. Search for an
+  album you don't have and open it: **‹ Search**, no circle. On each, tap the back: it goes back. Then swipe from the
+  screen's left edge on each: it follows your finger and goes back, and coming back halfway and letting go keeps the
+  page. Swipe right on one of an album's songs: it still adds the song to the queue, not going back. With VoiceOver on,
+  the back reads "Library, Back" (the page it goes back to, then Back), and a two-finger scrub goes back. In Settings >
+  Manage > People, while a change is being saved the back is gone and a swipe from the edge does nothing, as before.
+  On Ethan's phone too, or "not done yet". On the Mac, an album's, an artist's and the album you don't have's
+  toolbars are as they were.
 
 ## What it can't do yet
 

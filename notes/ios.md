@@ -23838,3 +23838,130 @@ which compares both Mac About views whole; `..._more_opens_the_whole_words_besid
   album page's row doing nothing (borderless); VoiceOver reading the words as one element with its More / Less and link
   actions, and the headings rotor stopping on About (its heading a header now).
 - Offline: a page opened before drawing its kept About, one not opened since the app started drawing none (504).
+
+## No circles in the bars (27 Nov)
+
+James, 27 Nov: "Also circular buttons in album artist and playlist pages are a no-no". On iOS 26 and later the
+navigation bar draws every item on Liquid Glass - the round grey face behind the back button, the album page's Edit
+and •••, the artist page's •••, and the capsule round a pair. The drawings (iAlbum, iArtist, iPlaylist) have none:
+**Edit** in the accent's words, the ••• a bare glyph, and the back `‹ Library` in the accent's words - PhoneBack's
+look (PhoneTop.swift; until now drawn only by NowPlayingSheet.swift's top, line 72). The artist's round picture stays
+round, and the playlist editor's `minus.circle.fill` (the delete control in its rows) is not a bar item and is left
+alone. docs/ios.md check 653.
+
+### What the SDK says (iPhoneOS 27.2, Xcode's)
+
+- **(a) The page's own items.** SwiftUI's `ToolbarContent.sharedBackgroundVisibility(_:)` (iOS 26, macOS 26; its
+  doc comment, from SwiftUI.swiftmodule's arm64e-apple-ios.swiftdoc): "Controls the visibility of the glass background
+  effect on items in the toolbar. In certain contexts, such as the navigation bar on iOS and the window toolbar on
+  macOS, toolbar items will be given a glass background effect that is shared with other items in the same logical
+  grouping." - "Hiding the effect will cause the item to be placed in its own grouping." Its example is a
+  `ToolbarItem(placement: principal)` with `.sharedBackgroundVisibility(.hidden)`. It names no placement it doesn't
+  apply to: it is for toolbar items in the navigation bar, `.topBarLeading`, `.topBarTrailing` and `.principal`
+  alike (it is on ToolbarContent, so a ToolbarItem of any placement takes it). UIKit's twin, UIBarButtonItem's
+  `hidesSharedBackground` (iOS 26): "Set this property to `YES` to prevent the standard shared background (typically
+  using the Glass effect) from being drawn behind this bar button item." and "This property is ignored if the item is
+  in a `UIBarButtonItemGroup` with more than one item."
+- **(b) iOS's own back button.** Nothing documented takes its glass and keeps the button. sharedBackgroundVisibility is
+  for the items a page puts in its toolbar, and the back button isn't one (SwiftUI's only back API is
+  `navigationBarBackButtonHidden(_:)`: "Hides the navigation bar back button for the view."). `hidesSharedBackground`
+  is "this bar button item"'s; UINavigationItem's `backBarButtonItem` is the "Bar button item to use for the back
+  button when this item is the navigation bar's backItem", but nothing says the button UIKit builds from it carries
+  the flag over, and the header promises no more than its title (`backButtonDisplayMode`'s "*not*
+  .backBarButtonItem.title"). UINavigationBarAppearance's `backButtonAppearance` is "The appearance for back
+  buttons", a UIBarButtonItemAppearance of text attributes and background images - not the glass. `backAction` (iOS
+  16) "replaces only its action". So option 1 (iOS's own back, unglassed, applied centrally) has no documented way,
+  and an undocumented one (the flag set on a backBarButtonItem, and hoped for) would be a guess only the phone could
+  check - not built.
+
+### What was built: the app's own back (option 2)
+
+- **The bar's items: `.flatToolbar { … }`** (ios/App/Shared/FlatToolbar.swift), `toolbar { … }` with the glass
+  hidden: on the Mac (`Platform.mac`) the toolbar as it was; on iOS 26 and later `toolbar {
+  items().sharedBackgroundVisibility(.hidden) }`; before iOS 26 the toolbar as it was (there is no glass). Each item is
+  its own grouping with the effect hidden, so Edit and the ••• are two, with no capsule round the pair. On AlbumView
+  (`.flatToolbar { bar }` - its principal, Edit, •••), ArtistView (its principal and •••, the ••• now `ellipsis`, not
+  `ellipsis.circle`) and GroupView (its principal). No page names `sharedBackgroundVisibility` or `#available` itself.
+  **Why the whole toolbar, not each item** (a ToolbarContent modifier, `.flatBarItem()`, was the first draft): the OS's
+  version has to be asked of a view. Asked of a ToolbarContent, an `if #available` is ToolbarContentBuilder's
+  `buildLimitedAvailability(_ content: any ToolbarContent)`, which the SDK marks `@available(iOS 17.5, …)` - and the app
+  runs from iOS 17.0. A probe (`swiftc -typecheck` and `-emit-silgen`, iOS 17.0, outside the app) took it without a word
+  of warning and called the 17.5 one, so the first draft would have compiled and could have failed on an iPhone on 17.0
+  to 17.4 (its generic twin is marked "this code may crash on earlier versions of the OS"). A ViewBuilder's `if
+  #available` is ViewBuilder's own `buildLimitedAvailability` (an AnyView, iOS 14), which the same probe showed - and is
+  what Now Playing's `sheetTopItems` and Edit album's `matchedChip` already do.
+- **The back: AppBack** (ios/App/Shared/AppBack.swift), `.appBack(route.takesAppBack)` at the end of appRoutes()
+  (Routes.swift), so every page pushed on a tab's stack takes it with no edit of its own. On iOS 26 and later on the
+  phone (`AppBack.draws`): iOS's back hidden (`navigationBarBackButtonHidden(true)`), and PhoneBack drawn in a
+  `.topBarLeading` item in a `.flatToolbar`, popping with SwiftUI's `dismiss` ("Pop the current view from a
+  ``NavigationStack``", DismissAction's words). Before iOS 26, and on the Mac, the page as it was: `content`
+  untouched. The name is the page under's, read from UIKit's own navigation items by a hidden UIViewController
+  (BackHook, a background UIViewControllerRepresentable): the controller under it in the stack, its
+  `backBarButtonItem?.title`, else `backButtonTitle`, else `title` - the order UIKit's back takes it
+  (PhoneBackRule.name). A name wider than a third of the page (measured in the back's own face) gives way to "Back"
+  (PhoneBackRule.words, `longest = 3`), as iOS's default display mode falls back to a generic title. VoiceOver:
+  PhoneBack's label is `PhonePieceWords.back(to: page ?? words)` - "Library, Back", the page's name read even when
+  "Back" is drawn, "Back" alone for a page with no name - and the page answers the two-finger scrub
+  (`accessibilityAction(.escape)`).
+- **The swipe.** Hiding iOS's back takes the edge swipe with it, so the swipe is UIKit's own gestures still -
+  UINavigationController's `interactivePopGestureRecognizer` ("pop the top view controller off the navigation stack
+  when a person swipes horizontally from the leading edge of the screen") and iOS 26's
+  `interactiveContentPopGestureRecognizer` ("when a person initially pans horizontally in a leading to trailing
+  direction in the view") - with only whether they may begin decided here: BackGate becomes their delegate, keeping
+  the one UIKit had, and asks `PhoneBackRule.swipeBegins(pages:moving:hidden:)` - more than one controller on the
+  stack, no transition under way, the page not hiding its way back. On a controller of the stack that isn't an
+  AppBack page, the answer is UIKit's own delegate's (and more than one page). The content pop is refused where
+  something under the finger wants the same pan: over a cell (the album's rows' swipe to queue), a control, or a
+  horizontal scroller not at its start (Similar Artists' row) - and the rest of its delegate's questions are
+  forwarded to UIKit's own (`responds(to:)`, `forwardingTarget(for:)`), so its coordination with the page's other
+  gestures stays UIKit's. The pop itself - its animation, following the finger, cancelling - is UIKit's.
+- **Pages that hide their way back keep hiding it**: PeopleScreen (both, while `flow.writing`) and
+  ChangePasswordScreen (while `flow.changing`) say `.appBackHidden(...)` instead of
+  `navigationBarBackButtonHidden(...)` - a preference their AppBack reads (no back drawn, no swipe, no escape); on an
+  older iOS and on the Mac it is `navigationBarBackButtonHidden` as before. **A playlist's page keeps iOS's own
+  back** for now (`takesAppBack` false for `.playlist`): PlaylistView hides iOS's back while it edits, and R19 is
+  changing that file - it moves over (`.appBackHidden(editing)`, its items flat) in the next commit, as MBArtistView's
+  principal does.
+- **Lost** with iOS's own back: the long press that lists the pages behind it.
+- **The Mac doesn't change**: flatToolbar is the plain `toolbar` on `Platform.mac`; `AppBack.draws` is false there (and
+  appRoutes is the phone's - the Mac's stacks are macRoutes'); appBackHidden is navigationBarBackButtonHidden there.
+
+### Still with glass - not this slice's (the follow-up list)
+
+From `grep ToolbarItem` under ios/App outside Mac/, after this commit:
+
+- **Next commit (after R19)**: PlaylistView's principal, Cancel, Done and two trailing items, and its iOS back;
+  MBArtistView's principal.
+- **Pushed pages' trailing items**: EQScreen (its `ellipsis.circle`, line 159), AlbumsScreen's trailing group,
+  ArtistsScreen, RequestsScreen, EventLogScreen's group, NeedsLookScreen, PeopleScreen's group, EditAlbumSheet's
+  trailing item, EQRoute's Done.
+- **Sheets' Cancel and Done**: PlaylistPicker, ManualSearchSheet, SourcesSheet (and its trailing item), LibraryView's
+  order sheet, EQImport (three), PressingPickerSheet, EditAlbumSheet, PeopleSheets (three), ServerSettingsGroupScreen,
+  AlbumInfoView, ArtistMoveSheet (two), ArtistImagesSheet, NowPlayingSheet (two).
+- **iOS's own back, with its glass, on stacks that aren't a tab's**: pages pushed inside a sheet - EditAlbumSheet's
+  EditPage pages, ManualSearchSheet's, InfoView's album info, ArtistImagesSheet's slots, EQRoute's own stack.
+- **The keyboard's bar** (`.keyboard` groups: TagsPages, ReleasePage, PeopleSheets three times,
+  ChangePasswordScreen): whether iOS 26 puts glass there is the phone's to say.
+
+### Tests
+
+tests/test_ios_flat_bars.py: every ToolbarItem on the album, artist and release-group pages lies in a
+`.flatToolbar` (counted: 3, 2, 1; the album's in `bar`, drawn by `.flatToolbar { bar }` alone), and none of the three
+has a plain `.toolbar`, with planted pages proving the check catches an item in a plain toolbar and a builder drawn by
+one; the modifier's whole text (hidden on iOS 26, the plain toolbar on the Mac and before); the artist's ••• is `ellipsis`, never
+`ellipsis.circle`; appRoutes ends in `.appBack(route.takesAppBack)` and nothing under Mac/ draws it; the back is
+PhoneBack in a flat leading item that dismisses, with escape, and the page itself where it isn't drawn; the swipe is
+UIKit's two recognizers with BackGate their delegate and the rule Core's; the pages that hid the back still hide it,
+and `navigationBarBackButtonHidden(` is left only in AppBack.swift, PlaylistView and two Mac pages. DeadwaxCore's
+PhoneBackRuleTests: the swipe's rule, the name's order, a long name giving way to "Back" (130 of 390 keeps it, 131
+doesn't), and VoiceOver's words. test_ios_change_password, test_ios_people, test_ios_phone_look and
+test_ios_mac_reach follow the new names.
+
+### Not verified - only the phones can say (653)
+
+Nothing ran in a simulator (none is used here). Whether iOS 26 really draws no glass behind the hidden-background
+items (and no capsule round Edit and the •••); the app's back's place and size beside the page's title; the name read
+from the page under at the right moment (BackHook asks as the page appears); the edge swipe and the content swipe
+following the finger, cancelling, and never beginning on a tab's first page, mid-transition or while People saves; a
+right swipe on an album's song still queueing it, and Similar Artists' row still scrolling; VoiceOver's "Library,
+Back" and the scrub; Ethan's phone; and the Mac unchanged.

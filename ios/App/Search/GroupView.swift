@@ -123,7 +123,8 @@ struct GroupView<Desk: View>: View {
         }
         .navigationTitle(page.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") with no glass behind it on iOS 26 and later
+        .flatToolbar {
             ToolbarItem(placement: .principal) {
                 Text(page.title)
                     .font(Typeface.headline)
