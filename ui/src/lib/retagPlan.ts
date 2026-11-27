@@ -255,15 +255,16 @@ const SHOWN_FIRST_TAIL = " is still shown first - another cover in the album's f
 /**
  * (App Design, 27 Nov) A problem the cover alone's answer gives once the old file is gone, said after "Replaced your
  * cover": another cover still shown first, named from the server's sentence ("saved cover.jpg, but cover.jpeg is still
- * shown first - …") and said as before Apply, the name capitalised as the sentence's start - "Cover.jpeg will still be
- * the cover you see. It isn't removed."; any other, the server's sentence.
+ * shown first - …") and said as before Apply - "cover.jpeg will still be the cover you see. It isn't removed."; any
+ * other, the server's sentence. The name is said as the server gives it, its case as it is on disk, even at the
+ * sentence's start (App Design, 27 Nov): on a disk that tells case apart, cover.jpeg and Cover.jpeg are two files.
  */
 function stillShownAfter(problem: string, written: string | null): string {
   const head = `saved ${written}, but `
   if (!written || problem.length <= head.length + SHOWN_FIRST_TAIL.length || !problem.startsWith(head)
     || !problem.endsWith(SHOWN_FIRST_TAIL)) return asSentence(problem)
   const name = problem.slice(head.length, problem.length - SHOWN_FIRST_TAIL.length)
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)} will still be the cover you see. It isn't removed.`
+  return `${name} will still be the cover you see. It isn't removed.`
 }
 
 /**

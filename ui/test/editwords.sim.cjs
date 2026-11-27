@@ -210,15 +210,21 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
       "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the files keep theirs.",
       "Saved this pressing's cover (cover.jpg)."])
   //? (App Design, 27 Nov) the old one gone and another still shown first: both said, the replace first, the other cover
-  //? named from the server's sentence and said as before Apply, its name capitalised as the sentence's start
+  //? named from the server's sentence and said as before Apply - its name as the server gives it, even at the
+  //? sentence's start (App Design: on a disk that tells case apart, cover.jpeg and Cover.jpeg are two files)
   check('...the old one gone - removed, or written over - and another still shown first: both, in that order',
     [R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [shownFirst] }, 'file'),
       R.coverSaved({ written: 'cover.jpg', replaced: 'cover.jpg', removed: null, problems: [shownFirst] }, 'file'),
       R.coverSaved({ written: 'cover.png', replaced: 'cover.png', removed: 'cover.png',
         problems: ["saved cover.png, but Cover.gif is still shown first - another cover in the album's folder, left as it was"] }, 'file')],
-    ["Replaced your cover (folder.jpg) with this pressing's. Cover.jpeg will still be the cover you see. It isn't removed.",
-      "Replaced your cover (cover.jpg) with this pressing's. Cover.jpeg will still be the cover you see. It isn't removed.",
+    ["Replaced your cover (folder.jpg) with this pressing's. cover.jpeg will still be the cover you see. It isn't removed.",
+      "Replaced your cover (cover.jpg) with this pressing's. cover.jpeg will still be the cover you see. It isn't removed.",
       "Replaced your cover (cover.png) with this pressing's. Cover.gif will still be the cover you see. It isn't removed."])
+  check('...the name\'s case kept as it is on disk: cover.jpeg stays lower case, Cover.jpeg keeps its capital',
+    ['cover.jpeg', 'Cover.jpeg'].map((shown) => R.coverSaved({ written: 'cover.jpg', replaced: 'Cover.jpg', removed: 'Cover.jpg',
+      problems: [`saved cover.jpg, but ${shown} is still shown first - another cover in the album's folder, left as it was`] }, 'file')),
+    ["Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg will still be the cover you see. It isn't removed.",
+      "Replaced your cover (Cover.jpg) with this pressing's. Cover.jpeg will still be the cover you see. It isn't removed."])
   check('...a sentence that isn\'t that one, or names another file written, said as the server says it after "Replaced"',
     [R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: ['something else went wrong'] }, 'file'),
       R.coverSaved({ written: 'cover.png', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [shownFirst] }, 'file'),

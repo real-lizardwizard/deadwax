@@ -681,9 +681,12 @@ function coverPlans() {
 //? (cover removal, 27 Nov) the cover alone's answers: a server's from before the removal (written and replaced alone),
 //? and since - the file removed, the very file written over (in either case), a cover saved beside another, and what
 //? it has to say about the old cover, in src/retag.py's own sentences (remove_replaced_cover's); (App Design, 27 Nov) the
-//? old one gone with another still shown first, that one named from the sentence - and a sentence it can't be named from
+//? old one gone with another still shown first, that one named from the sentence, its case as on disk (cover.jpeg stays
+//? lower case, Cover.jpeg keeps its capital: two files on a disk that tells case apart) - and a sentence it can't be
+//? named from
 const SHOWN_FIRST = "saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was"
 const SHOWN_FIRST_PNG = "saved cover.png, but Cover.jpeg is still shown first - another cover in the album's folder, left as it was"
+const SHOWN_FIRST_CAPITAL = "saved cover.jpg, but Cover.jpeg is still shown first - another cover in the album's folder, left as it was"
 const LEFT = "saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove"
 const NO_MUSIC = "saved cover.jpg, but the old front.jpg was left where it is - the folder holds no music of its own, so it isn't taken for an album"
 const CHANGED = 'saved cover.jpg, but the old folder.jpg was left where it is - it changed while the new cover was being fetched'
@@ -706,6 +709,7 @@ const ANSWERS = [
   { written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [GONE] },
   { written: 'cover.jpg', replaced: 'cdart.png', removed: null, problems: [] },
   { written: 'cover.png', replaced: 'cover.gif', removed: 'cover.gif', problems: [SHOWN_FIRST_PNG] },
+  { written: 'cover.jpg', replaced: 'COVER.JPG', removed: 'COVER.JPG', problems: [SHOWN_FIRST_CAPITAL] },
   { written: 'cover.png', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [SHOWN_FIRST] },
   { written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: ['the old folder.jpg went, and something else was said'] },
 ]

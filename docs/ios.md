@@ -1143,7 +1143,8 @@ cover**: over an image Apply keeps, "This folder already has an image (cdart.png
 shown instead. The image already there stays."; over a link, "Your cover (folder.jpg) is a link to somewhere else, so
 it stays. Nothing else changes."; and when another cover would still be shown first, it says so after. When the old
 file is gone but another cover is still shown first, what it did says both: "Replaced your cover (Cover.jpg) with this
-pressing's. Cover.jpeg will still be the cover you see. It isn't removed." When the old one was left where it was, it
+pressing's. cover.jpeg will still be the cover you see. It isn't removed." - each file named as it is on disk, capitals
+and all, as everywhere the cover's words name one. When the old one was left where it was, it
 says that instead ("Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't
 remove."). With no cover file in the folder it's **Save this cover** too: "Save this cover into the album folder, and
 change nothing else.", then "Saved this pressing's cover (cover.jpg)." When the album's cover is only inside its music
@@ -7715,8 +7716,9 @@ differently, and an album with no cover reads as it did. The web app's editor sa
   apart, say) where the one left would still outrank the new one: the labels say "Replace" there; on, What Apply does
   reads "Your cover will be replaced with this pressing's." and then "cover.jpeg will still be the cover you see. It
   isn't removed." (at full size, "… may still be the cover you see."), and Compare covers' line ends with it too.
-  **Replace your cover with this one** there says "Replaced your cover (Cover.jpg) with this pressing's. Cover.jpeg
-  will still be the cover you see. It isn't removed." On both phones and the Mac.
+  **Replace your cover with this one** there says "Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg
+  will still be the cover you see. It isn't removed." - cover.jpeg in lower case, as it is on disk. On both phones and
+  the Mac.
 
 ## What it can't do yet
 

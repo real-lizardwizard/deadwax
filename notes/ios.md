@@ -23952,7 +23952,7 @@ replace WOULD do - and only `action` says what an Apply does:
 - **Tests**: the vectors' coverPlans (360 fixed plans: every art before and since, then the switch on and off over
   each removal - the file named, kept under another name, a link, no music, no reason given - at no size, 1200 and
   full, with the shown-first lists), every plan's cover box now carrying Compare covers' button and line too, and
-  saved (21 answers × 3 scan covers - 18, then the ruling's 3 - decoded as the app decodes them, src/retag.py's sentences among them), made
+  saved (22 answers × 3 scan covers - 18, then the ruling's 3 and a capital on disk - decoded as the app decodes them, src/retag.py's sentences among them), made
   without the random stream so the 120 plans stay as they were. test_ios_edit_contract checks every field the app
   reads is in the preview (switch on and off) and the cover alone's answer (`_save_cover_alone` since 101c6136), with
   no exemption: on this branch, before the server's commits are merged, three checks fail for those fields - the
@@ -23972,17 +23972,24 @@ somewhere else, so it stays." The other two:
   Compare covers, MacReleaseTab's checkbox, the Mac's Compare covers sheet being the phone's view); MetadataEditor
   draws the web's.
 - **The cover alone, the old one gone and another still shown first**: both said, in that order - "Replaced your cover
-  (Cover.jpg) with this pressing's. Cover.jpeg will still be the cover you see. It isn't removed." The other cover is
+  (Cover.jpg) with this pressing's. cover.jpeg will still be the cover you see. It isn't removed." The other cover is
   named from the server's sentence (remove_replaced_cover's "saved cover.jpg, but cover.jpeg is still shown first -
   another cover in the album's folder, left as it was": the answer names it nowhere else), only when it begins "saved
   <written>, but " and ends with that tail - any other is said as the server says it, after "Replaced". The name is
-  capitalised as the sentence's start, as ruled (so cover.jpeg reads "Cover.jpeg"). "Gone" is the same as
+  said as the server gives it, its case as it is on disk, even at the sentence's start (App Design's second ruling,
+  27 Nov: their first example's "Cover.jpg" was a file named that, not a rule - on OMV's disk, which tells case apart,
+  cover.jpeg and Cover.jpeg are two files, and capitalising one names the other). "Gone" is the same as
   "Replaced" always meant here: removed, or the very file written over - the write-over with another shown first reads
   the same way. With the old one left where it was, the server's sentences, as before.
 - **Pinned**: test_the_cover_alone_answers_what_the_phone_reads makes remove_replaced_cover's sentence over a real folder
   (folder.jpg removed, cover.jpeg still first) and checks it is the vectors' SHOWN_FIRST, around the tail both words
-  files hold - so a server that rewords it fails there, not on a device. The vectors' answers grow to 21 (one under a
-  capitalised name already, one naming another file written, one with another sentence).
+  files hold - so a server that rewords it fails there, not on a device. The vectors' answers grow to 22: one naming
+  another file written, one with another sentence, and two with a capital on disk (Cover.jpeg still first after
+  cover.gif, and after COVER.JPG - a case-sensitive disk's), beside the lower-case cover.jpeg ones, so the case is kept
+  as given both ways; editwords.sim says it too. A mutation capitalising the name again, and one lower-casing it,
+  each fail editwords and the vectors' --check on the web and EditVectorTests in the app.
 
-Not done: before Apply, the cover's line still begins "cover.jpeg will still be the cover you see." in lower case - the
-ruling capitalised only the cover alone's sentence. Not verified: any of it against a real server or drawn on a device.
+**App Design's second ruling (27 Nov)**: "Save this pressing's cover" and "Save this cover" stand with no cover too; a
+cover written over reads "Replaced"; and a sentence that starts with a file's name keeps the name as it is on disk -
+before Apply ("cover.jpeg will still be the cover you see.", as it was) and in the cover alone's answer alike. Not
+verified: any of it against a real server or drawn on a device.

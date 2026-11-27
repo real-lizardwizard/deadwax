@@ -168,8 +168,10 @@ matched to MusicBrainz** (point at the first for the release id). You:
    has an image (cdart.png). This one will be saved beside it and shown instead. The image already
    there stays.*, or *Your cover (folder.jpg) is a link to somewhere else, so it stays. Nothing
    else changes.* When the old file is gone but another cover is still shown first, it says both:
-   *Replaced your cover (Cover.jpg) with this pressing's. Cover.jpeg will still be the cover you
-   see. It isn't removed.* When the old one was left where it was, it says that instead (*Saved
+   *Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg will still be the cover you
+   see. It isn't removed.* - each file named as it is on disk, capitals and all, since on a disk
+   that tells case apart `cover.jpeg` and `Cover.jpeg` are two files. When the old one was left
+   where it was, it says that instead (*Saved
    cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove.*).
 5. **Apply** writes the tags, fetches the cover and moves the folder. There's no undo, which is
    why the preview shows everything first. When the apply changes both the album's tags and its
