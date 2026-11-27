@@ -18,18 +18,22 @@ import UIKit
 //
 // ONLY WHERE THE SWIPE IS KEPT. A hidden back button takes iOS's swipe from the edge with it, so iOS's back is put away
 // only on a page whose stack's swipe from the edge has the app's gate on it (PhoneBackRule.drawsOwn). The tab's first page
-// puts the gates on as the tab shows (appBackStack) and tells the pages pushed after it, so they draw the app's back from
+// puts the gates on as the tab shows (appBackStack) and its finding is told, through the tab's NavigationStack
+// (TabStack's appBackSeen, as the player's clearance is), to the pages pushed after it, so they draw the app's back from
 // their first frame; each page looks again for itself as it appears, and its own look then decides. Where no stack is
 // found, or it has no swipe to gate, iOS's own back stays - its glass, and its swipe, as they were.
 //
 // THE SWIPE BACK. The swipe is UIKit's own gesture still (UINavigationController's `interactivePopGestureRecognizer`, and
 // iOS 26's `interactiveContentPopGestureRecognizer`, from anywhere on the page - its header says to "retrieve the gesture
 // recognizer and tie it to the behavior of other gesture recognizers", and nothing of its delegate). The gate (BackGate) is
-// each one's delegate, holding the one UIKit had. While the page on top draws the app's back, the gate answers: the swipe
-// begins by PhoneBackRule.swipeBegins (a page under, nothing moving, the way back not put away), the swipe from the content
-// not where something under the finger takes the same drag (BackGates.clear), and its other questions - which touches it
-// takes, what it recognizes beside, what it waits for - get UIKit's defaults (every touch, alone, waiting for nothing). On
-// any other page of the stack (a playlist's, which keeps iOS's back) every question is UIKit's own delegate's, as before.
+// each one's delegate, holding the one UIKit had. While the page on top draws the app's back, the gate answers two
+// questions itself: whether the swipe begins - by PhoneBackRule.swipeBegins (a page under, nothing moving, the way back
+// not put away), the swipe from the content not where something under the finger takes the same drag (BackGates.clear) -
+// and whether it takes a touch (every one: iOS's own back is hidden, and UIKit's delegate may turn the swipe away for
+// that). Everything else - what it recognizes beside, what it waits for and what waits for it, whether it takes an
+// event or a press - is UIKit's own delegate's on every page, so the two swipes and the page's scrolling keep the
+// order UIKit gives them (its defaults where it has no delegate: alone, waiting for nothing). On any other page of the
+// stack (the tab's first page, under the swipe's start) every question is UIKit's own delegate's, as before.
 // The pop itself, its animation and its cancelling, are UIKit's.
 //
 // LOST with iOS's own: the long press on the back button that lists the pages under it; and a page under renamed while
@@ -38,24 +42,35 @@ import UIKit
 // Before iOS 26 iOS's back has no glass: it is kept, exactly as it was, and none of this is drawn or hooked.
 
 extension View {
-    /// The way back on a page pushed on a tab's stack (appRoutes): on iOS 26 and later the app's own (above), on an older
-    /// iOS and on the Mac the page as it was. `drawn` false: the page keeps iOS's own back on every iOS (a playlist's, until
-    /// it hides the app's while it edits).
-    func appBack(_ drawn: Bool = true) -> some View {
-        modifier(AppBack(drawn: drawn))
+    /// The way back on every page pushed on a tab's stack (appRoutes): on iOS 26 and later the app's own (above), on an
+    /// older iOS and on the Mac the page as it was.
+    func appBack() -> some View {
+        modifier(AppBack())
     }
 
-    /// The tab's stack, from its first page (appRoutes, on the root of every tab's stack): its swipes' gates put on as the
-    /// tab shows, and what was found told to every page pushed on it - before iOS 26 and on the Mac, the page as it was.
-    func appBackStack() -> some View {
-        modifier(AppBackStack())
+    /// The tab's stack, from its first page (TabStack, on the root of every tab's stack): its swipes' gates put on as the
+    /// tab shows, and what was found kept in `seen` - before iOS 26 and on the Mac, the page as it was.
+    func appBackStack(_ seen: BackStackSeen) -> some View {
+        modifier(AppBackStack(seen: seen))
+    }
+
+    /// (the review, 27 Nov) What the tab's first page found of its stack, told to every page pushed on it - put on the
+    /// tab's NavigationStack itself (TabStack), as the player's clearance is: what the root's own view sets doesn't reach
+    /// the pages its navigationDestination pushes. Before iOS 26 and on the Mac, the stack as it was.
+    @ViewBuilder
+    func appBackSeen(_ seen: BackStackSeen) -> some View {
+        if AppBack.draws {
+            environment(seen)
+        } else {
+            self
+        }
     }
 
     /// The page's way back put away while `hidden` - while it writes, and can't be left: on iOS 26 and later the app's back
     /// and its swipe, through the page's AppBack (and iOS's own back too, while the page still shows it); on an older iOS and
     /// on the Mac, iOS's own back, as `navigationBarBackButtonHidden` did. Only for a page appRoutes draws (People, a
-    /// person, Change password - tests/test_ios_flat_bars.py holds it) - and ChangePasswordScreen on the Mac too, where it
-    /// is iOS's own back, hidden as before.
+    /// person, Change password, a playlist while Edit is open - tests/test_ios_flat_bars.py holds it) - and on the Mac
+    /// too, where it is iOS's own back, hidden as before.
     @ViewBuilder
     func appBackHidden(_ hidden: Bool) -> some View {
         if AppBack.draws {
@@ -81,15 +96,6 @@ extension View {
     }
 }
 
-extension AppRoute {
-    /// The page draws the app's back (appRoutes): every page but a playlist's, which hides iOS's own while it edits
-    /// (`navigationBarBackButtonHidden(editing)`) and keeps it until that is the app's (appBackHidden).
-    var takesAppBack: Bool {
-        if case .playlist = self { return false }
-        return true
-    }
-}
-
 /// Whether the page has put its way back away (appBackHidden), read by its AppBack.
 private struct AppBackHidden: PreferenceKey {
     static let defaultValue = false
@@ -99,20 +105,20 @@ private struct AppBackHidden: PreferenceKey {
     }
 }
 
-/// What the tab's first page found of its stack: the swipe from the edge the gate's. Told to the pages pushed on it.
+/// What the tab's first page found of its stack: the swipe from the edge the gate's. Kept by the tab (TabStack), told to
+/// the pages pushed on it (appBackSeen).
 @MainActor
 @Observable
-private final class BackStackSeen {
-    var gated = false
+final class BackStackSeen {
+    fileprivate(set) var gated = false
 }
 
 private struct AppBackStack: ViewModifier {
-    @State private var seen = BackStackSeen()
+    let seen: BackStackSeen
 
     func body(content: Content) -> some View {
         if AppBack.draws {
             content
-                .environment(seen)
                 .background {
                     BackSwipe(root: true, hidden: false) { (gated: Bool) -> Void in
                         if seen.gated != gated { seen.gated = gated }
@@ -126,8 +132,6 @@ private struct AppBackStack: ViewModifier {
 }
 
 private struct AppBack: ViewModifier {
-    let drawn: Bool
-
     /// The app's back is drawn: on the iPhone, on iOS 26 and later - where iOS's own has its glass.
     static var draws: Bool {
         guard !Platform.mac else { return false }
@@ -149,7 +153,7 @@ private struct AppBack: ViewModifier {
     @State private var pageWidth: CGFloat = 0
 
     func body(content: Content) -> some View {
-        if drawn && Self.draws {
+        if Self.draws {
             let own = PhoneBackRule.drawsOwn(page: gate, stack: seen?.gated == true)
             let words = PhoneBackRule.words(under, nameWidth: Double(nameWidth), pageWidth: Double(pageWidth))
             content
@@ -430,10 +434,11 @@ private final class BackGates {
     }
 }
 
-/// The delegate of one of a stack's swipes back, holding UIKit's own (`own`, strongly: the swipe holds only this one now,
-/// and weakly). While the page on top draws the app's back (BackGates.atAppBack) it answers every question itself - whether
-/// the swipe begins by the app's rule, the rest with UIKit's defaults: every touch, recognized alone, waiting for nothing
-/// and waited for by nothing. On any other page every question goes to UIKit's own delegate, as if the gate weren't there.
+/// The delegate of one of a stack's swipes back, holding UIKit's own (`own`). While the page on top draws the app's back
+/// (BackGates.atAppBack) it answers two questions itself: whether the swipe begins (the app's rule) and whether it takes a
+/// touch (every one). Every other question - what it recognizes beside, what it waits for and what waits for it, whether
+/// it takes an event or a press - goes to UIKit's own delegate on every page, UIKit's defaults where there is none; and on
+/// any other page so do those two, as if the gate weren't there.
 @MainActor
 private final class BackGate: NSObject, UIGestureRecognizerDelegate {
     enum Kind {
@@ -443,8 +448,10 @@ private final class BackGate: NSObject, UIGestureRecognizerDelegate {
 
     private weak var gates: BackGates?
     let kind: Kind
-    /// UIKit's own delegate of the swipe, as it was before this one.
-    private let own: (any UIGestureRecognizerDelegate)?
+    /// UIKit's own delegate of the swipe, as it was before this one - held weakly, as the swipe held it: the stack holds it
+    /// (it may be the stack itself), and a strong hold here would keep the stack - BackGates.all's key - alive with its
+    /// gates, every tab's stack kept past signing out.
+    private weak var own: (any UIGestureRecognizerDelegate)?
 
     init(gates: BackGates, kind: Kind, own: (any UIGestureRecognizerDelegate)?) {
         self.gates = gates
@@ -468,20 +475,27 @@ private final class BackGate: NSObject, UIGestureRecognizerDelegate {
         return own?.gestureRecognizer?(swipe, shouldReceive: touch) ?? true
     }
 
+    // (the review, 27 Nov) UIKit's own on every page: the order it gives the two swipes and the page's scrolling
+
     func gestureRecognizer(_ swipe: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        guard !answers else { return false }
-        return own?.gestureRecognizer?(swipe, shouldRecognizeSimultaneouslyWith: other) ?? false
+        own?.gestureRecognizer?(swipe, shouldRecognizeSimultaneouslyWith: other) ?? false
     }
 
     func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
-        guard !answers else { return false }
-        return own?.gestureRecognizer?(swipe, shouldRequireFailureOf: other) ?? false
+        own?.gestureRecognizer?(swipe, shouldRequireFailureOf: other) ?? false
     }
 
     func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-        guard !answers else { return false }
-        return own?.gestureRecognizer?(swipe, shouldBeRequiredToFailBy: other) ?? false
+        own?.gestureRecognizer?(swipe, shouldBeRequiredToFailBy: other) ?? false
+    }
+
+    func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldReceive event: UIEvent) -> Bool {
+        own?.gestureRecognizer?(swipe, shouldReceive: event) ?? true
+    }
+
+    func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
+        own?.gestureRecognizer?(swipe, shouldReceive: press) ?? true
     }
 }
 

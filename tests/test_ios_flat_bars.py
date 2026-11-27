@@ -1,10 +1,11 @@
 """No circles in the bars (notes/ios.md "No circles in the bars (27 Nov)"; James, 27 Nov: "Also circular buttons in album
 artist and playlist pages are a no-no"). On iOS 26 and later the navigation bar draws its items and iOS's own back button
-on glass - the circles he saw. The album's page, an artist's and the album you don't have put every bar item through one
-modifier, FlatToolbar.swift's `flatToolbar { }` (`toolbar { }` with the glass hidden on iOS 26 and later, the Mac's
-toolbars untouched); the artist's ••• is a bare "ellipsis"; and every page pushed on a tab draws the app's own back in
-iOS's place (AppBack.swift: `‹ Library` in the accent's words, its glass hidden too), iOS's swipe back kept through
-UIKit's own recognizers with the app deciding when it may begin (Core's PhoneBackRule, tested on Linux).
+on glass - the circles he saw. The album's page, an artist's, the album you don't have, a playlist's and an artist found
+on MusicBrainz put every bar item through one modifier, FlatToolbar.swift's `flatToolbar { }` (`toolbar { }` with the
+glass hidden on iOS 26 and later, the Mac's toolbars untouched); the artist's ••• is a bare "ellipsis"; and every page
+pushed on a tab draws the app's own back in iOS's place (AppBack.swift: `‹ Library` in the accent's words, its glass
+hidden too), iOS's swipe back kept through UIKit's own recognizers with the app deciding when it may begin (Core's
+PhoneBackRule, tested on Linux).
 
 Read from the source, as every test of the app's look is: nothing here builds or runs the app (the builds and check 653
 do)."""
@@ -18,10 +19,12 @@ IOS = REPO / "ios"
 APP = IOS / "App"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 
-PAGES = ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift")
+PAGES = ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift", "Playlists/PlaylistView.swift",
+         "Search/MBArtistView.swift")
 FLAT = "Shared/FlatToolbar.swift"
 BACK = "Shared/AppBack.swift"
 ROUTES = "Shared/Routes.swift"
+TABS = "Root/MainTabs.swift"
 
 
 def _load(name: str):
@@ -68,8 +71,9 @@ def toolbar_items(text: str) -> list[int]:
 
 
 def flat_spans(text: str) -> list[tuple[int, int]]:
-    """What each `.flatToolbar { … }` in `text` (code alone) holds - and each ToolbarContentBuilder property's body
-    (the album's `bar`) when that property is used nowhere but as a whole `.flatToolbar { name }`."""
+    """What each `.flatToolbar { … }` in `text` (code alone) holds - and each ToolbarContentBuilder's body, a property
+    (the album's `bar`) or a function (a playlist's `toolbar(_:)`), when it is used nowhere but as a whole
+    `.flatToolbar { name }` or `.flatToolbar { name(…) }`."""
     spans = []
     for match in re.finditer(r"\.flatToolbar \{", text):
         spans.append((match.end() - 1, swift.closer(text, match.end() - 1)))
@@ -77,6 +81,11 @@ def flat_spans(text: str) -> list[tuple[int, int]]:
         name = match.group(1)
         uses = len(re.findall(rf"\b{name}\b", text)) - 1
         if uses and uses == text.count(f".flatToolbar {{ {name} }}"):
+            spans.append((match.end() - 1, swift.closer(text, match.end() - 1)))
+    for match in re.finditer(r"@ToolbarContentBuilder (?:private )?func (\w+)\([^)]*\) -> some ToolbarContent \{", text):
+        name = match.group(1)
+        uses = len(re.findall(rf"\b{name}\(", text)) - 1
+        if uses and uses == len(re.findall(rf"\.flatToolbar \{{ {name}\([^()]*\) \}}", text)):
             spans.append((match.end() - 1, swift.closer(text, match.end() - 1)))
     return spans
 
@@ -89,21 +98,24 @@ def flattened(text: str) -> list[int]:
 
 # ----------------------------------------------------------------------------- the bar's items
 
-def test_every_item_on_the_three_pages_goes_through_the_flat_modifier():
+def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
     counts = {}
     for name in PAGES:
         text = code(source(name))
         items = toolbar_items(text)
         counts[name] = len(items)
         assert not flattened(text), f"{name}: a ToolbarItem with its glass, at {flattened(text)}"
-    # the album's title, Edit and its •••; the artist's name and its •••; the album you don't have's title
-    assert counts == {"Album/AlbumView.swift": 3, "Artist/ArtistView.swift": 2, "Search/GroupView.swift": 1}, counts
+    # the album's title, Edit and its •••; the artist's name and its •••; the album you don't have's title; a playlist's
+    # name, Cancel and Done while it edits, else Edit and its •••; an artist found on MusicBrainz's name
+    assert counts == {"Album/AlbumView.swift": 3, "Artist/ArtistView.swift": 2, "Search/GroupView.swift": 1,
+                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 1}, counts
     # and no other way into those bars: no ToolbarItemGroup, no `.toolbar` at all, one `.flatToolbar` each (the album's
-    # `{ bar }`)
+    # `{ bar }`, the playlist's `{ toolbar(proxy) }`)
     for name in PAGES:
         text = code(source(name))
         assert "ToolbarItemGroup" not in text and ".toolbar" not in text and text.count(".flatToolbar {") == 1, name
     assert ".flatToolbar { bar }" in code(source("Album/AlbumView.swift"))
+    assert ".flatToolbar { toolbar(proxy) }" in code(source("Playlists/PlaylistView.swift"))
 
 
 def test_the_check_finds_an_item_left_with_its_glass():
@@ -118,6 +130,13 @@ def test_the_check_finds_an_item_left_with_its_glass():
     assert not flattened(code(builder + "Text(a)\n    .flatToolbar { bar }\n"))
     assert len(flattened(code(builder + "Text(a)\n    .toolbar { bar }\n"))) == 1
     assert len(flattened(code(builder + "Text(a)\n    .flatToolbar { bar }\nText(b)\n    .toolbar { bar }\n"))) == 1
+    # a builder function the same way (a playlist's `toolbar(_ proxy:)`)
+    function = ("@ToolbarContentBuilder private func bar(_ proxy: ScrollViewProxy) -> some ToolbarContent {\n"
+                "    ToolbarItem(placement: .principal) {\n        Text(t)\n    }\n}\n")
+    assert not flattened(code(function + "Text(a)\n    .flatToolbar { bar(proxy) }\n"))
+    assert len(flattened(code(function + "Text(a)\n    .toolbar { bar(proxy) }\n"))) == 1
+    assert len(flattened(code(function + "Text(a)\n    .flatToolbar { bar(proxy) }\nText(b)\n    .toolbar { bar(proxy) }\n"
+                              ))) == 1
 
 
 def test_the_modifier_hides_the_glass_on_ios_26_and_never_on_the_mac():
@@ -129,7 +148,7 @@ def test_the_modifier_hides_the_glass_on_ios_26_and_never_on_the_mac():
                     "@ToolbarContentBuilder _ items: () -> Items) -> some View { if Platform.mac { toolbar(content: items) } "
                     "else if #available(iOS 26.0, *) { toolbar { items().sharedBackgroundVisibility(.hidden) } } else { "
                     "toolbar(content: items) } } }"), text
-    # the one place it is said: no page hides the glass itself any more on these three, nor reads the OS's version
+    # the one place it is said: no page hides the glass itself any more on these five, nor reads the OS's version
     for name in PAGES:
         page = code(source(name))
         assert "sharedBackgroundVisibility" not in page and "#available" not in page, name
@@ -155,21 +174,49 @@ def routed_pages() -> set[str]:
 def test_every_page_a_tab_pushes_draws_the_apps_back():
     routes = code(source(ROUTES))
     destinations = body(routes, "func appRoutes() -> some View {")
-    # once, on every page, after what appRoutes gave every page before
+    # once, on every page - a playlist's too - after what appRoutes gave every page before
     assert re.search(r"\.clearsPlayer\(\)\s*\.showsOfflineBanner\(\)\s*\.toolbar\(\.hidden, for: \.tabBar\)\s*"
-                     r"\.appBack\(route\.takesAppBack\)\s*\}", destinations)
-    assert routes.count(".appBack(") == 1
-    # and the stack gated from the tab's first page, round the destinations (so they read what it found)
-    assert re.search(r"\.appBack\(route\.takesAppBack\)\s*\}\s*\.appBackStack\(\)\s*\}\s*$", destinations), destinations[-200:]
-    assert routes.count(".appBackStack(") == 1
+                     r"\.appBack\(\)\s*\}\s*\}\s*$", destinations), destinations[-200:]
+    assert routes.count(".appBack(") == 1 and "appBackStack" not in routes and "appBackSeen" not in routes
+    # no page left out of it any more
+    for path in sorted(APP.rglob("*.swift")):
+        assert "takesAppBack" not in path.read_text(encoding="utf-8"), path.name
     # the Mac's stacks never: their pages are macRoutes', its toolbars its own
     for path in sorted((APP / "Mac").rglob("*.swift")):
         assert "appBack" not in code(path.read_text(encoding="utf-8")), path.name
-    # every page but a playlist's, which hides iOS's own back while it edits - until it hides the app's
+    assert {"AlbumView", "ArtistView", "GroupView", "PlaylistView", "MBArtistView", "PeopleScreen", "PersonScreen",
+            "ChangePasswordScreen"} <= routed_pages()
+
+
+def test_the_tabs_stack_is_gated_from_its_root_and_tells_its_pages():
+    # (the review, 27 Nov) the tab's stack (TabStack, the phone's alone) keeps what its first page found, the hook on the
+    # root, and tells the pages pushed on it from the NavigationStack itself - where the player's clearance is told, as
+    # what the root's own view sets doesn't reach what its navigationDestination pushes
+    tabs = code(source(TABS))
+    stack = flat(body(tabs, "struct TabStack<Root: View>: View {"))
+    assert "@State private var backSeen = BackStackSeen()" in stack
+    assert ("NavigationStack(path: $path) { root .clearsPlayer() .showsOfflineBanner(!ownTop) .toolbar(.hidden, for: "
+            ".tabBar) .appRoutes() .appBackStack(backSeen) } .toolbar(.hidden, for: .tabBar) .environment(\\.playerClearance, "
+            "(player.notice != nil ? noticeHeight : 0) + tabBarRoom) .appBackSeen(backSeen) .overlay(") in stack, stack
+    # nowhere else: the Mac's stacks (MacTabStack) and every other file leave it
+    users = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
+                   if re.search(r"\.appBack(?:Stack|Seen)\(", code(path.read_text(encoding="utf-8"))))
+    assert users == [TABS], users
     back = code(source(BACK))
-    takes = flat(body(back, "var takesAppBack: Bool {"))
-    assert takes == "var takesAppBack: Bool { if case .playlist = self { return false } return true }", takes
-    assert {"AlbumView", "ArtistView", "GroupView", "PeopleScreen", "PersonScreen", "ChangePasswordScreen"} <= routed_pages()
+    # the root's hook alone: no environment set from the root's view
+    root = flat(body(back, "private struct AppBackStack: ViewModifier {"))
+    assert root == ("private struct AppBackStack: ViewModifier { let seen: BackStackSeen func body(content: Content) -> "
+                    "some View { if AppBack.draws { content .background { BackSwipe(root: true, hidden: false) { (gated: "
+                    "Bool) -> Void in if seen.gated != gated { seen.gated = gated } } named: { (_: String?) -> Void in } } } "
+                    "else { content } } }"), root
+    told = flat(body(back, "func appBackSeen(_ seen: BackStackSeen) -> some View {"))
+    assert told == ("func appBackSeen(_ seen: BackStackSeen) -> some View { if AppBack.draws { environment(seen) } else { "
+                    "self } }"), told
+    assert ".environment(" not in back
+    # what was found, set by the root's hook alone and read by every page's AppBack
+    seen = flat(body(back, "final class BackStackSeen {"))
+    assert seen == "final class BackStackSeen { fileprivate(set) var gated = false }", seen
+    assert "@Environment(BackStackSeen.self) private var seen: BackStackSeen?" in back
 
 
 def test_the_apps_back_is_flat_words_and_pops():
@@ -181,7 +228,7 @@ def test_the_apps_back_is_flat_words_and_pops():
                      "return true } return false }"), draws
     modifier = body(back, "private struct AppBack: ViewModifier {")
     shown = flat(modifier[modifier.index("func body(content: Content) -> some View {"):])
-    assert shown.startswith("func body(content: Content) -> some View { if drawn && Self.draws { "
+    assert shown.startswith("func body(content: Content) -> some View { if Self.draws { "
                             "let own = PhoneBackRule.drawsOwn(page: gate, stack: seen?.gated == true) "
                             "let words = PhoneBackRule.words(under, nameWidth: Double(nameWidth), pageWidth: "
                             "Double(pageWidth)) content .navigationBarBackButtonHidden(own || hidden) .flatToolbar { "
@@ -198,7 +245,7 @@ def test_the_apps_back_is_flat_words_and_pops():
     assert not flattened(back)
     # VoiceOver's scrub goes back from the page too, unless the page has put its way back away
     assert ".accessibilityAction(.escape) { if !hidden { dismiss() } }" in shown
-    # an older iOS, and a page that keeps iOS's own: the page as it was
+    # an older iOS, and the Mac: the page as it was
     assert shown.endswith("} else { content } } }"), shown[-80:]
     # the name is UIKit's for the page under, as iOS's own back takes it - unread until then (the chevron alone)
     assert "@State private var under: PhoneBackRule.Under = .unread" in back
@@ -232,7 +279,7 @@ def test_ioss_back_stays_unless_the_swipe_is_gated():
     assert ("BackSwipe(root: false, hidden: hidden) { (gated: Bool) -> Void in let now: PhoneBackRule.Gate = gated ? "
             ".gated : .ungated if gate != now { gate = now } }") in modifier
     stack = flat(body(back, "private struct AppBackStack: ViewModifier {"))
-    assert ("if AppBack.draws { content .environment(seen) .background { BackSwipe(root: true, hidden: false) { "
+    assert ("if AppBack.draws { content .background { BackSwipe(root: true, hidden: false) { "
             "(gated: Bool) -> Void in if seen.gated != gated { seen.gated = gated } }") in stack
     # the stack found among the hook's parents, else along the responder chain
     placed = flat(body(back, "private var placed: (page: UIViewController, stack: UINavigationController)? {"))
@@ -254,7 +301,7 @@ def test_the_swipe_back_is_uikits_own_and_the_apps_rule_decides_it():
     # a page drawing the app's back: the app's rule - a page under it, nothing moving, the way back not put away
     assert ("guard PhoneBackRule.swipeBegins(pages: stack.viewControllers.count, moving: stack.transitionCoordinator != "
             "nil, hidden: hook.hidden) else { return false }") in begins
-    # any other page (a playlist's): UIKit's own answer, never on the root
+    # any other page (the tab's first page): UIKit's own answer, never on the root
     assert ("guard let top = stack.topViewController, let hook = pages.object(forKey: top) else { return "
             "stack.viewControllers.count > 1 && (own?.gestureRecognizerShouldBegin?(swipe) ?? true) }") in begins
     assert "return kind == .edge || Self.clear(swipe)" in begins
@@ -296,23 +343,36 @@ def test_the_swipe_from_the_page_yields_only_to_what_takes_the_same_drag():
     assert markers == ["Player/AddToQueueSwipe.swift"], markers
 
 
-def test_the_gate_answers_every_question_on_its_pages_and_uikit_on_the_others():
+def test_the_gate_answers_two_questions_on_its_pages_and_uikit_the_rest():
     gate = flat(body(code(source(BACK)), "private final class BackGate: NSObject, UIGestureRecognizerDelegate {"))
-    # UIKit's own delegate held, strongly: the swipe holds only the gate now
-    assert "private let own: (any UIGestureRecognizerDelegate)?" in gate
-    assert "weak var own" not in gate
+    # (the review, 27 Nov) UIKit's own delegate held weakly, as the swipe held it: the stack holds it (it can be the stack
+    # itself), and a strong hold would keep the stack - BackGates.all's weak key - alive through its own value
+    assert "private weak var own: (any UIGestureRecognizerDelegate)?" in gate
+    assert "private let own" not in gate and "private var own" not in gate
+    # and nothing else held that could be the stack: the gates weakly, the kind
+    held = gate[gate.index("case content }") + len("case content }"):gate.index(" init(")].strip()
+    assert held == ("private weak var gates: BackGates? let kind: Kind private weak var own: (any "
+                    "UIGestureRecognizerDelegate)?"), held
     assert "private var answers: Bool { gates?.atAppBack ?? false }" in gate
+    # the app's: whether the swipe begins, and whether it takes a touch (every one, on a page drawing the app's back)
     assert ("func gestureRecognizerShouldBegin(_ swipe: UIGestureRecognizer) -> Bool { guard let gates else { return "
             "own?.gestureRecognizerShouldBegin?(swipe) ?? true } return gates.begins(swipe, kind: kind, own: own) }") in gate
-    # on a page drawing the app's back, UIKit's defaults; on any other, UIKit's own delegate's answers
-    for question, default in (("shouldReceive touch: UITouch", "true"),
-                              ("shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer", "false"),
+    assert ("func gestureRecognizer(_ swipe: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { guard !answers "
+            "else { return true } return own?.gestureRecognizer?(swipe, shouldReceive: touch) ?? true }") in gate
+    assert gate.count("answers") == 2
+    # UIKit's own delegate's on every page, its defaults where there is none: the order UIKit gives the two swipes and the
+    # page's scrolling, and whether an event or a press reaches the swipe at all
+    for question, default in (("shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer", "false"),
                               ("shouldRequireFailureOf other: UIGestureRecognizer", "false"),
-                              ("shouldBeRequiredToFailBy other: UIGestureRecognizer", "false")):
+                              ("shouldBeRequiredToFailBy other: UIGestureRecognizer", "false"),
+                              ("shouldReceive event: UIEvent", "true"),
+                              ("shouldReceive press: UIPress", "true")):
         label, argument = question.split(" ")[0], question.split(" ")[1].rstrip(":")
-        answer = (f"func gestureRecognizer(_ swipe: UIGestureRecognizer, {question}) -> Bool {{ guard !answers else {{ "
-                  f"return {default} }} return own?.gestureRecognizer?(swipe, {label}: {argument}) ?? {default} }}")
+        answer = (f"func gestureRecognizer(_ swipe: UIGestureRecognizer, {question}) -> Bool {{ "
+                  f"own?.gestureRecognizer?(swipe, {label}: {argument}) ?? {default} }}")
         assert answer in gate, question
+    # every question UIGestureRecognizerDelegate asks, answered: seven
+    assert gate.count("func gestureRecognizer") == 7
     # nothing forwarded by the Objective-C runtime any more: each question answered in the open
     assert "forwardingTarget" not in gate and "responds(to:" not in gate and "nonisolated" not in gate
     # whose page is on top
@@ -334,13 +394,12 @@ def test_the_pages_that_hid_the_back_still_hide_it():
     assert ".onPreferenceChange(AppBackHidden.self) { (now: Bool) -> Void in hidden = now }" in flat(back)
     # read by the swipe too: the hook carries it to the gate
     assert "hook.hidden = hidden" in back and "BackSwipe(root: false, hidden: hidden)" in back
-    # iOS's own back hidden nowhere else on the phone but a playlist's while it edits (it keeps iOS's back) and the
-    # app's back itself; the Mac's pages as they were
+    # a playlist while Edit is open: Cancel in the back's place - on the Mac too, iOS's own hidden as before
+    assert code(source("Playlists/PlaylistView.swift")).count(".appBackHidden(editing)") == 1
+    # iOS's own back hidden nowhere else on the phone but the app's back itself; the Mac's pages as they were
     hiders = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
                     if "navigationBarBackButtonHidden(" in code(path.read_text(encoding="utf-8")))
-    assert hiders == ["Mac/Edit/MacEditWindow.swift", "Mac/Manage/MacPeoplePage.swift", "Playlists/PlaylistView.swift",
-                      "Shared/AppBack.swift"], hiders
-    assert ".navigationBarBackButtonHidden(editing)" in code(source("Playlists/PlaylistView.swift"))
+    assert hiders == ["Mac/Edit/MacEditWindow.swift", "Mac/Manage/MacPeoplePage.swift", "Shared/AppBack.swift"], hiders
 
 
 def test_every_page_that_hides_its_way_back_is_one_appRoutes_draws():
@@ -356,6 +415,7 @@ def test_every_page_that_hides_its_way_back_is_one_appRoutes_draws():
             owner = re.findall(r"^(?:private |fileprivate )?struct (\w+)", text[:match.start()], flags=re.M)
             calls.append((name, owner[-1] if owner else None))
     assert calls == [("Manage/PeopleScreen.swift", "PeopleScreen"), ("Manage/PeopleScreen.swift", "PersonScreen"),
+                     ("Playlists/PlaylistView.swift", "PlaylistView"),
                      ("You/ChangePasswordScreen.swift", "ChangePasswordScreen")], calls
     for name, owner in calls:
         assert owner in pages, (name, owner)
