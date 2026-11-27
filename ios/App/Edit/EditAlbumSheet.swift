@@ -6,7 +6,7 @@ import SwiftUI
 enum EditPage: Hashable {
     /// Choose a release: MusicBrainz's pressings for the album, best first.
     case chooseRelease
-    /// Compare covers: the folder's beside the pressing's, and Replace your cover with this one (Save cover only).
+    /// Compare covers: the folder's beside the pressing's, and Replace your cover with this one (Save this cover).
     case compareCovers
     /// Changes: each file's tag changes, old to new.
     case changes

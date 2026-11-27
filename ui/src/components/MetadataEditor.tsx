@@ -899,9 +899,9 @@ export function MetadataEditor(
                     title={coverOnlyHint(coverPlan, album.art)}
                     onClick={() => void saveArtOnly()}
                   >
-                    {/* (cover words, 27 Nov) only a cover file beside the tracks is replaced - a cover inside the
-                        files stays where it is, and this saves one beside them; its words follow the preview's cover,
-                        its preview too (lib/retagPlan.ts) */}
+                    {/* (cover words, 27 Nov) only a cover file a replace takes away is replaced - an image it keeps,
+                        a cover inside the files, or none, and this is saved ("Save this cover", App Design's); its
+                        words follow the preview's cover, its preview too (lib/retagPlan.ts) */}
                     {savingArt
                       ? <Loading label="Saving…" />
                       : coverOnlyLabel(coverPlan, album.art)}
@@ -911,8 +911,9 @@ export function MetadataEditor(
                 </div>
               )}
 
-              {/* (cover words, 27 Nov) the cover there said as yours, and the line under the tick following the
-                  preview for what the page shows - or, without one, the folder as the scan read it (lib/retagPlan.ts) */}
+              {/* (cover words, 27 Nov) the cover there said as yours where a replace takes it away ("Save this
+                  pressing's cover" where it stays), and the line under the tick following the preview for what the
+                  page shows - or, without one, the folder as the scan read it (lib/retagPlan.ts) */}
               <label class="metadata-checkbox">
                 <input type="checkbox" checked={fetchArt}
                        onChange={(e) => setFetchArt((e.target as HTMLInputElement).checked)} />

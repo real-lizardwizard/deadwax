@@ -4,9 +4,10 @@ import SwiftUI
 /// The Mac's Edit album, its Release tab (the redesign, slice R10 - notes/ios.md "The redesign, slice R10: Edit album,
 /// the folder list and Release"; Main.dc.html): the phone's Release and Choose a release on one tab - Pressing (the
 /// MusicBrainz search, Find releases and the pressings found, best first, one picked filling the fields), Fields,
-/// Cover (the folder's and the pressing's, Replace your cover with this pressing's, Compare full size… in a sheet) and
-/// What Apply does, its every change shown under it on asking. Two columns from an editor of 620, one under it; Needs
-/// a look's issues and marks over them, as the web's Release tab has them.
+/// Cover (the folder's and the pressing's, Replace your cover with this pressing's or Save this pressing's cover -
+/// RetagWords.coverToggle - Compare full size… in a sheet) and What Apply does, its every change shown under it on
+/// asking. Two columns from an editor of 620, one under it; Needs a look's issues and marks over them, as the web's
+/// Release tab has them.
 ///
 /// Every rule is the phone's (RetagModel, EditAlbumModel): the same fields set the same way, the same search, the same
 /// preview - and Apply, in the foot (MacEditFooter), sends the preview's body for the server to plan again. Return in

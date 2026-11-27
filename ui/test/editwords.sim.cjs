@@ -91,10 +91,11 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
   //? the preview - asked for and not planned says so - else what the tick does, by the cover there
   const file = { action: '', reason: '', existing: 'cover.jpg', size: '1200' }
   const none = { action: '', reason: '', existing: null, size: '1200' }
-  check('the tick: your cover by the preview, else by the scan; a cover only inside the files is downloaded beside them',
+  check('the tick: your cover by the preview, else by the scan; a cover only inside the files, or none, is saved',
     [R.coverToggle(plan({ art: file }), ''), R.coverToggle(plan({ art: none }), 'file'), R.coverToggle(null, 'file'),
       R.coverToggle(null, 'embedded'), R.coverToggle(null, '')],
-    ["Replace your cover with this pressing's", 'Download cover art', "Replace your cover with this pressing's", 'Download cover art', 'Download cover art'])
+    ["Replace your cover with this pressing's", "Save this pressing's cover", "Replace your cover with this pressing's",
+      "Save this pressing's cover", "Save this pressing's cover"])
   check('...its line, a cover file there: what the tick does (off or on) and its size; before a preview, the scan\'s cover',
     [R.coverHint(plan({ art: file }), false, 'file'), R.coverHint(plan({ art: { ...file, action: 'replace', size: 'full' } }), true, 'file'),
       R.coverHint(null, false, 'file')],
@@ -116,8 +117,8 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
   check('Compare covers\' button and its line, before a preview: a cover file replaced, a cover inside the files outshone, else saved',
     ['file', 'embedded', ''].map((art) => [R.coverOnlyLabel(null, art), R.coverOnlyHint(null, art)]),
     [['Replace your cover with this one', "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."],
-      ['Save cover only', "This album's cover is stored inside its music files. This one will be saved beside them and shown instead. The files keep theirs, so nothing is lost."],
-      ['Save cover only', 'Save this cover into the album folder, and change nothing else.']])
+      ['Save this cover', "This album's cover is stored inside its music files. This one will be saved beside them and shown instead. The files keep theirs, so nothing is lost."],
+      ['Save this cover', 'Save this cover into the album folder, and change nothing else.']])
   check('...and what it did: your cover replaced, named; one saved beside the files\' own; one saved beside a cover file; this pressing\'s, with none',
     [R.coverSaved({ written: 'cover.jpg', replaced: 'cover.png' }, 'file'), R.coverSaved({ written: 'cover.jpg', replaced: null }, 'embedded'),
       R.coverSaved({ written: 'cover.jpg', replaced: null }, 'file'), R.coverSaved({ written: 'cover.jpg', replaced: '' }, '')],
@@ -192,7 +193,7 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
       'This folder already has an image (cdart.png). This one will be saved beside it and shown instead. The image already there stays.',
       'This folder already has an image (cdart.png). This one will be saved beside it and shown instead. The image already there stays.',
       'This folder already has an image (cdart.png). This one will be saved beside it. The image already there stays. cover.gif will still be the cover you see. It isn\'t removed.',
-      'Replace your cover with this one', 'Save cover only', 'Save this cover into the album folder, and change nothing else.',
+      'Save this cover', 'Save this cover', 'Save this cover into the album folder, and change nothing else.',
       "Deletes your current cover and saves this one. Nothing else changes. It can't be undone."])
   const shownFirst = "saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was"
   const linked = "saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove"
@@ -208,12 +209,28 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
       "Replaced your cover (cover.jpg) with this pressing's.", "Replaced your cover (Cover.jpg) with this pressing's.", 'Saved cover.png.',
       "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the files keep theirs.",
       "Saved this pressing's cover (cover.jpg)."])
-  check('...what it has to say about the old cover - one still shown first, one left where it was - said instead, never "replaced"',
+  //? (App Design, 27 Nov) the old one gone and another still shown first: both said, the replace first, the other cover
+  //? named from the server's sentence and said as before Apply, its name capitalised as the sentence's start
+  check('...the old one gone - removed, or written over - and another still shown first: both, in that order',
     [R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [shownFirst] }, 'file'),
-      R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [linked, shownFirst] }, 'file'),
-      R.coverSaved({ written: 'cover.jpg', replaced: 'cover.jpg', removed: null, problems: [shownFirst] }, 'file')],
-    ["Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was.",
-      "Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove. Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was.",
+      R.coverSaved({ written: 'cover.jpg', replaced: 'cover.jpg', removed: null, problems: [shownFirst] }, 'file'),
+      R.coverSaved({ written: 'cover.png', replaced: 'cover.png', removed: 'cover.png',
+        problems: ["saved cover.png, but Cover.gif is still shown first - another cover in the album's folder, left as it was"] }, 'file')],
+    ["Replaced your cover (folder.jpg) with this pressing's. Cover.jpeg will still be the cover you see. It isn't removed.",
+      "Replaced your cover (cover.jpg) with this pressing's. Cover.jpeg will still be the cover you see. It isn't removed.",
+      "Replaced your cover (cover.png) with this pressing's. Cover.gif will still be the cover you see. It isn't removed."])
+  check('...a sentence that isn\'t that one, or names another file written, said as the server says it after "Replaced"',
+    [R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: ['something else went wrong'] }, 'file'),
+      R.coverSaved({ written: 'cover.png', replaced: 'folder.jpg', removed: 'folder.jpg', problems: [shownFirst] }, 'file'),
+      R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg',
+        problems: ["saved cover.jpg, but  is still shown first - another cover in the album's folder, left as it was"] }, 'file')],
+    ["Replaced your cover (folder.jpg) with this pressing's. Something else went wrong.",
+      "Replaced your cover (folder.jpg) with this pressing's. Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was.",
+      "Replaced your cover (folder.jpg) with this pressing's. Saved cover.jpg, but  is still shown first - another cover in the album's folder, left as it was."])
+  check('...the old one left where it was: what the answer has to say, said instead, never "replaced"',
+    [R.coverSaved({ written: 'cover.jpg', replaced: 'folder.jpg', removed: null, problems: [linked, shownFirst] }, 'file'),
+      R.coverSaved({ written: 'cover.png', replaced: 'cover.jpg', removed: null, problems: [shownFirst] }, 'file')],
+    ["Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't remove. Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was.",
       "Saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was."])
   //? (cover removal, final) src/retag.py's own sentences for an old cover left where it was: a folder with no music of
   //? its own (the cover alone's alone - a retag refuses such a folder), one changed since the plan, one already gone; and
@@ -228,6 +245,22 @@ console.log('\nthe Release tab: what Apply will do (lib/retagPlan.ts)')
       'Saved cover.jpg, but the old folder.jpg was left where it is - it changed while the new cover was being fetched.',
       'Saved cover.jpg - the old folder.jpg was already gone, so there was nothing to remove.', 'Saved cover.jpg.'])
   check('...never "Replaced"', leftWords.some((line) => /[Rr]eplaced/.test(line)), false)
+  //? (App Design, 27 Nov) the labels say "Replace" only where the file goes - named as removed (or written over), or
+  //? no preview that says - and never beside a line that says the old one stays
+  const goes = { ...file, removes: 'cover.jpg', also_covers: [], still_shown_first: [] }
+  const outsideAlbum = { ...keeping, existing: 'front.jpg', removes_refused: 'not_an_album' }
+  const labelled = [goes, { ...goes, action: 'replace' }, keeping, { ...keeping, action: '' }, linking, { ...linking, action: '' }, outsideAlbum]
+  check('the tick and Compare covers\' button: "Replace" where the file goes, "Save" where it stays (kept, a link, no music)',
+    labelled.map((art) => [R.coverToggle(plan({ art }), 'file'), R.coverOnlyLabel(plan({ art }), 'file')]),
+    [["Replace your cover with this pressing's", 'Replace your cover with this one'], ["Replace your cover with this pressing's", 'Replace your cover with this one'],
+      ["Save this pressing's cover", 'Save this cover'], ["Save this pressing's cover", 'Save this cover'],
+      ["Save this pressing's cover", 'Save this cover'], ["Save this pressing's cover", 'Save this cover'],
+      ["Save this pressing's cover", 'Save this cover']])
+  check('...no label says "Replace" beside a line that says the old one stays',
+    labelled.flatMap((art) => [[R.coverToggle(plan({ art }), 'file'), R.coverHint(plan({ art }), true, 'file')],
+      [R.coverToggle(plan({ art }), 'file'), R.coverHint(plan({ art }), false, 'file')],
+      [R.coverOnlyLabel(plan({ art }), 'file'), R.coverOnlyHint(plan({ art }), 'file')]])
+      .some(([label, line]) => /Replace/.test(label) && /stays/.test(line)), false)
   check('Apply while it works: plain, waiting for Navidrome (no number), or its seconds',
     [R.applyingLabel(null), R.applyingLabel(plan()), R.applyingLabel(plan({ rename_wait: 90, rename_by: 'navidrome' })), R.applyingLabel(plan({ rename_wait: 10, rename_by: 'timer' }))],
     ['Applying', 'Applying', 'Applying, waiting for Navidrome', 'Applying, renaming in 10s'])

@@ -128,9 +128,20 @@ export function coverThere(plan: Pick<RetagPlan, 'art'> | null, albumArt: string
   return albumArt === 'file' || albumArt === 'embedded' ? albumArt : ''
 }
 
-/** The cover box's words beside its tick: a cover file there is said to be yours, and what takes its place. */
+/**
+ * (App Design, 27 Nov) Whether a replace takes the cover file there away: a file there, and no preview saying it stays
+ * (coverKept) - the file named as the one removed or written over, a preview from before the removal, or none yet. The
+ * labels say "Replace" only then: an image a replace keeps (a link, one under another name), a cover only inside the
+ * files, or none, is saved beside or into the folder, and nothing is replaced.
+ */
+function coverGoes(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): boolean {
+  return coverThere(plan, albumArt) === 'file' && !coverKept(plan, albumArt)
+}
+
+/** The cover box's words beside its tick: a cover file that goes is said to be yours, and what takes its place;
+ *  else the pressing's cover saved (App Design, 27 Nov: never "Replace" where the line says the old one stays). */
 export function coverToggle(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): string {
-  return coverThere(plan, albumArt) === 'file' ? "Replace your cover with this pressing's" : 'Download cover art'
+  return coverGoes(plan, albumArt) ? "Replace your cover with this pressing's" : "Save this pressing's cover"
 }
 
 /** The size the cover would be saved at - chosen in the settings, so said: "at 1200 × 1200", or "at full size". */
@@ -200,10 +211,10 @@ export function coverHint(plan: Pick<RetagPlan, 'art' | 'merge'> | null, fetchAr
   return `From the Cover Art Archive, saved into the album folder${size}`
 }
 
-/** Compare covers' button: a cover file there is replaced; a cover inside the files stays, and one is saved beside
- *  them - as with none. (cover removal, final) The cover there as the preview read it, as the cover box's words. */
+/** Compare covers' button: a cover file that goes is replaced; else - an image a replace keeps, a cover inside the
+ *  files, none - this one is saved (App Design, 27 Nov). The cover there as the preview read it, as the tick's words. */
 export function coverOnlyLabel(plan: Pick<RetagPlan, 'art'> | null, albumArt: string): string {
-  return coverThere(plan, albumArt) === 'file' ? 'Replace your cover with this one' : 'Save cover only'
+  return coverGoes(plan, albumArt) ? 'Replace your cover with this one' : 'Save this cover'
 }
 
 /** ...and what it does. (cover removal, final) It has no preview of its own: the retag preview's cover is its preview
@@ -238,21 +249,40 @@ function coverReplaced(name: string): string {
   return `Replaced your cover (${name}) with this pressing's.`
 }
 
+/** src/retag.py's sentence for a cover still shown before the one just written (remove_replaced_cover), around its name. */
+const SHOWN_FIRST_TAIL = " is still shown first - another cover in the album's folder, left as it was"
+
+/**
+ * (App Design, 27 Nov) A problem the cover alone's answer gives once the old file is gone, said after "Replaced your
+ * cover": another cover still shown first, named from the server's sentence ("saved cover.jpg, but cover.jpeg is still
+ * shown first - …") and said as before Apply, the name capitalised as the sentence's start - "Cover.jpeg will still be
+ * the cover you see. It isn't removed."; any other, the server's sentence.
+ */
+function stillShownAfter(problem: string, written: string | null): string {
+  const head = `saved ${written}, but `
+  if (!written || problem.length <= head.length + SHOWN_FIRST_TAIL.length || !problem.startsWith(head)
+    || !problem.endsWith(SHOWN_FIRST_TAIL)) return asSentence(problem)
+  const name = problem.slice(head.length, problem.length - SHOWN_FIRST_TAIL.length)
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} will still be the cover you see. It isn't removed.`
+}
+
 /**
  * What the cover alone did, from its answer. (cover removal, 27 Nov) "Replaced your cover (…)" only when the old file
  * is gone: the one the answer says it removed, or the very file it wrote over (cover.jpg over cover.jpg - Cover.jpg
- * on a disk that doesn't tell case apart). Anything it has to say about the old cover - another still shown first, the
- * old one left where it was (a link, a folder with no music of its own, one changed while the new one was fetched) - is
- * said instead, in the server's own sentences (each begins "saved cover.jpg"), and never "replaced". A server from
- * before the removal answers no `removed`: then its `replaced`, as before.
+ * on a disk that doesn't tell case apart) - and then (App Design, 27 Nov) another cover still shown first said after
+ * it, both in that order. With the old one left where it was (a link, a folder with no music of its own, one changed
+ * while the new one was fetched), what the answer has to say about it is said instead, in the server's own sentences
+ * (each begins "saved cover.jpg"), and never "replaced". A server from before the removal answers no `removed`: then
+ * its `replaced`, as before.
  */
 export function coverSaved(result: CoverSavedAnswer, albumArt: string): string {
   if (result.removed === undefined) return result.replaced ? coverReplaced(result.replaced) : coverWritten(result.written, albumArt)
   const problems = result.problems ?? []
-  if (problems.length > 0) return problems.map((problem) => asSentence(problem)).join(' ')
-  if (result.removed) return coverReplaced(result.removed)
   const over = !!result.replaced && !!result.written && result.written.toLowerCase() === result.replaced.toLowerCase()
-  return over && result.replaced ? coverReplaced(result.replaced) : coverWritten(result.written, albumArt)
+  const gone = result.removed || (over ? result.replaced : null)
+  if (gone) return [coverReplaced(gone), ...problems.map((problem) => stillShownAfter(problem, result.written))].join(' ')
+  if (problems.length > 0) return problems.map((problem) => asSentence(problem)).join(' ')
+  return coverWritten(result.written, albumArt)
 }
 
 /**

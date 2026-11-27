@@ -23937,8 +23937,9 @@ replace WOULD do - and only `action` says what an Apply does:
   written over (`written` the same name as `replaced`, case aside - Cover.jpg on a disk that doesn't tell case apart);
   any `problems` are said instead, each as a sentence, in src/retag.py's own words, never "replaced" - one left as a
   link, one in a folder with no music of its own ("…was left where it is - the folder holds no music of its own, so it
-  isn't taken for an album."), one changed while the new one was fetched, one already gone, another still shown first;
-  neither, "Saved cover.jpg." - or, with no cover there before, "Saved this pressing's cover (cover.jpg).". No
+  isn't taken for an album."), one changed while the new one was fetched, one already gone, another still shown first
+  (since App Design's ruling, below, the old one gone and another still shown first says both); neither, "Saved
+  cover.jpg." - or, with no cover there before, "Saved this pressing's cover (cover.jpg).". No
   `removed`: `replaced` as before. Apply's sentence never said "replaced", and its problems were drawn already on both
   devices.
 - **App Design's review (27 Nov)** renamed the nothing-to-fetch lines too: "This pressing has no cover to save.",
@@ -23951,14 +23952,37 @@ replace WOULD do - and only `action` says what an Apply does:
 - **Tests**: the vectors' coverPlans (360 fixed plans: every art before and since, then the switch on and off over
   each removal - the file named, kept under another name, a link, no music, no reason given - at no size, 1200 and
   full, with the shown-first lists), every plan's cover box now carrying Compare covers' button and line too, and
-  saved (18 answers × 3 scan covers, decoded as the app decodes them, src/retag.py's sentences among them), made
+  saved (21 answers × 3 scan covers - 18, then the ruling's 3 - decoded as the app decodes them, src/retag.py's sentences among them), made
   without the random stream so the 120 plans stay as they were. test_ios_edit_contract checks every field the app
   reads is in the preview (switch on and off) and the cover alone's answer (`_save_cover_alone` since 101c6136), with
   no exemption: on this branch, before the server's commits are merged, three checks fail for those fields - the
   preview's and the cover alone's in test_ios_edit_contract, and test_ios_edit_parts_contract's Get cover (its
   answer read as CoverFetched) - and all pass with 101c6136's src/retag.py and src/routes/library.py in place.
 
-Flagged for App Design: the link words (theirs to reword); the labels "Replace your cover with this pressing's" and
-"Replace your cover with this one" are unchanged over a kept image or a link (the cover you see is replaced, the file
-stays); the cover alone's answer when the old file was removed AND another is still shown first says only the server's
-sentence, not that the old one went. Not verified: any of it against a real server or drawn on a device.
+**App Design's ruling on the three flags (27 Nov).** The link words stand: "Your cover (folder.jpg) is a link to
+somewhere else, so it stays." The other two:
+
+- **The labels never say "Replace" when nothing is replaced** (coverGoes, on the web and in RetagWords): "Replace your
+  cover with this pressing's" (the switch) and "Replace your cover with this one" (Compare covers' button) only where
+  the cover file goes - the preview names it as removed or written over (`removes`), or there's no preview that says
+  (none yet, a server from before the removal), as the lines under them say "deletes". Where the old one stays - an
+  image a replace keeps (`removes` null: not cover-named, a link, no music), a cover only inside the files, or no cover
+  file at all - "Save this pressing's cover" and "Save this cover". So "Download cover art" and "Save cover only" are
+  gone, with no cover too: the ruling named that case. Both apps draw these through Core (ReleasePage's switch and
+  Compare covers, MacReleaseTab's checkbox, the Mac's Compare covers sheet being the phone's view); MetadataEditor
+  draws the web's.
+- **The cover alone, the old one gone and another still shown first**: both said, in that order - "Replaced your cover
+  (Cover.jpg) with this pressing's. Cover.jpeg will still be the cover you see. It isn't removed." The other cover is
+  named from the server's sentence (remove_replaced_cover's "saved cover.jpg, but cover.jpeg is still shown first -
+  another cover in the album's folder, left as it was": the answer names it nowhere else), only when it begins "saved
+  <written>, but " and ends with that tail - any other is said as the server says it, after "Replaced". The name is
+  capitalised as the sentence's start, as ruled (so cover.jpeg reads "Cover.jpeg"). "Gone" is the same as
+  "Replaced" always meant here: removed, or the very file written over - the write-over with another shown first reads
+  the same way. With the old one left where it was, the server's sentences, as before.
+- **Pinned**: test_the_cover_alone_answers_what_the_phone_reads makes remove_replaced_cover's sentence over a real folder
+  (folder.jpg removed, cover.jpeg still first) and checks it is the vectors' SHOWN_FIRST, around the tail both words
+  files hold - so a server that rewords it fails there, not on a device. The vectors' answers grow to 21 (one under a
+  capitalised name already, one naming another file written, one with another sentence).
+
+Not done: before Apply, the cover's line still begins "cover.jpeg will still be the cover you see." in lower case - the
+ruling capitalised only the cover alone's sentence. Not verified: any of it against a real server or drawn on a device.

@@ -209,9 +209,27 @@ def test_an_apply_answers_what_the_phone_reads(client):
     assert "results = try fields.decode(RetagResults.self, forKey: .results)" in swift_struct("RetagResponse")
 
 
-def test_the_cover_alone_answers_what_the_phone_reads():
+def test_the_cover_alone_answers_what_the_phone_reads(tmp_path):
     assert {"removed", "problems"} <= reads("CoverFetched")
     assert reads("CoverFetched") <= returned_keys(cover_alone_answer()), reads("CoverFetched") - returned_keys(cover_alone_answer())
+    # (App Design, 27 Nov) once the old cover is gone, the words name another still shown first from the server's own
+    # sentence (RetagWords.stillShownAfter, lib/retagPlan.ts's): remove_replaced_cover's, made over a real folder, is the
+    # vectors' SHOWN_FIRST, around the name the words take out of it
+    album = tmp_path / "Portishead" / "Third (2008)"
+    album.mkdir(parents=True)
+    for name in ("01 Silence.flac", "folder.jpg", "cover.jpeg"):
+        (album / name).write_bytes(bytes(64))
+    plan = {"existing": "folder.jpg",
+            **retag_module.plan_cover_removal(sorted(album.iterdir()), album / "folder.jpg", "1200")}
+    (album / "cover.jpg").write_bytes(bytes(64))
+    removed, problems = retag_module.remove_replaced_cover(album, album / "cover.jpg", plan, tmp_path)
+    assert removed == "folder.jpg" and not (album / "folder.jpg").exists()
+    tail = " is still shown first - another cover in the album's folder, left as it was"
+    assert problems == [f"saved cover.jpg, but cover.jpeg{tail}"], problems
+    exporter = (CORE.parents[2] / "scripts" / "export-edit-vectors.cjs").read_text(encoding="utf-8")
+    assert f'const SHOWN_FIRST = "{problems[0]}"' in exporter
+    assert f'"{tail}"' in (CORE / "RetagFlow.swift").read_text(encoding="utf-8")
+    assert f'"{tail}"' in (CORE.parents[3] / "ui" / "src" / "lib" / "retagPlan.ts").read_text(encoding="utf-8")
 
 
 def test_the_marks_answer_what_the_phone_reads(client):

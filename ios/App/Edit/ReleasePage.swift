@@ -635,8 +635,8 @@ struct ChangesView: View {
 /// Compare covers (phase8-managing.md 3.3; the web's ArtViewer from the editor): the folder's cover beside the
 /// pressing's - the one chosen, else the one the folder is tagged with - through deadwax's relay of the Cover Art
 /// Archive, never the Archive directly. A tap on either opens it full screen. Replace your cover with this one (Save
-/// cover only, with no cover file there) writes the pressing's cover into the folder and changes nothing else - on
-/// only once its cover has come.
+/// this cover where nothing is replaced - no cover file there, or one a replace keeps: RetagWords.coverOnly) writes
+/// the pressing's cover into the folder and changes nothing else - on only once its cover has come.
 ///
 /// (R20) No List: the two covers side by side on the page's black, a cover not there drawn as its square's hairline with
 /// why inside (no grey fill); its button the purple, the page's width, what it did and its note under it.

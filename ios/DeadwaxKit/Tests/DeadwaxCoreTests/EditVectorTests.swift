@@ -78,7 +78,7 @@ import Testing
         #expect(fixture["payloads"].list.count == 140)
         #expect(fixture["plans"]["plans"].list.count == 120)
         #expect(fixture["plans"]["coverPlans"].list.count == 360)
-        #expect(fixture["plans"]["saved"].list.count == 54)
+        #expect(fixture["plans"]["saved"].list.count == 63)
         #expect(fixture["pressings"].list.count == 4)
     }
 
