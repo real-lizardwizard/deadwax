@@ -194,7 +194,7 @@ struct MacAlbumPage: View {
 
     @ViewBuilder private func tools(_ fit: Fit) -> some View {
         HStack(spacing: 6) {
-            Button(action: desk.play) {
+            Button(action: play) {
                 HStack(spacing: 6) {
                     SharpSymbol(.play)
                     Text(PlaylistWords.play)
@@ -202,7 +202,7 @@ struct MacAlbumPage: View {
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(desk.playable.isEmpty)
-            Button(ShuffleWords.shuffle, action: desk.shuffle)
+            Button(ShuffleWords.shuffle, action: shuffle)
                 .buttonStyle(DWButtonStyle())
                 .disabled(desk.playable.isEmpty)
             switch fit {
@@ -593,10 +593,25 @@ struct MacAlbumPage: View {
         .opacity(dimmed(song) ? DWPalette.off : 1)
     }
 
-    /// A song opened - a double-click, Return, VoiceOver's action: the album from it, as a row's tap on the phone.
+    /// A song opened - a double-click, Return, VoiceOver's action: the album from it, as a row's tap on the phone - (C2,
+    /// App Design's ruling of 1 Dec) the page's song selection let go first, so Info goes back to Playing.
     private func open(_ line: Line) {
         guard !dimmed(line.song) else { return }
+        selected = nil
         desk.playFrom(line.song)
+    }
+
+    /// (C2, App Design's ruling of 1 Dec) The toolbar's Play and Shuffle: the page's song selection let go first, as a
+    /// song opened lets it go - playback begun from the page, Info goes back to Playing. A click still selects a song to
+    /// look at.
+    private func play() {
+        selected = nil
+        desk.play()
+    }
+
+    private func shuffle() {
+        selected = nil
+        desk.shuffle()
     }
 
     // MARK: Properties

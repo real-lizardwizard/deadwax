@@ -25658,10 +25658,10 @@ LibraryTop is touched.
 
 ### Decisions, and where this departs from the brief or the drawings
 
-- **Case 3 undated** (ruling 2): the note is the dated note's first sentence ("MusicBrainz has no credits for this
-  album." - or "for this song." when other songs are credited), then "MusicBrainz doesn't say when each was in the
-  band." in place of "These were the band's members that year; others may have played." - my reading of the ruling;
-  the legend "The band's members". With the album's year unknown the legend is "The band's members" too.
+- **Case 3 undated** (ruling 2): first built as the dated note's first sentence then "MusicBrainz doesn't say when
+  each was in the band." - my reading of the ruling; **superseded by App Design's ruling of 1 Dec** (see "After
+  review" below), one note word for word. The legend "The band's members"; with the album's year unknown the legend
+  is "The band's members" too.
 - **The phone shows every performer** - "N more credits" holds back production alone (the design's "the rest" is the
   engineers, mix and mastering), and counts people, not jobs.
 - **The Mac's case 1 note** is credits.md's "From MusicBrainz"; MacInfoSong drew ", for this recording" after it.
@@ -25669,8 +25669,8 @@ LibraryTop is touched.
   "Assistants".
 - **The album's production alone** (no performers anywhere, the song not placed) keeps case 2's legend and note; the
   Mac's box then starts at Production.
-- **Asking** shows the group with "Loading credits"; **out of reach with nothing kept**, no group at all; `unavailable`
-  and a failure the same words, asked again on the next open.
+- **Asking** shows the group with "Loading credits"; **out of reach with nothing kept**, no group at all - (after
+  review) from Info's first frame; `unavailable` and a failure the same words, asked again on the next open.
 - **This song's "Written by"** (Navidrome's composer) is left as it was: where MusicBrainz credits writers too, the two
   can say the same names.
 
@@ -25741,3 +25741,100 @@ Mutations, each made in the source, seen failing, and put back:
 - The Mac: the Credits box in the panel's width, the selected song's Info following ↑↓ with the rest, Song info from a
   right-click, Info going back to the song playing when no row is selected.
 - VoiceOver on every row, and the Song info action on a song row.
+
+### After review, and App Design's two rulings (1 Dec)
+
+Merged ios at b6d041fd first (main's 2.1.57-2.1.63, R17, speed A, the Library's top, no circles, the readout, the
+cover words): docs/ios.md's and notes/ios.md's sections kept both sides in check order, test_ios_phone_look.py's
+SLICES both FLAT_BARS and C2_PAGES, test_ios_mac.py's SHEET_ROOTS both C2's and R17's. The review found nothing
+blocking; what it asked for, and the two points App Design ruled on, in one commit after the merge:
+
+1. **Choose a release is the editors'** (InfoView `canEdit`): `Managing.albumEdit(...).editors`, not `.shown` -
+   `.shown` is true with Look after the library alone, and Edit album then opened with its Delete tab alone.
+2. **A long instrument list never squeezes the name** (CreditsGroup's `CreditsRowLayout`, both devices' performer
+   rows): what they did is offered at most 60% of the row (dw.css's `.dw .cr > .did { max-width: 60% }`), wrapping
+   under that, and the name has the rest. Before, what they did had layout priority and took its own width - the
+   review's "lead vocals, rhythm guitar, harmonica, keyboards" is 316.7 pt at 14 on the phone, of a 335 pt row, which
+   left the name 8 pt: "…". Worked out with tests/ios_fonts.py: on a 390 pt iPhone the row is 335 (390, Info's 16 a
+   side, the 10 gap and the chevron taken as a whole 13 pt em), the list's most 201, the name's room at least 124 -
+   "Bartholomew…" is 113.1 at 16; in the Mac's 400 pt panel the row is 344 (the dock's 16 and the group box's 12 a
+   side), the most 206, the room 128 - "Bartholomew…" 91.9 at 13. The 60% is of the two together: on the phone the
+   chevron is beside them, so the name's share is a little more than the drawing's.
+3. **The Mac's credit row is 24 tall at least** (`.dw .cr`'s min-height), its line at the top as the drawing's flex
+   row on its baselines sits; it grows with what they did wrapped.
+4. **No "Loading credits" flash out of reach** (Core's `CreditsAsk.drawn(shown:kept:online:)`): Info draws the group
+   from its first frame by Core's rule - what it showed the song, else what is kept, else "Loading credits" only in
+   reach - so out of reach with nothing kept there is no group before the task runs. `online` is deadwax in reach and
+   signed in to (InfoView's `creditsReach`), the same the ask is made with; an asking state out of reach draws what is
+   kept, else nothing.
+5. **An album written lets go of its songs' credits** (Core's `Kept`, with each answer's album and that album's
+   writes when asked; `written(album:writes:)`): Info hands the song's album's writes (AppNavigation.albumWrites)
+   with every song it shows and keys its credits task on them, so a kept "isn't matched" answer - or a release's
+   credits before another is chosen - is let go once Edit album writes to the album, and asked afresh. Edit album
+   counts a write twice, at once and after Navidrome's scan (AlbumEdit.settleMs), so an answer asked between the two
+   (Navidrome not yet scanned: still unmatched) is let go at the second. An answer asked before a write seen since is
+   never kept, and an ask is one per song and writes, so one begun before a write is never shared after it.
+6. **Whole-view digests** of PhoneCreditRow, PhoneCreditLine, MacCreditRow and CreditsRowLayout
+   (test_ios_credits_look.py ROW_DIGESTS), wave D's rule, in place of substrings alone.
+7. **SongInfoSheet's ground is the panel's** (`.presentationBackground(DWPalette.panel)`, and the page's
+   `.background(DWPalette.panel)`), as Now Playing's sheet presents Info - the page and its bar one ground.
+
+**A. The Mac album page's song selection** (App Design's ruling, 1 Dec): starting playback from the page - a
+double-click or Return on a song (`open`), the toolbar's Play or Shuffle (the page's own `play()` and `shuffle()`, each
+`selected = nil` then the desk's, in the same tap) - lets go of the page's song selection, so Info goes back to
+Playing; a single click still selects a song to look at. A song row selected that is the song playing reads as Playing
+(Core's `MacDock.infoSubject(selected:playing:selectedSong:playingSong:)`, handed both ids by DockInfo): its Debug tab,
+Gapless, Normalization and the EQ row, `about` nil. Albums and artists keep "selection, else playing" - they don't go
+stale. Why: a song selected and then played stayed "Selected song", About alone, while it was the very song playing -
+Info said less about it than about any other playing song, and went stale as the album played on. U6's deselect not
+waited for.
+
+**B. The undated band's note** (App Design's ruling, 1 Dec), word for word, whatever the album's other songs have:
+"MusicBrainz has no credits for this album, and doesn't say when each member was in the band. Everyone listed has been
+a member at some time; not all of them will have played on this." (`CreditsWords.bandUndated`; the three words it
+replaced gone). The heading stays "The band's members"; case 3 still never says "on this song" (CreditsTests). With
+`others_credited` true it says "for this album" too, as the ruling's words are.
+
+Tests: CreditsTests gains outOfReachWithNothingKeptDrawsNoBlockFromTheFirstFrame and
+anAlbumWrittenLetsGoOfItsSongsAnswers, theBandUndatedIsTheBandsMembers and theWordsAreCreditsMds hold B's words;
+MacDockTests the selected song that is playing; test_ios_credits_look.py the editors' gate, the first frame's reach,
+the album's writes, the 60% and its arithmetic, the Mac's 24, the digests, the ground, the play paths letting the
+selection go and DockInfo's ids; test_ios_album_look.py's Mac album toolbar through the page's own play() and
+shuffle(), nothing awaited; test_ios_mac.py's and test_ios_panels_look.py's DockInfo; test_ios_dock_look.py
+phoneAbout re-pinned; test_ios_phone_look.py's C2_PAGES gains Info/SongInfo.swift (the panel's ground is a phone piece).
+
+Mutations after review, each made, seen failing, and put back:
+
+| mutation | caught by |
+| --- | --- |
+| Core: case 3 says "on this song" | CreditsTests caseThreeTheBandNeverOnThisSong, onlyTheSongsOwnCreditsSayOnThisSong, theBandUndatedIsTheBandsMembers, theBandWithTheYearAloneSaysWhoJoinedOrLeft |
+| Core: an unavailable answer kept | everyAnswerIsKeptForTheRunButUnavailableAndAFailure, unavailableAndAFailureSayTheyCouldntBeLookedUp |
+| Core: an older ask's answer drawn | onlyTheNewestAskDrawsForTheSongShown |
+| Core: Choose a release for anyone | caseFourBChooseAReleaseOnlyForWhoeverMayEdit |
+| Core: "Loading credits" out of reach (fix 4) | outOfReachWithNothingKeptDrawsNoBlockFromTheFirstFrame |
+| Core: an album written keeps every answer (fix 5) | anAlbumWrittenLetsGoOfItsSongsAnswers |
+| Core: the playing song read as "Selected song" (A) | MacDockTests infoIsAboutTheSelectionElseTheSongPlaying |
+| app: Add them on MusicBrainz in the app (SFSafariViewController) | test_add_them_on_musicbrainz_opens_beside_the_app, test_ios_no_web_app.py |
+| app: Choose a release without the permission | test_choose_a_release_is_only_for_someone_who_may_edit_the_album |
+| app: Choose a release gated on `.shown` (fix 1) | test_choose_a_release_is_only_for_someone_who_may_edit_the_album |
+| app: an answer drawn through `show` in place of `land` | test_only_the_newest_answer_lands_and_only_what_core_keeps_is_kept |
+| app: what they did offered the whole row (fix 2) | test_what_they_did_never_squeezes_the_name_to_an_ellipsis, test_the_rows_are_as_drawn |
+| app: the Mac's row any height (fix 3) | test_the_macs_row_is_24_tall_at_least, test_the_rows_are_as_drawn |
+| app: the group's state asked as if in reach (fix 4) | test_out_of_reach_with_nothing_kept_there_is_no_group_from_the_first_frame, test_the_phones_credits_are_between_this_song_and_the_album |
+| app: Kept never told of a write (fix 5) | test_an_album_written_lets_go_of_its_songs_credits |
+| app: the sheet on the page's black (fix 7) | test_a_songs_info_sheet_is_on_the_panels_ground |
+| app: a double-click or Return that keeps the selection (A) | test_playback_begun_from_the_mac_album_page_lets_its_selection_go |
+| app: the toolbar's Play straight to the desk (A) | test_playback_begun_from_the_mac_album_page_lets_its_selection_go, test_ios_album_look.py test_every_play_is_an_existing_call_in_the_tap |
+| app: DockInfo not handed the selected song's id (A) | test_a_selected_song_that_is_playing_reads_as_playing, test_ios_mac.py test_the_panels_are_one_at_a_time_and_never_modal |
+
+Checks after review:
+
+- swift test whole: 2750 tests (2580, 158, 12) pass.
+- iOS Debug and Mac Catalyst Release unsigned builds succeed; the .xcodeproj is unchanged.
+- check_project.py ok; pyflakes clean.
+- pytest whole with `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6712 passed, 1 skipped. The setgid test passes
+  there.
+- All 100 sims pass on Node 22.23.4. iossearchsaved and iossearchsongs, which failed before the merge, pass
+  after it.
+- Not run on a phone, in a Simulator or in James's Mac app. The wrapped row, the 24 pt row, the sheet's ground and
+  the selection letting go are for docs/ios.md's checks 656-665.

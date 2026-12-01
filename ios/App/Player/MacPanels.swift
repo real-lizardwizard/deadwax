@@ -517,7 +517,11 @@ private struct DockInfo: View {
 
     var body: some View {
         let selected = selection?.subject
-        let subject = MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil)
+        //? (C2, App Design's ruling of 1 Dec) a song row selected that is the song playing reads as Playing: its Info
+        //? the playing song's own (Debug, Gapless, Normalization, the EQ), `about` nil
+        let subject = MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil,
+                                          selectedSong: selected.flatMap(Self.song)?.id,
+                                          playingSong: player.current?.track.id)
         VStack(spacing: 0) {
             if let heading = MacDock.Words.heading(subject) {
                 // .navh: the heading the dock's pages draw over what they hold
@@ -537,11 +541,12 @@ private struct DockInfo: View {
             case .artist(let artist)?:
                 DockArtistInfo(artist: artist)
                     .id(artist.id)
-            case .song(let song)?:
+            case .song(let song)? where subject == .selected(.song):
                 // (C2) a song of an album page: Info as for the song playing, about this one
                 InfoView(about: song)
                     .id(song.id)
-            case nil:
+            case .song?, nil:
+                // the song playing - (C2) a song row selected that is it too
                 InfoView()
             }
         }
@@ -553,6 +558,12 @@ private struct DockInfo: View {
         case .artist: return .artist
         case .song: return .song
         }
+    }
+
+    /// (C2) The song row selected, if a song is.
+    private static func song(_ subject: MacSelection.Subject) -> InfoSong? {
+        if case .song(let song) = subject { return song }
+        return nil
     }
 }
 

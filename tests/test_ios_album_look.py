@@ -285,10 +285,18 @@ def test_every_play_is_an_existing_call_in_the_tap():
     made = playlist[playlist.index("desk(PlaylistDesk("):playlist.index("} else {", playlist.index("desk(PlaylistDesk("))]
     assert "play: { play(at: 0) }, shuffle: { play(at: nil, shuffle: true) }" in flat(made)
     # the Mac's pages call the page's own, nothing between
-    for name in (MAC_ALBUM, MAC_PLAYLIST):
-        code = flat(bare(source(name)))
-        assert "Button(action: desk.play) {" in code and "Button(ShuffleWords.shuffle, action: desk.shuffle)" in code, name
-    opened = flat(body(bare(source(MAC_ALBUM)), "private func open(_ line: Line) {"))
+    code = flat(bare(source(MAC_PLAYLIST)))
+    assert "Button(action: desk.play) {" in code and "Button(ShuffleWords.shuffle, action: desk.shuffle)" in code
+    #? (credits C2, App Design's ruling of 1 Dec) the album page's let go of its song selection first - Info back to
+    #? Playing - in the same tap, nothing awaited
+    album = bare(source(MAC_ALBUM))
+    code = flat(album)
+    assert "Button(action: play) {" in code and "Button(ShuffleWords.shuffle, action: shuffle)" in code
+    for opening, call in (("private func play() {", "selected = nil desk.play()"),
+                          ("private func shuffle() {", "selected = nil desk.shuffle()")):
+        part = flat(body(album, opening))
+        assert call in part and "await" not in part and "Task" not in part, opening
+    opened = flat(body(album, "private func open(_ line: Line) {"))
     assert "desk.playFrom(line.song)" in opened and "await" not in opened and "Task" not in opened
     opened = flat(body(bare(source(MAC_PLAYLIST)), "private func open(_ line: Line) {"))
     assert "desk.playRow(line.index)" in opened and "await" not in opened and "Task" not in opened

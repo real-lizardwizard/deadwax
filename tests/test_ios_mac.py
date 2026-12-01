@@ -1070,9 +1070,12 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     assert "DockDone(" not in eq and "inSidePanel" not in done_button and "if let done {" in done_button
     #? Info: about the selection, else the song playing, its heading saying which (MacDock's)
     info = panels[panels.index("private struct DockInfo"):panels.index("private struct DockEQ")]
-    assert "MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil)" in info
+    #? (credits C2, App Design's ruling of 1 Dec) handed the selected song's id and the playing one's: a song row
+    #? selected that is the song playing reads as Playing (tests/test_ios_credits_look.py)
+    assert ("MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil,\n"
+            "                                          selectedSong: selected.flatMap(Self.song)?.id,") in info
     assert "MacDock.Words.heading(subject)" in info and "@Environment(MacSelection.self)" in info
-    assert "case nil:\n                InfoView()" in info and "AlbumInfoList(album:" in info
+    assert "case .song?, nil:" in info and "AlbumInfoList(album:" in info
     #? the EQ: the EQ page of the output now on the dock's own stack, its pages pushed on it
     dock_eq = panels[panels.index("private struct DockEQ"):panels.index("struct LyricsPanel: View {")]
     assert "NavigationStack(path: $stack.path) {" in dock_eq and "EQScreen(opened: .now)" in dock_eq

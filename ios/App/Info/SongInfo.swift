@@ -28,7 +28,8 @@ struct InfoSong: Hashable, Identifiable {
 }
 
 /// Info for a song of an album page, on the phone: a sheet over the tabs with Info's own page - its bar titled Info, its
-/// Done (`songInfoBar`, put on the page inside Info's own stack) - as Album info's sheet is (AlbumInfoSheet).
+/// Done (`songInfoBar`, put on the page inside Info's own stack) - as Album info's sheet is (AlbumInfoSheet). (C2's
+/// review) On the panel's ground, under the page and its bar alike, as Now Playing's sheet presents Info.
 struct SongInfoSheet: View {
     let about: InfoSong
 
@@ -36,6 +37,7 @@ struct SongInfoSheet: View {
 
     var body: some View {
         InfoView(about: about, done: { dismiss() })
+            .presentationBackground(DWPalette.panel)
     }
 }
 

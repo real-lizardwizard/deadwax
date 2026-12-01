@@ -152,7 +152,8 @@ struct MacCreditsGroup: View {
 /// The sizes the credits draw at, each the drawings' (dw.css's credits block, iInfo.dc.html and CreditsStates.dc.html):
 /// `.cr`'s gap 10; `.dw.ph .note`'s 10 above; the foot's note and its button 8 apart (`.f.note` gap); the way on 8
 /// under the note (`.f` margin-top); on the Mac `.crh`'s 12 above (the box's own 5 between its rows taken off) and the
-/// note's 10 (MacInfoSong's margin-top).
+/// note's 10 (MacInfoSong's margin-top). (C2's review) What they did at most 60% of the row (`.cr > .did`'s max-width),
+/// and the Mac's row 24 tall at least (`.dw .cr`'s min-height).
 enum CreditsLook {
     static let gap: CGFloat = 10
     static let phoneNoteAbove: CGFloat = 10
@@ -160,11 +161,68 @@ enum CreditsLook {
     static let actionAbove: CGFloat = 8
     static let macHeadAbove: CGFloat = 12 - DockLook.factRows
     static let macNoteAbove: CGFloat = 10 - DockLook.factRows
+    static let didShare: CGFloat = 0.6
+    static let macRow: CGFloat = 24
+}
+
+/// (C2's review) A performer's two, side by side (`.cr`): the name leading, what they did trailing - what they did no
+/// wider than `CreditsLook.didShare` of the row (`.dw .cr > .did { max-width: 60% }`), wrapping under that, and the name
+/// the rest (`.who`'s flex: 1), so a long list of instruments never squeezes the name to "…". On one line's centre (the
+/// phone's `align-items: center`) or on the two's first baselines (the Mac's `align-items: baseline`). A row with
+/// nothing done has its name alone.
+struct CreditsRowLayout: Layout {
+    let gap: CGFloat
+    var baseline = false
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let laid = lay(proposal.width, subviews)
+        return CGSize(width: laid.width, height: laid.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let laid = lay(bounds.width, subviews)
+        let below = baseline ? 0 : max(0, bounds.height - laid.height) / 2
+        for (view, frame) in zip(subviews, laid.frames) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + below + frame.minY), anchor: .topLeading,
+                       proposal: ProposedViewSize(width: frame.width, height: frame.height))
+        }
+    }
+
+    /// Each one's frame in a row `width` wide (nil: as wide as the two want), and the row's width and height.
+    private func lay(_ width: CGFloat?, _ subviews: Subviews) -> (width: CGFloat, height: CGFloat, frames: [CGRect]) {
+        guard let name = subviews.first else { return (width ?? 0, 0, []) }
+        guard subviews.count > 1 else {
+            let size = name.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            return (width ?? size.width, size.height, [CGRect(origin: .zero, size: size)])
+        }
+        let did = subviews[1]
+        let wanted = did.sizeThatFits(.unspecified)
+        let row = width ?? (name.sizeThatFits(.unspecified).width + gap + wanted.width)
+        let didSize = did.sizeThatFits(ProposedViewSize(width: min(wanted.width, (row * CreditsLook.didShare).rounded(.down)),
+                                                        height: nil))
+        let nameSize = name.sizeThatFits(ProposedViewSize(width: max(0, row - gap - didSize.width), height: nil))
+        var nameTop: CGFloat = 0
+        var didTop: CGFloat = 0
+        if baseline {
+            let nameLine = name.dimensions(in: ProposedViewSize(nameSize))[VerticalAlignment.firstTextBaseline]
+            let didLine = did.dimensions(in: ProposedViewSize(didSize))[VerticalAlignment.firstTextBaseline]
+            nameTop = max(0, didLine - nameLine)
+            didTop = max(0, nameLine - didLine)
+        } else {
+            let tall = max(nameSize.height, didSize.height)
+            nameTop = (tall - nameSize.height) / 2
+            didTop = (tall - didSize.height) / 2
+        }
+        let height = max(nameTop + nameSize.height, didTop + didSize.height)
+        return (row, height, [CGRect(origin: CGPoint(x: 0, y: nameTop), size: nameSize),
+                              CGRect(origin: CGPoint(x: row - didSize.width, y: didTop), size: didSize)])
+    }
 }
 
 /// A performer's row on the phone (`.dw.ph .cr`): the name white at the row's 16 on one line, what they did at the
-/// trailing side in the second colour at 14 (wrapping, never cut), a chevron where the row goes somewhere - 42 tall at
-/// least on its hairline. At the accessibility sizes what they did goes under the name, where both have the width.
+/// trailing side in the second colour at 14 - (C2's review) never wider than 60% of the row, wrapping under that, never
+/// cut, so the name keeps the rest (CreditsRowLayout) - a chevron where the row goes somewhere - 42 tall at least on its
+/// hairline. At the accessibility sizes what they did goes under the name, where both have the width.
 private struct PhoneCreditRow: View {
     let row: CreditsRow
     let rule: Bool
@@ -176,20 +234,18 @@ private struct PhoneCreditRow: View {
         let stacked = typeSize.isAccessibilitySize
         HStack(spacing: CreditsLook.gap) {
             let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: CGFloat(PhoneLook.kvGap) / 2))
-                                 : AnyLayout(HStackLayout(alignment: .center, spacing: CreditsLook.gap))
+                                 : AnyLayout(CreditsRowLayout(gap: CreditsLook.gap))
             layout {
                 Text(row.name)
                     .font(Typeface.Phone.text(.row))
                     .foregroundStyle(DWPalette.text)
                     .lineLimit(stacked ? nil : 1)
-                    .frame(maxWidth: stacked ? nil : .infinity, alignment: .leading)
                 if !row.did.isEmpty {
                     Text(row.did)
                         .font(Typeface.Phone.text(.credit))
                         .foregroundStyle(DWPalette.t2)
                         .multilineTextAlignment(stacked ? .leading : .trailing)
                         .fixedSize(horizontal: false, vertical: true)
-                        .layoutPriority(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -256,14 +312,15 @@ private struct MacCreditHead: View {
 }
 
 /// A performer in the Mac's box (`.cr`): the name white - the link to their page where MusicBrainz names them by id -
-/// on one line, what they did at the right in the second colour, on the name's baseline. One element, its action the
-/// page.
+/// on one line, what they did at the right in the second colour, on the name's baseline - (C2's review) never wider
+/// than 60% of the row, wrapping under that (CreditsRowLayout) - the row 24 tall at least (`.dw .cr`'s min-height, its
+/// line at the top as the drawing's baseline row has it). One element, its action the page.
 private struct MacCreditRow: View {
     let row: CreditsRow
     let goToArtist: (CreditsRow) -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: CreditsLook.gap) {
+        CreditsRowLayout(gap: CreditsLook.gap, baseline: true) {
             Group {
                 if row.id != nil {
                     Button {
@@ -280,16 +337,15 @@ private struct MacCreditRow: View {
             .foregroundStyle(DWPalette.text)
             .lineLimit(1)
             .help(row.name)
-            .frame(maxWidth: .infinity, alignment: .leading)
             if !row.did.isEmpty {
                 Text(row.did)
                     .font(DockType.words)
                     .foregroundStyle(DWPalette.t2)
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
             }
         }
+        .frame(maxWidth: .infinity, minHeight: CreditsLook.macRow, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(CreditsWords.spoken(row))
         .accessibilityAddTraits(row.id != nil ? .isLink : [])

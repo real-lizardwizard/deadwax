@@ -19,6 +19,7 @@ DeadwaxCoreTests' CreditsTests, on the route's own answers (tests/test_ios_credi
     the Mac's row selected and Info shown in the side panel, which follows the selection (MacSelection's `.song`).
 """
 
+import hashlib
 import importlib.util
 import re
 from pathlib import Path
@@ -57,7 +58,7 @@ def source(name: str) -> str:
 def test_the_phones_credits_are_between_this_song_and_the_album():
     about = flat(member(source(INFO), "private func phoneAbout"))
     this_song = about.index("PhoneGroup(legend: AboutFactWords.thisSong)")
-    credits = about.index("PhoneCreditsGroup(state: credits.state(for: track.id), canEdit: canEdit(entry),")
+    credits = about.index("PhoneCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),")
     album = about.index("PhoneGroup(legend: AboutFactWords.theAlbum)")
     assert this_song < credits < album
     assert about.count("PhoneCreditsGroup(") == 1
@@ -66,7 +67,7 @@ def test_the_phones_credits_are_between_this_song_and_the_album():
 def test_the_macs_credits_box_is_between_the_ways_on_and_properties():
     about = flat(member(source(INFO), "private func macAbout"))
     ways = about.index("NavigationLink(value: AlbumInfoPush(album: album))")
-    credits = about.index("MacCreditsGroup(state: credits.state(for: track.id), canEdit: canEdit(entry),")
+    credits = about.index("MacCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),")
     properties = about.index("DockGroup(legend: MacAlbumFacts.Words.properties)")
     assert ways < credits < properties
     assert about.count("MacCreditsGroup(") == 1
@@ -125,6 +126,103 @@ def test_the_phones_group_is_flat_on_its_hairlines():
     assert "if goes { PhoneChevron() }" in row
 
 
+#? (C2's review) the instruments the review measured, and names with a long first word
+LONG_DID = "lead vocals, rhythm guitar, harmonica, keyboards"
+NAMES = ("Brian Johnson", "Malcolm Young", "Christopher Cross", "Bartholomew Stone")
+
+
+def test_what_they_did_never_squeezes_the_name_to_an_ellipsis():
+    """(C2's review) What they did is at most 60% of the row (dw.css's `.dw .cr > .did { max-width: 60% }`), wrapping
+    under that, and the name has the rest (CreditsRowLayout) - worked out with the bundled faces' widths
+    (tests/ios_fonts.py) on a 390 pt iPhone and in the Mac's 400 pt panel: the review's list of four instruments wraps,
+    and every name keeps at least its first word before its "…". Before, the list took its own width - 317 of the
+    phone's 335 - and left the name 8 pt, an ellipsis alone. The 60% is of the two together: on the phone the chevron
+    is beside them, so the name's share is a little more than the drawing's."""
+    group = source(GROUP)
+    look = flat(member(group, "enum CreditsLook"))
+    assert "static let gap: CGFloat = 10" in look and "static let didShare: CGFloat = 0.6" in look
+    assert ".dw .cr > .did { flex: none; max-width: 60%;" in (REPO / "ios" / "design" / "dw.css").read_text(encoding="utf-8")
+    layout = flat(member(group, "struct CreditsRowLayout: Layout"))
+    assert ("let didSize = did.sizeThatFits(ProposedViewSize(width: min(wanted.width, (row * CreditsLook.didShare)"
+            ".rounded(.down)), height: nil))") in layout
+    assert "let nameSize = name.sizeThatFits(ProposedViewSize(width: max(0, row - gap - didSize.width), height: nil))" in layout
+    assert "CGRect(origin: CGPoint(x: row - didSize.width, y: didTop), size: didSize)" in layout
+    assert ": AnyLayout(CreditsRowLayout(gap: CreditsLook.gap))" in flat(member(group, "struct PhoneCreditRow: View"))
+    assert "CreditsRowLayout(gap: CreditsLook.gap, baseline: true) {" in flat(member(group, "struct MacCreditRow: View"))
+    #? no priority of its own takes the name's room any more
+    assert "layoutPriority" not in group
+    # the sizes, each read from where it is set
+    fonts = _load("ios_fonts")
+    typeface = (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8")
+    row_size = float(re.search(r"case \.row: return \((\d+), \.callout\)", typeface).group(1))
+    credit_size = float(re.search(r"case \.credit: return \((\d+), \.footnote\)", typeface).group(1))
+    small_size = float(re.search(r"case \.small: return \((\d+), \.footnote\)", typeface).group(1))
+    mac_size = float(re.search(r"case base = (\d+)", typeface).group(1))
+    assert "static var words: Font { Typeface.Mac.text(.base) }" in source(PANELS)
+    side = float(re.search(r"private static let side: CGFloat = (\d+)", source(INFO)).group(1))
+    core = (REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore")
+    group_side = float(re.search(r"static let groupSide: Double = (\d+)", (core / "DWLook.swift").read_text()).group(1))
+    panel = float(re.search(r"static let panelWidth: Double = (\d+)", (core / "MacLook.swift").read_text()).group(1))
+    dock_side = float(re.search(r"static let side: CGFloat = (\d+)", source(PANELS)).group(1))
+    box = (APP / "Mac" / "Components" / "MacGroupBox.swift").read_text(encoding="utf-8")
+    box_side = float(re.search(r"EdgeInsets\(top: 14, leading: (\d+), bottom: 12, trailing: \1\)", box).group(1))
+    assert ".padding(DockLook.side)" in flat(member(source(INFO), "private func macPage"))
+    gap, share = 10, 0.6
+    #? the phone's chevron (PhoneChevron: chevron.right at the .small size, semibold) taken as a whole em of it - SF's
+    #? chevron is narrower, so the name's room is at least this
+    phone_row = 390 - 2 * side - 2 * group_side - gap - small_size
+    mac_row = panel - 2 * dock_side - 2 * box_side
+    assert (phone_row, mac_row) == (335, 344)
+    for row, did_size, name_size in ((phone_row, credit_size, row_size), (mac_row, mac_size, mac_size)):
+        most = int(row * share)
+        did = fonts.words(LONG_DID, did_size)
+        assert did > most, "the list wraps under its 60%"
+        room = row - gap - most
+        for name in NAMES:
+            first = name.split()[0] + "…"
+            assert fonts.words(first, name_size) <= room, (row, name, fonts.words(first, name_size), room)
+            #? and it was squeezed before: the list's own width left less than its first word
+            assert row - gap - did < fonts.words(first, name_size), (row, name)
+
+
+def test_the_macs_row_is_24_tall_at_least():
+    """(C2's review) The Mac's performer row has `.dw .cr`'s min-height, 24 - its line at the top, as the drawing's
+    flex row on its baselines sits; growing with what they did wrapped."""
+    group = source(GROUP)
+    assert "static let macRow: CGFloat = 24" in flat(member(group, "enum CreditsLook"))
+    assert ".dw .cr { min-height: 24px;" in (REPO / "ios" / "design" / "dw.css").read_text(encoding="utf-8")
+    row = flat(member(group, "struct MacCreditRow: View"))
+    assert ".frame(maxWidth: .infinity, minHeight: CreditsLook.macRow, alignment: .topLeading)" in row
+    assert "lookHeight" not in row
+
+
+#? (C2's review, wave D's rule) the rows whole, digested (comments out, spacing made one): a deliberate change to one
+#? changes its digest here, in its commit
+ROW_DIGESTS = {
+    "struct PhoneCreditRow: View": "781b9bc392eebf84",
+    "struct PhoneCreditLine: View": "131bc46bb07f9f4e",
+    "struct MacCreditRow: View": "1ee5018ef1bd0973",
+    "struct CreditsRowLayout: Layout": "8d06be34920dae7b",
+}
+
+
+def test_the_rows_are_as_drawn():
+    group = source(GROUP)
+    found = {part: hashlib.sha256(flat(member(group, part)).strip().encode("utf-8")).hexdigest()[:16]
+             for part in ROW_DIGESTS}
+    assert found == ROW_DIGESTS
+
+
+def test_a_songs_info_sheet_is_on_the_panels_ground():
+    """(C2's review) Info for a song of an album page is presented on the panel's ground, as Now Playing's sheet
+    presents Info - the page and its bar one ground, never the page's black under the sheet's grey."""
+    assert "InfoView(about: about, done: { dismiss() }) .presentationBackground(DWPalette.panel)" in flat(source(SONG_INFO))
+    page = flat(member(source(INFO), "private func page"))
+    assert "phonePage(tabs: tabs, tab: tab, admin: admin) .background(DWPalette.panel) .songInfoBar(done)" in page
+    assert "DWPalette.page" not in page
+    assert ".presentationBackground(DWPalette.panel)" in source("Player/NowPlayingSheet.swift")
+
+
 def test_a_row_is_one_voiceover_element():
     group = source(GROUP)
     phone = flat(member(group, "private func performer"))
@@ -160,7 +258,11 @@ def test_add_them_on_musicbrainz_opens_beside_the_app():
 def test_choose_a_release_is_only_for_someone_who_may_edit_the_album():
     info = source(INFO)
     can = flat(member(info, "private func canEdit"))
-    assert "Managing.albumEdit(server.access.permissions).shown && reachability.online && editRequest(entry) != nil" in can
+    #? (C2's review) the album's editors (Edit albums), never `shown` - Look after the library alone gives that, and Edit
+    #? album then opens with its Delete alone
+    assert ("Managing.albumEdit(server.access.permissions).editors && reachability.online && editRequest(entry) != nil"
+            in can)
+    assert ".shown" not in can
     assert flat(info).count("canEdit: canEdit(entry),") == 2
     choose = flat(member(info, "private func chooseRelease"))
     assert ("if MacFrame.drawsDesktop(Platform.device) { navigation.editAlbum(request) } else { editing = request }"
@@ -180,17 +282,55 @@ def test_a_performers_row_opens_their_musicbrainz_page_by_id():
 
 def test_the_credits_are_asked_as_info_shows_a_song_and_never_hold_the_rest():
     info = flat(source(INFO))
-    assert ('.task(id: "\\(server.person)|\\(shown?.track.id ?? "")|\\(reachability.online)") { await askCredits() }'
-            in info)
+    #? (its review) and asked again when the song's album is written (Edit album), its kept answers let go
+    assert ('.task(id: "\\(server.person)|\\(shown?.track.id ?? "")|\\(reachability.online)|\\(creditsWrites)") '
+            '{ await askCredits() }') in info
     ask = flat(member(source(INFO), "private func askCredits"))
-    assert ("await credits.show(songID: songID, person: server.person, client: server.client, online: "
-            "reachability.online, rests: rests)") in ask
+    assert ("await credits.show(songID: track.id, album: track.albumId, writes: creditsWrites, person: server.person, "
+            "client: server.client, online: reachability.online, rests: rests)") in ask
     #? asked in a task of their own: neither the details' ask nor the page waits on them
     assert "credits" not in member(source(INFO), "private func askDetails")
-    #? what the group draws is never nil: the kept answer, else "Loading credits" until the task begins
+    #? what the group draws is never nil, and Core's from the first frame (CreditsAsk.drawn): the kept answer, else
+    #? "Loading credits" until the task begins - (its review) but out of reach, no group, never "Loading credits"
     model = flat(source(MODEL))
-    assert ("func state(for songID: String) -> CreditsAsk.State { showing.state(for: songID) ?? "
-            "Self.session.kept.answer(songID).map(CreditsAsk.State.answered) ?? .asking }") in model
+    assert ("func state(for songID: String, online: Bool) -> CreditsAsk.State { CreditsAsk.drawn(shown: "
+            "showing.state(for: songID), kept: Self.session.kept.answer(songID), online: online) }") in model
+    assert ".asking" not in model
+
+
+def test_out_of_reach_with_nothing_kept_there_is_no_group_from_the_first_frame():
+    """(C2's review) Both devices' groups are drawn from `state(for:online:)`, `online` deadwax in reach and signed in
+    to - the same the ask is made with - so out of reach with nothing kept, Core's `drawn` is `.offline` from Info's
+    first frame and the block is nil: no "Loading credits" until the task runs."""
+    info = source(INFO)
+    assert "private var creditsReach: Bool { reachability.online && server.client != nil }" in flat(info)
+    assert flat(info).count("state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),") == 2
+    for page in ("private func phoneAbout", "private func macAbout"):
+        assert "credits.state(for: track.id, online: creditsReach)" in flat(member(info, page)), page
+    #? and the ask is made with the same reach: the model's `online && client != nil`
+    model = flat(source(MODEL))
+    assert "showing.show(songID, kept: Self.session.kept.answer(songID), online: online && client != nil)" in model
+
+
+def test_an_album_written_lets_go_of_its_songs_credits():
+    """(C2's review) An "isn't matched" note and its Choose a release never outlive the release chosen: each answer
+    is kept with its album and that album's writes when asked (AppNavigation.albumWrites), Info hands the writes now
+    with every song it shows, and Core's Kept lets go of an album's answers once it is written (CreditsTests'
+    anAlbumWrittenLetsGoOfItsSongsAnswers holds the rule). An ask is one per song and writes, so one begun before a
+    write is never shared after it."""
+    info = flat(source(INFO))
+    assert ("private var creditsWrites: Int { shown?.track.albumId.flatMap { (id: String) -> Int? in "
+            "navigation.albumWrites[id] } ?? 0 }") in info
+    model = flat(source(MODEL))
+    show = flat(member(source(MODEL), "func show"))
+    assert "if let album { Self.session.kept.written(album: album, writes: writes) }" in show
+    #? the writes let go before what is kept is read
+    assert show.index("Self.session.kept.written(") < show.index("Self.session.kept.answer(songID)")
+    assert "let key = Self.outKey(songID, writes: writes)" in show
+    assert "Self.session.out[key] ?? Self.begin(songID, album: album, writes: writes, client: client, person: person)" in show
+    assert 'private static func outKey(_ songID: String, writes: Int) -> String { "\\(writes)|\\(songID)" }' in model
+    begin = flat(member(source(MODEL), "private static func begin"))
+    assert "session.kept.keep(songID, answer, album: album, writes: writes) session.out[key] = nil" in begin
 
 
 def test_only_the_newest_answer_lands_and_only_what_core_keeps_is_kept():
@@ -202,7 +342,7 @@ def test_only_the_newest_answer_lands_and_only_what_core_keeps_is_kept():
     assert "guard let asked = showing.show(songID, kept: Self.session.kept.answer(songID), online: online && client != nil)" in model
     #? kept only through Kept.keep (never unavailable nor a failure), one person's at a time
     assert re.findall(r"kept\.keep\(", model) == ["kept.keep("]
-    assert "session.kept.keep(songID, answer)" in model
+    assert "session.kept.keep(songID, answer, album: album, writes: writes)" in model
     assert "if session.person != person { session = Session(person: person) }" in model
     #? the one call, its failure a nil
     assert ("try? await client.call(Routes.songCredits, as: SongCredits.self, path: [\"song_id\": songID])" in model)
@@ -248,8 +388,38 @@ def test_the_macs_info_follows_the_song_row_selected():
     assert "desk.row(" not in page.replace("var request = desk.row(line.song, album)", "")
     assert "case song(InfoSong)" in flat(source(SELECTION))
     dock_info = flat(member(source(PANELS), "struct DockInfo: View"))
-    assert "case .song(let song)?: InfoView(about: song) .id(song.id)" in dock_info
+    assert "case .song(let song)? where subject == .selected(.song): InfoView(about: song) .id(song.id)" in dock_info
+    assert "case .song?, nil: InfoView()" in dock_info
     assert "case .song: return .song" in dock_info
+
+
+def test_a_selected_song_that_is_playing_reads_as_playing():
+    """(C2, App Design's ruling of 1 Dec) A song row selected that is the song playing reads as Playing - its Debug,
+    Gapless, Normalization and EQ row, `about` nil - by Core's rule (MacDock.infoSubject, MacDockTests), handed both
+    songs' ids. Albums and artists keep "selection, else playing"."""
+    dock_info = flat(member(source(PANELS), "struct DockInfo: View"))
+    assert ("let subject = MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil, "
+            "selectedSong: selected.flatMap(Self.song)?.id, playingSong: player.current?.track.id)") in dock_info
+    assert "if case .song(let song) = subject { return song } return nil" in dock_info
+    #? the only InfoView(about:) in the dock is the one under `.selected(.song)`
+    assert dock_info.count("InfoView(about:") == 1
+
+
+def test_playback_begun_from_the_mac_album_page_lets_its_selection_go():
+    """(C2, App Design's ruling of 1 Dec) Starting playback from the album page - a double-click or Return on a song,
+    the toolbar's Play or Shuffle - lets go of the page's song selection, so the side panel's Info goes back to
+    Playing; a single click still selects a song to look at (MacColumnList's own `selected`)."""
+    page = source(MAC_ALBUM)
+    opened = flat(member(page, "private func open"))
+    assert "guard !dimmed(line.song) else { return } selected = nil desk.playFrom(line.song)" in opened
+    assert "selected = nil desk.play()" in flat(member(page, "private func play"))
+    assert "selected = nil desk.shuffle()" in flat(member(page, "private func shuffle"))
+    assert "Button(action: play) {" in flat(page) and "Button(ShuffleWords.shuffle, action: shuffle)" in flat(page)
+    #? no other way of the page's into the player, so none keeps the selection: each call once, in those three
+    assert sorted(re.findall(r"\bdesk\.(play\w*|shuffle\w*)\(", page)) == ["play", "playFrom", "shuffle"]
+    #? (Try again's `action: desk.refresh` plays nothing, so it may stay)
+    assert "action: desk.play" not in flat(page) and "action: desk.shuffle" not in flat(page)
+    assert "selected: $selected," in flat(page)
 
 
 def test_a_song_not_playing_has_about_alone():

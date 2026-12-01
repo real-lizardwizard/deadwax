@@ -347,7 +347,8 @@ def test_the_lit_line_follows_the_song_in_the_dock_with_no_follow_button():
 #? (Credits, slice C2) Info's phonePage, phoneAbout, goes, goToArtist and aboutFacts re-pinned: the Credits group between
 #? This song and The album, and Info for a song of an album page (`about`: its entry in place of the one playing, the
 #? page's identity by the song's id too, Sound's Format alone and no EQ row for it, no Go to album, its sheet put down
-#? before Go to artist) - test_ios_credits_look.py holds each of those.
+#? before Go to artist) - test_ios_credits_look.py holds each of those. (C2's review) phoneAbout again: its Credits group
+#? drawn from `credits.state(for:online:)`, so out of reach with nothing kept there is no group from the first frame.
 PHONE_PARTS = {
     QUEUE: ("private func phoneTop", "static func folds", "private func toHistory", "private func phoneFoot",
             "private var modeButtons", "private func playingRow", "private func heading", "struct QueueTimeLeftLine: View",
@@ -372,7 +373,7 @@ PHONE_DIGESTS = {
     "UpNext/UpNextScreen.swift: private func pastRow": "a65e039fd1424741",
     "Info/InfoView.swift: private func phonePage": "6715eb0a8712bb26",
     "Info/InfoView.swift: private func songRow": "6d6ccd0fe3dcf0a7",
-    "Info/InfoView.swift: private func phoneAbout": "bc5d91672c273edb",
+    "Info/InfoView.swift: private func phoneAbout": "8a63d176d8620114",
     "Info/InfoView.swift: private func goes": "37ce05b1df288a38",
     "Info/InfoView.swift: private func goToArtist": "15e9e429820d5a99",
     "Info/InfoView.swift: private func phoneDebug": "56bb0bbfde2655f7",

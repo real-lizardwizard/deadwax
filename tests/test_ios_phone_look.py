@@ -1783,7 +1783,8 @@ R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Get/ManualS
 FLAT_BARS = {"Shared/AppBack.swift"}
 #? (credits, slice C2) Info's Credits: the phone's group flat on its hairlines (iInfo's), the Mac's box in the dock's own
 #? pieces (MacInfoSong's) - tests/test_ios_credits_look.py holds what each draws
-C2_PAGES = {"Info/CreditsGroup.swift"}
+#? (its review, 1 Dec) and a song's Info sheet on the panel's ground (DWPalette.panel), not the page's black
+C2_PAGES = {"Info/CreditsGroup.swift", "Info/SongInfo.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
           | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES)

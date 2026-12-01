@@ -234,10 +234,9 @@ public enum CreditsWords {
         + "year; others may have played."
     public static let bandForTheSong = "MusicBrainz has no credits for this song. These were the band's members that "
         + "year; others may have played."
-    /// Case 3 undated (ruling 2): the first sentence as it is, then this in place of "that year".
-    public static let noneForTheAlbumYet = "MusicBrainz has no credits for this album."
-    public static let noneForTheSongYet = "MusicBrainz has no credits for this song."
-    public static let undated = "MusicBrainz doesn't say when each was in the band."
+    /// Case 3 undated - App Design's ruling (1 Dec), word for word: its one note, under "The band's members".
+    public static let bandUndated = "MusicBrainz has no credits for this album, and doesn't say when each member was in "
+        + "the band. Everyone listed has been a member at some time; not all of them will have played on this."
     public static let nothingOnTheAlbum = "MusicBrainz has no credits for this album yet."
     public static let nothingOnTheSong = "MusicBrainz has no credits for this song yet, though it has them for other "
         + "songs on this album."
@@ -436,10 +435,8 @@ public enum CreditsBlock {
         case .album:
             return CreditsWords.albumWide
         case .band:
-            if credits.dated != true {
-                let first = credits.othersCredited ? CreditsWords.noneForTheSongYet : CreditsWords.noneForTheAlbumYet
-                return "\(first) \(CreditsWords.undated)"
-            }
+            // undated (App Design's ruling, 1 Dec): its one note, whatever the album's other songs have
+            if credits.dated != true { return CreditsWords.bandUndated }
             return credits.othersCredited ? CreditsWords.bandForTheSong : CreditsWords.bandForTheAlbum
         case .none:
             return credits.othersCredited ? CreditsWords.nothingOnTheSong : CreditsWords.nothingOnTheAlbum
@@ -499,11 +496,27 @@ public enum CreditsAsk {
         return .answered(answer)
     }
 
-    /// The answers kept, by song id, for the app's run - the newest `most`, the oldest let go first.
+    /// (C2's review) What the block draws for a song from Info's first frame: what this Info showed it (`shown`), else
+    /// what is kept, else "Loading credits" - but never asking while deadwax is out of reach (`online` false): no block
+    /// then, from the first frame, rather than "Loading credits" until the task begins.
+    public static func drawn(shown: State?, kept: SongCredits?, online: Bool) -> State {
+        if let shown, shown != .asking || online { return shown }
+        if let kept { return .answered(kept) }
+        return online ? .asking : .offline
+    }
+
+    /// The answers kept, by song id, for the app's run - the newest `most`, the oldest let go first - each with its
+    /// song's album and that album's writes when it was asked (AppNavigation.albumWrites): (C2's review) an album
+    /// written lets go of every answer kept for its songs, so an "isn't matched" note, or credits of the release before,
+    /// never outlive a release chosen in Edit album.
     public struct Kept: Sendable, Equatable {
         public static let most = 512
         private var answers: [String: SongCredits] = [:]
         private var order: [String] = []
+        /// Each kept answer's album, by song id.
+        private var albums: [String: String] = [:]
+        /// Each album's writes as last seen (`written`), by its id.
+        private var writes: [String: Int] = [:]
 
         public init() {}
 
@@ -511,13 +524,37 @@ public enum CreditsAsk {
 
         public var count: Int { answers.count }
 
-        /// `answer` kept for `songID` - never a failure (nil), never `unavailable`.
-        public mutating func keep(_ songID: String, _ answer: SongCredits?) {
+        /// `answer` kept for `songID` - never a failure (nil), never `unavailable` - with its album and that album's
+        /// `writes` when it was asked: an answer asked before a write seen since is from before it, and isn't kept.
+        public mutating func keep(_ songID: String, _ answer: SongCredits?, album: String? = nil, writes: Int = 0) {
             guard let answer, CreditsAsk.keeps(answer) else { return }
+            if let album {
+                guard (self.writes[album] ?? writes) == writes else { return }
+                self.writes[album] = writes
+                albums[songID] = album
+            } else {
+                albums[songID] = nil
+            }
             if answers.updateValue(answer, forKey: songID) == nil { order.append(songID) }
             while order.count > Self.most {
-                answers[order.removeFirst()] = nil
+                let gone = order.removeFirst()
+                answers[gone] = nil
+                albums[gone] = nil
             }
+        }
+
+        /// The album `album` has been written `writes` times now: every answer kept for its songs at another count
+        /// let go.
+        public mutating func written(album: String, writes: Int) {
+            guard let seen = self.writes[album], seen != writes else { return }
+            self.writes[album] = writes
+            let gone = Set(albums.filter { $0.value == album }.keys)
+            guard !gone.isEmpty else { return }
+            for songID in gone {
+                answers[songID] = nil
+                albums[songID] = nil
+            }
+            order.removeAll { gone.contains($0) }
         }
     }
 

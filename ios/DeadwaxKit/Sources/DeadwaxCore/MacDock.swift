@@ -150,8 +150,12 @@ public enum MacDock {
     }
 
     /// Info's subject (James, 24 Nov, section 7's answer 2: "Selection, else playing"): the selection on a page with a
-    /// list - whatever is playing - else the song playing, else nothing.
-    public static func infoSubject(selected: Selected?, playing: Bool) -> Subject {
+    /// list - whatever is playing - else the song playing, else nothing. (C2, App Design's ruling of 1 Dec) But a song
+    /// row selected that is the song playing (`selectedSong`, `playingSong`: their ids) reads as Playing - its Debug,
+    /// Gapless, Normalization and the EQ are the playing song's, so its Info is the playing song's own.
+    public static func infoSubject(selected: Selected?, playing: Bool, selectedSong: String? = nil,
+                                   playingSong: String? = nil) -> Subject {
+        if selected == .song, let selectedSong, selectedSong == playingSong { return .playing }
         if let selected { return .selected(selected) }
         return playing ? .playing : .nothing
     }

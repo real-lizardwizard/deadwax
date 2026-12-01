@@ -146,8 +146,17 @@ enum CreditsAnswers {
         #expect(credits.dated == false)
         let phone = try #require(CreditsBlock.phone(.answered(credits), canEdit: true, opened: false))
         #expect(phone.legend == "The band's members")
-        #expect(phone.note == "MusicBrainz has no credits for this album. MusicBrainz doesn't say when each was in the band.")
-        #expect(CreditsBlock.mac(.answered(credits), canEdit: true)?.head == "The band's members")
+        // App Design's ruling (1 Dec), word for word - with other songs credited too
+        let undated = "MusicBrainz has no credits for this album, and doesn't say when each member was in the band. "
+            + "Everyone listed has been a member at some time; not all of them will have played on this."
+        #expect(phone.note == undated)
+        let mac = try #require(CreditsBlock.mac(.answered(credits), canEdit: true))
+        #expect(mac.head == "The band's members" && mac.note == undated)
+        let others = SongCredits(level: .band, year: 1978, dated: false, othersCredited: true, performers: credits.performers)
+        #expect(CreditsBlock.phone(.answered(others), canEdit: true, opened: false)?.note == undated)
+        for said in [phone.legend, phone.note, mac.legend, mac.head ?? "", mac.note] {
+            #expect(!said.lowercased().contains("on this song"), "\(said)")
+        }
         // a year unknown, dated or not: never "The band in" nothing
         let yearless = SongCredits(level: .band, year: nil, dated: true, performers: credits.performers)
         #expect(CreditsBlock.phone(.answered(yearless), canEdit: true, opened: false)?.legend == "The band's members")
@@ -236,7 +245,8 @@ enum CreditsAnswers {
             == "MusicBrainz has no credits for this album. These were the band's members that year; others may have played.")
         #expect(CreditsWords.bandForTheSong
             == "MusicBrainz has no credits for this song. These were the band's members that year; others may have played.")
-        #expect(CreditsWords.undated == "MusicBrainz doesn't say when each was in the band.")
+        #expect(CreditsWords.bandUndated == "MusicBrainz has no credits for this album, and doesn't say when each member "
+            + "was in the band. Everyone listed has been a member at some time; not all of them will have played on this.")
         #expect(CreditsWords.nothingOnTheAlbum == "MusicBrainz has no credits for this album yet.")
         #expect(CreditsWords.nothingOnTheSong
             == "MusicBrainz has no credits for this song yet, though it has them for other songs on this album.")
@@ -343,5 +353,62 @@ enum CreditsAnswers {
         }
         many.keep("so-\(CreditsAsk.Kept.most)", answer)
         #expect(many.count == CreditsAsk.Kept.most && many.answer("so-0") == nil && many.answer("so-1") == answer)
+    }
+
+    /// (C2's review) Out of reach with nothing kept: no block from Info's first frame - never "Loading credits" until
+    /// the task begins.
+    @Test func outOfReachWithNothingKeptDrawsNoBlockFromTheFirstFrame() throws {
+        let kept = try A.named("song: the real sample")
+        let other = try A.named("album: the release's performers")
+        #expect(CreditsAsk.drawn(shown: nil, kept: nil, online: false) == .offline)
+        #expect(CreditsBlock.phone(CreditsAsk.drawn(shown: nil, kept: nil, online: false), canEdit: true, opened: false) == nil)
+        #expect(CreditsBlock.mac(CreditsAsk.drawn(shown: nil, kept: nil, online: false), canEdit: true) == nil)
+        // in reach: "Loading credits" until the answer, as before
+        #expect(CreditsAsk.drawn(shown: nil, kept: nil, online: true) == .asking)
+        // an answer kept is drawn at once, in reach or not
+        for online in [false, true] {
+            #expect(CreditsAsk.drawn(shown: nil, kept: kept, online: online) == .answered(kept))
+        }
+        // what this Info showed the song stands - but its asking, out of reach now, is no block (or what is kept)
+        #expect(CreditsAsk.drawn(shown: .answered(other), kept: kept, online: false) == .answered(other))
+        #expect(CreditsAsk.drawn(shown: .failed, kept: nil, online: false) == .failed)
+        #expect(CreditsAsk.drawn(shown: .asking, kept: nil, online: true) == .asking)
+        #expect(CreditsAsk.drawn(shown: .asking, kept: nil, online: false) == .offline)
+        #expect(CreditsAsk.drawn(shown: .asking, kept: kept, online: false) == .answered(kept))
+    }
+
+    /// (C2's review) An album written (Edit album - a release chosen, its tags) lets go of every answer kept for its
+    /// songs: an "isn't matched" note never outlives the release chosen, nor a release's credits the one after it.
+    @Test func anAlbumWrittenLetsGoOfItsSongsAnswers() throws {
+        let unmatched = try A.named("unmatched:")
+        let song = try A.named("song: the real sample")
+        var kept = CreditsAsk.Kept()
+        kept.keep("so-1", unmatched, album: "al-1", writes: 0)
+        kept.keep("so-2", unmatched, album: "al-1", writes: 0)
+        kept.keep("so-3", song, album: "al-2", writes: 0)
+        kept.keep("so-4", song)
+        // the album's writes as they were: nothing let go
+        kept.written(album: "al-1", writes: 0)
+        #expect(kept.answer("so-1") == unmatched && kept.count == 4)
+        // written: its songs' answers let go, another album's and a song kept with none kept
+        kept.written(album: "al-1", writes: 1)
+        #expect(kept.answer("so-1") == nil && kept.answer("so-2") == nil)
+        #expect(kept.answer("so-3") == song && kept.answer("so-4") == song && kept.count == 2)
+        // an ask begun before the write, answered after it: from before it, not kept
+        kept.keep("so-1", unmatched, album: "al-1", writes: 0)
+        #expect(kept.answer("so-1") == nil)
+        // asked after it: kept, until the album is written again (Edit album's second, once Navidrome has scanned)
+        kept.keep("so-1", song, album: "al-1", writes: 1)
+        #expect(kept.answer("so-1") == song)
+        kept.written(album: "al-1", writes: 2)
+        #expect(kept.answer("so-1") == nil && kept.count == 2)
+        // and the oldest let go first still counts only what is kept
+        var many = CreditsAsk.Kept()
+        for index in 0..<CreditsAsk.Kept.most {
+            many.keep("so-\(index)", song, album: index == 0 ? "al-1" : "al-2", writes: 0)
+        }
+        many.written(album: "al-1", writes: 1)
+        many.keep("so-new", song, album: "al-2", writes: 0)
+        #expect(many.count == CreditsAsk.Kept.most && many.answer("so-1") == song && many.answer("so-new") == song)
     }
 }

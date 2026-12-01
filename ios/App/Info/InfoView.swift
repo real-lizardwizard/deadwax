@@ -120,8 +120,11 @@ struct InfoView: View {
                 }
         }
         .task(id: shown?.track.id) { await askDetails() }
-        //? (C2) the credits: asked again for another song, another person, or deadwax come back
-        .task(id: "\(server.person)|\(shown?.track.id ?? "")|\(reachability.online)") { await askCredits() }
+        //? (C2) the credits: asked again for another song, another person, or deadwax come back - (its review) or the
+        //? song's album written (Edit album: a release chosen), whose kept answers are let go
+        .task(id: "\(server.person)|\(shown?.track.id ?? "")|\(reachability.online)|\(creditsWrites)") {
+            await askCredits()
+        }
         .task(id: rawAsk(tab)) { await askRaw(tab) }
         //? (C2) "Choose a release in Edit album" on the phone: over this page, which is over the tabs (Now Playing's
         //? cover, or a song's sheet) - the Mac's is Settings' Edit an album page (AppNavigation.editAlbum)
@@ -149,8 +152,9 @@ struct InfoView: View {
                 .sheetTop(sheet) {}
         } else if let done, !inSidePanel {
             //? (C2) a song of an album page, in a sheet of its own: the phone's page under the sheet's bar (SongInfoSheet's)
+            //? - (its review) on the panel's ground, as Now Playing's Info is presented, so the page shows one ground
             phonePage(tabs: tabs, tab: tab, admin: admin)
-                .background(DWPalette.page)
+                .background(DWPalette.panel)
                 .songInfoBar(done)
         } else {
             macPage(tabs: tabs, tab: tab, admin: admin)
@@ -239,7 +243,7 @@ struct InfoView: View {
         }
 
         // (C2) Credits, between This song and The album (iInfo)
-        PhoneCreditsGroup(state: credits.state(for: track.id), canEdit: canEdit(entry),
+        PhoneCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),
                           goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
                           chooseRelease: { chooseRelease(entry) })
 
@@ -323,10 +327,11 @@ struct InfoView: View {
         navigation.open(.mbArtist(MBArtistRoute(mbid: mbid, name: row.name)))
     }
 
-    /// Whether "Choose a release in Edit album" is offered: to someone the web gives the album's Edit (Managing.albumEdit),
-    /// while deadwax can be reached and the song's album is known.
+    /// Whether "Choose a release in Edit album" is offered: to someone the album's editors are given (Managing.albumEdit's
+    /// `editors`, Edit albums) - (C2's review) never `shown`, which Look after the library alone gives, and Edit album
+    /// then opens with its Delete alone - while deadwax can be reached and the song's album is known.
     private func canEdit(_ entry: QueueEntry) -> Bool {
-        Managing.albumEdit(server.access.permissions).shown && reachability.online && editRequest(entry) != nil
+        Managing.albumEdit(server.access.permissions).editors && reachability.online && editRequest(entry) != nil
     }
 
     /// Edit album for the song's album: the album page's, else the album the queue was played from, else what the
@@ -507,7 +512,7 @@ struct InfoView: View {
         }
 
         // (C2) Credits, between the ways on and Properties (MacInfoSong)
-        MacCreditsGroup(state: credits.state(for: track.id), canEdit: canEdit(entry),
+        MacCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),
                         goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
                         chooseRelease: { chooseRelease(entry) })
 
@@ -610,9 +615,19 @@ struct InfoView: View {
 
     /// (C2) The song's credits (CreditsModel): what the session keeps drawn at once, else asked - never holding the rest.
     private func askCredits() async {
-        guard let songID = shown?.track.id else { return }
-        await credits.show(songID: songID, person: server.person, client: server.client, online: reachability.online,
-                           rests: rests)
+        guard let track = shown?.track else { return }
+        await credits.show(songID: track.id, album: track.albumId, writes: creditsWrites, person: server.person,
+                           client: server.client, online: reachability.online, rests: rests)
+    }
+
+    /// (C2's review) Whether the credits can be asked for: deadwax in reach, and signed in to it - out of reach with
+    /// nothing kept, no block from the first frame.
+    private var creditsReach: Bool { reachability.online && server.client != nil }
+
+    /// (C2's review) The shown song's album's writes this session (AppNavigation.albumWrites): each one lets go of the
+    /// credits kept for its songs.
+    private var creditsWrites: Int {
+        shown?.track.albumId.flatMap { (id: String) -> Int? in navigation.albumWrites[id] } ?? 0
     }
 
     /// What Debug's raw album is asked for: the album the queue was played from, while Debug shows - nil otherwise.
