@@ -24050,3 +24050,135 @@ applied, seen failing, put back:
 coming down and staying checked; disc 2, downloaded again, checked; a damaged song held across a close and an open and a
 background relaunch; the words, and an admin's advice; Try again. Nothing ran against a real deadwax or Navidrome, nor in a
 simulator; the clone's APFS behaviour was seen on the Mac's own volume, not a phone's.
+
+
+### After the second review (27 Nov, the third commit)
+
+The second review found the migration, the clone's safety, FLACTail and the three-failure rule sound, confirmed the
+playback finding above and took it further: the check now passed copies that then played 2 s short. Its trace:
+FileSource's read throws (`kind: .decode`) -> PlaybackEngine's `pump` -> `feedFailed` -> `fail` -> `reset()`, which drops
+the ~2 s scheduled ahead, and the App skips the song with a "Skipped …" notice - the gapless join lost. The failing read
+holds the song's last *real* frame, so stopping at STREAMINFO's count couldn't help; only taking the tail's bytes away
+does. So the fix is in this slice, the engine untouched.
+
+**One cut, for the check and for playback (FLACCut, DeadwaxAudio).** `FLACCut.of(file, prefix:, scratch:)` reads the
+file's last 160 bytes (FLACTail); with tags after the audio, and the file a FLAC (`FLACStreamInfo.read` finds one - an
+MP3's ID3v1 is its own parser's), it clones the file into `scratch` (`copyItem`: an APFS clone on the app's own volume)
+and cuts the clone before the tags; otherwise it answers the file itself. It throws `unread` when the last bytes can't be
+read and `uncut` when the clone can't be made, leaving none behind. `remove()` (and `deinit`) removes the clone. FLACVerifier
+calls it with `deadwax-check-`, FileSource with `deadwax-play-`. **FileSource** opens the clone when there is one and it
+opens, else the file itself as before (no tags, no clone to be made, or a clone AVAudioFile won't open); `close()` and
+`deinit` remove the clone; a failure's words use the file's own name, never the clone's. FileSource is also what a
+finished stream's kept copy plays through (SongFiles.streamSource) and what each turntable window opens
+(DeckWindows.fill), so those play the last frame too. PlaybackEngine has no diff.
+
+**Why a clone, not AudioFile callbacks.** AVAudioFile can't be opened through callbacks; a callback reader reporting a size
+that ends before the tags means AudioFileOpenWithCallbacks and ExtAudioFile (ExtAudioFileWrapAudioFileID) in place of
+AVAudioFile - its own read, seek and length - for tagged files only: a second decode path beside the one every other file
+takes, which the check would have to share to keep reading what playback reads. The clone keeps one decoder, AVAudioFile,
+for every file and both callers, costs no bytes copied, and was already the check's.
+
+**What a cut costs** (the turntable's windows open one each): measured on this Mac in `aWindowOfATaggedCopysLastSecondIsMade`,
+50 opens and closes of a 19 KB tagged FLAC: 0.93-1.27 ms median (three runs) for the cut (a head read of 52 bytes, the tail's 160, the
+clone, its cut, its date, the open and the remove), against 0.45-0.60 ms for the same file untagged (the tail's 160 bytes
+the only extra). APFS clones and removes in metadata alone, so the file's size shouldn't move it; not measured on a phone.
+An untagged file - every window the server's `/scrub` cuts, and every file without a tail - pays one 160-byte read.
+
+**Leftovers.** A force-quit or iOS ending the app mid-check or mid-song leaves a clone in tmp. `FLACCut.sweep(scratch,
+before:)` removes every file named `deadwax-check-` or `deadwax-play-` created before `before` - `FLACCut.processStart`,
+the kernel's start time of this process (sysctl KERN_PROC_PID's `p_starttime`; now if it can't be read) - and the App calls
+it as the first line of DeadwaxApp's `init`, before a check or the player opens anything. **An APFS clone keeps its
+source's creation date** (seen on this Mac: a clone of a file dated 2017 was dated 2017), so FLACCut gives each clone its
+own (now) as it makes it; a sweep never takes one this process is reading.
+
+**A clone that can't be made keeps the copy.** `FLACVerifier.Outcome.later(String)`: the device's trouble (tmp full or
+gone), not the copy's. DownloadModel's `checked` notes it and returns, as for `.stopped`: the copy stays, unchecked, and
+the next settle queues it again. Never a try, never deleted. (The review's "keep `.unreadable` for read, clone and buffer
+failures" is read here as "not `.damaged`": the clone's failure had to leave `.unreadable` to keep the copy, as its item 3
+asks; `.unreadable` stays for a tail that can't be read and a buffer that can't be had.)
+
+**A FLAC iOS can't open is damaged.** Its head (STREAMINFO, read by the caller) and its tail (FLACCut) were just read, so
+AVAudioFile refusing it is the copy's bytes: `.damaged`, held as a mismatch is - as `.unreadable` it was asked again at every
+launch. The head-only case (STREAMINFO and no audio, with and without an ID3v1 tail) asserts `.damaged` now.
+
+**A changed size resets the check's count.** `sizeAnswered` with a size it had before (`sizeExpected != nil`) that differs
+sets `soundTries` to 0 - another file on the server - not only when the song was damaged. A size learned where none was
+known changes no count.
+
+**The words key on being held.** `DownloadWords.failure(_:songID:server:admin:held:device:)`: "Can't keep this song: the
+copy on the server is damaged." (and an admin's "Replace the file on the server, then Try again.") only with `held` -
+`DownloadRules.isDamaged`. Below it a sound check's failure says "The copy didn't pass its sound check." with the advice
+every download failure has, for a song tried again. The four places the App says a failure pass it: Settings > Downloads'
+Didn't download (from the row's record), and the album's, a song's and a playlist's download menus
+(`DownloadModel.isDamaged(songID)`). The new line is the last of `everyLine` (index 106), so no fixture index moved; it
+and the four `failure(soundMismatch, held:, admin:)` lines were added to words/iphone.json and mac.json by hand.
+
+**STREAMINFO past an ID3v2 tag by a seek.** `FLACStreamInfo.read` reads 10 bytes, seeks past the tag (`id3v2Length`), and
+reads the 42 of "fLaC" and STREAMINFO - 52 bytes at most, where the second commit's `headLength` read the whole tag into
+memory, on the main actor, at each arrival. `headLength` is gone. Pinned on a 20 MB tag (a hole in the file).
+
+**The carry-over's row only once its writes are in.** DownloadModel's `update` returns whether its transaction committed
+(false with no store or a rolled-back transaction, true with nothing to change); settle writes `damage_recheck` only then,
+so a transaction that failed carries over at the next launch instead of never.
+
+**Fixtures.** `verify-16-44k-long.flac` (make-test-album.py's `long_signal`, the same encoder; tests/test_ios_install.py checks
+it is the script's and that libsndfile hears its MD5, and the reference `flac -t` passed it): 164,384 frames in 4096-frame
+blocks, the last 544 - the album's shape - 39 CONSTANT blocks and two VERBATIM, never a zero sample. The check reads it in
+six chunks of 32,768, playback in 0.5 s reads. **Tails left as they are**: a Lyrics3v2 tag, an ID3v2 tag appended at the
+end, and an extended "TAG+" tag are not recognised by FLACTail, so a file with one is decoded whole and fails the check as
+damage - it fails safe (never kept as matched with bytes it didn't check). None was seen among the review's files.
+
+The verifier and playback on it (DamagedCopyTests' second suite, ATaggedCopyPlaysWholeTests):
+
+| what (the album-shaped fixture, 164,384 frames) | outcome |
+| --- | --- |
+| the check: no tags, an ID3v1 tag, an APEv2 tag, APEv2 then ID3v1 | matched, every one |
+| the check stopped after two of its six chunks | `.stopped` at the third ask; no clone left |
+| the check, cut 100 bytes short in its last frame, with an ID3v1 tag | damaged |
+| FileSource, each tail, 0.5 s reads | all 164,384 frames, sample for sample the untagged file's; one clone while open, none after `close()`; the file unchanged |
+| FileSource from 3,000 frames before the end, ID3v1 | the untagged file's last 3,000 frames |
+| the real PlaybackEngine offline at the app's settings (0.5 s buffers, 2 s ahead, 1 s to start), each tail | 164,384 of 164,384 frames heard, every sample the untagged file's, `.ended`, no failure |
+| a turntable window of the last second (APEv2 then ID3v1) | 44,100 frames, ending at the song's end |
+| a head alone (STREAMINFO, no audio), with and without an ID3v1 tail | damaged (iOS can't open it), no clone left |
+| a clone that can't be made (its folder gone) | `.later`, naming the copy; the copy unchanged |
+
+**Streaming, as it arrives** (StreamSource, its own AudioFileStream parser - not FileSource, not cut): on this Mac it too loses a tagged FLAC's last packet,
+but differently: with an ID3v1 tag, an APEv2 tag or both, at 16 KB and 1 MB steps, it gives 163,840 of 164,384 frames -
+the last 544-frame packet, the one the tags run into, never given - and then ends cleanly: no failure, no skip, no
+notice. The untagged file gives all 164,384. So a tagged song streamed the first time loses its last 12 ms and the next
+song joins that much early (a click, likely, on a seamless album); played again from what streaming kept, it plays
+whole (FileSource). Not fixed here - StreamSource reads bytes as they arrive and only learns the file's end at the end;
+cutting there is its own change. Pinned in `StreamingATaggedCopyTests` as a known issue (`withKnownIssue`), so the day
+it plays whole the test says so; never more than the last packet lost is a plain expectation.
+
+**Verified** on this Mac (Xcode's Swift, my own scratch and derived data): `swift test` - Core 2552 tests in 261 suites passed, Turntable 12, Audio 168 in 21 suites with 6 known issues, all six StreamSource's (three tails, two step sizes); the iOS Debug build and the Mac Catalyst Release build, unsigned, both BUILD SUCCEEDED with no warning in a touched file; pytest's tests/test_ios_*.py and test_source_bytes.py, 1098 passed, 1 skipped; pyflakes on src, tests and make-test-album.py clean; every sim, 100 of 100 passed; the .xcodeproj unchanged. Eighteen mutations, each made alone and the files put back byte for byte, every one caught:
+
+| | the mutation | caught by |
+| --- | --- | --- |
+| 1a | FileSource opens the file itself despite its tags | fileSourceDeliversEveryFrameOfATaggedCopy; theEngineOfflinePlaysATaggedCopyToItsEnd (a failure, never `.ended`) |
+| 1b | FileSource's `close()` leaves the clone | fileSourceDeliversEveryFrameOfATaggedCopy |
+| 1c | the clone not cut | fileSourceDeliversEveryFrameOfATaggedCopy; validFLACsAreMatchedAndDamagedOnesFailTheCheck |
+| 1d | the downloaded file cut instead of its clone | validFLACsAreMatchedAndDamagedOnesFailTheCheck (the file changed); theCloneIsGoneOnEveryWayOut; fileSourceDelivers… |
+| 1e | FLACCut's FLAC check dropped (an MP3's tail cut too) | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2a | the sweep removes nothing | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2b | the sweep takes this process's clones too | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2c | a clone keeps its source's creation date | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2d | the App's sweep at start removed | test_a_start_sweeps_the_clones_before_anything_opens_a_file (source) |
+| 3a | the verifier calls a clone it couldn't make unreadable | theCloneIsGoneOnEveryWayOut |
+| 3b | the App deletes the copy at `.later` | test_the_check_reads_the_whole_head_and_counts_a_decode_that_stopped_short_as_damage (source) |
+| 4 | a FLAC iOS can't open unreadable again | aFileThatCantBeReadIsTheDevicesTroubleOneThatCantBeOpenedIsDamaged |
+| 5 | a changed size keeps the count | itIsAskedForAgainWhenTheServersCopyChanges |
+| 6a | the damaged words for any sound check's failure (Core) | itSaysSoInAListenersWords |
+| 6b | a menu's words not told the song is held (App) | test_the_words_key_on_being_held_at_every_place_they_are_said (source) |
+| 7 | the carry-over's row written though its writes failed | test_a_launch_carries_over_once_and_reads_again_only_damaged_songs_albums_online (source) |
+| 8 | STREAMINFO read with the whole ID3v2 tag again | test_streaminfo_is_read_past_an_id3v2_tag_by_a_seek (source) |
+| 9 | a decode error not counted as damage | theCloneIsGoneOnEveryWayOut; validFLACsAreMatchedAndDamagedOnesFailTheCheck |
+
+"(source)" marks a test that reads the source rather than running it: the App's code can't be run here (no simulator), and
+8's read of the whole tag still answers right - only its cost is wrong - so the 20 MB tag's test passes either way.
+
+**Not verified** - only the phones and the Mac can say (check 651, which now says so): a tagged song of disc 1 downloaded,
+or played from what streaming kept, heard to its end with no "Skipped" notice and the next song joining seamlessly; the
+turntable's last second of it; a tagged song while it streams the first time (on the Mac 12 ms short - whether a phone's join clicks); the words below damaged on a
+screen; the sweep after a real force-quit (nothing on screen shows tmp). The cut's cost was measured on this Mac's APFS,
+not a phone's.

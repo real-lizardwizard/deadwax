@@ -141,12 +141,14 @@ private func rendered(_ tracks: [EngineTrack], frames: Int) throws -> [[Float]] 
         try withDownloads { music in
             let bad = music.appendingPathComponent("bad.flac")
             let good = try Data(contentsOf: try fixture("verify-16-44k.flac"))
-            // STREAMINFO whole, the frames gone: iOS can't decode it
+            // STREAMINFO whole, the frames gone: iOS can't open it - (27 Nov, the third commit) its head and tail read,
+            // that is the copy's bytes: damaged, held as a mismatch is
             try (good.prefix(42) + Data(repeating: 0x55, count: 4_000)).write(to: bad)
             let info = FLACStreamInfo.parse(good)
-            if case .unreadable = FLACVerifier.verify(bad, info: info) {} else {
+            let outcome = FLACVerifier.verify(bad, info: info)
+            if case .damaged = outcome {} else {
                 // AudioToolbox may decode nothing rather than fail: then the sound can't match
-                #expect(FLACVerifier.verify(bad, info: info) == .mismatch)
+                #expect(outcome == .mismatch, "\(outcome)")
             }
             #expect(FLACVerifier.verify(try fixture("verify-24-96k.flac"), info: FLACStreamInfo.parse(try Data(contentsOf: try fixture("verify-24-96k.flac"))),
                                         stop: { true }) == .stopped)

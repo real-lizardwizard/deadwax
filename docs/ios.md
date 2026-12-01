@@ -3748,8 +3748,9 @@ normalization as a stream.
   against the fingerprint the file carries, so a copy that arrived damaged is fetched again (three
   tries). A copy that fails the sound check three times is the file on deadwax damaged: the app
   stops downloading it until that file changes (see [Damaged downloads](#damaged-downloads-651)).
-  Tags in the file - a big cover, or ID3v1 and APEv2 tags after the music - are not damage. A
-  song plays before its check is done.
+  Tags in the file - a big cover, or ID3v1 and APEv2 tags after the music - are not damage, and a
+  song with them plays to its very end, joining the next seamlessly. A song plays before its check
+  is done.
 - **Waiting.** A download waits, and says so, for Wi-Fi (see Download over, below), for a connection,
   for deadwax, for you to sign in, for room under the storage limit, or for space on the phone, and
   starts by itself when it can. Your library's own downloads can also wait for the phone to charge
@@ -7661,8 +7662,11 @@ never trims or repairs a file.
 The check itself was wrong about two kinds of good file, and isn't now: a FLAC with an ID3v1 or APEv2 tag after its
 music (iOS counts the tag as music, so the check stopped short at the end and called the copy unreadable - Random
 Access Memories disc 1), and one with a large cover in the ID3v2 tag in front (over about 64 KB, so it was kept
-"checked by size", never checked - disc 2). The first time this build opens, each song an earlier build gave up on
-after its check is asked for afresh once, so those come down and stay. Settings > Downloads' **Checked** line no longer
+"checked by size", never checked - disc 2). A file of the first kind also played two seconds short: the app skipped to
+the next song with a "Skipped" notice, losing the seamless join. It now plays to its very end, downloaded or kept whole
+from streaming, and so does the turntable's record of it. Streamed the first time, as it arrives, it still loses its
+last hundredth of a second (no skip, no notice), and the next song starts that much early. The first time this build opens, each song an earlier build
+gave up on after its check is asked for afresh once, so those come down and stay. Settings > Downloads' **Checked** line no longer
 counts a FLAC that was only checked by size; a copy already here that was kept that way stays so until it is
 downloaded again (Remove Download, then Download).
 
@@ -7674,9 +7678,15 @@ downloaded again (Remove Download, then Download).
   download** and in the album's download menu, **"Can't keep this song: the copy on the server is damaged."** (an
   admin is told to replace the file on the server, then Try again). Close the app from the app switcher and open it
   again: it isn't downloaded again (the log says "launch: N damaged, kept given up on", with no new "here" line for
-  it). Replace its file on deadwax, then open the app: it comes down once, by itself (the log says "1 damaged, changed
-  on the server since, asked again"), and stays. **Try again** downloads a damaged song at once. On the Mac, the same.
-  On Ethan's phone too, or "not done yet".
+  it). Replace its file on deadwax, then open the app: if the new file's size is different it comes down once, by
+  itself (the log says "1 damaged, changed on the server since, asked again"), and stays; a replacement of exactly the
+  same size isn't seen, so **Try again** for it. **Try again** downloads a damaged song at once. A song of disc 1
+  downloaded (or played twice, the second time from what streaming kept) plays to its very end - its last seconds
+  heard, no "Skipped" notice, and the next song joining with no gap - and the turntable plays its last second. Stream
+  a song of disc 1 the first time (not downloaded, nothing kept yet) into the next: on the Mac's own test it loses its
+  last 544 samples (12 ms) with no skip or notice, so say whether the join sounds clean or clicks. On the Mac, the same.
+  On Ethan's phone too, or "not done yet". Only the phones and the Mac can tell all of this: the tests here play files
+  offline, through the same code, but not the App around it, nor a phone's own iOS, nor a real stream.
 
 ## What it can't do yet
 
@@ -7757,7 +7767,8 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | Your library didn't download with the app closed | iOS decides when the app runs in the background, and may not for hours; Background App Refresh off (the iPhone's Settings > General) or Low Power Mode stops it, and so does swiping deadwax away in the app switcher. Opening the app checks and downloads at once. Settings > This phone > Debug > Your library > In the background (an admin's) says whether iOS ran it. |
 | **"Waiting for space on this phone"** (on the Mac, **"…on this Mac"**) | The phone itself is full: make room in the iPhone's Settings > General > iPhone Storage. On the Mac, its disk is: make room (System Settings > General > Storage). |
 | **"2 songs didn't download"**, with why ("The copy kept arriving the wrong size.", "This song isn't on deadwax any more.") | **Try again** in Settings > Downloads. If it keeps failing, the file on the server may be damaged: play it on the web app. |
-| **"Can't keep this song: the copy on the server is damaged."** | Three copies of its file on deadwax failed the sound check (bytes after the end of the music, or damage inside), so the app has stopped downloading it. Whoever runs deadwax replaces the file (get the album again from another source); the next time the app opens with deadwax in reach, it sees the new file and downloads it by itself. **Try again** in Settings > Downloads downloads the same file afresh, up to three more times. Tags in a good file (a big cover, ID3v1 or APEv2 after the music) are not damage. |
+| **"Can't keep this song: the copy on the server is damaged."** | Three copies of its file on deadwax failed the sound check (bytes after the end of the music, or damage inside), so the app has stopped downloading it. Whoever runs deadwax replaces the file (get the album again from another source); the next time the app opens with deadwax in reach, it sees the new file and downloads it by itself, if its size changed; otherwise **Try again**. **Try again** in Settings > Downloads downloads the same file afresh, up to three more times. Tags in a good file (a big cover, ID3v1 or APEv2 after the music) are not damage. |
+| **"The copy didn't pass its sound check."** | Its last copy failed the sound check, but not three times, so the app tries again the next time it opens - or **Try again** in Settings > Downloads now. A file that fails three times says "Can't keep this song: the copy on the server is damaged." instead. |
 | Settings > Downloads: **"This phone couldn't read its downloads - close deadwax from the app switcher and open it again."** (on the Mac, **"This Mac couldn't read its downloads - quit deadwax and open it again."**) | Downloads are off until the app opens again; nothing is deleted, and downloaded songs stream meanwhile. If it lasts, the phone (or the Mac) may be nearly full. |
 | **"Not on this phone - it plays once deadwax is back."** | The song isn't downloaded and deadwax can't be reached. Download what you want offline before you go. |
 | The beep album isn't found | Make it with `make-test-album.py` into your music library (see "What you need"), let Navidrome scan it, then Check again in Settings > This phone > Debug (an admin's). |

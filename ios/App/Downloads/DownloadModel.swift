@@ -265,6 +265,12 @@ final class DownloadModel {
         DownloadRules.state(records[songID], received: received[songID], planned: planned[songID])
     }
 
+    /// (27 Nov, the third commit) Whether the song is held as damaged (DownloadRules.isDamaged) - what its failure's words
+    /// key on (DownloadWords.failure's `held`).
+    func isDamaged(_ songID: String) -> Bool {
+        records[songID].map(DownloadRules.isDamaged) ?? false
+    }
+
     /// An album's state from its songs (spec 2.2) - the album page's control, hero line and footer.
     func album(_ songs: [Song]) -> AlbumDownload {
         AlbumDownload.of(songs.map(facts))
@@ -1008,7 +1014,7 @@ final class DownloadModel {
         // says nothing, and nothing is carried over
         let recheck = first && ((try? opened.database.meta(DownloadRules.recheckKey) == nil) ?? false)
         let carried = recheck ? Set(records.values.filter(DownloadRules.carriedOver).map(\.id)) : []
-        update(Array(records.keys)) { record in
+        let committed = update(Array(records.keys)) { record in
             var r = record
             if r.state == .fetching, self.live[r.id] == nil { r = DownloadRules.apply(.cancelled(resume: nil), to: r) }
             if r.state == .done, let name = r.fileName, let url = opened.fileURL(r),
@@ -1018,7 +1024,9 @@ final class DownloadModel {
             if first { r = DownloadRules.atLaunch(r, recheck: recheck) }
             return r
         }
-        if recheck {
+        // (the third commit) marked made only once its writes are in: a transaction that failed carries over at the next
+        // launch instead
+        if recheck, committed {
             try? opened.database.setMeta(DownloadRules.recheckKey, String(ListenTracker.wallMs()))
             if !carried.isEmpty { note("launch: \(carried.count) given up on after a check, asked again once (carry-over)") }
         }
@@ -1875,6 +1883,11 @@ final class DownloadModel {
             try? FileManager.default.removeItem(at: url)
             record = DownloadRules.apply(.unreadable, to: record)
             note("\(id): \(words)")
+        case .later(let words):
+            // (the third commit) no clone could be cut to check it - this device's trouble, not the copy's: it stays,
+            // unchecked, and the next settle queues it again, as a stopped check
+            note("\(id): \(words) - checked again later")
+            return
         case .stopped:
             note("\(id): check stopped, again later")
             return
@@ -2025,16 +2038,21 @@ final class DownloadModel {
 
     // MARK: the store's rows, read back
 
-    private func update(_ ids: [String], _ change: (DownloadRecord) -> DownloadRecord) {
-        guard let store, !ids.isEmpty else { return }
-        try? store.database.transaction {
+    /// `change` made to each of `ids`' rows in one transaction, and the rows read back. (The third commit) Whether its
+    /// writes are in: false with no store, or a transaction that failed (rolled back); true with nothing to change.
+    @discardableResult
+    private func update(_ ids: [String], _ change: (DownloadRecord) -> DownloadRecord) -> Bool {
+        guard let store else { return false }
+        guard !ids.isEmpty else { return true }
+        let committed = (try? store.database.transaction {
             for id in ids {
                 guard let record = try store.database.song(id) else { continue }
                 let changed = change(record)
                 if changed != record { try store.database.put(changed) }
             }
-        }
+        }) != nil
         reload()
+        return committed
     }
 
     private func reload() {

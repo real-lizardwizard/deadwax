@@ -97,6 +97,17 @@ private func failed(_ failure: DownloadFailure, id: String = "s1", album: String
         var held = changed
         for _ in 1...DownloadRules.maxTries { held = soundFailed(held) }
         #expect(DownloadRules.isDamaged(held) && DownloadRules.apply(.sizeAnswered(994), to: held) == held)
+        // (the third commit) any change of a size it had is another file: the old one's failed checks no longer count -
+        // not only once they made it damaged
+        let twice = soundFailed(soundFailed(song(size: 1_000)))
+        #expect(twice.soundTries == 2 && twice.state == .wanted && !DownloadRules.isDamaged(twice))
+        let other = DownloadRules.apply(.sizeAnswered(994), to: twice)
+        #expect(other.soundTries == 0 && other.sizeExpected == 994 && other.tries == twice.tries, "only the check's count")
+        #expect(DownloadRules.apply(.sizeAnswered(1_000), to: twice).soundTries == 2, "the same size: the same file")
+        // a size learned where none was known is no change of file
+        var unsized = soundFailed(song(size: nil))
+        unsized.soundTries = 2
+        #expect(DownloadRules.apply(.sizeAnswered(1_000), to: unsized).soundTries == 2)
     }
 
     @Test func aPersonsAskAsksItAfresh() {
@@ -191,14 +202,29 @@ private func failed(_ failure: DownloadFailure, id: String = "s1", album: String
 
     @Test func itSaysSoInAListenersWords() {
         let server = try? ServerAddress.parse("10.0.0.2:8090").get()
+        // (the third commit) the words key on being held: given up on after the check failed once - two wrong lengths
+        // before it - it is tried again, and nothing says the server's copy is damaged
+        var once = song()
+        for _ in 0..<2 { once = DownloadRules.apply(.wrongLength, to: DownloadRules.apply(.taskMade("t"), to: once)) }
+        once = soundFailed(once)
+        #expect(once.state == .failed && once.failure == .soundMismatch && !DownloadRules.isDamaged(once))
         for admin in [false, true] {
             for device in [Device.iPhone, .mac] {
-                let line = DownloadWords.failure(damaged().failure!, songID: "s1", server: server, admin: admin, device: device)
+                let held = damaged()
+                let line = DownloadWords.failure(held.failure!, songID: "s1", server: server, admin: admin,
+                                                 held: DownloadRules.isDamaged(held), device: device)
                 #expect(line.text == "Can't keep this song: the copy on the server is damaged.")
                 // the check's own words are for whoever runs deadwax alone - and so is the file to replace
                 #expect((line.detail != nil) == admin)
                 #expect(line.advice == (admin ? "Replace the file on the server, then Try again."
                                               : "Try again - if it keeps happening, tell whoever runs deadwax."))
+                let again = DownloadWords.failure(once.failure!, songID: "s1", server: server, admin: admin,
+                                                  held: DownloadRules.isDamaged(once), device: device)
+                #expect(again.text == "The copy didn't pass its sound check.")
+                #expect(!again.text.contains("damaged") && (again.detail != nil) == admin)
+                #expect(again.advice == (admin ? "Try again." : "Try again - if it keeps happening, tell whoever runs deadwax."))
+                // and held is what says so: the failure alone, not
+                #expect(DownloadWords.failure(.soundMismatch, songID: "s1", server: server, admin: admin, device: device) == again)
             }
         }
     }
@@ -270,13 +296,12 @@ private func ape(items: Int, header: Bool) -> Data {
         for payload in [0, 128, 58_000, 76_000, 300_000] {
             let data = id3v2(payload) + streamInfo()
             #expect(FLACStreamInfo.parse(data)?.sampleRate == 44_100, "\(payload)")
-            #expect(FLACStreamInfo.headLength(data.prefix(10)) == max(64 * 1024, 10 + payload + 42), "\(payload)")
+            #expect(FLACStreamInfo.id3v2Length(data.prefix(10)) == 10 + payload, "\(payload)")
             // one byte short of the STREAMINFO is not enough
             #expect(FLACStreamInfo.parse(data.prefix(10 + payload + 41)) == nil, "\(payload)")
         }
         #expect(FLACStreamInfo.parse(id3v2(100, footer: true) + streamInfo())?.channels == 2, "a footer is 10 more")
         #expect(FLACStreamInfo.id3v2Length(streamInfo()) == 0 && FLACStreamInfo.id3v2Length(Data([0x49, 0x44])) == 0)
-        #expect(FLACStreamInfo.headLength(streamInfo()) == 64 * 1024)
     }
 
     @Test func aFilesStreamInfoIsReadFromAsMuchOfItsHeadAsItNeeds() throws {
@@ -289,6 +314,20 @@ private func ape(items: Int, header: Bool) -> Data {
             let info = try #require(FLACStreamInfo.read(url), "\(payload)")
             #expect(info.sampleRate == 96_000 && info.bitsPerSample == 24 && info.md5Known, "\(payload)")
         }
+        // (the third commit) the tag is seeked past, never read into memory (it ran on the main actor at each arrival):
+        // one of 20 MB - a hole in the file - and the 42 bytes after it
+        let big = folder.appendingPathComponent("big.flac")
+        let payload = 20_000_000
+        try id3v2(payload).prefix(10).write(to: big)
+        let handle = try FileHandle(forWritingTo: big)
+        try handle.seek(toOffset: UInt64(10 + payload))
+        try handle.write(contentsOf: streamInfo(rate: 48_000))
+        try handle.close()
+        #expect(FLACStreamInfo.read(big)?.sampleRate == 48_000)
+        // a tag that says it is longer than the file: nothing after it to read
+        let past = folder.appendingPathComponent("past.flac")
+        try id3v2(64).prefix(10).write(to: past)
+        #expect(FLACStreamInfo.read(past) == nil)
         let short = folder.appendingPathComponent("short.flac")
         try streamInfo().prefix(20).write(to: short)
         #expect(FLACStreamInfo.read(short) == nil)

@@ -15,6 +15,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 MODEL = (REPO / "ios" / "App" / "Downloads" / "DownloadModel.swift").read_text(encoding="utf-8")
 SCREEN = (REPO / "ios" / "App" / "Downloads" / "DownloadsScreen.swift").read_text(encoding="utf-8")
+CONTROL = (REPO / "ios" / "App" / "Downloads" / "DownloadControl.swift").read_text(encoding="utf-8")
+APP = (REPO / "ios" / "App" / "DeadwaxApp.swift").read_text(encoding="utf-8")
+STREAMINFO = (REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore" / "FLACStreamInfo.swift").read_text(encoding="utf-8")
 
 
 def body(source: str, signature: str) -> str:
@@ -39,6 +42,9 @@ def test_a_launch_carries_over_once_and_reads_again_only_damaged_songs_albums_on
     assert ".launched" not in settle and ".retry" not in settle
     assert "try? opened.database.setMeta(DownloadRules.recheckKey, String(ListenTracker.wallMs()))" in settle
     assert settle.index("DownloadRules.atLaunch(r, recheck: recheck)") < settle.index("setMeta(DownloadRules.recheckKey")
+    # (the third commit) the carry-over marked made only once its writes are in
+    assert "let committed = update(Array(records.keys)) { record in" in settle
+    assert "        if recheck, committed {\n            try? opened.database.setMeta(DownloadRules.recheckKey" in settle
     launch = body(settle, "        if first {\n            let held")
     assert ("readAgain(DownloadRules.albumsReadAgain(Array(records.values), carried: carried, online: reachability.online),\n"
             "                      client: server.client)") in launch
@@ -112,10 +118,46 @@ def test_the_check_reads_the_whole_head_and_counts_a_decode_that_stopped_short_a
     assert "try? FileManager.default.removeItem(at: url)" in damaged
     assert "record = DownloadRules.apply(.soundMismatch, to: record)" in damaged
     assert 'note("\\(id): \\(words)")' in damaged
-    # a file iOS couldn't open or read keeps today's rule
-    unreadable = checked[checked.index("        case .unreadable(let words):"):checked.index("        case .stopped:")]
+    # a file iOS couldn't read keeps today's rule
+    unreadable = checked[checked.index("        case .unreadable(let words):"):checked.index("        case .later(let words):")]
     assert "record = DownloadRules.apply(.unreadable, to: record)" in unreadable
     assert 'note("\\(id): checked \\(String(format: "%.1f", seconds)) s - \\(outcome)")' in checked
+    # (the third commit) a clone that couldn't be cut keeps the copy, unchecked, as a stopped check does: no delete, no try
+    later = checked[checked.index("        case .later(let words):"):checked.index("        case .stopped:")]
+    assert "removeItem" not in later and "DownloadRules.apply" not in later
+    assert 'note("\\(id): \\(words) - checked again later")\n            return\n' in later
+
+
+def test_the_update_says_whether_it_committed():
+    update = body(MODEL, "private func update(_ ids: [String], _ change: (DownloadRecord) -> DownloadRecord) -> Bool")
+    assert "guard let store else { return false }" in update
+    assert "let committed = (try? store.database.transaction {" in update
+    assert "}) != nil" in update and update.rstrip().endswith("return committed\n    }")
+
+
+def test_the_words_key_on_being_held_at_every_place_they_are_said():
+    # every listener's failure words in the App say whether the song is held as damaged
+    calls = SCREEN.count("DownloadWords.failure(") + CONTROL.count("DownloadWords.failure(")
+    assert calls == 4 and MODEL.count("DownloadWords.failure(") == 0
+    assert "held: first.map(DownloadRules.isDamaged) ?? false" in SCREEN
+    assert CONTROL.count("held: downloads.isDamaged(") == 3
+    assert ("    func isDamaged(_ songID: String) -> Bool {\n"
+            "        records[songID].map(DownloadRules.isDamaged) ?? false\n"
+            "    }") in MODEL
+
+
+def test_a_start_sweeps_the_clones_before_anything_opens_a_file():
+    init = body(APP, "    init() {")
+    first = init.split("\n")[1:4]
+    assert [line.strip() for line in first if not line.strip().startswith("//")][0] == "FLACCut.sweep()"
+    assert APP.count("FLACCut.sweep(") == 1
+
+
+def test_streaminfo_is_read_past_an_id3v2_tag_by_a_seek():
+    read = body(STREAMINFO, "    public static func read(_ url: URL) -> FLACStreamInfo? {")
+    assert "handle.seek(toOffset: UInt64(at))" in read
+    assert "handle.read(upToCount: 8 + 34 - head.count)" in read
+    assert "headLength" not in STREAMINFO and "64 * 1024" not in STREAMINFO
 
 
 def test_the_downloads_screen_counts_a_flac_kept_by_size_as_by_size():

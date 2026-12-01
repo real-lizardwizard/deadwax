@@ -250,12 +250,15 @@ private func isDamage(_ outcome: FLACVerifier.Outcome) -> Bool {
             // stopped before the first chunk
             #expect(FLACVerifier.verify(url, info: info, scratch: scratch, stop: { true }) == .stopped)
             #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "stopped")
-            // a clone that can't be made (its folder isn't there): the device's trouble, not the copy's
+            // a clone that can't be made (its folder isn't there): the device's trouble, not the copy's - checked later,
+            // never a try, and the copy kept as it is (the third commit)
             let nowhere = scratch.appendingPathComponent("gone", isDirectory: true)
-            guard case .unreadable = FLACVerifier.verify(url, info: info, scratch: nowhere) else {
-                Issue.record("a clone that can't be made is unreadable")
+            let later = FLACVerifier.verify(url, info: info, scratch: nowhere)
+            guard case .later(let words) = later else {
+                Issue.record("a clone that can't be made is checked later: \(later)")
                 return
             }
+            #expect(words.contains("tagged.flac"), "the copy's own name: \(words)")
             #expect(try Data(contentsOf: url) == flac + id3v1)
             // damaged, through a clone
             try (flac.prefix(flac.count - 200) + id3v1).write(to: url)
@@ -264,7 +267,7 @@ private func isDamage(_ outcome: FLACVerifier.Outcome) -> Bool {
         }
     }
 
-    @Test func aFileThatCantBeReadIsTheDevicesTroubleNotDamage() throws {
+    @Test func aFileThatCantBeReadIsTheDevicesTroubleOneThatCantBeOpenedIsDamaged() throws {
         try withFolders { music, scratch in
             let flac = try fixture("verify-16-44k.flac")
             let info = try #require(FLACStreamInfo.parse(flac))
@@ -273,11 +276,256 @@ private func isDamage(_ outcome: FLACVerifier.Outcome) -> Bool {
                 Issue.record("a file that isn't there is unreadable")
                 return
             }
-            // its head alone: STREAMINFO, no audio - iOS opens it, and finds none of its frames
-            let url = music.appendingPathComponent("head.flac")
-            try flac.prefix(flac.count - (try FLACParts(flac)).audio.count).write(to: url)
-            let outcome = FLACVerifier.verify(url, info: info, scratch: scratch)
-            #expect(outcome != .matched, "\(outcome)")
+            // (the third commit) its head alone - STREAMINFO, no audio: its head and tail read, and iOS can't open it -
+            // is the copy's bytes, damaged, held as a mismatch is (as unreadable it was asked again at every launch)
+            for (name, tail) in [("head.flac", Data()), ("head-tagged.flac", id3v1)] {
+                let url = music.appendingPathComponent(name)
+                try (flac.prefix(flac.count - (try FLACParts(flac)).audio.count) + tail).write(to: url)
+                let outcome = FLACVerifier.verify(url, info: info, scratch: scratch)
+                guard case .damaged(let words) = outcome else {
+                    Issue.record("\(name): a FLAC iOS can't open is damaged: \(outcome)")
+                    continue
+                }
+                #expect(words.contains(name), "the copy's own name, not the clone's: \(words)")
+                #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "\(name)")
+            }
+        }
+    }
+}
+
+// (27 Nov, notes/ios.md "A damaged song stops looping", the third commit) A FLAC with tags after its audio plays whole:
+// FileSource opens the clone the check reads (FLACCut), so the last read no longer fails - the reviewer's trace was
+// FileSource's error, the engine's `fail` and `reset()` dropping the ~2 s scheduled ahead, and the App skipping the song
+// with a "Skipped" notice and the gapless join lost. On the album's shape: 4096-frame blocks, the last one 544 frames.
+
+/// The album-shaped FLAC (make-test-album.py's `long_signal`): 164,384 frames, 41 blocks, the last 544 frames.
+private let longFrames = 40 * 4_096 + 544
+
+/// Every frame `source` gives, each channel, as it plays from (FileSource's reads of `maxFrames`).
+private func everyFrame(_ source: PCMSource, maxFrames: AVAudioFrameCount = 22_050) throws -> [[Float]] {
+    var out: [[Float]] = []
+    while case .frames(let buffer) = try source.read(maxFrames: maxFrames) {
+        if out.isEmpty { out = Array(repeating: [], count: Int(buffer.format.channelCount)) }
+        for channel in out.indices { out[channel] += samples(buffer, channel: channel) }
+    }
+    return out
+}
+
+/// The tails a downloaded copy may carry after its audio: each is cut off.
+private let tagTails: [(name: String, bytes: Data)] = [("an ID3v1 tag", id3v1), ("an APEv2 tag", apev2()),
+                                                        ("APEv2 then ID3v1", apev2() + id3v1)]
+
+@Suite(.serialized) struct ATaggedCopyPlaysWholeTests {
+    @Test func fileSourceDeliversEveryFrameOfATaggedCopy() throws {
+        try withFolders { music, scratch in
+            let flac = try fixture("verify-16-44k-long.flac")
+            let clean = music.appendingPathComponent("clean.flac")
+            try flac.write(to: clean)
+            let plain = try FileSource(url: clean, scratch: scratch)
+            #expect(!plain.readsACut && plain.length == Int64(longFrames))
+            #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "no tags: no clone")
+            let expected = try everyFrame(plain)
+            plain.close()
+            try #require(expected.count == 2 && expected[0].count == longFrames && expected[0].last != 0)
+            for tail in tagTails {
+                let url = music.appendingPathComponent("tagged.flac")
+                try (flac + tail.bytes).write(to: url)
+                let source = try FileSource(url: url, scratch: scratch)
+                #expect(source.readsACut && source.length == Int64(longFrames), "\(tail.name)")
+                #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).count == 1, "\(tail.name): its clone")
+                let got = try everyFrame(source)
+                #expect(got.count == 2 && got[0].count == longFrames, "\(tail.name): \(got.first?.count ?? 0) of \(longFrames) frames")
+                #expect(firstDifference(got[0], expected[0]) == nil && firstDifference(got[1], expected[1]) == nil,
+                        "\(tail.name): the samples a copy without the tags gives")
+                source.close()
+                #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "\(tail.name): closed, gone")
+                // the file itself never changed, its length the one deadwax gave
+                #expect(try Data(contentsOf: url) == flac + tail.bytes)
+            }
+            // a seek into the cut lands where it does in the file without the tags
+            let url = music.appendingPathComponent("tagged.flac")
+            try (flac + id3v1).write(to: url)
+            let late = try FileSource(url: url, start: .frame(Int64(longFrames - 3_000), rate: 44_100), scratch: scratch)
+            let tail = try everyFrame(late)
+            #expect(firstDifference(tail[0], Array(expected[0].suffix(3_000))) == nil, "\(tail[0].count) frames from the seek")
+            // dropped unclosed (the engine's sources are closed; a test's or a failure's may not be): gone with it
+        }
+    }
+
+    @Test func theCheckReadsTheAlbumsShapeTaggedAndAStopBetweenChunksLeavesNoClone() throws {
+        try withFolders { music, scratch in
+            let flac = try fixture("verify-16-44k-long.flac")
+            let url = music.appendingPathComponent("tagged.flac")
+            for tail in [(name: "no tags", bytes: Data())] + tagTails {
+                try (flac + tail.bytes).write(to: url)
+                let outcome = FLACVerifier.verify(url, info: FLACStreamInfo.read(url), scratch: scratch)
+                #expect(outcome == .matched, "\(tail.name): \(outcome)")
+            }
+            // stopped part way: after two of its six chunks
+            try (flac + id3v1).write(to: url)
+            var asked = 0
+            let stopped = FLACVerifier.verify(url, info: FLACStreamInfo.read(url), scratch: scratch) {
+                asked += 1
+                return asked > 2
+            }
+            #expect(stopped == .stopped && asked == 3, "\(stopped), asked \(asked)")
+            #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty, "stopped between chunks")
+            // cut short in its last frame, through the clone: damaged
+            try (flac.prefix(flac.count - 100) + id3v1).write(to: url)
+            let short = FLACVerifier.verify(url, info: FLACStreamInfo.read(url), scratch: scratch)
+            #expect(isDamage(short), "\(short)")
+        }
+    }
+
+    @Test func theEngineOfflinePlaysATaggedCopyToItsEnd() throws {
+        try withFolders { music, scratch in
+            let flac = try fixture("verify-16-44k-long.flac")
+            let clean = music.appendingPathComponent("clean.flac")
+            try flac.write(to: clean)
+            let expected = try everyFrame(try FileSource(url: clean, scratch: scratch))[0]
+            for tail in tagTails {
+                let url = music.appendingPathComponent("tagged.flac")
+                try (flac + tail.bytes).write(to: url)
+                // the app's own buffering (PlaybackEngine.Settings' defaults: 0.5 s buffers, 2 s ahead, 1 s to start)
+                var settings = PlaybackEngine.Settings()
+                settings.offline = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 44_100, channels: 2, interleaved: false)
+                settings.changeSettleSeconds = 0
+                settings.varispeedAtOne = testVarispeedAtOne
+                let engine = try PlaybackEngine(settings: settings)
+                engine.scheduleLag = testScheduleLag
+                let track = EngineTrack(key: 0, audio: EngineTrack.audio(songID: "tagged", level: nil), song: Song(id: "tagged")) { start in
+                    try FileSource(url: url, start: start, scratch: scratch)
+                }
+                engine.play([track], from: 0)
+                engine.settle()
+                var out: [Float] = []
+                // a second past its end
+                while out.count < longFrames + 44_100 {
+                    out += samples(try engine.renderOffline(4_096), channel: 0)
+                    try completionsHandled(engine)
+                    engine.settle()
+                    if case .failed = engine.phase { break }
+                }
+                let heard = (out.lastIndex { $0 != 0 } ?? -1) + 1
+                print("tagged playback: \(tail.name): \(heard) of \(longFrames) frames heard, \(engine.phase)")
+                #expect(engine.stateNow.failure == nil && engine.stateNow.failures == 0,
+                        "\(tail.name): no failure - \(String(describing: engine.stateNow.failure))")
+                #expect(engine.phase == .ended, "\(tail.name): \(engine.phase)")
+                #expect(heard == longFrames, "\(tail.name): \(heard) of \(longFrames) frames - \(Double(longFrames - heard) / 44_100) s short")
+                #expect(firstDifference(Array(out.prefix(longFrames)), expected) == nil, "\(tail.name): every sample")
+                engine.stop()
+            }
+        }
+    }
+
+    @Test func aWindowOfATaggedCopysLastSecondIsMade() throws {
+        // the turntable's windows open a FileSource each (DeckWindows.fill): one to the song's end reads its last frame
+        try withFolders { music, scratch in
+            let flac = try fixture("verify-16-44k-long.flac")
+            let url = music.appendingPathComponent("tagged.flac")
+            try (flac + apev2() + id3v1).write(to: url)
+            let seconds = Double(longFrames) / 44_100
+            let window = try DeckWindows.window(of: url, from: seconds - 1, seconds: 1, outputRate: 44_100, factor: nil)
+            #expect(window.pcm?.frames == 44_100 && abs(window.end - seconds) < 1e-3,
+                    "\(window.pcm?.frames ?? 0) frames to \(window.end)")
+            // what a window's cut costs: a head and a tail read, a clone, a cut and a remove - timed
+            var times: [Double] = []
+            for _ in 0..<50 {
+                let began = Date()
+                let source = try FileSource(url: url, scratch: scratch)
+                source.close()
+                times.append(Date().timeIntervalSince(began))
+            }
+            let plain = music.appendingPathComponent("plain.flac")
+            try flac.write(to: plain)
+            var plainTimes: [Double] = []
+            for _ in 0..<50 {
+                let began = Date()
+                let source = try FileSource(url: plain, scratch: scratch)
+                source.close()
+                plainTimes.append(Date().timeIntervalSince(began))
+            }
+            let median = { (xs: [Double]) -> Double in xs.sorted()[xs.count / 2] * 1_000 }
+            print(String(format: "tagged open: %.2f ms median (an untagged one %.2f ms), %d bytes", median(times), median(plainTimes),
+                         flac.count))
+            #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty)
+        }
+    }
+}
+
+@Suite struct FLACCutLeftoversTests {
+    @Test func aStartSweepsAnEarlierProcesssClonesAndNothingElse() throws {
+        try withFolders { music, scratch in
+            let manager = FileManager.default
+            let before = FLACCut.processStart
+            #expect(before <= Date() && before > Date().addingTimeInterval(-24 * 3_600), "\(before)")
+            func file(_ name: String, made: Date) throws {
+                let url = scratch.appendingPathComponent(name)
+                try Data([1, 2, 3]).write(to: url)
+                try manager.setAttributes([.creationDate: made], ofItemAtPath: url.path)
+            }
+            let earlier = before.addingTimeInterval(-60)
+            try file("deadwax-check-A.flac", made: earlier)
+            try file("deadwax-play-B.flac", made: earlier)
+            try file("deadwax-play-C.flac", made: before.addingTimeInterval(1))
+            try file("deadwax-scrub-D.flac", made: earlier)
+            try file("song.flac", made: earlier)
+            #expect(FLACCut.sweep(scratch, before: before) == 2)
+            let left = try manager.contentsOfDirectory(atPath: scratch.path).sorted()
+            #expect(left == ["deadwax-play-C.flac", "deadwax-scrub-D.flac", "song.flac"], "\(left)")
+            // a clone made now is dated now - a clone keeps its source's date otherwise - so a sweep never takes one this
+            // process is reading
+            let url = music.appendingPathComponent("tagged.flac")
+            try (try fixture("verify-16-44k.flac") + id3v1).write(to: url)
+            try manager.setAttributes([.creationDate: earlier], ofItemAtPath: url.path)
+            let cut = try FLACCut.of(url, prefix: FLACCut.playPrefix, scratch: scratch)
+            #expect(cut.isClone && cut.url.lastPathComponent.hasPrefix(FLACCut.playPrefix))
+            let made = try #require(try cut.url.resourceValues(forKeys: [.creationDateKey]).creationDate)
+            #expect(made >= before, "\(made)")
+            #expect(FLACCut.sweep(scratch, before: before) == 0 && manager.fileExists(atPath: cut.url.path))
+            cut.remove()
+            #expect(!manager.fileExists(atPath: cut.url.path))
+            // nothing to cut, or tags after something not a FLAC (an MP3's ID3v1 is its own parser's): the file itself
+            let plain = music.appendingPathComponent("plain.flac")
+            try fixture("verify-16-44k.flac").write(to: plain)
+            let mp3 = music.appendingPathComponent("song.mp3")
+            try (Data(repeating: 0xFF, count: 400) + id3v1).write(to: mp3)
+            for path in [plain, mp3] {
+                let asIs = try FLACCut.of(path, prefix: FLACCut.playPrefix, scratch: scratch)
+                #expect(!asIs.isClone && asIs.url == path, "\(path.lastPathComponent)")
+                asIs.remove()
+                #expect(manager.fileExists(atPath: path.path), "\(path.lastPathComponent): never removed")
+            }
+            #expect(try manager.contentsOfDirectory(atPath: scratch.path).sorted() == left)
+            // a file that isn't there: unread
+            #expect(throws: FLACCut.Failure.self) {
+                try FLACCut.of(music.appendingPathComponent("missing.flac"), prefix: FLACCut.playPrefix, scratch: scratch)
+            }
+        }
+    }
+}
+
+// (the third commit, reported, not fixed) Streaming a tagged copy as it arrives - StreamSource, AudioFileStream's own
+// parser, never cut - ends cleanly but 544 frames short on this Mac: the last packet, the one the tags run into, is
+// never given. No failure, no skip; the song's last 12 ms lost, and the next one joining that much early. Pinned as a
+// known issue: the day it plays whole, this says so (notes/ios.md "After the second review").
+@Suite struct StreamingATaggedCopyTests {
+    @Test func streamingATaggedCopyAsItArrivesLosesItsLastPacket() throws {
+        let flac = try fixture("verify-16-44k-long.flac")
+        func streamed(_ data: Data, step: Int) throws -> Int {
+            let source = try StreamSource(bytes: GrowingBytes(data, step: step), typeHint: kAudioFileFLACType)
+            defer { source.close() }
+            return try decodeAll(source, maxFrames: 22_050).count
+        }
+        for step in [16_384, 1_000_000] {
+            #expect(try streamed(flac, step: step) == longFrames, "untagged, \(step)-byte steps: whole")
+            for tail in tagTails {
+                let frames = try streamed(flac + tail.bytes, step: step)
+                withKnownIssue("StreamSource drops a tagged FLAC's last packet") {
+                    #expect(frames == longFrames, "\(tail.name), \(step)-byte steps: \(frames) of \(longFrames)")
+                }
+                #expect(frames >= longFrames - 544, "\(tail.name): never more than its last packet lost")
+            }
         }
     }
 }

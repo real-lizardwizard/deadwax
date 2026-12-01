@@ -87,7 +87,8 @@ public enum DownloadRules {
         /// (27 Nov) deadwax gives the song's file this size now (an album's answer): kept as the size expected. A copy
         /// here of another length isn't the file deadwax has now, so it is asked for again (8.4's "When the store
         /// changes a file"); and a damaged song's copy on the server has changed since it failed, so it is asked for
-        /// afresh, its tries from 0. A transcode has no size, and the same size changes nothing.
+        /// afresh, its tries from 0. Any change of a size it had starts its check's failures from 0 (another file). A
+        /// transcode has no size, and the same size changes nothing.
         case sizeAnswered(Int64)
     }
 
@@ -217,6 +218,9 @@ public enum DownloadRules {
         case .sizeAnswered(let size):
             guard !r.isTranscode, size > 0, r.sizeExpected != size else { break }
             if isDamaged(r) { r = apply(.retry, to: r) }
+            // (the third commit) a size it had before changed: another file on the server, so the checks the old one
+            // failed don't count against it - not only once they made it damaged
+            if r.sizeExpected != nil { r.soundTries = 0 }
             r.sizeExpected = size
             if r.state == .done, r.bytes != size { r = gone(r) }
         }

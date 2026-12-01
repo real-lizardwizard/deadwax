@@ -80,22 +80,47 @@ public struct AudioFailure: Error, CustomStringConvertible, Equatable {
 /// AVAudioFile decodes it (AudioToolbox has decoded FLAC since iOS 11, 24/96 and 24/192 included)
 /// into Float32 at its own rate, and a seek is sample-exact through `framePosition` - the start
 /// point's frame at the file's own rate.
+///
+/// (27 Nov, notes/ios.md "A damaged song stops looping", the third commit) A FLAC with an ID3v1 or an APEv2 tag after
+/// its audio is opened through FLACCut's clone cut off before the tags, the bytes the sound check read: CoreAudio counts
+/// the tags as audio, and the last read of the file itself fails on the frame holding the song's last samples - the
+/// engine's failure dropping the ~2 s it had scheduled ahead, and the song skipped. With no tags, or no clone to be made,
+/// the file itself, as before. The clone goes at `close()`, or when this goes; a failure's words name the file itself.
 public final class FileSource: PCMSource {
     let file: AVAudioFile
+    /// The clone opened in the file's place (nil: the file itself).
+    private let cut: FLACCut?
+    /// The file's own name, for a failure's words - never the clone's.
+    private let name: String
     public var format: AVAudioFormat? { file.processingFormat }
 
-    public init(url: URL, start: StartPoint = .beginning) throws {
-        do {
-            file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
-        } catch {
-            throw AudioFailure("iOS couldn't open \(url.lastPathComponent) to play: \(error.localizedDescription)",
-                               kind: .unsupported)
+    public init(url: URL, start: StartPoint = .beginning,
+                scratch: URL = FileManager.default.temporaryDirectory) throws {
+        let name = url.lastPathComponent
+        self.name = name
+        let clone = (try? FLACCut.of(url, prefix: FLACCut.playPrefix, scratch: scratch)).flatMap { $0.isClone ? $0 : nil }
+        if let clone, let opened = try? AVAudioFile(forReading: clone.url, commonFormat: .pcmFormatFloat32, interleaved: false) {
+            file = opened
+            cut = clone
+        } else {
+            clone?.remove()
+            do {
+                file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
+            } catch {
+                throw AudioFailure("iOS couldn't open \(name) to play: \(error.localizedDescription)", kind: .unsupported)
+            }
+            cut = nil
         }
         file.framePosition = min(start.frame(at: file.processingFormat.sampleRate), file.length)
     }
 
+    deinit { cut?.remove() }
+
     /// The song's length in frames.
     public var length: AVAudioFramePosition { file.length }
+
+    /// Whether it reads a clone cut before the file's tags (the tests).
+    var readsACut: Bool { cut != nil }
 
     public func read(maxFrames: AVAudioFrameCount) throws -> PCMRead {
         if file.framePosition >= file.length { return .end }
@@ -105,12 +130,11 @@ public final class FileSource: PCMSource {
         do {
             try file.read(into: buffer, frameCount: maxFrames)
         } catch {
-            throw AudioFailure("iOS couldn't decode \(file.url.lastPathComponent): \(error.localizedDescription)",
-                               kind: .decode)
+            throw AudioFailure("iOS couldn't decode \(name): \(error.localizedDescription)", kind: .decode)
         }
         return buffer.frameLength == 0 ? .end : .frames(buffer)
     }
 
-    public func close() {}
+    public func close() { cut?.remove() }
 }
 #endif

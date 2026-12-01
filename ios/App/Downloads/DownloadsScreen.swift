@@ -235,7 +235,8 @@ struct DownloadShelf {
         failed = Self.byAlbum(downloads.failed).map { albumID, records in
             let first = records.first { $0.failure != nil }
             let reason = DownloadWords.failure(first?.failure ?? .unsaved, songID: first?.id ?? "",
-                                               server: server.address, admin: server.access.seesDetail, device: Platform.device)
+                                               server: server.address, admin: server.access.seesDetail,
+                                               held: first.map(DownloadRules.isDamaged) ?? false, device: Platform.device)
             return Failed(id: albumID, album: downloads.keptAlbum(albumID), records: records, reason: reason)
         }
 

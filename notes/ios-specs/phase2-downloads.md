@@ -219,7 +219,9 @@ Said in the row's ••• (3.4), in You > Downloads (6.5), and as the reason a
   - the sound didn't match three times: **"The copy's sound didn't match the original."** (27 Nov, notes/ios.md "A
     damaged song stops looping": now **"Can't keep this song: the copy on the server is damaged."** - three of the sound
     check's failures, a mismatch or a decode that stops short, are the server's file damaged; an admin's advice is
-    "Replace the file on the server, then Try again.")
+    "Replace the file on the server, then Try again." Since the third commit only a song held so says it: one given up
+    on with fewer than three of the check's failures says **"The copy didn't pass its sound check."**, and is tried
+    again)
   - iOS couldn't open or decode it: **"This phone couldn't read the copy."** (as ErrorWords' media words say "This
     device couldn't play this song's audio", ErrorWords.swift:466 - "this phone" being the app's own word)
   - the file couldn't be written: **"This phone couldn't save it."**
@@ -1018,10 +1020,14 @@ inside `beginBackgroundTask`) - at utility priority:
      looping");
    - an all-zero MD5, or over 24 bits -> `bySize` ("Checked by size");
    - iOS can't open or decode it -> deleted, a try ("This phone couldn't read the copy."). Since 27 Nov a decode that
-     fails after the file opened is damage, as a mismatch is; only a file iOS can't open or read stays this.
+     fails after the file opened is damage, as a mismatch is; since the third commit so is a FLAC whose head and tail
+     were read but iOS can't open; only bytes that can't be read (or no memory for a buffer) stay this. A clone that
+     can't be made (below) keeps the copy, unchecked, and checks it again at the next settle - never a try.
    - (27 Nov) STREAMINFO is read past an ID3v2 tag of any size (`FLACStreamInfo.read`), not from the first 64 KB; a
      file ending in an ID3v1 or APEv2 tag is decoded through an APFS clone cut off before it (CoreAudio counts the
-     tag as audio and fails its last read), the downloaded file never changed.
+     tag as audio and fails its last read), the downloaded file never changed. Since the third commit playback opens
+     the same cut (FLACCut, in FileSource), so such a copy plays its last frame, and a launch sweeps clones a force-quit
+     left.
 3. **The loudness** (8.2's `loudness`): copied from the route as the album is asked for, after a warm
    (`POST /level/album/{id}`, whatever Normalization is set to - a person may turn it on later); read again at each
    launch for an album not yet `measured`, or whose `algorithm` isn't the server's.

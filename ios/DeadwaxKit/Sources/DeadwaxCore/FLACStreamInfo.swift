@@ -54,21 +54,20 @@ public struct FLACStreamInfo: Sendable, Equatable {
         return 10 + size + ((b[5] & 0x10) != 0 ? 10 : 0)
     }
 
-    /// How many of a file's first bytes `parse` needs, from its first 10 (27 Nov, notes/ios.md "A damaged song stops
-    /// looping"): 64 KB, or the ID3v2 tag in front and the 42 bytes after it when that is more. A downloaded copy with an
-    /// ID3v2 tag over about 64 KB (a big cover in it) was kept "by size" before, never checked.
-    public static func headLength(_ first: Data) -> Int {
-        max(64 * 1024, id3v2Length(first) + 8 + 34)
-    }
-
-    /// The STREAMINFO of the FLAC file at `url`: its first 10 bytes read, then `headLength` of them - nil when it
-    /// isn't a FLAC or can't be read. The one way a downloaded copy's is read (DownloadModel's arrival and its check).
+    /// The STREAMINFO of the FLAC file at `url` - nil when it isn't a FLAC or can't be read. The one way a downloaded
+    /// copy's is read (DownloadModel's arrival and its check, and FLACCut's). (27 Nov, notes/ios.md "A damaged song stops
+    /// looping") Its first 10 bytes read, then - past an ID3v2 tag in front, whatever its length, by a seek - the 42 of
+    /// "fLaC" and STREAMINFO: a copy with a big cover in its ID3v2 tag is checked, and the tag is never read into memory
+    /// (it ran on the main actor at each arrival). 52 bytes at most.
     public static func read(_ url: URL) -> FLACStreamInfo? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard let first = try? handle.read(upToCount: 10), !first.isEmpty else { return nil }
-        let rest = (try? handle.read(upToCount: headLength(first) - first.count)) ?? nil
-        return parse(first + (rest ?? Data()))
+        let at = id3v2Length(first)
+        if at > 0 { guard (try? handle.seek(toOffset: UInt64(at))) != nil else { return nil } }
+        let head = at > 0 ? Data() : first
+        guard let rest = try? handle.read(upToCount: 8 + 34 - head.count) else { return nil }
+        return parse(head + rest)
     }
 
     public var md5Known: Bool { md5.contains { $0 != 0 } }
