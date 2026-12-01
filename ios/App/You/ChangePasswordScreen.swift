@@ -50,7 +50,7 @@ struct ChangePasswordScreen: View {
         }
         .navigationTitle(OwnPassword.title)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(flow.changing)
+        .appBackHidden(flow.changing)
         .editOutOfReach(!reachability.online)
         .scrollDismissesKeyboard(.interactively)
         .toolbar {

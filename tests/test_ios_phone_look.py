@@ -976,8 +976,13 @@ def test_the_phones_pieces_read_and_grow_as_the_plan_says():
     assert ".frame(height: keyboardUp ? 0 : height)" in foot
     assert "keyboardWillShowNotification" in foot and "keyboardWillHideNotification" in foot
     # the back link is read as iOS's own back button is: the page, then "Back"
-    assert ".accessibilityLabel(PhonePieceWords.back(to: words))" in top
-    assert re.search(r'public static func back\(to page: String\) -> String \{\s*"\\\(page\), Back"\s*\}',
+    assert ".accessibilityLabel(PhonePieceWords.back(to: page ?? words))" in top
+    # (27 Nov) the page's name read in place of the words drawn when they aren't it ("Back", for a long name)
+    assert "var page: String?" in top[top.index("struct PhoneBack"):top.index("struct PhoneBigTitle")]
+    # ("Back" alone for a page with no name - the app's back on a page under with none, AppBack.swift)
+    assert re.search(r'public static func back\(to page: String\) -> String \{\s*'
+                     r'page\.trimmingCharacters\(in: \.whitespacesAndNewlines\)\.isEmpty \? backAlone : "\\\(page\), Back"\s*\}'
+                     r'\s*(?:///.*\n\s*)*public static let backAlone = "Back"',
                      DWLOOK.read_text(encoding="utf-8"))
     # the switch fades while it can't be used, as every control the app can't use does
     assert "@Environment(\\.isEnabled) private var enabled" in switch
@@ -1403,7 +1408,9 @@ TEXT_INPUTS = {
     # (R20) Artist images' search and Which artist is this?'s (ArtistMoveSheet's file) on the look's wells: HoldoutField
     # (DebugView's), DWWellField's on the phone - no List round them now
     "Artist/ArtistImagesSheet.swift": [WELL], "Artist/ArtistMoveSheet.swift": [WELL],
-    "EQ/EQCorrectionScreen.swift": [SYSTEM], "EQ/EQFilterEditor.swift": [SYSTEM], "EQ/EQNameAlert.swift": [SYSTEM],
+    # (R17) the EQ's three on the look's wells (HoldoutField): Correction's search where `.searchable`'s was, a filter's
+    # numbers out of the Form (one helper), and a name in a sheet of the look's where iOS's alert was
+    "EQ/EQCorrectionScreen.swift": [WELL], "EQ/EQFilterEditor.swift": [WELL], "EQ/EQNameAlert.swift": [WELL],
     "Edit/ChooseFolderView.swift": [SYSTEM],
     # (R10) Release's fields on the look's wells (Artist, Album, Year, Original, Edition: one helper), Choose a release's
     # search iOS's own still
@@ -1555,8 +1562,11 @@ def boxes(files: dict[str, str], name: str) -> list[tuple[int, str, list[str]]]:
         dress = "" if match.group(0).startswith(".") else dressed(files, name, match.start())
         around = blocks_around(code, match.start())
         if around and re.search(r"\bHStack\s*(\([^()]*\))?\s*$", around[0][1]):
-            # the stack it shares with a glyph (the Library's Find: the magnifying glass and the field on one well)
-            dress += " " + chain(code, reader.closing(code, around[0][0]) + 1)
+            # the stack it shares with a glyph (the Library's Find: the magnifying glass and the field on one well) -
+            # (R17's review) and the bodies of the modifiers it names (the EQ's Correction search: the field and its ✕
+            # in one HStack on HoldoutField's well)
+            stack = chain(code, reader.closing(code, around[0][0]) + 1)
+            dress += " " + stack + " " + modifiers_named(files, stack)
         found.append((code.count("\n", 0, match.start()) + 1, dress, held_by(files, name, match.start())))
     return found
 
@@ -1759,16 +1769,24 @@ R18_PAGES = {"Playlists/PlaylistPicker.swift", "Edit/ChooseFolderView.swift", "A
 #? from the holdouts' pieces (DebugView's HoldoutPage, HoldoutGroup...), the Mac's groups on the Mac; Release's pushed
 #? pages are R10's file's (tests/test_ios_holdouts_look.py holds what each draws)
 R20_PAGES = {"You/DebugView.swift", "Artist/ArtistImagesSheet.swift", "Artist/ArtistMoveSheet.swift"}
+#? (the panel review's R17) the EQ's pushed pages - Preset, Correction, a profile, a filter's editor, an import's preview
+#? and the name sheet - flat on the phone from the EQ's pages' pieces (EQPagePieces.swift: R1c's groups), the dock's
+#? groups on the Mac; the EQ page itself is R3b's file's (tests/test_ios_eq_look.py holds what each draws)
+R17_PAGES = {"EQ/EQPagePieces.swift", "EQ/EQPresetsScreen.swift", "EQ/EQCorrectionScreen.swift",
+             "EQ/EQProfileScreen.swift", "EQ/EQFilterEditor.swift", "EQ/EQImport.swift", "EQ/EQNameAlert.swift"}
 #? (the panel review's R19) the pages it moved off the old type and Palette that no slice had listed - an artist found on
 #? MusicBrainz, what went wrong, the manual search (already the look's) - in the phone's sizes and the look's buttons
 R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Get/ManualSearchSheet.swift",
              "Root/RootView.swift"}
+#? (27 Nov, no circles in the bars) the app's own back on a page pushed on a tab, PhoneBack in the bar's leading place
+#? (tests/test_ios_flat_bars.py holds what it draws)
+FLAT_BARS = {"Shared/AppBack.swift"}
 #? (credits, slice C2) Info's Credits: the phone's group flat on its hairlines (iInfo's), the Mac's box in the dock's own
 #? pieces (MacInfoSong's) - tests/test_ios_credits_look.py holds what each draws
 C2_PAGES = {"Info/CreditsGroup.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
-          | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R18_PAGES
-          | R19_PAGES | R20_PAGES | C2_PAGES)
+          | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
+          | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",

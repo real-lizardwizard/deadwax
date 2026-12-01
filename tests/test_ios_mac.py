@@ -460,8 +460,10 @@ PLAYLIST_ROWS = {"Playlists/PlaylistsScreen.swift": 1}
 REQUEST_ROWS = "Mac/Requests/MacRequestsPage.swift"
 #? the phone's own long presses, from before: the EQ's Back to AutoEq and the event log's Copy - a right-click there too;
 #? (R3b's review) and the phone's EQ groups' three, the List's swipes and long press there (a filter's Delete, Other
-#? outputs' Rename and Forget, Correction's Back to AutoEq's) - drawn only on the phone, never in the Mac's List
-PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 4, "Manage/EventLogScreen.swift": 1}
+#? outputs' Rename and Forget, Correction's Back to AutoEq's) - drawn only on the phone. (R17) The Mac's EQ page draws
+#? two of its own, a right-click there: Correction's Back to AutoEq's, as its List's row had, and a filter's Delete, its
+#? List's swipe; and the presets' page (both devices'), Your presets' Rename and Delete - the List's swipe there
+PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 5, "EQ/EQPresetsScreen.swift": 1, "Manage/EventLogScreen.swift": 1}
 
 
 def test_a_right_click_is_the_menus_own_items():
@@ -540,6 +542,8 @@ def test_a_right_click_is_the_menus_own_items():
 ESCAPES = {
     "Album/AlbumInfoView.swift": 1, "Artist/ArtistImagesSheet.swift": 1, "Artist/ArtistMoveSheet.swift": 3,
     "EQ/EQImport.swift": 2, "EQ/EQRoute.swift": 1, "Edit/EditAlbumSheet.swift": 1, "Edit/ReleasePage.swift": 1,
+    #? (R17) the EQ's name sheet's Cancel, where iOS's alert was
+    "EQ/EQNameAlert.swift": 1,
     "Get/ManualSearchSheet.swift": 1, "Get/SourcesSheet.swift": 1, "Library/LibraryView.swift": 1,
     "Manage/PeopleSheets.swift": 3, "Manage/ServerSettingsGroupScreen.swift": 1, "Player/CoverViewer.swift": 1,
     "Player/MacPanels.swift": 1, "Root/MacSidebarView.swift": 1,
@@ -743,6 +747,8 @@ SHEET_ROOTS = {
     #? album over Info itself on the phone (AppNavigation's albumEdit is the tabs', under Now Playing's cover)
     "Album/AlbumView.swift": 2, "Info/InfoView.swift": 1,
     "Artist/ArtistView.swift": 1, "EQ/EQImport.swift": 1, "EQ/EQRoute.swift": 1,
+    #? (R17) the EQ's name sheet (Rename…, Save as Preset…), where iOS's alert was
+    "EQ/EQNameAlert.swift": 1,
     "Edit/ArtworkLyricsPages.swift": 1, "Edit/ReleasePage.swift": 1, "Edit/TagsPages.swift": 1,
     "Library/LibraryView.swift": 2, "Manage/PeopleScreen.swift": 3, "Player/CoverViewer.swift": 1,
     #? (R3) Now Playing's one sheet (its Queue, Info and EQ) and Add to a playlist - its three sheets were one each
@@ -1053,14 +1059,15 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     lyrics = panels[panels.index("struct LyricsPanel: View {"):]
     assert ".onAppear {\n            lyrics.showing = true" in lyrics and ".onDisappear { lyrics.showing = false }" in lyrics
     assert "LyricsView(lyrics: shown, covered: false, docked: true)" in lyrics and "LyricsWords.nothingPlaying" in lyrics
-    #? (R16) no Done on a tab's page: the panel put away by Escape's key in MacPanel - DockDone only the EQ's pushed pages'
-    done = panels[panels.index("struct DockDone: View {"):panels.index("enum DockType {")]
-    assert "navigation.closePanel()" in done and ".escapeCloses(" not in done
-    assert "DockDone(" not in lyrics and "DockDone(" not in panels.replace("struct DockDone: View {", "")
+    #? (R16) no Done on a tab's page: the panel put away by Escape's key in MacPanel - (R17's review) and DockDone, which
+    #? the EQ's pages alone had kept, gone with their bar
+    assert "DockDone" not in panels
     key = panels[panels.index("private struct DockEscapeKey: View {"):panels.index("final class DockEscapeHolds")]
     assert "navigation.closePanel()" in key
     eq = bare(app["EQ/EQRoute.swift"])
-    assert "if inSidePanel {" in eq and "DockDone(words: EQWords.Screen.done)" in eq
+    #? (R17) nor on the EQ's: its root the dock's header, its pages `‹ EQ` - EQDoneButton is the sheet's Done alone
+    done_button = eq[eq.index("private struct EQDoneButton"):]
+    assert "DockDone(" not in eq and "inSidePanel" not in done_button and "if let done {" in done_button
     #? Info: about the selection, else the song playing, its heading saying which (MacDock's)
     info = panels[panels.index("private struct DockInfo"):panels.index("private struct DockEQ")]
     assert "MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil)" in info
@@ -1838,8 +1845,12 @@ def test_edit_albums_sheet_is_sized_by_the_window_and_managings_pages_are_readab
     assert re.search(r"\.onGeometryChange\(for: Double\.self\) \{ \(frame: GeometryProxy\) -> Double in\s*"
                      r"Double\(frame\.size\.height - max\(CGFloat\(MacLook\.titleHeight\), frame\.safeAreaInsets\.top\)\)"
                      r"\s*\} action: \{ \(now: Double\) -> Void in\s*height = now\s*\}", frame)
-    # only Edit album's: the other sheets keep the system's own size
-    assert sum(bare(text).count(".sizedSheet(") for name, text in app.items() if name != PLATFORM) == 1
+    # only Edit album's: the other sheets keep the system's own size - and (R17's review) the EQ's name sheet, a small
+    # sheet of its own size (EQMacPage.nameSheet), never the window's height
+    assert {name: bare(text).count(".sizedSheet(") for name, text in app.items()
+            if name != PLATFORM and ".sizedSheet(" in bare(text)} == {"Root/DesktopFrame.swift": 1,
+                                                                      "EQ/EQNameAlert.swift": 1}
+    assert ".sizedSheet(EQMacPage.nameSheet)" in bare(app["EQ/EQNameAlert.swift"])
     mac, phone = _halves()
     sized = _body(mac, "@ViewBuilder func sizedSheet(_ size: MacFrame.Size) -> some View {")
     assert re.search(r"if #available\(iOS 18\.0, \*\) \{\s*presentationSizing\(WindowSheetSizing\(size: size\)\)\s*\} else \{\s*"

@@ -646,3 +646,212 @@ is being filed (`row.cancel` is null while `organizing`), but nothing held the s
 - **Also left:** a user's last leave that loses the race has left, though the 409 says nothing was cancelled. The
   filing then grants the album to whoever else still waits, and to nobody if no one does.
 - **Tests:** `tests/test_cancel_finished.py`.
+
+### A damaged download is refused, and the next source says how it differs (27 Nov)
+
+The cause: 23 FLACs from two Soulseek sharers had 807 to 6,140 stale bytes after the end of their audio (the sharer's
+copy loop wrote its whole 6,144-byte buffer on its last, short read). deadwax filed them as they were, and the iPhone
+app's sound check threw each copy away and asked again, about 40 times a song. The app's half is built on its own.
+James: "Let's avoid trimming for now and just move on to the next peer with some sort of message about it so I know
+what happened." / "I want to know if the next peer is as good of a match as the first." / "Actually I want it to tell
+me the differences in the next peer." / "Actually if the download file is bad, then it should go ahead and move to the
+next peer regardless". He chose "Stricter" for "as good a match".
+
+- **The check** (`src/flac_check.py`, pure but `check_file`). It reuses flac_mp4's parsers (`_skip_id3v2`,
+  `_read_metadata`, `_frame_header`, `_audio_ends`, `_Checksums`, `_crc16`). flac_mp4 gained one thing,
+  `Truncated(Unsupported)`, raised where the metadata runs past the end, so a file cut inside its metadata reads as cut
+  short. Nothing in flac_mp4 behaves differently. The walk goes frame by frame from the first frame. Each frame's
+  CRC-16 must sum to zero against the next header with the next number. It stops at the frame holding STREAMINFO's
+  last sample, and that frame's zeros are read as flac_mp4 reads them. A whole frame is summed by `_sums_to_zero`:
+  the same CRC worked as division by the CRC-16 polynomial on Python integers, folded at powers of two. That is about
+  ten times flac_mp4's byte loop, because this sums every frame of every song. A test holds it to `_crc16`. Measured (corrected in
+  review - round 1 said 146 MB/s, from a 2.7 MB file): the review saw 29-48 MB/s on two 41 MB CD-length FLACs, and
+  here they checked at 53-84 MB/s with the sims running beside them, ~100 MB/s on 2.8 MB hi-res ones. So a 41 MB
+  song takes half a second to about 1.4 s, an album tens of seconds. It runs on a worker thread (organize_job's
+  `asyncio.to_thread`, held by a test), never on the loop. The summing has a budget (`SUM_BUDGET`, 4 MB plus twice
+  the file's size): a file planted with thousands of chance zeros inside one frame was quadratic (the review's
+  8,000 in a 131 KB frame took over a second); past the budget it is UNCHECKED, filed as before, never refused.
+- **The verdicts.** OK: the end of the file, or the start of the tags behind the music, is a zero. The tags are
+  stripped from the end repeatedly (`_tag_ends`, at most `TAGS_BEHIND` = 8): ID3v1 (128 bytes, 355 with TAG+), ID3v1
+  written twice, APEv2 (by its footer's size), and ID3v2 appended with its "3DI" footer (review). A first frame
+  numbered other than 0 is UNCHECKED (App Design's ruling, the third review - round 2 had it DAMAGED_INSIDE: the
+  reviewer's `ffcopy.flac`, frame 14 first, is ffmpeg's stream copy of a cut and plays everywhere). Otherwise, with
+  no zero before it
+  that a frame header follows. STALE_TAIL: the last frame checks out before the end, and what follows is no tag. A
+  stale whole frame or the copy loop's fingerprint (the bytes after E repeat the 6,144 before them) gives E exactly.
+  Three or more zero bytes at the end count too - but only past `_silent(info)` of them (third review): a frame of
+  digital silence is each channel's CONSTANT subframe of 0, and with a CRC-16 of 0x0000 the file ends in that many
+  zeros itself (eight for 16-bit stereo), which no sum tells from zeros appended, so up to that it is UNCHECKED.
+  CUT_SHORT: the file ends before the stream's last sample, or inside
+  its metadata. DAMAGED_INSIDE: a frame fails its CRC-16 against the next header, or no header follows a frame where
+  one must. UNCHECKED (filed as before): not a FLAC, STREAMINFO invalid, more samples than it counts, far too many
+  sync codes, over 1 GiB, unreadable. A refusal moves a download to another source, so damage is said only when sure.
+- **Cut short or stale, when the last frame is big.** A chance CRC zero turns up once in 65,536 bytes, often inside a
+  big frame. So a file cut inside its last frame often has a zero before the end that isn't one. A tail is called
+  stale only with evidence: a frame header after a zero, or the copy loop's fingerprint. Without either, the file is
+  cut short when it ends before the last frame could, by the bytes per sample of every frame before it. Both kinds
+  refuse the copy, so a wrong kind would only change the words. Measured on 70 real files (flac and libsndfile
+  encodes, 16 and 24 bit, 44.1 to 192 kHz): whole, ID3v1, APEv2, ID3v2+v1 all OK; the copy loop at 807, 3,000 and
+  6,140 bytes all STALE_TAIL with the exact count; cut by 1,000 and 30,000 bytes all CUT_SHORT; a flipped byte all
+  DAMAGED_INSIDE; one zero byte OK and three STALE_TAIL (three are UNCHECKED since the third review, 64 STALE_TAIL).
+  248 synthetic streams, plain and with APEv2, all OK. Those
+  scratch files are not in the repo. The tests use the test encoder's streams.
+- **Where it runs.** `organizer.plan_organization(..., check_audio=True)` checks every FLAC of the plan's songs. That
+  includes a duplicate's and one already at its target, because the album comes from one source or none. Each damaged
+  song is listed in `plan["damaged"]` ({file, source, kind, why, extra}), and `plan["songs"]` is how many songs there
+  were. A damaged plan is refused by `organize_job` (before `on_plan`, before anything moves) and by `execute_plan`
+  itself. It is plan/execute as ever, and no byte of any file changes. The check is skipped while the filing is
+  refused for its folders (read-only, overlap). `refile_refused`'s pre-plan passes `check_audio=False`, and the filing
+  it hands on checks.
+- **The refusal** (`poller._refuse_damaged`, review). One transaction, `store.refuse_copy`: the job `failed` with
+  the reason, its `tried` entry gaining `damaged`, the notice with `moving: True`, and every file of the plan
+  (`organizer.file_identity`: path, size, mtime_ns) into the store's own `refused_files` table - not the job's
+  `tried` (round 1), so every job consults it. Then `_move_on` asks `retry_next_peer` to move, whatever
+  AUTO_RETRY_PEER says - once: the job is no longer `failed` when the setting's own move would look (a test, the
+  setting on). If it moves, the notice becomes the sentence and `moving` goes; if not, the error becomes the final
+  sentence and the attempt is tidied as a cancel's is (transfers out of slskd's list, partials with
+  SLSKD_INCOMPLETE_PATH). A stop between the two (the transaction written, the move not made) leaves `moving`, and
+  `resume_moves` at the start of every poll makes the move (a test stops it with a CancelledError there). The
+  completed files stay in slskd's folder. Grants are skipped: nothing was filed.
+- **Never filed later, by any job (review).** The round-1 claim ("never filed later - not by the next source's
+  download, even one whose files have the same names") was false: **slskd renames.** Read in slskd's source
+  (FileService.MoveFile, and `Transfers.Download.Destination.Exists`, "rename" by default, overwrite only when set): a
+  finished file whose name is taken is moved to `{stem}_{DateTime.UtcNow.Ticks}{ext}` - eighteen digits now. Round
+  1's `find_local_file` matched the exact basename only, so with the refused copy's files skipped, the next source's
+  renamed songs were never found and the album never filed (its test asserted one song of three filed). Now
+  `organizer.SLSKD_RENAMED` (`_` and six or more digits before the extension) lets `find_local_file` take slskd's
+  siblings of a name; of every candidate not refused, the one whose size is the size the peer reported wins, then the
+  newest (st_mtime_ns). A name's own short digits ("Live_1999") stay other files. Companions renamed so
+  (`cover_<ticks>.jpg`) are filed under their plain name, and a refused copy's companions are never filed with
+  another source's album. `refused_files` is read once per filing (`plan_organization(refused=)`), so a fresh Get
+  of the album, which never knew of the refusal, passes over them too. Each row is forgotten on start when its file
+  is gone or changed (`forget_gone_refusals`): a changed file is a new one, and is checked. Every filing checks
+  again, so **Same source again** (slskd writes the copy beside the first) is refused again when the damage is the
+  sharer's. Tests: the same folder names after a restart (every song of the new source filed, the refused copy left
+  byte for byte, its cover not filed, the new cover filed as cover.jpg), a fresh Get, the newest-not-refused rule.
+- **The words.** `flac_check.damage_reason`: "extra data after the end of N of M songs", "N of M songs is|are cut
+  short", "... damaged inside", joined by "; ". The messages are "The copy from X was damaged (R). Now coming from Y,
+  as good a match: same quality, songs and edition.", "..., a weaker match: MP3 320, was FLAC 16/44.1 · match 91%,
+  was 100% (format 45, was 100).", "The copy from X was damaged (R) and there is no other source.", "... and no other source would send
+  it.", "..., and the sources asked next wouldn't send it." and "..., and it wasn't tried again: <already_have's
+  reason>.". They are f-strings, so `ui/test/errors.sim.cjs` (which reads literals) doesn't ask JOB_ERRORS for them.
+  The web app's `jobErrorWords` shows them as they are (safeWords: no plumbing in them).
+- **The comparison** (`src/source_compare.py`, pure; rewritten in review). `source_facts(source, release, speed)`
+  covers quality words (the app's qualityText without the "k"), songs held and missing (matching's pairing), extra
+  files, edition words (`detect_edition_tags` on the whole remote path, as the candidate's are), size, deadwax's own
+  score and its parts, start (the app's Starts words) and the measured speed. `compare` lists the differences in that
+  order, each {what, now, was, kind, words}, and **the verdict is computed from that list alone** - one source of
+  truth, so never "weaker" with nothing named (a test across cases, and a mutation). App Design's four verdicts,
+  first that applies, the deciding differences first: **a weaker match** (anything `worse`: lossy for lossless, a
+  lower depth or rate, songs missing, a lower score), **a different match** (nothing worse; other edition words,
+  extra files, a quality or score known on one side only - "a different match: folder says Deluxe, the first said
+  nothing · match 100%, was 85% (edition 100, was 25)"), **a better match** (a higher quality or score - "a better
+  match: FLAC 24/96, was FLAC 16/44.1"), **as good a match** (James's "Stricter": same quality, every song, same
+  edition words, a score at least as high). Size, start and speed are listed but decide nothing. Scores compare at
+  the whole percent shown (`_half_up`, so 95.5 against 96 is equal); the same song missing from both is no
+  difference; no quality words on either side is none (noted). The thresholds are judgement, named constants
+  commented so: **`SIZE_SHARE` 10%** of the smaller, **`SPEED_FACTOR` 1.5x**, **`SIGNAL_MOVED` 5 points** of 100.
+- **The score is deadwax's own (review).** The iPhone and Mac apps send no score with a Get, so round 1 compared
+  nothing for their jobs. `match_score(source, release)` runs `matching.score_candidate` on the job's stored release
+  (`store.next_source_inputs` gives it whole) and the source's files, with an empty response, and blends without
+  the `peer` signal (`matching.blend`, factored out of score_candidate, renormalizing as it always did): availability
+  isn't the folder's match, and the start is said apart. Stored files carry only name and size, so `duration_match`
+  is None and drops out - the score here is titles, count, edition and format. A client's score is kept
+  (`source_json`) but never compared. No release (or no files): None, "match not known for either", a `different`
+  difference - an unknown score never allows "as good" or "better" (a test, and a mutation that trusts the
+  client's).
+- **What a job keeps now.** `source_json` holds the picked card's score, signals, free slot and queue
+  (`store.job_source`); alternatives may carry `signals`, `has_free_slot`, `queue_length` (declared on the pydantic
+  models, stored only when sent; the web app's Get sends them, `perPerson.cardFacts`). Only the free slot and queue
+  are compared now. `move_to_peer` takes the next source's (`poller.job_source_of`). Peers asked who refused are
+  marked `declined` in `tried`. A `checking` column (review): `begin_filing_check` sets the row `organizing` with
+  `checking = 1` while only the check runs, `filing_began` clears it as the plan is handed on. A stop during the check
+  leaves nothing moved, so `settle_interrupted_filing` passes such a row over and `check_again` files it at start -
+  never INTERRUPTED_FILING, which can't be retried (a test).
+- **/jobs** gives every row `quality` (the kept dict plus `words`), `total_size`, `earlier_sources` ([{username,
+  directory, damaged?}], the current source and declined asks left out - a test) and `notice` when there is one:
+  {text, from, to, reason, verdict?, match?, differences?, summary?, lead?, facts?, was?} - the move's comparison
+  with `lead` and `facts` as next_source has them (review), `moving` only while a move is owed. A later damaged
+  move replaces it, any move by hand clears it (a test). A row "try the next peer" could move (`retryable`) with a
+  runner-up left also gets `next_source`: {username, directory, replaces, lead, verdict, match, differences, detail,
+  summary, notes, facts, was}, read by `store.next_source_inputs` (json_extract of the one runner-up and the
+  release, so neither column is decoded whole) and cached on `next_source_key` (store, job, updated_at, peer,
+  index, both speeds - a test that it moves with a move). One row that can't be described is a row without it,
+  never every row's (a per-row try, a test). Open rows don't get it: list_jobs still reads runners-up only for
+  retryable rows (the v0.9.24 cost, and `test_store`'s "nothing reads them").
+- **Web UI (review): the notice is drawn.** Requests' row (`lib/requestsView.ts noticeWords`, `RequestRow.notice`)
+  carries the server's own sentence, through `safeWords`, on a row downloading, waiting or needing attention, and
+  `app/JobCard.tsx` draws it as one `app-job-line is-warning` line under who it's from - on the attention card above
+  the reason. None where it is the error already (no source left), none on a filed row. `next_source` is not drawn
+  on the web: it is for the iPhone and Mac app.
+- **Fixture changed:** `tests/test_organizer.py`'s `write_minimal_flac` said 44,100 samples and held none, which now
+  reads (rightly) as cut short. It says 0, "unknown", and mutagen still round-trips it. The test that holds a whole
+  plan to the dict it was at 2.1.37 gains the plan's new keys, `damaged: []`, `songs` and (third review)
+  `arriving: []`.
+- **Tests:** `tests/test_flac_check.py` (the verdicts, the folded CRC against `_crc16`, the words; review: ID3v2
+  with its 3DI footer and ID3v1 twice OK, the summing budget; third review: a first frame not 0 UNCHECKED, the
+  silent last frame, a few zeros UNCHECKED and many extra, read a window at a time, a file shrinking as it's read)
+  and
+  `tests/test_damaged_downloads.py` (the plan; the move with AUTO_RETRY_PEER off and on, once; the next source filed
+  and never the refused files; the same folder names after a restart; a fresh Get; slskd's renamed siblings; weaker;
+  none left; cut short and broken named; a later move replacing the notice; a stop before the move, and one during
+  the check; the check off the loop; a refusal forgotten when its file changes; /jobs' fields, the declined peer,
+  server scores, a client's ignored, the cache key, one bad row; the four verdicts and the comparison's rules; third
+  review: a song still being moved in, never judged and filed at the next poll; one short and settled, judged; ten
+  runners-up past three that won't send it; every one declining; slskd unreachable using up nobody; the real
+  client's marks).
+
+#### The third review: two ways a good copy was refused, and it always moves on
+
+App Design's reviewer read U2b placed on main's `speed` branch and found two ways it refused a good copy - both
+fixed before anything is pushed - and two of James's rules not yet kept.
+
+- **A song slskd is still moving in is never judged.** slskd marks a transfer "Completed, Succeeded" before it moves
+  the file out of its incomplete folder (DownloadService.cs on slskd's master, as the reviewer read it:
+  SynchronizedUpdate, then Files.MoveFile), and between two mounts .NET's move is a copy - the file grows in place.
+  A poll during the last song's copy read it cut short (their probe: the first 60% of a clean file reads
+  `cut_short`) and refused the album from a good peer. James's slskd sits behind a VPN container, so two mounts are
+  likely. `organizer.check_audio_files` now takes the sizes the peer reported (`file_entry["size"]`, by source
+  path): a FLAC read as damaged that is on disk at another size and was written within `ARRIVING_SECONDS` (120,
+  judgement: a copy writes all the while) is ARRIVING. While any is, nothing is judged (`damaged` empty - so no
+  half-copied file's identity is ever recorded as refused), `plan["arriving"]` names them, organize_job and
+  execute_plan file nothing, and the poller puts the job back to `downloading` (`store.still_arriving`, from
+  `organizing` only, `checking` cleared), so the next poll finds every transfer done and plans it again; "finished
+  downloading" is said once (`_ARRIVING`). A sharer's damaged file has the size it reported, so a real refusal never
+  waits; a size that never matches waits 120 s at most, then is judged as it is. **Judged first, not sized first**:
+  waiting on every FLAC whose size differs (the review's wording) held up 73 tests across 10 files, whose
+  fixtures' reported sizes were never the files' - only a song that would be refused is held, which is the only
+  harm a part-copied song could do here. Not watched on a real slskd; a clock skewed across an NFS mount would
+  move the 120 s.
+- **A valid silent last frame is not a stale tail.** A frame of digital silence is each channel's CONSTANT subframe
+  of 0 (its header byte is 0x00 too), and when its CRC-16 comes to 0x0000 - when the frame's header's does - the
+  file ends in eight zero bytes (16-bit stereo), which round 2 refused as `stale_tail`. `flac_check._silent(info)` is
+  the most a silent frame can end in - (channels x (8 + bits + 1) + 7) // 8 + 2, a little over channels x (1 +
+  bytes per sample) + 2 for a side channel's extra bit - and a run no longer is UNCHECKED. The test's file: frame
+  26, 937 samples (`SILENT_AT`), one of five headers with a CRC-16 of 0 among frame numbers to 39 and block sizes to
+  4,096. Zeros appended past a silent frame's own are still extra. Cost: an appended run that short is no longer
+  refused - three zero bytes after a whole file are UNCHECKED now.
+- **A first frame not numbered 0 is UNCHECKED** (App Design's ruling): a song cut with ffmpeg's stream copy keeps
+  its frame numbers and plays everywhere, and doubt never refuses. The docstring says so; the test is changed.
+- **It always moves on** (James's rule). Round 2's `_move_on` asked RETRY_ASKS (3) runners-up and, with all three
+  offline, cleared `moving` and left the job failed with the rest unasked. Now, while sources are left, the notice
+  says "…, and the sources asked next wouldn't send it; asking the next." and stays `moving`, and the next poll's
+  `resume_moves` asks the next three. First: **an unreachable slskd no longer marks runners-up declined** - before,
+  one outage used up three per ask, for a click or AUTO_RETRY_PEER too. `slskd_endpoint.enqueue` marks its own
+  failures - unreachable, or slskd answering for itself (`SLSKD_ITSELF`: 401, 403, 409, 502, 503, 504) - as an
+  `EnqueueRefusal`, a str (every caller reads and shows it as before) with `slskd_down`; `_move_to_next_peer`
+  records nobody for one, asks nobody else, and says `slskd_down` in its outcome (only when so - every other
+  outcome dict is as it was). The notice then says "…slskd couldn't be reached to ask the next source; it asks
+  again shortly." and stays `moving`. A 500 naming the peer offline is still the peer's. Assumed: which statuses
+  slskd's enqueue answers for itself (409 as its search does) - not read in slskd's source this round.
+- **Read a window at a time** (cost). `check_file` reads through `flac_check._Reader` - len, indexing, slicing,
+  find and startswith over a 4 MB window slid along the walk (`READ_WINDOW`, `READ_BEHIND` 256 KB behind for its
+  looks back), read with `os.pread`; `_zero_run` reads the end back a window at a time instead of `rstrip` on the
+  whole file. A file shorter than it was when opened raises OSError: UNCHECKED. Measured on the reviewer's 41 MB
+  `long.flac`: peak memory growth 4.2 MB, against 41 MB read whole; the same throughput as reading it whole (23
+  and 21 MB/s, 43 and 48 MB/s on `longlib.flac`, with other work on this Mac), and every one of the reviewer's 13
+  files reads the same both ways. **Not done: polling other jobs while one is checked.** The poll loop awaits each
+  filing, so a 3 GB 24/192 album still holds every other job for the 40-100 s of its check. Letting it run beside
+  the poll means filings as background tasks across polls - two filings into the library at once, shutdown
+  cancelling them mid-check, and the dozens of tests that expect `poll_downloads_once` to have filed by the time it
+  returns - a change of its own, left to follow separately.

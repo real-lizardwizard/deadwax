@@ -19783,7 +19783,8 @@ opens Now Playing, and no file under App/Mac or of the Mac's frame changed. The 
   between the looks, so the turntable's byline went purple and its title took the tracking - and the turntable keeps
   no diff, mac-redesign-build.md 3.6). `titles` and `byline` are 31cab12d's, byte for byte in code (a digest pins them),
   and the turntable alone calls them, centred: the byline quiet, no tracking, nothing beside them.
-- **The readout** beside the title (`.col.mono.xs.q3`): "3 of 11" over "FLAC 16/44.1", Core's BarDisplay's -
+- **The readout** beside the title (`.col.mono.xs.q3`) - **moved between the scrubber's times on 27 Nov, see "Now
+  Playing's readout under the scrubber (27 Nov)"; what follows is how R4b built it**: "3 of 11" over "FLAC 16/44.1", Core's BarDisplay's -
   `BarDisplay.place(queue).map(BarDisplay.Words.place)` and `queue.current.flatMap(BarDisplay.format)`, the Mac bar's
   words - never counted in the view. In Courier Prime at the phone's xs (Typeface.Phone.mono(.extraSmall), 12 relative
   to caption), the third colour, right-aligned, 4 between the lines; on the title's first baseline, 10 from it
@@ -19893,6 +19894,135 @@ way:
   own material face behind it); no jump as it appears (its word is measured as it comes, under the opacity's fade in);
   at AX5 no bigger than at xxxLarge. The Large Content Viewers on Close, the look button and the •••.
 - The Mac: built for Mac Catalyst; Now Playing is never opened there; not looked at.
+
+
+## Now Playing's readout under the scrubber (27 Nov)
+
+James, of R4b's readout beside the title: "where it says '2 of 13 flac' etc. in the play screen needs to be arranged
+better. It's kinda not in the way of the song title but it kinda is, it looks bad". App Design redrew it
+(deadwax-plans/iphone-redesign.md "Changed 27 Nov: Now Playing's readout moves under the scrubber", on
+iNowPlaying.dc.html); shown the new placement, he said "Send it". The phone alone. The app is still 0.13 (13),
+`__version__` untouched; the engine files, the turntable (App/Player/Turntable) and App/Mac have no diff.
+
+### What was built (ios/App/Player/NowPlayingView.swift, ScrubberView.swift; Core's TimesReadout.swift)
+
+- **The title's row is the title's alone**: coverTitles is the failure's line over coverNames (the title, "Artist —
+  Album"), the column's whole width at every size. R4b's switch between HStackLayout on the title's baseline and
+  VStackLayout at the accessibility sizes went, with `readoutGap` and NowPlayingReadout's `under`.
+- **The readout is one line between the scrubber's times**: "0:51", "3 of 11 · FLAC 16/44.1", "-2:50". Its words are
+  Core's `BarDisplay.readout` - the Mac player bar's own: the place and the format joined with DiscHeadings.dot (" · "),
+  either alone with no dot, nil with neither - where R4b drew the place and the format as two Texts. NowPlayingReadout
+  is still the one place Now Playing reads `player.queue`: `Text(readout)`, one element to VoiceOver saying
+  `BarDisplay.readoutSpoken` ("3 of 11, FLAC, 16-bit, 44.1 kHz"), as before, and no face of its own.
+- **ScrubberView draws it and never knows the queue**: `ScrubberView<Readout: View>(visible:readout:)`, Now Playing
+  passing `NowPlayingReadout()` on both faces (after review - below). The readout is drawn in the times' face and size -
+  `Typeface.readout(.caption)`, ScrubberClocks' very font - in `DWPalette.t3` where the times are `t2` (the drawing's
+  `.q3` inside `.q`), centred (`.multilineTextAlignment(.center)`). Generic, its sizes are computed statics now
+  (`private static var barHeight: CGFloat { 12 }`): a generic type keeps no stored statics, which the first build said
+  of all six; each is read as `Self.` as before.
+- **TimesAndReadout**, a Layout: the slider - the VStack of the bar and ScrubberClocks with its accessibility element,
+  exactly as it was - at the row's top, the row's whole width, so the times stay at the bar's two ends; the readout
+  centred on the row (its middle), its foot on the slider's foot (one line of the times' face: the same baseline); and
+  WidestTimes, the times at their widest for the song (`TimesReadout.widest`: the time played at the song's end, the
+  time left at its start, at the longer of the song's two lengths), in the times' face, hidden and heard by no one. Its
+  parts are found by a LayoutValueKey (TimesPartKey), never by position: Now Playing's readout is no view at all with
+  nothing to say.
+- **The fold, measured**: the readout goes between while `readout + 2 * (time + clear) <= width`
+  (`TimesReadout.fitsBetween`), the readout measured on one line (its ideal size) and the wider time at its widest,
+  `clear` 10 (the title row's gap, where it stood). Else it goes on a line of its own 4 under the times (its two lines'
+  old gap), centred, offered the row's width so it wraps where it must. Asked its ideal size - no width proposed (a
+  `.fixedSize()`, a ViewThatFits, an ImageRenderer) - the readout goes between on one line and the row is as wide as
+  the three need (`TimesReadout.oneLine`). Nothing in the scrubber, the readout or its row reads a text size. Worked out with Courier Prime's real widths (tests/ios_fonts.py): the drawn "3 of 11 · FLAC
+  16/44.1" with a 3:41 song is between the times through xxLarge and under them from xxxLarge, on a 375 and a 393 alike;
+  a library shuffle's "1,612 of 2,100 · FLAC 24/176.4" is under from xLarge; at accessibility1 a lone "MP3", "3 of 11"
+  or "FLAC 24/192" still fits between.
+- **VoiceOver**: the layout adds no element and hides nothing. The slider's element is the VStack's, as it was; the
+  readout is its sibling in the layout - laid on the clocks' line, inside the slider's frame but not among its children
+  (which `.accessibilityElement(children: .ignore)` would swallow) - and is read after it. Its words are unchanged.
+
+### Choices made here, and why
+
+- **Centred on the row, not in the gap the times leave**: the drawing's two `.grow`s centre it between the times' inner
+  edges, half a figure off the row's middle whenever the two times differ in figures - about 3.6 pt at the default
+  size, and the time left nearly always has one more, its "-". On the row's middle it stands over Play and never moves
+  as a clock gains or loses one. Check 655 says so.
+- **Decided once a song**: the fit is measured against the times at their widest for the song, so the readout never
+  jumps between its two places mid-song as "-10:00" becomes "-9:59" - and (after review) at the longer of the song's
+  two lengths, `max(listed, playing)` (`TimesReadout.widest(listed:playing:)`): `player.duration` is Navidrome's whole
+  seconds until the engine's first tick swaps in the decoded length, and a song whose two straddle a figure (600 and
+  599.98) would have changed line half a second in.
+- **On both faces (after review)**: Now Playing passes the readout on the turntable too, where the whole scrubber is
+  unseen, untouchable and unheard (`.opacity(0)`, `.allowsHitTesting(false)`, `.accessibilityHidden(true)`), so the
+  two faces' scrubber rows are one height at every size and nothing jumps at the swap (check 3). The first build passed
+  it on the cover alone: where it folds - xxxLarge, a standard size; a long shuffle's from xLarge - the cover's row was
+  a line taller than the turntable's, and the room above being the column's one flexible child, the titles and all
+  above them moved about 23 pt at each swap, Lyrics on or off. **The cost**: at the fold sizes alone, the turntable's
+  room - its plinth - is a line shorter, and its time line sits centred in the taller row. The turntable's own files
+  keep no diff (mac-redesign-build.md 3.6), and the design leaves its own readout out of this.
+- **In ScrubberView's row rather than under it in Now Playing**: the fold's line is part of the scrubber's row, so it
+  is laid out once, with the times it is measured against, and the row keeps its height under a sheet.
+
+### What the Mac gets
+
+Nothing. The Mac's frame (DesktopFrame - MacFrame.drawsDesktop) never opens Now Playing, and ScrubberView is drawn only
+there; the Mac's player bar keeps its own readout (BarDisplay.readout in PlayerBar.swift, beside BarScrubber), the words
+this one now shares, unchanged. No file under App/Mac changed. The phone is portrait only (Info.plist's one
+orientation), so Now Playing has no landscape or compact form; the turntable is its one other face, kept as it was.
+
+### The tests
+
+tests/test_ios_now_playing_look.py (27), read from the source: the title's row exact, nothing beside it at any size,
+`readoutGap` gone, the readout drawn once, passed into ScrubberView in the scrubber's row; both faces' rows passed the
+same readout, reading nothing of the face, the scrubber hidden whole on the turntable (after review); the
+readout's whole view exact (BarDisplay.readout, its one element and words), nothing counted, joined or dotted in Now
+Playing, the queue read in its view alone and nowhere in the scrubber; Core's join exact (DiscHeadings.dot, either
+alone) and VoiceOver's words exact; the scrubber's body - the slider, then the readout in the times' face and t3, then
+the widest times - and its init; the colours (the times t2, the readout t3, one each); TimesAndReadout's whole code
+exact and Core's rule exact, no text size read anywhere in the scrubber, the readout or its row; the fit worked out on a
+375, a 390 and a 393 with real widths; with no width proposed, one line between and the row as wide as the three
+(after review); the widest times at the song's longer length (after review); VoiceOver - the slider's element as it
+was, the readout outside it, the layout adding none; no face on the layout or the widest times; nothing of it in App/Mac, ScrubberView nowhere else, the Mac
+bar's readout as it was. Core: TimesReadoutTests (10) - the join, the place alone, the format alone, neither, VoiceOver's
+words, the times at their widest (and no clock ever wider, every second of a song), no length at all and the decoded
+length coming in (after review), the row on one line, the rule at its edge and a worked fold. tests/test_ios_readout_rows.py, which follows every readout in the app to what lays it out, can't read a Layout of
+the app's own: its ALONE list says the two here, with why - the readout's foot set on the slider's, whose last row is
+the times' (the look test pins the clocks as that row, nothing under them), and the widest times, never seen.
+
+### Mutations, each made, seen failing and put back
+
+- The readout back beside the title (an HStack on the first baseline round coverNames and NowPlayingReadout, in
+  coverTitles): the title's row test.
+- The readout taken out of the scrubber's row (ScrubberView's closure empty): the title's row test and the both faces'
+  test.
+- The times' colour on the readout (`DWPalette.t2` on the readout's slot): the colours test and the scrubber's body.
+- " · " lost when both are present - in Core (`parts.joined(separator: " ")` in BarDisplay.readout): the join's source
+  test, and in swift-testing TimesReadoutTests.bothJoinWithADot and BarDisplayTests.theReadoutJoinsThePlaceAndTheFormat;
+  and joined in the view instead of Core's (`[place, format]...joined(separator: " ")`): the readout's exact test.
+- A text-size threshold in place of measuring (`clear: typeSize.isAccessibilitySize ? .infinity : ...`, reading
+  `\.dynamicTypeSize`): the fold test and the scrubber's body.
+- The measuring dropped (`let words = CGFloat(0)` in `measured`): the fold test (the layout exact) and the ideal-size
+  test.
+- (after review) The readout passed on the cover alone again (`if !turntable { NowPlayingReadout() }`): the title's row
+  test and the both faces' test. No width proposed judged against the slider's ideal width again (the `guard
+  proposal.width != nil` dropped): the ideal-size test and the fold test; or placed by it (`proposal.width == nil ||`
+  dropped): those two and the centring test. The widest times on the length playing alone
+  (`TimesReadout.widest(length: length)`): the song's length test and the scrubber's body. Core's song length the
+  shorter of the two (`.min()`): the song's length test, and in swift-testing
+  TimesReadoutTests.theDecodedLengthComingInNeverShrinksTheWidestTimes.
+
+### Not verified - only a phone can say (check 655)
+
+- Anything on a screen: no Simulator, phone or Mac run.
+- The readout's foot on the times' foot - one line in the same face, so the same baseline by construction, never seen.
+- How it reads between the times at the default size on the 375-pt phone (at 12 pt the readout is 158 of the row's
+  327, about 48 clear of "-2:50"), and whether t3 against the times' t2 reads as quieter rather than lost over a bright
+  cover's wash.
+- The fold from xxxLarge: the readout's own line 4 under the times, the row a line taller - the row and everything
+  above it (the bar, its times, the titles) rising by that line, the room above them that line shorter, the transport
+  and everything under it where they were; its wrapping at the largest accessibility sizes, centred.
+- VoiceOver's order: the slider, then the readout (the readout's frame inside the slider's).
+- A swap to the turntable at the fold sizes moving nothing, the turntable's room a line shorter there and its time
+  line centred in the taller row.
 
 
 ## The redesign, slice R6: an artist (2026-11-25)
@@ -20532,6 +20662,296 @@ One review. **Fixed:**
 - Album info on the phone paints the page's black, so pushed inside Now Playing's Info sheet (#131219) it is a step
   darker than Info; from an album's ••• it matches the other pages. Check 623 says how it reads.
 - A lyric break's three dots in the dock are still drawn in `Color.primary` (the phone's shared breakRow).
+
+## The panel review, R17: the EQ on both devices (2026-11-26)
+
+James asked for "a full review of the design on every pannel" (26 Nov), and chose to have the Mac's EQ redrawn - R3b
+had kept it an iOS List on purpose - and every page with no drawing built from the canvas's pieces. The panel review
+(~/Desktop/Code/deadwax-plans/panel-review.md) found the EQ the last dock tab drawn the
+old way (R16 kept its bar, its ••• and DockDone, root and pages) and its pushed pages the last "Not flat yet" on the
+phone: Preset, Correction's search, an AutoEq profile, a filter's editor, an import's preview and the name alert, each
+a `.insetGrouped` List in the old Palette and the system's type. R17 draws the Mac's page from Downloaded.dc.html's EQ
+panel and the pushed pages from the canvas's pieces on both devices. Built on b51a90a5. The app is still 0.13 (13).
+`__version__`, the word fixtures (iphone.json and mac.json: no key changed), Core's DeadwaxClient and Routes, the
+engine files (DeadwaxAudio, App/AudioSessionController.swift, QueueController, UpNext), App/Shared/Routes.swift,
+Player/MacPanels.swift (DockDone and DockEQ) and the .xcodeproj are untouched.
+
+**Nothing the EQ does changes.** EQModel has no diff. Every control on the new pages makes the call its old row made
+(the same EQModel method with the same arguments): the values, the writes to eq.json, the presets, the imports, the
+exports and every rule in Core are as they were. **The phone's EQ root is exactly R3b's**, pinned by digest
+(test_ios_eq_look.py's PHONE_PARTS, PHONE_FILES and PHONE_TOPS: every phone group, EQSliders, EQCurveView, the sheet's
+top and You's top). EQ_SCREEN_LIST (test_ios_panels_look.py) is re-pinned, on purpose, to the Mac's new page: it held
+R3's List, and now holds the region "the Mac's page (R17, …)" and EQDockFilterRow.
+
+### The pieces (EQ/EQPagePieces.swift)
+
+A file both devices draw, so its Mac halves are R16's dock pieces and App/Look's (test_ios_mac_reach), never App/Mac.
+
+- **EQPageLook**: the phone's sides 16 and foot 34; the Mac's 14 round the page and between its parts (`padding:
+  14px; gap: 14px`); a curve's well 6 above and 2 under (`.well`); 3 above and below a Mac row; `macValueMost` 140, the
+  most Tone's preset button gives its words. Fonts by device: `words` (DockType.words / Phone .row), `detail`
+  (DockType.label / Phone .extraSmall), `note` (DockType.label / Phone .small), `readout` (DockType.readout / Phone
+  mono .extraSmall); `rowText` (head on the Mac, text on the phone) and `noteColour` (t3 / t2).
+- **EQPageScroll**: the page's parts down a ScrollView on DWPalette.panel (the EQ page's own ground on both).
+- **EQPageGroup(legend:note:)**: on the phone PhoneGroup (R1c: the heading over rows on hairlines, no face); on the Mac
+  DockGroup (`.group`), or with no legend the same box alone (a 1-point DWPalette.line edge on DWCorners.boxShape);
+  the note under it (EQPageNote).
+- **EQPageNote**, **EQPageTitle** (the Mac's page name under `‹ EQ`: DockType.title, two lines, `.help`, a header;
+  nothing on the phone, whose bar says it), **EQChoiceRow** (a choice: name, note, the accent's tick - a Button whose
+  action is the only thing that chooses; one element, `.isSelected` when chosen), **EQGoRow** (EQLink's label: name,
+  detail, the chevron in t3; one element), **EQPageSwitch** (the phone's purple switch, the Mac's DWCheckbox).
+- **`.eqPageRow()`**: on the phone at least PhoneLook.goRow tall on the group's hairline; on the Mac 3 above and below,
+  no line, as DockGroup's rows. **`.eqCurveWell()`**: on the Mac the curve in DWWell, 6 above and 2 under; on the
+  phone `self` (R1c: `.dw.ph div.well:not(.sfield)` has no face).
+
+### The Mac's page (EQScreen.swift's region "the Mac's page (R17, …)")
+
+- **The top**: `top()` has a third branch, `} else if inSidePanel {`: the bar hidden, `dockHeader` in a top
+  safeAreaInset on the panel's ground, and `.dockBack(opened == .now ? nil : EQWords.nowPlaying)` - nothing on the
+  root, `‹ EQ` on an output's own page pushed from the pop-up. The phone's two branches (the sheet's top, You's bar)
+  are word for word R3b's.
+- **dockHeader** (a DockHeader, so every button is `.btn.sm`): "Output" in DockType.small t2 (hidden from VoiceOver),
+  then the output's name - plain words in DockType.words when the page has no others, else a Menu of
+  `EQScreenRules.others` (each the output's name and its short setting, a click `push(.output(key))`, as Other
+  outputs' rows did) labelled with the name and DWCaret, `.btn.sm` filling its room - `.help` and VoiceOver's
+  `outputSaid` either way; then "EQ on" as DWCheckbox (`eq.setOn`) and the ••• (`more`: Rename…, Back to AutoEq's in
+  Advanced; `ellipsis` at the small size, as in the sheet's top).
+- **dockPage**: the curve (`dockCurve`: Not connected's note, EQCurveView `well: true` in `.eqCurveWell()`, 220 tall
+  with handles in Advanced, the line under it in DockType.readout - t3 when quiet, else the card's tone colour - the
+  unit problem for an admin, AirPlay's note); **Correction** (`dockCorrection`: the value semibold and its source,
+  each one line with `.help`, and `Find your headphones…` / `Choose a correction…` as `.btn.sm` to the picker; a
+  right-click Back to AutoEq's in Advanced; one element whose action pushes the picker; then `dockSuggestion`, its two
+  lines a plain button to the route and Not now a `.btn.sm`, one element with Not now as a named action, marked shown
+  on appear as before); **Tone** (`dockTone`: "Preset", the value in a `.btn.sm` with a chevron to the presets - the
+  words at most `macValueMost`, the whole in `.help` and VoiceOver's value - Save as Preset… while Custom, then
+  EQSliders, or EQStepperRows at the accessibility sizes); in Advanced **the filters** (`dockFilters`: EQDockFilterRows
+  in a box, then Add Filter, EQImportRows (Import…, Paste) and EQExportMenu as `.btn.sm`, titles only, the 64 note when
+  full) and **Preamp** (`dockPreamp`: Automatic as DWCheckbox, the hand preamp a Stepper whose value is DockType.readout
+  on its label's baseline, the automatic one a DockFact `mono: true`, the amber clip note under the group); the
+  **Advanced** checkbox and its note; **Forget This Output** as `.danger` `.btn.sm` where `EQScreenRules.forgets`.
+- **EQDockFilterRow**: DWCheckbox (no words; `switchSaid`), then a plain button to the editor - the type in
+  DockType.words, the numbers (`EQWords.Advanced.detail`) in DockType.readout, amber when left out - on Row Size's
+  height (`.dockRowHeight()`) with a rowline unless last; Delete on a right-click; one element with open as its action
+  and Delete and Turn On/Off as named ones. It replaces EQFilterRowView; EQSuggestionRow and EQOutputHeader are gone
+  (EQOtherOutputRow keeps only its phone half), and EQDoneButton loses its `inSidePanel` branch, so DockDone has no
+  caller (left defined, as the brief said; MacPanels.swift's comments on DockDone and DockEQ still say "until R17").
+- Core gains `EQWords.Correction.find(_:)` (`findHeadphones` = "Find your headphones…" for headphones, `chooseOne` =
+  "Choose a correction…" otherwise) in DeadwaxCore/EQMacPage.swift, with EQMacPageTests. Not device-aware, so no word
+  fixture key.
+
+### The pushed pages, on both devices
+
+Each is an EQPageScroll of EQPageGroups, with `.navigationTitle` (the phone's bar), EQPageTitle (the Mac's), and
+`.eqDoneButton()` then `.dockBack(inSidePanel ? EQWords.nowPlaying : nil)`.
+
+- **EQPresetsScreen**: Custom and the nine as EQChoiceRows in a group, Your presets in another. The List's swipe
+  (Rename, Delete) is a `.contextMenu` - a long press, a right-click on the Mac - since the page is no List, and both
+  are VoiceOver actions. Opening it chooses nothing (test_a_choice_is_made_only_by_a_tap).
+- **EQCorrectionScreen**: `.searchable` is gone; its field is the page's own at the top - the same words, the same
+  `.task(id: Ask(text:attempt:))` ask - on HoldoutField (DWWellField on the phone, the plain field on DWWell on the
+  Mac), `.submitLabel(.search)`, no autocorrection or capitals. None and the correction there is are EQChoiceRows, the
+  results EQLinks of EQGoRows, Try again a `.btn` small.
+- **EQProfileScreen**: the curve in `.eqCurveWell()`, its notes, **Use for …** as DWButtonStyle `.pri` filling the
+  page (PrimaryFace gone; three lines at the accessibility sizes), Other measurements as EQGoRows, AutoEq on GitHub.
+- **EQFilterEditor**: the curve in its well; Type as DWPopUp (each item `editedElsewhere()` then `edit(changingKind)`,
+  as the Picker's binding did); each number's field on HoldoutField, red (`redChipText`) out of range with its line
+  under it; the Slider as it was; Use Q instead a small `.btn`; Ear as DWSegmented; On as EQPageSwitch; Delete Filter
+  `.danger`. `leave()`, the commits and the onDisappear order are as they were.
+- **EQImportPreview**: For as DWPopUp (a click only sets `chosen`, as the Picker did), the curve in its well, the lines,
+  Skipped as a group; `refused()` the same scroll. The sheet's ground is DWPalette.panel. PasteButton stays the
+  system's (it can't be styled past its border shape, set to DWCorners.button).
+- **The name alert** (EQNameAlert.swift): an `.alert`'s field is iOS's own and can't be a well, so it is a sheet now
+  (`.appSheet(item:)` and `.macSheet()`): EQNameSheet, the field on HoldoutField with the cursor in it, Return saving,
+  Cancel (Escape on the Mac) and Save in its bar, a refusal's words under the field in redChipText with what was typed
+  kept - where the alert came back with the problem as its message. `EQNameAsk.problem` went with that. The same
+  `done` closure saves, so what is named and where it goes are as before.
+
+### Where it departs from the drawing, or leaves something out
+
+- **A filter is one row** - its checkbox, type and one readout of `EQWords.Advanced.detail` - not the drawing's four
+  columns (Filter / Frequency / Gain / Q): there are no column words in Core, and fixed columns would clip a width in
+  octaves or a slope in 348 points.
+- **No Flat button** in Tone (R3b left it out too): Flat is a preset on the presets page, and a button for it is an
+  action the page doesn't have.
+- **The Output pop-up lists Other outputs** and opens each one's page; the Mac has no Other outputs group, so an
+  output's Rename and Forget are on its own page (••• Rename…, Forget This Output). On the Mac the pop-up can't open
+  AirPlay's picker, as the phone's output button does; the drawing's pop-up implies choosing where the sound goes, which
+  the app can't do from a button.
+- **Preset's button has a chevron**, not the drawing's caret: it pushes a page, it isn't a pop-up.
+- **The curve's line** is under the curve in Courier Prime, where the drawing has a mono line at the panel's foot.
+- **The hand preamp's Stepper** is the system's (as EQStepperRow's are on both devices); only its label is the dock's.
+- **EQCurveView** keeps its own labels (Typeface.Phone.mono) on the Mac: its frames are pinned by digest, and R17 only
+  puts it in a well.
+- **The name sheet** is a sheet where there was an alert (above), on both devices.
+
+### Tests
+
+**tests/test_ios_eq_look.py** (new, 8 tests): the phone's EQ page as R3b drew it (digests); the Mac's page as
+Downloaded.dc.html's panel (the header's order and pieces, the curve in its well, the groups, DockType fonts, no
+system styles, old Palette or Corners); the pushed pages from the pieces (titles, `.dockBack`, every curve `well: true`
+and in `.eqCurveWell()`, the pri Use, the editor's and preview's parts); the pieces flat on the phone and the dock's on
+the Mac; every place you type is the look's well (one field a file, HoldoutField's halves, the name sheet, the editor's
+chain); a choice made only by a tap; the Mac's header and rows fit the 400 panel in Libre Franklin's measured widths
+(ios_fonts: the header's fixed parts leave at least 200 for the name; the find buttons at least 140; the tone row and
+the filter buttons within the group's 348); and the docs' checks 625-630 and the guide's Mac page, with no swipe
+left in it.
+
+Updated for the new shape: test_ios_mac.py (PHONE_LONG_PRESSES - EQScreen 5, EQPresetsScreen 1; ESCAPES and
+SHEET_ROOTS gain the name sheet; EQDoneButton without DockDone), test_ios_phone_look.py (the three fields in
+TEXT_INPUTS as WELL; R17_PAGES in SLICES), test_ios_dock_look.py (the EQ's root in the dock: no bar, its DockHeader,
+`.dockBack`; no DockDone), test_ios_nowplaying_pages_look.py (the Mac region in place of listPage; right-clicks in
+place of swipes), test_ios_panels_look.py (EQ_SCREEN_LIST re-pinned; the Mac's row EQDockFilterRow), test_ios_palette.py
+(the Mac's readouts in TICKING; DockType's readouts in READOUT_FONT; EQScreen among the pages that hide their bar),
+test_ios_readout_rows.py (EQPageLook's readout face in ALONE) and test_ios_holdouts_look.py (the "Not flat yet"
+paragraph gone, the EQ's pages flat since 625-630).
+
+**Verified**: every tests/test_ios_*.py and test_source_bytes (1096 passed, 1 skipped); DeadwaxKit's swift test
+(swift-testing 2539 in 260 suites, 158 in 17, 12 in 1; XCTest none); check_project.py; pyflakes over src and tests;
+the 35 sims that read the app or its docs, iosframe.sim's `--check` and vocabulary.sim among them; the iOS Debug and
+Mac Catalyst Release builds (BUILD SUCCEEDED, only the usual appintents warning). The first Mac build failed:
+EQDockFilterRow's body, its `.help` and VoiceOver words worked out inline, timed out in the type checker, and under
+that `.accessibilityAction(open)` didn't compile (the unnamed action takes a trailing closure). The words are worked
+out beside the view now, and the action is `.accessibilityAction { open() }`.
+
+**Mutations**, each applied to a copy of the worktree (so no build could read a mutated file), seen failing, and put
+back byte for byte (the scratch script r17/mutate.py):
+
+| mutation | caught by |
+| --- | --- |
+| The Mac's curve drawn outside its well (dockCurve's `.eqCurveWell()` removed) | test_the_macs_eq_page_is_downloadeds_panel; test_the_pushed_pages_are_drawn_from_the_eqs_pieces; test_ios_panels_look's test_eq_screens_mac_page_is_as_r17_drew_it |
+| A preset applied when the page is only opened (Presets' `.onAppear` chooses Bass Boost) | test_a_choice_is_made_only_by_a_tap |
+| The filter editor's field loses its box (its HoldoutField removed) | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well; test_ios_phone_look's test_every_place_you_type_on_the_phone_is_still_a_box |
+| The phone's EQ root changes (cardsPage's stack spaced 2) | test_the_phones_eq_page_is_as_r3b_drew_it (digest) |
+| A piece removed (the filter editor's EQPageTitle) | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| The flat rule: the phone's EQPageGroup on a grey card | test_the_eqs_pieces_are_flat_on_the_phone_and_the_docks_on_the_mac |
+| The typing rule: the picker's search back to `.searchable`, its well gone | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well; test_the_pushed_pages_are_drawn_from_the_eqs_pieces; test_ios_phone_look's test_every_place_you_type_on_the_phone_is_still_a_box |
+
+The flat mutation is caught by R17's own test only: test_ios_phone_look's flat checks don't read a piece's phone half
+through its modifiers. The mutations ran before the filter row's two compile fixes, which touch only EQDockFilterRow's words
+and its action; none of the seven is in that row.
+
+### Not done, and not verified
+
+- **Not verified**: how any of it looks or reads on the Mac or the phone (checks 625-630) - the header's fit at 400
+  with a long output name, the pop-up's menu, the Stepper beside the dock's type, the name sheet's height on the Mac.
+  The Mac smoke run wasn't done: James's app was running.
+- MacPanels.swift's comments on DockDone and DockEQ are stale ("until R17"), and DockDone has no caller: left, as the
+  brief said, for the coordinator.
+
+### R17, after review (2026-11-27)
+
+The review found the behaviour kept - every control makes its old EQModel call, the phone's root byte-identical, each
+re-pin explained - and asked for these fixes, made after merging `ios` (R19, the Library's line, main's 2.1.56):
+
+1. **The Mac's Tone sliders** are Downloaded.dc.html's: each track a `.well` (DWWell) 4 wide and 84 tall (the phone's
+   200 kept), its cap the drawing's 16 by 8 fader (a meter's fill on a button's edge, the meter's corners - the
+   drawing's own two greys and edge are no tokens, so these are the nearest that are), the scale and the band names in
+   mono 11 in the third colour (Typeface.Look.mono(.count), `.mono.xs.q3`), the held value's chip the card's colour on
+   a chip's corners in the dock's readout. The stepper rows' gain is the dock's readout on the Mac. The curve's capsule
+   (the selected handle's numbers) is the dock's readout on the card's colour on a chip's corners, its handles the
+   look's purple in the well's edge (white when chosen) - small, so redrawn rather than named as a departure.
+   **The phone's halves are as they were**: EQSliders' and EQCurveView's digests are re-pinned (PHONE_FILES), and
+   test_ios_eq_look folds each back - every change since b51a90a5 listed as (now, then) in PHONE_FOLDS, each a Mac half,
+   a phone value kept where the Mac's now matches it (the zero line, the fill, the scale's colour) or the knob's name
+   split in two at the phone's 24 - to R3b's digests, to the digit.
+2. **The name sheet**: a refusal is said to VoiceOver too (`EQModel.say(refused)`, as the alert's message was heard);
+   Escape is its Cancel alone - the dock's own key stands aside while it is up (`.dockHoldsEscape(ask != nil)`), so
+   one press can't reach the panel's key as well; Save saves once (a latch, SaveOnce - a reference, so when one Return
+   presses both the field's submit and Save's own key, the second sees the first at once); and on the Mac a small sheet
+   (`.sizedSheet(EQMacPage.nameSheet)`, 420 by 180), not the window's height.
+3. **The Mac's filter row** says "Above what this output plays, so it's left out." under itself when the filter is
+   left out (the look's amber, DockType.label, past the checkbox, wrapping), as the phone's does; and its numbers are
+   Core's new `EQWords.Advanced.macDetail` - the frequency, the gain, **the ear, then the width** - so a line cut short
+   at 400 loses the width and never the ear. The phone's `detail` keeps its order (width, then ear).
+4. **Your presets swipe on the phone again**: Preset's page is a plain List there (EQPageList: `.listStyle(.plain)`,
+   no cell, no line, the page's ground, R1c's groups drawn by EQListHead and `eqListRow`), and your presets have the
+   swipe they had before R17 - Delete red at the trailing edge, never a full swipe, and Rename - with the long press
+   kept (YourPresetActions). The Mac keeps its page a ScrollView of the dock's groups: a right-click, and VoiceOver's
+   actions. **The filter rows are left as they are**: on the phone they had no swipe before R17 - R3b's EQ page
+   is groups, not a List, and its filter rows' long press stood in for the swipe the old List had, which was the
+   Mac's (its `listPage`, `cards = !Platform.mac`). Putting them on a List would change the phone's root, which the
+   review asked to keep byte-identical; so the phone's root is unchanged, and the Mac's rows have their right-click.
+5. **The preset button** is fitted and its words at its left: EQAtMost, a Layout that offers its one view no more than
+   `macValueMost` (140), whatever it is offered - DWButtonStyle's labels are `fixedSize`, so a `frame(maxWidth:)`
+   inside one is offered nil and never cuts short. The numbers agree now: the row is 352 (the page's sides are 12),
+   "Preset", Save as Preset… and three gaps of 8 (a Spacer's two among them) leave about 181 for the button, and its
+   sides, the 6 and its chevron about 143 for the words. test_ios_eq_look works both out, and the header's fit counts
+   the Output pop-up's own sides and its caret.
+6. **The Mac's header**: the output's name crossfades as the page follows the route (`.contentTransition(.opacity)`,
+   `.animation` at 0.2 s, none with Reduce Motion) and is a header to VoiceOver, as EQOutputHeader's was. EQScreen's
+   docs at the top and on the name say so.
+7. **The way back names the page under it**: `.eqDockBack(route)` reads the dock's stack (EQSheetStack) and finds the
+   page pushed before this one (Core's `EQMacPage.under`, EQMacPageTests); `EQRoute.backWords` says it - EQ for the EQ
+   page, an output's page and a filter's editor, Preset, Correction, or a profile's own name - so a profile pushed from
+   the picker says `‹ Correction`, one from another measurement's page that page's name.
+8. **The filter editor**: choosing the Type it already is changes nothing - `guard kind != f.kind` before both
+   `editedElsewhere()` and the edit, so what is typed in a field isn't dropped.
+9. **Correction's search** is a search field to VoiceOver (`.isSearchField`), and has a ✕ at its end once something is
+   typed (SearchWords.clear, the field's well round both: the field and the ✕ in one HStack under HoldoutField).
+10. **The page's side is the header's 12** (EQPageLook.macSide = DockLook.headerSide), so the page lines up under
+    Output; and **"Advanced" is said once** - off, its checkbox under the groups; on, that checkbox set into the top
+    edge of the group holding the filters as its legend (EQCheckedGroup: the dock group's box, the legend's type, one
+    toggle to VoiceOver), as the drawing has the word once, on the group.
+
+**Leftovers**: DockDone is gone, and MacPanels' and Core's MacDock stale comments ("until R17", "the EQ's Done") are
+rewritten; `EQWords.Screen.toggle` is gone (and its test line); EQOtherOutputRow lost its constant `phone` parameter
+(the Mac's list, its other caller, went in R17 - so othersCard is re-pinned, folded back to R3b's in the test);
+PrimaryFace and SecondaryPill had no callers at the merged tip, so they are gone with their private ButtonFace and the
+five Palette gradients only it drew (primaryFill, primaryFillPressed, primaryEdge, primaryEdgePressed,
+primaryHighlight). Palette.primary and primaryLabel stay (the pull's armed disc). CircleFace has no callers either
+(the Library's top draws PhoneTop's own PhoneCircleFace) but the review named only the two, so it is left, said in the
+file's header. test_ios_palette's three readers of ButtonFaces.swift read where those numbers are drawn now:
+DWPalette's phone purple (every PrimaryButton colour, the press included), DWButtonStyle (no multiply, no filter), and
+the turntable's look button (the secondary gradient turned over pressed).
+
+**Departures, named**: the sliders' cap greys (above); the Mac's sliders keep the zero line, the fill from zero and
+the scale, which the drawing doesn't draw (each is what the slider says); 24 dB over 84 pt is a coarse drag on the Mac
+(the stepper rows and VoiceOver's adjustable steps are unchanged); the fill under the curve (Palette.toggledFill) is
+left on both devices, as EQCurveView's frames were.
+
+**Tests**: test_ios_eq_look.py - the phone's pins re-pinned and folded back (above); the header's crossfade, trait
+and Reduce Motion; dockAdvanced's two forms and EQCheckedGroup; the filter row's line and Core's ear-before-width
+order; your presets' List and swipe (the phone's alone) and the long press; `.eqDockBack(route)` on every pushed page
+and the root, `backWords`, and EQDockBack reading the stack; the editor's guard; the name sheet's save, latch,
+`dockHoldsEscape` and `sizedSheet`; the search field's trait and ✕; the fit worked out at the page's 12 (the header
+less the pop-up's sides and caret, at least 180 for the name; Tone's button about 181 and its words about 143, as
+EQPagePieces says; a filter's ear shown at the longest type); the docs' new words. EQMacPageTests (Core): Correction's
+button words a literal per EQPort case, macDetail, the sheet's size, `under`. Updated for the new shape:
+test_ios_dock_look (`.eqDockBack(opened)`), test_ios_mac and test_ios_eq_look (no DockDone anywhere),
+test_ios_phone_look (a field sharing an HStack now reads the bodies of the modifiers its stack names - the search's
+HoldoutField), test_ios_palette (TICKING's three EQ readouts; ButtonFaces' readers moved, above), EQWordsTests (the
+toggle's line gone).
+
+**Mutations** (the scratch script r17/mutate2.py, on a copy of the worktree, each put back byte for byte): R17's seven
+again - all caught, as before (the typing rule's now at the field's HStack) - and eleven for the review's fixes:
+
+| fix | mutation | caught by |
+| --- | --- | --- |
+| 1 | The Mac's slider track back to the phone's 200 | test_the_phones_eq_page_is_as_r3b_drew_it (the Mac's numbers, the re-pin) |
+| 1 | A Mac half leaking into the phone: the track's well drawn on both | test_the_phones_eq_page_is_as_r3b_drew_it (the digest, the fold, the branch) |
+| 2 | The name sheet's refusal unsaid (`EQModel.say` removed) | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well |
+| 2 | The name sheet saves twice (its latch never set) | test_every_place_you_type_on_the_eqs_pages_is_the_looks_well |
+| 3 | The Mac filter row's left-out line gone | test_the_macs_eq_page_is_downloadeds_panel |
+| 3 | The ear after the width again (Core's macDetail) | test_the_macs_eq_page_is_downloadeds_panel; EQMacPageTests (Swift) |
+| 4 | Your presets' swipe gone on the phone | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 4 | Your presets back on a ScrollView on the phone (no List to swipe on) | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 7 | A profile's way back says EQ, whatever is under it | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 7 | The way back names the page itself, not the one under it | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+| 7 | Core's `under` gives the stack's first page, not the one before | EQMacPageTests (Swift) |
+| 8 | A Type chosen again edits the filter (its guard removed) | test_the_pushed_pages_are_drawn_from_the_eqs_pieces |
+
+**Verified**: the full pytest (6408 passed, 1 skipped); DeadwaxKit's swift test (swift-testing 2545 in 260 suites, 158
+in 17, 12 in 1; XCTest none); check_project.py; pyflakes over src and tests; iosframe.sim's `--check`; the iOS Debug
+and Mac Catalyst Release builds (BUILD SUCCEEDED, only the usual appintents warning). Of the 35 sims that read the app
+or its docs (vocabulary.sim among them), 33 pass; **iossearchsaved and iossearchsongs fail at the merged tip, not from
+this change**: main's 2.1.51 ("four names nothing read are gone") took `isSaved` and `SONG_ROWS_SHOWN` out of
+ui/src/lib, and ios/scripts' export-search-saved-vectors.cjs and export-search-songs-vectors.cjs still read them (the
+first throws, the second drops `songRowsShown` from its vectors). Nothing here touches ui/, those scripts or their
+fixtures; left for whoever owns the merge.
+
+**Not verified**: how any of it looks or reads on either device (checks 625-630) - the swipe on a flat List, the fader
+caps at 84 pt, the legend checkbox, the name sheet at 420 by 180, the ✕ in the search field, the crossfade. The Mac
+smoke run wasn't done: James's app was running.
 
 ## The panel review, R18: sheets, faces and banners (2026-11-26)
 
@@ -23998,6 +24418,444 @@ which compares both Mac About views whole; `..._more_opens_the_whole_words_besid
   actions, and the headings rotor stopping on About (its heading a header now).
 - Offline: a page opened before drawing its kept About, one not opened since the app started drawing none (504).
 
+## The Library's top in iOS's bar (27 Nov)
+
+James, 27 Nov, on Green Anole with b51a90a: "I just opened the app after if being out of focus for a while and the top
+bar was obscured by the Dynamic Island. I feel like there's probably a pretty simple fix to take care of that
+permanently" - and, the same day, "my search button at the top of library still doesn't do anything but change
+colors". Since 15 Nov the iPhone's Library had hidden iOS's navigation bar and drawn its own row, and the safe area
+SwiftUI gave that row was short of the window's at moments no one could name; so the row measured where it stood
+(TopProbe, read by UIKit in its window) and came down by what it lacked (Core's TopClearance). Each fix to that
+measuring - after Now Playing (18 Nov), too low (20 Nov), settled above the edge (25 Nov), never inside a layout pass
+and kept while Find is open (26 Nov) - found another moment it read wrong. The coordinator's call (Plan A): stop
+measuring, and put the row in iOS's own bar, which UIKit places under the status bar and the island itself - the
+bar every pushed page (an album, a playlist) has always had, and that no report has ever found in the island.
+
+### What it is now
+
+- **LibraryBar** (Library/LibraryTop.swift), the iPhone's alone, wraps the page (the banner and the pager) and puts the
+  row's three in the bar as ToolbarItems: **Find** (LibraryFindButton - the row's own Button, PhoneCircleStyle, its
+  label and large-content viewer) at `.topBarLeading`; the **switch** at `.principal`, given the room iOS gives that
+  item - `frame(idealWidth: room, maxWidth: room)`, `room` Core's `LibraryTopFit.barRoom(slot:width:)`: the principal
+  item's `slot` as measured (after review - see below), the page's width less 136 until it is, nil before the first
+  width so the switch takes its own ideal; the **•••** at `.topBarTrailing`. Each item is
+  `.dynamicTypeSize(...xxxLarge)` as the row was. The faces are the row's, unchanged: bare white glyphs (21 in a 36
+  face, a 44 target) and DWSegmented large.
+- **No title drawn**: `.navigationBarTitleDisplayMode(.inline)`, and the principal item takes the title's place;
+  `.navigationTitle("Library")` stays, for a pushed page's Back and its long-press menu. The pages pushed over the root
+  that had large titles keep them, said (`.large` on the phone), and the root's moments before its pages are inline
+  too (after review, below).
+- **No glass.** iOS 26 groups bar items on a shared glass background. The installed SDK (Xcode's iPhoneOS27.2.sdk,
+  SwiftUI's arm64e-apple-ios.swiftinterface) declares `sharedBackgroundVisibility(_ visibility: Visibility)` on
+  `ToolbarContent` and on `CustomizableToolbarContent`, `@available(iOS 26.0, macOS 26.0, *)`, with no placement named
+  or excluded; its doc (the .swiftdoc beside it): it controls the visibility of the glass background effect that items
+  in the navigation bar share with the others in their logical grouping, and hiding it places the item in its own
+  grouping - and its example hides it on a `.principal` item. So each of the three is
+  `.sharedBackgroundVisibility(.hidden)`. The deployment target is 17.0 and ToolbarContentBuilder's
+  `buildLimitedAvailability` is iOS 17.5+, so the `if #available(iOS 26.0, *)` is a View-level branch
+  (`libraryBarItems`, fileprivate in LibraryTop.swift: two `toolbar {}`s of the same three items, LibraryBarItem's),
+  the same guard as Edit/EditAlbumSheet.swift's. Kept local and small: a shared no-glass helper is another builder's.
+  (Since the no-circles slice's fourth commit the three are made in `.flatToolbar { }`, that shared helper, and
+  `libraryBarItems` is gone - "No circles in the bars (27 Nov)" below.)
+- **The bar's dress**: nothing is set on it - no toolbarBackground, no scroll edge effect, no appearance proxy - as
+  AlbumView and PlaylistView set nothing on theirs. The page is `.background(DWPalette.page)`. Each Library page draws
+  its quiet line above its own ScrollView, so a list scrolls under the page's line, never under the bar: the bar and
+  the line stay put.
+- **The fold, by width alone.** Three widths, each an `onGeometryChange` of a `size.width`: `needs`, the switch's
+  equal segments' need (DWSegmentedNeed, drawn hidden behind the page at the same xxxLarge cap); `wide`, the page's
+  width; and `slot`, the principal item's width as iOS lays it out, read from a `Color.clear.frame(maxWidth: .infinity,
+  maxHeight: 0)` in the principal item in both states (alone, folded; behind the switch, not). `folds` is `wide > 0 &&
+  LibraryTopFit.barFolds(needs:slot:width:)` - `needs > slot`, or `needs > width - 136` until a slot is read. The slot
+  is the same folded or not, so the fold can't feed back into what it reads. Folded, the clear view alone holds the
+  principal place (hidden from VoiceOver, so iOS draws no title there), and the switch is the first thing in the
+  page's VStack, 16 in each side (PhoneLook.rowSide), with (52 - 40) / 2 = 6 under it - the room the row's fold left
+  under the switch; Find and ••• stay in the bar. Nothing reads a height, a top, a frame in a space or a safe area.
+- **Under the bar**, in the page's VStack as before: the folded switch, Find's field (when `finding`), the offline banner,
+  the pager.
+- **VoiceOver**: the bar reads leading, principal, trailing - Find ("Find in albums"), the switch ("Library pages"),
+  "More for the Library"; folded, the bar's two first, then the switch in the page, which is what LibraryTopFit.reading
+  says of a fold.
+- **The Mac** is as it was: iOS's bar hidden, LibraryTop (the R2b row, LibraryTopRow's layout, the folds and VoiceOver
+  priorities) over the phone's pages where the page has no `desk` of its own (Albums and Artists have their own
+  toolbar), minus the probe. The probe gave the Mac **0**: DesktopFrame's MacTitleStrip is `max(MacLook.titleHeight,
+  frame.safeAreaInsets.top)` tall and the page is under it, so the row's top in the window was never above the window's
+  top inset, TopClearance's `extra` was 0, and a settled row was never held - removing it moves nothing there.
+- LibraryView's `top(over:...)` chooses: `if Platform.mac` the VStack with LibraryTop and `.toolbar(.hidden, for:
+  .navigationBar)`, else LibraryBar. No page hides the navigation bar on the phone now outside the sheets and covers
+  that draw their own (Info and Up Next as sheets) and the Mac's panels.
+
+### What went, and why
+
+Every piece below existed only so the row could find out where it was:
+
+- **TopProbe** (the UIViewRepresentable reading the row's frame in its window), the row's `.padding(.top, clearance)`,
+  `take()`, the **Stillness** that read again for three seconds after each read, the scene-active, appear and
+  geometry reads, `eyes`.
+- **Core's TopClearance.swift and TopClearanceTests** (the room, kept and held, the settled-above-the-edge rule, Debug's
+  Reading).
+- **DebugModel.libraryTop** and Debug's Library **Top** line (Settings > This phone > Debug) - its docs paragraph says so.
+- **Presenting.swift's `Notification.Name.appPresentationGone` and `gone(_:)`**: the word every sheet, cover and popover
+  said as it went, so the probe would read again - the probe's alone; `onDismiss` is the presenter's own again.
+- Kept: LibraryTopRow and DWSegmentedNeed (the Mac's row, and the need for both), LibraryTopFit (Core), KeyWindow
+  (MainTabs's home indicator's room asks it still; its comment says the Library asks nothing of it).
+
+### Find, traced
+
+The path on this build, read end to end: the bar's Find (a SwiftUI Button in a ToolbarItem, its action a closure into
+LibraryView) -> `openFind()` sets `@State finding` (in `.snappy` unless Reduce Motion) and `@FocusState findFocused`
+-> LibraryBar's `if finding { find }` draws the field in the page's VStack, under the bar (not inside a branch that
+isn't shown: the VStack is the page itself) -> the field's `.task { findFocused = true }` and `.focused($findFocused)`
+put the keyboard up -> it is bound to the shown page's own words, which filter that page -> Cancel's `closeFind()`
+clears every page's words and hides it. The only state anything's geometry writes is `needs`, `wide` and `slot`, three
+widths Find never changes; nothing is written during a layout from a frame, a top or a safe area; no DispatchQueue, timer or
+NotificationCenter is left near it. So no loop can run through Find, and nothing can move the three under a finger.
+
+**What stopped it on James's phone (b51a90a, with 105425b4) is not proven** - no trace was taken on that build, and no
+simulator is used here. What fits his words ("doesn't do anything but change colors": the face dims while pressed and
+nothing fires) is a Button that saw its touch begin and not end inside it - the row moved or was laid out again
+between the two, or the touch was taken from it. Around the row on that build were only the measuring's moves: a
+reading a turn after any geometry change, at the scene coming active, at every presentation's going, and again and
+again for three seconds after each, inside a stack that (25 Nov) moved the row with its own room; and, on the mornings
+the row stood in the island's strip, the status bar's own strip under the finger. Either way it ends here: the three
+are iOS's bar items, laid out by UIKit, which nothing in the page moves, and nothing measures.
+
+### Tests
+
+test_ios_palette.py's `test_the_librarys_top_sits_under_the_status_bar` and `test_find_never_freezes_the_librarys_top`
+(they held the probe) are replaced by `test_the_librarys_top_is_in_ioss_own_bar` (no phone page hides the bar but the
+sheets' and the Mac's; the three placements in order with the switch's room; no glass, guarded; nothing set on the bar;
+what reaches the top edge, unchanged), `test_nothing_measures_the_librarys_top` (the two Core files gone; no TopClearance,
+TopProbe, libraryTop, Stillness or appPresentationGone in the app's code; a top safe area read only by DesktopFrame;
+no `.padding(.top`, frame in a space, minY or UIKit in the Library's top; the onGeometryChanges widths alone; Debug's
+Top gone), `test_the_switch_folds_out_of_the_bar_by_width_alone` and `test_find_opens_under_the_bar_and_nothing_follows_it`.
+test_ios_library_look.py's row tests read LibraryFindButton and LibraryBar, and
+`test_the_macs_row_is_as_it_was_and_the_phones_is_in_the_bar` replaces `test_the_top_still_clears_the_dynamic_island`.
+test_ios_lastfm_a4.py's popover reads without `gone(nil)`; Debug's readout facts are 18, its Top gone.
+
+Each planted fault was seen failing (in a scratch copy of the tree, never the worktree) and dropped: the bar hidden again
+on the phone (in LibraryBar, and in LibraryView's phone branch); the switch moved from `.principal` to the trailing end;
+the glass left on (the switch's `.hidden` dropped, the •••'s dropped, Find's set `.automatic`); an `if #available` put
+inside the bar's toolbar content; a measured `.padding(.top, ...)` put back (the need's width in LibraryBar, KeyWindow's
+top in LibraryView's phone branch).
+
+**Never `if #available` inside toolbar content** (the coordinator, 27 Nov, from the no-circles slice): there it is
+ToolbarContentBuilder's `buildLimitedAvailability`, iOS 17.5 in the 27.2 SDK, against the app's 17.0 - a crash on
+17.0-17.4 that swiftc doesn't warn of. `libraryBarItems` asks at the view: two whole `toolbar {}`s. The test holds every
+item of the iOS 26 one hidden (the switch among them: on a capsule it would be glass, and the Library's line lights its
+Yours | All with the switch's own line) and no `#available` inside any toolbar block of LibraryTop or LibraryView. A
+shared `.flatToolbar` (Shared/FlatToolbar.swift) is another slice's, not yet merged; this one is local, for the
+coordinator to fold in. (Folded in since: "No circles in the bars (27 Nov)", the fourth commit - the version asked
+once, in FlatToolbar.swift, at the view.)
+
+### After review (27 Nov)
+
+The review found nothing that brings the island back, stops Find or breaks the Mac, and four things to fix (built after
+merging ios's R19, the Library's line and main's 2.1.56):
+
+1. **Pushed pages lost their large titles.** The root's bar is inline, and a pushed page left `.automatic` takes the
+   mode of the page under it - so AlbumsScreen's, ArtistsScreen's and SongsScreen's pushed branches (••• > Downloaded,
+   ••• > Your albums while offline, All artists, All songs) went inline. Each now says
+   `.navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)` - large on the phone as before, the Mac's as it
+   was. (The other pages a Library stack pushes set their own: AlbumView, ArtistView and PlaylistView inline,
+   DownloadedPlaylistsScreen large.)
+2. **The fold measured the old row, not the bar.** `room` was the row's width - 128 (glyphs 12 from the switch), but
+   the bar's glyphs are 44 pt items at UIKit's margin with UIKit's spacing, so in a band of widths the switch was
+   squeezed out of its 12 pt gaps before it folded. Now the principal item carries a clear full-width view in both
+   states, its width the `slot`, and Core's `LibraryTopFit.barRoom(slot:width:)` / `barFolds(needs:slot:width:)` fold
+   where `needs > slot` - width - 136 (each side's 16 + 44 + 8, `barItem`, `barGap`) until a slot is read. The slot is
+   the same folded or not: no loop. LibrarySwitchTests' `theBarFoldsTheSwitchWhereItsSlotCantHoldIt` holds the rule.
+3. **Docs and notes**: check 652's scroll step was wrong (each Library page draws its line above its own ScrollView:
+   the list goes under the line, and the bar and the line stay put); these notes said twice that the ••• is in the
+   accent while its menu is open, which PhoneTop.swift says it isn't (dropped); 615's step (switch pages with Find
+   open: the field shows that page's words) is back in 652; the fold at the largest text size is said for the phones
+   and pages it holds for; and 652 asks for the page's line wholly below the bar after a cold start and after the app
+   has been away.
+4. **A cold start drew a large "Library" first.** The root's moments before its pages - `case nil` (the path not yet
+   known), `.connecting` and NavidromeGateView - set no mode, so the title came large and jumped as the pager's bar
+   went inline. Each now has `.libraryRootTitle()` (LibraryView.swift's private extension:
+   `navigationBarTitleDisplayMode(Platform.mac ? .automatic : .inline)`).
+
+The tests widen with them: the hiding scan catches `.toolbar(.hidden)`, `toolbarVisibility(.hidden, ...)`, the bar
+among several (`for: .navigationBar, .tabBar`), `navigationBarHidden` and `.toolbar(removing:)`; the measuring scan an
+`.offset(`, a vertical, `[.top]` or EdgeInsets padding, and any padding from `needs`, `wide`, `slot`, `room` or
+`clearance`; no `.disabled` or `.allowsHitTesting(false)` on the bar's items; the principal's slot view in both states;
+and `test_the_librarys_titles_are_as_they_were` (the three pushed branches' large, the root's three inline).
+Planted and seen failing (in a scratch copy), then dropped: a pushed branch's `.large` taken away (Downloaded's);
+the bar's room back to `LibraryTopFit.room` (width - 128); `.libraryRootTitle()` taken off the root's `case nil`; and
+for the wider scans, `.toolbarVisibility(.hidden, for: .navigationBar)` with an `.offset(y: needs)` on LibraryBar, and
+the bar's Find `.allowsHitTesting(false)`, then `.disabled(finding)`.
+
+### Verified, and what only the phone can tell
+
+**Verified** on James's Mac, for the first commit and again after review on the tree merged with ios: the unsigned
+iPhone Debug build and the Mac Catalyst Release build (both BUILD SUCCEEDED, no warning in the app's code, both times);
+swift test (after review 2529 Core tests in 258 suites, the slot's among them, 158 Audio in 17, 12 more, all passed;
+TopClearanceTests' 13 went with the first commit); check_project; pyflakes src tests; the full pytest (after review
+6403 passed, 1 skipped, in 34 minutes. The first run's one failure, test_play_history.py's
+`test_a_bad_start_is_skipped_and_the_rest_taken`, fixes its NOW at import and counts NOW + 1 hour as the future: that
+run took 74 minutes on a loaded Mac, and the file alone passes, 51 of 51); every ui/test/*.sim.cjs (100) on Node 22 -
+all passed the first time; after the merge 98, with iossearchsaved and iossearchsongs failing as they do on ios's own
+tip (25503e24): main's 2.1.51 dropped searchList.ts's `isSaved` and songs.ts's `SONG_ROWS_SHOWN` as read by nothing,
+and ios/scripts/export-search-saved-vectors.cjs and export-search-songs-vectors.cjs still read them - not this slice's
+files; the planted faults above.
+
+**Not verified** - the phone's (docs/ios.md check 652, which replaces 249 and 615; nothing here ran in a simulator):
+
+- The bar under the island and the status bar at every moment the row was found in it: a cold start, back after the
+  app has been away a while, after Now Playing and its cover full screen, at the largest text size. That iOS's bar is
+  placed right where SwiftUI's safe area for the old row wasn't is the bet, on the evidence of every pushed page.
+- No glass behind the three on iOS 27.2, and the faces as they were (bare white); the page's line wholly below the bar
+  after a cold start and after the app has been away.
+- The slot: that the principal item's full-width clear view really spans the room iOS leaves between Find and the •••
+  (SwiftUI proposes the principal item that width, as a `.frame(maxWidth: .infinity)` principal is known to take - not
+  seen here), so the switch folds exactly where it would be squeezed; and that iOS draws no "Library" in the principal
+  place while folded.
+- The pushed pages' large titles (••• > Downloaded, and ••• > Your albums while offline; All artists and All songs
+  where they are pushed) and a cold start's inline "Library", with no jump as the pages come.
+- Find: the field and keyboard, the list narrowing, a page switched with Find open showing that page's words, Cancel,
+  and the switch, the ••• and the line answering after - then the same after the app has been away. And VoiceOver's
+  order in the bar, and folded.
+- Ethan's phone, and the Mac's Library top unchanged (its build is the only check of it here).
+
+## No circles in the bars (27 Nov)
+
+James, 27 Nov: "Also circular buttons in album artist and playlist pages are a no-no". On iOS 26 and later the
+navigation bar draws every item on Liquid Glass - the round grey face behind the back button, the album page's Edit
+and •••, the artist page's •••, and the capsule round a pair. The drawings (iAlbum, iArtist, iPlaylist) have none:
+**Edit** in the accent's words, the ••• a bare glyph, and the back `‹ Library` in the accent's words - PhoneBack's
+look (PhoneTop.swift; until now drawn only by NowPlayingSheet.swift's top, line 72). The artist's round picture stays
+round, and the playlist editor's `minus.circle.fill` (the delete control in its rows) is not a bar item and is left
+alone. docs/ios.md check 653.
+
+### What the SDK says (iPhoneOS 27.2, Xcode's)
+
+- **(a) The page's own items.** SwiftUI's `ToolbarContent.sharedBackgroundVisibility(_:)` (iOS 26, macOS 26; its
+  doc comment, from SwiftUI.swiftmodule's arm64e-apple-ios.swiftdoc): "Controls the visibility of the glass background
+  effect on items in the toolbar. In certain contexts, such as the navigation bar on iOS and the window toolbar on
+  macOS, toolbar items will be given a glass background effect that is shared with other items in the same logical
+  grouping." - "Hiding the effect will cause the item to be placed in its own grouping." Its example is a
+  `ToolbarItem(placement: principal)` with `.sharedBackgroundVisibility(.hidden)`. It names no placement it doesn't
+  apply to: it is for toolbar items in the navigation bar, `.topBarLeading`, `.topBarTrailing` and `.principal`
+  alike (it is on ToolbarContent, so a ToolbarItem of any placement takes it). UIKit's twin, UIBarButtonItem's
+  `hidesSharedBackground` (iOS 26): "Set this property to `YES` to prevent the standard shared background (typically
+  using the Glass effect) from being drawn behind this bar button item." and "This property is ignored if the item is
+  in a `UIBarButtonItemGroup` with more than one item."
+- **(b) iOS's own back button.** Nothing documented takes its glass and keeps the button. sharedBackgroundVisibility is
+  for the items a page puts in its toolbar, and the back button isn't one (SwiftUI's only back API is
+  `navigationBarBackButtonHidden(_:)`: "Hides the navigation bar back button for the view."). `hidesSharedBackground`
+  is "this bar button item"'s; UINavigationItem's `backBarButtonItem` is the "Bar button item to use for the back
+  button when this item is the navigation bar's backItem", but nothing says the button UIKit builds from it carries
+  the flag over, and the header promises no more than its title (`backButtonDisplayMode`'s "*not*
+  .backBarButtonItem.title"). UINavigationBarAppearance's `backButtonAppearance` is "The appearance for back
+  buttons", a UIBarButtonItemAppearance of text attributes and background images - not the glass. `backAction` (iOS
+  16) "replaces only its action". So option 1 (iOS's own back, unglassed, applied centrally) has no documented way,
+  and an undocumented one (the flag set on a backBarButtonItem, and hoped for) would be a guess only the phone could
+  check - not built.
+
+### What was built: the app's own back (option 2)
+
+- **The bar's items: `.flatToolbar { … }`** (ios/App/Shared/FlatToolbar.swift), `toolbar { … }` with the glass
+  hidden: on the Mac (`Platform.mac`) the toolbar as it was; on iOS 26 and later `toolbar {
+  items().sharedBackgroundVisibility(.hidden) }`; before iOS 26 the toolbar as it was (there is no glass). Each item is
+  its own grouping with the effect hidden, so Edit and the ••• are two, with no capsule round the pair. On AlbumView
+  (`.flatToolbar { bar }` - its principal, Edit, •••), ArtistView (its principal and •••, the ••• now `ellipsis`, not
+  `ellipsis.circle`) and GroupView (its principal); and, in the third commit (after R19's merge), PlaylistView
+  (`.flatToolbar { toolbar(proxy) }` - its principal, Cancel and Done while Edit is open, else Edit and •••) and
+  MBArtistView (its principal); and, in the fourth commit (after 23d250ac's merge), the Library's top in iOS's bar
+  (LibraryTop.swift's LibraryBar: its three LibraryBarItems - Find, the principal's slot and switch, the ••• - made in
+  one `.flatToolbar { }`, where `libraryBarItems` had hidden each item's glass behind its own view-level `if
+  #available`). No page names `sharedBackgroundVisibility` or `#available` itself.
+  **Why the whole toolbar, not each item** (a ToolbarContent modifier, `.flatBarItem()`, was the first draft): the OS's
+  version has to be asked of a view. Asked of a ToolbarContent, an `if #available` is ToolbarContentBuilder's
+  `buildLimitedAvailability(_ content: any ToolbarContent)`, which the SDK marks `@available(iOS 17.5, …)` - and the app
+  runs from iOS 17.0. A probe (`swiftc -typecheck` and `-emit-silgen`, iOS 17.0, outside the app) took it without a word
+  of warning and called the 17.5 one, so the first draft would have compiled and could have failed on an iPhone on 17.0
+  to 17.4 (its generic twin is marked "this code may crash on earlier versions of the OS"). A ViewBuilder's `if
+  #available` is ViewBuilder's own `buildLimitedAvailability` (an AnyView, iOS 14), which the same probe showed - and is
+  what Now Playing's `sheetTopItems` and Edit album's `matchedChip` already do.
+- **The back: AppBack** (ios/App/Shared/AppBack.swift), `.appBack()` at the end of appRoutes() (Routes.swift), so
+  every page pushed on a tab's stack takes it with no edit of its own. On iOS 26 and later on the
+  phone (`AppBack.draws`), while the page's swipe back is the gate's (below, "After review"): iOS's back hidden, and
+  PhoneBack drawn in a `.topBarLeading` item in a `.flatToolbar`, popping with SwiftUI's `dismiss` ("Pop the current
+  view from a ``NavigationStack``", DismissAction's words). Before iOS 26, and on the Mac, the page as it was:
+  `content` untouched. The name is the page under's, read from UIKit's own navigation items by a hidden UIViewController
+  (BackHook, a background UIViewControllerRepresentable): the controller under it in the stack, its
+  `backBarButtonItem?.title`, else `backButtonTitle`, else `title` - the order UIKit's back takes it
+  (PhoneBackRule.name). A name wider than a third of the page (measured in the back's own face) gives way to "Back"
+  (PhoneBackRule.words, `longest = 3`), as iOS's default display mode falls back to a generic title. VoiceOver:
+  PhoneBack's label is `PhonePieceWords.back(to: page ?? words)` - "Library, Back", the page's name read even when
+  "Back" is drawn, "Back" alone for a page with no name - and the page and the back itself answer the two-finger
+  scrub (`accessibilityAction(.escape)`).
+- **The swipe.** Hiding iOS's back takes the edge swipe with it, so the swipe is UIKit's own gestures still -
+  UINavigationController's `interactivePopGestureRecognizer` ("pop the top view controller off the navigation stack
+  when a person swipes horizontally from the leading edge of the screen") and iOS 26's
+  `interactiveContentPopGestureRecognizer` ("when a person initially pans horizontally in a leading to trailing
+  direction in the view") - with only whether they may begin decided here: BackGate becomes their delegate, keeping
+  the one UIKit had, and asks `PhoneBackRule.swipeBegins(pages:moving:hidden:)` - more than one controller on the
+  stack, no transition under way, the page not hiding its way back. On a controller of the stack that isn't an
+  AppBack page, the answer is UIKit's own delegate's (and more than one page). The content pop is refused where
+  something under the finger wants the same pan: a List's song row carrying Add to Queue (marked), a control, or a
+  horizontal scroller not at its start (Similar Artists' row). Its other questions are answered as "After review"
+  says. The pop itself - its animation, following the finger, cancelling - is UIKit's.
+- **Pages that hide their way back keep hiding it**: PeopleScreen (both, while `flow.writing`) and
+  ChangePasswordScreen (while `flow.changing`) say `.appBackHidden(...)` instead of
+  `navigationBarBackButtonHidden(...)` - a preference their AppBack reads (no back drawn, no swipe, no escape); on an
+  older iOS and on the Mac it is `navigationBarBackButtonHidden` as before. **A playlist's page** kept iOS's own back
+  until the third commit (`takesAppBack`, false for `.playlist`, while R19 was changing PlaylistView): it now says
+  `.appBackHidden(editing)`, so Cancel takes the back's place while Edit is open and the swipe can't begin, and the
+  exception is gone - every routed page draws the app's back.
+- **Lost** with iOS's own back: the long press that lists the pages behind it.
+- **The Mac doesn't change**: flatToolbar is the plain `toolbar` on `Platform.mac`; `AppBack.draws` is false there (and
+  appRoutes is the phone's - the Mac's stacks are macRoutes'); appBackHidden is navigationBarBackButtonHidden there.
+
+### After review (27 Nov)
+
+The first commit's review found five holes. All of them are fixed in the second commit:
+
+- **The mid-page swipe was refused over every List cell.** AlbumView.page() is one List, so the hero, the notes, the
+  foot and About are all cells: a swipe right from an album's cover didn't go back, nor anywhere on Downloads or the
+  EQ's pushed pages. Now only a row whose swipe right is its own refuses it: AddToQueueSwipe's `.list` rows say
+  `.keepsSwipeRight(offered)`, a mark (SwipeRightKept, an inert UIView in the row's background, the iPhone on iOS 26
+  alone) that `clear()` looks for inside the cell under the finger. Controls and sideways scrollers still refuse. The
+  stack rows (Songs, Search) were never cells: their hand-drawn pan already makes the content pop wait
+  (`shouldBeRequiredToFailBy`, AddToQueueSwipe.swift).
+- **It failed shut.** When the hook found no stack, iOS's back was hidden anyway, with no gate and no swipe back. Now
+  it fails open, and PhoneBackRule.drawsOwn decides (tested on Linux). iOS's back is put away only while the page's
+  stack's swipe from the edge has the gate on it (`BackGates.edgeInstalled`: the recognizer's delegate is the gate).
+  - Each page looks as it appears. `.gated` draws the app's back, `.ungated` keeps iOS's, and `.unasked` (its first
+    frames) goes by what the tab's first page found of the same stack.
+  - That first look is `appBackStack(seen)` on the tab's root page (TabStack): it puts the gates on as the tab shows
+    and keeps what it found in BackStackSeen, TabStack's state, told to the pages pushed after it through the
+    environment set on the NavigationStack itself (`appBackSeen`, the re-check's N2 below). So a push draws the app's
+    back from its first frame rather than iOS's for a frame.
+  - The stack is found among the hook's parents, else along the responder chain (the last controller before the first
+    navigation controller).
+  - A content swipe that isn't a UIPanGestureRecognizer is looked under at `location(in:)`, its direction left to
+    UIKit, rather than refused.
+  - A page that writes while iOS's back still shows hides that one, as before (`navigationBarBackButtonHidden(own ||
+    hidden)`).
+- **The content pop's delegate.** The iPhoneOS 27.2 header for `interactiveContentPopGestureRecognizer` says only
+  "Use this property to retrieve the gesture recognizer and tie it to the behavior of other gesture recognizers in your
+  user interface". It says nothing of its delegate, for or against, so the content pop keeps its gate.
+- **The edge gate dropped UIKit's other answers** (it forwarded only for the content pop, through `responds(to:)` and
+  `forwardingTarget(for:)`, against what the header comment claimed). Both gates now answer every question in the open,
+  and the Objective-C forwarding is gone. The second commit had them answer every question with UIKit's defaults on an
+  AppBack page and held `own` strongly; the re-check (N1, N3 below) changed both.
+- **VoiceOver, the Large Content Viewer, and the first frame.**
+  - The PhoneBack in the leading item has its own `accessibilityAction(.escape)`, for the scrub with focus in the bar.
+  - It has `.accessibilityShowsLargeContentViewer` (the chevron and its words, "Back" while they're empty), as
+    PhoneTabItem and NowPlayingView do for their capped controls.
+  - "Not read yet" is a state of its own (`PhoneBackRule.Under.unread`): the chevron alone holds the back's place
+    (`words` is ""), and "Back" stays for a page read with no name.
+  - **Left:** a page underneath renamed while it is covered. No key-value observation of UIKit's navigation items was
+    added, so the back keeps the old name until the page shows again.
+
+New tests in tests/test_ios_flat_bars.py:
+- the swipe yields only to a marked row, a control or a scroller, and the broad cell check is pinned out;
+- iOS's back stays unless the swipe is gated;
+- the gate answers its questions as below;
+- every `.appBackHidden` call is on a page appRoutes draws (PeopleScreen, PersonScreen, ChangePasswordScreen, and
+  PlaylistView since the third commit), since anywhere else on iOS 26 it is a preference nobody reads.
+
+DeadwaxCore's PhoneBackRuleTests gained `drawsOwn` and the unread words.
+
+The second commit's re-check found four more, fixed in the third commit:
+
+- **N1, `own` weakly again.** `BackGates.all` is a map table with weak keys (the stacks) and strong values (their
+  gates). UIKit's own delegate of a swipe is held by the stack - it may be the stack itself - so a gate holding it
+  strongly could keep its own key alive through the value: every tab's navigation controller kept past signing out.
+  `own` is `private weak var` again, as the recognizer held it; the stack outlives its delegate. The gate holds nothing
+  else that could be the stack (its gates weakly, its kind).
+- **N2, the stack's finding on the NavigationStack.** The root's `.environment(seen)` was set on the root page's own
+  view, round appRoutes' destinations - and what the root's view sets doesn't reach the pages its navigationDestination
+  pushes, which is why the player's clearance is set on TabStack's NavigationStack, not on its root. BackStackSeen is
+  TabStack's `@State` now (`backSeen`), the root carries only the hook (`.appBackStack(backSeen)`: the BackSwipe, no
+  environment), and the NavigationStack is given it (`.appBackSeen(backSeen)`, beside `\.playerClearance`; the stack as
+  it was on the Mac and before iOS 26). TabStack is the phone's alone - the Mac's stacks are MacTabStack's.
+- **N3, UIKit's relationships on every page.** On an AppBack page the gate answered simultaneous recognition and both
+  failure requirements with UIKit's defaults, which took away whatever order UIKit gives its two swipes and the page's
+  own drags (an edge swipe over the content pop, a content pop waiting for the page's scrolling). Now only two
+  questions are the app's on an AppBack page: whether the swipe begins (the rule and `clear()`), and whether it takes a
+  touch (every one - iOS's back is hidden, and UIKit's delegate may turn the swipe away for that). The others -
+  `shouldRecognizeSimultaneouslyWith`, `shouldRequireFailureOf`, `shouldBeRequiredToFailBy`, and now
+  `shouldReceive` an event and a press (UIGestureRecognizer.h: the event's is "called once before either
+  -gestureRecognizer:shouldReceiveTouch: or -gestureRecognizer:shouldReceivePress:") - go to UIKit's own delegate on
+  every page, falling back to UIKit's defaults (false, false, false, true, true) when it has none.
+- **N4, the EQ's drag** (no code; the EQ's files are R17's): check 653 drags a filter's handle to the right in its
+  editor, and on the EQ page's curve - it moves and the page doesn't go back. A SwiftUI drag on a pushed page against
+  the content pop is exactly what N3 leaves to UIKit's own delegate.
+
+The fourth commit (after 23d250ac's merge - the vector fix, speed A, the readout, the Library's top in iOS's bar):
+
+- **The event and the press are the app's own on an AppBack page**, as the touch is. N3 had forwarded
+  `shouldReceive` an event and a press to UIKit's own delegate everywhere, and the third commit's Not verified named
+  the risk: hiding iOS's back is exactly when that delegate might refuse, and the event is asked first, so a refusal
+  there and the swipe could never begin. On a page drawing the app's back the gate now answers true to all three
+  without asking; on every other page all three are UIKit's own, as before. The relationships (simultaneous,
+  require-failure, be-required-to-fail) stay UIKit's on every page, as N3 asked.
+- **The Library's bar folded into `.flatToolbar`.** LibraryBar's `.libraryBarItems(…, …, …)` (two whole `toolbar {}`s
+  behind a view-level `if #available`, each item's glass hidden on its own) is `.flatToolbar { … }` holding the same
+  three LibraryBarItems in the same order, the last of the bar's modifiers as before; `libraryBarItems` is gone. Nothing
+  it draws or reads changed: each item still LibraryBarItem's ToolbarItem capped at xxxLarge, the principal still the
+  clear full-width view reading the slot in both states with the switch over it only unfolded, VoiceOver's order the
+  bar's from its leading end. The one difference is where the hiding is said: on the three as one ToolbarContent, as
+  the album's `bar` has had it since the first commit, rather than on each (Not verified, below).
+
+### Still with glass - not this slice's (the follow-up list)
+
+From `grep ToolbarItem` under ios/App outside Mac/, after this commit:
+
+- **The Library's top**: folded into flatToolbar in the fourth commit (above). LibraryView's Edit order sheet keeps its
+  Done (with the sheets below).
+- **Pushed pages' trailing items**: EQScreen (its `ellipsis.circle`, line 159), AlbumsScreen's trailing group,
+  ArtistsScreen, RequestsScreen, EventLogScreen's group, NeedsLookScreen, PeopleScreen's group, EditAlbumSheet's
+  trailing item, EQRoute's Done.
+- **Sheets' Cancel and Done**: PlaylistPicker, ManualSearchSheet, SourcesSheet (and its trailing item), LibraryView's
+  order sheet, EQImport (three), PressingPickerSheet, EditAlbumSheet, PeopleSheets (three), ServerSettingsGroupScreen,
+  AlbumInfoView, ArtistMoveSheet (two), ArtistImagesSheet, NowPlayingSheet (two).
+- **iOS's own back, with its glass, on stacks that aren't a tab's**: pages pushed inside a sheet - EditAlbumSheet's
+  EditPage pages, ManualSearchSheet's, InfoView's album info, ArtistImagesSheet's slots, EQRoute's own stack.
+- **The keyboard's bar** (`.keyboard` groups: TagsPages, ReleasePage, PeopleSheets three times,
+  ChangePasswordScreen): whether iOS 26 puts glass there is the phone's to say.
+
+### Tests
+
+tests/test_ios_flat_bars.py: every ToolbarItem on the album, artist, release-group, playlist, MusicBrainz-artist and
+Library-top pages lies in a `.flatToolbar` (counted: 3, 2, 1, 5, 1, 1; the album's in `bar`, drawn by `.flatToolbar {
+bar }` alone, the playlist's in `toolbar(_:)`, drawn by `.flatToolbar { toolbar(proxy) }` alone, the Library's in
+LibraryBarItem, a ToolbarContent of its own made only inside the `.flatToolbar`), and none of the six has a plain
+`.toolbar`, with planted pages proving the check catches an item in a plain toolbar and a builder - property, function
+or ToolbarContent struct - drawn by one; the Library's three in their order, its principal's slot and switch as
+before, no `libraryBarItems`, `sharedBackgroundVisibility` or `#available` left in LibraryTop; the modifier's whole
+text (hidden on iOS 26, the plain toolbar on the Mac and before); the
+artist's ••• is `ellipsis`, never `ellipsis.circle`; appRoutes ends in `.appBack()`, `takesAppBack` is gone and
+nothing under Mac/ draws it; TabStack keeps BackStackSeen, hooks its root and tells its NavigationStack, and no other
+file does; the back is PhoneBack in a flat leading item that dismisses, with escape, and the page itself where it
+isn't drawn; the swipe is UIKit's two recognizers with BackGate their delegate (`own` weakly; whether it begins and
+the event, touch and press its own on an AppBack page; the three relationships UIKit's everywhere) and the rule
+Core's; the pages that hid the back still hide it, a playlist while it edits among them,
+and `navigationBarBackButtonHidden(` is left only in AppBack.swift and two Mac pages. DeadwaxCore's
+PhoneBackRuleTests: the swipe's rule, the name's order, a long name giving way to "Back" (130 of 390 keeps it, 131
+doesn't), and VoiceOver's words. test_ios_change_password, test_ios_people, test_ios_phone_look and
+test_ios_mac_reach follow the new names; test_ios_palette's Library-top pins read the flat bar where they read
+`libraryBarItems`' two toolbars.
+
+### Not verified - only the phones can say (653)
+
+Nothing ran in a simulator (none is used here). Whether iOS 26 really draws no glass behind the hidden-background
+items (and no capsule round Edit and the •••); the app's back's place and size beside the page's title; the name read
+from the page under at the right moment (BackHook asks as the page appears); the edge swipe and the content swipe
+following the finger, cancelling, and never beginning on a tab's first page, mid-transition or while People saves; a
+swipe right from an album's cover going back, and one on its song still queueing it (the mark found in the cell under
+the finger: whether SwiftUI's List puts a row's UIViewRepresentable inside its UICollectionViewCell is the phone's to
+show); whether the tab's first page's look reaches the pages pushed after it (the environment on the NavigationStack),
+or each page draws iOS's back for its first frames; Similar Artists' row still scrolling; the EQ's handles dragged to
+the right moving, not going back (UIKit's own delegate's relationships, N3); the Library's three with no glass now
+that the hiding is said once for the three rather than on each (as the album's bar has it - 652 and 653 look); a
+playlist's Cancel and Done with no glass (iOS 26 may still draw `.confirmationAction`'s Done prominent, tinted, whatever
+the shared background), and the back coming back on Cancel; VoiceOver's "Library, Back" and the scrub; Ethan's phone;
+and the Mac unchanged, a playlist's Edit on it too.
+
 ## The Library's line underlines what is chosen (27 Nov)
 
 James, on the phone: **"on iOS in library, it's not immediately clear which of 'yours' or 'all' is selected, and most
@@ -24200,6 +25058,518 @@ Mutations, each made in the source, seen failing, and put back (the files' diges
   at).
 - A tap in the 6 between two of a pair taking the nearer; the targets' reach above and below, inside the pager.
 - VoiceOver reading each choice as before, the chosen one selected, and never the line.
+
+## Speed A: what's asked again (2026-11-27)
+
+James, 27 Nov: "let's leave navidrome and just try to make those speed optimizations". The audit
+(`~/Desktop/Code/deadwax-plans/audit-code-speed.md`, read from the code at ios 8696ce8a, nothing measured) found most of
+the app's waits came from asking for the same thing again; the brief is `speed-app.md` in the same folder. Six fixes,
+one commit each, each cause first confirmed in the code - and a seventh after review (7, below), which changed how
+fix 1 keeps covers: where 1 and 7 differ, 7 is how it is. Nothing the app plays changed (no diff to DeadwaxAudio,
+AudioSessionController, QueueController or UpNext), no route was added and Routes.swift's endpoints are as they were.
+Core's parts are SpeedATests.swift's, the app's wiring tests/test_ios_speed_a.py's.
+
+### 1. Covers kept on disk
+
+(After review the session no longer stores anything itself - covers are stored by hand, under their address alone, and
+kept a day at most: see 7.2 and 7.3. What follows is fix 1 as it was committed.)
+
+**Confirmed:** URLSessionTransport made every session ephemeral with `urlCache = nil` and
+`.reloadIgnoringLocalCacheData`, and covers went through those sessions like any JSON; CoverCache kept the decoded
+pictures in 96 MB of memory and nothing else. So every cold launch fetched every cover scrolled past again, though
+deadwax sends Navidrome's own Cache-Control (a year and immutable for an id carrying the picture's hash, `no-cache` to
+revalidate otherwise, `no-store` for a placeholder - notes/player.md) and `private, max-age=604800` with an ETag for the
+Cover Art Archive's fronts.
+
+**Now:** Core's `CoverDisk.takes` says which requests are covers - a GET of `Routes.cover` or `Routes.archiveCover`,
+read whole, so never the viewer's full size (`mostBytes`, its own capped read). The transport sends only those through a
+session of their own (`Kind(timeout:covers:)`, one `URLSession` made per kind with the redirect rule as before), whose
+configuration is `.default` with cookies off, `.useProtocolCachePolicy` and a `URLCache` on disk in
+`Caches/deadwax-covers`, at most `CoverDisk.diskBytes` (256 MB), nothing of it in memory (CoverCache holds the decoded
+ones). URLCache keeps and asks again exactly as the headers say: a hashed Navidrome id is drawn from disk with no
+request for its year, a `no-cache` one is revalidated with its ETag (a 304, no body), a placeholder is never stored, an
+Archive front is kept its week. **Chosen over files of our own** because Navidrome's `no-cache` covers need
+revalidation, which URLCache does from the headers it stored and files of our own would have had to rebuild (and
+DeadwaxClient's cover calls hand back no Cache-Control to rebuild it from, with no diff allowed there). Everything else -
+the JSON, the stream, the downloads' background session, the full-size cover - is exactly as it was: ephemeral,
+uncached. Two parts beside it:
+
+- **Reachability stays truthful.** A cover the cache answered without asking is not deadwax answering: a cover's task
+  carries its own delegate (`NetworkUsed`, the redirect asked of `SameOriginRedirects.shared` as the session's would
+  be) that reads the task's metrics, and the transport tells the listener `heard(true)` only when a transaction was a
+  `.networkLoad` (a 304 revalidation is one). A failure still says `heard(false)`.
+- **Offline is better.** While deadwax can't be reached CoverCache asks nothing, as before - but a cover the disk cache
+  holds now draws (`CoverCache.onDisk`, URLCache's `cachedResponse(for:)` read off the main thread, however old: nothing
+  could say whether it still stands), where it was the empty square. Downloaded albums' covers are as they were.
+
+**What drops a kept cover, and a cover Edit replaced:** the headers alone. An Edit's new cover reaches the page as a
+new answer for the album (fix 2's kept answers are dropped on `albumWrites`), and Navidrome's cover id for an album
+carries the picture's hash, so the new picture is a new URL the cache has never held; an id without the hash is
+`no-cache`, revalidated every time it is asked, so the new picture's ETag brings it. The memory cache above it
+(NSCache by server, id and size) is unchanged - a cover whose id stayed the same is held there until the app ends, as
+before. Covers aren't per person: they are the collection's pictures, the same for everyone the server lets in, and the
+memory cache never keyed them by person either; the URL holds the server.
+
+**Tests:** SpeedATests `onlyTheCoversAreKeptOnDisk` (the cover and Archive requests DeadwaxClient builds are taken; the
+full size, a stream, disc art, an album, the scan, a folder's art and a POST are not) and
+`aTemplatesPartsAreEachOneSegment`; test_ios_speed_a.py `test_covers_alone_go_through_a_session_whose_cache_is_on_disk`
+(both configurations compared whole, the cache's place and bound, the order of `send`'s branches, `heard(true)` only
+over the network) - seen failing with the cover branch made `else if false` - and
+`test_a_cover_kept_on_disk_draws_while_deadwax_cant_be_reached`.
+
+**Not verified (a device or the server log):** that URLCache stores these answers at all (they carry a hand-set
+`Cookie:` and `private`; the server log across two cold launches should show the second asking only the `no-cache`
+covers, each a 304); that a task's metrics come before its end, so Reachability hears covers that did go out; the 256 MB
+bound holding (CFNetwork evicts on its own schedule); that Navidrome 0.64.2's album cover ids carry the hash, so an Edit's
+new cover is a new URL (check 670).
+
+### 2. An album's answer kept
+
+**Confirmed:** AlbumModel's `load` drew only the phone's kept answer for a downloaded album; every other album page
+asked `/navidrome/albums/{id}` and showed the hero alone until it came, each time the page was opened again (a new page
+is a new model). The artist page's prefetch asked every album of theirs for its songs (`ArtistAlbumAsks`) and kept the
+answers only on its own model, so opening one of them from there asked it again.
+
+**Now:** Core's `KeptAnswers` keeps the last `KeptAlbums.most` (40) answers by id under a `Stamp` - `person`
+(ServerModel.person), `session` (AppNavigation.session) and `writes` (albumWrites summed, plus managingWrites), compared
+in that order, each only growing. An answer is read only under the stamp it was kept under; a newer stamp drops
+everything at its first look; an answer asked under an older stamp lands nowhere and takes nothing away. The app's
+`KeptAlbumAnswers.shared` (in AlbumModel.swift) holds it. AlbumModel's `load` draws the phone's kept answer first, as
+before, else the session's (`fromKept`), and asks deadwax behind either; deadwax's answer replaces it and is kept under
+the stamp it was asked under. A failure behind a kept answer keeps it drawn, as behind the phone's - but an album deadwax
+says is gone (`{}` or a 404) is let go from the store and drawn gone. ArtistPageModel's `send` keeps each album that
+comes, under the stamp the page last asked with. AlbumView's change is to its fetch alone: `load` and `refresh` take
+`kept:` (its `kept` property, KeptAlbumAnswers.stamp of now); ArtistView's five `load`s pass the same, as `keptStamp`
+(its body has a `kept` of its own, the Last.fm answer, which would shadow it).
+
+**What drops what's kept:** another person, a sign-in again or a sign-out (person and session move:
+`server.whenPersonChanges` runs `navigation.reset()`); Edit album's write to any folder (albumWrites); any managing write
+- an Edit's apply, a delete, a Get, a mark, an artist's re-file or images (managingWrites); and, one album alone, deadwax
+saying it is gone, or its page's Add or Remove taken (its `starred` is the other way now). Playlists hold no album
+answer, so a playlist change drops nothing here. Kept in memory only: the app ending forgets it.
+
+**Play at the tap:** the album page's Play, Shuffle and a row's tap take `model.songs` - a kept answer's at once - with
+nothing awaited (unchanged code); the artist page's Play and Shuffle are as they were.
+
+**Tests:** SpeedATests `anAnswerKeptIsReadUnderTheSameStampAlone` (seen failing with the older-stamp rule taken out),
+`anotherPersonNeverReadsTheAnswersOfTheOneBefore`, `theOldestKeptGoesPastTheMostAndOneCanBeForgotten`;
+test_ios_speed_a.py `test_an_album_opened_again_draws_its_kept_answer_and_asks_behind_it` (seen failing with the
+session's read made `if false`), `test_the_kept_answers_are_per_person_and_drop_on_every_write`,
+`test_the_artist_pages_prefetch_fills_the_same_store` (seen failing with its keep taken out).
+
+**Not verified (a device):** the album page drawing its songs on the first frame when opened from an artist's page or
+opened again (check 671); that a write made outside the app (the web's Edit) is the one thing a kept answer can't hear
+of - it is replaced as soon as deadwax answers behind it.
+
+### 3. Edit opens without the whole scan
+
+**Confirmed:** LibraryScanModel held the scan and its ETag in memory on the page that asked it, "never on disk", and every
+page that reads it (Choose the folder, Edit album's look-up, the Mac's Edit window, Needs a look, Library care) makes a
+model of its own - so the first read of each page, and above all the first Edit of a launch, sent no `If-None-Match` and
+downloaded every folder of the library (`/library/albums?tracks=false`) to find one.
+
+**Now:** the scan is kept on disk with its ETag, one file per server (`Caches/deadwax/<server>/library-scan/scan.kept`,
+Core's `ScanKept` and `ScanFiles`), for the session that read it: a line of JSON (version, server, the session's FNV-1a
+digest - never the cookie - and the ETag) and then deadwax's body byte for byte. A page's first read (nothing in hand)
+reads it off the main actor and asks with its ETag (`libraryScanKeeping`, a new Core call on the same route, beside
+`libraryScan`, which Server settings still uses); a 304 makes the copy the scan in hand, decoded off the main actor
+with the 304's own headers (deadwax sends X-Scanned-At and X-Scan-Stale on it too). A 200 is drawn as before and kept on
+disk in the copy's place. A copy deadwax vouched for that can't be read is passed over: asked again without an ETag, and
+that answer replaces it. Later reads on the page send the ETag in hand, as before. The decision "never on disk:
+managing shows nothing stale as live" still holds in its point - **the copy is never drawn before deadwax's 304 says it
+is still the scan** - and test_ios_edit.py's `test_the_scan_is_the_editors_own_and_asked_without_tracks` now says so
+(the model itself still touches no FileManager; Core's ScanFiles does).
+
+**What drops what's kept:** deadwax's ETag. The scan's ETag is a digest of its whole body (json_with_etag), so any
+change to the library - an Edit's apply, a delete, a re-file, a filing, a change made elsewhere - is a 200 and the new
+scan replaces the copy. Another person, a sign-in again or a sign-out: another session, whose digest is not the copy's,
+so it is never read for them, and their first fresh scan replaces it. A Rescan's answer is held in memory as before and
+not written (Core's rescan hands back no body); the copy it leaves behind is replaced by the next read's 200. Caches
+is the system's to empty, and never backed up.
+
+**Tests:** SpeedATests `aKeptScanIsReadBackOnlyForItsServerAndSession` (another session, server, logins off, another
+version and garbage are no record; the cookie is never in the bytes; the 304's headers are laid on),
+`aScanIsWrittenAndReadInTheCachesFolder`, `theScanIsAskedWithTheKeptETagAndA304IsThatScan`; test_ios_speed_a.py
+`test_a_pages_first_read_asks_with_the_scan_kept_on_disk`, seen failing with the first read's ETag made nil.
+
+**Not verified (a device or the server log):** the first Edit of a launch answered by a 304 (the server log shows
+`/library/albums` 304 with no body; check 672, and the audit's "finding the folder" timed on a cold launch against a
+second open); how long a big library's copy takes to read and decode off the main actor.
+
+### 4. Artists' one-minute rule
+
+**Confirmed:** ArtistsScreen's `.task` and its scene-phase hook called `ask()` every time the screen showed or the app
+came back in front on it, and MacArtistsPage's `.task` the same - each switch between Albums, Artists and Songs asked
+`/navidrome/artists` for the whole list again ("as the web's, which keeps no list from one look to the next"), drawing
+the old one meanwhile, so it cost data and a redraw rather than a blank screen. The album index has kept its list for
+a minute since Phase 4 (AlbumIndexState.refreshIfOld, INDEX_FRESH_MS).
+
+**Now:** both screens, as they show, call `ArtistsModel.askIfOld(writes:)`, which asks only when Core's
+`ListFreshness.asks` says - the album index's rule applied the same way: no list in hand, or the one in hand landed
+over `freshMs` (the index's own 60 s) ago, and never while one asked under the same writes is on its way (the index
+waits for the ask of its own generation). The index's generation moves on a write; the artists' "generation" is the
+count of writes deadwax was told of (KeptAlbumAnswers.stamp's `writes`: Edit album's albumWrites and managingWrites -
+an apply, a delete, a re-file, a Get, a mark), noted with when it moved: a list asked under other writes is asked
+again at once, and so is one asked within `AlbumEdit.settleMs` of them moving, since Navidrome's scan of a re-file is
+seconds behind it - for those seconds each show asks afresh, as before. A last ask that failed is asked again at the
+next show too (offline and back is as before). The pull, the failure notes' Try again and the Library's Refresh still
+ask at once (`ask()`); the artist page's and Similar Artists' asks are only for a list not in hand, unchanged.
+
+**What drops what's kept:** the list is the same one in memory it always was; what's new is only its age. A write told
+of, a failure, a minute, a pull or Refresh ask again; another person (`reset()`) drops the list and its age together,
+and the app opening starts with none.
+
+**Tests:** SpeedATests `theArtistsAreAskedAgainAsTheyShowOnlyOnceTheListIsOverAMinuteOld` (the minute's edge set beside
+the album index's own refreshIfOld, the writes, the settle, a failure, one on its way); test_ios_speed_a.py
+`test_the_artists_are_asked_as_they_show_by_the_album_indexs_rule`, seen failing with the screen's show asking at once
+again.
+
+**Not verified (a device or the server log):** one `/navidrome/artists` per minute while switching sections (check
+673); the re-file's new name on Artists when going back to it after Navidrome's scan has taken longer than the settle.
+
+### 5. The artist page's requests in order
+
+**Confirmed:** two causes, of which one is still real.
+
+- **The library check, real.** ArtistView's `.task(id: taskKey)` called `search.refreshOwned()` - `/library/owned` -
+  every time an artist page opened, "asked again as the page shows", where the album page asks only while the index
+  isn't in hand (`search.ownedIndex == nil`). With an ETag it is mostly a 304, but it is a round trip at the page's
+  opening, deadwax works out the whole answer to know its ETag, and it takes one of the JSON session's few connections
+  (four per host on iOS) while the page's own asks wait for them.
+- **The song prefetch against the covers, no longer real.** At b51a90a5 the transport kept one URLSession per timeout,
+  and covers and JSON both waited 8 s, so they shared one session and its connections: the four albums' songs the page
+  asks at once (`ArtistPage.atOnce`) held covers back. Since fix 1 covers go through their own session (its own
+  connections, its own disk cache), so the prefetch can't hold one back. Starting the prefetch after the covers would
+  now only make Play and Shuffle wait - they light once every album's songs are in hand - which the brief says not to
+  do, so the prefetch is as it was: begun with the artist's answer (or the kept one), in play order, four at a time.
+
+**Now:** as an artist page opens, `/library/owned` is asked only when `ArtistsModel.asksOwned(inHand:writes:)` says
+(Core's `OwnedCheck`): the index not in hand - as the album page asks - or a write told of (KeptAlbumAnswers.stamp's
+`writes`) since an artist page last asked. A pull asks it again first, and the page's own Move asks it twice as before
+(`moved()`, now and after the settle). Search, Get, a filing and the other pages ask it as they did.
+
+**What drops what's kept:** the owned index is SearchModel's, as before: another person (`reset`) drops it, and the
+artists' record of the writes a page asked under with it. A write told of asks at the next artist page; a write made
+elsewhere (the web, another phone) is heard at the next Search, pull or filing.
+
+**Tests:** SpeedATests `anArtistPageAsksWhichAlbumsAreYoursOnlyWhenItIsNotInHandOrAWriteCame`; test_ios_speed_a.py
+`test_an_artist_page_asks_which_albums_are_yours_only_when_it_has_to` (seen failing with the check made unconditional
+again), which also pins the prefetch as it was; test_ios_artist_discography's order (the library asked before the
+artist) still holds.
+
+**Not verified (a device or the server log):** one `/library/owned` for a run of artist pages opened in a row (check
+674); whether the prefetch's four asks still slow the page's Last.fm and About answers on the JSON session - nothing
+here measured it.
+
+### 6. Requests' polling
+
+**Confirmed:** while Requests' root showed, the one poll (RequestsModel.poll) asked `/download/jobs` every 0.5 s
+(`RequestsPolling.openSeconds`, the web's POLL_OPEN_MS) whether anything was on its way or not, and every answer set
+`board` - and `trackingEnabled`, `failure` and `answered` - though nothing had changed: each is an observed property, so
+each look redrew the screen (both frames) and the tab's badge. The board is Equatable, and its only time-made words are
+a Done row's age, which moves once a minute.
+
+**Now:** the board is set only when the look made a different one (`if board != next`), and `trackingEnabled`,
+`failure` and `answered` only when they change; what a screen reader hears is worked out as before. Core's
+`RequestsPolling.delay` keeps the root at the web's 0.5 s only while something is moving - a job active or being filed
+(or a Get whose answer never came, `looksForAJob`) - and otherwise looks once a second (`idleOpenSeconds`, the app's own;
+`openSeconds` stays the web's, as RequestsVectorTests checks); the first look that sees something moving goes back to
+0.5 s, and the app's own Get, Cancel, Retry and Clear look at once as before (`kick`). Away from the root nothing
+changed: 1 s while filing, 5 s while something is on its way, none otherwise, none offline or in the background.
+
+**What drops what's kept:** nothing is kept; a look that changes the board draws it, as before.
+
+**Tests:** SpeedATests `requestsRootIsLookedAtOnceASecondWhileNothingMoves` and RequestsTests'
+`thePollIsFastOnRequestsSlowForSomethingOnItsWayAndNoneOtherwise` (its open-and-idle case now 1 s), both seen failing
+with the root's half second put back for everything; test_ios_speed_a.py
+`test_a_look_that_changes_nothing_redraws_nothing`, seen failing with the board set on every look again.
+
+**Not verified (a device or the server log):** half as many `/download/jobs` a minute with Requests open and nothing
+moving, and the screen not redrawing between them (check 675); a download someone else starts shows within a second.
+
+### 7. After review
+
+The review of fixes 1-6 (27 Nov) found nine things; one commit, `iOS: speed - after review`, on ios's merge (the branch
+took `git merge ios` first). The checks are renumbered 670-676 (other slices hold 649-659). Seen failing for each, by
+mutation: 7.1 with `+ library.yoursChanged` taken out of the stamp; 7.2 with the cover stored under the request sent
+(its Cookie with it) and with Core's key keeping the request's headers; 7.4 with the fetch awaited in the screen's task
+again; 7.6 with the second `managed()` taken out; 7.8 with the Mac's Albums `load` back to no `kept:` (which now fails
+to compile too).
+
+**7.1 Your library's changes are in the stamp.** **Confirmed:** an album page's Add or Remove, and the store line's Add
+(LibraryModel.add), call `library.libraryChanged()`, which moved `generations[.yours]` - but the stamp's writes counted
+only albumWrites and managingWrites. So the artist page's library check (OwnedCheck against the stamp's writes) asked
+`/library/owned` no sooner after an Add, and its "in your library" marks stayed as they were; and a kept album answer
+(its `starred`) outlived an Add made anywhere but its own page - the store line's, or one that landed while the artist
+page's prefetch was out, whose answer was then kept after the page's own `forget`. **Now:** `LibraryModel.yoursChanged`,
+one more in `libraryChanged` (every Add and Remove, the store line's and an unanswered one's), in `albumDeleted` (with a
+library of your own) and when /me/library's starred count moved (`askMine`), is counted in KeptAlbumAnswers.stamp's
+writes - `stamp(server:navigation:library:)`, which AlbumView, ArtistView, ArtistsScreen and both Mac pages call - so
+the kept answers and `asksOwned` follow one rule. **Not `generations[.yours]` itself**, as the review put it: the
+generation also moves for a pull and each time the Library's list is a minute old as it shows (`refreshIfOld`), which
+change nothing, and counted in the stamp it would drop every kept album answer about a minute into a look round the
+Library. The counter moves at exactly the generation's moves that are changes. The prefetch race is the stamp's order:
+an answer asked under the stamp before an Add lands nowhere (KeptAnswers' `adopt`). (Artists' freshness reads the same
+writes, so an Add asks Artists again at its next show - one ask.) **Stars made in Amperfy or the web stay healed by the
+answer asked behind:** they move the starred count only once /me/library is next asked; until then a kept answer draws
+with the old star and the answer asked behind it replaces it within its round trip, as before.
+
+**7.2 The session's cookie is never written to disk with a cover.** **Confirmed by reading (no device):** every cover
+request carries the session as a hand-set `Cookie:` (DeadwaxClient.request), fix 1 let URLSession's URLCache store each
+cover on its own, and CFNetwork's Cache.db keeps each cached request, headers and all, beside its answer. **Now it can't
+happen:** no session has a cache - `urlCache = nil` and `.reloadIgnoringLocalCacheData` everywhere, no `.default`
+configuration; the covers' session is an ephemeral URLSession of its own, kept for its own connections (5) - and the
+transport's `cover` stores each cover itself with `storeCachedResponse(_:for:)` (one call in the file, `store`) under
+Core's `CoverDisk.key`: a GET of the address alone, no header at all. What it stores is a response it builds: a 200 with
+only `CoverDisk.keptHeaders` (Content-Type, Cache-Control, ETag, Last-Modified) and `X-Deadwax-Kept-At`, never
+Set-Cookie. Lookups use the same key (`coverKey`, CoverImage.onDisk too), so they hit. What is asked is Core's
+`CoverDisk.ask`: the copy while it stands (`.kept`, nothing asked, and Reachability hears nothing - so `NetworkUsed` is
+gone), else deadwax with If-None-Match and If-Modified-Since from the copy: a 304 is the copy, kept again
+(`revalidated`: the 304's Cache-Control and validators over the copy's, never its Content-Type), a 200 replaces it, and
+an answer that may not be kept (no-store, not a 200) takes it away. A request carrying its own validators, and a
+downloaded album's cover (`mayKeepOnDisk = false`, 7.3), aren't taken. The folder is now `Caches/deadwax-cover-disk`;
+the first build's `Caches/deadwax-covers`, which URLCache filled on its own, is removed as the cache is made
+(`CoverDisk.oldFolder`).
+
+**Where it lives.** The Mac app is sandboxed (Base.xcconfig's ENABLE_APP_SANDBOX, bundle id net.lizardlounge.deadwax),
+so its Caches is the container's:
+`~/Library/Containers/net.lizardlounge.deadwax/Data/Library/Caches/deadwax-cover-disk/` - URLCache's `Cache.db`, with
+`Cache.db-wal` and `Cache.db-shm` beside it and `fsCachedData/` for bodies it keeps as files. On a phone, the same
+folder under the app's container's Library/Caches. To check, after an install and some scrolling: `grep -ral
+deadwax_session ~/Library/Containers/net.lizardlounge.deadwax/Data/Library/Caches` should print nothing (the WAL and the
+old folder included), and `sqlite3 .../deadwax-cover-disk/Cache.db "select count(*) from cfurl_cache_response"` that
+covers are kept. No other session of the app has a cache (Reachability's and the downloads' are `urlCache = nil` too).
+
+**7.3 A cover replaced under the same id: a day at most.** **What moves Navidrome's id** (read at 46c4327,
+46c432719fdd): `model/artwork_id.go`'s `String()` is `s := fmt.Sprintf("%s-%s", id.Kind.prefix, id.ID)` then `return s +
+"_" + id.Hash` when there is one; the struct says `Hash string // content-hash suffix; "" = unknown/none` (the old
+`_<hexTimestamp>` is only parsed, "legacy"); an album's is `ArtworkID{Kind: KindAlbumArtwork, ID: al.ID, Hash:
+al.ImageHash}` and an artist's `ArtworkID{Kind: KindArtistArtwork, ID: ar.ID, Hash: ar.ImageHash}`. The hash is the
+picture's own: `core/artwork/processor.go`'s `acquire()` does `hash, err := hashImage(bytes.NewReader(data))` on the
+image's bytes (an Artwork is "identified by the XXH3-64 hash of its bytes", model/artwork.go) and `persist` stores
+`Hash: art.Hash`. What sets it again is a scan seeing the folder's pictures change: `scanner/walk_dir_tree.go`'s
+`loadDir` keeps `folder.imagesUpdatedAt = utils.TimeNewest(folder.imagesUpdatedAt, fileInfo.ModTime(), folder.modTime)`
+for each image file, `scanner/folder_entry.go`'s `imagesChanged()` compares the names and `prevImagesUpdatedAt.Equal(
+f.imagesUpdatedAt)`, and `scanner/phase_1_folders.go` records a changed folder (`p.imageChanges.record(...)`) for
+`scanner/image_changes.go` to queue its albums and its sole album artists for the artwork worker (every 5 s). So a new
+`cover.jpg` (Edit's cover, which writes a new file) or an artist image written by Artist images, Save moves the id once
+Navidrome has scanned and the worker has run - a new address the disk has never held. **What doesn't:** the seconds
+before the scan (the old id, the old picture - the page asks again after the settle); an id with no hash (`Hash == ""`,
+which deadwax sends as Navidrome's no-cache, revalidated every time); and a picture whose bytes changed without a scan
+seeing it. So the year deadwax passes on (`public, max-age=31536000, immutable`, tests/test_navidrome.py) is trusted no
+further than a day: `CoverDisk.freshMost`, `freshSeconds` capping every max-age (the Archive's week too), then
+revalidated by its ETag. **Downloads are as before:** DownloadModel.keepAlbum asks its 1024 cover with `mayKeepOnDisk =
+false` (HTTPRequest's new field, never sent; DeadwaxClient untouched), so it takes the plain session as it did at
+b51a90a5 and its copy is the file it writes. Check 670 now replaces a cover, waits for the scan, quits and opens again,
+and looks at the tile, the album page and an Artists tile after Artist images, Save.
+
+**7.4 A cancelled Artists ask no longer counts as on its way.** **Confirmed:** `ArtistsModel.ask()` awaited
+`client.artists()` in the caller's task, so a screen leaving cancelled it - and `asking` (ListFreshness's `onItsWay`)
+held the writes it was asked under until the cancelled call returned, while nothing would land. **Now:** the request is
+an unstructured `Task` made inside `ask()`, as the album index's shared request is (LibraryModel's `asking`), and
+`ask()` awaits its value: a screen's cancellation can't reach it, so what `asking` says is on its way is, and its answer
+lands for whichever screen shows next. The guard (`asked == asks`, the epoch) is as it was.
+
+**7.5 Kept answers and the store line's Add, and stars made elsewhere.** 7.1's counter covers the store line's Add and
+the prefetch-after-forget race. Stars made in Amperfy or the web: healed by the answer asked behind the kept one (7.1).
+
+**7.6 An Edit opened by its folder moves the stamp after the scan too.** **Confirmed:** EditAlbumModel's `told()` called
+`navigation.managed()` once, before Navidrome's scan; the page path also calls `albumWritten` again after
+`AlbumEdit.settleMs`, but an Edit opened by its folder (Choose the folder, the Mac's folder list, Needs a look) has no
+page beneath, so an album answer or the Artists list asked in those seconds was kept under a stamp that no longer moved.
+**Now:** `told()` calls `managed()` again after `AlbumEdit.settleMs` (the same person still), for every write - an
+apply, Tags, the cover, a Get, a delete; a mark (`filesChanged: false`) changes no file and moves it once.
+test_ios_needs_look's two pins of the mark's call now name it.
+
+**7.7 Offline covers.** **Confirmed:** a cover drawn from the disk while deadwax couldn't be reached sat in the memory
+cache for the rest of the run, never asked again as deadwax came back; and a cover that failed for want of deadwax kept
+its minute even offline, so the disk wasn't read for it (a cover that failed as deadwax went away). **Now:** CoverCache
+notes what it drew from disk offline (`keptWhileOffline`) and lets go of it in `reach(online: true)`, so a view showing
+it - whose task id holds whether deadwax can be reached - asks again (the transport answers from the copy while it
+stands, else revalidates), drawing the copy meanwhile; and a failure in `unreached` doesn't keep its minute while
+offline: the disk is looked at again.
+
+**7.8 The Mac's list layouts read and keep the kept answers.** **Confirmed:** MacAlbumsPage's and MacArtistsPage's
+`choose` (List's selection) called `load` without `kept:`, so they neither drew a kept answer nor kept theirs. **Now:**
+both pass `KeptAlbumAnswers.stamp(server:navigation:library:)`, and AlbumModel's `load` and `refresh` take `kept:` with
+no default, so no caller can leave it out (ArtistPageModel's keeps its default: Top Songs and Similar Artists load their
+own models without the store, as before).
+
+**7.9 The tests pin what matters.** test_ios_speed_a.py no longer counts the album page's two `load`s, the artist page's
+five or the Artists screen's calls, nor LibraryView's exact `Task { await artists.ask() }`: each `load` and `refresh` of
+the pages says `kept:`, every stamp names the library, and LibraryView still asks at once.
+
+**Tests:** SpeedATests `aCoverIsKeptUnderItsAddressAloneAndNeverWithTheCookie` (the key has no header though the request
+carries the Cookie; the four headers kept, never Set-Cookie; no-store and non-200s never kept),
+`aKeptCoverStandsADayAtMostThenIsAskedWithItsValidators` (a year capped at a day, the Archive's week too, no-cache and
+none asking every time, the validators, the 304's merge) and `onlyTheCoversAreKeptOnDisk` (a download's and a
+revalidation aren't taken); test_ios_speed_a.py `test_no_session_stores_anything_and_covers_have_their_own_connections`,
+`test_a_cover_is_stored_by_hand_under_its_address_alone_never_with_the_cookie`,
+`test_a_downloaded_albums_cover_is_asked_exactly_as_before`, the offline test extended,
+`test_the_kept_answers_are_per_person_and_drop_on_every_write` (the counter and every caller),
+`test_the_macs_list_layouts_read_and_keep_the_kept_answers_too`, the Artists test (the unstructured request) and
+`test_an_edits_write_moves_the_count_again_once_navidrome_has_scanned`.
+
+**Not verified (a device, the Mac's disk or the server log):** that CFNetwork stores a response built by hand on disk at
+all, and gives it back (the server log across two cold launches should show the second asking only covers kept over a
+day, each a 304 - check 670); that Cache.db holds no `deadwax_session` after the next Mac install (the grep above); that
+the old folder is gone; that Edit's new cover and Artist images' Save each show after the scan and after a relaunch
+(check 670); the "in your library" marks following an Add from the store line (check 671).
+
+## Your cover, in plain words (2026-11-27)
+
+James, from the App Design session: "make it more clear when replacing an existing album cover" - Ethan, editing an
+album whose download came with a cover he liked, replaced it without realising. Phrasing only: no confirmation dialog
+and no cover sizes (R15 plans both), and an album with no cover reads exactly as before. The web changed first, and
+the app follows it through the vectors (ui/src's MetadataEditor.tsx and lib/retagPlan.ts -> export-edit-vectors.cjs ->
+edit-vectors.json -> RetagWords, replayed by EditVectorTests).
+
+- **The switch** (coverToggle, a cover there): "Replace cover.jpg" -> "Replace your cover with this pressing's".
+- **Its line** (coverHint): "This album already has a cover - only replace it if the new one is better" -> "This album
+  already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 × 1200.
+  It can't be undone." The proposal's "Ticking this deletes it" became "With this on, Apply deletes it": the web's
+  vocabulary sim forbids "Tick" in the editors (batch 5), and the phone's is a switch. The size sits before the last
+  sentence, so the web's span is three pieces now (the words, the size, the tail) and the exporter reads all three.
+- **What Apply does**: changeSummary drops ", the cover would be replaced"; coverLine(plan) is a line of its own
+  whenever the plan names a cover there - "Your cover is kept." (the switch off, or nothing to fetch) or "Your cover
+  will be replaced with this pressing's." (art.action "replace") - nil with none, where the summary still says ", the
+  cover would be downloaded". Drawn wherever the summary is: the web's foot, the phone's What Apply does (under the
+  summary's row to Changes) and the top of Changes, the Mac's What Apply does under the summary.
+- **The Mac's captions**: EditAlbumPage.Words.coverCaptions(existing:) - "Your cover now" / "Would replace it" once
+  the plan names a cover there, "In the folder" / "This pressing" without (and before the first preview).
+- **Compare covers' button** (coverOnly) and its line (coverOnlyHint): "Replace cover only" -> "Replace your cover
+  with this one", "Replace the cover on disk with this one, and change nothing else." -> "Deletes your current cover
+  and saves this one. Nothing else changes. It can't be undone." Keyed on `album.art === 'file'` now, not any art: a
+  cover only inside the files is never deleted (the server's fetch replaces a cover FILE, find_cover_file), so that
+  album reads "Save cover only" and its line, as the server's answer ("Saved cover.jpg.") always said. RetagWords'
+  `coverOnly(hasArt:)` became `coverOnly(art:)`.
+- **After it** (coverSaved): "Saved cover.jpg, replacing cover.png." -> "Replaced your cover (cover.png) with this
+  pressing's."; "Saved cover.jpg." with nothing replaced.
+
+ReleaseCards re-pinned (tests/test_ios_holdouts_look.py R10_PIECES) for its one change, the cover's line in What Apply
+does; ReleaseFoot draws none of these words and keeps its pin. No word here is device-aware, so the words fixtures
+(iphone.json, mac.json) hold none of them and are unchanged. Check 649 (docs/ios.md "The cover's words").
+
+Not verified: any of it drawn on a phone or the Mac - the builds compile it, and the words are held by the vectors.
+
+**After review (f17f0bf2's).** James decided (27 Nov) that a replace deletes the old cover file: the server change is
+its own commit, so "deletes it" and "It can't be undone" stay. The rest of the review, in a second commit:
+
+- **Covers only inside the files** (`album.art` "embedded"): saving a file beside them changes the cover everyone
+  sees (load_album_art shows a file first), so the switch's line and Compare covers' line say so in App Design's
+  words: "This album's cover is stored inside its music files. This one will be saved beside them (— at 1200 ×
+  1200 —) and shown instead. The files keep theirs, so nothing is lost." After the cover alone: "Saved cover.jpg. This album's
+  cover is stored inside its music files. This one is shown instead; the files keep theirs." (their short form, in
+  "is" - coverSaved takes the album's art from before the save). App Design's two later conditions - "It can't be
+  undone" only when a file really goes, "Replaced your cover (…)" only when the answer says it went - wait for the
+  server commit's fields.
+- **The cover box's words moved into lib/retagPlan.ts** - coverThere, coverToggle, coverHint, coverOnlyLabel,
+  coverOnlyHint, coverSaved - so the exporter runs them (each plan under each scan cover, the tick off and on) rather
+  than reading the editor by pattern. coverThere is the preview's word for the file when there is a preview for what
+  the page shows (the web's `planning ? null : plan`, the app's `currentPlan`), else the scan's - before the first, while
+  one is redone, after one failed - so the switch, its line and the Mac's captions say "your cover" from the start.
+- **The switch's line follows the preview**: asked for and not planned (no MusicBrainz id, or a merge into a folder
+  with its own cover, retag.py's plan_art and plan_retag) it says "Apply has no cover to save." / "Your cover is kept:
+  Apply has no cover to save in its place." / "Apply saves no cover: the folder these files join keeps its own." -
+  never what the switch would do while the cover's line says "Your cover is kept.".
+- **The Mac's captions**: coverCaptions(plan, art:, pressing:) - "Would replace it" only over a pressing's cover
+  (`coverRelease != nil`), "This pressing" over the empty box.
+- **Tests**: test_ios_edit_parts_look's test_the_cover_words_are_drawn_on_each_device holds the Mac's cover line
+  (under the summary, over the changes), its captions' call (the preview, the scan, the pressing), the phone's Changes
+  line and What Apply does line, and the switch's calls on both. Each was dropped in turn and the test failed for
+  each (seven mutations). ReleaseCards re-pinned again for the Cover card's calls.
+
+**What the server says it removes (cover removal, af9f4668 and 101c6136).** The server's own commits make a replace
+delete the cover file it replaces - only one named as a cover, in a folder with music, unchanged since the plan - and
+say so; the words follow what they say, on the web and in the app alike (lib/retagPlan.ts, RetagWords, through the
+vectors), and keep the words above wherever a server says nothing - the web is served by its own server, but the app
+may meet one from before. The fields are 101c6136's final names: `art.removes`, `removes_refused` ("link",
+"not_a_cover_name", "not_an_album"), `also_covers`, `still_shown_first` (null at full size or with no size), and
+`removes_identity`, which the app never reads (the write checks it). They are filled with the switch off too - what a
+replace WOULD do - and only `action` says what an Apply does:
+
+- **"deletes it" and "It can't be undone."** only where the file goes: from a server that names `art.removes`
+  (coverPlanned - with the switch off as well as on), they're said only when it names a file. A replace that deletes
+  nothing (`removes` null, coverKept) under another name - cdart.png, scan001.jpg, `removes_refused`
+  "not_a_cover_name" - says "This folder already has an image (cdart.png). This pressing's cover will be saved beside
+  it(, at 1200 × 1200,) and shown instead. The image already there stays.", and the cover's line "This pressing's
+  cover will be shown instead. The image already there (cdart.png) stays." A link (`removes_refused` "link") says
+  only why it stays, "Your cover (folder.jpg) is a link to somewhere else, so it stays." (coverLink - the fewest true
+  words: a link named cover.jpg isn't written through at all, so not even "saved beside it"), under the switch and as
+  the cover's line, with a cover still shown first after it. "not_an_album" can't come from a preview (plan_retag
+  refuses a folder with no audio); it reads as a kept image if it ever does. No preview, or no `removes`: as before.
+- **Another cover still shown first**, said after the cover's line before Apply (coverShownFirst): "<the first of
+  still_shown_first> will still be the cover you see. It isn't removed."; `still_shown_first` null (a cover at full
+  size, its name unknown until fetched) with `also_covers`: "a or b may still be the cover you see." - and the
+  kept-image lines drop "shown instead" ("The image already there stays. …"). Absent: nothing said.
+- **Compare covers' button and line** (coverOnlyLabel, coverOnlyHint) take the retag preview's cover: the cover alone
+  has no preview route, and the server pins that its plan and the retag preview's agree (plan_cover_removal over the
+  same listing). So "Deletes your current cover and saves this one. Nothing else changes. It can't be undone." only
+  where the file goes; a kept image "This folder already has an image (cdart.png). This one will be saved beside it
+  and shown instead. The image already there stays."; a link "Your cover (folder.jpg) is a link to somewhere else, so
+  it stays. Nothing else changes."; a cover still shown first said after each (there's no cover's line here to say
+  it). The button reads the cover there as the switch does (coverThere: the preview's, else the scan's). Without a
+  preview (none yet, one being redone): the scan's words, as before - which err towards "deletes".
+- **The cover alone's answer** (coverSaved): "Replaced your cover (X)" only for the `removed` X, or the very file
+  written over (`written` the same name as `replaced`, case aside - Cover.jpg on a disk that doesn't tell case apart);
+  any `problems` are said instead, each as a sentence, in src/retag.py's own words, never "replaced" - one left as a
+  link, one in a folder with no music of its own ("…was left where it is - the folder holds no music of its own, so it
+  isn't taken for an album."), one changed while the new one was fetched, one already gone, another still shown first
+  (since App Design's ruling, below, the old one gone and another still shown first says both); neither, "Saved
+  cover.jpg." - or, with no cover there before, "Saved this pressing's cover (cover.jpg).". No
+  `removed`: `replaced` as before. Apply's sentence never said "replaced", and its problems were drawn already on both
+  devices.
+- **App Design's review (27 Nov)** renamed the nothing-to-fetch lines too: "This pressing has no cover to save.",
+  "Your cover is kept: this pressing has none to save in its place.", "No cover is saved: the folder these files are
+  joining keeps its own." (for "Apply has no cover to save." and the rest, b1862299's). "Saved this pressing's cover
+  (…)" fits each place it's drawn: the web's metadata-hint span and Compare covers' Text (the phone's and the Mac's
+  sheet) wrap, and already hold the longer embedded line.
+- **Models**: RetagArtPlan reads removes, removes_refused, also_covers, still_shown_first, and tells absent from null
+  (saysRemoves, saysStillShownFirst) - never removes_identity; CoverFetched reads removed (saysRemoved) and problems.
+- **Tests**: the vectors' coverPlans (360 fixed plans: every art before and since, then the switch on and off over
+  each removal - the file named, kept under another name, a link, no music, no reason given - at no size, 1200 and
+  full, with the shown-first lists), every plan's cover box now carrying Compare covers' button and line too, and
+  saved (22 answers × 3 scan covers - 18, then the ruling's 3 and a capital on disk - decoded as the app decodes them, src/retag.py's sentences among them), made
+  without the random stream so the 120 plans stay as they were. test_ios_edit_contract checks every field the app
+  reads is in the preview (switch on and off) and the cover alone's answer (`_save_cover_alone` since 101c6136), with
+  no exemption: on this branch, before the server's commits are merged, three checks fail for those fields - the
+  preview's and the cover alone's in test_ios_edit_contract, and test_ios_edit_parts_contract's Get cover (its
+  answer read as CoverFetched) - and all pass with 101c6136's src/retag.py and src/routes/library.py in place.
+
+**App Design's ruling on the three flags (27 Nov).** The link words stand: "Your cover (folder.jpg) is a link to
+somewhere else, so it stays." The other two:
+
+- **The labels never say "Replace" when nothing is replaced** (coverGoes, on the web and in RetagWords): "Replace your
+  cover with this pressing's" (the switch) and "Replace your cover with this one" (Compare covers' button) only where
+  the cover file goes - the preview names it as removed or written over (`removes`), or there's no preview that says
+  (none yet, a server from before the removal), as the lines under them say "deletes". Where the old one stays - an
+  image a replace keeps (`removes` null: not cover-named, a link, no music), a cover only inside the files, or no cover
+  file at all - "Save this pressing's cover" and "Save this cover". So "Download cover art" and "Save cover only" are
+  gone, with no cover too: the ruling named that case. Both apps draw these through Core (ReleasePage's switch and
+  Compare covers, MacReleaseTab's checkbox, the Mac's Compare covers sheet being the phone's view); MetadataEditor
+  draws the web's.
+- **The cover alone, the old one gone and another still shown first**: both said, in that order - "Replaced your cover
+  (Cover.jpg) with this pressing's. cover.jpeg will still be the cover you see. It isn't removed." The other cover is
+  named from the server's sentence (remove_replaced_cover's "saved cover.jpg, but cover.jpeg is still shown first -
+  another cover in the album's folder, left as it was": the answer names it nowhere else), only when it begins "saved
+  <written>, but " and ends with that tail - any other is said as the server says it, after "Replaced". The name is
+  said as the server gives it, its case as it is on disk, even at the sentence's start (App Design's second ruling,
+  27 Nov: their first example's "Cover.jpg" was a file named that, not a rule - on OMV's disk, which tells case apart,
+  cover.jpeg and Cover.jpeg are two files, and capitalising one names the other). "Gone" is the same as
+  "Replaced" always meant here: removed, or the very file written over - the write-over with another shown first reads
+  the same way. With the old one left where it was, the server's sentences, as before.
+- **Pinned**: test_the_cover_alone_answers_what_the_phone_reads makes remove_replaced_cover's sentence over a real folder
+  (folder.jpg removed, cover.jpeg still first) and checks it is the vectors' SHOWN_FIRST, around the tail both words
+  files hold - so a server that rewords it fails there, not on a device. The vectors' answers grow to 22: one naming
+  another file written, one with another sentence, and two with a capital on disk (Cover.jpeg still first after
+  cover.gif, and after COVER.JPG - a case-sensitive disk's), beside the lower-case cover.jpeg ones, so the case is kept
+  as given both ways; editwords.sim says it too. A mutation capitalising the name again, and one lower-casing it,
+  each fail editwords and the vectors' --check on the web and EditVectorTests in the app.
+
+**App Design's second ruling (27 Nov)**: "Save this pressing's cover" and "Save this cover" stand with no cover too; a
+cover written over reads "Replaced"; and a sentence that starts with a file's name keeps the name as it is on disk -
+before Apply ("cover.jpeg will still be the cover you see.", as it was) and in the cover alone's answer alike. Not
+verified: any of it against a real server or drawn on a device.
 
 ## Credits on Info, slice C2 (27 Nov)
 

@@ -326,9 +326,12 @@ def test_buttons_rows_and_voiceover():
 
 
 #? R10's pieces of the Release file, as R10 drew them (sha-256 of each declaration's text, its first 16): R20 redrew
-#? only the pages they push
+#? only the pages they push. (Cover words, 27 Nov) ReleaseCards re-pinned on purpose: What Apply does draws the cover's
+#? own line under the summary (RetagWords.coverLine) - its one change; ReleaseFoot draws none of the cover's words.
+#? (The cover words' review) and again: the Cover card's switch and line take the preview for what the page shows, else
+#? the scan's cover, and the line knows the switch (RetagWords.coverToggle and coverHint, currentPlan)
 R10_PIECES = {
-    "struct ReleaseCards: View {": "a9e19eea5d3c4f63",
+    "struct ReleaseCards: View {": "eff1ec7398f5d46c",
     "private struct ReleaseYearFace: ViewModifier {": "2013f7572b2c2cac",
     "struct ReleaseFoot: View {": "abd7fd67de36f384",
     "struct RetagPressingRow: View {": "4fb3234280c25323",
@@ -346,12 +349,15 @@ def test_r10s_pieces_are_as_r10_drew_them():
 
 def test_docs_say_what_is_left():
     docs = DOCS.read_text(encoding="utf-8")
-    left = docs[docs.index("**Not flat yet**"):]
-    left = left[:left.index("\n\n")]
-    assert "Correction's search and a filter's editor" in left
-    said = left[:left.index("(")]
-    for page in ("Debug", "Artist images", "Move albums", "Choose a release", "Compare covers"):
-        assert page not in said, page
+    #? (the panel review's R17) nothing is left: the EQ's own pages were the last, flat since 625-630, so the "Not flat
+    #? yet" paragraph is gone, the phone's flat check saying where each was drawn
+    assert "**Not flat yet**" not in docs
+    flat = docs[docs.index("#### The phone, flat (612-614)"):]
+    flat = flat[:flat.index("- **612 ")]
+    assert ("(The EQ's own pages - Correction's search and a filter's editor among them - are flat since 625-630; "
+            "Settings' Debug\npage, an artist's Artist images, Move albums and Which artist is this? sheets, and the "
+            "pages Edit album's Release\nopens since 645-648.)") in flat
+    assert "#### The EQ on both devices (625-630)" in docs
     assert "#### The known holdouts (645-648)" in docs
     for number in (645, 646, 647, 648):
         assert re.search(rf"^- \*\*{number} [^*]+\.\*\* \*\*Not done yet\.\*\*", docs, re.M), number

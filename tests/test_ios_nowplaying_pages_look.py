@@ -352,11 +352,18 @@ def test_the_eqs_top_fits_a_375_point_phone_and_folds_at_xxxlarge():
 def test_the_knobs_stay_round():
     sliders = code(SLIDERS)
     knob = member(sliders, "private var knob: some View")
-    assert knob.count("Circle()") == 2, "round on both: round stays round"
+    #? round on the phone: round stays round - (R17's review) and on the Mac Downloaded.dc.html's fader cap, 16 by 8 on
+    #? the meter's corners, as the drawing draws it
+    phone = knob[:knob.index("} else {")]
+    mac = knob[knob.index("} else {"):]
+    assert phone.count("Circle()") == 1 and "Circle()" not in mac
     for square in ("Rectangle()", "boxShape", "buttonShape", "RoundedRectangle", "Capsule"):
-        assert square not in knob, square
-    assert ".fill(DWPalette.switchKnob)" in knob and "DWPalette.switchKnobDrop" in knob
-    assert "knob\n                .frame(width: EQSliders.knob, height: EQSliders.knob)" in sliders
+        assert square not in phone, square
+    assert ".fill(DWPalette.switchKnob)" in phone and "DWPalette.switchKnobDrop" in phone
+    assert "DWCorners.meterShape" in mac and ".fill(DWPalette.meterFill)" in mac
+    assert "knob\n                .frame(width: EQSliders.knobWide, height: EQSliders.knobTall)" in sliders
+    assert "static var knobWide: CGFloat { phone ? 24 : 16 }" in sliders
+    assert "static var knobTall: CGFloat { phone ? 24 : 8 }" in sliders
     #? the rest square on the phone: the track a well, the chip the card's colour
     track = member(sliders, "private var trackFace: some View")
     assert "DWCorners.boxShape" in track and "DWPalette.well" in track
@@ -384,9 +391,10 @@ def test_the_phones_groups_make_the_lists_calls_and_no_others():
     List's swipes and its long press are long presses on the same rows (test_the_lists_swipes_are_long_presses_here);
     Not now is a button beside the suggestion, Rename and Forget VoiceOver's actions on Other outputs' rows too."""
     screen = code(EQ_SCREEN)
-    sections = between(EQ_SCREEN, "// MARK: the sections", "// MARK: the phone's groups")
+    #? (R17) the Mac's List is the Mac's page now (Downloaded.dc.html's EQ panel): the phone's groups and it make the
+    #? same calls - its header's EQ on and ••• included
+    sections = between(EQ_SCREEN, "// MARK: the Mac's page (R17", "// MARK: the phone's groups")
     groups = between(EQ_SCREEN, "// MARK: the phone's groups", "// MARK: following the route")
-    sections += member(screen, "private func listPage")
     groups += member(screen, "private func cardsPage")
     #? the output's switch is "EQ on" (the top's, or the output card's), and the List's long press on Correction -
     #? Back to AutoEq's - is the •••'s on the phone, as it was the •••'s on both
@@ -435,9 +443,13 @@ def test_the_lists_swipes_are_long_presses_here():
     correction = member(screen, "private func correctionCard")
     back = menu_of(correction)
     assert back.index("if advanced && EQAdvancedRules.goesBack(setting.correction) {") < back.index("eq.backToAutoEq(for: output)")
-    #? the same three on the Mac's List, as R3 left them
-    sections = between(EQ_SCREEN, "// MARK: the sections", "// MARK: the phone's groups")
-    assert ".swipeActions" in sections and "eq.backToAutoEq(for: output)" in sections
+    #? (R17) the Mac's page isn't a List either: Back to AutoEq's and a filter's Delete are right-clicks on its rows (its
+    #? Other outputs the header's pop-up, their Rename and Forget each output's own page's), no swipe anywhere
+    sections = between(EQ_SCREEN, "// MARK: the Mac's page (R17", "// MARK: the phone's groups")
+    assert ".swipeActions" not in screen and "eq.backToAutoEq(for: output)" in menu_of(member(screen, "private func dockCorrection"))
+    assert 'Button(EQWords.Advanced.delete, systemImage: "trash", role: .destructive, action: delete)' in menu_of(
+        member(screen, "struct EQDockFilterRow: View"))
+    assert "EQDockFilterRow(row: row," in sections
     #? by touch alone: no long press opens a page or the editor
     for menu in (delete, outputs, back):
         for opens in ("push(", "open(", "open:", "EQLink(", "NavigationLink("):

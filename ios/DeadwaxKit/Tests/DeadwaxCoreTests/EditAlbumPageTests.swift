@@ -173,6 +173,25 @@ import Testing
         #expect(EditAlbumPage.Words.foot(.artwork) == "Pictures are saved into the album folder.")
         #expect(EditAlbumPage.Words.foot(.lyrics) == "Lyrics come from LRCLIB, one .lrc beside each track.")
         #expect(EditAlbumPage.Words.foot(.delete).isEmpty)
+        // (cover words, 27 Nov) the Mac's two covers' captions: yours and what would replace it once the folder has a
+        // cover file, the words they had with none
+        let file = try! RetagPlan.read(Data(#"{"art": {"action": "", "existing": "cover.jpg"}}"#.utf8))
+        let none = try! RetagPlan.read(Data(#"{"art": {"action": "", "existing": null}}"#.utf8))
+        func said(_ plan: RetagPlan?, _ art: String, _ pressing: Bool = true) -> [String] {
+            let captions = EditAlbumPage.Words.coverCaptions(plan, art: art, pressing: pressing)
+            return [captions.folder, captions.pressing]
+        }
+        #expect(said(file, "") == ["Your cover now", "Would replace it"])
+        #expect(said(none, "file") == ["In the folder", "This pressing"], "the preview's word for the file wins")
+        // (review) before the first preview, and after a failed one: the scan's
+        #expect(said(nil, "file") == ["Your cover now", "Would replace it"])
+        #expect(said(nil, "") == ["In the folder", "This pressing"])
+        // a cover only inside the files is no file to replace
+        #expect(said(nil, "embedded") == ["In the folder", "This pressing"])
+        #expect(said(none, "embedded") == ["In the folder", "This pressing"])
+        // (review) never "Would replace it" over an empty box: no pressing to show
+        #expect(said(file, "file", false) == ["Your cover now", "This pressing"])
+        #expect(said(nil, "file", false) == ["Your cover now", "This pressing"])
     }
 
     // MARK: Tags (R11)

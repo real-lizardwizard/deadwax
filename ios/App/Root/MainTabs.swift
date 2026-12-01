@@ -356,6 +356,8 @@ struct TabStack<Root: View>: View {
     @Environment(\.tabBarRoom) private var tabBarRoom
     /// The notice's height as last drawn, with its padding, at the text size in use.
     @State private var noticeHeight: CGFloat = 0
+    /// (27 Nov) What the root found of the stack's swipes back, for the pages pushed on it (AppBack.swift).
+    @State private var backSeen = BackStackSeen()
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -364,9 +366,13 @@ struct TabStack<Root: View>: View {
                 .showsOfflineBanner(!ownTop)
                 .toolbar(.hidden, for: .tabBar)
                 .appRoutes()
+                // (27 Nov) the stack's swipes back gated as the tab shows (notes/ios.md "No circles in the bars")
+                .appBackStack(backSeen)
         }
         .toolbar(.hidden, for: .tabBar)
         .environment(\.playerClearance, (player.notice != nil ? noticeHeight : 0) + tabBarRoom)
+        // and what was found told to every page pushed on it, from its first frame - here, where the clearance is
+        .appBackSeen(backSeen)
         .overlay(alignment: .bottom) {
             NoticeInset { noticeHeight = $0 }
                 .padding(.bottom, tabBarRoom)

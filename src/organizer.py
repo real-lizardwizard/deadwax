@@ -17,6 +17,7 @@ its clean-up never deletes past audio (cleanup_source_dirs).
 
 import asyncio
 import fnmatch
+import inspect
 import os
 import re
 import shutil
@@ -26,6 +27,7 @@ from collections import Counter
 from pathlib import Path
 
 from src.editions import edition_discriminator, resolve_edition_label
+from src.flac_check import check_file
 from src.naming import DEFAULT_ALBUM_FOLDER, render_album_folder, validate_template
 from src.logger import logger
 from src.tagkeys import easy_file
@@ -222,8 +224,15 @@ def folders_under(root: Path, library: Path | None):
         pending.extend(reversed(subfolders))
 
 
+#? (damaged downloads, review) slskd's name for a finished file whose name is taken: its FileService.MoveFile, with
+#? the default Destination.Exists = rename, moves it to `{stem}_{DateTime.UtcNow.Ticks}{ext}` - eighteen digits
+#? today. Six or more are taken for it, so a "Track_2" or a "Live_1999" is never read as one.
+SLSKD_RENAMED = re.compile(r"^(.+)_\d{6,}(\.[^.]*)?$")
+
+
 def find_local_file(download_root: str, remote_filename: str, remote_directory: str = "",
-                    library_root: str = "") -> Path | None:
+                    library_root: str = "", skip: frozenset | set = frozenset(),
+                    size: int | None = None) -> Path | None:
     """
     Locate what slskd actually wrote to disk for a given remote file.
 
@@ -245,6 +254,13 @@ def find_local_file(download_root: str, remote_filename: str, remote_directory: 
     the peer's folders better than slskd's `/downloads/Album (1998)/` did - which was moved, retagged as the new
     release, and its album folder removed. The library's folder is never entered (folders_under) and a hit that
     leads into it anyway (a link) is passed over (in_library).
+
+    (Damaged downloads, 27 Nov) Nor a file a refused download left behind: `skip` holds their identities
+    (file_identity - where, how big, when written; the store's refused_files, every job's), and a hit with one is
+    passed over. A refused album stays in slskd's folder, as a cancelled one does, and the next source's files are
+    usually named as its were - so slskd, finding the name taken, wrote the new one beside it as
+    `01 - Krakow_<ticks>.flac` (SLSKD_RENAMED), which is found as `01 - Krakow.flac` is. Of the hits left, the one
+    agreeing on the most folders wins, then one of the `size` the peer reported, then the newest written.
     """
     root = Path(download_root)
     if not root.is_dir():
@@ -256,14 +272,23 @@ def find_local_file(download_root: str, remote_filename: str, remote_directory: 
 
     library = Path(library_root) if library_root else None
     wanted = _name_matcher(basename)
+
+    def found(name: str) -> bool:
+        if wanted(name):
+            return True
+        renamed = SLSKD_RENAMED.match(name)
+        return bool(renamed) and wanted(renamed.group(1) + (renamed.group(2) or ""))
+
     matches = [
         folder / name
         for folder, names in folders_under(root, library)
         for name in names
-        if wanted(name)
+        if found(name)
     ]
     if library is not None:
         matches = [path for path in matches if not in_library(path, library)]
+    if skip:
+        matches = [path for path in matches if file_identity(path) not in skip]
 
     if len(matches) < 2:
         return matches[0] if matches else None
@@ -278,8 +303,28 @@ def find_local_file(download_root: str, remote_filename: str, remote_directory: 
             count += 1
         return count
 
+    def written(path: Path) -> tuple[bool, int]:
+        try:
+            status = path.stat()
+        except OSError:
+            return False, 0
+        return size is not None and status.st_size == size, status.st_mtime_ns
+
     #? max() keeps the first of equals, which is what this always returned with nothing to go on
-    return max(matches, key=agreement)
+    return max(matches, key=lambda path: (agreement(path), *written(path)))
+
+
+def file_identity(path: Path | str) -> tuple[str, int, int] | None:
+    """
+    (Damaged downloads) A file in slskd's folder as a refusal records it - (path, size, modified in ns) - or None
+    when it can't be read. The same file found again matches; a file written there since under the same name
+    (slskd putting another source's download in its place) does not.
+    """
+    try:
+        status = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    return str(path), status.st_size, status.st_mtime_ns
 
 
 #? (2.0.0-player.65, the 2.0.0 release review) what a writer of a picture or a .lrc says of a name in the album's
@@ -782,7 +827,8 @@ def _positive(value) -> int | None:
     return value if isinstance(value, int) and value > 0 else None
 
 
-def plan_organization(job: dict, download_root: str, library_root: str) -> dict:
+def plan_organization(job: dict, download_root: str, library_root: str, check_audio: bool = True,
+                      refused: frozenset | set = frozenset()) -> dict:
     """
     Work out every file operation this job implies. Touches nothing.
 
@@ -790,6 +836,13 @@ def plan_organization(job: dict, download_root: str, library_root: str) -> dict:
     than having been persisted at match time: match_tracks_to_files is pure and needs only
     filenames, so recomputing keeps one source of truth instead of storing derived data that
     could drift from the code that produced it.
+
+    (Damaged downloads, 27 Nov) Every FLAC the download brought is checked whole (src/flac_check.py) - reading
+    it, never changing it - and any found damaged is listed in `damaged`, which refuses the whole filing
+    (organize_job, execute_plan): one damaged song refuses the album from that source. `check_audio` False
+    leaves the check out, for a plan made only to see whether a refusal still holds (poller.refile_refused).
+    Files a refused download left behind are never found: `refused` holds their identities (file_identity), the
+    store's refused_files - every job's, so a fresh Get of the album can't take them either.
     """
     release = job.get("release") or {}
     tracks = release.get("tracks") or []
@@ -811,10 +864,15 @@ def plan_organization(job: dict, download_root: str, library_root: str) -> dict:
         entry["file"]["filename"]: entry["track"] for entry in mapping.values()
     }
 
-    #? every file found first, once: a manual search's download is named by what they carry
+    #? every file found first, once: a manual search's download is named by what they carry - and never one a
+    #? refused download left in slskd's folder (damaged downloads: the store's refused_files, any job's)
+    skip = frozenset(refused)
     located = [(file_entry, find_local_file(download_root, file_entry.get("filename", ""),
-                                            job.get("directory", ""), library_root))
+                                            job.get("directory", ""), library_root, skip,
+                                            _positive(file_entry.get("size"))))
                for file_entry in files]
+    #? (damaged downloads, review) the size the peer reported for each file found - still_arriving's
+    reported = {str(source): _positive(file_entry.get("size")) for file_entry, source in located if source is not None}
 
     #? (2.1.38) A MANUAL search's download (the app's Search Soulseek) has no release behind it, only the
     #? typed artist and album. It is filed by its OWN tags: the folder from the commonest of them, by the
@@ -903,7 +961,7 @@ def plan_organization(job: dict, download_root: str, library_root: str) -> dict:
             "job_id": job.get("id"), "album_dir": None, "operations": [], "companion_count": 0,
             "source_dirs": [], "read_only_dirs": [], "overlap": overlap,
             "problems": problems, "matched_tracks": len(mapping), "total_tracks": len(tracks),
-            "same_release": False,
+            "same_release": False, "damaged": [], "arriving": [], "songs": 0,
         }
 
     album_dir = Path(operations[0]["target"]).parent if operations else None
@@ -927,7 +985,17 @@ def plan_organization(job: dict, download_root: str, library_root: str) -> dict:
     if album_dir_for_companions is not None:
         for source_dir in sorted(source_dirs):
             for companion in find_companion_files(source_dir, placed_names):
+                if skip and file_identity(companion) in skip:
+                    continue
                 target = album_dir / sanitize_filename(companion.name, companion.name)
+                #? (damaged downloads, review) a sidecar slskd renamed beside a refused copy's - `cover_<ticks>.jpg`
+                #? (SLSKD_RENAMED) - is filed under the name it came with, where that is free: Navidrome looks for
+                #? a cover.*, and the ticks are slskd's, not the album's
+                renamed = SLSKD_RENAMED.match(companion.name)
+                if renamed:
+                    plain = album_dir / sanitize_filename(renamed.group(1) + (renamed.group(2) or ""), companion.name)
+                    if plain not in used_targets:
+                        target = plain
                 if target in used_targets:
                     continue
                 used_targets.add(target)
@@ -949,6 +1017,13 @@ def plan_organization(job: dict, download_root: str, library_root: str) -> dict:
                    if not op.get("duplicate_of") and not op.get("exists")}
     read_only_dirs = sorted(str(folder) for folder in moving_from if not can_move_out_of(folder))
 
+    #? (damaged downloads) every song the download brought, checked whole - a duplicate's and one already at its
+    #? target too, since the album comes from one source or none. Not while the filing is refused for its
+    #? folders: refile_refused plans it again once they're put right, and the check is made then.
+    #? (review) and never refused for a FLAC slskd may still be moving in (still_arriving): then nothing is judged yet,
+    #? and the poller plans it again at its next poll
+    damaged, arriving = check_audio_files(operations, reported) if check_audio and not read_only_dirs else ([], [])
+
     plan = {
         "job_id": job.get("id"),
         "album_dir": str(album_dir) if album_dir else None,
@@ -969,12 +1044,70 @@ def plan_organization(job: dict, download_root: str, library_root: str) -> dict:
         #? (src/library_ledger.py grant_for). Reading it changes nothing filed. Since 2.1.39: the
         #? folder's commonest id is this release AND every track already there is in a file of it.
         "same_release": same_release,
+        #? (damaged downloads) the songs found damaged (check_audio_files) - any at all, and nothing is filed - and
+        #? how many songs the download brought, for "3 of 11 songs"
+        "damaged": damaged,
+        #? (damaged downloads, review) FLAC songs that read as damaged while slskd may still be moving them into its
+        #? folder (still_arriving) - any at all, and nothing is judged or filed yet
+        "arriving": arriving,
+        "songs": len(operations),
     }
     if manual:
         #? (2.1.38) filed by its own tags, as `naming` - which the poller labels the review row with
         plan["manual"] = True
         plan["naming"] = release
     return plan
+
+
+#? (damaged downloads, review) JUDGEMENT, not measured: how long since its last write a song whose size on disk isn't the
+#? size the peer reported is taken to be still arriving. slskd marks a transfer "Completed, Succeeded" BEFORE it moves
+#? the file out of its incomplete folder (DownloadService: SynchronizedUpdate, then Files.MoveFile), and between two
+#? mounts that move is a copy, the file growing in place - written all the while. Past this it isn't being written:
+#? checked as it is, so a size that never matches holds a download up this long and no longer.
+ARRIVING_SECONDS = 120
+
+
+def still_arriving(source: Path, reported: int | None, now: float | None = None) -> bool:
+    """
+    (Damaged downloads, review) Whether slskd may still be moving `source` into its folder: on disk at another size
+    than the `reported` one, and written in the last ARRIVING_SECONDS. A sharer's damaged file has the size it
+    reported, so a real refusal never waits here. Reads its size and time only.
+    """
+    if not reported:
+        return False
+    try:
+        status = source.stat()
+    except OSError:
+        return False
+    now = time.time() if now is None else now
+    return status.st_size != reported and now - status.st_mtime < ARRIVING_SECONDS
+
+
+def check_audio_files(operations: list[dict], reported: dict[str, int | None] | None = None,
+                      now: float | None = None) -> tuple[list[dict], list[str]]:
+    """
+    (Damaged downloads) Each FLAC among `operations` (a plan's songs - its sources in slskd's folder) checked whole by
+    src/flac_check.py: (those found damaged as [{file, source, kind, why, extra}] - `file` the name it came with -,
+    the names of those still arriving). A song found damaged that slskd may still be moving in (review:
+    still_arriving, by the sizes the peer `reported`, by source path) is not judged - part-copied, it reads as cut
+    short and would refuse a good copy - and while any is, none is (damaged is empty): the poller plans it all again
+    at its next poll. Reads the files, writes nothing. Any other format, and a FLAC the check can't judge, passes as
+    before.
+    """
+    damaged, arriving = [], []
+    for operation in operations:
+        source = Path(operation["source"])
+        if operation.get("companion") or source.suffix.lower() != ".flac":
+            continue
+        verdict = check_file(source)
+        if not verdict.damaged:
+            continue
+        if still_arriving(source, (reported or {}).get(str(source)), now):
+            arriving.append(source.name)
+        else:
+            damaged.append({"file": source.name, "source": str(source), "kind": verdict.kind,
+                            "why": verdict.why, "extra": verdict.extra})
+    return ([], arriving) if arriving else (damaged, [])
 
 
 def _is_multi_disc(release: dict) -> bool:
@@ -1234,6 +1367,14 @@ def execute_plan(plan: dict, release: dict) -> dict:
     #? nothing is copied in half-way and left untagged (plan_organization's read_only_dirs)
     if plan.get("read_only_dirs"):
         results["read_only"] = list(plan["read_only_dirs"])
+        return results
+    #? (damaged downloads) a song of the download is damaged: nothing of it is moved (plan_organization's damaged)
+    if plan.get("damaged"):
+        results["damaged"] = list(plan["damaged"])
+        return results
+    #? (review) a FLAC of it is still being moved into slskd's folder: nothing of it is moved yet
+    if plan.get("arriving"):
+        results["arriving"] = list(plan["arriving"])
         return results
 
     for operation in plan["operations"]:
@@ -1532,14 +1673,20 @@ def remove_incomplete_downloads(
     return results
 
 
-async def organize_job(job: dict, download_root: str, library_root: str, on_plan=None) -> dict:
+#? (damaged downloads) the damaged songs the event log names one by one before "and N more"
+DAMAGED_NAMED = 5
+
+
+async def organize_job(job: dict, download_root: str, library_root: str, on_plan=None,
+                       refused: frozenset | set = frozenset()) -> dict:
     """
     Plan then execute - a move - with the logging the UI's event log surfaces. `on_plan(plan)`,
     when given, is told the plan before anything is written - the poller marks the album folder as
     being filed, so a scan landing mid-move doesn't take it for an album moved there by hand.
     """
     label = f"{job.get('artist')} - {job.get('album')}"
-    plan = await asyncio.to_thread(plan_organization, job, download_root, library_root)
+    #? in a worker thread, the audio check with it (damaged downloads): an album's FLACs are read whole
+    plan = await asyncio.to_thread(plan_organization, job, download_root, library_root, True, refused)
 
     for problem in plan["problems"]:
         logger.warning(f"{label}: {problem}", extra={"frontend": True, "src": "slskd"})
@@ -1572,8 +1719,33 @@ async def organize_job(job: dict, download_root: str, library_root: str, on_plan
         return {"organized": 0, "tracks_organized": 0, "skipped": 0, "duplicates": 0, "failed": 0,
                 "read_only": list(plan["read_only_dirs"]), "plan": plan}
 
+    #? (damaged downloads, review) not yet: slskd is still moving a song into its folder (still_arriving). Nothing is
+    #? judged, marked, moved or cleaned up, and the poller plans it again at its next poll
+    if plan.get("arriving"):
+        logger.info(f"{label}: {len(plan['arriving'])} song(s) still being moved into slskd's folder "
+                    f"({', '.join(plan['arriving'][:DAMAGED_NAMED])}) - checked and filed once they are whole",
+                    extra={"src": "slskd"})
+        return {"organized": 0, "tracks_organized": 0, "skipped": 0, "duplicates": 0, "failed": 0,
+                "arriving": list(plan["arriving"]), "plan": plan}
+
+    #? (damaged downloads) refused whole, before anything is marked, moved or cleaned up: the poller says which
+    #? songs and why, and moves the download to its next source (poller._refuse_damaged)
+    if plan.get("damaged"):
+        named = ", ".join(f"{d['file']} ({d['why']})" for d in plan["damaged"][:DAMAGED_NAMED])
+        more = len(plan["damaged"]) - DAMAGED_NAMED
+        logger.warning(
+            f"not filing {label} from {job.get('username')}: {len(plan['damaged'])} of {plan.get('songs')} song(s) "
+            f"damaged - {named}{f' and {more} more' if more > 0 else ''}. Nothing was moved.",
+            extra={"frontend": True, "src": "slskd"},
+        )
+        return {"organized": 0, "tracks_organized": 0, "skipped": 0, "duplicates": 0, "failed": 0,
+                "damaged": list(plan["damaged"]), "plan": plan}
+
     if on_plan is not None:
-        on_plan(plan)
+        #? (damaged downloads) the poller's is a coroutine: it records that the filing itself starts now
+        told = on_plan(plan)
+        if inspect.isawaitable(told):
+            await told
     results = await asyncio.to_thread(execute_plan, plan, job.get("release") or {})
 
     results["removed_dirs"] = await asyncio.to_thread(

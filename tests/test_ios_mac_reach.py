@@ -97,7 +97,7 @@ def mac_names(folder: Path = MAC) -> set[str]:
 #? DWCorners' Mac halves, matched as `Typeface.Mac` and `DWCorners.Mac` (Typeface and DWCorners are the phone's too)
 REDESIGN_ELSEWHERE = {"MacLook", "MacTable", "MacInFront"}
 #? the phone's own pieces declared outside App/Phone: Core's sizes - and Typeface's and DWCorners' phone halves
-PHONE_ELSEWHERE = {"PhoneLook", "PhonePieceWords"}
+PHONE_ELSEWHERE = {"PhoneLook", "PhonePieceWords", "PhoneBackRule"}
 
 
 def reach_pattern(names: set[str]) -> re.Pattern:

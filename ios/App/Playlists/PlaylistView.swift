@@ -135,8 +135,11 @@ struct PlaylistView<Desk: View>: View {
             .environment(\.editMode, .constant(editing ? .active : .inactive))
             .navigationTitle(model.name)
             .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(editing)
-            .toolbar { toolbar(proxy) }
+            // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") the way back put away while Edit is open - on
+            // iOS 26 and later the app's own back (AppBack.swift), Cancel in its place - and the bar's items with no
+            // glass behind them
+            .appBackHidden(editing)
+            .flatToolbar { toolbar(proxy) }
             .task(id: taskKey) {
                 model.online = reachability.online
                 // (slice 3) a downloaded playlist drawn from this phone, and kept in step by what the page is answered

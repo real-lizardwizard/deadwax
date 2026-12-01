@@ -8,8 +8,8 @@ import SwiftUI
 ///   Now Playing's cover, the tiles, the rows, the play bar's cover, the cards of Up Next and Info.
 /// - `card`: what sits over the page or in it as a panel - the notice, the first ask, a list that
 ///   couldn't be asked again, the sign-in's reason, the song you searched for on its album.
-/// - `control`: what a finger takes - buttons (the primary and the secondary pill, PrimaryFace; Now Playing's look
-///   button and speed chip), chips, pills, badges, fields, the Library's switch and its segments.
+/// - `control`: what a finger takes - buttons (the look's, on the phone; Now Playing's look button and speed chip),
+///   chips, pills, badges, fields, the Library's switch and its segments.
 /// - `track` and `fill`: a bar's sunken track and the fill inside it (the web's --dw-radius-track and -fill).
 ///
 /// Actual corners (15 Nov, James: "let's square off everything already square a bit more. Actual corners. ... I like

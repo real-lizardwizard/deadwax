@@ -415,12 +415,12 @@ menus and keys, and these differences.
   them, one at a time, 400 points wide. Open it from the bar's Queue, Lyrics, Info and EQ buttons (each lit
   while its tab shows), the •••'s Info and EQ, or **View > Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I and **EQ** ⌥⌘E, each ticked while its tab shows; or click a
   tab to move to it. A tab's key (or menu item) shows its tab - opening the panel if it's shut, switching to it if
-  another tab shows - and closes the panel when its tab is the one showing; a click on the tab that's showing, a
-  tab's **Done** or Escape closes it too (not **Sources** while its search words are changed and not yet searched).
+  another tab shows - and closes the panel when its tab is the one showing; a click on the tab that's showing or
+  Escape closes it too (not **Sources** while its search words are changed and not yet searched).
   With the window 1280 points wide or more the panel is a column of its own and the page narrows beside it; narrower,
   it lies over the page's right edge. Either way the page, the sidebar and the bar still answer. The Queue is the
-  phone's, Lyrics the lines Now Playing shows on the phone, lit as they're sung, and the EQ the phone's EQ page for
-  the output playing now, every control working there; its Import… opens its preview over the window, and a shared
+  phone's, Lyrics the lines Now Playing shows on the phone, lit as they're sung, and the EQ the phone's EQ for the
+  output playing now, every control working there, drawn the Mac's way (see [EQ](#eq)); its Import… opens its preview over the window, and a shared
   or opened EQ file (File > Import EQ File…, Open With, a file dropped on the window) shows the EQ tab with its preview
   over it - the Mac has one EQ. **Info** is about what you've selected - an album's row selected in a list shows its
   Album info, an artist's their name and Go to artist, headed **Selected album** or **Selected artist** - and with
@@ -790,7 +790,9 @@ grey. Tap a page's word to go to it, or swipe left and right between the pages, 
 switch's words grow with the text size, up to the tab bar's largest; where the pages don't fit across beside the two
 glyphs with room between their words (four pages - logins off - on most phones at the standard text size; on a
 narrow phone, Yours' three at the two largest standard sizes and All's at the largest), the switch moves onto a row of
-its own under them, rather than cut a word short. The Library opens on the first page each time the app starts,
+its own under them, rather than cut a word short. The row is in iOS's own bar at the top of the screen, as a pushed
+page's Back is, on the same black, so iOS keeps it clear of the Dynamic Island and the status bar; when the switch
+moves under it, the two glyphs stay up there. The Library opens on the first page each time the app starts,
 and when someone else signs in; after that it stays on the page you left it on. Tap the Library tab while you're on
 it, and the page goes back to its top.
 
@@ -944,7 +946,9 @@ Library - see [Set up Navidrome](#set-up-navidrome).
 - **Play** plays the album from its first song. **Shuffle** plays it in a random order, with Shuffle
   on. Play is the purple button, square, and Shuffle beside it its word in purple with no face (at the largest text
   sizes one over the other).
-- **The top row**: ‹ back, and at the right **Edit** (see below), then the **•••**.
+- **The top row**: ‹ back, named for the page it goes back to (**‹ Library**), and at the right **Edit** (see
+  below), then the **•••** - purple words and a bare •••, with no circle behind any of them. Swipe from the
+  screen's left edge to go back, as anywhere in the app.
 - **Pull down** at the top of the page, a good way past it, as on the Library's pages (see [Shuffling your
   library](#shuffling-your-library)): the ring over the cover fills, "Pull to shuffle"; at the line a tick and the
   purple disc, "Release to shuffle"; let go and the album plays just as **Shuffle** plays it. While deadwax can't be
@@ -1119,17 +1123,37 @@ bottom - with **Revert** and **Apply** at the foot of the page, staying there un
   the years with the number pad, **Done** above the keyboard. Choosing a release fills them in from it (Edition left
   blank, worked out from the release). "Blank fields are left alone rather than cleared. The folder is named after the
   original year and the edition, so a remaster files under the album's own year."
-- **Cover**: a switch, "Download cover art" - or "Replace cover.jpg" when the folder has one - on at first only when it
-  has none, with where it comes from and the size it's saved at under it, beside the folder's cover and the release's.
-  **Compare** opens them side by side, larger (Compare covers, below).
+- **Cover**: a switch, "Save this pressing's cover" - or "Replace your cover with this pressing's" when the folder has
+  one that a replace takes away -
+  on at first only when it has none, beside the folder's cover and the release's. Under it, with no cover there, where
+  it comes from and the size it's saved at; with one, "This album already has a cover. With this on, Apply deletes it
+  and saves this pressing's cover in its place — at 1200 × 1200. It can't be undone."; with one only inside the music
+  files, "This album's cover is stored inside its music files. This one will be saved beside them — at 1200 × 1200 —
+  and shown instead. The files keep theirs, so nothing is lost." With the switch on and nothing to fetch (the release
+  has no MusicBrainz id, or the files join a folder with a cover of its own), it says so instead: "This pressing has no
+  cover to save." ("Your cover is kept: this pressing has none to save in its place." with a cover there; "No cover is
+  saved: the folder these files are joining keeps its own."). When the image there is one Apply keeps - not named like
+  a cover (cdart.png, scan001.jpg) - the switch's line, on or off, says "This folder already has an image
+  (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image already
+  there stays."; when it's a link, "Your cover (folder.jpg) is a link to somewhere else, so it stays." Either way
+  nothing is replaced, so the switch reads "Save this pressing's cover". **Compare**
+  opens them side by side, larger (Compare covers, below). On
+  the Mac the two covers' captions say "Your cover now" and "Would replace it" once the folder has a cover file ("In the
+  folder" and "This pressing" without, and "This pressing" while no pressing's cover is shown).
 - **What Apply does**, worked out by deadwax as you go: "Working out the changes…" (or "Fetching the tracklist…" while
   a release you chose loads), then anything worth reading first - a track count that differs, files the tracklist
   didn't reach - in amber; when the folder will be renamed, **Folder** with its path now and → its new path (**Merge**
   when the discs of one release join one folder, and what moves where); when the rename waits, why ("Writes the tags
   first and renames the folder once Navidrome has scanned them (usually a few seconds), so Navidrome keeps this
   album's plays, ratings and favourites."); and "3 of 12 files would change, and the folder would be renamed", which
-  opens **Changes** - each file's tags, what each holds now and what it would hold. Or "Nothing to change." It's worked
-  out again a moment after you stop typing.
+  opens **Changes** - each file's tags, what each holds now and what it would hold. Or "Nothing to change." When the
+  folder has a cover, a line of its own under that says what happens to it: "Your cover is kept." with the switch off,
+  "Your cover will be replaced with this pressing's." with it on (and at the top of Changes too) - or "This pressing's
+  cover will be shown instead. The image already there (cdart.png) stays." when the image there is kept ("Your cover
+  (folder.jpg) is a link to somewhere else, so it stays." for a link). When another
+  cover file in the folder would still be shown before the new one, it says so after: "cover.jpeg will still be the
+  cover you see. It isn't removed." - or, saving at full size, when the new file's name isn't known until it's fetched,
+  "cover.jpeg may still be the cover you see." It's worked out again a moment after you stop typing.
 - **Apply**: on once What Apply does is for what the page shows now and has something to change. It writes the tags,
   renames the folder and saves the cover, as the web app's Apply does; nothing on the sheet can close it while it runs,
   and it says what it's waiting for: "Applying, waiting for Navidrome", or "Applying, renaming in 20s". Then what it
@@ -1147,10 +1171,24 @@ MusicBrainz is away: "MusicBrainz is unreachable right now, so there's nothing t
 the fields by hand." - and the fields still apply.
 
 **Compare covers** shows the folder's cover ("Current", or "No cover on disk") beside the release's ("From this
-release", through deadwax). Tap either for it full screen. **Replace cover only** (or **Save cover only**, when the
-folder has none) saves the release's cover into the folder and changes nothing else: "Saved cover.jpg, replacing
-cover.png." It's off until the release's cover has shown, so you never save one you haven't seen - and while an Apply
-runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's is (below).
+release", through deadwax). Tap either for it full screen. **Replace your cover with this one** - "Deletes your
+current cover and saves this one. Nothing else changes. It can't be undone." - saves the release's cover into the
+folder in place of the one there: "Replaced your cover (cover.png) with this pressing's." - once the old file is gone.
+Its line follows What Apply does' reading of the folder, and where nothing is replaced the button is **Save this
+cover**: over an image Apply keeps, "This folder already has an image (cdart.png). This one will be saved beside it and
+shown instead. The image already there stays."; over a link, "Your cover (folder.jpg) is a link to somewhere else, so
+it stays. Nothing else changes."; and when another cover would still be shown first, it says so after. When the old
+file is gone but another cover is still shown first, what it did says both: "Replaced your cover (Cover.jpg) with this
+pressing's. cover.jpeg will still be the cover you see. It isn't removed." - each file named as it is on disk, capitals
+and all, as everywhere the cover's words name one. When the old one was left where it was, it
+says that instead ("Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't
+remove."). With no cover file in the folder it's **Save this cover** too: "Save this cover into the album folder, and
+change nothing else.", then "Saved this pressing's cover (cover.jpg)." When the album's cover is only inside its music
+files, it's **Save this cover**, its line "This album's cover is stored inside its music files. This one will be saved
+beside them and shown instead. The files keep theirs, so nothing is lost.", and after it "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the
+files keep theirs." It's off until the release's cover has shown, so you never save one you haven't seen - and while
+an Apply runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's
+is (below).
 
 **Tags** is the album's files as deadwax reads them from the disk when it opens ("Reading the files…"), in running
 order - a heading for each disc on a set ("Disc 1", "Disc 2"). Each row is a tick, the track's number (its disc first
@@ -1628,7 +1666,8 @@ For someone who can **Edit albums** or **Look after the library** (everyone whil
 them on, Navidrome's admins and whoever an admin gave those), an artist's page offers what the web app's
 artist page offers them - only while deadwax can be reached, and only what that person may do. On the phone
 **Artist images…** and **Move albums…** are on the strip over the albums, after Studio only and Everything, and
-**Which artist is this?** is in the **•••** at the top right; on the Mac all three are at the end of the page's
+**Which artist is this?** is in the **•••** at the top right (a bare •••, no circle round it); on the Mac all
+three are at the end of the page's
 toolbar (in its **•••** in a narrow window):
 
 - **Artist images…** (Edit albums), once the library files albums under their name. It's dimmed for a
@@ -2160,14 +2199,16 @@ bar does.
 **Now Playing**: along the top, **Close** at the left and **Turntable** and **•••** at the right, each a purple word
 or glyph on the page with no box round it; the cover, as wide as the screen less a margin either side (a little
 smaller while paused); the song's title, and under it "artist — album" in purple (tap it to go to the album - a song
-that names no album has it in grey, and it goes nowhere). Beside the title, in small typewriter figures, where the song
-is in what you queued ("3 of 11") and its format ("FLAC 16/44.1", "MP3"), as the Mac's player bar says them; a song
-added with Play Next has no place, and with neither known there's nothing there. VoiceOver reads them as one: "3 of 11,
-FLAC, 16-bit, 44.1 kHz". At the accessibility text sizes they go under the title, so it keeps its room. Under them:
+that names no album has it in grey, and it goes nowhere), with the whole width to themselves. Under them:
 
 - **The scrubber**, a squared-off bar sunk into the page that thickens under your finger: tap a place to go there, or
-  drag and let go. The clocks under it, in the same typewriter figures, say how far in the song is
-  and how much is left. VoiceOver reads it as "Position in the song", in 5-second steps.
+  drag and let go. The clocks under it, in small typewriter figures, say how far in the song is and how much is left.
+  Between them, in the same figures a shade dimmer, where the song is in what you queued and its format - "3 of 11 ·
+  FLAC 16/44.1", as the Mac's player bar says it; a song added with Play Next has no place, so the format alone, and
+  with neither known there's nothing there. Where the three don't fit across - the largest text sizes, or a long count
+  like "1,612 of 2,100" - it takes a line of its own under the clocks, centred. VoiceOver reads the scrubber as
+  "Position in the song", in 5-second steps, and then the line between the clocks as one: "3 of 11, FLAC, 16-bit,
+  44.1 kHz".
 - **Shuffle, previous, play/pause, next, Repeat.** Previous goes back to the song before in a song's
   first 3 seconds; after that, or on the first song, it starts the song again. Repeat goes from off to
   **Repeat all** to **Repeat one** and back to off, and this phone remembers it.
@@ -3379,12 +3420,8 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
     until iOS has run one: iOS decides when, and may not at all. A run before the phone's first unlock
     after a restart does nothing and isn't listed (the Downloads events say so).
 - **Library**: how many albums each list had, whether it came new or the kept one still stood, and
-  how long it took to come. **Top**: the Library's top row as it was last measured, for when the row
-  sits in the Dynamic Island - "row 0 · window 62 · down 62 · nothing presented · SwiftUI 0, safe 0 ·
-  after presentation gone": where the row's top was in the app's window, the window's room at its top
-  (the status bar's and the island's), how far the row came down, whether a sheet or Now Playing was
-  over it then (its room is kept as it was while one is), what SwiftUI itself said of the row, and
-  what asked for the measure. "Not measured yet" until the Library has shown.
+  how long it took to come. (Its **Top** line, the Library's top as it was last measured, went on 27 Nov: the top is
+  in iOS's own bar now and nothing measures it - check 652.)
 - At the bottom, how long this install runs. In its last two days, it also says to run install.sh
   before then.
 
@@ -3427,17 +3464,34 @@ moves to the Queue or Info). Either way it opens on the output playing now. On t
   and then **Save as Preset…** keeps it under a name of yours.
 - **Other outputs**: every other output the phone has met, the most recent first, with the iPhone
   speaker always there, and each one's setting ("Off", "Bass Boost"). Tap one to open its own EQ
-  page, which stays on that output. Swipe one for **Rename** and **Forget** (not the speaker) - on the phone, touch
-  and hold it instead; they're also the output's own page's (its **•••** > **Rename…**, and **Forget This
-  Output**), and VoiceOver's actions on the row.
-  Other outputs shows only on the page of the output that's playing.
+  page, which stays on that output. Touch and hold one for **Rename** and **Forget** (not the speaker); they're
+  also the output's own page's (its **•••** > **Rename…**, and **Forget This Output**), and VoiceOver's actions on
+  the row.
+  Other outputs shows only on the page of the output that's playing. (On the Mac they're the **Output** pop-up -
+  see below.)
 - On the page of an output that isn't connected: "Not connected: this is what it plays when it is."
   above its curve, and **Forget This Output** at the bottom. Forgetting asks first ("Forget James's
   AirPods Pro? Its EQ is deleted. It starts Off next time it connects."), as Forget does in Other
   outputs.
 
 The **•••** at the top has **Rename…**: give an output a name of your own; leave it empty to go back
-to the name iOS gives it.
+to the name iOS gives it. The name goes in a box of its own, with **Cancel** and **Save** above it; a name
+that can't be used says why under the box.
+
+**On the Mac** the EQ tab is drawn the Mac's way, with no bar. Its first row is **Output** and the output's name -
+on the page of the output that's playing, a pop-up of the other outputs the Mac has met, each with its setting, that
+opens that output's own page (**‹ EQ** at its top goes back) - then **EQ on**, a checkbox, and the **•••**. Under
+them: the curve in a sunken box, its line under it in Courier Prime; then the groups, each a box with its name set
+into its top edge: **Correction** - the correction's name and where it's from, and **Find your headphones…**
+(**Choose a correction…** for an output that isn't headphones), which opens the picker, with AutoEq's suggestion and
+its **Not now** under them - and **Tone** - **Preset**, the tone's button to the presets (as wide as the tone's name,
+a long one cut short), **Save as Preset…** while it's Custom, and the sliders, shorter than the phone's: each a sunken
+track with a small grey cap. **Advanced** is a checkbox under them; ticked, it becomes the name set into the top edge
+of a box holding the filters (untick it there), and **Preamp** follows. **Forget This Output** is at the foot of an
+output's own page. There's no Other outputs list: an output's Rename and Forget are on its own page (its **•••** >
+**Rename…**, and Forget This Output). Each page the EQ opens - the presets, the picker, a correction's page, a
+filter's editor - has **‹** and the page it came from at its top where a bar was (**‹ EQ**, or **‹ Correction** on
+a correction's page opened from the picker), and its name under it.
 
 **While the EQ is off, everything still works, and any change turns it on**: choosing a preset or
 moving a slider switches it on (VoiceOver says "EQ on"). Turning the switch off brings back the
@@ -3466,7 +3520,8 @@ stays for as long as the page is open, so you can try a few presets and go back 
 | Small Speakers | For small speakers that can't play deep bass: the upper bass lifted instead. |
 | Spoken Word | For podcasts and audiobooks: rumble cut, voices clearer. |
 
-Your own presets are listed under **Your presets**: swipe one for **Rename** or **Delete**. A name
+Your own presets are listed under **Your presets**: swipe one left, or touch and hold it (on the Mac, right-click
+it), for **Rename** or **Delete**, which are VoiceOver's actions on it too. A name
 can be up to 40 characters, and can't be one already used, a built-in's included, whatever its
 capitals or accents ("There's already a preset called "Bass Boost"."). Deleting a preset an output
 uses leaves that output's sliders where they were, as Custom. Presets are shared by every output;
@@ -3518,8 +3573,8 @@ under the Correction row:
   is a choice even when it's the only one AutoEq has.
 - **Nothing** (a speaker, a car, a name AutoEq doesn't have): no row.
 
-It's only ever a suggestion - nothing changes until you tap **Use**. Tap **Not now** beside it (on the Mac,
-swipe it; or use VoiceOver's action) and it doesn't come back for those headphones. It isn't shown offline, or
+It's only ever a suggestion - nothing changes until you tap **Use**. Tap **Not now** beside it (or use
+VoiceOver's action) and it doesn't come back for those headphones. It isn't shown offline, or
 once the headphones have a correction.
 
 **Picking AirPods.** iOS calls the first AirPods Pro and the AirPods Pro 2 both "AirPods Pro", so the
@@ -3596,10 +3651,12 @@ to right. Each says its type - "Peak", "Low shelf", "High shelf", "Low pass", "H
 pass", "Notch", "All pass" - and under it its numbers: "105 Hz · +2.6 dB · Q 0.70" ("BW 1.0 oct" for a
 width in octaves, "12 dB/oct" for a shelf's slope, "Left" or "Right" after it for one ear's filter).
 Each has its own switch. A filter above the highest note an output plays says "Above what this
-output plays, so it's left out." Tap a filter to edit it; swipe it for **Delete** (on the phone, touch and hold
-it; or **Delete Filter** in its editor, or VoiceOver's action). On the phone each filter's switch is the purple
-one. Leaving the editor with a number still being typed - **Back**, the strip, or the sheet put away - keeps it, as
-leaving the field does, if it's in range. Under the filters:
+output plays, so it's left out." Tap a filter to edit it; touch and hold it for **Delete** (on the Mac,
+right-click it; or **Delete Filter** in its editor, or VoiceOver's action). On the phone each filter's switch is the
+purple one; on the Mac each filter is one row of a box - its checkbox, its type and its numbers in Courier Prime,
+**Left** or **Right** before the width there, so a line too long for the panel loses the width and never the ear -
+and "Above what this output plays…" under a row left out. Leaving the editor with a number still being typed -
+**Back**, the strip, or the sheet put away - keeps it, as leaving the field does, if it's in range. Under the filters:
 
 - **Add Filter**: a peak at 1000 Hz, 0 dB, Q 1, opened for you to edit. You can add up to 64 filters
   for each ear; past that it says "64 filters is the most you can add". (A file can bring up to 74 -
@@ -3610,7 +3667,8 @@ leaving the field does, if it's in range. Under the filters:
 - **Import from Files…**, **Paste** and **Export…** (below).
 
 Changing an AutoEq correction makes it yours to change: it reads "AutoEq, measured by crinacle -
-changed", and **Back to AutoEq's** - touch and hold the Correction row, or in the **•••** at the top -
+changed", and **Back to AutoEq's** - touch and hold the Correction row (on the Mac, right-click it), or in the
+**•••** at the top -
 puts AutoEq's back as it came. A correction from a file says so the same way once you change it -
 "From HD650 ParametricEQ.txt - changed", "From the clipboard - changed" - and an export of it says so
 in its comment; to have the file's back, import it again.
@@ -5455,6 +5513,11 @@ above the edge and the island's room, so the row ends up under the island. One t
 before. **Not done yet** on that build: the first sentence below, from a cold start (swipe deadwax away in the app
 switcher, then open it) and from the Home Screen with it already running, then the rest of the check.
 
+**Replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov).** On 27 Nov James found the row in the island
+again after the app had been away a while, and the magnifying glass only changing colour. The measuring is gone: the
+row is in iOS's own bar now, which iOS keeps clear of the island itself. 249 stays as it was below, for the record;
+its Debug **Top** line is gone with the measuring. Do 652 instead.
+
 - **249 Clear of the Dynamic Island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly
   below the Dynamic Island and the status bar's time and battery, none of them touching it, with the bar's colour
   running up behind the status bar and nothing of the pages showing there. The row's foot and the line under it (the
@@ -5774,8 +5837,8 @@ same album's Edit in the web app.
   what it did, or "deadwax may have finished this - looking again" - and never offer the same Apply again? Does the web
   app show the album as applied?
 - **326 Covers.** Release > **Compare covers…**: the folder's and the release's side by side; a tap opens one full
-  screen. **Replace cover only**: "Saved cover.jpg, replacing …", the header's cover changes, and so does the album
-  page's after a moment.
+  screen. **Replace your cover with this one** (since 649; **Replace cover only** before): "Replaced your cover (…)
+  with this pressing's.", the header's cover changes, and so does the album page's after a moment.
 - **327 Typed work.** Type in a field, then swipe the sheet down: it stays. **Close**: "Discard changes?" - Keep editing
   keeps what you typed; Discard closes it. During an Apply, Close is dimmed.
 - **328 Out of reach mid-edit.** With the editor open on Release, turn Wi-Fi and WireGuard off: the amber line at the
@@ -6835,7 +6898,8 @@ used to push them. The ••• is Shuffle, **Downloaded**, Refresh and Edit or
   each album once. Left open past midnight, "today" becomes "yesterday".
 - **529 The Library's top.** **Not done yet.** On the phone, the Library's top is one row - the magnifying glass, the
   switch of the pages and the •••, 16 points in from each edge - clear of the Dynamic Island, and still clear after
-  opening Now Playing and going back. The page's quiet line is under it, its words and marks bare, nothing boxed.
+  opening Now Playing and going back (the island's part is [652](#the-librarys-top-in-ioss-own-bar-652)'s since 27 Nov,
+  the row in iOS's own bar, its glyphs as far in from each edge as iOS puts a bar's). The page's quiet line is under it, its words and marks bare, nothing boxed.
   VoiceOver reads the magnifying glass by the page's Find ("Find in albums"), the switch as "Library pages" with the
   page you're on selected, then "More for the Library"; on the line, Grid and List with the one showing selected, and
   Yours | All as "Your library or all music" with the side you're on selected. At the largest text size (and the
@@ -6997,10 +7061,10 @@ FLAC if you have one, and open Now Playing.
   before. (Along the top, **Close** at the left, **Turntable** and **•••** at the right: purple, with no box round any
   of them, each easy to tap. Close closes Now Playing; so does a swipe down from the top row or the cover. The cover
   is as wide as the screen less the same margin either side as everything under it. The title is white and bold,
-  "Artist — Album" under it in purple - tap it: the album opens. Beside the title, at its right, two small typewriter
-  lines in grey, "3 of 11" over "FLAC 16/44.1" (or "MP3" for a lossy song), its first line level with the title's -
-  skip a song: the number moves on; add a song with Play Next and play it: no number, the format alone. Make the text
-  the largest accessibility size: the two lines go under the title, and the title keeps its room. The scrubber is
+  "Artist — Album" under it in purple - tap it: the album opens. Nothing is beside the title (since 655): between the
+  scrubber's two times, one small typewriter line a shade dimmer than they are, "3 of 11 · FLAC 16/44.1" (or "3 of 11 ·
+  MP3" for a lossy song) - skip a song: the number moves on; add a song with Play Next and play it: no number, the
+  format alone. At the largest text sizes it goes under the times, on a line of its own (655). The scrubber is
   sunk into the page - a dark track with a thin line round it, the part played grey inside it - and grows under your
   finger as before; tap and drag still seek where you let go, and VoiceOver still reads "Position in the song" and
   moves 5 seconds a swipe. Its times under it are in the typewriter figures and hold still as they count. Shuffle,
@@ -7505,10 +7569,9 @@ and glyphs on the page, thin lines between things. Only the purple button (and t
 track, a picture and anywhere you type keep a face. Nothing works any differently, and the Mac doesn't change. Have a
 download or two on Requests and something queued.
 
-**Not flat yet**, until the slice that redraws them: the EQ's own pages - Correction's search and a filter's editor.
-Those keep iOS's grouped lists and their grey rows for now: don't count them in 612. (Settings' Debug page, an
-artist's Artist images, Move albums and Which artist is this? sheets, and the pages Edit album's Release opens are
-flat since 645-648.)
+(The EQ's own pages - Correction's search and a filter's editor among them - are flat since 625-630; Settings' Debug
+page, an artist's Artist images, Move albums and Which artist is this? sheets, and the pages Edit album's Release
+opens since 645-648.)
 
 - **612 The flat look.** **Not done yet.** Go through the Library (Albums, Artists, Songs, Playlists and Downloaded),
   Requests, an album, a playlist, an artist's page, Now Playing's sheet, Search Soulseek…'s sheet, Search, an album
@@ -7555,6 +7618,10 @@ The Library's magnifying glass froze the app on 26 Nov's builds: Find's field an
 the Library's top clear of the Dynamic Island, and the app stopped answering. Now the top stays exactly where it is
 while Find is open. And the grey words were faint on the black at the app's small sizes, so every grey is brighter now;
 the purple is as it was.
+
+**615 is replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov)**: on that build the magnifying glass still
+only changed colour on James's phone, and the code that kept the top clear is gone now, with Debug's Library top line
+615 reads. 615 stays below as it was; do 652's Find instead. 616 stands.
 
 - **615 Find.** **Not done yet.** On the phone, from a fresh start: tap the magnifying glass - the field comes up under
   the top with the keyboard, and the app keeps answering. Type a few letters (the page narrows), switch pages, then
@@ -7637,6 +7704,76 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
 - **624 Both phones.** **Not done yet.** On Green Anole, check 623. The Queue, Info and Lyrics should look exactly as
   before, except that while older songs load, the spinner at the top of the Queue sits on the page's own ground, with
   no frosted glass or box. On Ethan's phone, check 623, or say "not done yet".
+
+#### The EQ on both devices (625-630)
+
+The EQ was the last tab of the Mac's side panel still drawn the old way, and its pages the last on the phone still in
+iOS's grey grouped lists. On the Mac its tab is drawn like the rest of the panel now - the output and its switch along
+the top, the curve in a sunken box, then its groups in boxes - and every page it opens has **‹ EQ** at its top. On the
+phone the EQ page is exactly as before, and the pages it opens are flat. Nothing the EQ does is any different: the
+same presets, corrections, filters and files, kept the same way. This replaces 617's last point: the EQ has no bar
+of its own on the Mac any more.
+
+Have something playing on headphones, with a correction from AutoEq and a preset of your own.
+
+- **625 The Mac's EQ, its top.** **Not done yet.** On the Mac, **View > EQ**. There's no bar, title or **Done**: the
+  first row is **Output** and the output's name, then **EQ on** (a checkbox) and the **•••**. Click the name: the
+  other outputs the Mac has met are listed, each with its setting, and picking one opens its own page, with **‹ EQ**
+  at its top to come back (no pop-up on that page: it's another output's). **•••** > **Rename…** renames the output
+  (629), and in Advanced **Back to AutoEq's** is there too for a changed correction. Escape puts the panel away, as
+  from the other tabs.
+- **626 The Mac's EQ, its page.** **Not done yet.** Under the top row: the curve in a sunken box, its line under it
+  in Courier Prime ("Preamp -6.1 dB, …"). Then the groups, each a thin-lined box with its name set into its top edge:
+  - **Correction**: the correction's name (bold) and where it's from, and **Find your headphones…** (for headphones;
+    **Choose a correction…** for anything else), which opens the picker. AutoEq's suggestion, when there is one,
+    sits under it with **Not now** beside it.
+  - **Tone**: **Preset** and the tone's button, which opens the presets - as wide as the tone's name, its words at
+    its left; **Save as Preset…** while the tone is Custom; then the ten sliders, shorter than the phone's: each a
+    sunken track with a small grey cap, the scale and the held value in Courier Prime. A preset of yours with a long
+    name is cut short, its whole name in the tooltip.
+  - Tick **Advanced** (under the groups): it becomes the name set into the top edge of the filters' box - "Advanced"
+    once on the page - and unticking it there puts it back. The curve grows its handles, and the filters follow, one
+    row each in the box - its checkbox, its type, its numbers in Courier Prime, **Left** or **Right** before the width.
+    A filter above what the output plays is amber, with "Above what this output plays, so it's left out." under its
+    row. Click one for its editor; right-click it for **Delete**. Under them **Add Filter**, **Import…**, **Paste** and
+    **Export…**. Then **Preamp**: **Automatic**,
+    a checkbox, with its value in Courier Prime; untick it for the stepper. Right-click the Correction row for
+    **Back to AutoEq's**.
+  - On an output's own page (from the pop-up), **Forget This Output** is red at the foot, and asks first.
+  Nothing on the page needs scrolling sideways, and everything works as before.
+- **627 The Mac's EQ pages.** **Not done yet.** Open each from the EQ page: the presets (**Preset**), the picker
+  (**Find your headphones…**), a correction's page (a result of the picker's), and a filter's editor (in Advanced).
+  Each has **‹** and the page it came from at its top in purple - **‹ EQ**, and on a correction's page opened from
+  the picker **‹ Correction** - and its name under it, large and bold, and its parts in the same boxes. The page's
+  edge lines up under the EQ page's **Output**.
+  - **The presets**: opening them changes nothing - the tick stays on the tone you had until you click another.
+    Right-click a preset of yours for **Rename** and **Delete**.
+  - **The picker**: its search field is the Mac's sunken field at the top, with a ✕ at its end once you've typed
+    that empties it; type a name and the results come as before. **None** and the correction you have are at the
+    top.
+  - **A correction's page**: its curve in a sunken box, **Use for …** purple and as wide as the page, Other
+    measurements, and **AutoEq on GitHub**.
+  - **A filter's editor**: its curve in a sunken box; **Type**, a pop-up; Frequency, Gain and Q in sunken fields -
+    type a number out of range and it goes red, with what's allowed under it; **Ear** (for one ear's filters) the
+    app's own segments; **On**, a checkbox; **Delete Filter**, red.
+- **628 The phone's EQ pages.** **Not done yet.** On the phone, the EQ page itself looks exactly as before. Open
+  each page from it - the presets, the picker, a correction's page, a filter's editor, and an import's preview (Paste
+  in Advanced) - and each is black, with grey headings over rows on thin lines and no grey boxes.
+  - **The presets**: a tap chooses, as before, and opening them chooses nothing. Swipe a preset of yours left for
+    **Rename** and **Delete**, as before - or touch and hold it for the same two.
+  - **The picker**: the search field is a dark sunken box at the top, its edge purple while you type, and a ✕ at its
+    end once you've typed empties it.
+  - **A correction's page**: **Use for …** is the purple button across the page.
+  - **A filter's editor**: each number in a dark sunken box, red when it's out of range; **Type** a menu, **Ear**
+    the app's segments, **On** the purple switch, **Delete Filter** red.
+  - **An import's preview**: **For** is a menu of the outputs; Import and Cancel as before.
+- **629 Naming.** **Not done yet.** **•••** > **Rename…**, and Tone's **Save as Preset…**: a sheet, the name in a
+  dark sunken box (on the Mac the Mac's field), with **Cancel** and **Save** at its top. Save a preset under a name
+  already used ("Bass Boost"): the sheet stays, with why under the box - and VoiceOver says why. A good name saves and
+  closes it. On the Mac the sheet is small (not the window's height); Escape cancels it and leaves the panel open;
+  Return saves it once.
+- **630 Both phones.** **Not done yet.** On Green Anole, 628 and 629. On Ethan's phone, 628 and 629, or "not done
+  yet".
 
 #### Sheets, faces and banners (631-638)
 
@@ -7721,8 +7858,7 @@ is the same.
 
 **Not done yet.** The last pages that kept iOS's grey grouped lists are flat now: Settings' Debug, an artist's
 **Artist images**, **Move albums to …** and **Which artist is this?**, and the pages Edit album's Release opens.
-Nothing on them works any differently. Only the EQ's Correction search and a filter's editor are left for their own
-slice.
+Nothing on them works any differently. The EQ's Correction search and a filter's editor followed in 625-630.
 
 - **645 Debug.** **Not done yet.** Settings > Debug is black, with grey headings over rows on thin lines and no
   grey boxes. Every line it had is still there, in the same order: deadwax's **Check** and its report, Test sounds
@@ -7745,13 +7881,133 @@ slice.
   black list on thin lines, with the search field at the top as before; the chosen pressing has a purple tick, and a
   tap only chooses (the fields fill, and nothing is written until **Apply**). Each pressing's row looks exactly as it
   did. **Changes** shows each file's name in the typewriter face over its changes. **Compare covers** shows the two
-  covers on black: a missing one is a thin square with words in it, and **Replace cover only** is purple and as wide
-  as the page. Tap a cover: it opens full screen on black with **Close** in purple words (on the Mac, from Artwork or
-  Tags, a button).
+  covers on black: a missing one is a thin square with words in it, and **Replace your cover with this one** (**Save
+  this cover** with no cover file there - its words since 650) is purple and as wide as the page. Tap a cover: it opens
+  full screen on black with **Close** in purple words (on the Mac, from Artwork or Tags, a button).
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
 
-### The Library's line shows what is chosen (654)
+#### The cover's words (649)
+
+You asked (27 Nov) for Edit album to say plainly when it would replace a cover the album already has: Ethan replaced
+a cover that came with a download, one he liked, without realising. Only the words changed - nothing works
+differently, and an album with no cover reads as it did. The web app's editor says the same.
+
+- **649 Your cover, in plain words.** **Not done yet.** Open Edit album > Release on an album with a cover file in its
+  folder. The switch (on the Mac a checkbox) reads **Replace your cover with this pressing's**, off, and under it "This
+  album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 ×
+  1200. It can't be undone." (the size is Server settings' cover size). Change a field: under "1 of 12 files would
+  change" (its own numbers) is a line of its own, "Your cover is kept." Turn the switch on: it says "Your cover will be
+  replaced with this pressing's.", the summary no longer says "the cover would be replaced", and on the phone Changes
+  says it at the top. Don't Apply - turn the switch off, or Revert. **Compare covers** (on the Mac, Compare full size…)
+  has **Replace your cover with this one**, with "Deletes your current cover and saves this one. Nothing else changes.
+  It can't be undone." under it. On the Mac the two covers' captions read "Your cover now" and "Would
+  replace it". Then an album with no cover: "Save this pressing's cover", "From the Cover Art Archive, saved into the
+  album folder", the summary's "the cover would be downloaded" with no line of its own, **Save this cover** - and on the Mac
+  "In the folder" and "This pressing", as before. Then an album whose only cover is inside its music files (tagged
+  with its picture, no image file beside the tracks): the switch's line and Compare covers' both read "This album's
+  cover is stored inside its music files. This one will be saved beside them … and shown instead. The files keep
+  theirs, so nothing is lost." On the Mac, open an album with a cover file and look at the captions before the first
+  "Working out the changes…" has finished: "Your cover now" already (and "This pressing", not "Would replace it", until
+  a pressing's cover is shown). On both phones and the Mac.
+- **650 What a replace really removes.** **Not done yet.** Needs a server that removes the cover it replaces (the
+  server's own commits); with one from before, every word reads as in 649. In an album folder whose only image is
+  cdart.png, open Edit album > Release: the switch reads **Save this pressing's cover** (no "Replace"), and Compare
+  covers' button **Save this cover**. With the switch off and then on, its line reads "This folder already has an
+  image (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image
+  already there stays." (no "deletes it", no "It can't be undone"), and, on, What Apply does "This pressing's cover
+  will be shown instead. The image already there (cdart.png) stays." Compare covers' line there reads "This folder
+  already has an image (cdart.png). This one will be saved beside it and shown instead. The image already there
+  stays." Then an album whose only cover file is folder.jpg, a link to a file elsewhere: the switch's line, What Apply
+  does and Compare covers' line each say "Your cover (folder.jpg) is a link to somewhere else, so it stays." (Compare
+  covers' adds "Nothing else changes."), none says it deletes, and the labels read **Save this pressing's cover** and
+  **Save this cover** again. Then a folder with two cover files (Cover.jpg and cover.jpeg on a disk that tells case
+  apart, say) where the one left would still outrank the new one: the labels say "Replace" there; on, What Apply does
+  reads "Your cover will be replaced with this pressing's." and then "cover.jpeg will still be the cover you see. It
+  isn't removed." (at full size, "… may still be the cover you see."), and Compare covers' line ends with it too.
+  **Replace your cover with this one** there says "Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg
+  will still be the cover you see. It isn't removed." - cover.jpeg in lower case, as it is on disk. On both phones and
+  the Mac.
+
+#### The Library's top in iOS's own bar (652)
+
+You opened the app after it had been away a while and the Library's top was under the Dynamic Island again (27 Nov),
+and the magnifying glass still only changed colour when you pressed it. Until now the top measured where it stood on
+the screen and came down by what it lacked; every fix to that found another moment it read wrong. Now the
+magnifying glass, the switch and the ••• are in iOS's own bar at the top - the bar every page you push has, that its
+Back sits in - so iOS keeps them clear of the island and the status bar itself, and nothing measures anything. They
+look as they did: two bare white glyphs and the switch, on black, with no glassy circles behind them. Where the
+switch doesn't fit in the room iOS's bar leaves it between the two glyphs (about where it did before: four pages -
+logins off - on most phones at the standard text size; on a narrow phone, Yours' three at the two largest standard
+sizes and All's at the largest), it moves to a row of its own just under the bar, and the glyphs stay up. Find's
+field, the offline banner and the pages are under the bar as before. The pages the •••'s **Downloaded** opens, and its
+**Your albums** while deadwax can't be reached, keep their large titles. Debug's Library **Top** line is gone with
+the measuring. This replaces 249 and 615. On the Mac nothing has changed.
+
+- **652 The Library's top.** **Not done yet.** On the phone:
+  - **Clear of the island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly below the
+    Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind the glyphs or the
+    switch, and the page's line (its count, its order, Yours | All) wholly below the bar. Then the same each time:
+    from a cold start (swipe deadwax away in the app switcher, then open it) - and as it opens, "Library" never shows
+    large and then jumps; after leaving the app a while (another app, or the phone locked, for some minutes) and
+    coming back to it, the line still wholly below the bar; after opening Now Playing and its cover full screen, then
+    closing both; after turning the phone on its side and back (the app itself stays upright). Scroll a page up: the
+    list goes under the page's line, and the bar and the line stay put. Push an album and go back: the top hasn't
+    moved. With Wi-Fi and WireGuard off, the offline banner shows under the bar, not over it.
+  - **Where the switch moves.** At the largest text size on a narrow phone with three pages (or on most phones with
+    four, logins off, at the standard size), the switch moves to a row just under the bar, the two glyphs stay up, and
+    no word of it is cut short. Then step the text size down until it goes back up into the bar: at no size is it
+    squeezed between the glyphs with its words cut or its gaps gone - it is either whole in the bar or on its own row.
+    (This is what says the room the app measures in the bar is the bar's whole room between the glyphs.) While it is
+    under the bar, the bar between the two glyphs is empty: no "Library" is drawn there.
+  - **Find.** Press the magnifying glass: the field opens under the bar, with the keyboard up. Type a few letters:
+    the list narrows. With Find still open, switch to another page (swipe, or tap its word): the field shows that
+    page's own words. **Cancel**: the field closes and the whole list is back. Afterwards the switch, the ••• and the
+    line's choices (the order, Grid and List, Yours | All) all still answer. Then leave the app for a while, come
+    back, and do Find again - the same.
+  - **Pushed pages.** From the •••, **Downloaded**: its title is large, as before. While deadwax can't be reached,
+    •••'s **Your albums** the same.
+  - **VoiceOver** reads the magnifying glass ("Find in albums"), then the switch ("Library pages"), then "More for the
+    Library" - or, with the switch under the bar, the magnifying glass and the ••• first, then the switch.
+  - On Ethan's phone too, or "not done yet". On the Mac, the Library's top is as it was.
+
+#### No circles in the bars (653)
+
+On the iPhone, iOS 26 put every button in a page's top bar on a round grey glass - the back button, **Edit** and the
+**•••** on an album's page and a playlist's, the **•••** on an artist's, the back on the album you don't have and on
+an artist you don't have. You asked for them gone (27 Nov): now they're the app's own words and marks, straight on the
+page as the drawings have them - the back is **‹** and the name of the page it goes back to in purple (**‹ Library**),
+**Edit** is purple words, and the **•••** is bare. The way back is the app's own on every page you push in a tab,
+since iOS has no way to take the glass off its own: it still goes back with a swipe from the screen's left edge or
+from the middle of the page, and VoiceOver still calls it "Library, Back". What it can't do is iOS's long press on the
+back button that listed the pages behind it. If iOS's own back - with its circle - shows on one of those pages, the
+app couldn't keep the swipe there, so it left iOS's back as it was; say which page. On iOS 18 and earlier there's no
+glass, and nothing changes; the Mac doesn't change.
+
+- **653 No circles.** **Not done yet.** On Green Anole: from the Library, push one page (open an album), then swipe
+  from the screen's left edge, and once more from the middle of the page: each follows your finger and goes back, and
+  coming back halfway and letting go keeps the page. Then open the album again. Its top row is **‹ Library** in purple
+  at the left - just the **‹** for a moment as it opens, never "Back" turning into the name - and **Edit** in purple
+  words and a bare **•••** at the right, with no circle or capsule behind any of them; the same as you scroll the
+  cover away (the album's name in the middle). Swipe right from the album's cover: it goes back. Swipe right on one of
+  its songs: it still adds the song to the queue, not going back. Open its artist: **‹** and the album's name (or **‹
+  Back** for a long one), and a bare **•••** when it holds Which artist is this?, no circles. Search for an album you
+  don't have and open it: **‹ Search**, no circle; and an artist you don't have: **‹ Search**, and their name in the
+  middle once you scroll, no circle. Open one of your playlists: **‹** and the page you came from, **Edit** in purple
+  words and a bare **•••**, no circles. Tap **Edit**: the back is gone, with **Cancel** at the left and **Done** at
+  the right in words, no circles - and a swipe from the edge or the middle does nothing while it's open; **Cancel**
+  brings the back again. On each, tap the back: it goes back; swipe from the edge and from the middle: it goes back.
+  In the EQ's filter editor (Settings > Playback > EQ, **Advanced** on, tap a filter or **Add Filter**), drag the
+  filter's handle on its curve to the right: it moves, and the page doesn't go back - and the same with a handle on
+  the EQ page's own curve. With VoiceOver on, the back reads "Library, Back" (the page it goes back to, then Back),
+  and a two-finger scrub goes back - from the page, and with the back itself selected. At the largest text sizes,
+  touch and hold the back: it shows large, as the tab bar's buttons do. In Settings > Manage > People, while a change
+  is being saved the back is gone and a swipe from the edge or the middle does nothing, as before. On Ethan's phone
+  too, or "not done yet". The Library's own top (652) still has no circles behind the magnifying glass, the switch or
+  the •••. On the Mac, an album's, an artist's, a playlist's and the album you don't have's toolbars are as they
+  were, and a playlist's **Edit** still has **Cancel** and **Done**.
+
+#### The Library's line shows what is chosen (654)
 
 You said it wasn't clear which of Yours and All was chosen on the Library's line, nor which of the grid and list
 marks (27 Nov), and chose the underline. Each of the four is grey now until it's the chosen one, which is white over
@@ -7774,7 +8030,28 @@ nothing on the line has moved and nothing works any differently.
   Mac, the Library while deadwax can't be reached (its Downloaded albums) shows the grid and list marks this way too,
   at the size they were; nothing else on the Mac changes.
 
-### Credits on Info (656-665)
+#### Now Playing's readout under the scrubber (655)
+
+**Not done yet.** On the phones alone: Now Playing's "3 of 11 · FLAC 16/44.1" has moved from beside the title to
+between the scrubber's two times. The Mac's player bar keeps its own, as it was. Nothing plays any differently.
+
+- **655 The title's row, and the readout between the times.** **Not done yet.** On Green Anole, then on Ethan's phone:
+  queue an album and open Now Playing. The title, and "Artist — Album" under it, have the whole width with nothing
+  beside them - a long title runs on to the right-hand margin before it is cut short. Under the scrubber, one line:
+  the time played at the left, "3 of 11 · FLAC 16/44.1" in the middle, the time left at the right, all in the same
+  small typewriter figures, the middle one a shade dimmer than the times. The times are at the bar's two ends, as
+  before. The middle one is centred on the screen's width rather than in the gap the times leave, so it sits about
+  3.6 points off that gap's middle (the time left has its minus sign): that way it holds still as the clocks count and
+  gain or lose a figure. Skip a song: the number moves on. Play a song added with Play Next: the format alone, still
+  centred. With VoiceOver on, after "Position in the song" it reads "3 of 11, FLAC, 16-bit, 44.1 kHz", as before. Make
+  the text the largest accessibility size: the readout takes a line of its own under the times, centred - never
+  beside the title - and the bar and its times rise by that line, the titles with them; the play buttons and
+  everything under them stay where they were. Tap **Turntable** and back at that size: nothing jumps - the titles and
+  everything above them stay put through the swap. The turntable shows no readout of the song's place, and at that
+  size alone its record has a line less room. (Say whether the middle line reads well between the times, or sits too
+  close to either.)
+
+#### Credits on Info (656-665)
 
 Info now shows who played on a song, from MusicBrainz (see [Info](#info)): on the phone a **Credits** group between
 This song and The album, on the Mac a Credits box above the song's facts. And Info can be opened for any song of an
@@ -7818,6 +8095,46 @@ album page, not only the one playing: its **•••** has **Song info**. None 
   Accessibility > Display & Text Size > Larger Text, at its end): the credits' rows put what each person did under
   their name, **N more credits** goes under its line, and nothing is cut short. On Ethan's phone, 656, 657 and 662, or
   "not done yet". On the Mac, 663 and 664.
+
+#### Faster (670-676)
+
+The app asks deadwax for less of what it already had, so pages you've seen before open sooner. Nothing plays any
+differently.
+
+- **670 Covers after a restart.** **Not done yet.** Scroll your Albums, quit the app (swipe it away), open it and scroll
+  the same albums: the covers are there at once, not grey squares filling in (some may be asked again and come back
+  unchanged - a cover is kept a day at most before deadwax is asked whether it still stands). Quit again, turn WireGuard
+  off and open it: the covers you'd seen still show, where they were grey; turn WireGuard back on and they're asked
+  again. Replace an album's cover in Edit album and wait for Navidrome's scan (a few seconds): its page and its tile
+  show the new one. Then quit, open the app again and look at that album's tile and its page: still the new cover, never
+  the old one. Do the same for an artist with Artist images, Save: once Navidrome has scanned, their tile in Artists
+  shows the new picture, after a quit and an open too. If one ever still shows the old picture, it's right again within
+  a day at the latest.
+- **671 An album opened again.** **Not done yet.** Open an album, go back, open it again: its songs are there at once,
+  with no wait. Open an artist, wait for Play to light up, then open one of their albums: its songs are there at once
+  too, and Play plays them straight away. Change something in Edit album (a title, say) and go back to the album: it
+  shows the change, not the old songs - and the same when you opened Edit album from Settings > Manage rather than from
+  the album, once Navidrome has scanned. Add an album to your library (or remove it), from its page or from Get's store
+  line, then open its artist: the album's "in your library" mark follows. Sign out and in as someone else: nothing of
+  the first person's albums shows before deadwax answers.
+- **672 Edit album after a restart.** **Not done yet.** Quit the app, open it, and open Edit album on an album (or
+  Settings > Manage > Edit an album): the folder is found sooner than it was on the first try after a restart. Change
+  something in it, quit, open it again and edit it: it shows the change.
+- **673 Artists, switching back and forth.** **Not done yet.** In the Library, switch between Albums, Artists and Songs
+  a few times within a minute: Artists doesn't flicker or redraw each time you come back to it (the server's log shows
+  one `/navidrome/artists` for the minute, not one per switch). Wait over a minute and switch again, or pull down on
+  Artists: it asks again. Move an artist's albums under their current name, then go back to Artists: the new name shows
+  once Navidrome has scanned the move (a few seconds; go back to Artists again if it hasn't yet).
+- **674 Artist pages in a row.** **Not done yet.** Open an artist, go back, open another, and another: each page's
+  albums you have are marked as quickly as the first (the server's log shows one `/library/owned` for the run, not one
+  per page). Pull down on an artist page: it asks again. Play and Shuffle light up as soon as they did before.
+- **675 Requests, nothing moving.** **Not done yet.** Open Requests with nothing downloading: the server's log shows
+  `/download/jobs` about once a second, not twice, and the list sits still. Start a download: from the next look the
+  progress moves as smoothly as it did before.
+- **676 The Mac, and someone else.** **Not done yet.** Do 670 to 675 on the Mac app too - in Albums and Artists as a
+  list as well as tiles: open an album or artist by selecting it, select another, then the first again, and its songs
+  are there at once. Then sign in as someone else (or on the other phone): their albums, artists and Edit album show
+  only theirs, never the first person's.
 
 ## What it can't do yet
 

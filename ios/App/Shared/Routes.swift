@@ -1132,6 +1132,9 @@ extension View {
             .clearsPlayer()
             .showsOfflineBanner()
             .toolbar(.hidden, for: .tabBar)
+            // (27 Nov) the way back with no circle behind it: on iOS 26 and later the app's own, iOS's swipe kept
+            // (AppBack.swift - notes/ios.md "No circles in the bars (27 Nov)")
+            .appBack()
         }
     }
 }

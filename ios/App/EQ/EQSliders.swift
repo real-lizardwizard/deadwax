@@ -5,23 +5,27 @@ import UIKit
 /// The tone's ten sliders (eq.md 3.5): one row, the bands an octave apart left to right, each its own band's gain -
 /// the curve above is their sum.
 ///
-/// - **The look**: ten columns sharing the width; in each a 4 pt track the full 200 pt in `barTrack` with a `barEdge`
-///   hairline, a fill from the 0 dB mark to the knob in `accent`, and the knob - a 24 pt white circle with the iOS
-///   slider's own shadow. A 1 pt line at 0 dB in `textTertiary` across all ten, "+12", "0", "-12" inside the first
+/// - **The look**: ten columns sharing the width; in each a 4 pt track, a fill from the 0 dB mark to the knob in the
+///   accent, and the knob. A 1 pt line at 0 dB in a button's edge across all ten, "+12", "0", "-12" inside the first
 ///   column, each band's name under it; while a knob is held, its value on a chip above it (below it near the top,
-///   where above is off the row). Labels stop growing at `.xxxLarge`.
+///   where above is off the row). Labels stop growing at `.xxxLarge`. Each device's faces are below.
 /// - **A drag** takes hold wherever the knob is - a touch anywhere in a column grabs its knob without moving it - and
 ///   moves nothing until the finger has gone 6 pt up or down; then the knob follows the finger's movement, 24 dB over
-///   the track's 200 pt, rounded to 0.5 dB, and every new value is heard (a bank, crossfaded). A light tick as it
-///   crosses into 0 dB. A double-tap puts a band back to 0. The finger's down and up are told (`onHold`), so the
-///   page never switches output under it and the file is written once, at its end.
+///   the track's length (200 pt; 84 on the Mac), rounded to 0.5 dB, and every new value is heard (a bank,
+///   crossfaded). A light tick as it crosses into 0 dB. A double-tap puts a band back to 0. The finger's down and up
+///   are told (`onHold`), so the page never switches output under it and the file is written once, at its end.
 /// - **Moves**: a preset chosen moves the knobs over 0.25 s, at once under Reduce Motion; a drag never animates.
 /// - **VoiceOver**: each column one adjustable element - "125 hertz", "plus 3.5 decibels" - a swipe up or down 1 dB,
 ///   and the action "Reset to 0"; the ten in frequency order. The tick isn't given to VoiceOver's steps.
 /// - **On the phone** (the redesign, slice R3b - iEQ's Tone): the same sliders in the look's colours - each track a well,
 ///   square, the 0 dB line in a button's edge, the scale and the names in the third colour in mono, the held value on the
-///   card's colour. The knob stays round (round stays round), in the switch's knob's face and drop. The Mac's are as
-///   they were. Sizes, the drag, the moves and VoiceOver are the same on both.
+///   card's colour. The knob stays round (round stays round), in the switch's knob's face and drop.
+/// - **On the Mac** (the panel review, slice R17 - Downloaded.dc.html's Tone): the drawing's bands - each track a `.well`
+///   4 x 84, the knob its fader cap, 16 x 8, in a meter's fill and corners on a button's edge, the names in mono 11 in
+///   the third colour, the held value on the card's colour in the dock's readout. The 84 pt track takes the same 24 dB
+///   (a drag of 84 pt from end to end), and the 0 dB line, the fill and the scale stay, in the look's colours: the
+///   drawing has none of the three, and without them a band's gain could only be read off its chip. The drag, the moves
+///   and VoiceOver are the same on both.
 struct EQSliders: View {
     let gains: [Double]
     /// a band's new value
@@ -29,8 +33,11 @@ struct EQSliders: View {
     /// a finger down (true) or up (false)
     let onHold: (Bool) -> Void
 
-    static let track: CGFloat = 200
-    static let knob: CGFloat = 24
+    /// The track's length: 200 pt on the phone; (R17) on the Mac 84, the drawing's band's `.well`.
+    static var track: CGFloat { phone ? 200 : 84 }
+    /// The knob: a 24 pt circle on the phone; (R17) on the Mac the drawing's fader cap, 16 wide and 8 tall.
+    static var knobWide: CGFloat { phone ? 24 : 16 }
+    static var knobTall: CGFloat { phone ? 24 : 8 }
     /// room above and below the track for the knob's half, and the held value's capsule
     static let margin: CGFloat = 14
     /// (R3b) Drawn in the phone's look.
@@ -57,7 +64,7 @@ struct EQSliders: View {
                 ZStack(alignment: .topLeading) {
                     // the 0 dB line across all ten, under the tracks
                     Rectangle()
-                        .fill(Self.phone ? DWPalette.buttonEdge : Palette.textTertiary)
+                        .fill(DWPalette.buttonEdge)
                         .frame(width: geometry.size.width, height: 1)
                         .offset(y: Self.margin + Self.track / 2 - 0.5)
                     scale
@@ -121,9 +128,10 @@ struct EQSliders: View {
         .accessibilityHidden(true)
     }
 
-    /// The scale's and the names' face and colour: the third colour in mono on the phone.
-    static var labelFont: Font { phone ? Typeface.Phone.mono(.extraSmall) : Typeface.caption2 }
-    static var labelColour: Color { phone ? DWPalette.t3 : Palette.quiet }
+    /// The scale's and the names' face and colour: the third colour in mono on both - (R17) on the Mac the drawing's
+    /// `mono q3` at 11.
+    static var labelFont: Font { phone ? Typeface.Phone.mono(.extraSmall) : Typeface.Look.mono(.count) }
+    static var labelColour: Color { DWPalette.t3 }
 
     private func drag(column: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
@@ -191,23 +199,23 @@ private struct EQBandColumn: View {
                 .frame(width: 4, height: track)
                 .offset(y: top)
             Rectangle()
-                .fill(EQSliders.phone ? DWPalette.acc : Palette.accent)
+                .fill(DWPalette.acc)
                 .frame(width: 4, height: abs(knobY - zeroY))
                 .offset(y: min(knobY, zeroY))
             knob
-                .frame(width: EQSliders.knob, height: EQSliders.knob)
-                .offset(y: knobY - EQSliders.knob / 2)
+                .frame(width: EQSliders.knobWide, height: EQSliders.knobTall)
+                .offset(y: knobY - EQSliders.knobTall / 2)
             if held {
                 Text(EQWords.held(gain))
                     .font(EQSliders.phone ? Typeface.Phone.mono(.extraSmall).weight(.semibold)
-                                          : Typeface.readout(.caption).weight(.semibold))
+                                          : DockType.readout.weight(.semibold))
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .fixedSize()
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background { chipFace }
                     // above the knob; below it near the top, where above is off the row
-                    .offset(y: gain > 6 ? knobY + EQSliders.knob / 2 + 4 : knobY - EQSliders.knob / 2 - 24)
+                    .offset(y: gain > 6 ? knobY + EQSliders.knobTall / 2 + 4 : knobY - EQSliders.knobTall / 2 - 24)
                     .allowsHitTesting(false)
             }
         }
@@ -226,39 +234,39 @@ private struct EQBandColumn: View {
         .accessibilityAction(named: EQWords.Tone.resetToZero, onReset)
     }
 
-    /// The track: (R3b) on the phone a well, square, in the line's edge; on the Mac `barTrack` in its hairline.
+    /// The track: (R3b) on the phone a well, square, in the line's edge; (R17) on the Mac the drawing's `.well`.
     @ViewBuilder private var trackFace: some View {
         if EQSliders.phone {
             DWCorners.boxShape
                 .fill(DWPalette.well.shadow(.inner(color: DWPalette.wellShade, radius: 1, x: 0, y: 1)))
                 .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1 / max(displayScale, 1)))
         } else {
-            Corners.trackShape
-                .fill(Palette.barTrack)
-                .overlay(Corners.trackShape.strokeBorder(Palette.barEdge, lineWidth: 1 / max(displayScale, 1)))
+            DWWell()
         }
     }
 
-    /// The knob, round on both (round stays round): (R3b) on the phone the switch's knob's face and drop; on the Mac
-    /// white with the iOS slider's own shadow.
+    /// The knob: (R3b) on the phone round (round stays round), the switch's knob's face and drop; (R17) on the Mac the
+    /// drawing's fader cap - a meter's fill on a button's edge, the meter's corners (the drawing's own two greys and its
+    /// edge are no token: a meter's fill and a button's edge are the nearest that are).
     @ViewBuilder private var knob: some View {
         if EQSliders.phone {
             Circle()
                 .fill(DWPalette.switchKnob)
                 .shadow(color: DWPalette.switchKnobDrop, radius: 1, x: 0, y: 1)
         } else {
-            Circle()
-                .fill(Color.white)
-                .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+            DWCorners.meterShape
+                .fill(DWPalette.meterFill)
+                .overlay(DWCorners.meterShape.strokeBorder(DWPalette.buttonEdge, lineWidth: 1))
         }
     }
 
-    /// The held value's chip: (R3b) on the phone the card's colour, square; on the Mac `barTrack`.
+    /// The held value's chip: (R3b) on the phone the card's colour, square; (R17) on the Mac the card's colour on a chip's
+    /// corners.
     @ViewBuilder private var chipFace: some View {
         if EQSliders.phone {
             DWCorners.buttonShape.fill(DWPalette.card)
         } else {
-            Corners.controlShape.fill(Palette.barTrack)
+            DWCorners.chipShape.fill(DWPalette.card)
         }
     }
 }
@@ -294,10 +302,10 @@ struct EQStepperRow: View {
         // on the band's baseline (25 Nov): centred, Courier Prime's shorter line would sit the gain higher
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(EQWords.Tone.bandLabel(band))
-            // the gain in the readout face (25 Nov): it counts as the stepper is held
+            // the gain in the readout face (25 Nov): it counts as the stepper is held - (R17) on the Mac the dock's
             Text(EQWords.held(gain))
-                .font(Typeface.readout(.body))
-                .foregroundStyle(Palette.quiet)
+                .font(Platform.mac ? DockType.readout : Typeface.readout(.body))
+                .foregroundStyle(Platform.mac ? DWPalette.t2 : Palette.quiet)
         }
         .accessibilityHidden(true)
     }

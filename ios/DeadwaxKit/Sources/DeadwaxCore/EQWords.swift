@@ -405,7 +405,6 @@ extension EQWords {
             "\(name), \(connected ? "connected now" : "not connected")"
         }
 
-        public static let toggle = "EQ"
         public static func toggleSaid(_ name: String) -> String { "EQ for \(name)" }
         public static let airPlayFooter = "Over AirPlay, a change is heard about 2 seconds later."
 

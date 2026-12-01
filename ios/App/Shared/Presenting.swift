@@ -9,9 +9,9 @@ import SwiftUI
 /// presenter, which has them, hands them on - on the Mac alone (Platform's `carryingApp`); on the iPhone a presented
 /// page inherits its presenter's environment as it always has, and `carryingApp` is nothing.
 ///
-/// (18 Nov, notes/ios.md "The Library's top after Now Playing") Each one's going is said too, once it has gone - after
-/// the presenter's own `onDismiss`, on both devices: `Notification.Name.appPresentationGone`, on which the Library's
-/// top measures again (LibraryTop's probe), what was under the presentation the screen's again.
+/// (27 Nov) Each one's going was said too, from 18 Nov (`Notification.Name.appPresentationGone`), for the Library's top
+/// to measure itself again: that measuring is gone (notes/ios.md "The Library's top in iOS's bar (27 Nov)"), and the
+/// word with it - `onDismiss` is the presenter's own again.
 extension View {
     /// SwiftUI's `.sheet(isPresented:onDismiss:content:)`, the page in it given the app's models on the Mac.
     func appSheet<Sheet: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
@@ -38,8 +38,7 @@ extension View {
     }
 
     /// (Last.fm, slice A4's review) SwiftUI's `.popover(isPresented:content:)`, what is in it given the app's models on
-    /// the Mac - as a sheet's page is - and its going said as it goes (no `onDismiss` of SwiftUI's: its disappearing).
-    /// The Mac album page's About (its whole words) alone.
+    /// the Mac - as a sheet's page is. The Mac album page's About (its whole words) alone.
     func appPopover<Shown: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Shown) -> some View {
         modifier(CarriedPopover(isPresented: isPresented, shown: content))
     }
@@ -77,20 +76,6 @@ struct AppModels {
 extension EnvironmentValues {
     /// The app's models as one value, put on DeadwaxApp's root beside them - what a presenter hands its page on the Mac.
     @Entry var appModels: AppModels? = nil
-}
-
-extension Notification.Name {
-    /// A sheet or cover presented through `appSheet` or `appCover` has gone (SwiftUI's onDismiss, after the presenter's
-    /// own): the Library's top measures again (LibraryTop's probe).
-    static let appPresentationGone = Notification.Name("deadwax.presentationGone")
-}
-
-/// What runs as a presentation goes: the presenter's own `onDismiss`, then the word that it has gone.
-private func gone(_ onDismiss: (() -> Void)?) -> () -> Void {
-    {
-        onDismiss?()
-        NotificationCenter.default.post(name: .appPresentationGone, object: nil)
-    }
 }
 
 /// What a presenter hands its page on the Mac: the app's models (this value among them, so a sheet over a sheet is
@@ -169,9 +154,9 @@ private struct CarriedPresentation<Page: View>: ViewModifier {
                                  sheetLevel: sheetLevel)
         switch kind {
         case .sheet:
-            content.sheet(isPresented: isPresented, onDismiss: gone(onDismiss)) { page().carryingApp(carried) }
+            content.sheet(isPresented: isPresented, onDismiss: onDismiss) { page().carryingApp(carried) }
         case .cover:
-            content.fullScreenCover(isPresented: isPresented, onDismiss: gone(onDismiss)) {
+            content.fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) {
                 page().carryingApp(carried)
             }
         }
@@ -195,9 +180,9 @@ private struct CarriedItemPresentation<Item: Identifiable, Page: View>: ViewModi
                                  sheetLevel: sheetLevel)
         switch kind {
         case .sheet:
-            content.sheet(item: item, onDismiss: gone(onDismiss)) { (shown: Item) in page(shown).carryingApp(carried) }
+            content.sheet(item: item, onDismiss: onDismiss) { (shown: Item) in page(shown).carryingApp(carried) }
         case .cover:
-            content.fullScreenCover(item: item, onDismiss: gone(onDismiss)) { (shown: Item) in
+            content.fullScreenCover(item: item, onDismiss: onDismiss) { (shown: Item) in
                 page(shown).carryingApp(carried)
             }
         }
@@ -220,7 +205,6 @@ private struct CarriedPopover<Shown: View>: ViewModifier {
         content.popover(isPresented: isPresented) {
             shown()
                 .carryingApp(carried)
-                .onDisappear(perform: gone(nil))
         }
     }
 }

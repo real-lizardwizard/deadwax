@@ -15,9 +15,9 @@ import UIKit
 ///
 /// Release's cards on the phone (iEdit.dc.html, flat as R1c draws the phone): Release - the pressing chosen, Change…
 /// pushing Choose a release; Fields - Artist, Album, Year beside Original, Edition, each on the look's well; Cover - the
-/// folder's and the pressing's, Replace cover.jpg's switch, Compare pushing Compare covers; What Apply does - the
-/// preview, its summary pushing Changes. The waits the root says over its strip are said there (R11: the page by
-/// itself that said them here too is gone).
+/// folder's and the pressing's, the switch replacing your cover with the pressing's, Compare pushing Compare covers;
+/// What Apply does - the preview, its summary pushing Changes, and a cover there said kept or replaced on its own line.
+/// The waits the root says over its strip are said there (R11: the page by itself that said them here too is gone).
 struct ReleaseCards: View {
     let model: EditAlbumModel
     let retag: RetagModel
@@ -214,7 +214,8 @@ struct ReleaseCards: View {
     // MARK: the cover
 
     private var coverSection: some View {
-        let existing = retag.plan?.art.existing
+        // (cover words, review) the preview for what the page shows, else the folder as the scan read it
+        let plan = retag.currentPlan
         let album = retag.album
         return PhoneGroup(legend: EditWords.cover) {
             PhoneCard {
@@ -234,7 +235,7 @@ struct ReleaseCards: View {
                         }
                         .accessibilityHidden(true)
                         Toggle(isOn: Binding(get: { retag.fetchArt }, set: { retag.setFetchArt($0) })) {
-                            Text(RetagWords.coverToggle(existing: existing))
+                            Text(RetagWords.coverToggle(plan, art: album.art))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .toggleStyle(.phoneSwitch)
@@ -247,7 +248,7 @@ struct ReleaseCards: View {
                             .accessibilityLabel(EditWords.compareCovers)
                         }
                     }
-                    Text(RetagWords.coverHint(existing: existing, size: retag.plan?.art.size))
+                    Text(RetagWords.coverHint(plan, fetchArt: retag.fetchArt, art: album.art))
                         .font(Typeface.Phone.text(.small))
                         .foregroundStyle(DWPalette.t2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -339,6 +340,11 @@ struct ReleaseCards: View {
                 .buttonStyle(.plain)
             } else {
                 Text(RetagWords.changeSummary(plan))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // (cover words, 27 Nov) a cover there gets its own line, under the summary: kept, or replaced
+            if let coverLine = RetagWords.coverLine(plan) {
+                Text(coverLine)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -579,6 +585,14 @@ struct ChangesView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                // (cover words, 27 Nov) what Apply does to a cover there, over the files' changes, as under the summary
+                if let coverLine = RetagWords.coverLine(plan) {
+                    Text(coverLine)
+                        .font(Typeface.Phone.text(.row))
+                        .foregroundStyle(DWPalette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, CGFloat(PhoneLook.groupAbove))
+                }
                 ForEach(Array(plan.changedFiles.enumerated()), id: \.offset) { (_, file: RetagFileChange) in
                     VStack(alignment: .leading, spacing: 0) {
                         Text(file.filename)
@@ -620,11 +634,12 @@ struct ChangesView: View {
 
 /// Compare covers (phase8-managing.md 3.3; the web's ArtViewer from the editor): the folder's cover beside the
 /// pressing's - the one chosen, else the one the folder is tagged with - through deadwax's relay of the Cover Art
-/// Archive, never the Archive directly. A tap on either opens it full screen. Replace cover only (Save cover only, with
-/// none there) writes the pressing's cover into the folder and changes nothing else - on only once its cover has come.
+/// Archive, never the Archive directly. A tap on either opens it full screen. Replace your cover with this one (Save
+/// this cover where nothing is replaced - no cover file there, or one a replace keeps: RetagWords.coverOnly) writes
+/// the pressing's cover into the folder and changes nothing else - on only once its cover has come.
 ///
 /// (R20) No List: the two covers side by side on the page's black, a cover not there drawn as its square's hairline with
-/// why inside (no grey fill); Replace cover only the purple, the page's width, what it did and its note under it.
+/// why inside (no grey fill); its button the purple, the page's width, what it did and its note under it.
 struct CompareCoversView: View {
     let model: EditAlbumModel
     let retag: RetagModel
@@ -685,7 +700,7 @@ struct CompareCoversView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 if retag.savingCover { ProgressView() }
-                                Text(retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(hasArt: !album.art.isEmpty))
+                                Text(retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(retag.currentPlan, art: album.art))
                                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                                     .multilineTextAlignment(.center)
                             }
@@ -701,7 +716,7 @@ struct CompareCoversView: View {
                                 .foregroundStyle(DWPalette.text)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(RetagWords.coverOnlyHint(hasArt: !album.art.isEmpty))
+                        Text(RetagWords.coverOnlyHint(retag.currentPlan, art: album.art))
                             .font(Typeface.Phone.text(.small))
                             .foregroundStyle(DWPalette.t2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -760,7 +775,7 @@ private enum ReleaseListLook {
     static let rowRoom: CGFloat = 10
     /// Under a file's name in Changes, over its first row.
     static let headingBelow: CGFloat = 6
-    /// Between Replace cover only, what it did and its note.
+    /// Between the cover alone's button, what it did and its note.
     static let footGap: CGFloat = 10
 }
 
