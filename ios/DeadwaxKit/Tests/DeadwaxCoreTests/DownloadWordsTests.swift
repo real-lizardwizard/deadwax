@@ -114,8 +114,12 @@ import Testing
         let own = DownloadWords.failure(.wrongSize, songID: "s", server: server, admin: false, device: .iPhone)
         #expect(own.text == "The copy kept arriving the wrong size.")
         #expect(own.advice == "Try again - if it keeps happening, tell whoever runs deadwax." && own.detail == nil)
-        let admins = DownloadWords.failure(.soundMismatch, songID: "s", server: server, admin: true, device: .iPhone)
-        #expect(admins.text == "The copy's sound didn't match the original." && admins.advice == "Try again." && admins.detail != nil)
+        let admins = DownloadWords.failure(.soundMismatch, songID: "s", server: server, admin: true, held: true, device: .iPhone)
+        #expect(admins.text == "Can't keep this song: the copy on the server is damaged." && admins.advice == "Replace the file on the server, then Try again." && admins.detail != nil)
+        // (27 Nov, the third commit) only a song held as damaged says so; below that, it is tried again
+        let tried = DownloadWords.failure(.soundMismatch, songID: "s", server: server, admin: true, device: .iPhone)
+        #expect(tried.text == "The copy didn't pass its sound check." && tried.advice == "Try again." && tried.detail != nil)
+        #expect(DownloadWords.failure(.wrongSize, songID: "s", server: server, admin: true, device: .iPhone).advice == "Try again.")
         #expect(DownloadWords.failure(.unreadable, songID: "s", server: nil, admin: false, device: .iPhone).text == "This phone couldn't read the copy.")
         #expect(DownloadWords.failure(.unsaved, songID: "s", server: nil, admin: false, device: .iPhone).text == "This phone couldn't save it.")
     }

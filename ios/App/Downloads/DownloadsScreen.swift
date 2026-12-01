@@ -243,7 +243,8 @@ struct DownloadShelf {
         failed = Self.byAlbum(downloads.failed).map { albumID, records in
             let first = records.first { $0.failure != nil }
             let reason = DownloadWords.failure(first?.failure ?? .unsaved, songID: first?.id ?? "",
-                                               server: server.address, admin: server.access.seesDetail, device: Platform.device)
+                                               server: server.address, admin: server.access.seesDetail,
+                                               held: first.map(DownloadRules.isDamaged) ?? false, device: Platform.device)
             return Failed(id: albumID, album: downloads.keptAlbum(albumID), records: records, reason: reason)
         }
 
@@ -260,7 +261,7 @@ struct DownloadShelf {
             let album = downloads.keptAlbum(albumID)
             let bytes = records.reduce(Int64(0)) { $0 + ($1.bytes ?? 0) }
             let total = max(album?.song?.count ?? album?.songCount ?? records.count, records.count)
-            let verdict = DownloadRules.verdict(records.map { ($0.check ?? .unchecked, $0.flac != nil) })
+            let verdict = DownloadRules.verdict(records)
             return Here(id: albumID, album: album, bytes: bytes,
                         line: DownloadWords.downloadedRow(here: records.count, of: total, bytes: bytes), verdict: verdict,
                         songs: records.count, total: total, doneAt: records.map(\.doneAt))

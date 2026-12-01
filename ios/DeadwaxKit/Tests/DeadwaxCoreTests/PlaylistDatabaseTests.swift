@@ -34,7 +34,7 @@ private func keptRow(_ id: String = "p1", askedAt: Int64 = 5) throws -> KeptPlay
 @Suite struct PlaylistDatabaseTests {
     @Test func aDownloadedPlaylistIsWrittenAndReadBackWhole() throws {
         try withDatabase { db in
-            #expect(try db.userVersion() == 6 && DownloadDatabase.version == 6)
+            #expect(try db.userVersion() == DownloadDatabase.version && DownloadDatabase.version >= 6, "version 6 or later (7: song.sound_tries)")
             #expect(try db.playlists().isEmpty)
             let second = try keptRow("p2", askedAt: 3)
             let first = try keptRow("p1", askedAt: 5)

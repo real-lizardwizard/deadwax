@@ -28,13 +28,15 @@ import Foundation
 ///   (`GET /navidrome/playlists/{id}`'s body as it came), when it was read, when it went missing, the songs a read found
 ///   had left it (KeptPlaylist.left) and when it was downloaded - so it opens and plays offline, and is kept in step.
 ///   Downloads: Remove All takes it with the songs.
+/// - `song.sound_tries` (version 7, 27 Nov): the copies of a song that failed the sound check since it was last asked
+///   afresh (DownloadRecord.soundTries) - a damaged one is held after three (notes/ios.md "A damaged song stops looping").
 ///
 /// Not thread-safe: one owner (the App's DownloadStore) calls it from one place at a time.
 public final class DownloadDatabase {
     /// The schema's version (`PRAGMA user_version`): 1, Phase 2's (app 0.3); 2, the lyrics (app 0.4); 3, the play
     /// history's starts (app 0.8); 4, your library followed (Phase 3); 5, the songs that left its albums (Phase 3); 6,
-    /// the downloaded playlists (Phase 4).
-    public static let version = 6
+    /// the downloaded playlists (Phase 4); 7, a song's sound-check failures (27 Nov).
+    public static let version = 7
 
     /// SQLite said no: its own words, for whoever runs deadwax.
     public struct Failure: Error, Equatable, CustomStringConvertible {
@@ -43,6 +45,8 @@ public final class DownloadDatabase {
     }
 
     private var db: OpaquePointer?
+    /// The file has `song.sound_tries` (version 7): false only for an older version's file a migration test opened.
+    private var soundColumn = true
 
     /// Opens (or makes) the database at `path` and brings its schema up to `version`.
     public convenience init(path: String) throws {
@@ -63,6 +67,7 @@ public final class DownloadDatabase {
         try execute("PRAGMA journal_mode = WAL")
         try execute("PRAGMA synchronous = NORMAL")
         try migrate(to: target)
+        soundColumn = try userVersion() >= 7
     }
 
     deinit {
@@ -178,6 +183,9 @@ public final class DownloadDatabase {
     /// (song id to ms), NULL for none.
     static let leftSchema: [String] = ["ALTER TABLE library ADD COLUMN left_songs BLOB"]
 
+    /// Version 7's (27 Nov): a song's copies that failed the sound check, 0 for every row an older file had.
+    static let soundSchema: [String] = ["ALTER TABLE song ADD COLUMN sound_tries INTEGER NOT NULL DEFAULT 0"]
+
     /// Version 6's (Phase 4, slice 3): the downloaded playlists - `json` the answer's body, `left_songs` KeptPlaylist.left's
     /// JSON (song id to ms, NULL for none), the times in ms.
     static let playlistSchema: [String] = [
@@ -217,6 +225,9 @@ public final class DownloadDatabase {
             if current < 6, target >= 6 {
                 for statement in Self.playlistSchema { try execute(statement) }
             }
+            if current < 7, target >= 7 {
+                for statement in Self.soundSchema { try execute(statement) }
+            }
             try execute("PRAGMA user_version = \(target)")
         }
     }
@@ -231,25 +242,31 @@ public final class DownloadDatabase {
         flac_rate, flac_bits, flac_md5, tries, failure, failure_raw, task, resume, wanted_at, done_at
         """
 
+    /// This file's: version 7's `sound_tries` last.
+    private var columns: String { soundColumn ? Self.songColumns + ", sound_tries" : Self.songColumns }
+
     /// Every song asked for or here.
     public func songs() throws -> [DownloadRecord] {
-        try query("SELECT \(Self.songColumns) FROM song ORDER BY wanted_at, album_id, disc, track, id", [], Self.record)
+        try query("SELECT \(columns) FROM song ORDER BY wanted_at, album_id, disc, track, id", [], Self.record)
     }
 
     public func song(_ id: String) throws -> DownloadRecord? {
-        try query("SELECT \(Self.songColumns) FROM song WHERE id = ?", [.text(id)], Self.record).first
+        try query("SELECT \(columns) FROM song WHERE id = ?", [.text(id)], Self.record).first
     }
 
     /// Writes `record` whole (made, or replaced).
     public func put(_ record: DownloadRecord) throws {
         let r = record
-        try run("INSERT OR REPLACE INTO song (\(Self.songColumns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        var values: [Value] = [
             .text(r.id), .text(r.albumID), .int(r.disc.map(Int64.init)), .int(r.track.map(Int64.init)), .text(r.format),
             .text(r.suffix), .int(r.sizeExpected), .real(r.duration), .text(r.state.rawValue), .text(r.wait?.rawValue),
             .text(r.check?.rawValue), .int(r.bytes), .int(r.flac.map { Int64($0.rate) }), .int(r.flac.map { Int64($0.bits) }),
             .text(r.flac?.md5), .int(Int64(r.tries)), .text(r.failure?.code), .text(r.failure?.raw), .text(r.task),
             .blob(r.resume), .int(r.wantedAt), .int(r.doneAt),
-        ])
+        ]
+        if soundColumn { values.append(.int(Int64(r.soundTries))) }
+        let marks = Array(repeating: "?", count: values.count).joined(separator: ", ")
+        try run("INSERT OR REPLACE INTO song (\(columns)) VALUES (\(marks))", values)
     }
 
     /// The song's row and its origins gone - and its lyrics, by the trigger.
@@ -271,7 +288,7 @@ public final class DownloadDatabase {
             id: id, albumID: album, disc: row.int(2).map(Int.init), track: row.int(3).map(Int.init), format: format,
             suffix: suffix, sizeExpected: row.int(6), duration: row.real(7), state: state,
             wait: row.text(9).flatMap(DownloadWait.init(rawValue:)), check: row.text(10).flatMap(CopyCheck.init(rawValue:)),
-            bytes: row.int(11), flac: flac, tries: Int(row.int(15) ?? 0),
+            bytes: row.int(11), flac: flac, tries: Int(row.int(15) ?? 0), soundTries: Int(row.count > 22 ? row.int(22) ?? 0 : 0),
             failure: row.text(16).flatMap { DownloadFailure(code: $0, raw: row.text(17)) }, task: row.text(18),
             resume: row.blob(19), wantedAt: wanted, doneAt: row.int(21))
     }
@@ -718,6 +735,9 @@ public final class DownloadDatabase {
         let statement: OpaquePointer
 
         func isNull(_ column: Int32) -> Bool { sqlite3_column_type(statement, column) == SQLITE_NULL }
+
+        /// The row's columns.
+        var count: Int32 { sqlite3_column_count(statement) }
 
         func text(_ column: Int32) -> String? {
             guard !isNull(column), let pointer = sqlite3_column_text(statement, column) else { return nil }

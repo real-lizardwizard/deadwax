@@ -225,6 +225,9 @@ public struct DownloadRecord: Sendable, Equatable, Identifiable {
     public var bytes: Int64?
     public var flac: FLACFacts?
     public var tries: Int
+    /// (27 Nov) The copies of it that failed the sound check since it was last asked afresh or a copy matched - its
+    /// tries' share that is the check's (DownloadRules.isDamaged). Kept apart from `tries`, which a launch leaves high.
+    public var soundTries: Int
     /// While `failed`.
     public var failure: DownloadFailure?
     /// The task's description while one is out (`DownloadTaskName`).
@@ -238,8 +241,8 @@ public struct DownloadRecord: Sendable, Equatable, Identifiable {
     public init(id: String, albumID: String, disc: Int? = nil, track: Int? = nil, format: String = "raw",
                 suffix: String, sizeExpected: Int64? = nil, duration: Double? = nil, state: StoredState = .wanted,
                 wait: DownloadWait? = nil, check: CopyCheck? = nil, bytes: Int64? = nil, flac: FLACFacts? = nil,
-                tries: Int = 0, failure: DownloadFailure? = nil, task: String? = nil, resume: Data? = nil,
-                wantedAt: Int64, doneAt: Int64? = nil) {
+                tries: Int = 0, soundTries: Int = 0, failure: DownloadFailure? = nil, task: String? = nil,
+                resume: Data? = nil, wantedAt: Int64, doneAt: Int64? = nil) {
         self.id = id
         self.albumID = albumID
         self.disc = disc
@@ -254,6 +257,7 @@ public struct DownloadRecord: Sendable, Equatable, Identifiable {
         self.bytes = bytes
         self.flac = flac
         self.tries = tries
+        self.soundTries = soundTries
         self.failure = failure
         self.task = task
         self.resume = resume

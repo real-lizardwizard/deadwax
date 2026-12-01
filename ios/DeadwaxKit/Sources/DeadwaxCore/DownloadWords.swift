@@ -222,15 +222,21 @@ public enum DownloadWords {
     /// A 404's sentence.
     public static let songGone = "This song isn't on deadwax any more."
     public static let wrongSize = "The copy kept arriving the wrong size."
-    public static let soundMismatch = "The copy's sound didn't match the original."
+    /// (27 Nov) A copy whose sound fails the check is the server's copy damaged: fetching it again brings the same bytes
+    /// (DownloadRules.isDamaged). The verifier's own words are Debug's.
+    public static let soundMismatch = "Can't keep this song: the copy on the server is damaged."
+    /// (the third commit) A song whose last try failed the sound check, but not three of them (not `held`): it is tried
+    /// again, so nothing says the server's copy is damaged yet.
+    public static let soundFailed = "The copy didn't pass its sound check."
     public static func unreadable(_ device: Device) -> String { "\(device.this) couldn't read the copy." }
     public static func unsaved(_ device: Device) -> String { "\(device.this) couldn't save it." }
 
     /// Why a song didn't download, for the reader `admin` says (`Access.seesDetail`): an HTTP answer or no answer as
     /// ErrorWords says any failure of the stream's route, a 404 as `songGone`; the download's own in its words, with
-    /// ErrorWords' advice for "other".
+    /// ErrorWords' advice for "other". `held`: the song is held as damaged (DownloadRules.isDamaged) - only then does a
+    /// sound check's failure say the server's copy is damaged; below that, it is a song tried again.
     public static func failure(_ failure: DownloadFailure, songID: String, server: ServerAddress?, admin: Bool,
-                               device: Device) -> ErrorWords.Line {
+                               held: Bool = false, device: Device) -> ErrorWords.Line {
         let path = "/navidrome/stream/\(DeadwaxClient.segment(songID))"
         let error: APIFailure
         switch failure {
@@ -241,17 +247,27 @@ public enum DownloadWords {
             let none = APIFailure.NoAnswer(server: server, method: "GET", path: path, reason: reason, device: device)
             if case .timeout = failure { error = .timeout(none) } else { error = .offline(none) }
         case .wrongSize: return own(wrongSize, raw: "the length wasn't Navidrome's size, three times", admin: admin)
-        case .soundMismatch: return own(soundMismatch, raw: "the decoded audio's MD5 wasn't STREAMINFO's, three times", admin: admin)
+        case .soundMismatch where held:
+            // (27 Nov, after the review) fetching it again brings the same bytes: whoever runs deadwax replaces the file
+            return own(soundMismatch, raw: "three copies failed the sound check: an MD5 not STREAMINFO's, or a decode that stopped short",
+                       admin: admin, adminAdvice: damagedAdvice)
+        case .soundMismatch:
+            // (the third commit) fewer than three of the check's failures: asked for again, as any other failure is
+            return own(soundFailed, raw: "a copy failed the sound check, fewer than three times: asked for again at the next launch",
+                       admin: admin)
         case .unreadable: return own(unreadable(device), raw: "iOS couldn't open or decode the file", admin: admin)
         case .unsaved: return own(unsaved(device), raw: "the file couldn't be written", admin: admin)
         }
         return ErrorWords.of(error, admin: admin, gone: songGone)
     }
 
-    static func own(_ text: String, raw: String, admin: Bool) -> ErrorWords.Line {
-        ErrorWords.Line(kind: .other, text: text, advice: admin ? "Try again." : "Try again - if it keeps happening, tell whoever runs deadwax.",
+    static func own(_ text: String, raw: String, admin: Bool, adminAdvice: String = "Try again.") -> ErrorWords.Line {
+        ErrorWords.Line(kind: .other, text: text, advice: admin ? adminAdvice : "Try again - if it keeps happening, tell whoever runs deadwax.",
                         detail: admin && !raw.isEmpty ? raw : nil)
     }
+
+    /// (27 Nov) A damaged song's advice for whoever runs deadwax (`Access.seesDetail`): the server's file is what's wrong.
+    public static let damagedAdvice = "Replace the file on the server, then Try again."
 
     // MARK: Info (4.4)
 
@@ -520,6 +536,7 @@ public enum DownloadWords {
         lines += [Reach.noNetwork, .unreachable].compactMap { banner($0, device: device) }.flatMap { [$0.line, $0.more] }
         lines += CopyCheck.allCases.flatMap { [playsFrom($0, isFLAC: true, device: device), playsFrom($0, isFLAC: false, device: device)] }
         lines += [DownloadRules.Verdict.checked, .bySize, .checking].map(verdict)
+        lines.append(soundFailed)
         return lines
     }
 }

@@ -1,3 +1,4 @@
+import DeadwaxAudio
 import DeadwaxCore
 import SwiftUI
 
@@ -45,6 +46,9 @@ struct DeadwaxApp: App {
     private static let downloadSession = DownloadSession()
 
     init() {
+        // (27 Nov, notes/ios.md "A damaged song stops looping", the third commit) the clones a check or a song cut before
+        // its tags (FLACCut) that a force-quit or iOS left in tmp - first, before a check or the player opens anything
+        FLACCut.sweep()
         let transport = URLSessionTransport()
         let server = ServerModel(transport: transport)
         let reachability = Reachability(server: server)
