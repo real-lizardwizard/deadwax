@@ -7969,7 +7969,8 @@ replaces the 27 Nov 652 (the top in iOS's bar), and still replaces 249 and 615. 
 - **652a Ten opens.** **Not done yet.** Open the app ten times, swiping it away in the app switcher between each: it
   opens every time and answers at once - no frozen screen. At least once after it has been closed for an hour or
   more, and at least once with the phone offline (Wi-Fi and WireGuard off): then the offline banner shows under the
-  row, not over it.
+  row, not over it. From the second open after installing, the row is in its place from the first moment the Library
+  shows; it doesn't start at the very top and drop down (on the first open after an install it may, once).
 - **652b Clear of the island.** **Not done yet.** Each of those times, the magnifying glass, the switch and the •••
   sit wholly below the Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind
   them, and the page's line (its count, its order, Yours | All) wholly below the row; "Library" never shows large and

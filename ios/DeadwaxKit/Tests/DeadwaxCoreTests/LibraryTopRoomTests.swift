@@ -102,4 +102,18 @@ import Testing
         #expect(LibraryTopRoom.Reading(windowTop: 61.66, containerTop: 0).line
             == "window 61.7 \u{00B7} container 0 \u{00B7} down 61.7")
     }
+
+    /// (After App Design's look) A cold open draws the row where the phone's window last put it: the kept inset, the
+    /// container taken as at the top - 62 down on an iPhone 17 Pro from the first frame. Nothing kept (the first open
+    /// after an install), or a kept 0 or nonsense, seeds nothing and the row waits for its first reading.
+    @Test func aColdOpenStartsFromTheInsetLastKept() {
+        #expect(LibraryTopRoom.seed(keptWindowTop: 62) == LibraryTopRoom.Reading(windowTop: 62, containerTop: 0))
+        #expect(LibraryTopRoom.seed(keptWindowTop: 62)?.padding == 62)
+        #expect(LibraryTopRoom.seed(keptWindowTop: 20)?.padding == 20)
+        #expect(LibraryTopRoom.seed(keptWindowTop: 0) == nil)
+        #expect(LibraryTopRoom.seed(keptWindowTop: -3) == nil)
+        #expect(LibraryTopRoom.seed(keptWindowTop: .nan) == nil)
+        #expect(LibraryTopRoom.seed(keptWindowTop: .infinity) == nil)
+        #expect(LibraryTopRoom.keptKey == "deadwax.libraryRow.windowTop")
+    }
 }

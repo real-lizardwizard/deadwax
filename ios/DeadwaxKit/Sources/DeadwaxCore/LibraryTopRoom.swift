@@ -66,6 +66,20 @@ public enum LibraryTopRoom {
         case new(Reading)
     }
 
+    /// (1 Dec, after App Design's look) Where the row's window inset is kept between launches (the phone's own
+    /// UserDefaults): the window's top inset of the last reading, so a cold open draws the row in place on its first
+    /// frame instead of at the container's top under the island, dropping a turn later as the first reading lands.
+    public static let keptKey = "deadwax.libraryRow.windowTop"
+
+    /// (1 Dec) The row's first value before any reading this launch: the window inset this phone last gave, with the
+    /// container taken as at the window's top (0) - nil when none was kept (the first open after an install), when the
+    /// row comes down only once its first reading lands. A seed is the window's as last read, never the row's: the first
+    /// reading of this launch replaces it, one way as every reading is.
+    public static func seed(keptWindowTop: Double) -> Reading? {
+        guard keptWindowTop.isFinite, keptWindowTop > 0 else { return nil }
+        return Reading(windowTop: keptWindowTop, containerTop: 0)
+    }
+
     /// A reading taken - `presented`: something is presented over the window or the Library; `last`: the value last
     /// written (nil before the first).
     public static func take(windowTop: Double, containerTop: Double, presented: Bool, last: Reading?) -> Taken {

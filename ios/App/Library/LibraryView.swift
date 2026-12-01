@@ -99,6 +99,10 @@ struct LibraryView<Desk: View>: View {
     /// (1 Dec) The window's last reading for the phone's row (libraryGround's LibraryWindowTop): its top inset, and where
     /// the Library's container stands in it - nil before the first, and on the Mac, which reads none.
     @State private var rowReading: LibraryTopRoom.Reading?
+    /// (1 Dec, after App Design's look) The window's top inset this phone last gave (LibraryTopRoom.keptKey): a cold
+    /// open's row starts from it (LibraryTopRoom.seed), in place on its first frame, until this launch's first reading
+    /// replaces it. Written only by `took`, from a reading - never from the row.
+    @AppStorage(LibraryTopRoom.keptKey) private var keptWindowTop: Double = 0
     /// (R2) Yours | All's choice - Yours for a new person, and whenever the switch isn't shown (`side`).
     @State private var chosenSide: LibrarySide = .yours
     /// (R2) The Mac's own page for Albums or Artists at the root, in the scope given - nil on the iPhone.
@@ -427,15 +431,23 @@ struct LibraryView<Desk: View>: View {
     /// read back, and a reading is delivered on the main loop's next turn, only when it changed. The value flows one
     /// way: window -> reading -> padding. (tests/test_ios_palette.py's test_the_librarys_row_is_placed_by_the_window_one_way,
     /// and LibraryTopRoomTests' thePaddingNeverFeedsWhatIsRead.)
+    ///
+    /// Before this launch's first reading, the seed: the window's inset as this phone last gave it, the container taken
+    /// as at its top (LibraryTopRoom.seed) - the window's, as last read, never the row's - so a cold open draws the row
+    /// in place rather than under the island for a turn. 0 with nothing kept (the first open after an install).
     private var rowRoom: CGFloat {
-        CGFloat(rowReading.map { (reading: LibraryTopRoom.Reading) -> Double in reading.padding } ?? 0)
+        let reading = rowReading ?? LibraryTopRoom.seed(keptWindowTop: keptWindowTop)
+        return CGFloat(reading.map { (reading: LibraryTopRoom.Reading) -> Double in reading.padding } ?? 0)
     }
 
     /// (1 Dec) The window's reading, told on (on the main loop's next turn, only when it changed, never while something
-    /// is presented): kept for the row's padding, and for Settings > This phone > Debug's Library Row line.
+    /// is presented): kept for the row's padding, for Settings > This phone > Debug's Library Row line, and (its window
+    /// inset) for the next cold open's seed.
     private func took(_ reading: LibraryTopRoom.Reading) {
         rowReading = reading
         debug.libraryRow = reading
+        // kept for the next cold open's first frame (LibraryTopRoom.seed) - only a real inset
+        if reading.windowTop > 0, reading.windowTop != keptWindowTop { keptWindowTop = reading.windowTop }
     }
 
     @ViewBuilder

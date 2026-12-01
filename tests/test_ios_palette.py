@@ -763,13 +763,22 @@ def test_the_librarys_row_is_placed_by_the_window_one_way():
     assert "import" not in room.replace("import Foundation", "")
     # what is told on is kept - for the padding and for Debug - and written nowhere else
     flat_view = _flat(view)
-    assert ("private func took(_ reading: LibraryTopRoom.Reading) { rowReading = reading debug.libraryRow = reading }"
+    assert ("private func took(_ reading: LibraryTopRoom.Reading) { rowReading = reading debug.libraryRow = reading "
+            "if reading.windowTop > 0, reading.windowTop != keptWindowTop { keptWindowTop = reading.windowTop } }"
             ) in flat_view
     assert len(re.findall(r"\browReading\s*=", view)) == 1 and len(re.findall(r"\btook\(", view)) == 2
     assert [name for name, code in app.items() if re.search(r"\blibraryRow\s*=", code)] == ["Library/LibraryView.swift"]
-    # the padding: the reading's, 0 before the first - and used once, as the row's `above`
-    assert ("private var rowRoom: CGFloat { CGFloat(rowReading.map { (reading: LibraryTopRoom.Reading) -> Double in "
+    # the padding: the reading's - before the first, the seed (after App Design's look): the window inset this phone
+    # last gave, kept between launches and written only by `took` from a reading, the container taken as at the top -
+    # 0 with nothing kept; and used once, as the row's `above`
+    assert ("private var rowRoom: CGFloat { let reading = rowReading ?? LibraryTopRoom.seed(keptWindowTop: "
+            "keptWindowTop) return CGFloat(reading.map { (reading: LibraryTopRoom.Reading) -> Double in "
             "reading.padding } ?? 0) }") in flat_view
+    assert "@AppStorage(LibraryTopRoom.keptKey) private var keptWindowTop: Double = 0" in flat_view
+    assert len(re.findall(r"\bkeptWindowTop\s*=(?!=)", view)) == 1  # `took`'s one write
+    assert [name for name, code in app.items() if "LibraryTopRoom.keptKey" in code] == ["Library/LibraryView.swift"]
+    assert ("public static func seed(keptWindowTop: Double) -> Reading? { guard keptWindowTop.isFinite, keptWindowTop "
+            "> 0 else { return nil } return Reading(windowTop: keptWindowTop, containerTop: 0) }") in room
     assert len(re.findall(r"\browRoom\b", view)) == 2 and "above: rowRoom)" in flat_view
     # ...applied inside the row: the row's one top padding, on its stack, before its width and its black - never to the
     # ground, never an offset

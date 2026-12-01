@@ -26094,3 +26094,25 @@ Core. So these are check 652's (docs/ios.md, 652a-652g), on both phones:
   gates answer on the pushed page, whose bar shows, so it should be as before; 652e goes back by **‹ Library** and by
   the swipe to see.
 - Find, its keyboard and Cancel with the row placed this way (652c), and the fold at the largest text size (652f).
+
+### The first frame, seeded (after App Design's look, 1 Dec)
+
+App Design, reading 99bee912 as the independent eyes: before this launch's first reading lands `rowRoom` was 0, so every
+cold open drew the row at the container's very top, under the island, and dropped it into place a turn later - certain
+from the code, not a device question, and the first thing anyone would see on a fix for this screen's top.
+
+- **The seed**: the window's top inset as this phone last gave it, kept between launches (`@AppStorage` under Core's
+  `LibraryTopRoom.keptKey`, "deadwax.libraryRow.windowTop"), with the container taken as at the window's top -
+  `LibraryTopRoom.seed(keptWindowTop:)`, nil for nothing kept, 0, a negative or a non-finite number. `rowRoom` is the
+  reading's padding, else the seed's, else 0.
+- **Still one way**: the kept number is written only by `took`, from a reading (and only a real inset that changed),
+  never from the row or its padding; this launch's first reading replaces the seed. The seed is the window's as last
+  read, so nothing the row does reaches it.
+- **Why not the window now**: the Library may not ask KeyWindow (test_ios_palette holds it to MainTabs, after 18 Nov's
+  wrong window), and a window's inset read before its first layout can be 0. The kept number is the phone's own, and
+  its inset doesn't change in a portrait-only app.
+- **What's left**: the first open after an install has nothing kept and may still drop once; every open after it starts
+  in place. A container away from the top at launch (-15) still moves by that much when the first reading lands.
+- **Tests**: LibraryTopRoomTests' `aColdOpenStartsFromTheInsetLastKept`; test_the_librarys_row_is_placed_by_the_window_one_way
+  holds `rowRoom`'s and `took`'s text, the kept key used by LibraryView alone, and its one write. Mutations seen failing:
+  `rowRoom` without the seed; the kept number written from `rowRoom`.
