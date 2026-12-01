@@ -373,7 +373,8 @@ def test_a_tables_cover_rides_on_its_title():
             assert "SharpSymbol(.play)" in cells, name
         if "MacAlbumPage" in name:
             assert 'Image(systemName: "ellipsis")' in (APP / name).read_text(encoding="utf-8")
-            assert "QueueMenu(request: desk.row(song, album)) { Image(systemName: " in re.sub(r"\s+", " ", cells)
+            #? (credits, C2) the row's own items with Song info (MacAlbumPage.row), as its right-click's
+            assert "QueueMenu(request: row(line, album)) { Image(systemName: " in re.sub(r"\s+", " ", cells)
     assert covers == 6, covers  # (R9) Downloaded's album cover the fifth, (R12) Needs a look's the sixth
     # the rehearsal: a cover alone in its cell, and a cover in a stack on the foot, are each seen
     alone = "func cell() -> some View { switch column { case 0: LibraryCover(id: x) default: Text(y) } }"

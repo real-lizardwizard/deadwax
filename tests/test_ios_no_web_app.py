@@ -55,6 +55,9 @@ ALLOWED = {
     ("Shared/AboutSection.swift", "AboutBlock.url(drawn.paragraph)"):
         "(Last.fm, slice A4) About's More on Last.fm or From Wikipedia - the artist's or the album's page there, its "
         "Link and VoiceOver's action (AboutBlock.url: https on last.fm, or on en.wikipedia.org, only)",
+    ("Info/CreditsGroup.swift", "action.page"):
+        "(Credits, slice C2) Info's Add them on MusicBrainz, for a song MusicBrainz credits nothing on - the release's "
+        "(or the band's) page there (CreditsLink: https on musicbrainz.org only, as deadwax passes it on)",
 }
 
 #? what the app shares (ShareLink's item), the same way: each a file or words made on the phone, none an address
@@ -693,6 +696,23 @@ def test_each_way_out_goes_to_a_site_that_isnt_deadwax():
     url = code[code.index("public static func url(_ paragraph: Paragraph?) -> URL? {"):]
     url = url[:url.index("\n    }\n")]
     assert "return link(paragraph.source, paragraph.url).flatMap { URL(string: $0) }" in url
+    # (Credits, slice C2) Add them on MusicBrainz is CreditsLink's alone: an https address on musicbrainz.org itself,
+    # read as About's Wikipedia link is - and CreditsAction's page is only ever its `.add`, which only the block makes,
+    # from the answer's source_url through CreditsLink
+    code, bare = views((CORE / "Credits.swift").read_text(encoding="utf-8"))
+    link = code[code.index("public enum CreditsLink {"):]
+    link = link[:link.index("\n}\n")]
+    assert 'text.hasPrefix("https://")' in link
+    assert ("let parts = URLComponents(string: text), parts.user == nil, parts.password == nil, let written = "
+            "parts.percentEncodedHost, !written.contains(\"%\")") in re.sub(r"\s+", " ", link)
+    assert 'return written.lowercased() == "musicbrainz.org" ? text : nil' in link
+    assert "checked(link).flatMap { URL(string: $0) }" in link
+    action = code[code.index("public enum CreditsAction: Sendable, Equatable {"):]
+    action = action[:action.index("\n}\n")]
+    assert "if case .add(let page) = self { return page }" in action
+    assert re.findall(r"(?<!case )\.add\(|CreditsAction\.add\b", bare) == ["CreditsAction.add"]
+    assert "return CreditsLink.url(credits.sourceURL).map(CreditsAction.add)" in code
+    assert "self.sourceURL = CreditsLink.checked(sourceURL)" in code
 
 
 def test_the_web_apps_way_out_is_gone():

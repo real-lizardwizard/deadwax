@@ -31,6 +31,9 @@ struct QueueMenuRequest {
     var downloadAsked: (@MainActor () -> Void)?
     /// (Last.fm, slice A3) The whole of a playlist (its bar's •••, its right-click): never one song's, whatever it holds.
     var wholeList = false
+    /// (Credits, slice C2) A song's row on an album page: "Song info", Info for that song - the phone's in a sheet, the
+    /// Mac's in the side panel, following the row it selects.
+    var songInfo: (@MainActor () -> Void)?
 
     /// (A3) The song a one-song ••• is for - Start Radio's seed. Nil for an album's own •••, a playlist's, and any
     /// other of more than one song.
@@ -125,6 +128,10 @@ extension QueueMenuRequest {
 /// Edit on the phone (the page's bar clears `editAlbum`); the Mac's right-click keeps it here. Add to Queue stays the
 /// one queue item on both: no Play Next or Play Last.
 ///
+/// SONG INFO (credits, slice C2 - notes/ios.md "Credits on Info, slice C2 (27 Nov)"): a song's row on an album page
+/// (`request.songInfo`) has "Song info" in that last section - Info for that song, its credits with it: on the phone a
+/// sheet, on the Mac the side panel's Info, the row selected. Offline too. It plays nothing.
+///
 /// START RADIO (Last.fm, slice A3 - deadwax-plans/lastfm.md 3.5; notes/ios.md "Last.fm, slice A3"): every one-song •••
 /// (`request.radioSong` - a song's row on an album, a playlist, Songs, Search, Top Songs) has "Start Radio" after Add to
 /// a playlist… - and so a song's right-click on the Mac, which draws these items. It plays the song at once as a new
@@ -187,8 +194,14 @@ struct QueueMenuItems: View {
                                     gone: request.gone, name: request.pick.title, asked: request.downloadAsked)
             }
             let editAlbum = reachability.online && !request.gone ? request.editAlbum : nil
-            if request.albumInfo != nil || editAlbum != nil || request.refresh != nil {
+            if request.songInfo != nil || request.albumInfo != nil || editAlbum != nil || request.refresh != nil {
                 Section {
+                    // (C2) a song's Info - offline too: it draws what the phone has, and the credits kept
+                    if let songInfo = request.songInfo {
+                        Button(SongInfoWords.songInfo, systemImage: SongInfoWords.symbol) {
+                            songInfo()
+                        }
+                    }
                     if let albumInfo = request.albumInfo {
                         Button(AlbumInfoWords.title, systemImage: AlbumInfoWords.symbol) {
                             albumInfo()

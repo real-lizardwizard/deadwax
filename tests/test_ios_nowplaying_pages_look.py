@@ -287,7 +287,8 @@ def test_played_is_said_against_a_day_that_moves_at_midnight():
     facts = member(info, "private func aboutFacts")
     assert "folders: folders, size: song?.size, bitRate: song?.bitRate, now: now)" in facts
     #? (R3b's review) Size: the file's size and bit rate from the song as the player has it (Navidrome's)
-    assert "let song = player.song(for: entry)" in facts
+    #? (credits C2) a song not playing - Info for an album page's song - says its own song's, the one it was given
+    assert "let song = about?.song ?? player.song(for: entry)" in facts
     assert "Date()" not in info
     #? the Mac's dock says the same facts - Played among them - (R16) in Properties, a DockFact each
     about = member(info, "private func macAbout")

@@ -247,3 +247,8 @@ The review of the first commit, and App Design's three rulings on it:
 - **Tests that survived mutation in the first commit**, now each failing it: the disk's shape check in
   `_saved_answer`, the route's fault guard (`task.cancelled() or task.exception()`), and `stop()` as a no-op.
 - **The docs** said a failure was "never the event log"; the logs paragraph above is what's true.
+
+## C2 - the apps' Info
+
+On the ios branch: the credits in the iPhone's and the Mac's Info, and Info for any song of an album page. Written up
+in notes/ios.md, "Credits on Info, slice C2 (27 Nov)".
