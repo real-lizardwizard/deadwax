@@ -790,11 +790,13 @@ grey. Tap a page's word to go to it, or swipe left and right between the pages, 
 switch's words grow with the text size, up to the tab bar's largest; where the pages don't fit across beside the two
 glyphs with room between their words (four pages - logins off - on most phones at the standard text size; on a
 narrow phone, Yours' three at the two largest standard sizes and All's at the largest), the switch moves onto a row of
-its own under them, rather than cut a word short. The row is in iOS's own bar at the top of the screen, as a pushed
-page's Back is, on the same black, so iOS keeps it clear of the Dynamic Island and the status bar; when the switch
-moves under it, the two glyphs stay up there. The Library opens on the first page each time the app starts,
-and when someone else signs in; after that it stays on the page you left it on. Tap the Library tab while you're on
-it, and the page goes back to its top.
+its own under them, rather than cut a word short; the two glyphs stay on the top row. The row is the Library's own,
+on the page's black just under the status bar and the Dynamic Island: the app reads from the screen how much of the top
+they take and brings the row down below them (an admin can see the numbers in Settings > This phone > Debug's Library
+**Row** line). iOS's own bar isn't over the Library's pages; the pages you open from them - an album, an artist,
+Downloaded, All songs - have it, with their title and the way back. The Library opens on the first page each time the
+app starts, and when someone else signs in; after that it stays on the page you left it on. Tap the Library tab while
+you're on it, and the page goes back to its top.
 
 Under the top each page has its own quiet line, all words, nothing boxed: how many there are ("3012 albums"), then -
 on Albums and Artists - its order, in purple (tap it to choose another), or on Playlists **New playlist…**. At the
@@ -3392,8 +3394,11 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
     until iOS has run one: iOS decides when, and may not at all. A run before the phone's first unlock
     after a restart does nothing and isn't listed (the Downloads events say so).
 - **Library**: how many albums each list had, whether it came new or the kept one still stood, and
-  how long it took to come. (Its **Top** line, the Library's top as it was last measured, went on 27 Nov: the top is
-  in iOS's own bar now and nothing measures it - check 652.)
+  how long it took to come. On the iPhone, its **Row** line says where the Library's top row was put, in points -
+  "window 62 · container 0 · down 62": how much of the screen's top the status bar and the Dynamic Island take, where
+  the Library's page starts on the screen, and how far the row came down to clear them (the first less the second, or
+  0) - or "Not read yet" before the Library has drawn. It changes only when one of those does, never while something
+  is open over the Library (check 652). (The old **Top** line, the top as it was last measured, went on 27 Nov.)
 - At the bottom, how long this install runs. In its last two days, it also says to run install.sh
   before then.
 
@@ -5490,10 +5495,11 @@ above the edge and the island's room, so the row ends up under the island. One t
 before. **Not done yet** on that build: the first sentence below, from a cold start (swipe deadwax away in the app
 switcher, then open it) and from the Home Screen with it already running, then the rest of the check.
 
-**Replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov).** On 27 Nov James found the row in the island
-again after the app had been away a while, and the magnifying glass only changing colour. The measuring is gone: the
-row is in iOS's own bar now, which iOS keeps clear of the island itself. 249 stays as it was below, for the record;
-its Debug **Top** line is gone with the measuring. Do 652 instead.
+**Replaced by [652](#the-librarys-top-out-of-ioss-bar-again-652) (27 Nov).** On 27 Nov James found the row in the island
+again after the app had been away a while, and the magnifying glass only changing colour. The measuring went: the
+row was in iOS's own bar from then until 1 Dec, and is the Library's own again now, placed from the screen's own
+numbers (652 says how). 249 stays as it was below, for the record; its Debug **Top** line is gone with the measuring.
+Do 652 instead.
 
 - **249 Clear of the Dynamic Island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly
   below the Dynamic Island and the status bar's time and battery, none of them touching it, with the bar's colour
@@ -6875,8 +6881,9 @@ used to push them. The ••• is Shuffle, **Downloaded**, Refresh and Edit or
   each album once. Left open past midnight, "today" becomes "yesterday".
 - **529 The Library's top.** **Not done yet.** On the phone, the Library's top is one row - the magnifying glass, the
   switch of the pages and the •••, 16 points in from each edge - clear of the Dynamic Island, and still clear after
-  opening Now Playing and going back (the island's part is [652](#the-librarys-top-in-ioss-own-bar-652)'s since 27 Nov,
-  the row in iOS's own bar, its glyphs as far in from each edge as iOS puts a bar's). The page's quiet line is under it, its words and marks bare, nothing boxed.
+  opening Now Playing and going back (the island's part is
+  [652](#the-librarys-top-out-of-ioss-bar-again-652)'s since 27 Nov). The page's quiet line is under it, its words and
+  marks bare, nothing boxed.
   VoiceOver reads the magnifying glass by the page's Find ("Find in albums"), the switch as "Library pages" with the
   page you're on selected, then "More for the Library"; on the line, Grid and List with the one showing selected, and
   Yours | All as "Your library or all music" with the side you're on selected. At the largest text size (and the
@@ -7596,7 +7603,7 @@ the Library's top clear of the Dynamic Island, and the app stopped answering. No
 while Find is open. And the grey words were faint on the black at the app's small sizes, so every grey is brighter now;
 the purple is as it was.
 
-**615 is replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov)**: on that build the magnifying glass still
+**615 is replaced by [652](#the-librarys-top-out-of-ioss-bar-again-652) (27 Nov)**: on that build the magnifying glass still
 only changed colour on James's phone, and the code that kept the top clear is gone now, with Debug's Library top line
 615 reads. 615 stays below as it was; do 652's Find instead. 616 stands.
 
@@ -7945,47 +7952,46 @@ downloaded again (Remove Download, then Download).
   On Ethan's phone too, or "not done yet". Only the phones and the Mac can tell all of this: the tests here play files
   offline, through the same code, but not the App around it, nor a phone's own iOS, nor a real stream.
 
-#### The Library's top in iOS's own bar (652)
+#### The Library's top, out of iOS's bar again (652)
 
-You opened the app after it had been away a while and the Library's top was under the Dynamic Island again (27 Nov),
-and the magnifying glass still only changed colour when you pressed it. Until now the top measured where it stood on
-the screen and came down by what it lacked; every fix to that found another moment it read wrong. Now the
-magnifying glass, the switch and the ••• are in iOS's own bar at the top - the bar every page you push has, that its
-Back sits in - so iOS keeps them clear of the island and the status bar itself, and nothing measures anything. They
-look as they did: two bare white glyphs and the switch, on black, with no glassy circles behind them. Where the
-switch doesn't fit in the room iOS's bar leaves it between the two glyphs (about where it did before: four pages -
-logins off - on most phones at the standard text size; on a narrow phone, Yours' three at the two largest standard
-sizes and All's at the largest), it moves to a row of its own just under the bar, and the glyphs stay up. Find's
-field, the offline banner and the pages are under the bar as before. The pages the •••'s **Downloaded** opens, and its
-**Your albums** while deadwax can't be reached, keep their large titles. Debug's Library **Top** line is gone with
-the measuring. This replaces 249 and 615. On the Mac nothing has changed.
+The app froze as it opened (1 Dec): the Library's pages, laid side by side, never finished laying themselves out under
+iOS's own bar, where the Library's top had been put on 27 Nov - and the whole app stopped answering. So the top is the
+Library's own row again, with iOS's bar hidden over the pages, as it was until 27 Nov: the magnifying glass, the
+switch and the •••, looking just as they did in the bar - two bare white glyphs and the switch, on black, with no
+circles. The pages you open from the Library (an album, an artist, Downloaded, All songs) keep iOS's bar, with their
+title and the way back. This time nothing measures the row itself: the app reads from the screen how much of its top
+the status bar and the Dynamic Island take, and where the Library's page starts, and brings the row down by the
+difference. It reads them again only when the screen says something changed, never while anything is open over the
+Library (Now Playing, a sheet), and nothing the row does can change what it reads, so it can't chase itself. If the
+row is ever wrong, Settings > This phone > Debug's Library **Row** line has the three numbers - write them down. This
+replaces the 27 Nov 652 (the top in iOS's bar), and still replaces 249 and 615. On the Mac nothing has changed.
 
-- **652 The Library's top.** **Not done yet.** On the phone:
-  - **Clear of the island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly below the
-    Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind the glyphs or the
-    switch, and the page's line (its count, its order, Yours | All) wholly below the bar. Then the same each time:
-    from a cold start (swipe deadwax away in the app switcher, then open it) - and as it opens, "Library" never shows
-    large and then jumps; after leaving the app a while (another app, or the phone locked, for some minutes) and
-    coming back to it, the line still wholly below the bar; after opening Now Playing and its cover full screen, then
-    closing both; after turning the phone on its side and back (the app itself stays upright). Scroll a page up: the
-    list goes under the page's line, and the bar and the line stay put. Push an album and go back: the top hasn't
-    moved. With Wi-Fi and WireGuard off, the offline banner shows under the bar, not over it.
-  - **Where the switch moves.** At the largest text size on a narrow phone with three pages (or on most phones with
-    four, logins off, at the standard size), the switch moves to a row just under the bar, the two glyphs stay up, and
-    no word of it is cut short. Then step the text size down until it goes back up into the bar: at no size is it
-    squeezed between the glyphs with its words cut or its gaps gone - it is either whole in the bar or on its own row.
-    (This is what says the room the app measures in the bar is the bar's whole room between the glyphs.) While it is
-    under the bar, the bar between the two glyphs is empty: no "Library" is drawn there.
-  - **Find.** Press the magnifying glass: the field opens under the bar, with the keyboard up. Type a few letters:
-    the list narrows. With Find still open, switch to another page (swipe, or tap its word): the field shows that
-    page's own words. **Cancel**: the field closes and the whole list is back. Afterwards the switch, the ••• and the
-    line's choices (the order, Grid and List, Yours | All) all still answer. Then leave the app for a while, come
-    back, and do Find again - the same.
-  - **Pushed pages.** From the •••, **Downloaded**: its title is large, as before. While deadwax can't be reached,
-    •••'s **Your albums** the same.
-  - **VoiceOver** reads the magnifying glass ("Find in albums"), then the switch ("Library pages"), then "More for the
-    Library" - or, with the switch under the bar, the magnifying glass and the ••• first, then the switch.
-  - On Ethan's phone too, or "not done yet". On the Mac, the Library's top is as it was.
+- **652a Ten opens.** **Not done yet.** Open the app ten times, swiping it away in the app switcher between each: it
+  opens every time and answers at once - no frozen screen. At least once after it has been closed for an hour or
+  more, and at least once with the phone offline (Wi-Fi and WireGuard off): then the offline banner shows under the
+  row, not over it.
+- **652b Clear of the island.** **Not done yet.** Each of those times, the magnifying glass, the switch and the •••
+  sit wholly below the Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind
+  them, and the page's line (its count, its order, Yours | All) wholly below the row; "Library" never shows large and
+  then jumps as it opens. Scroll a page up: the list goes under the page's line, and the row stays put. Note Debug's
+  Library **Row** line once when the row is right, and every time it isn't.
+- **652c Find.** **Not done yet.** Press the magnifying glass: the field opens under the row with the keyboard up,
+  and the row doesn't move. Type a few letters: the list narrows. With Find still open, switch to another page (swipe,
+  or tap its word): the field shows that page's own words. **Cancel**: the field closes and the whole list is back.
+  Afterwards the magnifying glass, the switch, the ••• and the line's choices (the order, Grid and List, Yours | All)
+  all still answer.
+- **652d Away and back.** **Not done yet.** Leave the app for some minutes (another app, or the phone locked) and come
+  back: the row is where it was, clear of the island, and Find works as in 652c.
+- **652e What comes and goes.** **Not done yet.** Open Now Playing and close it; open the •••'s **Edit order** and
+  close it with **Done**; open an album and go back, once with **‹ Library** and once with a swipe from the screen's
+  left edge. Each time the row is clear of the island the whole while, and it doesn't jump down or up as the page,
+  the sheet or Now Playing goes. The album's top has iOS's bar, its title and **‹ Library**, as before.
+- **652f The largest text size.** **Not done yet.** At the largest standard text size, with three pages on a narrow
+  phone (or four - logins off - on most phones at the standard size): the switch moves onto its own row under the two
+  glyphs, no word cut short, the whole of it below the island. VoiceOver reads the magnifying glass and the ••• first,
+  then the switch.
+- **652g Both phones.** **Not done yet.** 652a-652f on Green Anole and on Ethan's phone, or "not done yet" for one. On
+  the Mac, the Library's top is as it was.
 
 #### No circles in the bars (653)
 

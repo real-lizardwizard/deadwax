@@ -9,12 +9,13 @@ import UIKit
 /// the EQ (eq.md 3.13: the route's outputs, its key, the unit, the curve, what the last start put in and how long it
 /// took, the kept file) and "Muffle what plays" (slice 2), the engine's log (its last 500 lines, with Copy and
 /// Share), the Library's last album list asks (how many albums, how long - check 1; its top's last reading, 18 Nov,
-/// went with the measuring, 27 Nov), and how long this install runs. Phase 2's Downloads section: the songs by state,
-/// the session's tasks, reachability, what waits to be sent, the time each check took, the download log and "Stream even when
-/// downloaded" (phase2-downloads.md 6.9). Phase 3's Your library (phase3-autodownload.md 3.5): Follow your library, what
-/// is followed, the albums and their songs read, the last check, the first read's time and what would fit. The address
-/// and the sign-in are the app's own screens now. Its measurements are in the readout face (Courier Prime, 25 Nov):
-/// `.monospacedDigit()` held them still in Noto Sans, and does nothing in Libre Franklin.
+/// went with the measuring, 27 Nov) and (1 Dec, the phone's) its row's window reading - the window's top inset, the
+/// container's top, how far the row came down - and how long this install runs. Phase 2's Downloads section: the songs
+/// by state, the session's tasks, reachability, what waits to be sent, the time each check took, the download log and
+/// "Stream even when downloaded" (phase2-downloads.md 6.9). Phase 3's Your library (phase3-autodownload.md 3.5): Follow
+/// your library, what is followed, the albums and their songs read, the last check, the first read's time and what
+/// would fit. The address and the sign-in are the app's own screens now. Its measurements are in the readout face
+/// (Courier Prime, 25 Nov): `.monospacedDigit()` held them still in Noto Sans, and does nothing in Libre Franklin.
 ///
 /// (R20 - notes/ios.md "The panel review, R20: the known holdouts (2026-11-26)") No Form: drawn from the canvas's pieces,
 /// as no drawing has it. On the phone flat, as R9's Settings pages are (iSettings) - each section a group's heading
@@ -75,6 +76,11 @@ struct DebugView: View {
             }
             if library.lastFetch.isEmpty {
                 HoldoutLine("Not asked yet")
+            }
+            // (1 Dec) the phone's Library row as its window placed it: the window's top inset, the Library's container's
+            // top in that window, how far the row came down - none on the Mac, whose row is never moved
+            if !Platform.mac {
+                HoldoutFact("Row", model.libraryRow?.line ?? "Not read yet")
             }
         }
     }

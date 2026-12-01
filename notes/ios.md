@@ -24420,6 +24420,10 @@ which compares both Mac About views whole; `..._more_opens_the_whole_words_besid
 
 ## The Library's top in iOS's bar (27 Nov)
 
+**Undone on 1 Dec**: under this visible bar the pager hung the app on open, so the phone's Library root hides iOS's
+bar again and draws its own row, placed by its window - "The Library's hang on open, and its top out of iOS's bar
+(1 Dec)" below. What follows is the 27 Nov record.
+
 James, 27 Nov, on Green Anole with b51a90a: "I just opened the app after if being out of focus for a while and the top
 bar was obscured by the Dynamic Island. I feel like there's probably a pretty simple fix to take care of that
 permanently" - and, the same day, "my search button at the top of library still doesn't do anything but change
@@ -25914,3 +25918,179 @@ or played from what streaming kept, heard to its end with no "Skipped" notice an
 turntable's last second of it; a tagged song while it streams the first time (on the Mac 12 ms short - whether a phone's join clicks); the words below damaged on a
 screen; the sweep after a real force-quit (nothing on screen shows tmp). The cut's cost was measured on this Mac's APFS,
 not a phone's.
+
+## The Library's hang on open, and its top out of iOS's bar (1 Dec)
+
+James, 1 Dec, on Green Anole with ios 0c98105c: "the app has gone completely unresponsive on open" - and the same
+morning a freeze on an earlier build. App Design took a Time Profiler trace while it hung (kept with its export and the
+build's dSYM in `~/Library/Caches/deadwax-build/hang-0c98105c/`: hang.trace, tp.xml, Deadwax.app.dSYM).
+
+### What the trace says
+
+10,771 main-thread samples, every one inside ONE `CA::Transaction::commit` - one layout pass that never ended:
+
+- `_UIHostingView.layoutSubviews` -> `ViewGraphRootValueUpdater.render` -> `GraphHost.flushTransactions`, applying
+  `ScrollViewCommitMutation` over and over (848 samples);
+- that is the Library pager's `.scrollPosition(id: $scrolled, anchor: .center)` re-resolving its page -
+  `ScrollStateRequestTransform.findClosestSubview` with LibraryPage's hash (349);
+- around it, the pages' `.containerRelativeFrame([.horizontal, .vertical])` placed again (602), and SwiftUI reading
+  the safe area through `UINavigationController _edgeInsetsForChildViewController` (519);
+- UIKit resolving the top edge's content scroll view and coordinating the visible bar with it
+  (`_resolveContentScrollViewForEdge`, `_isHeightOfTopViewsCoordinatedToMatchContentScrollViewOffsets`,
+  `-[UIScrollView isDecelerating]`, `_calculateTopViewFrames…contentScrollView`);
+- no LibraryBar `onGeometryChange` action in any sample: the bar's fold (its slot, need and width reads) wasn't it.
+
+The history settles which change: the pager (scrollPosition with containerRelativeFrame) is as it was on 14 Nov
+(50f60b62, 169bcb49); from 14 to 27 Nov iOS's bar was hidden over the Library's root and nothing hung on open - the one
+hang then (26 Nov) was TopProbe's, "Find froze the app"; hangs on open begin with e7ff4136 (27 Nov, "The Library's top
+in iOS's bar"), which made the bar visible over the pager. What the samples suggest, not proven: a horizontal paging
+ScrollView, each page the container's whole size, its position bound to an id, under a visible navigation bar that
+UIKit coordinates with the top edge's scroll view - SwiftUI places the pages by the container's safe area, the bar's
+coordination asks the scroll view's offset, and the scroll position re-resolves its page against the new frames, each
+answer feeding the next inside one commit. Whether it ran on every open of those builds, or only some, the trace
+doesn't say.
+
+### Why the bar went, again
+
+The bar was there to make UIKit place the row (27 Nov: four rounds of measuring had each found another wrong moment).
+Under a visible bar the pager loops, and the pager isn't this fix's to change (its scrollPosition, containerRelativeFrame,
+pagerPhase and settled page stay: under a hidden bar they never looped in two weeks). So the phone's Library root hides
+iOS's bar again (`.toolbar(.hidden, for: .navigationBar)`, as the Mac's half always has) and draws LibraryTop - R2b's
+row, LibraryTopRow's layout and its fold, the Mac's today - over the banner and the pager, in the faces it had in the
+bar: Find and the ••• bare glyphs (PhoneCircleStyle), the switch DWSegmented large, the row capped at xxxLarge.
+LibraryBar and its LibraryBarItem went, and with them the principal-slot reading and Core's `barItem`, `barGap`,
+`barRoom` and `barFolds` (LibrarySwitchTests' `theBarFoldsTheSwitchWhereItsSlotCantHoldIt`). The fold is LibraryTopFit's
+by two widths again - the row's and the switch's need - as the Mac's is.
+
+What keeps iOS's bar: every page pushed over the Library (an album, an artist, Downloaded, All songs - their titles as
+they were, test_the_librarys_titles_are_as_they_were) and the root's moments before its pages (the path not yet known,
+Navidrome being asked, its gate), which keep `.libraryRootTitle()`'s inline bar as on 27 Nov: no pager under it, and
+their content in SwiftUI's safe area under a visible bar. The Mac is unchanged (its `above` is 0, no ground read).
+
+### What places the row now
+
+The row's room is the window's, read one way:
+
+1. **The root's ground** (LibraryTop.swift's `libraryGround`, on LibraryView's `ZStack { root }`, the phone's alone):
+   a background of the whole root, ignoring every safe area (the keyboard's too) - `ZStack { DWPalette.page;
+   LibraryWindowTop }` - so the page's black and the reader are one layer, under every moment of the root (the pre-page
+   moments too, so the window is read before the pager first draws). The container sizes and places it; nothing in the
+   row does.
+2. **LibraryWindowTop** (a UIViewRepresentable; its UIView `Reader`, not drawn, not touchable, hidden from VoiceOver)
+   reads, in ITS OWN window - never KeyWindow, which on 18 Nov could read another - `window.safeAreaInsets.top` and its
+   own top in that window, `convert(bounds, to: nil).minY`: where the Library's container really is.
+3. **When**: `didMoveToWindow`, `layoutSubviews` and `safeAreaInsetsDidChange` each call `soon()`, which asks for ONE
+   reading on the main loop's next turn (`DispatchQueue.main.async`, a `waiting` flag) - never a reading now: those
+   three run inside UIKit's layout pass, and state written there is how 26 Nov's freeze ran. Out of a window it reads
+   nothing and the last value stands.
+4. **Core's rule** (`LibraryTopRoom.take`, pure, LibraryTopRoomTests): presented -> `.held`; the same reading as last
+   -> `.same`, nothing told; else `.new(reading)`, told to LibraryView (`took`: `rowReading` and DebugModel's
+   `libraryRow`, nothing else).
+5. **The padding**: `LibraryTopRoom.padding(windowTop:containerTop:)` = `max(0, windowTop - containerTop)` - not the
+   window's inset alone: on 25 Nov the container stood at -15 ("row -15 · window 62 · SwiftUI -15") and on 20 Nov past
+   -117, and the row must come down 77 and 179.3 there, landing at the window's inset either way. LibraryView's
+   `rowRoom` (0 before the first reading) goes to LibraryTop as `above`, applied as `.padding(.top, above)` on the
+   row's own stack, inside its black - never to the ground, never an offset.
+6. **The stack** on the phone: `VStack(spacing: 0) { LibraryTop(…, above: rowRoom); pages }` (the banner and the pager
+   are `pages`'s), `.frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)`,
+   `.ignoresSafeArea(.container, edges: .top)`, the bar hidden. Top-aligned, so a stack taller than its room runs off
+   the foot and is never centred up past the top (25 Nov's "-53.5 for a centred container"). `minHeight: 0` is beyond
+   the brief's `.frame(maxHeight: .infinity, alignment: .top)`: a flexible frame with only a max still grows to a
+   taller child, and the parent may then centre it; with a min of 0 it keeps to its room. The top safe area is
+   ignored because SwiftUI's there was the short one: the row's place is the window's reading alone.
+
+**Held while something is presented** - a sheet, a cover, Now Playing, a popover: the window root's
+`presentedViewController`, or (should a container nearer the Library present it) the first UIViewController up the
+reader's responder chain - the old TopProbe's two tests, read in e7ff4136^. iOS scales and moves the presenting view
+under a page sheet, so a reading then is the card's. Held, the last value stands and the reader looks again every
+quarter second (`asyncAfter`, one at a time - a `holding` flag) until nothing is presented, then reads; a layout or a
+safe-area change meanwhile asks the same and is held the same. Nothing presented says a word as it goes
+(`appPresentationGone` stays gone): the reader looks for itself. A SwiftUI `Menu` isn't presented as a view controller,
+so a reading may be taken under one - but a menu moves nothing under it, so it reads what it would without it.
+
+**Why it can't loop.** What is read is the ground's top in its window and that window's inset. The ground is a
+background of the root, sized and placed by the Library's container; the padding is applied inside the row, which is a
+child of the root's content, not of the ground - so the padding moves the row's contents and the pages under them, and
+neither the ground nor the window. Nothing the padding changes is ever read back. A reading is told on the main loop's
+next turn (never inside a layout pass), only when it changed, and never under a presentation - so even a layout the
+padding sets off reads the same two numbers, `.same`, and stops. The value flows one way: window -> reading -> padding.
+LibraryView's `rowRoom` says so; test_ios_palette.py's `test_the_librarys_row_is_placed_by_the_window_one_way` holds the
+code's shape (the reader made only in the ground, the ground on `ZStack { root }` alone, the three overrides calling only
+`soon()`, `take()` called from the two async blocks alone, `.padding(.top, above)` the row's only top padding, `rowRoom`
+used once, as `above`), and LibraryTopRoomTests' `thePaddingNeverFeedsWhatIsRead` the rule's (forty readings of the same
+two numbers, told once).
+
+**Not back**: TopProbe on the row, TopClearance's kept/held/settled rules, Stillness, Debug's Library **Top** line,
+`appPresentationGone` - the test checks each name is gone from ios/.
+
+**Debug**: Settings > This phone > Debug's Library section has a **Row** line on the iPhone - LibraryTopRoom.Reading's
+`line`, "window 62 · container 0 · down 62" (each whole when whole, else to a tenth), "Not read yet" before the first -
+for a phone where the row stands anywhere but just under the island.
+
+### Tests
+
+- LibraryTopRoomTests (7): a container at the top comes down the whole inset; one above the edge comes down what it is
+  above it too (62/-15 -> 77, never 62; -117.3 -> 179.3; the row's top lands at the inset); one below the inset needs
+  none; the padding never feeds what is read; a reading is told only when it changed; under a presentation nothing is
+  taken; Debug's line.
+- test_ios_palette.py: `test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row` (the bar hidden on both halves of
+  the root, the phone's stack word for word, the pager's own code in place, no LibraryBar anywhere, the faces, no
+  `#available` inside any toolbar content in the app - every `toolbar { }`, `.flatToolbar { }`, `@ToolbarContentBuilder`
+  var or func and ToolbarContent struct - and what reaches the top edge);
+  `test_the_librarys_row_is_placed_by_the_window_one_way` (above); `test_the_switch_folds_under_the_glyphs_by_width_alone`;
+  `test_find_opens_under_the_row_and_nothing_follows_it`; Debug's readout facts 19 again.
+- test_ios_library_look.py: the phone's LibraryTop call (`above: rowRoom`), the Mac's row as it was;
+  test_ios_flat_bars.py: five pages with bar items now, and `test_the_librarys_top_has_no_bar_items`.
+
+### Mutations
+
+Each applied, its tests run, the source put back byte for byte (scratch scripts, not kept):
+
+| | the mutation | caught by |
+| --- | --- | --- |
+| 1 | iOS's bar visible again on the phone's Library root (its `.toolbar(.hidden, for: .navigationBar)` dropped) | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row; test_the_librarys_top_has_no_bar_items |
+| 2 | the reading taken from the row: `.libraryGround` moved from `ZStack { root }` onto LibraryTop | test_the_librarys_root_hides_ioss_bar_…; test_the_librarys_row_is_placed_by_the_window_one_way; test_find_opens_under_the_row_… |
+| 2b | the reader put in the row's own background | test_the_librarys_row_is_placed_by_the_window_one_way; test_the_macs_row_is_as_it_was_… |
+| 3 | the padding by the window's inset alone (Core: `max(0, windowTop)`) | aContainerAboveTheEdgeComesDownWhatItIsAboveItToo, aContainerBelowTheInsetNeedsNone, debugSaysTheTwoNumbersAndThePadding; test_the_librarys_row_is_placed_by_the_window_one_way |
+| 3b | `rowRoom` from the reading's `windowTop` | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 4 | the reading written in the layout pass (`layoutSubviews` calling `take()`) | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 4b | `soon()` reading at once, not on the next turn | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 5 | a reading taken under a sheet (`presented: false`) | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 5b | Core's `take` ignoring `presented` | underAPresentationNothingIsTaken; test_the_librarys_row_is_placed_by_the_window_one_way |
+| 6 | the stack centred (`alignment: .top` dropped) | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+| 7 | an `if #available` inside the Edit order sheet's `toolbar { }` | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+| 7b | an `if #available` inside AlbumView's `@ToolbarContentBuilder` `bar` | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+
+The App's mutations are caught by tests that read its source: the App can't be run here (no simulator).
+
+### Verified
+
+On the worktree at ios 0c98105c plus this change: swift test - 12, 2582 (2576 before: LibraryTopRoomTests' 7 in,
+the bar's fold test out) and 168 with the 6 known issues as before, all passing; the unsigned iOS Debug and Mac
+Catalyst Release builds succeeded, one warning each (the AppIntents metadata note, as at U2a's gate); check_project and
+pyflakes clean; the full pytest 6688 passed, 1 skipped (as before: four Library-top tests replaced by four, the flat
+bars' Library test by one); all 100 sims on Node 22.
+
+### What only the phone can tell
+
+Nothing here ran the app (no simulator is used): the unsigned builds compile it, the tests read its source and run its
+Core. So these are check 652's (docs/ios.md, 652a-652g), on both phones:
+
+- **That it no longer hangs.** The trace's loop needs the bar visible over the pager; the bar is hidden now, as it was
+  from 14 to 27 Nov when nothing hung on open. That this is the whole cause is the trace's reading and the history, not
+  a run: ten opens (652a), after an hour closed and offline among them.
+- **The two numbers a phone really gives**, and so where the row lands - after a cold start, after a while away, with
+  the keyboard up, after Now Playing, a sheet and a pushed page. Debug's **Row** line says them.
+- **A container that moves with no event on the reader**: the reader reads on its window, its layout and its safe area.
+  Should UIKit move the Library's container in its window without laying the ground out again (20 Nov's -117.3 came
+  from a move like that), the padding would stand stale until the next of those - wrong by that move. 652d and 652e are
+  where it would show.
+- **A presentation's going**: the reader sees a sheet or cover by `presentedViewController` and looks again every
+  quarter second; whether any presentation on a phone escapes both of its tests (one in another window, or a menu that
+  moves the page) only a phone shows - 652e.
+- **The swipe back to the root**: since 27 Nov the pages pushed on a tab draw the app's own back on iOS 26 (AppBack,
+  "No circles in the bars (27 Nov)") - and it was made beside e7ff4136, not after it (347d026b and e7ff4136 are on
+  two lines merged later), so it has likely never run on a phone over a Library root whose bar is hidden. The app's
+  gates answer on the pushed page, whose bar shows, so it should be as before; 652e goes back by **‹ Library** and by
+  the swipe to see.
+- Find, its keyboard and Cancel with the row placed this way (652c), and the fold at the largest text size (652f).
