@@ -309,7 +309,7 @@ private struct TurntableDebugSection: View {
     var body: some View {
         HoldoutGroup(legend: "Turntable") {
             ForEach(Array(rows.enumerated()), id: \.offset) { (_: Int, row: InfoRow) in
-                HoldoutFact(row.label, row.value, words: !row.mono, note: row.note)
+                HoldoutFact(row.label, row.value, words: !row.path, note: row.note)
             }
             TurntableRecordingRow(status: recording, shown: deck.hasDeck, url: deck.recordingURL) {
                 deck.record()

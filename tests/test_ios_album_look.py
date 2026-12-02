@@ -440,7 +440,8 @@ def test_the_macs_album_page_draws_album_infos_folder():
     assert "person: server.person, album: model.route.id, online: reachability.online, modelHasIt: model.store != nil" in task
     # the row's label Album info's own - "Folder" or "Folders" - never a word of the page's
     facts = (CORE / "MacAlbumFacts.swift").read_text(encoding="utf-8")
-    assert "Fact(label: folder.label, value: folder.value)" in facts
+    #? (Info sorted, 2 Dec) and whether it is a path, Album info's own - the readout face's, as Album info draws it
+    assert "Fact(label: folder.label, value: folder.value, path: folder.path)" in facts
     assert 'folder = "Folder"' not in facts
 
 

@@ -684,6 +684,8 @@ struct MacAlbumPage: View {
         }
     }
 
+    /// (Info sorted, 2 Dec: "a fact row has one typeface") Each value in the words' face at the row's 11.5, the Folder
+    /// alone (a path) in M PLUS 1 Code - a row as tall as before in either face: its label's 12 sets it.
     private func factColumn(_ facts: [MacAlbumFacts.Fact], label: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             ForEach(facts) { (fact: MacAlbumFacts.Fact) in
@@ -692,8 +694,8 @@ struct MacAlbumPage: View {
                         .font(Typeface.Mac.text(.small))
                         .foregroundStyle(DWPalette.t2)
                         .frame(width: label, alignment: .leading)
-                    Text(fact.value)
-                        .font(Typeface.Mac.mono(.label))
+                    (fact.path ? Text(fact.value).font(Typeface.Mac.mono(.label))
+                               : Text(fact.value).font(Typeface.Mac.text(.label)))
                         .foregroundStyle(DWPalette.head)
                         .lineLimit(1)
                         .truncationMode(.middle)

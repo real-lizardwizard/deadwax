@@ -23,18 +23,23 @@ struct PhoneCard<Content: View>: View {
 /// second colour at the group's leading edge, a header for VoiceOver, standing in the 28 of room the group keeps above
 /// itself; the rows at the page's own sides. Its rows (DWFieldRow's, PhoneKV, PhoneGo) each draw their hairline under
 /// them, which separate them as the panel did; the last one's falls under the group's foot, clipped, as
-/// `.field:last-child` draws none.
+/// `.field:last-child` draws none. (Info sorted, 2 Dec - James, 1 Dec: "the info in "about" could be organized a bit
+/// better overall"; iInfoSorted.dc.html) `loud`: Info's groups, their heading white at 16 (Typeface.Phone's
+/// `infoLegend`, semibold) standing 29 above the group - the room above each the stack of Info's groups' (InfoGroups),
+/// so none of its own.
 struct PhoneGroup<Content: View>: View {
     var legend: String?
+    var loud = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CGFloat(PhoneLook.legendLift - PhoneLook.legendLine)) {
+        VStack(alignment: .leading, spacing: CGFloat((loud ? PhoneLook.infoLegendLift : PhoneLook.legendLift)
+                                                     - PhoneLook.legendLine)) {
             if let legend {
                 Text(legend)
-                    // .dw.ph .group > .legend: font-weight 600, left 0
-                    .font(Typeface.Phone.text(.legend).weight(.semibold))
-                    .foregroundStyle(DWPalette.t2)
+                    // .dw.ph .group > .legend: font-weight 600, left 0 - (Info sorted) Info's white at 16
+                    .font(Typeface.Phone.text(loud ? .infoLegend : .legend).weight(.semibold))
+                    .foregroundStyle(loud ? DWPalette.text : DWPalette.t2)
                     .lookHeight(PhoneLook.legendLine)
                     .padding(.leading, CGFloat(PhoneLook.legendSide))
                     .accessibilityAddTraits(.isHeader)
@@ -50,9 +55,9 @@ struct PhoneGroup<Content: View>: View {
             .padding(.vertical, CGFloat(PhoneLook.groupEnds))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // .group: margin-top 28px, the legend standing in it
-        .padding(.top, CGFloat(legend == nil ? PhoneLook.groupAbove
-                                              : PhoneLook.groupAbove - PhoneLook.legendLift))
+        // .group: margin-top 28px, the legend standing in it - (Info sorted) Info's room is its stack's
+        .padding(.top, loud ? 0 : CGFloat(legend == nil ? PhoneLook.groupAbove
+                                                        : PhoneLook.groupAbove - PhoneLook.legendLift))
     }
 }
 

@@ -67,21 +67,24 @@ public enum InfoWords {
 
 // MARK: - Debug's rows
 
-/// One row of Info > Debug (debugRows.ts DebugRow): a label, its value, a smaller note under it - and which of
-/// them are data (Navidrome's field names), set in the monospaced face.
+/// One row of Info - About's facts and Debug's rows (debugRows.ts DebugRow) - and of the turntable's and the engine's
+/// readings: a label, its value, a smaller note under it. (Info sorted, 2 Dec - James, 1 Dec: "why is the body text two
+/// different fonts?", then "Yes, one typeface") A fact row has one typeface: every value and every note is in the words'
+/// face but a file or folder `path`, the one value drawn in the readout face. Until then `mono` set the readout face on
+/// each number, time, size and format, and on Debug's field names (`noteMono` on their note) - one column changing face
+/// row by row.
 public struct InfoRow: Sendable, Equatable {
     public let label: String
     public let value: String
     public let note: String?
-    public let mono: Bool
-    public let noteMono: Bool
+    /// The value is a file or folder path (the album's Folder): drawn in the readout face, as every path is.
+    public let path: Bool
 
-    public init(label: String, value: String, note: String? = nil, mono: Bool = false, noteMono: Bool = false) {
+    public init(label: String, value: String, note: String? = nil, path: Bool = false) {
         self.label = label
         self.value = value
         self.note = note
-        self.mono = mono
-        self.noteMono = noteMono
+        self.path = path
     }
 }
 
@@ -175,14 +178,15 @@ public enum InfoDebug {
         return (names.filter { !empty.contains($0) }, empty)
     }
 
-    /// "Song fields" and "Album fields" (sentRow): the names, empties named apart in the note - both data, in the
-    /// monospaced face; "Not known" with no answer, or one with no fields.
+    /// "Song fields" and "Album fields" (sentRow): the names, empties named apart in the note; "Not known" with no
+    /// answer, or one with no fields. (Info sorted, 2 Dec) Both in the words' face, as every value of a fact row but a
+    /// path - the web's debugRows.ts sets them in its monospaced face.
     public static func sentRow(_ label: String, _ answer: RawJSON?) -> InfoRow {
         guard answer?.fields != nil else { return InfoRow(label: label, value: notKnown) }
         let (filled, empty) = sentFields(answer)
         if filled.isEmpty && empty.isEmpty { return InfoRow(label: label, value: notKnown) }
         return InfoRow(label: label, value: filled.isEmpty ? "Nothing with a value" : filled.joined(separator: ", "),
-                       note: empty.isEmpty ? nil : "Empty: \(empty.joined(separator: ", "))", mono: true, noteMono: !empty.isEmpty)
+                       note: empty.isEmpty ? nil : "Empty: \(empty.joined(separator: ", "))")
     }
 
     /// The song's entry in the album answer, and its place there: the first whose `id` is the song's (the web's
@@ -222,12 +226,13 @@ public enum InfoDebug {
         }
     }
 
-    /// "Only on other songs" (otherSongsRow): the names, as data; "Nothing this song lacks"; "Not known".
+    /// "Only on other songs" (otherSongsRow): the names; "Nothing this song lacks"; "Not known". (Info sorted) In the
+    /// words' face, as sentRow's.
     public static func otherSongsRow(song: (place: Int, song: RawJSON)?, album: RawJSON?) -> InfoRow {
         let label = "Only on other songs"
         guard let names = otherSongsFields(song: song, album: album) else { return InfoRow(label: label, value: notKnown) }
         return names.isEmpty ? InfoRow(label: label, value: "Nothing this song lacks")
-                             : InfoRow(label: label, value: names.joined(separator: ", "), mono: true)
+                             : InfoRow(label: label, value: names.joined(separator: ", "))
     }
 
     /// "Fields from Navidrome", on the album answer the queue was played from as Navidrome sent it (nil when it

@@ -1363,7 +1363,8 @@ def test_every_number_that_ticks_is_in_the_readout_face():
     calls = [code[match.end() - 1:swift.closer(code, match.end() - 1) + 1]
              for match in re.finditer(r"(?<!struct )\bHoldoutFact\(", code)]
     assert len([call for call in calls if "words:" not in call]) == 19, calls
-    assert [call for call in calls if "words: !" in call] == ["(row.label, row.value, words: !row.mono, note: row.note)"]
+    #? (Info sorted, 2 Dec) InfoRow's `mono` became `path`: the turntable's rows were never mono, and are no path
+    assert [call for call in calls if "words: !" in call] == ["(row.label, row.value, words: !row.path, note: row.note)"]
     assert debug.count(".font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.small))") == 4
     # and nothing in the app asks `.monospacedDigit()` of a face where it changes nothing: M PLUS 1's figures are all one
     # width as they come (`tnum` its default), M PLUS 1 Code's every character, and every Text takes one or the other

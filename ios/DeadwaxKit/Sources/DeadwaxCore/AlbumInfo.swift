@@ -300,11 +300,12 @@ public enum AlbumTag: CaseIterable, Sendable {
 // MARK: - what is drawn
 
 /// One line of Album info: its label, its words, more lines under them (a mix, a disc's title), and what it does - its
-/// words in the monospaced face with a Copy button (an id, a path, a barcode), or a link opening beside the app.
+/// words selectable with a Copy button (an id, a path, a barcode), or a link opening beside the app. (Info sorted, 2 Dec:
+/// "a fact row has one typeface") Every row's words in the words' face but a `path`'s, the one in the readout face.
 public struct AlbumInfoRow: Sendable, Equatable, Identifiable {
     public enum Style: Sendable, Equatable {
         case plain
-        /// an id, a path or a number read in columns: monospaced, selectable, with Copy
+        /// an id, a path or a number read in columns: selectable, with Copy
         case copyable
         /// a link out: opens in Safari, beside the app
         case link
@@ -318,15 +319,18 @@ public struct AlbumInfoRow: Sendable, Equatable, Identifiable {
     public var copy: String?
     /// Where a link row goes.
     public var link: URL?
+    /// (Info sorted) Its words are a file or folder path (On the server's Folder or Folders): drawn in the readout face.
+    public var path: Bool
 
     public init(label: String, value: String, lines: [String] = [], style: Style = .plain, copy: String? = nil,
-                link: URL? = nil) {
+                link: URL? = nil, path: Bool = false) {
         self.label = label
         self.value = value
         self.lines = lines
         self.style = style
         self.copy = copy
         self.link = link
+        self.path = path
     }
 
     public var id: String { label }
@@ -832,11 +836,13 @@ public enum AlbumInfo {
 
     // MARK: On the server
 
-    /// The album's folder on the server (each of a set kept one folder per disc), for whoever may see it.
+    /// The album's folder on the server (each of a set kept one folder per disc), for whoever may see it - a path, in the
+    /// readout face.
     public static func server(store: StoreAlbum?, folders: Bool) -> [AlbumInfoRow] {
         guard folders, let present = store?.present,
               let folder = AboutCard.folderLine(present.map { PressingRow(path: $0.path) }) else { return [] }
-        return [AlbumInfoRow(label: present.count > 1 ? "Folders" : InfoWords.folder, value: folder, style: .copyable, copy: folder)]
+        return [AlbumInfoRow(label: present.count > 1 ? "Folders" : InfoWords.folder, value: folder, style: .copyable, copy: folder,
+                             path: true)]
     }
 
     // MARK: the sections

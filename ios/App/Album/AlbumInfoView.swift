@@ -46,10 +46,11 @@ struct AlbumInfoPush: Hashable {
 /// are drawn from what is in hand, and while that is short of everything, a line says the rest comes when deadwax is
 /// back.
 ///
-/// An id, a path or a number read in columns is in the monospaced face, selectable, with a Copy button beside it
-/// ("Copied" said to VoiceOver, the button's sign a tick for a moment); a MusicBrainz page opens in Safari, beside the
-/// app (openURL), and if iOS refuses, a line under the row says so. A line wraps at every text size, never truncated;
-/// VoiceOver reads each line's label and words as one.
+/// An id, a path or a number read in columns is selectable, with a Copy button beside it ("Copied" said to VoiceOver,
+/// the button's sign a tick for a moment) - (Info sorted, 2 Dec: "a fact row has one typeface") in the words' face as
+/// every row's words, a path alone (On the server's Folder, AlbumInfoRow's `path`) in the readout face; a MusicBrainz
+/// page opens in Safari, beside the app (openURL), and if iOS refuses, a line under the row says so. A line wraps at
+/// every text size, never truncated; VoiceOver reads each line's label and words as one.
 ///
 /// (The panel review's R16 - notes/ios.md "The panel review, R16: the Mac's dock tabs (2026-11-26)") Drawn flat on both
 /// devices, no List. On the Mac (Albums.dc.html's panel - the dock's Info for an album, Info's Album info, the
@@ -57,8 +58,8 @@ struct AlbumInfoPush: Hashable {
 /// and the year; in the dock only, the album's Play (the primary), Shuffle and Add to Queue from its songs in hand -
 /// each an existing PlayerModel call in the click, offline the songs on this Mac - and Edit for whoever may
 /// (Managing.albumEdit), the album's ••• and right-click's own, then its songs in a box, a row each at View ▸ Row Size;
-/// then every section as a `.group` of DockFact rows, an id or a path in M PLUS 1 Code with its copy glyph, a link in
-/// the accent. On the phone (iInfo's) the header as it was, each section a PhoneGroup on hairlines - a fact a `.kv`
+/// then every section as a `.group` of DockFact rows, an id or a path with its copy glyph (Info sorted: a path alone in
+/// M PLUS 1 Code), a link in the accent. On the phone (iInfo's) the header as it was, each section a PhoneGroup on hairlines - a fact a `.kv`
 /// (PhoneKV), a long or copyable one its label over its words, its copy glyph a finger's target, a link a PhoneGo.
 struct AlbumInfoList: View {
     let album: Album
@@ -302,7 +303,7 @@ struct AlbumInfoList: View {
             //? (R16's review) one element for VoiceOver - its label, its words, its lines - with Copy its named action,
             //? the Mac's rule (plan 3.3): the glyph is for the pointer
             HStack(alignment: .firstTextBaseline, spacing: DockLook.headerGap) {
-                DockFact(label: row.label, value: row.value, mono: true, note: note)
+                DockFact(label: row.label, value: row.value, mono: row.path, note: note)
                 copyButton(row)
             }
             .accessibilityElement(children: .ignore)
@@ -394,14 +395,15 @@ struct AlbumInfoList: View {
         .accessibilityLabel(AlbumInfoWords.copyName(row.label))
     }
 
-    /// The phone's: a line's label, its words - in M PLUS 1 Code where they are to copy - and the lines under them.
+    /// The phone's: a line's label, its words - (Info sorted) in M PLUS 1 Code where they are a path alone - and the lines
+    /// under them.
     private func words(_ row: AlbumInfoRow) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(row.label)
                 .font(Typeface.Phone.text(.row))
                 .foregroundStyle(DWPalette.kvLabel)
             Text(row.value)
-                .font(row.style == .copyable ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))
+                .font(row.path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))
                 .foregroundStyle(DWPalette.t2)
                 .textSelection(.enabled)
             ForEach(row.lines, id: \.self) { line in

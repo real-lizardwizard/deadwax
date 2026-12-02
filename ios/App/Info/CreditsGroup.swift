@@ -15,8 +15,14 @@ import SwiftUI
 ///
 /// The Mac's (MacInfoSong.dc.html's Credits box, above This song's Properties): a group box, "Credits", nothing folded
 /// away - the performers under their small head ("On this song"), a performer's name the link to their page, what they
-/// did at the right; each writing line under its own head ("Written by") in white; Production's jobs as the dock's
-/// facts, Recorded last in M PLUS 1 Code when the performers' credits are dated; the note; the way on.
+/// did at the right; each writing line under its own head ("Written by"); Production's jobs as the dock's
+/// facts, Recorded last when the performers' credits are dated; the note; the way on.
+///
+/// (Info sorted, 2 Dec - notes/ios.md "Info, sorted (2 Dec)"; iInfoSorted.dc.html, MacInfoHeads.dc.html) The first of
+/// Info's groups under the ways on, on both. The phone's heading white at 16 as each of Info's (PhoneGroup's `loud`);
+/// the Mac's box loud (`.dw.loud`): its title white and bold at 13, each head white and bold at 12.5 over a hairline but
+/// the box's first, the names and the values under them in `--head`, Recorded in the words' face as every fact's value
+/// but a path.
 ///
 /// Each row is one VoiceOver element - a performer's "Brian Johnson, lead vocals", a button where it goes somewhere.
 /// While the answer is on its way the group says "Loading credits" and the rest of Info is drawn; out of reach with
@@ -37,7 +43,7 @@ struct PhoneCreditsGroup: View {
     var body: some View {
         if let block = CreditsBlock.phone(state, canEdit: canEdit, opened: opened) {
             let rows = block.performers.count + block.lines.count
-            PhoneGroup(legend: block.legend) {
+            PhoneGroup(legend: block.legend, loud: true) {
                 ForEach(Array(block.performers.enumerated()), id: \.offset) { (index: Int, row: CreditsRow) in
                     performer(row, rule: index < rows - 1)
                 }
@@ -110,7 +116,7 @@ struct MacCreditsGroup: View {
 
     var body: some View {
         if let block = CreditsBlock.mac(state, canEdit: canEdit) {
-            DockGroup(legend: block.legend) {
+            DockGroup(legend: block.legend, loud: true) {
                 if let head = block.head {
                     MacCreditHead(words: head, first: true)
                 }
@@ -121,17 +127,17 @@ struct MacCreditsGroup: View {
                     MacCreditHead(words: line.label, first: block.head == nil && index == 0)
                     Text(line.names)
                         .font(DockType.words)
-                        .foregroundStyle(DWPalette.text)
+                        .foregroundStyle(DWPalette.head)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }
                 if !block.production.isEmpty || block.recorded != nil {
                     MacCreditHead(words: CreditsWords.production, first: block.head == nil && block.written.isEmpty)
                     ForEach(Array(block.production.enumerated()), id: \.offset) { (_: Int, line: CreditsLine) in
-                        DockFact(label: line.label, value: line.names)
+                        DockFact(label: line.label, value: line.names, loud: true)
                     }
                     if let recorded = block.recorded {
-                        DockFact(label: CreditsWords.recorded, value: recorded, mono: true)
+                        DockFact(label: CreditsWords.recorded, value: recorded, loud: true)
                     }
                 }
                 Text(block.note)
@@ -153,13 +159,16 @@ struct MacCreditsGroup: View {
 /// `.cr`'s gap 10; `.dw.ph .note`'s 10 above; the foot's note and its button 8 apart (`.f.note` gap); the way on 8
 /// under the note (`.f` margin-top); on the Mac `.crh`'s 12 above (the box's own 5 between its rows taken off) and the
 /// note's 10 (MacInfoSong's margin-top). (C2's review) What they did at most 60% of the row (`.cr > .did`'s max-width),
-/// and the Mac's row 24 tall at least (`.dw .cr`'s min-height).
+/// and the Mac's row 24 tall at least (`.dw .cr`'s min-height). (Info sorted, 2 Dec) A head but the box's first stands
+/// under a hairline, 12 above the line (the box's 5 taken off) and 10 between the line and its words (`.dw.loud .crh`'s
+/// margin-top and padding-top).
 enum CreditsLook {
     static let gap: CGFloat = 10
     static let phoneNoteAbove: CGFloat = 10
     static let phoneFootGap: CGFloat = 8
     static let actionAbove: CGFloat = 8
     static let macHeadAbove: CGFloat = 12 - DockLook.factRows
+    static let macHeadUnderRule: CGFloat = 10
     static let macNoteAbove: CGFloat = 10 - DockLook.factRows
     static let didShare: CGFloat = 0.6
     static let macRow: CGFloat = 24
@@ -296,22 +305,30 @@ private struct PhoneCreditLine: View {
     }
 }
 
-/// A small head inside the Mac's box (`.crh`): 11.5, semibold, the label colour - 12 above it but the first.
+/// A head inside the Mac's box (`.crh`) - (Info sorted, 2 Dec: `.dw.loud .crh`) white and bold at 12.5, over a hairline
+/// in the line's colour with 10 between them and 12 above the line - none of that over the box's first head.
 private struct MacCreditHead: View {
     let words: String
     let first: Bool
 
     var body: some View {
-        Text(words)
-            .font(DockType.heading)
-            .foregroundStyle(DWPalette.label)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, first ? 0 : CreditsLook.macHeadAbove)
-            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 0) {
+            if !first {
+                DWRule(colour: DWPalette.line)
+                    .padding(.top, CreditsLook.macHeadAbove)
+                    .padding(.bottom, CreditsLook.macHeadUnderRule)
+            }
+            Text(words)
+                .font(DockType.loudHead)
+                .foregroundStyle(DWPalette.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 
-/// A performer in the Mac's box (`.cr`): the name white - the link to their page where MusicBrainz names them by id -
+/// A performer in the Mac's box (`.cr`): the name in `--head` (Info sorted: `.dw.loud .cr > .who`; white until then) -
+/// the link to their page where MusicBrainz names them by id -
 /// on one line, what they did at the right in the second colour, on the name's baseline - (C2's review) never wider
 /// than 60% of the row, wrapping under that (CreditsRowLayout) - the row 24 tall at least (`.dw .cr`'s min-height, its
 /// line at the top as the drawing's baseline row has it). One element, its action the page.
@@ -334,7 +351,7 @@ private struct MacCreditRow: View {
                 }
             }
             .font(DockType.words)
-            .foregroundStyle(DWPalette.text)
+            .foregroundStyle(DWPalette.head)
             .lineLimit(1)
             .help(row.name)
             if !row.did.isEmpty {

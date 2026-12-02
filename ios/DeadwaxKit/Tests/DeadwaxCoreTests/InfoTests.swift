@@ -44,7 +44,8 @@ import Testing
         let all = Self.table([section])
         #expect(all["Song fields"] == ["bitDepth, discNumber, id, musicBrainzId, playCount, played, title"])
         #expect(all["Album fields"] == ["discTitles, id, name, song, year"])
-        #expect(section.rows.map { [$0.label, String($0.mono)] } == [["Song fields", "true"], ["Only on other songs", "false"], ["Album fields", "true"]])
+        //? (Info sorted, 2 Dec: "a fact row has one typeface") the names in the words' face - none of them a path
+        #expect(section.rows.map { [$0.label, String($0.path)] } == [["Song fields", "false"], ["Only on other songs", "false"], ["Album fields", "false"]])
         #expect(all["Only on other songs"] == ["Nothing this song lacks"])
         let none = Self.table([InfoDebug.fieldsSection(songID: "s1", album: nil)])
         #expect([none["Song fields"], none["Only on other songs"], none["Album fields"]] == [["Not known"], ["Not known"], ["Not known"]])
@@ -64,9 +65,9 @@ import Testing
         let all = Self.table([section])
         #expect(all["Song fields"] == ["id, isDir, title, track", "Empty: bitDepth, bpm, genres, musicBrainzId, replayGain"])
         #expect(all["Album fields"] == ["id, isCompilation, name, song", "Empty: discTitles, musicBrainzId, releaseDate, userRating"])
-        #expect([section.rows[0].noteMono, section.rows[2].noteMono] == [true, true])
+        //? (Info sorted) the names and the empties under them in the words' face, as every fact's but a path
+        #expect(section.rows.allSatisfy { (row: InfoRow) -> Bool in !row.path })
         #expect(all["Only on other songs"] == ["playCount, played, starred"])
-        #expect(section.rows[1].mono)
     }
 
     @Test func anotherSongIsNeverTheSongItself() throws {
@@ -114,7 +115,7 @@ import Testing
         //? the phone asks Navidrome for an MP3 of what iOS can't decode (StreamFormat), as the web does in a browser
         #expect(InfoDebug.sentAs(Self.song(suffix: "opus", contentType: "audio/ogg", rate: 48000, bits: nil)).value == "MP3, transcoded by Navidrome")
         #expect(InfoDebug.sentAs(Self.song(suffix: nil, contentType: "audio/x-flac")).value == "FLAC, as the file is")
-        #expect(InfoDebug.sentAs(Self.song()).label == "Sent as" && !InfoDebug.sentAs(Self.song()).mono)
+        #expect(InfoDebug.sentAs(Self.song()).label == "Sent as" && !InfoDebug.sentAs(Self.song()).path)
     }
 
     @Test func debugsSectionsOnThePhone() throws {

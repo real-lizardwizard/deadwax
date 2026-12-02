@@ -363,14 +363,14 @@ public enum AboutCard {
         return WebText.unique(names).joined(separator: ", ")
     }
 
-    /// (R3b) Info's facts as rows (iInfo's This song and The album, cards of kv rows - and the Mac's dock's Info): the
-    /// song's Track ("4 of 10"), Disc, Length, Size (R3b's review: the file's `size` in bytes and `bitRate` in kbps, as
-    /// Navidrome's song carries them, "24 MB · 921 kbps" - either alone, no row for neither), Played and Written by;
-    /// the album's Released, Label, Songs, This pressing
-    /// and, for an admin (`folders`), Folder - each only where `about` would say it, from the same answers, in the same
-    /// words (AboutFactWords' labels before them). The album's format is left to the song's Format row (Sound's, which
-    /// says it whole: "FLAC 16-bit 44.1 kHz"), as iInfo has one Format. And the song's row's line, "Wilco (The Album) ·
-    /// 2009", and the artist Go to artist opens. Nothing of `about` changes.
+    /// (R3b) Info's facts as rows (iInfo's kv rows, and the Mac's dock's Info) - (Info sorted, 2 Dec: iInfoSorted's
+    /// groups) the song's Track ("4 of 10"), Disc, Length, Played and Written by; the album's Released, Label, Songs and
+    /// This pressing; Sound's Size (R3b's review: the file's `size` in bytes and `bitRate` in kbps, as Navidrome's song
+    /// carries them, "24 MB · 921 kbps" - either alone, no row for neither); and, for an admin (`folders`), On the
+    /// server's Folder - each only where `about` would say it, from the same answers, in the same words (AboutFactWords'
+    /// labels before them). The album's format is left to Sound's Format row (which says it whole: "FLAC 16-bit 44.1
+    /// kHz"), as iInfo has one Format. And the song's row's line, "Wilco (The Album) · 2009", and the artist Go to artist
+    /// opens. Nothing of `about` changes. Every value in the words' face but the Folder, a path (InfoRow's `path`).
     public static func facts(track: AboutTrack, album: AboutAlbum?, details: AboutDetails? = nil, folders: Bool = false,
                              size: Int64? = nil, bitRate: Int? = nil, now: Int64, zone: TimeZone = .current) -> AboutFacts {
         let songs = album?.song ?? []
@@ -381,40 +381,37 @@ public enum AboutCard {
         var mine: [InfoRow] = []
         if let song {
             let of = trackOf(song, all)
-            if !of.isEmpty { mine.append(InfoRow(label: W.track, value: String(of.dropFirst("Track ".count)), mono: true)) }
+            if !of.isEmpty { mine.append(InfoRow(label: W.track, value: String(of.dropFirst("Track ".count)))) }
             if let album, album.partial != true {
                 let disc = discLine(song, album)
                 if !disc.isEmpty { mine.append(InfoRow(label: W.disc, value: String(disc.dropFirst("Disc ".count)))) }
             }
         }
         let length = trackTime(song?.duration ?? track.duration)
-        if !length.isEmpty { mine.append(InfoRow(label: W.length, value: length, mono: true)) }
-        let file = sizeLine(size: size, bitRate: bitRate)
-        if !file.isEmpty { mine.append(InfoRow(label: W.size, value: file, mono: true)) }
+        if !length.isEmpty { mine.append(InfoRow(label: W.length, value: length)) }
         if let played = played(track: track, album: album, details: details, now: now, zone: zone) {
-            mine.append(InfoRow(label: W.played, value: played, mono: true))
+            mine.append(InfoRow(label: W.played, value: played))
         }
         let writers = writtenBy(fresh ?? song)
         if !writers.isEmpty { mine.append(InfoRow(label: W.writtenBy, value: writers)) }
+        let file = sizeLine(size: size, bitRate: bitRate)
 
         var its: [InfoRow] = []
         let year = WebText.whole(album?.year).map(String.init) ?? ""
-        if !year.isEmpty { its.append(InfoRow(label: W.released, value: year, mono: true)) }
+        if !year.isEmpty { its.append(InfoRow(label: W.released, value: year)) }
         let label = labelLine(album?.recordLabels)
         if !label.isEmpty { its.append(InfoRow(label: W.label, value: label)) }
         let format = sharedFormat(all) ?? ""
         let count = !all.isEmpty ? all.count : (WebText.whole(album?.songCount) ?? 0)
-        if count > 0 { its.append(InfoRow(label: W.songs, value: String(count), mono: true)) }
+        if count > 0 { its.append(InfoRow(label: W.songs, value: String(count))) }
         let present = details?.present ?? []
         if pressingAdds(present, year: year, format: format), let pressing = pressingLine(present) {
             its.append(InfoRow(label: W.pressing, value: String(pressing.dropFirst("This pressing: ".count))))
         }
-        if folders, let folder = folderLine(present) {
-            its.append(InfoRow(label: W.folder, value: folder, mono: true))
-        }
+        let server = folders ? folderLine(present).map { [InfoRow(label: W.folder, value: $0, path: true)] } ?? [] : []
         let line = [WebText.trim(album?.name ?? track.album), year].filter { !$0.isEmpty }.joined(separator: dot)
-        return AboutFacts(song: mine, album: its, line: line,
-                          artistID: artistID(track: track, album: album, song: fresh ?? song))
+        return AboutFacts(song: mine, album: its, size: file.isEmpty ? nil : InfoRow(label: W.size, value: file),
+                          server: server, line: line, artistID: artistID(track: track, album: album, song: fresh ?? song))
     }
 
     /// (R3b's review) Info's Size row's value: the file's size in the web's words (Sources.size: "24 MB", "1.2 GB") and
@@ -561,28 +558,66 @@ public enum AboutCard {
     }
 }
 
-/// (R3b) Info's facts as rows: the song's and the album's (AboutCard.facts).
+/// (R3b) Info's facts as rows (AboutCard.facts) - (Info sorted, 2 Dec - James, 1 Dec: "the info in "about" could be
+/// organized a bit better overall, it's not easy to find what i'm looking for"; iInfoSorted.dc.html, MacInfoHeads.dc.html)
+/// in the groups both devices draw them in, after the ways on and the Credits: The song, The album, Sound and, for an
+/// admin, On the server. This song held the song's facts and Sound's together until then, and The album the Folder.
 public struct AboutFacts: Sendable, Equatable {
+    /// The song's: Track, Disc, Length, Played and Written by - (Info sorted) The song draws them by `songRows`.
     public let song: [InfoRow]
+    /// The album's: Released, Label, Songs, This pressing.
     public let album: [InfoRow]
+    /// Sound's Size, the file's size and bit rate - nil where neither is known. Sound draws it by `sound`.
+    public let size: InfoRow?
+    /// On the server's: the album's Folder (a path), for an admin - none for anyone else, or where deadwax knows none.
+    public let server: [InfoRow]
     /// The song's row's line under its artist: "Wilco (The Album) · 2009" - "" when neither is known.
     public let line: String
     /// The artist Go to artist opens; nil: none known.
     public let artistID: String?
 
-    public init(song: [InfoRow], album: [InfoRow], line: String = "", artistID: String? = nil) {
+    public init(song: [InfoRow], album: [InfoRow], size: InfoRow? = nil, server: [InfoRow] = [], line: String = "",
+                artistID: String? = nil) {
         self.song = song
         self.album = album
+        self.size = size
+        self.server = server
         self.line = line
         self.artistID = artistID
     }
+
+    /// (Info sorted) The song's rows as The song draws them: Written by - Navidrome's, the composer's tag - only when the
+    /// credits give no writers (`credited`: CreditsBlock.writes), so the writers are said once, in Credits when it has
+    /// them. While the credits are asked for, failed or out of reach, they give none, and Navidrome's stays.
+    public func songRows(credited: Bool) -> [InfoRow] {
+        credited ? song.filter { (row: InfoRow) -> Bool in row.label != AboutFactWords.writtenBy } : song
+    }
+
+    /// (Info sorted) Sound's rows, in Info's order: Format, Size, Plays from, Normalization, Gapless - `level` the rows
+    /// LevelWords.soundRows gives (a song of an album page has its Format alone, so it keeps Format, Size where known and
+    /// Plays from), `playsFrom` where the song is heard from (DownloadWords.playsFrom's words). The EQ's row, after
+    /// them while the EQ is on, is the views' own: the EQ's changes redraw it alone.
+    public func sound(_ level: [InfoRow], playsFrom: String) -> [InfoRow] {
+        typealias W = AboutFactWords
+        func named(_ label: String) -> InfoRow? { level.first { (row: InfoRow) -> Bool in row.label == label } }
+        return [named(W.format), size, InfoRow(label: DownloadWords.playsFrom, value: playsFrom), named(W.normalization),
+                named(W.gapless)].compactMap { $0 }
+    }
 }
 
-/// (R3b) Info's own words on the phone (iInfo) and in the Mac's dock: its two cards' legends, their rows' labels, and
-/// the two ways on.
+/// (R3b) Info's own words on the phone (iInfo) and in the Mac's dock: its groups' legends, their rows' labels, and the
+/// two ways on.
 public enum AboutFactWords {
-    public static let thisSong = "This song"
+    /// (Info sorted) The groups, top to bottom after Credits: The song, The album, Sound, On the server - each the words
+    /// the app already had (until 2 Dec the song's group was "This song", the Mac's box "Properties").
+    public static let theSong = InfoWords.songTitle
     public static let theAlbum = InfoWords.albumTitle
+    public static let sound = LevelWords.soundTitle
+    public static let onTheServer = InfoWords.serverTitle
+    /// Sound's rows as LevelWords.soundRows labels them, picked out by `AboutFacts.sound`.
+    public static let format = "Format"
+    public static let gapless = "Gapless"
+    public static let normalization = "Normalization"
     public static let track = "Track"
     public static let disc = "Disc"
     public static let length = "Length"

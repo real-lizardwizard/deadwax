@@ -229,16 +229,19 @@ def test_info_for_a_song_is_the_albums_panel_for_a_song():
     info = code(source(INFO))
     song = flat(member(info, "private func macSong"))
     for part in ("CoverImage(id: track.coverArt, size: DockLook.cover)", ".clipShape(DWCorners.coverShape)",
-                 ".font(DockType.title)", ".foregroundStyle(DWPalette.acc)", ".font(DockType.readout)",
-                 "MacDock.Words.facts([format, AboutCard.sizeLine(size: song.size, bitRate: song.bitRate)])"):
+                 ".font(DockType.title)", ".foregroundStyle(DWPalette.acc)"):
         assert part in song, part
+    #? (Info sorted, 2 Dec) no facts line under the head: its Format and Size are Sound's rows
+    assert ".font(DockType.readout)" not in song and "MacDock.Words.facts" not in song
     about = flat(member(info, "private func macAbout"))
-    #? Info's own ways on, the primary first, each where there is somewhere to go
+    #? Info's own ways on, the primary first, each where there is somewhere to go - (Info sorted) Album info after them,
+    #? The album's now (the whole order is test_ios_info_sorted.py's)
     assert about.index("DWButtonStyle(kind: .pri)") < about.index("AboutFactWords.goToArtist") < about.index(
         "NavigationLink(value: AlbumInfoPush(album: album))")
     assert "navigation.openAlbum(route)" in about and "goToArtist(artistID, name: track.artist)" in about
-    assert "DockGroup(legend: MacAlbumFacts.Words.properties)" in about and "DockGroup(legend: AboutFactWords.theAlbum)" in about
-    assert "DockFact(label: DownloadWords.playsFrom, value: playsFrom(track.id))" in about and "InfoEQFact()" in about
+    assert "DockGroup(legend: AboutFactWords.theSong, loud: true)" in about
+    assert "DockGroup(legend: AboutFactWords.theAlbum, loud: true)" in about
+    assert "DockGroup(legend: AboutFactWords.sound, loud: true)" in about and "InfoEQFact()" in about
     page = flat(member(info, "private func macPage"))
     assert "DWSegmented(options: tabs, words:" in page and "ScrollView {" in page
     assert "List {" not in info and ".listStyle(" not in info
@@ -265,8 +268,9 @@ def test_info_for_an_album_and_an_artist():
     assert "PhoneGo {" in phone and "ErrorNote(text: AlbumInfoWords.notOpened)" in phone
     #? (R16's review) the Mac's row to copy is one element for VoiceOver, Copy its named action (plan 3.3)
     mac_row = flat(member(album, "private func macRow"))
+    #? (Info sorted, 2 Dec: "a fact row has one typeface") the readout face for a path alone
     assert ("case .copyable: HStack(alignment: .firstTextBaseline, spacing: DockLook.headerGap) { DockFact(label: "
-            "row.label, value: row.value, mono: true, note: note) copyButton(row) } .accessibilityElement(children: "
+            "row.label, value: row.value, mono: row.path, note: note) copyButton(row) } .accessibilityElement(children: "
             ".ignore) .accessibilityLabel(([row.label, row.value] + row.lines).joined(separator: \", \")) "
             ".accessibilityActions { Button(AlbumInfoWords.copyName(row.label)) { copy(row) } } case .link:") in mac_row
     #? the artist: Artists.dc.html's round picture, the name, Go to artist, and A4's About - no Play without songs
@@ -349,6 +353,8 @@ def test_the_lit_line_follows_the_song_in_the_dock_with_no_follow_button():
 #? page's identity by the song's id too, Sound's Format alone and no EQ row for it, no Go to album, its sheet put down
 #? before Go to artist) - test_ios_credits_look.py holds each of those. (C2's review) phoneAbout again: its Credits group
 #? drawn from `credits.state(for:online:)`, so out of reach with nothing kept there is no group from the first frame.
+#? (Info sorted, 2 Dec) phoneAbout, phoneDebug, InfoKV and InfoDebugRow re-pinned: the new order and its loud groups in
+#? InfoGroups, and every value in the words' face but a path's - test_ios_info_sorted.py holds each of those.
 PHONE_PARTS = {
     QUEUE: ("private func phoneTop", "static func folds", "private func toHistory", "private func phoneFoot",
             "private var modeButtons", "private func playingRow", "private func heading", "struct QueueTimeLeftLine: View",
@@ -373,13 +379,13 @@ PHONE_DIGESTS = {
     "UpNext/UpNextScreen.swift: private func pastRow": "a65e039fd1424741",
     "Info/InfoView.swift: private func phonePage": "6715eb0a8712bb26",
     "Info/InfoView.swift: private func songRow": "6d6ccd0fe3dcf0a7",
-    "Info/InfoView.swift: private func phoneAbout": "8a63d176d8620114",
+    "Info/InfoView.swift: private func phoneAbout": "2d65d978b76ec8c5",
     "Info/InfoView.swift: private func goes": "37ce05b1df288a38",
     "Info/InfoView.swift: private func goToArtist": "15e9e429820d5a99",
-    "Info/InfoView.swift: private func phoneDebug": "56bb0bbfde2655f7",
-    "Info/InfoView.swift: struct InfoKV: View": "5da77226ea8940c6",
+    "Info/InfoView.swift: private func phoneDebug": "09a4130c5b031215",
+    "Info/InfoView.swift: struct InfoKV: View": "984c80c193f59f6e",
     "Info/InfoView.swift: struct InfoEQRow: View": "f562d790b525cac3",
-    "Info/InfoView.swift: struct InfoDebugRow: View": "ffc3415906246ab4",
+    "Info/InfoView.swift: struct InfoDebugRow: View": "9a83ea86893328b5",
     "Info/InfoView.swift: struct InfoButtonWords: View": "209cdc0e9314cbb8",
     "Info/InfoView.swift: private func aboutFacts": "b0f369aedb65a098",
     "Info/InfoView.swift: private func debugSections": "442818dcb0b15004",

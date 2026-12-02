@@ -778,8 +778,8 @@ words and glyphs straight on the page with thin lines between things, and nothin
 thing keep a face: the purple button (and the red ones, **Cancel download** and **Forget This Output**), a sunken
 track (the EQ's sliders, a download's meter), a picture, and anywhere you type - every field is still a box. Any
 other button is its words or its glyph in purple, as tall as before, fading while your finger is on it. A card (a
-download on Requests) has no panel, a thin line under it; a group (Info's This song, the EQ's Correction) is a grey
-heading over its rows. A switch or a strip of choices (the Library's pages, the Now Playing sheet's Queue, Info and
+download on Requests) has no panel, a thin line under it; a group (the EQ's Correction) is a grey heading over its
+rows - Info's (since 2 Dec) a white, larger one, with more room above it. A switch or a strip of choices (the Library's pages, the Now Playing sheet's Queue, Info and
 EQ) is words over a thin line, the chosen one white over a short purple line. A chip (an album's In your library) is
 coloured words, a dot before the green, amber, red and purple ones. The mini player and the tab bar are black under a
 thin line. Menus, toggles, the count on Requests' tab, covers, the scrubber and Now Playing are as they were, and the
@@ -794,7 +794,9 @@ the EQ's values (deadwax's own preamp too), the size of this device's downloads 
 and Debug's measurements. Every M PLUS 1 Code character is the same width, so a number that changes keeps its place as
 it counts. M PLUS 1's own figures are all one width too, so a count inside a sentence - in M PLUS 1, as the new look
 draws it: "Downloading - 4 of 12 songs", Settings > Downloads' amount and counts while songs come, an album's download
-line, the Mac Queue's time left - holds still as well. A readout beside words sits on the same line as them. Lines are
+line, the Mac Queue's time left - holds still as well. A readout beside words sits on the same line as them. Since 2
+Dec's build a row of facts - a label and its value, in Info, Album info and the Mac album page's Properties - has one
+face: every value in M PLUS 1, as its label is, and a file or folder path alone in M PLUS 1 Code. Lines are
 spaced as the design draws them, 1.35 times the text's size (M PLUS 1's own would be 1.45), on iOS 26 and macOS 26 and
 later - except in text iOS draws itself: the navigation bars' titles, the search fields, the segmented controls and,
 most likely, the boxes you type in keep the font's own, taller line. On an older iPhone a title or note that wraps
@@ -2672,14 +2674,14 @@ takes away their soft top and bottom edges. Nothing about lyrics is on the lock 
 ### Info
 
 **Info** (Now Playing's bottom row, or its **•••**) opens in Now Playing's sheet, on its Info page, and has an
-**About** tab (on the Mac, the side panel's Info tab - see [The Mac app](#the-mac-app)). On the phone:
+**About** tab (on the Mac, the side panel's Info tab - see [The Mac app](#the-mac-app)). Since 2 Dec's build (still
+0.13) it reads in this order on the phone and the Mac alike - the ways on near the top, then a group for each kind of
+fact. On the phone each group's heading is white and larger than the rows under it, with more room above it. On the
+phone:
 
-- **The song** at the top: its cover, title and artist, and its album and year ("Wilco (The Album) · 2009").
-- **This song**: **Format**, **Track** ("4 of 10"), **Disc**, **Length**, **Size** - the file's size and bit rate,
-  "24 MB · 921 kbps", when Navidrome gives them - **Played** - "19 times · today", the
-  day ("yesterday", "3 days ago", "12 Nov") only when Navidrome says when it last played, and no Played row for a
-  song never played - and **Written by** when Navidrome says; then the rest of **Sound** (below), **Plays from** and
-  the **EQ**.
+- **The song** at the top: its cover, title and artist, and its album and year ("Wilco (The Album) · 2009"). An
+  admin's **About** and **Debug** under it.
+- **Go to album** and **Go to artist**: each puts Now Playing away and opens the page.
 - **Credits**: who played on the song, from MusicBrainz. The heading says whose they are: "Credits · on this song"
   when MusicBrainz credits the song itself, "Credits · on the album" when it only credits the whole album, and "The
   band in 1980" when it credits nobody but knows who was in the band the year the album came out ("The band's
@@ -2701,48 +2703,64 @@ takes away their soft top and bottom edges. Nothing about lyrics is on the lock 
   closed, so going back to a song shows them at once - also while deadwax can't be reached. Out of reach, a song whose
   credits weren't seen has no Credits group at all - not even "Loading credits" for a moment. A long list of what
   someone did takes at most a little over half the row, wrapping onto more lines, so the name beside it always shows.
+- **The song**: **Track** ("4 of 10"), **Disc**, **Length**, **Played** - "19 times · today", the day ("yesterday",
+  "3 days ago", "12 Nov") only when Navidrome says when it last played, and no Played row for a song never played -
+  and **Written by**, from the song's composer tag, only when Credits doesn't name the writers itself: once
+  MusicBrainz's answer has a Written by (or Music by and Words by) line, the writers are said there alone. While the
+  credits are loading, couldn't be looked up, or can't be reached, Written by stays here.
 - **The album**: **Released**, **Label**, **Songs**, with logins on **This pressing** - which pressing it is - and
-  for an admin **Folder**, its folder on the server. **Album info**, under them, opens [everything known about the
-  album](#album-info) inside Info - its Back goes back to Info. From a playlist, it's the whole album's, not only
-  the playlist's songs of it.
-- **Go to album** and **Go to artist**: each puts Now Playing away and opens the page.
+  then **Album info**, which opens [everything known about the album](#album-info) inside Info - its Back goes back to
+  Info. From a playlist, it's the whole album's, not only the playlist's songs of it.
+- **Sound** (below): **Format**, **Size** - the file's size and bit rate, "24 MB · 921 kbps", when Navidrome gives
+  them - **Plays from**, **Normalization**, **Gapless**, and the **EQ** while it's on.
+- **On the server**, for an admin: **Folder**, the album's folder on the server (it was The album's last row until 2
+  Dec).
 
-On the Mac:
+On the Mac, the same groups in the same order, each a box:
 
-- **The song**: its title and artist, then its **Track**, **Disc**, **Length**, **Size**, **Played** and **Written
-  by**, as the phone's This song has them.
-- **The album**: click it to go to its page. With logins on, it says which pressing it is, and an admin
-  also sees its folder on the server. **Album info**, under it, opens everything known about the album inside Info.
-- **The artist.**
-- **Credits**, a box above the song's facts, with nothing folded away: who played on it under **On this song** (or
-  **On the album**, or **The band in 1980**) - click a name for their MusicBrainz artist page - then **Written by**,
-  then **Production**: each job (Producer, Engineer, Mix, Mastering and the rest) with its people, and **Recorded**
-  ("April to May 1980") when MusicBrainz dates the players' credits. The same lines under it, and the same ways on, as
-  the phone's.
+- **The song** at the top: its cover, title and artist, and its album and year. (Until 2 Dec a line of its format and
+  size sat under them; those are Sound's rows now.) An admin's **About** and **Debug** under it.
+- **Go to album** and **Go to artist**, a row of buttons.
+- **Credits**, with nothing folded away: who played on it under **On this song** (or **On the album**, or **The band
+  in 1980**) - click a name for their MusicBrainz artist page - then **Written by**, then **Production**: each job
+  (Producer, Engineer, Mix, Mastering and the rest) with its people, and **Recorded** ("April to May 1980") when
+  MusicBrainz dates the players' credits. The same lines under it, and the same ways on, as the phone's.
+- **The song**, **The album** - with **Album info** a small button under its rows (it was beside Go to artist until 2
+  Dec) - **Sound** and, for an admin, **On the server**, with the phone's rows.
+
+Info's headings stand out on the Mac: each box's title is white and bold, larger than the grey titles of the Mac's
+other boxes (an album page's Properties, Edit album's), and inside Credits each head - On this song, Written by,
+Production - is white and bold over a thin line (none over the box's first). The names and values under them are a
+shade softer than the headings.
 
 **Info for any song**: on an album page, a song's **•••** has **Song info** (VoiceOver has it among the row's actions),
 which opens Info for that song rather than the one playing - on the phone in a sheet of its own (**Done** closes it),
 on the Mac in the side panel, with the song's row selected. On the Mac, the side panel's Info follows the song row
 selected on an album page ("Selected song" at its top) and goes back to the song playing when no row is. It's that
-song's About and Credits; its Sound is its **Format** alone - Gapless, Normalization and the EQ are how a song is played
-once it's queued - and it has no Go to album (the album is the page you're on) and no Debug tab. Selecting the song
+song's About and Credits; its Sound is its **Format**, **Size** where Navidrome gives it, and **Plays from** - Gapless,
+Normalization and the EQ are how a song is played once it's queued - and it has no Go to album (the album is the page
+you're on) and no Debug tab. Selecting the song
 that's playing shows its Info as playing - "Playing" at its top, with its Debug tab, Gapless, Normalization and the EQ.
 Starting the album from its page - double-clicking a song, Return on one, or **Play** or **Shuffle** in the toolbar -
 lets go of the selected song, so Info goes back to the song playing; a single click still selects a song to look at.
 
 On both:
 
-- **Sound**: the file's **Format**, **Gapless** (always On: the app joins every song end to end), and
-  **Normalization**: what was done to this song's level, and from what. For example "Album volume
-  matching, 3.6 dB quieter", "Song volume matching, 2.1 dB louder - as loud as it can go without
-  distorting", "Measuring the album… (3 of 10 songs)", "Off for this song - only FLAC songs are
-  adjusted", or "Off" when Normalization is off. **Plays from**: "This phone - checked" (or "checked
-  by size", or "not checked yet") for a song downloaded to the phone, "Streamed from deadwax" for one
-  that isn't. **EQ**, only while the EQ is on: what it's set to, on which output, and its preamp -
-  "Bass Boost on James's AirPods Pro, preamp -6.1 dB".
+- **Sound**: the file's **Format** ("FLAC 16-bit 44.1 kHz"), its **Size**, **Plays from**: "This phone - checked" (or
+  "checked by size", or "not checked yet") for a song downloaded to the phone, "Streamed from deadwax" for one that
+  isn't; **Normalization**: what was done to this song's level, and from what. For example "Album volume matching,
+  3.6 dB quieter", "Song volume matching, 2.1 dB louder - as loud as it can go without distorting", "Measuring the
+  album… (3 of 10 songs)", "Off for this song - only FLAC songs are adjusted", or "Off" when Normalization is off;
+  **Gapless** (always On: the app joins every song end to end); and **EQ**, only while the EQ is on: what it's set
+  to, on which output, and its preamp - "Bass Boost on James's AirPods Pro, preamp -6.1 dB".
+- **One typeface in a row of facts** (since 2 Dec): every value is in the same face as the words around it - a
+  number, a length, a size or a format no longer switches to the fixed-width readout face - and only a folder's path
+  (On the server's Folder) stays fixed-width. The same holds in [Album info](#album-info) and the Mac album page's
+  Properties. The readout face stays where numbers stand alone or line up: the clocks under the scrubber and in the
+  player bar, a track list's lengths and plays, the Queue's lengths, the Mac's status bar and the event log.
 
-An admin also has a **Debug** tab: the file, what was sent to the phone and how it's being played
-(**Sent as**, **On this phone** - the downloaded copy's check, and for a FLAC its fingerprint, bits,
+An admin also has a **Debug** tab, its groups headed as About's are: the file, what was sent to the phone and how
+it's being played (**Sent as**, **On this phone** - the downloaded copy's check, and for a FLAC its fingerprint, bits,
 rate and channels -, **Normalization** in numbers like "Album, -3.60 dB · the album at -14.4 LUFS",
 **Gapless**, **Output**, **Conversion**, **Lane**, **Buffered ahead**, **Last start** and **EQ** -
 "Filtering: 4 filters at 48 kHz, preamp -6.1 dB", "Off: every sample passed through untouched" or
@@ -7751,7 +7769,8 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
   - In the Queue's **Edit**, the first Escape ends Edit and the next one puts the panel away.
   - The EQ keeps its old bar for now, with its **•••** (Rename…) and **Done**, on every page: its own redraw comes
     next. Check that **•••** > **Rename…** still renames the output.
-- **618 Info, a song.** **Not done yet.** With nothing selected in the Library, Info shows the song that's playing.
+- **618 Info, a song.** **Not done yet.** (Since 2 Dec the facts line, the Properties group and Album info's place are
+  replaced: check those with 735 instead.) With nothing selected in the Library, Info shows the song that's playing.
   - At the top: its cover, square; the title, large and bold; the artist in purple; the album and year under them;
     and a line of the file's facts in M PLUS 1 Code (format, size, rate).
   - Under that, **About** and **Debug** are the app's own switch, not the system's.
@@ -8478,6 +8497,50 @@ Every track is listed with **deadwax 2.1.64 or later** on the server; on an olde
   one button, read as it's written, then "collapsed" or "expanded", and "Shows every missing track" while it's
   closed; open, each row reads "Track 3, …" and **Disc 2** is a heading. At the largest text size, the numbers stay
   in one column and a long title takes up to three lines.
+
+#### Info, sorted (730-737)
+
+James, 1 Dec: "the info in "about" could be organized a bit better overall, it's not easy to find what i'm looking
+for"; of the Mac's, "can we make the titles more distinct from the text?"; and "why is the body text two different
+fonts?" (see [Info](#info)). Still app 0.13 (13), any deadwax; none of this needs a setting. Play an album you've
+played before, with a song whose credits MusicBrainz has (an AC/DC or Wilco album, say), and open Info.
+
+- **730 The order, on the phone.** **Not done yet.** Top to bottom: the song's row; (an admin) **About** and
+  **Debug**; **Go to album** and **Go to artist**, just under them; **Credits**; **The song** (Track, Disc, Length,
+  Played); **The album** (Released, Label, Songs, This pressing, then **Album info**); **Sound** (Format, Size, Plays
+  from, Normalization, Gapless, and EQ while it's on); and, for an admin, **On the server** with the Folder. Nothing
+  is missing that was there before, and nothing is in two places. Say if anything is hard to find.
+- **731 The headings.** **Not done yet.** On the phone each group's heading is white and larger than its rows - not
+  grey - with more room above it than before; Credits' heading still says whose the credits are ("Credits · on this
+  song"). Switch to **Debug**: its groups are headed the same way.
+- **732 Written by, once.** **Not done yet.** On a song whose Credits has a **Written by** (or Music by and Words by)
+  line, The song has no Written by row. Turn on Airplane Mode, or open a song whose credits weren't looked up: while
+  Credits says "Loading credits" or "Credits couldn't be looked up just now.", or isn't there at all, The song keeps
+  its **Written by** (when the song has a composer tag). On a song MusicBrainz credits with no writers, The song's
+  Written by stays.
+- **733 On the server.** **Not done yet.** Signed in as an admin, On the server is the last group, with the album's
+  folder in the fixed-width face. Signed in as someone who isn't, there's no On the server group, and The album has no
+  Folder row either.
+- **734 One typeface.** **Not done yet.** In Info's rows every value - Track's "4 of 10", Length, Played, Released,
+  Songs, Format, Size - is in the same face as Label's and Gapless's words, not the fixed-width one, and sits on its
+  row as before. Only the Folder is fixed-width. The same in **Album info** (its ids and barcodes too, a Folder alone
+  fixed-width) and, on the Mac, an album page's **Properties** (Released, Added, Format and Size in the words' face,
+  the Folder fixed-width; each row as tall as before). The clocks under the scrubber, a track list's lengths, and the
+  Queue's lengths are still fixed-width.
+- **735 The Mac's order.** **Not done yet.** On the Mac, open the side panel's Info for the song playing: no line of
+  format and size under the album and year; **Go to album** and **Go to artist** a row of buttons (no Album info
+  among them); then the boxes **Credits**, **The song**, **The album** - **Album info** a small button under its rows,
+  opening the album's info in the panel with **‹ Info** to come back - **Sound** and (an admin) **On the server**.
+  Select a song on an album page: its Info has no Go to album, and Sound is its Format, Size and Plays from.
+- **736 The Mac's headings.** **Not done yet.** Each of Info's box titles is white and bold, larger than before, and
+  reads at a glance against the rows. Inside Credits, **On this song**, **Written by** and **Production** are white
+  and bold, each but the first over a thin line, with room between the line and the head. The names and values are a
+  shade softer than the headings. An album page's **Properties** box, and Edit album's boxes, keep their small grey
+  titles. Say whether the headings now stand out enough, or too much.
+- **737 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 730 to
+  734. On the Mac: 732 to 736. With VoiceOver on (a phone): each group's heading is read as a heading, then its rows,
+  each row its label and value as one; Go to album and Go to artist come right after the song's row. At the largest
+  text size: each heading wraps rather than cutting off, and each value goes under its label as before.
 
 ## What it can't do yet
 

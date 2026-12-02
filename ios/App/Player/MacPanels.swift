@@ -180,7 +180,11 @@ enum DockType {
     static var label: Font { Typeface.Mac.text(.label) }
     /// .navh and a group's legend (11.5, semibold).
     static var heading: Font { Typeface.Mac.text(.label).weight(.semibold) }
-    /// .mono.xs (M PLUS 1 Code, 11.5): a fact that is a number, a time, a path or a format.
+    /// (Info sorted, 2 Dec) `.dw.loud .crh` (12.5, bold): a head inside Info's Credits box (On this song, Written by,
+    /// Production). A loud box's title (13, bold) is MacGroupBox's `loud`.
+    static var loudHead: Font { Typeface.Mac.text(Typeface.Mac.Loud.head).weight(.bold) }
+    /// .mono.xs (M PLUS 1 Code, 11.5): a readout - (Info sorted, 2 Dec: "a fact row has one typeface") in a fact row,
+    /// a file or folder path alone.
     static var readout: Font { Typeface.Mac.mono(.label) }
     /// .mono.s (M PLUS 1 Code, 12): a song's length, a lyric's time.
     static var smallReadout: Font { Typeface.Mac.mono(.small) }
@@ -359,13 +363,14 @@ private struct DockRowHeight: ViewModifier {
 }
 
 /// (R16) A `.group` in a dock tab (dw.css's: a legend over a box of rows - MacGroupBox), its rows 5 apart, with the 8 of
-/// room above it its legend stands in.
+/// room above it its legend stands in - (Info sorted, 2 Dec) `loud`: Info's, its title white and bold (`.dw.loud`).
 struct DockGroup<Content: View>: View {
     let legend: String
+    var loud = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        MacGroupBox(legend: legend) {
+        MacGroupBox(legend: legend, loud: loud) {
             VStack(alignment: .leading, spacing: DockLook.factRows) {
                 content
             }
@@ -375,15 +380,17 @@ struct DockGroup<Content: View>: View {
 }
 
 /// (R16) A fact in a dock tab's group (`.kv`, Albums.dc.html's Properties): its label in the second colour, 76 wide
-/// (wrapping inside that), its value beside it on the label's baseline - in M PLUS 1 Code where it is a number, a time,
-/// a path or a format (`mono`), selectable, to copy - and an optional note under the value. Every line wraps: nothing
-/// is cut short. One element for VoiceOver: the label, the value, the note.
+/// (wrapping inside that), its value beside it on the label's baseline - in M PLUS 1 Code where `mono` asks (Info
+/// sorted, 2 Dec: "a fact row has one typeface" - Info's and Album info's ask it for a path alone), selectable, to copy -
+/// and an optional note under the value, in the words' face. Every line wraps: nothing is cut short. (Info sorted)
+/// `loud`: Info's, its value in `--head` under the loud titles (`.dw.loud .kv > span:last-child`). One element for
+/// VoiceOver: the label, the value, the note.
 struct DockFact: View {
     let label: String
     let value: String
     var mono = false
     var note: String? = nil
-    var noteMono = false
+    var loud = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: DockLook.factGap) {
@@ -395,12 +402,12 @@ struct DockFact: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(value)
                     .font(mono ? DockType.readout : DockType.small)
-                    .foregroundStyle(DWPalette.text)
+                    .foregroundStyle(loud ? DWPalette.head : DWPalette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                 if let note, !note.isEmpty {
                     Text(note)
-                        .font(noteMono ? DockType.readout : DockType.label)
+                        .font(DockType.label)
                         .foregroundStyle(DWPalette.t3)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)

@@ -27,9 +27,7 @@ import Testing
         #expect(MacDock.Words.back(to: InfoWords.title) == "Info, Back")
         #expect(MacDock.Words.back(to: EQWords.nowPlaying) == "EQ, Back")
         #expect(MacDock.Words.synced == "synced")
-        #expect(MacDock.Words.facts(["FLAC 16/44.1", "290 MB · 921 kbps"]) == "FLAC 16/44.1 · 290 MB · 921 kbps")
-        #expect(MacDock.Words.facts([LevelWords.notKnown, " 24 MB "]) == "24 MB")
-        #expect(MacDock.Words.facts([nil, "", "  "]) == "")
+        // (Info sorted, 2 Dec) Info's header line of facts went with its `facts`: its Format and Size are Sound's rows
     }
 
     @Test func theWebsThreePanelsAreThreeOfTheTabs() {
