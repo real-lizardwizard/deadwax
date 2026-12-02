@@ -1,0 +1,490 @@
+import Foundation
+import Testing
+@testable import DeadwaxCore
+
+/// Fixtures/pins/answers.json: what deadwax's pins routes answered (ios/scripts/pins_answers.py, over tests/test_pins.py's
+/// own store, library folders and fake Navidrome) - each toggle sent as the app sends it, from what the app had in hand
+/// (`source`) - and tests/fixtures/name_folds.json's cases. Never written by hand.
+enum PinsAnswers {
+    struct Step {
+        let name: String
+        let method: String
+        let path: String
+        let source: [String: Any]?
+        /// what was sent, as JSON - nil for a GET
+        let body: [String: Any]?
+        let status: Int
+        let answer: Data
+        let answerObject: Any
+    }
+
+    struct File {
+        let steps: [Step]
+        let folds: [(String, String)]
+    }
+
+    static func load() throws -> File {
+        let object = try JSONSerialization.jsonObject(with: Fixtures.data("pins/answers.json")) as? [String: Any]
+        let top = try #require(object)
+        let list = try #require(top["steps"] as? [[String: Any]])
+        let steps = try list.map { (one: [String: Any]) -> Step in
+            let answer = try #require(one["answer"])
+            return Step(name: try #require(one["name"] as? String), method: try #require(one["method"] as? String),
+                        path: try #require(one["path"] as? String), source: one["source"] as? [String: Any],
+                        body: one["body"] as? [String: Any], status: try #require(one["status"] as? Int),
+                        answer: try JSONSerialization.data(withJSONObject: answer), answerObject: answer)
+        }
+        let folds = try #require(top["name_folds"] as? [[String]]).map { (pair: [String]) -> (String, String) in
+            (pair[0], pair[1])
+        }
+        return File(steps: steps, folds: folds)
+    }
+
+    static func step(_ name: String) throws -> Step {
+        try #require(try load().steps.first { (step: Step) -> Bool in step.name.hasPrefix(name) }, "no step \(name)")
+    }
+
+    static func answer(_ step: Step) throws -> PinsAnswer {
+        try JSONDecoder().decode(PinsAnswer.self, from: step.answer)
+    }
+
+    /// The target the app makes from a step's source: Navidrome's album, the Get page's pressing, an artist's page.
+    static func target(_ source: [String: Any]) throws -> PinTarget {
+        if let album = source["album"] {
+            let decoded = try JSONDecoder().decode(Album.self, from: JSONSerialization.data(withJSONObject: album))
+            return PinTarget.album(decoded)
+        }
+        if let artist = source["artist"] as? [String: Any] {
+            return PinTarget.artist(mbid: artist["mbid"] as? String, navidromeId: artist["navidrome_id"] as? String,
+                                    name: try #require(artist["name"] as? String), cover: artist["cover"] as? String)
+        }
+        return try #require(PinTarget.release(source["release"] as? String, title: try #require(source["title"] as? String),
+                                              artist: try #require(source["artist"] as? String)))
+    }
+
+    /// A body as JSON, its keys sorted - to compare with what was sent, `canon`'d.
+    static func json<Body: Encodable>(_ body: Body) throws -> String {
+        try canon(try JSONSerialization.jsonObject(with: try JSONEncoder().encode(body)))
+    }
+
+    /// A JSON object as text with its keys sorted, so two of the same compare equal.
+    static func canon(_ object: Any?) throws -> String {
+        let object = try #require(object)
+        return String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]), as: UTF8.self)
+    }
+
+    /// The keys a body sends.
+    static func keys<Body: Encodable>(_ body: Body) throws -> Set<String> {
+        let object = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(body)) as? [String: Any]
+        return Set(try #require(object).keys)
+    }
+}
+
+@Suite struct PinsTests {
+    // MARK: what the server answered
+
+    @Test func everyAnswerTheRoutesSentDecodesAsSent() throws {
+        let file = try PinsAnswers.load()
+        #expect(file.steps.count >= 12)
+        var kinds = Set<String>()
+        for step in file.steps where step.status == 200 {
+            let answer = try PinsAnswers.answer(step)
+            let sent = try #require((step.answerObject as? [String: Any])?["pins"] as? [[String: Any]])
+            #expect(answer.pins.count == sent.count, "\(step.name)")
+            #expect(answer.canSave)
+            for (pin, raw) in zip(answer.pins, sent) {
+                #expect(pin.kind.rawValue == raw["kind"] as? String)
+                #expect(pin.ref == raw["ref"] as? String)
+                #expect(pin.label == raw["label"] as? String)
+                #expect(pin.sub == raw["sub"] as? String)
+                #expect(pin.state.rawValue == raw["state"] as? String)
+                #expect(pin.navidromeId == raw["navidrome_id"] as? String)
+                #expect(pin.cover == raw["cover"] as? String)
+                #expect(pin.releaseMbid == raw["release_mbid"] as? String)
+                #expect(pin.mbid == raw["mbid"] as? String)
+                #expect(!pin.pending)
+                kinds.insert("\(pin.kind.rawValue) \(pin.state.rawValue) \(pin.ref.prefix { $0 != ":" })")
+            }
+        }
+        // every kind of pin the routes answer: an album by its store row and by its release, present, missing and
+        // gone; an artist by MusicBrainz id and by name
+        #expect(kinds == ["album present store", "album present release", "album missing store", "album gone store",
+                          "artist present mb", "artist present name"])
+        // and a refusal, in deadwax's words
+        let refused = try PinsAnswers.step("an album Navidrome has with no release id")
+        #expect(refused.status == 422)
+    }
+
+    @Test func aPinOfAKindTheAppDoesntKnowIsPassedOverNeverTheAnswer() throws {
+        let json = #"{"pins":[{"kind":"playlist","ref":"pl:1","label":"x","sub":"","state":"present"},"#
+            + #"{"kind":"album","ref":"store:3","label":"Dummy","sub":"Portishead","state":"sideways","navidrome_id":"nd"}],"#
+            + #""can_save":false}"#
+        let answer = try JSONDecoder().decode(PinsAnswer.self, from: Data(json.utf8))
+        #expect(answer.pins.map(\.ref) == ["store:3"])
+        // a state the app doesn't know opens nothing
+        #expect(answer.pins[0].state == .missing && !PinRules.opens(answer.pins[0]))
+        #expect(!answer.canSave)
+    }
+
+    // MARK: what the app sends
+
+    @Test func eachToggleIsSentAsTheAppBuildsItFromWhatItHas() throws {
+        let file = try PinsAnswers.load()
+        var seen = Set<String>()
+        for step in file.steps where step.path == Routes.togglePin.path {
+            let source = try #require(step.source, "\(step.name)")
+            let sent = try #require(step.body)
+            let pinned = try #require(sent["pinned"] as? Bool)
+            let target = try PinsAnswers.target(source)
+            let body = PinRules.toggleBody(target, pinned: pinned)
+            #expect(try PinsAnswers.json(body) == (try PinsAnswers.canon(sent)), "\(step.name)")
+            #expect(step.method == Routes.togglePin.method)
+            if source["release"] != nil { seen.insert("release") }
+            if source["album"] != nil { seen.insert("album") }
+            if source["artist"] != nil { seen.insert("artist") }
+        }
+        #expect(seen == ["album", "release", "artist"])
+    }
+
+    @Test func theAlbumYouDontHaveIsSentByItsReleaseAlone() throws {
+        let step = try PinsAnswers.step("an album you don't have")
+        let target = try PinsAnswers.target(try #require(step.source))
+        let body = PinRules.toggleBody(target, pinned: true)
+        // the field the server needs to find it again: without Navidrome's id, the release
+        #expect(body.releaseMbid == "44444444-4444-4444-8444-444444444444")
+        #expect(body.navidromeId == nil && body.cover == nil && body.mbid == nil && body.name == nil)
+        #expect(body.label == "Roseland NYC Live" && body.sub == "Portishead")
+        #expect(target.pinnable)
+        // and its answer: a release pin, present, with nothing to open it by yet
+        let pin = try #require(try PinsAnswers.answer(step).pins.first)
+        #expect(pin.ref == "release:44444444-4444-4444-8444-444444444444" && pin.navidromeId == nil)
+        #expect(PinRules.line(pin, personal: true) == PinWords.unfound && !PinRules.opens(pin))
+        // Get's page with no pressing chosen pins nothing
+        #expect(PinTarget.release(nil, title: "x", artist: "y") == nil)
+        #expect(PinTarget.release("not an id", title: "x", artist: "y") == nil)
+    }
+
+    @Test func eachToggledThingIsThePinTheAnswerHolds() throws {
+        // what the page shows pinned is what the server pinned, and an unpin leaves none: isPin agrees with `same`
+        let file = try PinsAnswers.load()
+        for step in file.steps where step.path == Routes.togglePin.path && step.status == 200 {
+            let target = try PinsAnswers.target(try #require(step.source))
+            let pinned = try #require(step.body?["pinned"] as? Bool)
+            let found = PinRules.pin(of: target, in: try PinsAnswers.answer(step).pins)
+            #expect((found != nil) == pinned, "\(step.name)")
+        }
+    }
+
+    @Test func editsDoneIsOnePutOfTheWholeListWithWhatItWasMadeFrom() throws {
+        let whole = try PinsAnswers.answer(try PinsAnswers.step("every pin, newest first"))
+        let put = try PinsAnswers.step("Edit's Done on Albums")
+        #expect(put.method == Routes.savePins.method && put.path == Routes.savePins.path)
+        let albums = whole.pins.filter { $0.kind == .album }.map(\.key)
+        // the Albums page's Edit: its pins reversed; the artists' places never touched
+        let arranged = PinRules.arranged(whole.pins, kind: .album, draft: albums.reversed(), from: albums)
+        let body = PinRules.orderBody(arranged, made: whole.pins)
+        #expect(try PinsAnswers.json(body) == (try PinsAnswers.canon(put.body)))
+        // and the server kept that order
+        #expect(try PinsAnswers.answer(put).pins.map(\.key) == arranged.map(\.key))
+    }
+
+    @Test func theClientAsksEachRouteAsTheServerTakesIt() async throws {
+        let (deadwax, transport) = client()
+        let whole = try PinsAnswers.step("every pin, newest first")
+        transport.answer(Routes.pins.path, 200, String(decoding: whole.answer, as: UTF8.self))
+        let answer = try await deadwax.pins()
+        #expect(answer.pins.count == 4)
+        #expect(transport.last?.method == "GET" && transport.last?.url.path == "/deadwax/me/pins")
+
+        let toggle = try PinsAnswers.step("an artist known by their MusicBrainz id")
+        transport.answer(Routes.togglePin.path, 200, String(decoding: toggle.answer, as: UTF8.self))
+        let body = PinRules.toggleBody(try PinsAnswers.target(try #require(toggle.source)), pinned: true)
+        _ = try await deadwax.togglePin(body)
+        let posted = try #require(transport.last)
+        #expect(posted.method == "POST" && posted.url.path == "/deadwax/me/pins/toggle")
+        #expect(posted.headers["Content-Type"]?.hasPrefix("application/json") == true)
+        let sent = try PinsAnswers.canon(try JSONSerialization.jsonObject(with: try #require(posted.body)))
+        #expect(sent == (try PinsAnswers.canon(toggle.body)))
+
+        let put = try PinsAnswers.step("Edit's Done on Albums")
+        transport.answer(Routes.savePins.path, 200, String(decoding: put.answer, as: UTF8.self))
+        let albums = answer.pins.filter { $0.kind == .album }.map(\.key)
+        _ = try await deadwax.savePins(PinRules.orderBody(PinRules.arranged(answer.pins, kind: .album,
+                                                                             draft: albums.reversed(), from: albums),
+                                                          made: answer.pins))
+        let saved = try #require(transport.last)
+        #expect(saved.method == "PUT" && saved.url.path == "/deadwax/me/pins")
+        let order = try PinsAnswers.canon(try JSONSerialization.jsonObject(with: try #require(saved.body)))
+        #expect(order == (try PinsAnswers.canon(put.body)))
+    }
+
+    @Test func aToggleSendsNothingEmptyAndCutsWhatIsTooLong() throws {
+        let long = String(repeating: "a", count: 300)
+        let album = PinTarget.album(AlbumPinTarget(releaseMbid: " 11111111-1111-4111-8111-111111111111 ",
+                                                   navidromeId: "  ", label: long, sub: "", cover: nil))
+        let body = PinRules.toggleBody(album, pinned: true)
+        #expect(body.releaseMbid == "11111111-1111-4111-8111-111111111111")
+        #expect(body.navidromeId == nil && body.sub == nil && body.cover == nil)
+        #expect(body.label?.utf16.count == PinRules.labelMax)
+        #expect(try PinsAnswers.keys(body) == ["kind", "pinned", "release_mbid", "label"])
+        // an unpin sends what it is, never its card
+        #expect(try PinsAnswers.keys(PinRules.toggleBody(album, pinned: false)) == ["kind", "pinned", "release_mbid"])
+        // never through a character: an emoji at the cut is left out whole
+        let emoji = String(repeating: "a", count: 255) + "\u{1F600}"
+        #expect(PinRules.cut(emoji) == String(repeating: "a", count: 255))
+        // what can be pinned at all
+        #expect(!PinTarget.album(AlbumPinTarget(releaseMbid: nil, navidromeId: nil, label: "x", sub: "", cover: nil)).pinnable)
+        #expect(!PinTarget.artist(mbid: nil, navidromeId: "ar-x", name: "  ", cover: nil).pinnable)
+        #expect(PinTarget.artist(mbid: nil, navidromeId: "ar-x", name: "X", cover: nil).pinnable)
+        #expect(PinTarget.artist(mbid: "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11", navidromeId: nil, name: "", cover: nil).pinnable)
+    }
+
+    // MARK: which pin is the page's
+
+    @Test func anAlbumIsItsPinByItsStoreRowItsReleaseOrNavidromesId() {
+        let pin = Pin(kind: .album, ref: "store:7", label: "Dummy", sub: "Portishead", navidromeId: "nd-cd",
+                      releaseMbid: "11111111-1111-4111-8111-111111111111")
+        let byRow = PinTarget.album(AlbumPinTarget(releaseMbid: nil, navidromeId: nil, label: "", sub: "", cover: nil,
+                                                   storeIds: [3, 7]))
+        let byRelease = PinTarget.album(AlbumPinTarget(releaseMbid: "11111111-1111-4111-8111-111111111111",
+                                                       navidromeId: "nd-other", label: "", sub: "", cover: nil))
+        let otherRelease = PinTarget.album(AlbumPinTarget(releaseMbid: "33333333-3333-4333-8333-333333333333",
+                                                          navidromeId: "nd-cd", label: "", sub: "", cover: nil))
+        let byId = PinTarget.album(AlbumPinTarget(releaseMbid: nil, navidromeId: "nd-cd", label: "", sub: "", cover: nil))
+        #expect(PinRules.isPin(pin, of: byRow))
+        #expect(PinRules.isPin(pin, of: byRelease))
+        // both say a release, and they differ: another pressing, whatever Navidrome's id says
+        #expect(!PinRules.isPin(pin, of: otherRelease))
+        #expect(PinRules.isPin(pin, of: byId))
+        // never an artist's
+        #expect(!PinRules.isPin(pin, of: PinTarget.artist(mbid: nil, navidromeId: "nd-cd", name: "Dummy", cover: nil)))
+    }
+
+    @Test func anArtistIsTheirPinByMusicBrainzIdTheirNameFoldedOrNavidromesId() {
+        let named = Pin(kind: .artist, ref: "name:bjork", label: "Bj\u{F6}rk", navidromeId: "ar-bjork")
+        #expect(PinRules.isPin(named, of: .artist(mbid: nil, navidromeId: nil, name: "BJORK", cover: nil)))
+        #expect(PinRules.isPin(named, of: .artist(mbid: nil, navidromeId: "ar-bjork", name: "", cover: nil)))
+        // known by an id since: the same artist in Navidrome, the pin keyed on no id
+        #expect(PinRules.isPin(named, of: .artist(mbid: "87c5dedd-371d-4a53-9f7f-80522fb7f3cb", navidromeId: "ar-bjork",
+                                                 name: "Bj\u{F6}rk", cover: nil)))
+        let known = Pin(kind: .artist, ref: "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11", label: "Portishead",
+                        navidromeId: "ar-portishead", mbid: "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11")
+        // two artists with ids of their own are two, whatever Navidrome's id says
+        #expect(!PinRules.isPin(known, of: .artist(mbid: "87c5dedd-371d-4a53-9f7f-80522fb7f3cb",
+                                                  navidromeId: "ar-portishead", name: "Portishead", cover: nil)))
+    }
+
+    @Test func aNameFoldsAsTheServerAndTheWebFoldIt() throws {
+        let folds = try PinsAnswers.load().folds
+        #expect(folds.count > 10)
+        for (name, folded) in folds {
+            #expect(PinRules.foldArtistName(name) == folded, "\(name)")
+        }
+    }
+
+    // MARK: what a row says
+
+    @Test func aPinnedRowSaysWhyItWontOpenInAListenersWords() throws {
+        let last = try PinsAnswers.answer(try PinsAnswers.step("Third deleted"))
+        let byLabel = Dictionary(uniqueKeysWithValues: last.pins.map { ($0.label, $0) })
+        let third = try #require(byLabel["Third"])
+        let dummy = try #require(byLabel["Dummy"])
+        let loose = try #require(byLabel["Roseland NYC Live"])
+        let portishead = try #require(byLabel["Portishead"])
+        #expect(PinRules.line(third, personal: true) == "Removed from the collection")
+        #expect(PinRules.line(third, personal: false) == "Removed from your library")
+        #expect(PinRules.line(dummy, personal: true) == "Can't be found right now")
+        #expect(PinRules.line(loose, personal: true) == "Not ready to play yet")
+        #expect(PinRules.line(portishead, personal: true) == "Artist")
+        #expect([third, dummy, loose].allSatisfy { !PinRules.opens($0) } && PinRules.opens(portishead))
+        // opened, it says so: the name and why
+        #expect(PinWords.wontOpen(third, personal: true) == "Third: Removed from the collection.")
+        #expect(PinWords.wontOpen(dummy, personal: false) == "Dummy: Can't be found right now.")
+        // a present album says its artist
+        let present = try PinsAnswers.answer(try PinsAnswers.step("an album you have")).pins[0]
+        #expect(PinRules.line(present, personal: true) == "Portishead" && PinRules.opens(present))
+    }
+
+    @Test func theWordsAreTheWebsWhereItSaysThem() {
+        #expect([PinWords.pinned, PinWords.allAlbums, PinWords.allArtists, PinWords.pin, PinWords.unpin, PinWords.edit,
+                  PinWords.done] == ["Pinned", "All albums", "All artists", "Pin", "Unpin", "Edit", "Done"])
+        #expect(PinWords.unsaved(runs: true) == "deadwax can't keep pins just now: its database isn't writable")
+        #expect(PinWords.unsaved(runs: false)
+                == "deadwax can't keep pins just now: its database isn't writable. Tell whoever runs deadwax.")
+        #expect(PinWords.couldnt(pin: true, "Dummy") == "Couldn't pin Dummy.")
+        #expect(PinWords.couldnt(pin: false, "Dummy") == "Couldn't unpin Dummy.")
+        #expect(PinWords.did(pin: true, "Dummy") == "Pinned Dummy" && PinWords.did(pin: false, "Dummy") == "Unpinned Dummy")
+        #expect(PinTarget.release("44444444-4444-4444-8444-444444444444", title: " ", artist: "")?.name == "the album")
+        // a refusal, said as ErrorWords says deadwax's own words
+        let refused = APIFailure.answered(.init(status: 422, method: "POST", path: "/me/pins/toggle",
+                                                detail: "deadwax can't pin this album: it has no MusicBrainz release id to find it by"))
+        let said = ErrorWords.notice(PinWords.couldnt(pin: true, "Old rip"), refused)
+        #expect(said.hasPrefix("Couldn't pin Old rip."))
+    }
+
+    // MARK: the newest answer, and changes laid over it
+
+    @Test func onlyTheNewestAnswerIsTaken() throws {
+        let older = try PinsAnswers.answer(try PinsAnswers.step("an album you have"))
+        let newer = try PinsAnswers.answer(try PinsAnswers.step("every pin, newest first"))
+        var book = PinBook()
+        let first = book.send()
+        let second = book.send()
+        #expect(book.take(newer, asked: second))
+        // the first ask's answer, landing after the second's: never drawn over it
+        #expect(!book.take(older, asked: first))
+        #expect(book.confirmed == newer && book.shown?.map(\.key) == newer.pins.map(\.key))
+        // the same answer again is no newer
+        #expect(!book.take(older, asked: second))
+        // the next ask's answer is
+        let third = book.send()
+        #expect(book.take(older, asked: third) && book.confirmed == older)
+    }
+
+    @Test func aChangeShowsAtOnceAndTheServersWordAfter() throws {
+        let start = try PinsAnswers.answer(try PinsAnswers.step("an album you have"))
+        var book = PinBook()
+        #expect(book.shown == nil && !book.known && book.canSave)
+        let asked = book.send()
+        #expect(book.take(start, asked: asked))
+        let get = try PinsAnswers.step("an album you don't have")
+        let target = try PinsAnswers.target(try #require(get.source))
+        let ref = book.pendingRef()
+        let id = book.lay(.pin(target, ref: ref))
+        // shown first, at once, under its own ref - and never in a PUT
+        #expect(book.shown?.first?.ref == ref && book.shown?.first?.pending == true)
+        #expect(PinRules.orderBody(book.shown ?? [], made: book.confirmed?.pins).pins.map(\.ref) == ["store:1"])
+        // the server's answer, and the change settled: the server's word alone
+        let answered = book.send()
+        #expect(book.take(try PinsAnswers.answer(get), asked: answered))
+        book.settle(id)
+        #expect(book.shown?.map(\.ref) == ["release:44444444-4444-4444-8444-444444444444", "store:1"])
+        // a change deadwax wouldn't keep goes back to the server's word
+        let dummy = try PinsAnswers.target(try #require(try PinsAnswers.step("an album you have").source))
+        let unpin = book.lay(.unpin(dummy))
+        #expect(book.shown?.count == 1)
+        book.settle(unpin)
+        #expect(book.shown?.count == 2)
+        // pinning what is pinned changes nothing
+        #expect(PinRules.apply(.pin(dummy, ref: "pending:9"), to: book.shown ?? []).count == 2)
+    }
+
+    @Test func aFirstReadThatFailedLeavesTheControlsUsable() {
+        var book = PinBook()
+        book.failed()
+        #expect(book.known && book.shown == nil)
+        let asked = book.send()
+        book.take(PinsAnswer(pins: [], canSave: false), asked: asked)
+        #expect(book.known && !book.readFailed && !book.canSave)
+        book.failed()
+        #expect(!book.readFailed)
+    }
+
+    // MARK: the Library's Pinned part
+
+    static func album(_ id: String, _ name: String, release: String? = nil) -> IndexAlbum {
+        IndexAlbum(id: id, name: name, artist: "Portishead", coverArt: "al-\(id)", musicBrainzId: release)
+    }
+
+    static func albumPin(_ ref: String, _ label: String, navidrome: String?, release: String? = nil,
+                         state: PinState = .present) -> Pin {
+        Pin(kind: .album, ref: ref, label: label, sub: "Portishead", state: state, navidromeId: navidrome,
+            cover: "pin-cover", releaseMbid: release)
+    }
+
+    @Test func pinsKeepThePersonsOrderWhateverTheSort() {
+        // the list in a sort's order (A to Z), the pins in the person's (Third, then Dummy)
+        let list = [Self.album("nd-cd", "Dummy"), Self.album("nd-por", "Portishead"), Self.album("nd-third", "Third")]
+        let pins = [Self.albumPin("store:2", "Third", navidrome: "nd-third"),
+                    Pin(kind: .artist, ref: "name:bjork", label: "Bj\u{F6}rk", navidromeId: "ar-bjork"),
+                    Self.albumPin("store:1", "Dummy", navidrome: "nd-cd")]
+        let pinned = PinShelf.albums(pins, in: list, finding: false)
+        #expect(pinned.map(\.album.name) == ["Third", "Dummy"])
+        #expect(pinned.allSatisfy(\.listed) && pinned.allSatisfy(\.opens))
+        // the list's own album, drawn as the list draws it
+        #expect(pinned[0].album == list[2])
+        // and reversed, the list never moves them
+        #expect(PinShelf.albums(pins, in: list.reversed(), finding: false).map(\.album.name) == ["Third", "Dummy"])
+    }
+
+    @Test func nothingPinnedOfThatKindDrawsNoPinnedPart() {
+        let list = [Self.album("nd-cd", "Dummy")]
+        let artistsOnly = [Pin(kind: .artist, ref: "name:bjork", label: "Bj\u{F6}rk", navidromeId: "ar-bjork")]
+        #expect(!PinShelf.shows(nil, kind: .album, finding: false))
+        #expect(!PinShelf.shows([], kind: .album, finding: false))
+        #expect(!PinShelf.shows(artistsOnly, kind: .album, finding: false))
+        #expect(PinShelf.albums(artistsOnly, in: list, finding: false).isEmpty)
+        #expect(PinShelf.shows(artistsOnly, kind: .artist, finding: false))
+        #expect(PinShelf.artists([], in: [], finding: false).isEmpty)
+    }
+
+    @Test func whileFindIsOpenThePinnedPartIsntDrawn() {
+        let list = [Self.album("nd-cd", "Dummy")]
+        let pins = [Self.albumPin("store:1", "Dummy", navidrome: "nd-cd"),
+                    Pin(kind: .artist, ref: "name:bjork", label: "Bj\u{F6}rk", navidromeId: "ar-bjork")]
+        #expect(PinShelf.shows(pins, kind: .album, finding: false))
+        #expect(!PinShelf.shows(pins, kind: .album, finding: true))
+        #expect(PinShelf.albums(pins, in: list, finding: true).isEmpty)
+        #expect(PinShelf.artists(pins, in: [], finding: true).isEmpty)
+        #expect(PinShelf.artists(pins, in: [], finding: false).count == 1)
+    }
+
+    @Test func aPinTheListHasntIsDrawnFromItsOwnKeptCard() {
+        // Yours shows a pin of the store's too, and a gone album its kept name
+        let list = [Self.album("nd-cd", "Dummy", release: "11111111-1111-4111-8111-111111111111")]
+        let pins = [Self.albumPin("store:9", "Third", navidrome: "nd-third"),
+                    Self.albumPin("store:2", "Gone", navidrome: nil, release: "33333333-3333-4333-8333-333333333333",
+                                  state: .gone),
+                    Self.albumPin("store:1", "Dummy (retagged)", navidrome: "nd-new",
+                                  release: "11111111-1111-4111-8111-111111111111")]
+        let pinned = PinShelf.albums(pins, in: list, finding: false)
+        #expect(pinned.map(\.listed) == [false, false, true])
+        #expect(pinned[0].album.name == "Third" && pinned[0].album.id == "nd-third" && pinned[0].opens)
+        #expect(pinned[1].album.name == "Gone" && !pinned[1].opens && pinned[1].id == "album:store:2")
+        // by its release, the list's own
+        #expect(pinned[2].album == list[0])
+        // artists: by Navidrome's id, else by MusicBrainz id, else the pin's card
+        let artists = [Artist(id: "ar-portishead", name: "Portishead", musicBrainzId: "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11")]
+        let artistPins = [Pin(kind: .artist, ref: "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11", label: "Portishead",
+                              navidromeId: "ar-stale", mbid: "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"),
+                          Pin(kind: .artist, ref: "name:bjork", label: "Bj\u{F6}rk", navidromeId: "ar-bjork", cover: "c")]
+        let shown = PinShelf.artists(artistPins, in: artists, finding: false)
+        #expect(shown.map(\.listed) == [true, false])
+        #expect(shown[1].artist.name == "Bj\u{F6}rk" && shown[1].artist.id == "ar-bjork" && shown[1].artist.coverArt == "c")
+    }
+
+    // MARK: Edit
+
+    @Test func editsListNeverMovesTheOtherKindOrAPinMadeSince() {
+        func pin(_ kind: PinKind, _ ref: String) -> Pin { Pin(kind: kind, ref: ref, label: ref) }
+        let all = [pin(.album, "store:1"), pin(.artist, "name:a"), pin(.album, "store:2"), pin(.album, "store:3")]
+        let from = ["album:store:1", "album:store:2", "album:store:3"]
+        // reversed, store:2 unpinned: the albums' places filled in turn, the artist where it was, a place left over gone
+        let arranged = PinRules.arranged(all, kind: .album, draft: ["album:store:3", "album:store:1"], from: from)
+        #expect(arranged.map(\.ref) == ["store:3", "name:a", "store:1"])
+        // a pin made since Edit began keeps its place, and one removed elsewhere stays removed
+        let since = [pin(.album, "store:9"), pin(.album, "store:1"), pin(.artist, "name:a"), pin(.album, "store:3")]
+        let after = PinRules.arranged(since, kind: .album, draft: ["album:store:3", "album:store:2", "album:store:1"],
+                                      from: from)
+        #expect(after.map(\.ref) == ["store:9", "store:3", "name:a", "store:1"])
+        // nothing changed: the list as it was
+        #expect(PinRules.arranged(all, kind: .album, draft: from, from: from) == all)
+        // the PUT names the arranged list, `known` what it was made from
+        let body = PinRules.orderBody(arranged, made: all)
+        #expect(body.pins.map(\.ref) == ["store:3", "name:a", "store:1"] && body.known?.count == 4)
+    }
+
+    @Test func aDraggedRowLandsAsTheWebsDoes() {
+        #expect(PinRules.dropIndex(start: 1, dy: 61, pitch: 60, count: 4) == 2)
+        #expect(PinRules.dropIndex(start: 1, dy: -200, pitch: 60, count: 4) == 0)
+        #expect(PinRules.dropIndex(start: 1, dy: 900, pitch: 60, count: 4) == 3)
+        #expect(PinRules.dropIndex(start: 1, dy: 29, pitch: 60, count: 4) == 1)
+        #expect(PinRules.dropIndex(start: 2, dy: 10, pitch: 0, count: 4) == 2)
+        #expect(PinRules.dragOffset(index: 1, start: 1, landing: 3, dy: 130, pitch: 60) == 130)
+        #expect(PinRules.dragOffset(index: 2, start: 1, landing: 3, dy: 130, pitch: 60) == -60)
+        #expect(PinRules.dragOffset(index: 0, start: 2, landing: 0, dy: -130, pitch: 60) == 60)
+        #expect(PinRules.dragOffset(index: 3, start: 1, landing: 2, dy: 60, pitch: 60) == 0)
+        #expect(PinRules.moved(["a", "b", "c"], from: 0, to: 2) == ["b", "c", "a"])
+        #expect(PinRules.moved(["a", "b", "c"], from: 5, to: 0) == ["a", "b", "c"])
+    }
+}

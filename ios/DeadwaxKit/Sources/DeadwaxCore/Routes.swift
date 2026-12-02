@@ -63,6 +63,12 @@ public enum Routes {
     public static let libraryRemove = Endpoint(method: "POST", path: "/deadwax/me/library/remove", query: [])
     public static let librarySeen = Endpoint(method: "POST", path: "/deadwax/me/library/seen", query: [])
 
+    // pins in the apps (27 Nov - server 2.0.0-player.18, src/routes/pins.py): every pin, the whole ordered list, and
+    // one album or artist pinned or unpinned - each answered with every pin (`PinsAnswer`)
+    public static let pins = Endpoint(method: "GET", path: "/deadwax/me/pins", query: [])
+    public static let savePins = Endpoint(method: "PUT", path: "/deadwax/me/pins", query: [])
+    public static let togglePin = Endpoint(method: "POST", path: "/deadwax/me/pins/toggle", query: [])
+
     // app 0.4's: lyrics (server 2.1.5)
     /// A song's lyrics for Now Playing (`SongLyrics`: synced, plain or none), as Navidrome has them for the asker,
     /// with an ETag - asked again with it (`DeadwaxClient.lyrics(songID:ifNoneMatch:)`).
@@ -270,6 +276,7 @@ public enum Routes {
         levelAlbum, songLevel, loudness,
         queue, saveQueue, saveQueueAt,
         storeAlbum, myLibrary, libraryAdd, libraryRemove, librarySeen,
+        pins, savePins, togglePin,
         lyrics,
         autoEqSearch, autoEqProfile,
         scrub, discArt,

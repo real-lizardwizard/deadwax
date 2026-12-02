@@ -1,0 +1,765 @@
+{
+ "made_from": "src/routes/pins.py over tests/test_pins.py's fixtures (ios/scripts/pins_answers.py)",
+ "steps": [
+  {
+   "name": "nothing pinned",
+   "method": "GET",
+   "path": "/deadwax/me/pins",
+   "status": 200,
+   "answer": {
+    "pins": [],
+    "can_save": true
+   }
+  },
+  {
+   "name": "an album you have, pinned from its page: by its release and Navidrome's id",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "album": {
+     "id": "nd-cd",
+     "name": "Dummy",
+     "artist": "Portishead",
+     "artistId": "ar-portishead",
+     "coverArt": "al-nd-cd_0",
+     "musicBrainzId": "11111111-1111-4111-8111-111111111111"
+    }
+   },
+   "body": {
+    "kind": "album",
+    "pinned": true,
+    "navidrome_id": "nd-cd",
+    "release_mbid": "11111111-1111-4111-8111-111111111111",
+    "label": "Dummy",
+    "sub": "Portishead",
+    "cover": "al-nd-cd_0"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-cd",
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "an album you don't have, pinned from Get's page: by its release alone",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "release": "44444444-4444-4444-8444-444444444444",
+    "title": "Roseland NYC Live",
+    "artist": "Portishead"
+   },
+   "body": {
+    "kind": "album",
+    "pinned": true,
+    "release_mbid": "44444444-4444-4444-8444-444444444444",
+    "label": "Roseland NYC Live",
+    "sub": "Portishead"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     },
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-cd",
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "an artist known by their MusicBrainz id",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "artist": {
+     "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+     "navidrome_id": "ar-portishead",
+     "name": "Portishead",
+     "cover": "ar-portishead"
+    }
+   },
+   "body": {
+    "kind": "artist",
+    "pinned": true,
+    "navidrome_id": "ar-portishead",
+    "name": "Portishead",
+    "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+    "cover": "ar-portishead"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     },
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-cd",
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "an artist known by name alone: keyed on the name folded",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "artist": {
+     "mbid": null,
+     "navidrome_id": "ar-bjork",
+     "name": "Bj\u00f6rk",
+     "cover": "ar-bjork"
+    }
+   },
+   "body": {
+    "kind": "artist",
+    "pinned": true,
+    "navidrome_id": "ar-bjork",
+    "name": "Bj\u00f6rk",
+    "cover": "ar-bjork"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "artist",
+      "ref": "name:bjork",
+      "label": "Bj\u00f6rk",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-bjork",
+      "cover": "ar-bjork",
+      "mbid": null
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     },
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-cd",
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "an album Navidrome has with no release id: can't be pinned",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "album": {
+     "id": "nd-rip",
+     "name": "Old rip",
+     "artist": "Portishead",
+     "artistId": "ar-portishead",
+     "coverArt": "al-nd-rip_0",
+     "musicBrainzId": ""
+    }
+   },
+   "body": {
+    "kind": "album",
+    "pinned": true,
+    "navidrome_id": "nd-rip",
+    "label": "Old rip",
+    "sub": "Portishead",
+    "cover": "al-nd-rip_0"
+   },
+   "status": 422,
+   "answer": {
+    "detail": "deadwax can't pin this album: it has no MusicBrainz release id to find it by"
+   }
+  },
+  {
+   "name": "every pin, newest first",
+   "method": "GET",
+   "path": "/deadwax/me/pins",
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "artist",
+      "ref": "name:bjork",
+      "label": "Bj\u00f6rk",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-bjork",
+      "cover": "ar-bjork",
+      "mbid": null
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     },
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-cd",
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "Edit's Done on Albums: the whole list in its new order, with what it was made from",
+   "method": "PUT",
+   "path": "/deadwax/me/pins",
+   "body": {
+    "pins": [
+     {
+      "kind": "artist",
+      "ref": "name:bjork"
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "store:1"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444"
+     }
+    ],
+    "known": [
+     {
+      "kind": "artist",
+      "ref": "name:bjork"
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444"
+     },
+     {
+      "kind": "album",
+      "ref": "store:1"
+     }
+    ]
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "artist",
+      "ref": "name:bjork",
+      "label": "Bj\u00f6rk",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-bjork",
+      "cover": "ar-bjork",
+      "mbid": null
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-cd",
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "Dummy unpinned from its page",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "album": {
+     "id": "nd-cd",
+     "name": "Dummy",
+     "artist": "Portishead",
+     "artistId": "ar-portishead",
+     "coverArt": "al-nd-cd_0",
+     "musicBrainzId": "11111111-1111-4111-8111-111111111111"
+    }
+   },
+   "body": {
+    "kind": "album",
+    "pinned": false,
+    "navidrome_id": "nd-cd",
+    "release_mbid": "11111111-1111-4111-8111-111111111111"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "artist",
+      "ref": "name:bjork",
+      "label": "Bj\u00f6rk",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-bjork",
+      "cover": "ar-bjork",
+      "mbid": null
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "Bj\u00f6rk unpinned from their page: by Navidrome's id and their name",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "artist": {
+     "mbid": null,
+     "navidrome_id": "ar-bjork",
+     "name": "Bj\u00f6rk",
+     "cover": "ar-bjork"
+    }
+   },
+   "body": {
+    "kind": "artist",
+    "pinned": false,
+    "navidrome_id": "ar-bjork",
+    "name": "Bj\u00f6rk"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "Third pinned",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "album": {
+     "id": "nd-third",
+     "name": "Third",
+     "artist": "Portishead",
+     "artistId": "ar-portishead",
+     "coverArt": "al-nd-third_0",
+     "musicBrainzId": "33333333-3333-4333-8333-333333333333"
+    }
+   },
+   "body": {
+    "kind": "album",
+    "pinned": true,
+    "navidrome_id": "nd-third",
+    "release_mbid": "33333333-3333-4333-8333-333333333333",
+    "label": "Third",
+    "sub": "Portishead",
+    "cover": "al-nd-third_0"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "album",
+      "ref": "store:2",
+      "label": "Third",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-third",
+      "cover": "al-nd-third_0",
+      "release_mbid": "33333333-3333-4333-8333-333333333333"
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "Dummy pinned again",
+   "method": "POST",
+   "path": "/deadwax/me/pins/toggle",
+   "source": {
+    "album": {
+     "id": "nd-cd",
+     "name": "Dummy",
+     "artist": "Portishead",
+     "artistId": "ar-portishead",
+     "coverArt": "al-nd-cd_0",
+     "musicBrainzId": "11111111-1111-4111-8111-111111111111"
+    }
+   },
+   "body": {
+    "kind": "album",
+    "pinned": true,
+    "navidrome_id": "nd-cd",
+    "release_mbid": "11111111-1111-4111-8111-111111111111",
+    "label": "Dummy",
+    "sub": "Portishead",
+    "cover": "al-nd-cd_0"
+   },
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-cd",
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     },
+     {
+      "kind": "album",
+      "ref": "store:2",
+      "label": "Third",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": "nd-third",
+      "cover": "al-nd-third_0",
+      "release_mbid": "33333333-3333-4333-8333-333333333333"
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     }
+    ],
+    "can_save": true
+   }
+  },
+  {
+   "name": "Third deleted, and Dummy's folder gone just now: gone and missing",
+   "method": "GET",
+   "path": "/deadwax/me/pins",
+   "status": 200,
+   "answer": {
+    "pins": [
+     {
+      "kind": "album",
+      "ref": "store:1",
+      "label": "Dummy",
+      "sub": "Portishead",
+      "state": "missing",
+      "navidrome_id": null,
+      "cover": "al-nd-cd_0",
+      "release_mbid": "11111111-1111-4111-8111-111111111111"
+     },
+     {
+      "kind": "album",
+      "ref": "store:2",
+      "label": "Third",
+      "sub": "Portishead",
+      "state": "gone",
+      "navidrome_id": null,
+      "cover": "al-nd-third_0",
+      "release_mbid": "33333333-3333-4333-8333-333333333333"
+     },
+     {
+      "kind": "artist",
+      "ref": "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+      "label": "Portishead",
+      "sub": "",
+      "state": "present",
+      "navidrome_id": "ar-portishead",
+      "cover": "ar-portishead",
+      "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+     },
+     {
+      "kind": "album",
+      "ref": "release:44444444-4444-4444-8444-444444444444",
+      "label": "Roseland NYC Live",
+      "sub": "Portishead",
+      "state": "present",
+      "navidrome_id": null,
+      "cover": null,
+      "release_mbid": "44444444-4444-4444-8444-444444444444"
+     }
+    ],
+    "can_save": true
+   }
+  }
+ ],
+ "name_folds": [
+  [
+   "Bj\u00f6rk",
+   "bjork"
+  ],
+  [
+   "BJORK",
+   "bjork"
+  ],
+  [
+   "JAY\u2010Z",
+   "jay-z"
+  ],
+  [
+   "Mot\u00f6rhead",
+   "motorhead"
+  ],
+  [
+   "Guns N\u2019 Roses",
+   "guns n' roses"
+  ],
+  [
+   "  Sigur   R\u00f3s  ",
+   "sigur ros"
+  ],
+  [
+   "Beyonc\u00e9",
+   "beyonce"
+  ],
+  [
+   "Die \u00c4rzte",
+   "die arzte"
+  ],
+  [
+   "Stra\u00dfe",
+   "strasse"
+  ],
+  [
+   "\u1e9eTRASSE",
+   "sstrasse"
+  ],
+  [
+   "\u201cWeird Al\u201d Yankovic",
+   "\"weird al\" yankovic"
+  ],
+  [
+   "Sin\u00e9ad O\u2019Connor",
+   "sinead o'connor"
+  ],
+  [
+   "Bonnie \u2018Prince\u2019 Billy",
+   "bonnie 'prince' billy"
+  ],
+  [
+   "A\u00a0B",
+   "a b"
+  ],
+  [
+   "\u039f\u0394\u03a5\u03a3\u03a3\u0395\u0391\u03a3",
+   "\u03bf\u03b4\u03c5\u03c3\u03c3\u03b5\u03b1\u03c3"
+  ],
+  [
+   "\ufb01ve",
+   "five"
+  ],
+  [
+   "\uff2d\uff4f\uff47\uff57\uff41\uff49",
+   "mogwai"
+  ],
+  [
+   "Ma\u0303e",
+   "mae"
+  ],
+  [
+   "Ke$ha",
+   "ke$ha"
+  ],
+  [
+   "AC/DC",
+   "ac/dc"
+  ],
+  [
+   "Sunn O)))",
+   "sunn o)))"
+  ],
+  [
+   "\u2014",
+   "-"
+  ],
+  [
+   "   ",
+   ""
+  ]
+ ]
+}
