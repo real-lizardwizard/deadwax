@@ -58,7 +58,7 @@ struct PhoneGroup<Content: View>: View {
 
 /// A fact's row (.kv): its label at the left, white, 116 wide at least, and its value at the right in the second colour -
 /// 42 tall at least at the row's 16, on its hairline - the value on the label's first baseline, as `.kv` is (25 Nov).
-/// `mono`, a value the drawings set in the readout face (`.mono.s`: Courier Prime at the small 13). One element for
+/// `mono`, a value the drawings set in the readout face (`.mono.s`: M PLUS 1 Code at the small 13). One element for
 /// VoiceOver: its label, then its value.
 struct PhoneKV: View {
     let label: String

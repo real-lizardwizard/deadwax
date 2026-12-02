@@ -45,8 +45,8 @@ private enum ArtistSectionHeadDrawn {
 
 /// (R6) A section's heading on the phone's artist page: iArtist's group row (.row.grp - 38 tall at least, its words at
 /// its foot, 15 and semibold in the heading's colour), what trails it at its end (See All, the albums' count) on the
-/// words' baseline. A header to VoiceOver. A count at its end (`count`, "16 · 6 yours") is the readout's, in Courier
-/// Prime in the third colour, and VoiceOver reads it as `spoken`.
+/// words' baseline. A header to VoiceOver. A count at its end (`count`, "16 · 6 yours") is the readout's, in M PLUS 1
+/// Code in the third colour, and VoiceOver reads it as `spoken`.
 struct ArtistSectionHead<Trailing: View>: View {
     let words: String
     var count: String? = nil

@@ -7,7 +7,7 @@ covers, the full cover) - drawn from the canvas's pieces, since no drawing has t
 
 What it holds: no List, Form, Section, grey row or old type left in what was redrawn; what each draws on the phone,
 pinned (only marks: the page's black, hairlines, the chosen outline); the Mac's groups as MacGroupBox draws them, and no
-phone piece on the Mac's path; Debug's measurements in Courier Prime, its words not; each writer's confirmation as it
+phone piece on the Mac's path; Debug's measurements in the readout face, its words not; each writer's confirmation as it
 was (Move under its preview, Save, Replace cover only) and Choose a release only choosing; every place you type on the
 look's well; and R10's pieces of the Release file - ReleaseCards, its year's face, ReleaseFoot, RetagPressingRow - byte
 for byte as R10 drew them.
@@ -191,7 +191,7 @@ def test_the_macs_groups_are_the_macs():
                              r"DWCorners\.Mac\b", code), name
 
 
-def test_debugs_measurements_are_in_courier_prime_and_its_words_are_not():
+def test_debugs_measurements_are_in_the_readout_face_and_its_words_are_not():
     debug = source(DEBUG)
     code = bare(debug)
     # a fact's value: the readout face unless it is words - PhoneKV's (.mono.s, the small 13) and MacSettingsFact's

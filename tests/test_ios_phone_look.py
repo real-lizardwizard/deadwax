@@ -311,7 +311,7 @@ def test_the_cascade_is_specificity_then_order():
     # a font shorthand as its size, weight and family, `var()` read from the root's own: .count's 600 11px var(--mono)
     count = resolved(".count")
     assert (count["font-size"], count["font-weight"]) == ("11px", "600"), count
-    assert count["font-family"].startswith('"Courier Prime"'), count["font-family"]
+    assert count["font-family"].startswith('"M PLUS 1 Code"'), count["font-family"]
     synthetic = css_rules('.dw { --m: "Mono", monospace; } .dw .f { font: 600 11px var(--m); } .dw .f.g { font-size: 12px; }')
     assert resolved(".f", MAC_ROOT, synthetic) == {"font-size": "11px", "font-weight": "600",
                                                   "font-family": '"Mono", monospace'}
@@ -476,7 +476,7 @@ def test_the_looks_phone_type_is_the_phones_rules_scaled():
         size = px(css(selector, prop, rules=R1B_RULES if r1b else None))
         assert float(points) == size, f"Typeface.Look {name} is not .dw.ph {selector}'s size"
         assert style == nearest(float(points)), f"{name}: {points} scales with .{nearest(float(points))}, not .{style}"
-    # the Mac's fixed, as R1's; the phone's scaled, Libre Franklin and Courier Prime
+    # the Mac's fixed, as R1's; the phone's scaled, M PLUS 1 and M PLUS 1 Code (1 Dec)
     assert "Platform.mac ? Mac.text(role.mac) : .custom(family, size: role.phone.points, relativeTo: role.phone.style)" in look
     assert ".custom(Mac.monoFamily, size: role.phone.points, relativeTo: role.phone.style)" in look
 
@@ -881,7 +881,7 @@ def test_a_fingers_target_is_44_at_least():
     # (R1c) a flat button's target is a faced one's: both bodies' shape the same DWTarget
     assert files["Look/DWButtonStyle.swift"].count(".contentShape(DWTarget(face: DWCorners.buttonShape))") == 2
     # (R1c's review) and 44 wide at least, as a faced one's face is: a flat button's words alone can be narrower than a
-    # finger - Up Next's Edit, 37.5 with its room (Libre Franklin's "Edit" at .btn.sm's 13.5, and 6 either side) - so
+    # finger - Up Next's Edit, 38.8 with its room (M PLUS 1's "Edit" at .btn.sm's 13.5, and 6 either side, 1 Dec) - so
     # its frame is a target wide: drawn that wide, never reached past sideways
     style = files["Look/DWButtonStyle.swift"]
     flat_body = re.sub(r"\s+", " ", style[style.index("private struct DWFlatButtonBody"):style.index("private struct DWButtonBody")])

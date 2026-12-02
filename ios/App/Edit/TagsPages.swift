@@ -792,7 +792,7 @@ struct TagFileChanges: View {
 }
 
 extension TagFileChanges {
-    /// The phone's: its readouts in Courier Prime at .xs, the labels at .s.
+    /// The phone's: its readouts in M PLUS 1 Code at .xs, the labels at .s.
     init(file: TagEditFile) {
         self.init(file: file, mono: Typeface.Phone.mono(.extraSmall), words: Typeface.Phone.text(.small))
     }

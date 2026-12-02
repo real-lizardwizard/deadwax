@@ -207,7 +207,7 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
 
     private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {
         let on = row.id == selected
-        // (25 Nov) the cells on one first text baseline: a readout's (Courier Prime's) shorter line would sit it higher
+        // (25 Nov) the cells on one first text baseline: a readout's (M PLUS 1 Code's) shorter line would sit it higher
         // in a centred row
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             ForEach(columns.indices, id: \.self) { (index: Int) in

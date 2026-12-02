@@ -38,11 +38,11 @@ import SwiftUI
 ///
 /// (The panel review's R16 - notes/ios.md "The panel review, R16: the Mac's dock tabs (2026-11-26)"; Albums.dc.html's
 /// panel, for a song) In the Mac's dock no bar, no title, no Done - Escape is the panel's (MacPanel): the song's cover
-/// (112, a cover's corners) beside its title (18, bold), its artist in the accent, "Album · Year" and its facts in Courier
-/// Prime ("FLAC 16/44.1 · 24 MB · 921 kbps"); an admin's About or Debug in the look's segmented control; About's Go to
+/// (112, a cover's corners) beside its title (18, bold), its artist in the accent, "Album · Year" and its facts in M PLUS
+/// 1 Code ("FLAC 16/44.1 · 24 MB · 921 kbps"); an admin's About or Debug in the look's segmented control; About's Go to
 /// album (the primary), Go to artist and Album info as a row of the look's buttons; then the same facts as the phone's
 /// in `.group`s - Properties (the song's, Sound's, Plays from and the EQ), The album - each a `.kv` of DockFact, a
-/// number, a time or a path in Courier Prime; Debug's sections as groups too. Album info is pushed with `‹ Info`
+/// number, a time or a path in M PLUS 1 Code; Debug's sections as groups too. Album info is pushed with `‹ Info`
 /// (DockBack) in the bar's place.
 ///
 /// (Credits, slice C2 - notes/ios.md "Credits on Info, slice C2 (27 Nov)"; deadwax-plans/credits.md) Credits, the song's
@@ -423,7 +423,7 @@ struct InfoView: View {
     }
 
     /// The song's head (Albums.dc.html's, for a song): its cover, its title, its artist in the accent, "Album · Year" and
-    /// its facts in Courier Prime - one element, every line wrapping.
+    /// its facts in M PLUS 1 Code - one element, every line wrapping.
     private func macSong(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
         let song = songShown(entry)

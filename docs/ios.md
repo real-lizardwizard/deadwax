@@ -770,24 +770,25 @@ coloured words, a dot before the green, amber, red and purple ones. The mini pla
 thin line. Menus, toggles, the count on Requests' tab, covers, the scrubber and Now Playing are as they were, and the
 Mac's look is unchanged.
 
-The app's words are in **Libre Franklin**, on the iPhone and the Mac, since the build after the Mac redesign's
-slices (still 0.13): every screen's titles, rows, buttons and notes, the navigation bars' titles, and the search
-fields. Its readouts are in **Courier Prime**, a typewriter face: the numbers the new look draws as data (a song's
-length, its number on the album, the time left in the Queue on the iPhone, a download's progress in Requests), and
-the ones that change as you watch them - the clocks under the scrubber and in the player bar, the speeds in Requests
-and the Mac's status bar, the EQ's values (deadwax's own preamp too), the size of this device's downloads in
-Settings, Library care's last scan and Debug's measurements. Every Courier Prime letter is the same width, so a
-number that changes keeps its place as it counts. A count inside a sentence stays in Libre Franklin, as the new look
-draws it - "Downloading - 4 of 12 songs", Settings > Downloads' amount and counts while songs come, an album's
-download line, the Mac Queue's time left - so its figures can shift a little as they change. A readout beside words
-sits on the same line as them. (Until this build the app was in Noto Sans, the web app's face, which the web app
-keeps.) Libre Franklin covers Latin with every European
-language's accents, Vietnamese and Cyrillic, but not Greek; Courier Prime covers Latin. Anything either face hasn't
-got - Greek, Japanese, Korean, Arabic, or Cyrillic in a readout - is drawn in iOS's own face, a letter at a time. Both
-grow and shrink with your text size as iOS's own did. A few things are still in iOS's face: the symbols, the menus,
-alerts and swipe buttons (iOS draws those itself), and ids, paths and versions on screens the new look hasn't
-redrawn, which keep the phone's monospace. **Bold Text** (the iPhone's Settings > Accessibility > Display & Text Size)
-makes iOS's face heavier, but not Libre Franklin or Courier Prime.
+The app's words are in **M PLUS 1**, on the iPhone and the Mac, since 1 Dec's build (still 0.13): every screen's
+titles, rows, buttons and notes, the navigation bars' titles, and the search fields. Its readouts are in **M PLUS 1
+Code**, the same family's fixed-width face: the numbers the new look draws as data (a song's length, its number on
+the album, the time left in the Queue on the iPhone, a download's progress in Requests), and the ones that change as
+you watch them - the clocks under the scrubber and in the player bar, the speeds in Requests and the Mac's status bar,
+the EQ's values (deadwax's own preamp too), the size of this device's downloads in Settings, Library care's last scan
+and Debug's measurements. Every M PLUS 1 Code character is the same width, so a number that changes keeps its place as
+it counts. M PLUS 1's own figures are all one width too, so a count inside a sentence - in M PLUS 1, as the new look
+draws it: "Downloading - 4 of 12 songs", Settings > Downloads' amount and counts while songs come, an album's download
+line, the Mac Queue's time left - holds still as well. A readout beside words sits on the same line as them. Lines are
+spaced as the design draws them, 1.35 times the text's size (M PLUS 1's own would be 1.45), on iOS 26 and macOS 26 and
+later; on an older iPhone a title or note that wraps sits a little further apart. (Until 25 Nov the app was in Noto
+Sans, the web app's face, which the web app keeps; from 25 Nov to 1 Dec in another pair.) Both faces cover Latin with
+every European language's accents, Vietnamese, and Japanese - kana and kanji drawn in the faces' own design, so a
+Japanese title matches the rest. Neither has Greek or Cyrillic: those, like Korean or Arabic, are drawn in iOS's own
+face, a letter at a time. Both grow and shrink with your text size as iOS's own did. A few things are still in iOS's
+face: the symbols, the menus, alerts and swipe buttons (iOS draws those itself), and ids, paths and versions on screens
+the new look hasn't redrawn, which keep the phone's monospace. **Bold Text** (the iPhone's Settings > Accessibility >
+Display & Text Size) makes iOS's face heavier, but not M PLUS 1 or M PLUS 1 Code.
 
 ## The Library
 
@@ -3503,7 +3504,7 @@ that can't be used says why under the box.
 **On the Mac** the EQ tab is drawn the Mac's way, with no bar. Its first row is **Output** and the output's name -
 on the page of the output that's playing, a pop-up of the other outputs the Mac has met, each with its setting, that
 opens that output's own page (**‹ EQ** at its top goes back) - then **EQ on**, a checkbox, and the **•••**. Under
-them: the curve in a sunken box, its line under it in Courier Prime; then the groups, each a box with its name set
+them: the curve in a sunken box, its line under it in M PLUS 1 Code; then the groups, each a box with its name set
 into its top edge: **Correction** - the correction's name and where it's from, and **Find your headphones…**
 (**Choose a correction…** for an output that isn't headphones), which opens the picker, with AutoEq's suggestion and
 its **Not now** under them - and **Tone** - **Preset**, the tone's button to the presets (as wide as the tone's name,
@@ -3675,7 +3676,7 @@ width in octaves, "12 dB/oct" for a shelf's slope, "Left" or "Right" after it fo
 Each has its own switch. A filter above the highest note an output plays says "Above what this
 output plays, so it's left out." Tap a filter to edit it; touch and hold it for **Delete** (on the Mac,
 right-click it; or **Delete Filter** in its editor, or VoiceOver's action). On the phone each filter's switch is the
-purple one; on the Mac each filter is one row of a box - its checkbox, its type and its numbers in Courier Prime,
+purple one; on the Mac each filter is one row of a box - its checkbox, its type and its numbers in M PLUS 1 Code,
 **Left** or **Right** before the width there, so a line too long for the panel loses the width and never the ear -
 and "Above what this output plays…" under a row left out. Leaving the editor with a number still being typed -
 **Back**, the strip, or the sheet put away - keeps it, as leaving the field does, if it's in range. Under the filters:
@@ -7563,33 +7564,10 @@ between them. Nothing on the phone changes. Have a few albums, a playlist and a 
   page, the songs scrolling inside their box. Select a row far down a long list, then change the size: the row is
   still in view. Rows still select, open and right-click as before, and VoiceOver reads each as before.)
 
-#### The new faces: Libre Franklin and Courier Prime (610-611)
+#### The faces of 25 Nov (610-611)
 
-**Not done yet.** The app's words in Libre Franklin and its readouts in Courier Prime, on the iPhone and the Mac, in
-place of Noto Sans. Nothing else should have moved: the same sizes, the same layouts.
-
-- **610 The faces.** **Not done yet.** On both phones and the Mac, the words are Libre Franklin and the readouts
-  Courier Prime, as the design canvas draws them, and both read well at the largest text size too. (Look at a page of
-  each kind: the Library, an album, Now Playing, the Queue, the EQ, Requests, Settings. Words are the titles, rows,
-  buttons and notes; readouts are the clocks, the time left on the phone's Queue, a song's length and number on a
-  redrawn album page, Requests' progress and speeds, the EQ's values and its preamp, and the size in Settings'
-  Downloads row - Settings > Downloads' own amount and counts are words, as drawn. Where a readout sits beside words,
-  in Settings' Downloads row, the EQ's preamp, Info's facts, the Mac's tables and status bar and the player bar's
-  line under the title, both sit on one line, the readout not a point or two higher. At the largest text size, under
-  Settings > Accessibility > Display & Text Size > Larger Text, nothing is cut off or overlapping that wasn't before,
-  and on the phone the Queue's and the EQ's tops still fold where they
-  did: the Queue's History and Clear into its ••• from one size above the standard, the EQ's "EQ on" at the largest
-  size before the accessibility ones. Say anything that looks too heavy, too light or out of place.)
-- **611 Numbers that hold still, and other alphabets.** **Not done yet.** Numbers that change hold still, and a
-  Greek or Cyrillic artist's name draws. (Play a song and watch the scrubber's clocks and, on the phone, the Queue's
-  time left: their figures don't shift sideways as they count. On the Mac, the same for the player bar's clocks and
-  Requests' speed in the status bar while something downloads; the Mac Queue's time left is in words, as drawn, and
-  changes once a minute. Drag an EQ slider or handle: the value over it, and deadwax's own preamp, keep their width.
-  A count inside a sentence - Settings > Downloads while songs come - is in words and may shift a little: that's as
-  the new look draws it.
-  Then find an artist or album with a Greek name and one with a Cyrillic name (in Search, if the library has none):
-  every letter draws - none is a box or a question mark - though a Greek name, and Cyrillic in a readout, is in iOS's
-  own face.)
+**Replaced before they were checked:** the app's faces changed again on 1 Dec, to M PLUS 1 and M PLUS 1 Code - check
+those with 700-707 instead.
 
 #### The phone, flat (612-614)
 
@@ -7668,7 +7646,7 @@ only changed colour on James's phone, and the code that kept the top clear is go
 You asked for every panel's design to be reviewed (26 Nov). On the Mac, the tabs in the side panel beside the play
 bar still had the old look inside. Info was a rounded grey list. The Queue and Lyrics sat under a bar with a title
 and Done, with the old buttons and type: "everything is still rounded". Now every tab is drawn like the rest of the
-Mac app: square, on the panel's own dark ground, words in Libre Franklin, numbers in Courier Prime, and the app's own
+Mac app: square, on the panel's own dark ground, words in M PLUS 1, numbers in M PLUS 1 Code, and the app's own
 buttons. On the phone, an album's Album info is now flat like every other page.
 
 Elsewhere, some screens the redesign hadn't reached were still iOS's: sheets drawn as grey grouped lists, the old
@@ -7691,10 +7669,10 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
     next. Check that **•••** > **Rename…** still renames the output.
 - **618 Info, a song.** **Not done yet.** With nothing selected in the Library, Info shows the song that's playing.
   - At the top: its cover, square; the title, large and bold; the artist in purple; the album and year under them;
-    and a line of the file's facts in Courier Prime (format, size, rate).
+    and a line of the file's facts in M PLUS 1 Code (format, size, rate).
   - Under that, **About** and **Debug** are the app's own switch, not the system's.
   - About has **Go to album** (purple), **Go to artist** and **Album info**.
-  - Below those, a **Properties** group: labels on the left, values beside them, numbers in Courier Prime, with Plays
+  - Below those, a **Properties** group: labels on the left, values beside them, numbers in M PLUS 1 Code, with Plays
     from and the EQ among the rows. **The album** group follows.
   - Nothing is rounded or in a grey box, and Debug's groups read the same way.
   - **Album info** opens the album's info in the panel, with **‹ Info** in purple at its top. Click it to go back.
@@ -7721,7 +7699,7 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
   - While older songs load, the small box at the top of the list no longer has frosted glass.
 - **622 Lyrics.** **Not done yet.**
   - At the top: the song's title and artist, with a small green **synced** chip when the lines are timed.
-  - Each line has its time at the left in Courier Prime.
+  - Each line has its time at the left in M PLUS 1 Code.
   - The line being sung is white on a purple ground, and the page follows it as the song plays. There's no Follow
     button.
   - Click a line to play from there, as before.
@@ -7752,21 +7730,21 @@ Have something playing on headphones, with a correction from AutoEq and a preset
   (629), and in Advanced **Back to AutoEq's** is there too for a changed correction. Escape puts the panel away, as
   from the other tabs.
 - **626 The Mac's EQ, its page.** **Not done yet.** Under the top row: the curve in a sunken box, its line under it
-  in Courier Prime ("Preamp -6.1 dB, …"). Then the groups, each a thin-lined box with its name set into its top edge:
+  in M PLUS 1 Code ("Preamp -6.1 dB, …"). Then the groups, each a thin-lined box with its name set into its top edge:
   - **Correction**: the correction's name (bold) and where it's from, and **Find your headphones…** (for headphones;
     **Choose a correction…** for anything else), which opens the picker. AutoEq's suggestion, when there is one,
     sits under it with **Not now** beside it.
   - **Tone**: **Preset** and the tone's button, which opens the presets - as wide as the tone's name, its words at
     its left; **Save as Preset…** while the tone is Custom; then the ten sliders, shorter than the phone's: each a
-    sunken track with a small grey cap, the scale and the held value in Courier Prime. A preset of yours with a long
+    sunken track with a small grey cap, the scale and the held value in M PLUS 1 Code. A preset of yours with a long
     name is cut short, its whole name in the tooltip.
   - Tick **Advanced** (under the groups): it becomes the name set into the top edge of the filters' box - "Advanced"
     once on the page - and unticking it there puts it back. The curve grows its handles, and the filters follow, one
-    row each in the box - its checkbox, its type, its numbers in Courier Prime, **Left** or **Right** before the width.
+    row each in the box - its checkbox, its type, its numbers in M PLUS 1 Code, **Left** or **Right** before the width.
     A filter above what the output plays is amber, with "Above what this output plays, so it's left out." under its
     row. Click one for its editor; right-click it for **Delete**. Under them **Add Filter**, **Import…**, **Paste** and
     **Export…**. Then **Preamp**: **Automatic**,
-    a checkbox, with its value in Courier Prime; untick it for the stepper. Right-click the Correction row for
+    a checkbox, with its value in M PLUS 1 Code; untick it for the stepper. Right-click the Correction row for
     **Back to AutoEq's**.
   - On an output's own page (from the pop-up), **Forget This Output** is red at the foot, and asks first.
   Nothing on the page needs scrolling sideways, and everything works as before.
@@ -8253,6 +8231,50 @@ square them". The Mac now has the phone's corners. Only the Mac changed: nothing
     folder list beside it;
   - the sidebar's Manage: Edit an album, Needs a look, Library care, Server settings, the event log and People;
   - the sign-in screen, and Settings' own boxes.
+
+#### The app's fonts: M PLUS 1 and M PLUS 1 Code (700-707)
+
+James, 1 Dec: "let's switch it all to m plus 1". The app's words are now in M PLUS 1 and its readouts in M PLUS 1 Code,
+on the iPhone and the Mac, in place of the faces of 25 Nov (610-611, never checked). The sizes and weights are as they
+were, and lines are spaced as the design canvas spaces them. Japanese titles now draw in the app's own face.
+
+- **700 The faces.** **Not done yet.** On both phones and the Mac, look at a page of each kind - the Library, an album,
+  Now Playing, the Queue, Info, the EQ, Search, Requests and Settings: the words are M PLUS 1 and the readouts M PLUS 1
+  Code, as the design canvas draws them. A title or a note that wraps onto a second line sits as close as on the
+  boards, not further apart. Where a readout sits beside words - Settings' Downloads row, the EQ's preamp, Info's
+  facts, the Mac's tables and status bar, the player bar's line under the title - both sit on one line, the readout
+  not higher or lower. The readouts look a little larger than before at the same size, and narrower. Say anything that
+  looks too heavy, too light, too big or out of place.
+- **701 Japanese titles.** **Not done yet.** Find an album or a song with a Japanese title (in Search, if the library
+  has none): in its row, on the album's page, in Now Playing and in the player bar, the kana and kanji are in the same
+  face as the Latin letters beside them, not a different or heavier one, and the row is no taller than its neighbours.
+  A Greek or Cyrillic name still draws - every letter, none a box - in iOS's own face.
+- **702 The tab bar.** **Not done yet.** On both phones: Library, Search, Requests and Settings each whole under its
+  symbol, at the standard text size and at the largest, none cut short or crowding its neighbour; Requests' count
+  still sits on its symbol.
+- **703 Now Playing's times.** **Not done yet.** On both phones, play a song: under the scrubber the two times and,
+  between them, the readout ("3 of 11 · FLAC 16/44.1") sit on one line at the standard text size, and the times'
+  figures hold still as they count. At the first accessibility size the readout goes under the times on a 375-point
+  phone (an iPhone SE or mini) and stays between them on a wider one; at no size does anything overlap or get cut.
+  On the Mac, the player bar's clocks hold still as they count.
+- **704 A long title truncating.** **Not done yet.** A song or an album whose title is too long for its row: on one
+  line ending in "…", as before, the row no taller - in the Library's rows, an album's songs, Search, the player bar,
+  the Queue and the Mac's lists. On an artist's page, under Similar Artists, "Not in your library" under a tile is
+  whole, not cut.
+- **705 The largest text size on the phone.** **Not done yet.** Under the iPhone's Settings > Accessibility > Display
+  & Text Size > Larger Text, at the largest size before the accessibility ones and at the largest of all: nothing is
+  cut off or overlapping. In particular, the Library's switch folds under its circles with each word whole - with no
+  library of your own, all four, "Playlists" not cut; the Queue's History and Clear go into its ••• from one size
+  above the standard, and the EQ's "EQ on" goes at the largest size before the accessibility ones; and in Server
+  settings, Revert with the address it brings back goes across its card and wraps, at the standard size too.
+- **706 The Mac's status bar and fixed frames.** **Not done yet.** On the Mac: the status bar's readouts (a
+  download's speed, Settings' line and version) whole; the lists' fixed columns (Albums and Playlists as lists,
+  Requests, an album's songs, the event log) hold their numbers whole. Settings shows two columns of boxes only in a
+  window about 1304 wide or wider (1705 with the side panel open), every button whole in both columns; Server
+  settings two from a page of 1006. In Needs a look, an album's Tags at the narrowest (the side panel open in the
+  window as it first opens): It's fine on a line of its own over Revert and Apply to all, nothing cut.
+- **707 Both phones and the Mac.** **Not done yet.** 700-706 on Green Anole, then on Ethan's phone (or "not done
+  yet"), and on the Mac where they say so.
 
 ## What it can't do yet
 

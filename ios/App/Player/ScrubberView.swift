@@ -23,7 +23,7 @@ import SwiftUI
 /// a sunken track keeps its face on the flat phone (R1c), so the bar is drawn as DWMeter draws a download's - the well,
 /// its 1 pt line, the shade along its top, square - and the part played is the meter's grey fill inside the line. Its
 /// 12 and 16 points are James's (the drawing's 8 is the download meter's), its target, its drag, its timelines and its
-/// VoiceOver as they were; the clocks under it in Courier Prime, in the second colour (`.mono.xs.q`).
+/// VoiceOver as they were; the clocks under it in M PLUS 1 Code, in the second colour (`.mono.xs.q`).
 ///
 /// The readout between the times (27 Nov - notes/ios.md "Now Playing's readout under the scrubber (27 Nov)";
 /// iNowPlaying's `.f.mono.xs.q`, its `.q3` between the times): what Now Playing passes in - "3 of 11 · FLAC 16/44.1" -
@@ -181,8 +181,8 @@ struct ScrubberView<Readout: View>: View {
 
 /// The scrubber's two clocks, "1:23" and "-3:33": the bar's own value in whole seconds, so this view is drawn again only
 /// when their words change - a second's step, not every frame the bar is. In the readout face (25 Nov), as iNowPlaying
-/// draws them (`mono xs`): Libre Franklin has no tabular figures, so they'd shift as they count. (R4b) In the second
-/// colour, the drawing's `.q`.
+/// draws them (`mono xs`), every character one width, so they hold still as they count. (R4b) In the second colour,
+/// the drawing's `.q`.
 private struct ScrubberClocks: View, Equatable {
     let elapsed: String
     let remaining: String

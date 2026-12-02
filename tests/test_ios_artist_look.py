@@ -135,8 +135,8 @@ def test_the_redrawn_parts_hold_only_tokens():
 
 
 def test_a_readout_beside_words_sits_on_their_baseline():
-    # the albums' count beside the heading, a song's plays beside its words, the format beside the chip: Courier Prime
-    # on the words' first baseline (the fonts' rule)
+    # the albums' count beside the heading, a song's plays beside its words, the format beside the chip: the readout
+    # face (M PLUS 1 Code since 1 Dec) on the words' first baseline (the fonts' rule)
     section = flat(bare(source(SECTION)))
     head = body(section, "struct ArtistSectionHead<")
     stack = body(head, "HStack(alignment: .firstTextBaseline, spacing: 8)")

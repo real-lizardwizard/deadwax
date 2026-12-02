@@ -590,7 +590,8 @@ NARROW = 375
 
 def words_width(words: str, points: float, weight: str = "Regular") -> float:
     """`words`' width at `points` in the app's words face, "Regular" or "SemiBold": the bundled face's advances, read by
-    tests/ios_fonts.py (Libre Franklin since 25 Nov - R2b measured in Noto Sans, the face before it)."""
+    tests/ios_fonts.py (M PLUS 1 since 1 Dec, kerned as CoreText kerns it - 25 Nov's face before it, R2b's Noto Sans
+    before that)."""
     return fonts.words(words, points, weight.lower())
 
 
@@ -648,18 +649,23 @@ def test_the_rows_switch_fits_beside_its_circles_or_folds_under_them():
             assert needs <= room or len(pages) * max(widths) + 2 <= folded, (whose, size, needs)
             segment = ((folded if folds else room) - 2) / len(pages)
             closest[(whose, size)] = min(segment - (a + b) / 2 for a, b in zip(widths, widths[1:]))
-    # in Libre Franklin (25 Nov): Yours' three pages fold from xxLarge, All's at xxxLarge alone (245.8 of 247 at
-    # xxLarge); the four of logins off and the break-glass sign-in fold from small (the standard size, large, among
-    # them) - the room either side of each word R1c's, the 15 pt type the flat block's
+    # in M PLUS 1 (1 Dec), as in the 25 Nov face: Yours' three pages fold from xxLarge (244.9 of 247 at xLarge - over
+    # it by its advances alone, "Playlists" kerned 0.7 narrower), All's at xxxLarge alone (242.2 of 247 at xxLarge); the
+    # four of logins off and the break-glass sign-in fold from small (the standard size, large, among them) - the room
+    # either side of each word R1c's, the 15 pt type the flat block's
     assert [size for (whose, size), folds in found.items() if folds and whose == "yours"] == ["xxLarge", "xxxLarge"]
     assert [size for (whose, size), folds in found.items() if folds and whose == "all"] == ["xxxLarge"]
     assert [size for (whose, size), folds in found.items() if folds and whose == "no library of your own"] == [
         "small", "medium", "large", "xLarge", "xxLarge", "xxxLarge"]
     # beside the circles two neighbours' words never come closer than 12; folded, never touch - the four at xxxLarge
-    # the closest, 4.4 apart
+    # the closest, 5.0 apart (4.4 in the 25 Nov face). (1 Dec) And folded, the four's at xxxLarge only just: "Playlists"
+    # 85.2 in a segment of 85.25 - the Library's top is a slice of its own (fonts-build.md), so said, not changed: on a
+    # device, whether it draws whole at xxxLarge is check 705's
     assert min(gap for key, gap in closest.items() if not found[key]) >= 2 * inside
     assert min(closest.values()) == closest[("no library of your own", "xxxLarge")]
-    assert round(closest[("no library of your own", "xxxLarge")], 1) == 4.4
+    assert round(closest[("no library of your own", "xxxLarge")], 1) == 5.0
+    playlists = words_width("Playlists", 21, "SemiBold")
+    assert round(playlists, 2) == 85.2 and 0 < (folded - 2) / 4 - playlists < 0.1
     # the cap the arithmetic takes is the row's (an accessibility size draws as xxxLarge)
     top = flat(bare(source("Library/LibraryTop.swift")))
     assert re.search(r"LibraryTopRow \{.*DWSegmentedNeed\(words: pages\).*\} \.dynamicTypeSize\(\.\.\.DynamicTypeSize\.xxxLarge\) "
@@ -777,23 +783,24 @@ def test_each_pages_line_fits_or_gives_way_without_cutting_a_word():
     # Albums' line with Yours | All - its fullest - at the standard size and at xLarge, on each phone (F one line, S one
     # line with the count's noun dropped, f folded, s folded with it dropped): a three- and a four-figure library, and
     # Find's "N of M" in each, under the default order ("Artist"), "Recently added" and the longest. Counts are Core's
-    # own (no thousands separator). In Libre Franklin (25 Nov), the face drawn today: another face moves these, and this
-    # table with it - Libre Franklin moved two from R2b's Noto Sans, said beside them. (27 Nov, and its review) The end
-    # at the new spacing, its glyphs in their box of 17 - the symbols fitted to the drawing's ink, so nothing here is a
-    # guess at a symbol's width - is 5 narrower than R2b's on Albums (142.5 of 147.5 at the standard size, 150.6 of
-    # 155.6 at xLarge): each glyph's choice 23 where its box was 28, Grid and List 6 apart where they were 2, 20 before
-    # Yours where they were 16, and 3 less for the hairline's room. Eight cells moved, every one toward one line, said
-    # beside them with R2b's (two back to Noto Sans's). Every other page's end is 3 narrower
+    # own (no thousands separator). In M PLUS 1 (1 Dec), the face drawn today: another face moves these, and this table
+    # with it - M PLUS 1, wider than the 25 Nov face, moved nine, every one toward folding (three of them back to R2b's),
+    # said beside them as "25 Nov". (27 Nov, and its review) The end at the new spacing, its glyphs in their box of 17 -
+    # the symbols fitted to the drawing's ink, so nothing here is a guess at a symbol's width - is 5 narrower than R2b's
+    # on Albums (142.5 of 147.5 at the standard size, 150.6 of 155.6 at xLarge): each glyph's choice 23 where its box
+    # was 28, Grid and List 6 apart where they were 2, 20 before Yours where they were 16, and 3 less for the hairline's
+    # room. Eight cells moved then, every one toward one line, said beside them with R2b's. Every other page's end is 3
+    # narrower
     expected = {
-        "large": {"140 albums": ("FFF", "SFF", "SFF"),  # R2b: "SSF" - 393 holds it whole
-                  "2318 albums": ("FFF", "SFF", "SSF"),  # R2b: "SSS" - 402 holds it whole
+        "large": {"140 albums": ("FFF", "SFF", "SSF"),  # 25 Nov: "SFF"; R2b: "SSF"
+                  "2318 albums": ("FFF", "SFF", "SSS"),  # 25 Nov: "SSF"; R2b: "SSS"
                   "12 of 140 albums": ("FFF", "SSS", "fSS"),
-                  "12 of 2318 albums": ("FFF", "SSS", "fSS"),  # R2b: "fSS" - 375 holds it on one line
-                  "1234 of 2318 albums": ("FFF", "fSS", "ffS")},  # R2b: "SFF", "ffS" (Noto Sans's "fSS"), "fff"
-        "xLarge": {"140 albums": ("FFF", "SSS", "SSS"),  # R2b: "fSS" (Noto Sans's "SSS") - 375 holds it
+                  "12 of 2318 albums": ("FFF", "fSS", "fSS"),  # 25 Nov: "SSS"; R2b: "fSS"
+                  "1234 of 2318 albums": ("SFF", "ffS", "fff")},  # 25 Nov: "FFF", "fSS", "ffS"; R2b: "SFF", "ffS", "fff"
+        "xLarge": {"140 albums": ("FFF", "SSS", "fSS"),  # 25 Nov: "SSS"; R2b: "fSS"
                    "2318 albums": ("FFF", "SSS", "fSS"),
-                   "12 of 140 albums": ("SFF", "ffS", "fff"),
-                   "12 of 2318 albums": ("SFF", "fff", "fff"),  # R2b: "SSF" - 393 holds it whole
+                   "12 of 140 albums": ("SFF", "fff", "fff"),  # 25 Nov: "ffS"
+                   "12 of 2318 albums": ("SSF", "fff", "fff"),  # 25 Nov: "SFF"; R2b: "SSF"
                    "1234 of 2318 albums": ("SSS", "fff", "fff")},
     }
     for size, counts in expected.items():
@@ -805,20 +812,25 @@ def test_each_pages_line_fits_or_gives_way_without_cutting_a_word():
                 got = "".join(fit(full, short, end, phone - lead - trail) for phone in PHONES)
                 assert got == want, (size, count, order, got)
     # so, at the standard size: a library's count never folds the line on any of them, under any order - the review's
-    # "140 albums · Recently added" (352 of 343 on 375; 351 in Noto Sans) now "140 · Recently added". And (27 Nov's
-    # review, the glyphs in their box) Find's count never folds it on 402 under any order (R2b: but for a four-figure
-    # find under the longest); on 393 only a four-figure find under a Year order does (R2b: under "Recently added"
-    # too); on 375, under "Recently added" only a four-figure find (R2b: any find in a four-figure library), and under
-    # the longest every find, as R2b's (notes/ios.md "The redesign, slice R2b": what is left)
+    # "140 albums · Recently added" (352 of 343 on 375; 351 in Noto Sans) now "140 · Recently added". And Find's count
+    # (1 Dec, M PLUS 1): on 402 only a four-figure find folds it, under a Year order (25 Nov: none did); on 393 a
+    # four-figure find under "Recently added" too (25 Nov: under a Year order alone); on 375 any find in a four-figure
+    # library under "Recently added" (as R2b's), and under a Year order every find - never under Artist or Title, on any
+    # of them (notes/ios.md "The redesign, slice R2b": what is left)
     points = FOOTNOTE["large"]
     for count in ("140 albums", "2318 albums"):
         for order in album_orders:
             full, short = words(points, count, order)
             assert all(fit(full, short, ends(points, "large")["albums"], phone - lead - trail) in "FS" for phone in PHONES)
-    for count in ("12 of 140 albums", "12 of 2318 albums", "1234 of 2318 albums"):
-        for order in album_orders:
-            assert fit(*words(points, count, order), ends(points, "large")["albums"], 402 - lead - trail) in "FS", (
-                count, order)
+    finds = ("12 of 140 albums", "12 of 2318 albums", "1234 of 2318 albums")
+    years = [order for order in album_orders if order.startswith("Year")]
+    assert len(years) == 2 and {"Artist", "Title", "Recently added"} | set(years) == set(album_orders)
+    folds = {(phone, count, order) for phone in PHONES for count in finds for order in album_orders
+             if fit(*words(points, count, order), ends(points, "large")["albums"], phone - lead - trail) not in "FS"}
+    assert folds == ({(402, finds[2], order) for order in years}
+                     | {(393, finds[2], order) for order in ["Recently added", *years]}
+                     | {(375, count, order) for count in finds for order in years}
+                     | {(375, count, "Recently added") for count in finds[1:]}), sorted(folds)
 
     # every page at every size up to the line's cap: folded, its end fits a line of its own; no one word - a count's,
     # an order's with its caret, New playlist… - is wider than the line, so a wrap never cuts a word; and Artists',

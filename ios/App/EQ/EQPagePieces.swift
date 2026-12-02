@@ -26,8 +26,9 @@ enum EQPageLook {
     static let macRowRoom: CGFloat = 3
     /// The most a value's words take in a Mac's `.btn.sm` (Tone's preset): the panel's 400 less the page's and the
     /// group's sides (12 each), "Preset", Save as Preset… and the three gaps of 8 (the Spacer's two among them) leave
-    /// about 181 for the button - its sides (8 each), the gap of 6 and its chevron leave the words about 143, so 140 at
-    /// most, and the button its words' own width up to that (EQAtMost; test_ios_eq_look.py works it out).
+    /// about 180 for the button (181 before M PLUS 1, 1 Dec) - its sides (8 each), the gap of 6 and its chevron leave
+    /// the words about 143, so 140 at most, and the button its words' own width up to that (EQAtMost;
+    /// test_ios_eq_look.py works it out).
     static let macValueMost: CGFloat = 140
     /// (R17's review) The ✕ that empties a field (Correction's search), at the field's end: on the phone 36 wide, a
     /// finger's 44 with the well's 8 inside it; on the Mac 24, whose pointer is exact (Search's own, SearchLook.clear).
@@ -39,7 +40,7 @@ enum EQPageLook {
     static var detail: Font { Platform.mac ? DockType.label : Typeface.Phone.text(.extraSmall) }
     /// A note under a group: the phone's .s (13), the dock's .xs (11.5).
     static var note: Font { Platform.mac ? DockType.label : Typeface.Phone.text(.small) }
-    /// Data - a problem's own words, a measurement: Courier Prime, .mono.xs on either.
+    /// Data - a problem's own words, a measurement: M PLUS 1 Code, .mono.xs on either.
     static var readout: Font { Platform.mac ? DockType.readout : Typeface.Phone.mono(.extraSmall) }
     /// A row's words' colour: white on the phone (.go), the rows' heading colour on the Mac (.row).
     static var rowText: Color { Platform.mac ? DWPalette.head : DWPalette.text }

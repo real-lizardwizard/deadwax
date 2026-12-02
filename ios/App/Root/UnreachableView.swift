@@ -9,7 +9,7 @@ import SwiftUI
 /// (R18 - notes/ios.md "The panel review, R18: sheets, faces and banners (2026-11-26)") On both devices: the sentence a
 /// heading in the look's words (SheetLook), Try again the look's large purple button and Change address its large
 /// flat one (the phone's accent words, the Mac's `.btn`) - PrimaryFace and SecondaryPill gone - each across the column,
-/// its words up to three lines at the accessibility sizes; the address in Courier Prime, the detail in the small greys,
+/// its words up to three lines at the accessibility sizes; the address in M PLUS 1 Code, the detail in the small greys,
 /// all on the page's ground (the phone's black, the Mac's window ground).
 struct UnreachableView: View {
     let failure: APIFailure

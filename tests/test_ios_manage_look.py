@@ -802,11 +802,11 @@ def test_a_button_whose_words_outgrow_a_phones_column_goes_across_it_and_wraps()
         "bar": {size: a + 12 + b for (size, a), b in zip(_phone_button(said["discard"]).items(),
                                                          _phone_button(said["save"], faced=True).values())},
     }
-    # where each first outgrows the column: Re-time's running button at the default size (some 354), Revert and what it
-    # brings back at xxxLarge (337 at the default, 487 there), Clear at xxxLarge (373), Re-time saved lyrics at AX3
-    # (351), the save bar's pair at AX3 (418)
+    # where each first outgrows the column: Re-time's running button at the default size (some 368), Revert and what it
+    # brings back at the default size too in M PLUS 1 (352 of 343 - 1 Dec; at xxxLarge in the 25 Nov face, 337 at the
+    # default), Clear at xxxLarge (376), Re-time saved lyrics at AX3 (357), the save bar's pair at AX3 (418)
     first = {name: next(size for size, width in each.items() if width > COLUMN) for name, each in widths.items()}
-    assert first == {"running": "large", "revert": "xxxLarge", "retime": "AX3", "clear": "xxxLarge", "bar": "AX3"}, first
+    assert first == {"running": "large", "revert": "large", "retime": "AX3", "clear": "xxxLarge", "bar": "AX3"}, first
     # each drawn so it goes across the card and wraps: ManageWrapButton - one line as drawn while it fits, else across
     # the width (fills), its words as many lines as they take on the phone, cut on one line on the Mac with the whole in
     # its help (a Mac button is 26 tall)

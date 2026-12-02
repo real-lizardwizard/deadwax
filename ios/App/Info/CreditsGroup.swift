@@ -16,7 +16,7 @@ import SwiftUI
 /// The Mac's (MacInfoSong.dc.html's Credits box, above This song's Properties): a group box, "Credits", nothing folded
 /// away - the performers under their small head ("On this song"), a performer's name the link to their page, what they
 /// did at the right; each writing line under its own head ("Written by") in white; Production's jobs as the dock's
-/// facts, Recorded last in Courier Prime when the performers' credits are dated; the note; the way on.
+/// facts, Recorded last in M PLUS 1 Code when the performers' credits are dated; the note; the way on.
 ///
 /// Each row is one VoiceOver element - a performer's "Brian Johnson, lead vocals", a button where it goes somewhere.
 /// While the answer is on its way the group says "Loading credits" and the rest of Info is drawn; out of reach with

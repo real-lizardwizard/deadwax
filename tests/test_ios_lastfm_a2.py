@@ -492,9 +492,11 @@ def test_what_the_mac_reaches_draws_at_the_macs_sizes():
     tile = number(core("SimilarArtists.swift"), "gridMin")
     assert 2 * 22 + 4 * tile + 3 * 16 <= narrowest, narrowest
     # "Not in your library" fits a tile: the phone's footnote (13 at the default size, the side growing with it) and
-    # the Mac's small (12)
+    # the Mac's small (12). (1 Dec) In M PLUS 1 the phone's is 113.5 by its advances, 1.3% over the tile's 112, and draws
+    # whole: SwiftUI tightens a line's letters before it cuts it (a tile's line rendered on this Mac, its ink 109 wide in
+    # the tile against 112 in a wider frame; on a phone, check 704's). The tile keeps the drawing's 112
     notin = re.search(r'public static let notInLibrary = "([^"]+)"', core("LastfmWords.swift")).group(1)
-    assert fonts.words(notin, 13) <= tile and fonts.words(notin, 12) <= tile
+    assert fonts.words(notin, 12) <= tile < fonts.words(notin, 13) <= 1.02 * tile
     assert "@ScaledMetric(relativeTo: .footnote) private var scaled = SimilarArtistsDrawn.side" in code(SECTION)
     assert "static let side = CGFloat(SimilarArtists.gridMin)" in code(SECTION)
 

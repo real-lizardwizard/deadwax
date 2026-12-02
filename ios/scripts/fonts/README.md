@@ -1,24 +1,27 @@
 # The app's fonts, as downloaded
 
-The iPhone and Mac app's two faces, chosen by James on 25 Nov 2026 ("libre franklin", then "Adopt it"): **Libre
-Franklin** for words and **Courier Prime** for readouts. `ios/scripts/make-fonts.py` makes `ios/App/Fonts` from
-these files and nothing else - nothing is fetched when it runs. notes/ios.md, "The app's fonts: Libre Franklin and
-Courier Prime (2026-11-25)", has the rest.
+The iPhone and Mac app's two faces, chosen by James on 1 Dec 2026 ("lets try m plus 1 regular", then "I like that a
+lot, let's switch it all to m plus 1"): **M PLUS 1** for words and its fixed-width face, **M PLUS 1 Code**, for
+readouts. `ios/scripts/make-fonts.py` makes `ios/App/Fonts` from these files and nothing else - nothing is fetched when
+it runs. notes/ios.md, "The app's fonts: M PLUS 1 and M PLUS 1 Code (1 Dec)", has the rest.
 
-Downloaded once, with James's OK, from Google Fonts' repository, github.com/google/fonts, at commit
-`6ebe737e44fd64ee736bbc6feed6136a6dbfd222` (`ofl/librefranklin` and `ofl/courierprime`). Each is under the SIL Open
-Font License 1.1, its own `OFL.txt` beside it with its own copyright line.
+Downloaded once, with James's yes ("Yes, download them"), from Google Fonts' repository, github.com/google/fonts, at
+commit `1fff81abd4a2f26588c403bac6a2c0c12de95a1a` (`ofl/mplus1` and `ofl/mplus1code`), each checked against GitHub's
+blob hash, and copied here byte for byte. Each is under the SIL Open Font License 1.1, its own `OFL.txt` beside it
+("Copyright 2021 The M+ FONTS Project Authors"); the two `OFL.txt` are the same file.
 
 | file | bytes | sha256 |
 | --- | --- | --- |
-| librefranklin/LibreFranklin[wght].ttf | 187436 | 2329f394b10ed1c71107df20fddc11e2bb1b68c1ecbb385f975b36fd64a971f8 |
-| librefranklin/OFL.txt | 4495 | 2710268527181a27b8e938617551bae29e714e6525247be6679bf897a9942a60 |
-| courierprime/CourierPrime-Regular.ttf | 71188 | 72f793376f8e2841656bf21d77a5de010f2929bd6956a22ee848ad0c7eb978af |
-| courierprime/CourierPrime-Bold.ttf | 72856 | ff1f38786c849d1c41fa8e447960abdb2bd75fdfb0cfcdeb524fad65a5af3638 |
-| courierprime/OFL.txt | 4403 | 9a755af092b494944c99f471be6fddd19b006a448fefdc4717e4ee0aa09a97b0 |
+| mplus1/MPLUS1[wght].ttf | 4196856 | 32dab296a06c3e87841ecd2bc9912434a964ad541e22ea19f764969dae93fced |
+| mplus1/OFL.txt | 4387 | 04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc |
+| mplus1code/MPLUS1Code[wght].ttf | 3933000 | ff68678c5bd7e9d9d6ab6d57e4355aabe30f6b8f8bff9bd59baf6a7807dcfd36 |
+| mplus1code/OFL.txt | 4387 | 04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc |
 
-Libre Franklin's OFL.txt has Windows line endings, as downloaded; it is kept byte for byte. tests/test_ios_palette.py
-holds every file here to its hash.
+Both are variable fonts: M PLUS 1 runs wght 100-900 with Thin (100) its default, M PLUS 1 Code 100-700 with Regular its
+default. The app never takes them as they are: make-fonts.py pins each weight the app draws into a static face (M PLUS 1
+at 400, 500, 600 and 700; M PLUS 1 Code at 400 and 700), so a weight missed can never draw Thin. They go whole, the
+Japanese included: about 1.8 MB a face, 10.9 MB the six. tests/test_ios_palette.py holds every file here, and every face
+made from them, to its hash.
 
 The faces in `ios/App/Fonts` were made with **fontTools 4.68.0** (`pip install fonttools==4.68.0`, in the venv
 make-fonts.py's docstring names): run again with that version, make-fonts.py writes them byte for byte. Another

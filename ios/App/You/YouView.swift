@@ -291,7 +291,7 @@ struct SettingsPage<Content: View>: View {
 /// (R9) A row that opens a page (`.dw.ph .go`): its words, what it holds at its right, the chevron - PhoneGo's, one
 /// element for VoiceOver (the NavigationLink around it is the button). A `readout` - the server's host, the app's
 /// version, what's downloaded, the EQ's preset - is in the readout face and the third colour (iSettings' `.mono.xs.q3`),
-/// on the words' first text baseline: Courier Prime centred beside Libre Franklin sits 1 to 2 points high (notes/ios.md
+/// on the words' first text baseline: M PLUS 1 Code at 12 centred beside M PLUS 1 at 16 sits higher (notes/ios.md
 /// "The app's fonts"). A `value` of other words, or a badge, is PhoneGo's, centred.
 struct SettingsGo<Label: View, Value: View>: View {
     var readout: String? = nil

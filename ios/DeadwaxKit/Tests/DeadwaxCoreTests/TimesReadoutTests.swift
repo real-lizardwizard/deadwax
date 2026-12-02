@@ -115,18 +115,19 @@ import Testing
     }
 
     @Test func onANarrowPhoneItFoldsOnlyAtTheLargestSizes() {
-        // Courier Prime's every figure 0.6 of its size; the column 327 on a 375-pt phone (24 either side). A 3:41
-        // song's "3 of 11 · FLAC 16/44.1" (22) and "-3:41" (5): between at the default 12 and at xxLarge's 15,
-        // under at xxxLarge's 17 - and a library shuffle's "1,612 of 2,100 · FLAC 24/176.4" (30) under from xLarge's 13
+        // (1 Dec) M PLUS 1 Code's every character here half its size; the column 327 on a 375-pt phone (24 either
+        // side). A 3:41 song's "3 of 11 · FLAC 16/44.1" (22) and "-3:41" (5): between at the default 12, at xxLarge's
+        // 15 and at xxxLarge's 17, under at the first accessibility size's 20 - and a library shuffle's "1,612 of 2,100
+        // · FLAC 24/176.4" (30) between through xxLarge's 15, under from xxxLarge's 17
         func fits(_ readout: String, _ time: String, at points: Double) -> Bool {
-            TimesReadout.fitsBetween(readout: 0.6 * points * Double(readout.count),
-                                     time: 0.6 * points * Double(time.count), width: 327, clear: 10)
+            TimesReadout.fitsBetween(readout: 0.5 * points * Double(readout.count),
+                                     time: 0.5 * points * Double(time.count), width: 327, clear: 10)
         }
         let album = "3 of 11 · FLAC 16/44.1"
-        #expect(fits(album, "-3:41", at: 12) && fits(album, "-3:41", at: 15))
-        #expect(!fits(album, "-3:41", at: 17))
+        #expect(fits(album, "-3:41", at: 12) && fits(album, "-3:41", at: 15) && fits(album, "-3:41", at: 17))
+        #expect(!fits(album, "-3:41", at: 20))
         let shuffle = "1,612 of 2,100 · FLAC 24/176.4"
-        #expect(fits(shuffle, "-3:41", at: 12))
-        #expect(!fits(shuffle, "-3:41", at: 13))
+        #expect(fits(shuffle, "-3:41", at: 12) && fits(shuffle, "-3:41", at: 15))
+        #expect(!fits(shuffle, "-3:41", at: 17))
     }
 }

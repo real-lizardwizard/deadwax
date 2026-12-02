@@ -10,8 +10,8 @@ struct MacStatusBar: View {
     let items: MacStatusItems.Items
 
     var body: some View {
-        // (25 Nov) on the facts' first text baseline: a readout among them (Courier Prime, its line shorter than Libre
-        // Franklin's) would sit higher in a centred row. The dividers are centred on the words' line, as they were.
+        // (25 Nov) on the facts' first text baseline: a readout among them (M PLUS 1 Code, its own line shorter than
+        // M PLUS 1's) would sit higher in a centred row. The dividers are centred on the words' line, as they were.
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             facts(items.leading)
             Spacer(minLength: 0)
@@ -34,7 +34,7 @@ struct MacStatusBar: View {
     private func facts(_ facts: [String]) -> some View {
         ForEach(Array(facts.enumerated()), id: \.offset) { (index: Int, fact: String) in
             Group {
-                // a fact that ticks in the readout face (25 Nov): Libre Franklin's figures would shift as it counts
+                // a fact that ticks in the readout face (25 Nov), which the status bar keeps (1 Dec)
                 if items.readouts.contains(fact) {
                     Text(fact).font(Typeface.Mac.mono(.label))
                 } else {
