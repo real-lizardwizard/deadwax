@@ -239,12 +239,12 @@ def test_autoplays_rows_are_drawn_under_their_own_heading():
     assert "if let whole = view.list { let split = player.stationSplit(whole) let own = split.list?.rows.count ?? 0" in queue
     # the phone's: the list's title over its own rows, "Autoplay" over the rest - one group, drawn in two parts
     assert queue.count("heading(LastfmWords.autoplay)") == 1
-    assert ("heading(QueuePageWords.heading(list.title)) rows(whole.rows, lines: QueuePageWords.showsLines(list.rows, "
-            "title: list.title), part: 0..<own)") in queue
-    assert "heading(LastfmWords.autoplay) rows(whole.rows, lines: true, part: own..<whole.rows.count)" in queue
+    # (the queue's covers, 2 Dec) every group's rows one row, their line drawn - no `lines` to pass
+    assert "heading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own)" in queue
+    assert "heading(LastfmWords.autoplay) rows(whole.rows, part: own..<whole.rows.count)" in queue
     # the Mac's: (R16) a `.navh` of the dock's over them, as the list's title is
-    assert queue.count("macHeading(LastfmWords.autoplay) rows(whole.rows, lines: true, part: own..<whole.rows.count)") == 1
-    assert queue.count("rows(whole.rows, lines: true, part: own..<whole.rows.count)") == 2
+    assert queue.count("macHeading(LastfmWords.autoplay) rows(whole.rows, part: own..<whole.rows.count)") == 1
+    assert queue.count("rows(whole.rows, part: own..<whole.rows.count)") == 2
     # a drag in a part moves in the whole group's places
     assert "let drawn = part.map { $0.clamped(to: rows.indices) } ?? rows.indices" in queue
     assert ".onMove(perform: mover(rows, from: drawn.lowerBound))" in queue

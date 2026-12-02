@@ -520,7 +520,9 @@ The rest of the differences:
   album's songs box gives way first, scrolling inside, so Properties stays on the page at Large too - and About,
   beside the cover, gives way before the songs do: one row, "About" and **More…**, which stays on the page. Row Size
   is kept on this Mac, as Grid or List is, and is as you left it after you quit; the phone has no Row Size, and its
-  rows don't change. All songs is still the phone's page, so it doesn't follow it yet.
+  rows don't change. All songs is still the phone's page, so it doesn't follow it yet. The side panel's Queue keeps
+  its rows 40 tall with a cover of 28 at Small and Medium (since 2 Dec, when every row got its cover), and grows them
+  to Large's 52 and 40.
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
   typed (Artist images, a playlist's Edit), Escape asks too. Where Close doesn't ask, Escape does nothing
   while you've typed something Close would throw away - Add a person's passwords, Reset password's, Which artist is
@@ -2533,6 +2535,16 @@ song. Album and playlist pages swipe on iOS 17 too.
 already played - in Now Playing's sheet, its first page (the strip at its top moves to Info and the EQ; **‹ Now
 Playing** puts it away). The web app calls it Up Next:
 
+- **Every row has its song's cover** (2 Dec), at its left - what you've played, the song playing, Playing Next, the
+  album's or list's songs and Autoplay's, in Edit too - with the title over the artist and album in grey, and the
+  length at the right. Every row is the same height, the song playing's too, with more room than before. The covers
+  are the ones Now Playing and the Library show, and come in as their rows scroll into view - songs that share a cover
+  share one fetch, and a cover already seen is there at once. While one comes, and for a song with none, its place is
+  the empty square. Offline, each row shows what Now Playing would for its song: a downloaded album's cover from the
+  phone, or one the phone kept from before - else the empty square. VoiceOver says nothing for a cover. At the larger
+  text sizes a row grows with its words; the cover keeps its size. On the Mac each row of the side panel's Queue has
+  its cover too, 40 points tall (Row Size's Large makes it 52 - see [The Mac app](#the-mac-app)), its title over the
+  artist and album, then the length; the song playing's row is as it was.
 - **What you've played**, above the song playing (app 0.8, as the web app's Up Next since deadwax
   2.1.15): one list, the newest nearest the song playing, with no headings, dates or times - scroll up
   and it keeps going, back through every song you've started, on the phone and in the web app. The Queue
@@ -2570,7 +2582,7 @@ Playing** puts it away). The web app calls it Up Next:
 - **Playing Next**: the songs you've added, in the order they'll play, with **Clear** to take them all
   out (on the phone Clear is at the top). It's there only when you've added some.
 - **The rest of the album or list this time round**, headed "From Mezzanine" for one album's songs - on the
-  phone "Next from Mezzanine", and each row just its title, as the heading has said the album - or
+  phone "Next from Mezzanine", each row with its cover, title, artist and album like every other row - or
   "Still to play" for several albums', up to 100 of them, then "And 380 more songs." Under it, what
   comes after: "Then Mezzanine again from the top." with Repeat All ("Then Mezzanine again, in a new
   order." with Shuffle on too), or "Nothing after this song." at the last song with Repeat off.
@@ -8642,6 +8654,46 @@ played before, with a song whose credits MusicBrainz has (an AC/DC or Wilco albu
   734, and 737. On the Mac: 732 to 736. With VoiceOver on (a phone): each group's heading is read as a heading, then
   its rows, each row its label and value as one; Go to album and Go to artist come right after the song's row. At the
   largest text size: each heading wraps rather than cutting off, and each value goes under its label as before.
+
+#### The queue's covers (740-747)
+
+James, 1 Dec: "I would like it if the album art would show up in the queue", then "maybe a little more space in queue
+as well, its just a lot of info on the screen at the same time" (see [Queue](#queue)). Still app 0.13 (13), any
+deadwax; none of this needs a setting. Play an album, then Add to Queue a song from each of two other albums, and open
+the Queue.
+
+- **740 Every row its cover.** **Not done yet.** The song playing's row and every row under it - the two songs you
+  added, and the album's own under "Next from …" - has its album's cover at its left, the title in white over the
+  artist and album in grey, the length at the right: the two added songs each their own album's cover, the album's
+  rows all the same one. Every row is the same height, the song playing's too, and taller than before. Scroll up into
+  what you've played: the same rows, each with its cover. Say whether the queue now feels less crowded, or more.
+- **741 Edit.** **Not done yet.** Tap **Edit**: every row keeps its cover, between the red minus and its title. Drag
+  a row by its handle - its cover goes with it - and take one out with the minus: the rows close up smoothly. Tap a
+  row out of Edit: it plays, as before.
+- **742 A long queue, scrolled fast.** **Not done yet.** Shuffle your whole library (or scroll far up into what
+  you've played, hundreds of rows), and flick the list fast up and down, then drag it slowly. It moves as smoothly as
+  before the covers: no stutter, no jump, no row changing height as its cover lands. Covers fill in as rows come into
+  view, each row its own song's - never one row's cover on another - and rows you scroll back to have theirs at once
+  or almost. Say if the empty square lingers, or the list catches anywhere.
+- **743 Offline.** **Not done yet.** Download an album, play it, Add to Queue a song you haven't downloaded, then turn
+  on Airplane Mode (and WireGuard off) and open the Queue: the downloaded album's rows show its cover. The song not on
+  the phone is dimmed, as before, with its cover if the phone saw it before, else the empty square. Nothing spins or
+  waits.
+- **744 VoiceOver.** **Not done yet.** With VoiceOver on, swipe through the Queue: each row reads exactly as before -
+  "Roads, play now" (then its download, if any), a song you've played "…, play again", the song playing as it did,
+  ending "heading" - never anything for a cover, and no stop on one. In Edit each row reads its title and its artist
+  and album, with Move up, Move down and Remove among its actions.
+- **745 The largest text size.** **Not done yet.** Settings > Accessibility > Display & Text Size > Larger Text, as
+  large as it goes: each row grows taller with its words, the cover stays its size, at the left, in the middle of the
+  row's height; the title and the artist and album each stay on one line, cut short at the end, and nothing runs
+  into the length.
+- **746 The Mac.** **Not done yet.** Open the side panel's Queue: each row has its cover, the title over the artist
+  and album in grey, then the length - taller than before (40 points), and no track numbers. The song playing's row,
+  on the selection's ground, is as it was. **View > Row Size**: at Small and Medium the Queue's rows stay 40, at Large
+  they're 52 with a bigger cover. **Edit**: the covers stay; drag a row and take one out. Scroll a long queue fast:
+  smooth, as 742.
+- **747 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 740 to
+  745. On the Mac: 746.
 
 ## What it can't do yet
 

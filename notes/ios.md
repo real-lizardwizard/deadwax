@@ -28321,3 +28321,155 @@ The review of 158aa591 found nothing blocking; four small fixes in a commit of t
 Checks run: the two unsigned builds (iOS Debug, Mac Catalyst Release arm64) through build-locked.sh; pyflakes;
 pytest on the touched files and every file reading the notes or the docs; every sim (docs/ios.md changed). DeadwaxKit
 untouched, so no swift test this time. Nothing run on a device.
+
+## The queue's covers (2 Dec)
+
+James, 1 Dec: "I would like it if the album art would show up in the queue", then "maybe a little more space in queue
+as well, its just a lot of info on the screen at the same time" - and of the drawings, "yeah all of those ideas look
+good". The decisions: iphone-redesign.md "Changed 1 Dec: the queue's rows have covers and more room" (drawing
+`mac-redesign/iQueueCovers.dc.html`, today's `iQueue.dc.html` beside it) and mac-redesign.md "Decided 1 Dec: the Mac's
+queue has covers too" (Album.dc.html's panel); the brief, ~/Desktop/Code/deadwax-plans/queue-covers-build.md. Built on
+ios at a2ca6f07, beside Title Case (which owns every word: no string changed here). Still app 0.13 (13);
+`__version__`, Core, the engine (DeadwaxAudio), the project file and ui/ have no diff. Checks 740-747 in docs/ios.md.
+
+### What changed
+
+**The phone (App/UpNext/UpNextScreen.swift).** Every row is one row - the older songs above, History's, the song
+playing's, Playing Next's, the list's (an album's under "Next from …" too) and Autoplay's, out of Edit and in it:
+
+- Three named values, each `// drawn: iQueueCovers`: `row` 64 (a row was DWLook's 48, the song playing's 60 - both
+  now 64; `fileprivate`, since QueueRowHeight, Edit's height, reads it), `rowCover` 44 (the song playing's, R3b's, now
+  every row's) and `coverGap` 12 (the words' `.grow` `padding-left`; the song playing's HStack said `footGap + 4`,
+  the same 12). `side` 16 and `footGap` 8 (the words to the length) as they were.
+- **One cover**, `cover(_ id:)`: `CoverImage(id:size: rowCover)`, framed 44 by 44, `Corners.artShape` (square),
+  `.accessibilityHidden(true)`. The song playing's row, `rowLabel` (every row to come, History's and the older
+  songs') and the Edit row each draw it, 12 from their words. In Edit it sits between the red minus and the words,
+  inside the part that dims offline (`UpNextDownload(.look)`), so the minus and the handle stay whole as before.
+- **Two lines**: `title` (the row's 16 in `DWPalette.text`, white) over `UpNextWords.songLine` ("Artist · Album",
+  small in `t2`) with the download mark at its end - then the length in M PLUS 1 Code small in `t2`, centred on the
+  two lines (on the title's baseline for a song with neither an artist nor an album), as R3b had it.
+- **No `lines`.** `rows`, `playRow`, `rowLabel`, `macWords`, `editRow` and `text` lose the parameter: every row draws
+  its line. Before, `QueuePageWords.showsLines` drew an album's rows under its heading as their titles alone (R3b's
+  review). The app no longer reads `showsLines`; Core's function and its tests are left as they are (Core is
+  untouched - a later tidy can drop it).
+
+**The Mac (App/Player/MacPanels.swift).** `DockLook.queueRow` 40 and `DockLook.queueCover` 28, each
+`// drawn: Album.dc.html`. `DockQueueRow` takes `cover:` (the song's cover id) and draws `CoverImage` at
+`max(queueCover, rowSize.cover)`, framed, `DWCorners.coverShape`, hidden from VoiceOver, 10 from its words
+(`DockLook.rowSide`, the panel's `.f.grow` gap - the song playing's row uses the same); its title over its line,
+always two lines now (Small put them side by side); its mark and its length as before; its height
+`max(queueRow, rowSize.rowHeight)` in place of `.dockRowHeight()` (which DockSongRow keeps). The song playing's row
+(`macPlaying`) has no diff: its digest at a2ca6f07 is pinned.
+
+### How the covers load
+
+Exactly as the song playing's always did - and Now Playing's, the mini player's and the lock screen's: CoverImage,
+asked by the song's cover id (`QueueTrack.coverArt`). Nothing of the queue's own fetches, keeps or decodes; no second
+cache (test_ios_queue_covers.py pins both, and that the app's caches are still CoverCache, FolderCoverCache and
+ArtistPictureCache).
+
+- **Lazily, by the List.** The rows are a List's cells, made as they come into view. CoverImage draws what CoverCache
+  holds in its body, at once - no fetch, no flash - and otherwise asks in `.task(id:)`, which starts as the row
+  appears and is called off as it goes; CoverCache calls the fetch itself off once no view waits on it (`left`), so a
+  fast fling doesn't queue covers for rows already gone.
+- **One fetch per cover.** CoverCache keys by server, cover id and size step, and shares one in-flight fetch among
+  every view waiting on that key (`loading[flight]`, its `waiting` count). Songs of an album share one load when they
+  share a cover id - Navidrome gives a song with no art of its own its album's. A song with its own embedded art has
+  its own id (`mf-…` - see "The lock screen's next cover, fetched ahead"), so it is a load of its own, as it is for
+  Now Playing; collapsing those onto the album's id would show the album's picture where the decision says "its
+  song's cover", so it isn't done.
+- **The same size as the song playing's.** 44 points asks CoverSize's step for 44 × the screen's scale: 400 on a 3x
+  phone (132 px), 128 on a 2x one; the Mac's 28 and 30 at 2x both ask 128. So the song playing's row and the rows of
+  its album share one decoded image, and on a 3x phone the mini player's (also 400) too. Decoded off the main thread
+  (`byPreparingForDisplay`); NSCache holds 96 MB of them (a 400 px cover is 640 KB, about 150), least recently used
+  let go first; under it the covers' disk cache (Speed A).
+- **Nothing moves as a cover lands.** The cover's frame is fixed and the empty square fills it until the picture
+  comes, so a row's height never changes; a landing redraws only that CoverImage (its own `@State`), never the list.
+  Nothing in a row reads the player's position (QueueTimeLeftLine is still the only reader).
+- **A long queue** (a library's shuffle, or hundreds of songs played): no per-row work but the cover view above. How
+  smooth a fling is on the phones is a device's to say (742).
+
+### Offline, VoiceOver, the largest text size
+
+- **Offline** is CoverCache's, as for every cover: a downloaded album's cover from the phone (`KeptCovers`, keyed by
+  the album's cover id), else a cover the disk cache kept (read only while deadwax can't be reached), else the empty
+  square (`Palette.coverEmpty`), the placeholder every cover draws. Whether a downloaded song's row finds its album's
+  kept cover depends on the song's cover id being the album's, which is Navidrome's to say - the same as Now Playing
+  offline. Rows not on the phone dim as before (the cover with the words).
+- **VoiceOver**: CoverImage hides itself, and each queue cover says so again where it is drawn. Every row's words are
+  as at a2ca6f07: "<title>, play now", History's and the older songs' "<title>, play again" (each Button's own label),
+  Edit's one element "<title>, <Artist · Album>" with its three actions, the song playing's words combined (its cover
+  unheard, as it was) and a heading.
+- **The largest text size**: on the phone `lookHeight` is a least height, so a row grows with its words as before;
+  the cover keeps its 44, centred on the row's height at its left (the drawing's `align-items: center`), and the
+  title and line stay one line each, cut at their end. The Mac has no Dynamic Type: its rows are exact.
+
+### Decisions, and where this departs from the brief or the drawings
+
+1. **An album's rows have their line.** "Two lines" and "one row for the whole list" are the decision's, and
+   Album.dc.html draws an album's rows under "Next from …" each with a line - so an album's rows say "Artist · Album"
+   now, where R3b's review gave them their titles alone. It adds words under a heading that names the album, which
+   James's "a lot of info" may not want; if App Design rules so, `text()`'s line is the one place to change (and
+   `showsLines` is still in Core).
+2. **The Mac's line is "Artist · Album", not the artist alone.** The decision says "the title over the artist", from
+   the drawing's 'Wilco'. Kept as the app has it: the brief says change no words; the Mac's song playing has said
+   "Artist · Album" since R16 (from a drawing that also said only 'Wilco'); and the phone's rows say it. One argument
+   in `macWords` changes it.
+3. **View > Row Size.** The decision's 40 and 28 at Small (the standard, where a row was 30) and Medium; Large keeps its
+   52 and 40, as it was the Queue's at Large before and is the rest of the Mac's lists'.
+4. **The number column.** There was none to take out: DockQueueRow has never drawn a number (R16 drew title, line,
+   mark, length); the drawing's data still carries `n`. It is pinned as gone - DockLook.numberWidth is DockSongRow's
+   alone.
+5. **Edit's rows have their cover**, so a drag carries the row as it looks.
+6. `rowAtLeast` (56), the lower bound the bottom margin is made from, is left: still under the phone's 64, so the
+   card still reaches the top (with a little more room); the Mac's rows grew from 30 to 40, nearer it than before.
+
+### Tests
+
+**tests/test_ios_queue_covers.py** (new, 8): the phone's three numbers and the drawing's; every row's cover through
+the one `cover`, the song playing's, Edit's; no `lines` and no `showsLines`; the two lines' faces and colours and the
+length's; the Mac's two numbers and the drawing's, worked out at each Row Size from MacRowSize itself; no number
+column; the Mac's song playing by digest as at a2ca6f07; VoiceOver (covers hidden, every row's words as before); the
+one cover cache (nothing of the queue's own, the app's caches as they were, CoverImage's and CoverCache's sharing and
+calling off).
+
+**Followed on purpose:**
+
+- test_ios_dock_look.py: PHONE_DIGESTS for playingRow (64, the one cover) and playRow, historyRow and pastRow
+  (`rowLabel(row.track)` alone - their plays and words as they were); PHONE_HALVES for rowLabel, QueueRowHeight, the
+  Edit row and `text`; test_the_docks_rows_follow_row_size, whose DockQueueRow half pinned `.dockRowHeight()` and
+  the Small one-line branch - now its 40-or-Row-Size height.
+- test_ios_nowplaying_pages_look.py: test_the_queues_rows_and_foot_on_the_phone pinned `showsLines` and the 48 and 60
+  heights.
+- test_ios_lastfm_a3.py: test_autoplays_rows_are_drawn_under_their_own_heading pinned the rows' `lines:` arguments.
+
+**Mutations** (each applied alone, the tests run, the file put back and its sha256 checked):
+
+| mutation | caught by |
+| --- | --- |
+| the phone's `row` back to 48 | test_the_phones_rows_are_iqueuecovers_numbers |
+| a row to come at the look's 48 (`rowLabel`'s `.lookHeight(DWLook.here.rowHeight)`) | that, test_the_phones_halves_of_the_shared_parts_are_r3bs, test_the_queues_rows_and_foot_on_the_phone |
+| the cover at 43 | test_the_phones_rows_are_iqueuecovers_numbers |
+| no cover on a row to come (only the song playing's) | test_every_row_on_the_phone_has_its_songs_cover, test_the_phones_halves_of_the_shared_parts_are_r3bs |
+| the Mac's number column back (a `number` stored) | test_the_macs_queue_rows_have_no_number_column |
+| the Mac's number column back (drawn, `DockLook.numberWidth`) | test_the_macs_rows_are_album_dc_htmls_numbers, test_the_macs_queue_rows_have_no_number_column, test_the_readouts_that_stand_alone_or_line_up_keep_their_face (test_ios_info_sorted.py) |
+| the phone's cover read by VoiceOver | test_every_row_on_the_phone_has_its_songs_cover, test_a_cover_is_hidden_from_voiceover_and_every_row_says_what_it_said |
+| the Mac's cover read by VoiceOver | test_the_macs_rows_are_album_dc_htmls_numbers, test_a_cover_is_hidden_from_voiceover_and_every_row_says_what_it_said |
+
+### Checks run
+
+The iOS app (generic iOS device, unsigned) and the Mac app (Mac Catalyst, Release, unsigned) built through
+build-locked.sh: BUILD SUCCEEDED, one warning each, the usual appintentsmetadataprocessor's. DeadwaxKit's `swift test`
+(Core untouched); the full pytest; pyflakes on src and tests; check_project.py; every sim on Node 22. Nothing run on a
+device or a simulator.
+
+### Not verified - a device's to say
+
+- How smooth a fast fling and a slow drag are through a long queue on each phone, and on the Mac (742, 746); how fast
+  covers fill in over WireGuard; whether a row ever shows another row's cover while a cell is reused (CoverImage's
+  `.task(id:)` follows the id, so it shouldn't).
+- Offline (743): whether a downloaded song's cover id is its album's, so KeptCovers finds it - Navidrome's answer.
+- VoiceOver (744): that no cover is a stop and every row reads as before.
+- The largest text size (745): the cover centred as the row grows, nothing running into the length.
+- Memory with hundreds of covers decoded: bounded by CoverCache's 96 MB, but not measured.
+- Whether the rows read less crowded to James with an album's rows now carrying their line (740).
