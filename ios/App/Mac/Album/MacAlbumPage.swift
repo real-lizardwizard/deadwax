@@ -65,6 +65,12 @@ struct MacAlbumPage: View {
     @State private var pageTall: Double = 0
     @State private var wordsTall: Double = 0
     @State private var propertiesTall: Double = 0
+    /// (About at the top's second review) What About draws - its lines (true) or its row - following `aboutUnfolds`:
+    /// nil until the page, the hero's words and Properties are measured, About drawn unseen till then, so the first
+    /// it shows is the page's own choice; the first choice at once, every flip after it (a window dragged across the
+    /// height, the Played line or the chips coming in near it) eased as About's other changes are.
+    @State private var aboutFolding: Bool?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The columns (Album.dc.html's .cols): Title takes what the others leave.
     static let columns = [
@@ -141,10 +147,10 @@ struct MacAlbumPage: View {
     /// (About at the top - App Design's amendment, 2 Dec) Whether About may unfold - its lines - or stays folded to its
     /// row: unfolded only when the songs' box loses nothing by it against the page as A4 drew it, and keeps its least
     /// (AboutBlock.MacAlbumRoom). Worked from the page, the hero's words above About, Properties and the box's rows -
-    /// nothing that turns on the choice - so a window dragged taller or shorter flips it once, at one height. Until
-    /// the page is measured, the fit alone decides (About's lines when they fit, as before).
-    private var aboutUnfolds: Bool {
-        guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return true }
+    /// nothing that turns on the choice - so a window dragged taller or shorter flips it once, at one height. Nil
+    /// until the page is measured (`aboutFolding`: About unseen till then).
+    private var aboutUnfolds: Bool? {
+        guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return nil }
         let songs = desk.model.songs.count
         let headings = MacAlbumFacts.songLines(desk.model.songs, headings: desk.model.headings).count - songs
         let room = AboutBlock.MacAlbumRoom(page: pageTall, edges: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove),
@@ -191,6 +197,15 @@ struct MacAlbumPage: View {
                 Double(frame.size.height)
             } action: { (now: Double) -> Void in
                 pageTall = now
+            }
+            // (About at the top's second review) About's lines or row: the first measured choice at once, a flip after
+            // it eased - at once with Reduce Motion
+            .onChange(of: aboutUnfolds, initial: true) { (_: Bool?, now: Bool?) -> Void in
+                guard let now, aboutFolding != nil else {
+                    aboutFolding = now
+                    return
+                }
+                withAnimation(reduceMotion ? nil : AboutDrawn.settle) { aboutFolding = now }
             }
         }
         .macStatus(MacStatusItems.Items(leading: MacAlbumFacts.status(model.songs)))
@@ -392,7 +407,11 @@ struct MacAlbumPage: View {
                 }
                 // (About at the top) About, the last of the hero's words - laid out after them, in what they leave
                 if aboutShown {
-                    About(slot: desk.about, unfolds: aboutUnfolds)
+                    // (About at the top's second review) unseen, untouchable and unread until the page is measured
+                    About(slot: desk.about, unfolds: aboutFolding ?? true)
+                        .opacity(aboutFolding == nil ? 0 : 1)
+                        .allowsHitTesting(aboutFolding != nil)
+                        .accessibilityHidden(aboutFolding == nil)
                         .layoutPriority(-1)
                         .transition(.opacity)
                 }

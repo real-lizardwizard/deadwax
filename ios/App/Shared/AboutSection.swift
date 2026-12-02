@@ -66,10 +66,16 @@ struct AboutFaces {
         return faces
     }
 
-    /// The subtitle kept for More (`closedSubtitle` false, and the words have one): More is drawn for it even when the
-    /// words fit their lines, so it is always one tap away.
-    func waits(_ drawn: AboutBlock.Drawn) -> Bool {
-        !closedSubtitle && drawn.subtitle?.isEmpty == false
+    /// Whether the subtitle is drawn (AboutBlock.subtitleShown): closed only where these faces draw it closed, once
+    /// opened, and (About at the top's second review) always when it is the whole block - no paragraph under it.
+    func subtitleShown(_ drawn: AboutBlock.Drawn, open: Bool) -> Bool {
+        AboutBlock.subtitleShown(drawn, closedSubtitle: closedSubtitle, open: open)
+    }
+
+    /// Whether More (or Less) is offered, drawn and spoken (AboutBlock.moreShown): only with a paragraph - while it
+    /// runs past its lines, while open, or for a subtitle held back for it, so that is always one tap away.
+    func more(_ drawn: AboutBlock.Drawn, overflows: Bool, open: Bool) -> Bool {
+        AboutBlock.moreShown(drawn, closedSubtitle: closedSubtitle, overflows: overflows, open: open)
     }
 }
 
@@ -117,10 +123,15 @@ struct AboutPlace<Frame: View>: View {
     var opens: (() -> Void)? = nil
     @ViewBuilder let frame: (AboutWordsElement) -> Frame
 
+    /// (About at the top's second review) The room has been held here: words drawn after it landed in it, and ease
+    /// More away if they fit (AboutBlockView's `landed`). Words drawn at once - a kept answer, a page's first frame -
+    /// never held one, and settle unseen.
+    @State private var held = false
+
     var body: some View {
         switch slot {
         case .words(let drawn):
-            AboutBlockView(drawn: drawn, faces: faces, opens: opens, frame: frame)
+            AboutBlockView(drawn: drawn, faces: faces, opens: opens, landed: held, frame: frame)
                 .transition(.opacity)
         case .room:
             frame(AboutWordsView(drawn: AboutBlock.room, faces: faces, open: false, overflows: .constant(true),
@@ -129,6 +140,7 @@ struct AboutPlace<Frame: View>: View {
                 .hidden()
                 .accessibilityHidden(true)
                 .transition(.opacity)
+                .onAppear { held = true }
         case .absent:
             EmptyView()
         }
@@ -170,6 +182,9 @@ struct AboutBlockView<Frame: View>: View {
     /// (A4's review) What More does in place of opening the words where they stand - the Mac album page's popover. Nil:
     /// opened in place.
     var opens: (() -> Void)? = nil
+    /// (About at the top's second review) The words landed where the room was held (AboutPlace's `held`): their first
+    /// measure eases More away if they fit - drawn at once (a kept answer, a page's first frame), it settles unseen.
+    var landed = false
     @ViewBuilder let frame: (AboutWordsElement) -> Frame
 
     /// The words opened past their lines - for these words only.
@@ -183,8 +198,10 @@ struct AboutBlockView<Frame: View>: View {
         let text = drawn.paragraph?.text
         let open = opens == nil && text != nil && openFor == text
         let toggle: () -> Void = opens ?? { () -> Void in openFor = open ? nil : text }
-        let more: String? = overflows || open || faces.waits(drawn) ? (open ? AboutWords.less : AboutWords.more) : nil
-        frame(AboutWordsView(drawn: drawn, faces: faces, open: open, overflows: $overflows, toggle: toggle)
+        let more: String? = faces.more(drawn, overflows: overflows, open: open)
+            ? (open ? AboutWords.less : AboutWords.more) : nil
+        frame(AboutWordsView(drawn: drawn, faces: faces, open: open, overflows: $overflows, eases: landed,
+                             toggle: toggle)
             .modifier(AboutSpoken(drawn: drawn, more: more, toggle: toggle, heading: faces.spokenHeading)))
             .onChange(of: text) { (_: String?, _: String?) -> Void in openFor = nil }
     }
@@ -234,6 +251,10 @@ struct AboutWordsView: View {
     let faces: AboutFaces
     let open: Bool
     @Binding var overflows: Bool
+    /// (About at the top's second review) Whether these words' FIRST measure is eased: only words that landed where the
+    /// room was held (AboutPlace's `held`). Drawn at once, it is made at once, so a kept answer's More - there until
+    /// measured - is gone before anyone sees it. Every measure after the first is eased.
+    var eases = false
     let toggle: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -241,10 +262,12 @@ struct AboutWordsView: View {
     /// The lines' height, and the whole's at the same width - 0 until measured.
     @State private var clamped: CGFloat = 0
     @State private var whole: CGFloat = 0
+    /// The words measured at least once - their first measure made (eased only as `eases` says).
+    @State private var measured: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: faces.gap) {
-            if let subtitle = drawn.subtitle, open || faces.closedSubtitle {
+            if let subtitle = drawn.subtitle, faces.subtitleShown(drawn, open: open) {
                 Text(subtitle)
                     .font(faces.subtitle)
                     .foregroundStyle(DWPalette.t3)
@@ -294,7 +317,7 @@ struct AboutWordsView: View {
     }
 
     @ViewBuilder private func foot() -> some View {
-        let more = overflows || open || faces.waits(drawn)
+        let more = faces.more(drawn, overflows: overflows, open: open)
         if let least = faces.footLeast {
             footParts(more: more)
                 .frame(minHeight: least)
@@ -320,12 +343,17 @@ struct AboutWordsView: View {
     }
 
     /// Whether the words run past their lines: the whole taller than the lines (a point's give for rounding) - a
-    /// change eased, at once with Reduce Motion.
+    /// change eased, at once with Reduce Motion. (About at the top's second review) The words' first measure at once
+    /// unless they landed where the room was held (`eases`).
     private func measure() {
-        guard !open, clamped > 0, whole > 0 else { return }
+        guard !open, clamped > 0, whole > 0, let text = drawn.paragraph?.text else { return }
         let runs = whole > clamped + 1
+        let first = measured != text
+        if first {
+            measured = text
+        }
         if runs != overflows {
-            withAnimation(reduceMotion ? nil : AboutDrawn.settle) { overflows = runs }
+            withAnimation(reduceMotion || first && !eases ? nil : AboutDrawn.settle) { overflows = runs }
         }
     }
 }

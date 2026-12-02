@@ -96,6 +96,24 @@ public enum AboutBlock {
         }
     }
 
+    /// (About at the top's second review) Whether the subtitle is drawn: where the page draws it closed
+    /// (`closedSubtitle` - every page but the phone's album page), once the words are opened, and - with no paragraph
+    /// - always: the subtitle alone is the whole block (`of`), with nothing to open, so it is never held back for a
+    /// More that has nothing under it.
+    public static func subtitleShown(_ drawn: Drawn, closedSubtitle: Bool, open: Bool) -> Bool {
+        closedSubtitle || open || drawn.paragraph == nil
+    }
+
+    /// (About at the top's second review) Whether More (or Less) is offered - drawn under the words and VoiceOver's
+    /// action: only with a paragraph to open, and then while it runs past its lines (`overflows`, taken so until
+    /// measured), while it is open, or while the subtitle is held back for it. Never for the subtitle alone - a More
+    /// that does nothing.
+    public static func moreShown(_ drawn: Drawn, closedSubtitle: Bool, overflows: Bool, open: Bool) -> Bool {
+        guard drawn.paragraph != nil else { return false }
+        let held = !subtitleShown(drawn, closedSubtitle: closedSubtitle, open: false) && drawn.subtitle?.isEmpty == false
+        return overflows || open || held
+    }
+
     /// (About at the top) What a page's About place holds now: its words; the ROOM the block takes, held empty while an
     /// answer is still to come, so what lies under it is drawn where it stays (`Showing.slot`, `first`); or nothing -
     /// no description, nothing to ask by, deadwax out of reach, or the room closed once already.

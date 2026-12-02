@@ -1044,7 +1044,9 @@ Library - see [Set up Navidrome](#set-up-navidrome).
 - **About**, under Play and Shuffle (and under Add to my library, and the notes under it, where it has them), above
   the songs: what deadwax says of the album, as on [an artist's page](#artists) but short, so the songs start on the
   first screen - no "About" heading, two lines of the words, then **More** and the link; Wikidata's line shows once
-  you tap **More**, with every word. It's asked by the album's release group (as deadwax's record of your library's
+  you tap **More**, with every word (with no words to show, just Wikidata's line, the line shows on its own, with no
+  **More**). VoiceOver reads it as About's heading: "About", the words, then "heading". It's asked by the album's
+  release group (as deadwax's record of your library's
   folder of it says) and Navidrome's id, once the page knows which it is: it draws one answer, never one and then
   another in its place. What's under it moves at most once as it comes in, smoothly (see
   [an artist's page](#artists)).
@@ -1731,7 +1733,8 @@ grey. No key is needed: without one it's Wikipedia's words or Navidrome's.
   first screen; the Mac's side panel's Selected artist shows three too); **More** under them shows them all and
   **Less** three again. More is there only when the words run past three lines. On the phone's album page About is
   shorter still: two lines, no heading, and Wikidata's line only once you tap **More** (so More is there whenever
-  there's a line to show).
+  there's a line to show). When there's only Wikidata's line - no words under it - that line is About, on every
+  page, with no **More**.
 - **What's under it moves at most once, smoothly - never a jump.** An About the app already has for the page is
   drawn at once, in its place. The first time a page is opened, the room it usually takes - its heading, the line,
   three lines and the link (on the phone's album page, two lines and the link) - is kept empty until the answer comes,
@@ -1755,7 +1758,7 @@ grey. No key is needed: without one it's Wikipedia's words or Navidrome's.
 - VoiceOver reads **About** as a heading (the rotor's Headings stop there, as at Top Songs and Similar Artists),
   then the words as one - Wikidata's line, then every word, and "From Wikipedia" when it's plain words - with
   **More** (or **Less**) and the link among its actions. On the phone's album page, which draws no heading, the
-  words are the heading: VoiceOver says "About, heading", then reads them the same way.
+  words are the heading: VoiceOver says "About", then the words the same way, then "heading".
 
 **Offline**, the Artists page lists what it last listed, an artist with nothing on this phone dimmed (it
 opens nothing). With no list in hand it lists the artists of the albums on the phone, under "Only the
@@ -8529,7 +8532,10 @@ has About (Last.fm's words need **deadwax 2.1.42 or later** and the key). None o
   under it - Top Songs and the albums, the songs - moves at most once, smoothly, never a jump: not at all when the
   words fill the space as usual; up a little for words with no Wikidata line (about 24 points on an artist's page) or
   fewer lines (about 20 a line), down a little for a two-line Wikidata line (about 18), up about 50 for short words
-  with no link. Back, then open the same page again: the words are there at once, no space and no fade.
+  with no link, and more - about 73 on an album, 117 on an artist - for Wikidata's line with no words under it.
+  Back, then open the same page again: the words are there at once, no space and no fade - and **More**, where it
+  shows, is there from the start; where the words fit, there's no **More** fading away and nothing sliding up under
+  it.
 - **723 Nothing to say.** **Not done yet.** An album with no description (one whose folder has no MusicBrainz tags,
   say, and nothing from Navidrome): the empty space closes once, smoothly, and the songs move up to Play and Shuffle.
   Back, and open it again: no space at all, the songs right under Play and Shuffle from the start.
@@ -8543,15 +8549,19 @@ has About (Last.fm's words need **deadwax 2.1.42 or later** and the key). None o
   the drawing's, the band growing to hold them; **More** opens the rest in place. An album's page: About beside the
   cover, under its badge, no wider than 420 points; **More** opens every word in a popover. On the artist's page, as
   About's space closes or the words land, their picture, name and chips don't move - only what's under the band; with
-  VoiceOver, their name and its lines come first, then the chips ("6 in your library"), then About. Make the window as
+  VoiceOver, their name and its lines come first, then the chips ("6 in your library"), then About - swiping right
+  through the band, one after another; if VoiceOver stops on a group you have to step into instead (VO-Shift-Down),
+  say so. Make the window as
   narrow as it goes (880) and wide (1280): nothing cut, the songs still on the page; as short as it goes, at each View
   > Row Size: the album's About is one row, "About" and **More…**, and the songs keep their box. Then drag the album's
   window slowly from short to tall: About stays one row until the songs lose nothing by its lines, then opens to them
-  once - never flickering between the two. The side panel's Selected artist shows three lines too. With VoiceOver, the
-  rotor's Headings stop at "About" on both pages.
+  once, smoothly - never flickering between the two. Open an album with the window just under that height: About
+  comes in already as its row (or just over it, its lines) - never its lines for a moment and then the row. The
+  side panel's Selected artist shows three lines too. With VoiceOver, the rotor's Headings stop at "About" on both
+  pages.
 - **727 Both phones and the Mac.** **Not done yet.** 720-725 on Green Anole, then on Ethan's phone (or "not done
-  yet"), and 726 on the Mac. With VoiceOver on a phone, an album's About is still in the rotor's Headings ("About,
-  heading", then the words), though no heading is drawn.
+  yet"), and 726 on the Mac. With VoiceOver on a phone, an album's About is still in the rotor's Headings, though
+  no heading is drawn: VoiceOver says "About", the words, then "heading".
 
 ## What it can't do yet
 

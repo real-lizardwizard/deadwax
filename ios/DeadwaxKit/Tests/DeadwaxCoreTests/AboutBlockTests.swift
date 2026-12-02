@@ -451,6 +451,38 @@ import Testing
         #expect(ask.key != AboutBlock.nothingToAsk)
     }
 
+    /// (About at the top's second review) The subtitle alone - Wikidata's line, no words (an album with a Wikidata
+    /// entry and no Wikipedia summary) - is the whole block on every page: drawn closed even where the page holds the
+    /// subtitle back for More (the phone's album page), and no More, drawn or spoken, that would open nothing.
+    @Test func theSubtitleAloneIsDrawnAndOffersNoMore() {
+        let alone = Self.drawn(nil, subtitle: "1994 album by Portishead")
+        let both = Self.drawn("Dummy is the debut album.", subtitle: "1994 album by Portishead")
+        let words = Self.drawn("Dummy is the debut album.")
+        // drawn closed on every page, the short one too
+        for closed in [true, false] {
+            #expect(AboutBlock.subtitleShown(alone, closedSubtitle: closed, open: false))
+            #expect(AboutBlock.subtitleShown(alone, closedSubtitle: closed, open: true))
+            for overflows in [true, false] {
+                #expect(!AboutBlock.moreShown(alone, closedSubtitle: closed, overflows: overflows, open: false))
+            }
+        }
+        // with words: the short page holds the subtitle back until opened, and offers More for it even where the
+        // words fit their lines; every other page draws it closed and offers More only past the lines
+        #expect(!AboutBlock.subtitleShown(both, closedSubtitle: false, open: false))
+        #expect(AboutBlock.subtitleShown(both, closedSubtitle: false, open: true))
+        #expect(AboutBlock.subtitleShown(both, closedSubtitle: true, open: false))
+        #expect(AboutBlock.moreShown(both, closedSubtitle: false, overflows: false, open: false))
+        #expect(!AboutBlock.moreShown(both, closedSubtitle: true, overflows: false, open: false))
+        #expect(AboutBlock.moreShown(both, closedSubtitle: true, overflows: true, open: false))
+        #expect(AboutBlock.moreShown(both, closedSubtitle: true, overflows: false, open: true))
+        // words with no subtitle: More only past the lines (or open) on either page
+        #expect(!AboutBlock.moreShown(words, closedSubtitle: false, overflows: false, open: false))
+        #expect(AboutBlock.moreShown(words, closedSubtitle: false, overflows: true, open: false))
+        // the room has every part: More, and its subtitle held back on the short page, as a block with words would
+        #expect(AboutBlock.moreShown(AboutBlock.room, closedSubtitle: false, overflows: true, open: false))
+        #expect(!AboutBlock.subtitleShown(AboutBlock.room, closedSubtitle: false, open: false))
+    }
+
     /// The room is held while an answer is still to come; an answer of none closes it once, and it never comes back
     /// for the page's life - however its question changes under it - while words that come after all are drawn.
     @Test func noneClosesTheRoomOnceForThePagesLife() {

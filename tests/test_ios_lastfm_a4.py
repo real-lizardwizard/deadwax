@@ -134,10 +134,12 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
     mac_album = code(MAC_ALBUM)
     hero = body(mac_album, "private var hero: some View {")
     in_order(hero, "CoverImage(", "Text(model.name)", "artistLine", "Text(model.meta)", "Text(played)", "chips",
-             "mine lines", "wordsTall = now", "About(slot: desk.about, unfolds: aboutUnfolds)")
+             "mine lines", "wordsTall = now", "About(slot: desk.about, unfolds: aboutFolding ?? true)")
+    # (About at the top's second review) unseen, untouchable and unread until the page is measured
     assert (f"chips .padding(.top, 10) mine lines }} .{MEASURED}wordsTall = now }} if aboutShown {{ About(slot: "
-            "desk.about, unfolds: aboutUnfolds) .layoutPriority(-1) .transition(.opacity) } } .frame(maxWidth: "
-            ".infinity, alignment: .leading)") in hero
+            "desk.about, unfolds: aboutFolding ?? true) .opacity(aboutFolding == nil ? 0 : 1) "
+            ".allowsHitTesting(aboutFolding != nil) .accessibilityHidden(aboutFolding == nil) .layoutPriority(-1) "
+            ".transition(.opacity) } } .frame(maxWidth: .infinity, alignment: .leading)") in hero
     assert (f"VStack(alignment: .leading, spacing: 0) {{ hero .layoutPriority(2) if let album = model.album {{ "
             f"songs(album) .padding(.top, Drawn.boxAbove) .layoutPriority(1) properties(album) .{MEASURED}"
             "propertiesTall = now } } else {") in mac_album
@@ -267,17 +269,19 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
     # (A4's review) the words alone are the element, made before the page's frame lays its heading beside them - so
     # .ignore swallows no heading's .isHeader, and the headings rotor stops at About
     view = body(section, "struct AboutBlockView<Frame: View>: View {")
-    assert ("frame(AboutWordsView(drawn: drawn, faces: faces, open: open, overflows: $overflows, toggle: toggle) "
+    assert ("frame(AboutWordsView(drawn: drawn, faces: faces, open: open, overflows: $overflows, eases: landed, "
+            "toggle: toggle) "
             ".modifier(AboutSpoken(drawn: drawn, more: more, toggle: toggle, heading: faces.spokenHeading))) "
             ".onChange(of: text)") in view
     assert "typealias AboutWordsElement = ModifiedContent<AboutWordsView, AboutSpoken>" in section
     assert "@ViewBuilder let frame: (AboutWordsElement) -> Frame" in view
     assert section.count(".accessibilityElement(") == 1 and section.count(".accessibilityLabel(") == 1
     # More or Less while the words run past their lines (or a subtitle waits for More) - or More alone, where More
-    # opens them elsewhere (`opens`)
+    # opens them elsewhere (`opens`); (About at the top's second review) only with words to open - Core's moreShown -
+    # so the subtitle alone offers VoiceOver no More that does nothing, on every page
     assert ("let open = opens == nil && text != nil && openFor == text let toggle: () -> Void = opens ?? { () -> Void "
-            "in openFor = open ? nil : text } let more: String? = overflows || open || faces.waits(drawn) ? (open ? "
-            "AboutWords.less : AboutWords.more) : nil") in view
+            "in openFor = open ? nil : text } let more: String? = faces.more(drawn, overflows: overflows, open: open) ? "
+            "(open ? AboutWords.less : AboutWords.more) : nil") in view
     assert "var opens: (() -> Void)? = nil" in view
     # opened only for these words: other words start closed
     assert ".onChange(of: text) { (_: String?, _: String?) -> Void in openFor = nil }" in view
@@ -353,15 +357,25 @@ def test_three_lines_more_or_less_and_the_link_beside_the_app():
     assert "ScrollView" not in shown and "ViewThatFits" not in shown
     # (About at the top's review) More coming or going eased, as About's place is - at once with Reduce Motion - and
     # taken to be drawn until measured, as the room is laid out, so words landing in the room keep its foot
-    assert ("private func measure() { guard !open, clamped > 0, whole > 0 else { return } let runs = whole > clamped + "
-            "1 if runs != overflows { withAnimation(reduceMotion ? nil : AboutDrawn.settle) { overflows = runs } } }"
-            ) in words
+    # (About at the top's second review) - the words' FIRST measure at once unless they landed where the room was held
+    # (AboutPlace's `held`, handed down as `landed` and `eases`): a kept answer, or a page's first frame, settles unseen,
+    # never fading More out
+    assert ("private func measure() { guard !open, clamped > 0, whole > 0, let text = drawn.paragraph?.text else { "
+            "return } let runs = whole > clamped + 1 let first = measured != text if first { measured = text } if runs "
+            "!= overflows { withAnimation(reduceMotion || first && !eases ? nil : AboutDrawn.settle) { overflows = runs "
+            "} } }") in words
+    assert "@State private var measured: String?" in body(words, "struct AboutWordsView: View {")
+    assert "@Binding var overflows: Bool var eases = false let toggle: () -> Void" in body(
+        words, "struct AboutWordsView: View {")
+    assert "var landed = false @ViewBuilder let frame:" in body(words, "struct AboutBlockView<Frame: View>: View {")
+    assert words.count("eases") == 3 and words.count("landed") == 3
     assert "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in body(words, "struct AboutWordsView: View {")
     assert "@State private var overflows = true" in body(words, "struct AboutBlockView<Frame: View>: View {")
     assert words.count("overflows = ") == 2
     foot = body(words, "@ViewBuilder private func foot(")
     assert foot == (
-        "@ViewBuilder private func foot() -> some View { let more = overflows || open || faces.waits(drawn) if let "
+        "@ViewBuilder private func foot() -> some View { let more = faces.more(drawn, overflows: overflows, open: "
+        "open) if let "
         "least = faces.footLeast { footParts(more: more) .frame(minHeight: least) } else if more || "
         "AboutBlock.credited(drawn.paragraph) != nil { footParts(more: more) } }")
     parts = body(words, "@ViewBuilder private func footParts(")
@@ -384,7 +398,8 @@ def test_three_lines_more_or_less_and_the_link_beside_the_app():
     # the subtitle quiet, the paragraph in the second colour - (App Design's amendment) the subtitle drawn closed, or
     # (the phone album page's) only once opened
     assert "Text(subtitle) .font(faces.subtitle) .foregroundStyle(DWPalette.t3)" in words
-    assert "if let subtitle = drawn.subtitle, open || faces.closedSubtitle {" in body(words, "struct AboutWordsView: View {")
+    assert ("if let subtitle = drawn.subtitle, faces.subtitleShown(drawn, open: open) {" in
+            body(words, "struct AboutWordsView: View {"))
     assert "Text(text) .font(faces.words) .foregroundStyle(DWPalette.t2)" in words
 
 
@@ -684,8 +699,8 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
     assert ("public func unfolds(block: Double, before: (block: Double, row: Double)) -> Bool { let unfolded = "
             "songs(about: block) return unfolded >= least && unfolded >= songsBefore(block: before.block, row: "
             "before.row) }") in block
-    assert body(page, "private var aboutUnfolds: Bool {") == (
-        "private var aboutUnfolds: Bool { guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return true } let "
+    assert body(page, "private var aboutUnfolds: Bool? {") == (
+        "private var aboutUnfolds: Bool? { guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return nil } let "
         "songs = desk.model.songs.count let headings = MacAlbumFacts.songLines(desk.model.songs, headings: "
         "desk.model.headings).count - songs let room = AboutBlock.MacAlbumRoom(page: pageTall, edges: "
         "Double(Drawn.top + Drawn.bottom + Drawn.boxAbove), cover: Double(Drawn.cover), words: wordsTall, properties: "
@@ -693,6 +708,15 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
         "songs, headings: headings)) return room.unfolds(block: MacAlbumAboutDrawn.block, before: (block: "
         "MacAlbumAboutDrawn.before, row: MacAlbumAboutDrawn.beforeRow)) }")
     assert page.count("aboutUnfolds") == 2
+    # (About at the top's second review) what About draws follows it: nil - unseen - until measured, the first choice
+    # at once, a flip after it (the Played line or the chips coming in near the height) eased, at once with Reduce
+    # Motion
+    assert "@State private var aboutFolding: Bool?" in page
+    assert ("pageTall = now } .onChange(of: aboutUnfolds, initial: true) { (_: Bool?, now: Bool?) -> Void in guard let "
+            "now, aboutFolding != nil else { aboutFolding = now return } withAnimation(reduceMotion ? nil : "
+            "AboutDrawn.settle) { aboutFolding = now } }") in page
+    assert page.count("aboutFolding = now") == 2
+    assert "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in page
     ascender, descender, gap = fonts.vertical("MPLUS1-Regular")
     assert round(ascender - descender + gap, 3) == 1.448
     assert all(fonts.vertical(name) == (ascender, descender, gap) for name in ("MPLUS1-SemiBold", "MPLUS1-Bold"))
@@ -709,12 +733,12 @@ def test_the_room_is_the_blocks_own_held_unseen_and_closes_once():
     section = code(SECTION)
     assert body(section, "struct AboutPlace<Frame: View>: View {") == (
         "struct AboutPlace<Frame: View>: View { let slot: AboutBlock.Slot let faces: AboutFaces var opens: (() -> "
-        "Void)? = nil @ViewBuilder let frame: (AboutWordsElement) -> Frame var body: some View { switch slot { case "
-        ".words(let drawn): AboutBlockView(drawn: drawn, faces: faces, opens: opens, frame: frame) "
-        ".transition(.opacity) case .room: frame(AboutWordsView(drawn: AboutBlock.room, faces: faces, open: false, "
-        "overflows: .constant(true), toggle: {}) .modifier(AboutSpoken(drawn: AboutBlock.room, more: nil, toggle: {}, "
-        "heading: faces.spokenHeading))) .hidden() .accessibilityHidden(true) .transition(.opacity) case .absent: "
-        "EmptyView() } } }")
+        "Void)? = nil @ViewBuilder let frame: (AboutWordsElement) -> Frame @State private var held = false var body: "
+        "some View { switch slot { case .words(let drawn): AboutBlockView(drawn: drawn, faces: faces, opens: opens, "
+        "landed: held, frame: frame) .transition(.opacity) case .room: frame(AboutWordsView(drawn: AboutBlock.room, "
+        "faces: faces, open: false, overflows: .constant(true), toggle: {}) .modifier(AboutSpoken(drawn: "
+        "AboutBlock.room, more: nil, toggle: {}, heading: faces.spokenHeading))) .hidden() .accessibilityHidden(true) "
+        ".transition(.opacity) .onAppear { held = true } case .absent: EmptyView() } } }")
     assert body(section, "struct AboutSection: View {") == (
         "struct AboutSection: View { let slot: AboutBlock.Slot var body: some View { AboutPlace(slot: slot, faces: "
         ".phone) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: 0) { "
@@ -846,10 +870,26 @@ def test_the_phones_album_page_draws_about_short_and_only_there():
         "faces.closedSubtitle = false faces.spokenHeading = true return faces }")
     assert ("var lines: Int = AboutBlock.lines var closedSubtitle = true var spokenHeading = false" in
             body(section, "struct AboutFaces {"))
-    # More drawn for a subtitle kept for it, even where the words fit their lines - never out of reach
-    assert body(section, "func waits(") == (
-        "func waits(_ drawn: AboutBlock.Drawn) -> Bool { !closedSubtitle && drawn.subtitle?.isEmpty == false }")
-    assert section.count("faces.waits(drawn)") == 2
+    # More drawn for a subtitle kept for it, even where the words fit their lines - never out of reach; (About at the
+    # top's second review) and the subtitle alone - no words under it - drawn closed, with no More: Core's rules
+    # (AboutBlockTests' theSubtitleAloneIsDrawnAndOffersNoMore), which every page's faces ask
+    assert body(section, "func subtitleShown(") == (
+        "func subtitleShown(_ drawn: AboutBlock.Drawn, open: Bool) -> Bool { AboutBlock.subtitleShown(drawn, "
+        "closedSubtitle: closedSubtitle, open: open) }")
+    assert body(section, "func more(") == (
+        "func more(_ drawn: AboutBlock.Drawn, overflows: Bool, open: Bool) -> Bool { AboutBlock.moreShown(drawn, "
+        "closedSubtitle: closedSubtitle, overflows: overflows, open: open) }")
+    assert section.count("faces.more(drawn, overflows: overflows, open: open)") == 2
+    assert section.count("faces.subtitleShown(drawn, open: open)") == 1
+    assert "waits" not in section and "closedSubtitle ||" not in section
+    rules = flat(core("AboutBlock.swift"))
+    assert body(rules, "public static func subtitleShown(") == (
+        "public static func subtitleShown(_ drawn: Drawn, closedSubtitle: Bool, open: Bool) -> Bool { closedSubtitle "
+        "|| open || drawn.paragraph == nil }")
+    assert body(rules, "public static func moreShown(") == (
+        "public static func moreShown(_ drawn: Drawn, closedSubtitle: Bool, overflows: Bool, open: Bool) -> Bool { "
+        "guard drawn.paragraph != nil else { return false } let held = !subtitleShown(drawn, closedSubtitle: "
+        "closedSubtitle, open: false) && drawn.subtitle?.isEmpty == false return overflows || open || held }")
     assert "ArtistSectionHead" not in body(section, "struct AboutShort: View {")
     assert section.count(".phoneShort") == 1 and section.count("faces.spokenHeading") == 3
     # the album page alone - the phone's artist page whole, the Mac's pages their own
