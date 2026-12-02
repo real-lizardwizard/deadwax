@@ -781,11 +781,15 @@ it counts. M PLUS 1's own figures are all one width too, so a count inside a sen
 draws it: "Downloading - 4 of 12 songs", Settings > Downloads' amount and counts while songs come, an album's download
 line, the Mac Queue's time left - holds still as well. A readout beside words sits on the same line as them. Lines are
 spaced as the design draws them, 1.35 times the text's size (M PLUS 1's own would be 1.45), on iOS 26 and macOS 26 and
-later; on an older iPhone a title or note that wraps sits a little further apart. (Until 25 Nov the app was in Noto
-Sans, the web app's face, which the web app keeps; from 25 Nov to 1 Dec in another pair.) Both faces cover Latin with
-every European language's accents, Vietnamese, and Japanese - kana and kanji drawn in the faces' own design, so a
-Japanese title matches the rest. Neither has Greek or Cyrillic: those, like Korean or Arabic, are drawn in iOS's own
-face, a letter at a time. Both grow and shrink with your text size as iOS's own did. A few things are still in iOS's
+later - except in text iOS draws itself: the navigation bars' titles, the search fields, the segmented controls and,
+most likely, the boxes you type in keep the font's own, taller line. On an older iPhone a title or note that wraps
+sits a little further apart everywhere. Lines are taller than in the 25 Nov build: words' lines about 11% and a
+readout's alone about 20%, so a row as tall as its text (Info's facts, a note, a description, Now Playing's times) is
+a point or two taller - as the design draws it. (Until 25 Nov the app was in Noto Sans, the web app's face, which the
+web app keeps; from 25 Nov to 1 Dec in another pair.) Both faces cover Latin with every European language's accents,
+Vietnamese, and Japanese - the kana and some 5,300 kanji drawn in the faces' own design, so a Japanese title matches
+the rest; a rarer kanji is drawn in iOS's own face, partway through the title. Neither face has Greek or Cyrillic:
+those, like Korean or Arabic, are drawn in iOS's own face, a letter at a time. Both grow and shrink with your text size as iOS's own did. A few things are still in iOS's
 face: the symbols, the menus, alerts and swipe buttons (iOS draws those itself), and ids, paths and versions on screens
 the new look hasn't redrawn, which keep the phone's monospace. **Bold Text** (the iPhone's Settings > Accessibility >
 Display & Text Size) makes iOS's face heavier, but not M PLUS 1 or M PLUS 1 Code.
@@ -8240,14 +8244,19 @@ were, and lines are spaced as the design canvas spaces them. Japanese titles now
 
 - **700 The faces.** **Not done yet.** On both phones and the Mac, look at a page of each kind - the Library, an album,
   Now Playing, the Queue, Info, the EQ, Search, Requests and Settings: the words are M PLUS 1 and the readouts M PLUS 1
-  Code, as the design canvas draws them. A title or a note that wraps onto a second line sits as close as on the
-  boards, not further apart. Where a readout sits beside words - Settings' Downloads row, the EQ's preamp, Info's
-  facts, the Mac's tables and status bar, the player bar's line under the title - both sit on one line, the readout
-  not higher or lower. The readouts look a little larger than before at the same size, and narrower. Say anything that
-  looks too heavy, too light, too big or out of place.
+  Code, as the design canvas draws them. Lines are taller than in the 25 Nov build - words' lines about 11%, a line of
+  readouts alone about 20% - so a row as tall as its text (Info's facts, a note, a description, Now Playing's times) is
+  a point or two taller: that is the design's spacing, not a fault. A title or a note that wraps onto a second line sits
+  as close as on the boards, not further apart - except where iOS draws the text itself: a navigation bar's title, the
+  search field, a segmented control and a box you type in (a tag, the lyrics editor) keep the font's own, taller
+  spacing; say if one of those looks out of place beside the rest. Where a readout sits beside words - Settings'
+  Downloads row, the EQ's preamp, Info's facts, the Mac's tables and status bar, the player bar's line under the title -
+  both sit on one line, the readout not higher or lower. The readouts look a little larger than before at the same size,
+  and narrower. Say anything that looks too heavy, too light, too big or out of place.
 - **701 Japanese titles.** **Not done yet.** Find an album or a song with a Japanese title (in Search, if the library
   has none): in its row, on the album's page, in Now Playing and in the player bar, the kana and kanji are in the same
-  face as the Latin letters beside them, not a different or heavier one, and the row is no taller than its neighbours.
+  face as the Latin letters beside them, not a different or heavier one (all but a rare kanji, outside the faces' some
+  5,300, which iOS draws in its own face), and the row is no taller than its neighbours.
   A Greek or Cyrillic name still draws - every letter, none a box - in iOS's own face.
 - **702 The tab bar.** **Not done yet.** On both phones: Library, Search, Requests and Settings each whole under its
   symbol, at the standard text size and at the largest, none cut short or crowding its neighbour; Requests' count
@@ -8258,9 +8267,10 @@ were, and lines are spaced as the design canvas spaces them. Japanese titles now
   phone (an iPhone SE or mini) and stays between them on a wider one; at no size does anything overlap or get cut.
   On the Mac, the player bar's clocks hold still as they count.
 - **704 A long title truncating.** **Not done yet.** A song or an album whose title is too long for its row: on one
-  line ending in "…", as before, the row no taller - in the Library's rows, an album's songs, Search, the player bar,
-  the Queue and the Mac's lists. On an artist's page, under Similar Artists, "Not in your library" under a tile is
-  whole, not cut.
+  line ending in "…", as before, the row no taller than one with a short title - in the Library's rows, an album's
+  songs, Search, the player bar, the Queue and the Mac's lists. On an artist's page, under Similar Artists, "Not in
+  your library" under a tile is whole, not cut to "Not in your libr…" (its letters may sit a hair closer than
+  elsewhere: that is how it fits).
 - **705 The largest text size on the phone.** **Not done yet.** Under the iPhone's Settings > Accessibility > Display
   & Text Size > Larger Text, at the largest size before the accessibility ones and at the largest of all: nothing is
   cut off or overlapping. In particular, the Library's switch folds under its circles with each word whole - with no

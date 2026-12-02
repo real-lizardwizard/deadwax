@@ -26685,9 +26685,9 @@ Under the brief's 25 MB line, so whole, not a Latin subset.
   thousandth of an em: the variable font's 6 and 9 are a fraction of a unit wider between its weights, and Regular
   rounds them to 634 of 1000 against 633 (0.017 pt at 17); Medium, SemiBold and Bold come out even. So a count inside
   a sentence no longer shifts as it changes; the app still asks no `.monospacedDigit()`.
-- **Scripts**: both faces have Latin with every European language's accents, Vietnamese, and Japanese (kana, kanji);
-  **neither has Greek or Cyrillic** - Cyrillic in the words is a loss against the 25 Nov face, which had it. iOS's
-  cascade draws them, a letter at a time.
+- **Scripts**: both faces have Latin with every European language's accents, Vietnamese, and Japanese (181 kana and
+  5,289 kanji - a rarer kanji is drawn in iOS's face, partway through a title); **neither has Greek or Cyrillic** -
+  Cyrillic in the words is a loss against the 25 Nov face, which had it. iOS's cascade draws them, a letter at a time.
 - **Kerning and ligatures, read from the files**: M PLUS 1's kerning (GPOS `kern`, pair lookups of formats 1 and 2)
   goes both ways - "Playlists" 0.042 em narrower than its letters, "Artists" 0.019 em *wider* (Ar and rt kerned
   apart) - where the 25 Nov face's only ever narrowed a line; and its `liga` makes ff, ffi and ffl one glyph each,
@@ -26721,13 +26721,23 @@ Measured with ImageRenderer: a held line is 1.35 × its size at every size from 
 first-text baseline still lines up (`Typeface.wordsBaselineUnderCentre`: 1 − 1.35 / 2 = 0.325 em from iOS 26; 0.436,
 M PLUS 1's own, before it).
 
+**Taller than the build James has** (after review). Against M PLUS 1's own 1.448 a held line is shorter, but the
+25 Nov build drew its words at Libre Franklin's own 1.212 and its readouts at Courier Prime's 1.123 - nothing held
+them. From iOS 26 every line is the boards' 1.35, so words' lines are about **11% taller** than in his last build and
+a line of readouts alone about **20%**: a row as tall as its text, with no height of its own, grows about 1.8 pt at
+13 pt (13 × (1.35 − 1.212)) - Info's facts, notes, descriptions, Now Playing's times row - and a readout-only line
+about 3. That is what the design asks for (the boards' 1.35), so it stays; check 700 says it, so it isn't taken for
+a fault.
+
 **Where it isn't held:**
 - **iOS 17-25 and macOS before 26**: `lineHeight(_:)` is iOS 26's; there the app draws M PLUS 1's own 1.448, a
   wrapped title a seventh further apart than the boards. (`lineSpacing` can't do it: it adds space, and a negative
-  value draws nothing different - measured.) Both phones and the Mac run 26.
+  value draws nothing different - measured.) Both phones run iOS 27.2.1 and the Mac macOS 27.2.1 (read from the
+  devices on 2 Dec), so all three hold it.
 - **Text UIKit draws for SwiftUI**: the navigation bars' titles and buttons, the search fields, segmented controls and,
   most likely, TextField and TextEditor keep the face's own line. One-line bars look no different; a TextEditor's
-  several lines (the lyrics and tag editors) would sit 1.448 apart - not seen.
+  several lines (the lyrics and tag editors) would sit 1.448 apart - not seen. Check 700 asks James to look at them;
+  docs/ios.md's faces paragraph says it.
 - **The boards' headings** set 1.15 (`.h1`, `.big`); the app holds them at 1.35 like everything else - a one-line
   heading is a hair taller than drawn, a two-line one 0.2 em further apart. Not changed: one place, one number.
 
@@ -26741,6 +26751,19 @@ Measured with the shaped widths above, at every size each test works out:
   - Mac Server settings' `twoColumns` **990 → 1006** (MacServerSettingsPage): the widest chips with Revert are 446
     (437 before); still two at the window's opening page of 1060.
   - EQPagePieces' comment: about 180 for Tone's value button (181 before); `macValueMost` stays 140.
+  - (After review) Similar Artists' "Not in your library" under a tile: at the phone's footnote it is 113.5 shaped
+    (114.0 by its advances alone), 1.3% over the 112 tile at every standard size (the side grows with the footnote).
+    An iPhone's Text doesn't tighten a line unless asked (`allowsTightening` is false by default) and cut it to "Not
+    in your libr…" - seen in the reviewer's ImageRenderer render, with held lines and without. So the face's line
+    under the name now asks, `.allowsTightening(true)` (SimilarArtistsSection.swift's SimilarArtistFace), and draws
+    whole; the name's line doesn't, and the words and the tile are as they were. The first claim here - that SwiftUI
+    tightens before it cuts - came from a Catalyst ImageRenderer on this Mac, which tightens even when refused: there
+    the line drew whole down to a frame of 108.5 with tightening refused (1.046 - AppKit's old 1.05 rule) and to 106.5
+    asked (1.066), cut at 108 and 106. That isn't the phone's answer.
+    test_ios_lastfm_a2.py holds it: the Mac's line (12) fits the tile; the phone's fits, or its line asks to tighten
+    and is over by no more than `TIGHTEN_MOST`, 2% - well inside AppKit's documented 5% and the 6.6% measured, since
+    UIKit says only that the most it tightens is "dependent on the font, line width, and other factors". Removing
+    `.allowsTightening(true)` fails it.
 - **The same in the app, the tests' worked numbers re-pinned**
   - Now Playing's readout between the times: through xxxLarge on a 375 phone (it went under from xxxLarge), and on a
     393 phone even at accessibility1, 5 to spare; the shuffle's widest whole on its own line there (it wrapped).
@@ -26753,9 +26776,6 @@ Measured with the shaped widths above, at every size each test works out:
     to R2b's); Find's "N of M" now folds the line on 402 under a Year order with a four-figure find.
   - The Queue's top fits whole at xLarge with 5 to spare (12 before), the EQ's at xxxLarge with 16 (22): both still
     fold where R3b put them.
-  - Similar Artists' "Not in your library" at 13 is 113.5 by its advances, 1.3% over the 112 tile: it draws whole,
-    SwiftUI tightening the line before it would cut it (rendered on this Mac: its ink 109 in the tile, 112 in a wider
-    frame). The tile kept the drawing's 112; check 704.
   - Server settings' Revert with an address goes across its card and wraps from the standard size (from xxxLarge);
     Needs a look's Tags foot at the Mac's narrowest editor takes its third way, It's fine a line of its own (391 of
     378); Library care's whole facts line would take two lines beside Rescan (three); A4's About block on the Mac
@@ -26787,6 +26807,11 @@ Measured with the shaped widths above, at every size each test works out:
   reads the index); the ios tests alone 1213 passed, 1 skipped; DeadwaxKit's swift test 2781 passed (6 known issues),
   exit 0; all 100 sims on Node 22.23.4; check_project.py ok; pyflakes (src, tests) clean; both apps built unsigned,
   each log's one warning App Intents' metadata note, as before; the .xcodeproj unchanged.
+- **After review (2 Dec)**, a commit of its own: Similar Artists' line allowed to tighten and its test strict again
+  (above), the lines' height against the 25 Nov build said (above, and in check 700), docs/ios.md's faces paragraph
+  (some 5,300 kanji, the rest in iOS's face; the text iOS draws itself keeps the taller line) and checks 700, 701 and
+  704, the devices' versions. Its checks and its mutation (`.allowsTightening(true)` removed: test_ios_lastfm_a2.py's
+  `test_what_the_mac_reaches_draws_at_the_macs_sizes` fails) are in that commit's message.
 
 ### What only a device can tell (checks 700-707)
 
