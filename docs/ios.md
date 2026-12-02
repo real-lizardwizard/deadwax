@@ -8814,16 +8814,19 @@ M PLUS 1, the face of the row's label.
   still fixed-width, and so are the other files' names under "and 2 other files:", as before. On the Mac, Edit Album's
   **Delete** tab: in its grey box, the count ("12 tracks · 412 MB") and "and 2 other files:" are now in the words'
   face, at the same size as before, in the same colours; the files' names under them are still fixed-width, and so is
-  the folder beside the cover. The box is as tall as before. Don't delete anything: look, then close.
+  the folder beside the cover. On macOS 26 the box is as tall as before; on an older macOS each of those two lines is
+  a little taller (about 2.6 points). Don't delete anything: look, then close.
 - **773 A track's every tag.** **Not done yet.** On the Mac, Edit Album's **Tags**, click a row, then **See a File's
   Every Tag…**: under **Tags**, **Audio**, **MusicBrainz** and **File**, every value is in the words' face at the
   size of **Artist**'s and **Album**'s - the numbers (**#**, **Disc**, **Date**, **Original date**, **BPM**,
   **Length**, **Bitrate**, **Sample rate**, **Bit depth**, **Size**), the codes (**Catalog #**, **Barcode**,
   **ISRC**) and every MusicBrainz id, each a little larger than before; each of those rows is a hair taller (about 0.7
-  points), as tall as a row of words. Only **File name** is still fixed-width and smaller. On the phone, Edit Album's
-  **Tags**, a track's **›**: the same, its values as large as its words, File name alone fixed-width - and each
-  MusicBrainz id now takes two lines, so its row is taller than before (about 13 points; Release group ID's, which
-  already took two, about 8).
+  points), as tall as a row of words. Only **File name** is still fixed-width and smaller. Whether a long id fits on
+  one line in that window or wraps hasn't been seen: say which, and that none is cut short. On the phone, Edit
+  Album's **Tags**, a track's **›**: the same, its values as large as its words, File name alone fixed-width - and
+  each MusicBrainz id is whole on two lines, never cut short with "…": its row is taller than before (about 8 to 13
+  points, depending on the phone's width). An id may break anywhere on its line, even inside a group of letters;
+  that's expected. The label stays level with the id's first line.
 - **774 What stays fixed-width.** **Not done yet.** Open the EQ (on the phone **Settings > Playback > EQ**, on the
   Mac Settings' **Playback** box, **Open the EQ**) and turn **Advanced** on: with **Automatic** on, the **Preamp**
   row's value is still fixed-width and still ticks as you drag a band. If deadwax asks you to sign in again with the

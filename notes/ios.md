@@ -28941,7 +28941,7 @@ build of the rest".
      the words' face since Info sorted.
    - Ruled: codes and ids are words, on both apps through Core's field. This takes back "a MusicBrainz id in the Tags
      inspector" from "Kept". Built after review; Album info is as it was.
-4. **Outside the slice, no change.** None of these is a fact row of the kind the rule names:
+4. **Outside the slice, no change** (App Design's ruling 4):
    - **The raw "All tags in this file" lists.** On the phone (Edit/TagsPages.swift:375-399) they are a PhoneGroup of
      stacked pairs: each tag's name in `Phone.mono(.extraSmall)` over its value, already in the words'
      `Phone.text(.row)`, then the file's name in `Phone.mono(.extraSmall)`. On the Mac (Mac/Edit/MacTagsTab.swift:
@@ -28965,12 +28965,25 @@ build of the rest".
   - A MusicBrainz id at 13 in M PLUS 1 is 270 pt wide (207 at 11.5 fixed-width, measured with tests/ios_fonts.py). In
     a narrow sheet it may take a second line. Not seen.
 - **The phone's track page: each MusicBrainz id row is taller.**
-  - An id is 332 pt wide at 16 in M PLUS 1, against 234 at 13 fixed-width. The value's column is about 237 pt on a
-    393-pt-wide phone (16 each side, the label 116 or more, a gap of 8), so every id now takes two lines.
-  - At 16 the row is 2 x 21.6 + 12 = 55.2, against 42 (one line at 13), so it grows about 13 pt. Release group ID's
-    label is 127 pt, so its id already took two lines at 13 (47.1); it grows about 8 pt.
-  - Catalog #, Barcode and ISRC (118-132 pt at 16) stay on one line.
-  - Worked out from the fonts, not seen.
+  - An id is about 300-351 pt wide at 16 in M PLUS 1 (332 for the tests' id), against 234 at 13 fixed-width.
+  - (Corrected after the second review) InspectorRow is an HStack with spacing 8 holding the label, a Spacer and the
+    value, so the stack's 8 falls on both sides of the Spacer - two gaps, as this file counts them elsewhere ("three
+    gaps of 8 (a Spacer's two among them)"). The value's column is 393 - 32 - 116 - 16 = **229 pt** on a 393-pt phone,
+    238 on a 402-pt one, about 276 on a 440-pt one. So every id now takes two lines on any current phone.
+  - At 16 the row is 2 x 21.6 + 12 = 55.2. Before, an id at 13 fixed-width (234 pt) already took two lines where the
+    column is under 234 (47.1 tall) and one where it isn't (42). So the row grows **about 8 to 13 pt, depending on the
+    phone's width** - 8 on a 393-pt phone, 13 on a 402-pt one. Release group ID's label is 127 pt, so its id always
+    took two lines; it grows about 8 pt.
+  - Before iOS 26 a line is the face's own, 1.448 x 16 = 23.2, so a two-line id row is about 58 pt.
+  - Nothing holds a value to one line or shrinks it: InspectorRow, PhoneGroup and the track page set no lineLimit,
+    truncationMode or minimumScaleFactor. A value wraps right-aligned in its own column, the label on the first
+    line's baseline. App Design, 2 Dec: two lines is right - an id wraps, never truncated, no smaller size, as Album
+    info already draws its ids; check 773 says so.
+  - Where an id breaks: by Unicode's line-breaking rules, a hyphen followed by a digit is not a break opportunity, so
+    an id whose every hyphen precedes a digit has nowhere to break and is cut wherever the line runs out, even inside
+    a group. One with a hyphen before a letter breaks after that hyphen. Read from the rules, not seen.
+  - Catalog #, Barcode and ISRC (118-142 pt at 16; a 14-digit barcode is 141.8) stay on one line.
+  - Worked out from the fonts and the layout code, not seen.
 - **Unchanged at the standard sizes:** PhoneKV, SettingsGo, the phone's InspectorRow (but for the ids) and
   MacSettingsFact. Their minimum heights (42, 46, 42; the Mac's row 28) exceed a line at 16 or 13. The Mac's This Mac
   and About values grow from 12 to 13.
