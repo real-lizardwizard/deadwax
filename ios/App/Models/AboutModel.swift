@@ -18,6 +18,11 @@ import Observation
 /// deadwax at a time, shared by every page asking it and never called off: a page left before its answer came finds it
 /// kept when it is back. Nothing is asked while deadwax can't be reached - an answer kept is drawn, else nothing - and
 /// a failure draws nothing, with no words for it (the block is simply absent).
+///
+/// (About at the top, 2 Dec - notes/ios.md "About at the top (2 Dec)") What a page draws in About's place is `slot`:
+/// its words, the room held while an answer is still to come, or nothing (AboutBlock.Slot) - from the page's very first
+/// frame, before its ask has run, the session's answer for it read at once (AboutBlock.first), so a kept answer is drawn
+/// in its place and never a frame later. Deadwax out of reach closes the room, as a "none" does (Showing.closed).
 @MainActor
 @Observable
 final class AboutModel {
@@ -40,22 +45,32 @@ final class AboutModel {
     /// The block's words for the page `page` - nil for none, or for another page.
     func drawn(for page: String) -> AboutBlock.Drawn? { showing.drawn(for: page) }
 
+    /// (About at the top) What `page` draws in About's place now: once its ask has run, Showing's word (its words, the
+    /// room, or nothing); before it - the page's first frame - the session's answer to `question`, read at once
+    /// (`person`'s session only), else the room while deadwax can be reached.
+    func slot(for page: String, person: Int, question: AboutBlock.Question, online: Bool) -> AboutBlock.Slot {
+        if let slot = showing.slot(for: page, online: online) { return slot }
+        let kept = Self.session.person == person ? Self.session.kept : AboutBlock.Kept()
+        return AboutBlock.first(question, page: page, kept: kept, online: online, now: Self.now())
+    }
+
     /// The page's question now: what the session keeps for it drawn at once, and - online, with a question settled and
     /// nothing kept for it - asked of deadwax (the one question out for it, if there is one). Its answer lands only if
-    /// this is still the newest ask.
+    /// this is still the newest ask. (About at the top) Out of reach, the page's room closes.
     func ask(page: String, person: Int, question: AboutBlock.Question, client: DeadwaxClient?, online: Bool) {
         Self.belong(to: person)
         asks += 1
         let asked = asks
         let now = Self.now()
-        showing.update(page: page, question: question, kept: &Self.session.kept, own: own, now: now)
+        showing.update(page: page, question: question, kept: &Self.session.kept, own: own, now: now, online: online)
         guard online, let client, let ask = AboutBlock.asks(question, kept: &Self.session.kept, now: now) else { return }
         let out = Self.session.out[ask.key] ?? Self.begin(ask, client: client, person: person)
         Task { [weak self] in
             let found = await out.value
             guard let self, asked == self.asks else { return }
             self.own = (ask.key, found)
-            self.showing.update(page: page, question: question, kept: &Self.session.kept, own: self.own, now: Self.now())
+            self.showing.update(page: page, question: question, kept: &Self.session.kept, own: self.own, now: Self.now(),
+                                online: online)
         }
     }
 

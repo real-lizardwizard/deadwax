@@ -1,18 +1,20 @@
 """
-The iPhone and Mac app's About, Last.fm's slice A4 (notes/ios.md "Last.fm, slice A4"; deadwax-plans/lastfm.md 3.9): at
-the foot of the artist page and the album page, "About" - deadwax's description (GET /deadwax/describe/artist|album:
-Last.fm's words first, else Wikipedia's, else Navidrome's), Wikidata's subtitle, the paragraph at four lines with More
-/ Less, and the link ("More on Last.fm", "From Wikipedia") opening beside the app.
+The iPhone and Mac app's About, Last.fm's slice A4 (notes/ios.md "Last.fm, slice A4"; deadwax-plans/lastfm.md 3.9) - at
+the top of the artist page and the album page since 2 Dec (notes/ios.md "About at the top (2 Dec)"): "About" -
+deadwax's description (GET /deadwax/describe/artist|album: Last.fm's words first, else Wikipedia's, else Navidrome's),
+Wikidata's subtitle, the paragraph at three lines with More / Less, and the link ("More on Last.fm", "From Wikipedia")
+opening beside the app.
 
-Read from the Swift source, as the other ios tests read theirs: where each page draws it on each device; what each page
-asks by, and when, keyed on the page so only the newest answer draws; the session's answers shared, one ask out per
-question; the words one VoiceOver element, the heading a header outside it; the link a borderless Link (and
-VoiceOver's action), only AboutBlock.url's, and Wikipedia's credit as words without one; flat on the phone, in the Mac's
-own section style and sizes on the Mac - on its album page, which doesn't scroll, the four lines or one row in what the
-songs' least leaves, More opening the whole words in a popover (A4's review); the words fitting a 375-point phone at the
-largest text sizes. Core's
-rules (AboutBlock, AboutWords: the kept minute, the newest answer, the words, the link only to its own host, the
-questions) are DeadwaxKit's AboutBlockTests; the routes and the answer are test_ios_contract.py's
+Read from the Swift source, as the other ios tests read theirs: where each page draws it on each device - at the top,
+in this order; the room it holds while an answer is still to come (the block itself, laid out unseen) and its closing
+once; what each page asks by, and when, keyed on the page so only the newest answer draws; the session's answers
+shared, one ask out per question; the words one VoiceOver element, the heading a header outside it; the link a
+borderless Link (and VoiceOver's action), only AboutBlock.url's, and Wikipedia's credit as words without one; flat on
+the phone, in the drawings' places and sizes on the Mac - on its album page, which doesn't scroll, the lines or one row
+in what the songs' least leaves the hero, More opening the whole words in a popover (A4's review); the words fitting a
+375-point phone at the largest text sizes. Core's rules (AboutBlock, AboutWords: the kept minute, the newest answer, the
+words, the link only to its own host, the questions, the place held and closed once) are DeadwaxKit's AboutBlockTests;
+the routes and the answer are test_ios_contract.py's
 test_abouts_routes_are_the_servers_and_their_answers_what_the_app_decodes.
 """
 
@@ -78,38 +80,81 @@ def body(text: str, opening: str) -> str:
 
 # ----------------------------------------------------------------------------- where it is drawn
 
-def test_about_is_the_foot_of_both_pages_on_both_devices():
-    # the artist page: after the albums and Similar Artists (the holding block's last), before the foot line - and only
-    # once what lies above it is drawn, so it never stands under Play while the albums wait
+def in_order(text: str, *parts: str) -> None:
+    """Each of `parts` drawn once in `text`, each after the one before it."""
+    at = -1
+    for part in parts:
+        assert text.count(part) == 1, (part, text.count(part))
+        assert text.index(part) > at, part
+        at = text.index(part)
+
+
+MEASURED = ("onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in Double(frame.size.height) } "
+            "action: { (now: Double) -> Void in ")
+
+
+def test_about_is_at_the_top_of_both_pages_on_both_devices():
+    # (About at the top, 2 Dec - James: "Let's make it consistently at the top.") The phone's artist page: the picture
+    # and name, Play and Shuffle, About, then Top Songs and the albums - whether Top Songs waits or not, never at the foot
     view = code(ARTIST)
     page = body(view, "var body: some View {")
-    assert ("if similar.shows { similarArtists(similar) } } if !arrival.holding, let about = "
-            "model.about.drawn(for: taskKey) { AboutSection(drawn: about) } if let foot = lastfm.foot { lastfmFoot(foot) "
-            "} } } .padding(.horizontal, ArtistDrawn.edge)") in page
-    assert page.count("AboutSection(") == 1
-    mac = code(MAC_ARTIST)
-    held = body(mac, "@ViewBuilder private var page: some View {")
-    assert ("if desk.similar.shows { similarArtists } } if !desk.arrival.holding, let about = desk.about { "
-            "aboutSection(about) } if let foot = desk.lastfm.foot { lastfmFoot(foot) } Color.clear") in held
-    # the album page: under the songs' line, the List's last row; the Mac's under Properties, the page's last
+    in_order(page, "phoneHero(managing,", "plays(rows: mine, online: online, personal: personal)",
+             "AboutSection(slot: about)", "if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }",
+             "albumsList(shown,", "if similar.shows { similarArtists(similar) }", "if let foot = lastfm.foot {")
+    assert ("} else { plays(rows: mine, online: online, personal: personal) AboutSection(slot: about) if "
+            "!arrival.holding {") in page
+    # the album page: the hero (its Play and Shuffle in it), then - the album in hand - About, then the songs
     album = body(code(ALBUM), "private func page(download: AlbumDownload,")
-    assert (".listRowSeparator(.hidden, edges: .bottom) .listRowBackground(Color.clear) if let about = "
-            "model.about.drawn(for: taskKey) { AboutSection(drawn: about) .listRowSeparator(.hidden) "
-            ".listRowBackground(Color.clear) } } } .listStyle(.plain)") in album
-    assert album.count("AboutSection(") == 1
-    measured = ("onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in Double(frame.size.height) } "
-                "action: { (now: Double) -> Void in ")
+    in_order(album, "AlbumHero(model: model, download: download, playable: !playable.isEmpty,",
+             "AboutSection(slot: about)", "songs(album, download: download,", "Text(model.footer)")
+    assert ("if let album = model.album { if about != .absent { AboutSection(slot: about) .listRowInsets(EdgeInsets(top: "
+            "0, leading: AlbumPageLook.heroSide, bottom: 0, trailing: AlbumPageLook.heroSide)) "
+            ".listRowSeparator(.hidden) .listRowBackground(Color.clear) } songs(album, download: download,") in album
+    # the Mac's artist page: in the band, under the name's lines - only beside theirs - and nowhere under it
+    mac = code(MAC_ARTIST)
+    assert "LazyVStack(alignment: .leading, spacing: 0) { band(counts) page }" in mac
+    band = body(mac, "private func band(")
+    in_order(band, "ArtistHeroPicture(", "Text(model.name)", "Text(facts)", "Text(lastfm.listeners ?? \" \")",
+             "Text(ArtistManageWords.chosen)", "if case .theirs = standing { about }", "DWChip(")
+    assert (".fixedSize(horizontal: false, vertical: true) } } if case .theirs = standing { about } } .frame(maxWidth: "
+            ".infinity, alignment: .leading)") in band
+    held = body(mac, "@ViewBuilder private var page: some View {")
+    assert "about" not in held and "About" not in held
+    assert ("if desk.similar.shows { similarArtists } } if let foot = desk.lastfm.foot { lastfmFoot(foot) } "
+            "Color.clear") in held
+    assert body(mac, "private var standing: Standing {") == (
+        "private var standing: Standing { let model = desk.model if model.answer == nil && !desk.online && "
+        "desk.rows.isEmpty { return .outOfReach } if model.gone { return .gone } if let failure = model.failure, "
+        "model.answer == nil, desk.online { return .failed(failure) } return .theirs }")
+    # the Mac's album page: in the hero, the last of the words beside the cover - under the status words - the hero laid
+    # out before the songs' box (its priority 1), About last in it: offered what the box's least leaves
     mac_album = code(MAC_ALBUM)
-    # (A4's review) laid out before the songs' box (its priority 1): offered what the box's least leaves
-    assert (f"properties(album) .{measured}propertiesTall = now }} if let about = desk.about {{ About(drawn: about) "
-            ".layoutPriority(2) } } else {") in mac_album
-    assert "songs(album) .padding(.top, Drawn.boxAbove) .layoutPriority(1)" in mac_album
-    assert mac_album.count(".layoutPriority(") == 2
-    # each Mac page handed the words its phone page draws: the desk's, made for the same page
-    assert "about: model.about.drawn(for: taskKey)," in body(view, "private func artistDesk(")
-    assert "about: model.about.drawn(for: taskKey)))" in code(ALBUM)
-    assert "let about: AboutBlock.Drawn?" in body(view, "struct ArtistDesk {")
-    assert "let about: AboutBlock.Drawn?" in body(code(ALBUM), "struct AlbumDesk {")
+    hero = body(mac_album, "private var hero: some View {")
+    in_order(hero, "CoverImage(", "Text(model.name)", "artistLine", "Text(model.meta)", "Text(played)", "chips",
+             "mine lines", "wordsTall = now", "About(slot: desk.about)")
+    assert (f"chips .padding(.top, 10) mine lines }} .{MEASURED}wordsTall = now }} if aboutShown {{ About(slot: "
+            "desk.about) .layoutPriority(-1) .transition(.opacity) } } .frame(maxWidth: .infinity, alignment: "
+            ".leading)") in hero
+    assert (f"VStack(alignment: .leading, spacing: 0) {{ hero .layoutPriority(2) if let album = model.album {{ "
+            f"songs(album) .padding(.top, Drawn.boxAbove) .layoutPriority(1) properties(album) .{MEASURED}"
+            "propertiesTall = now } } else {") in mac_album
+    assert mac_album.count(".layoutPriority(") == 3 and mac_album.count("About(") == 1
+    assert body(mac_album, "private var aboutShown: Bool {") == (
+        "private var aboutShown: Bool { desk.model.album != nil && desk.about != .absent }")
+    # each Mac page handed the place its phone page draws: the desk's, made for the same page, eased as the phone's
+    for name in (ARTIST, ALBUM):
+        text = code(name)
+        assert body(text, "private var aboutNow: AboutBlock.Slot {") == (
+            "private var aboutNow: AboutBlock.Slot { model.about.slot(for: taskKey, person: server.person, question: "
+            "aboutQuestion, online: reachability.online) }"), name
+        assert "@State private var aboutShown: AboutBlock.Slot?" in text, name
+        assert "let about = aboutShown ?? aboutNow" in body(text, "var body: some View {"), name
+        assert text.count(".modifier(AboutEasing(now: aboutNow, shown: $aboutShown))") == 1, name
+        assert text.count("model.about.slot(") == 1 and "model.about.drawn(" not in text, name
+    assert "about: about," in body(view, "private func artistDesk(")
+    assert "about: about))" in code(ALBUM)
+    assert "let about: AboutBlock.Slot" in body(view, "struct ArtistDesk {")
+    assert "let about: AboutBlock.Slot" in body(code(ALBUM), "struct AlbumDesk {")
 
 
 # ----------------------------------------------------------------------------- what each page asks, and when
@@ -135,8 +180,9 @@ def test_each_page_asks_by_its_ids_keyed_on_the_page():
         assert 'private var aboutKey: String { "\\(taskKey)|\\(aboutQuestion.token)|\\(reachability.online)" }' in text
         assert (".task(id: aboutKey) { model.about.ask(page: taskKey, person: server.person, question: aboutQuestion, "
                 "client: server.client, online: reachability.online) }") in code(name), name
-        # the page drawn from what the model says of THIS page
-        assert code(name).count("model.about.drawn(for: taskKey)") == 2, name
+        # the page drawn from what the model says of THIS page (About at the top: its place, `slot`)
+        assert code(name).count("model.about.slot(for: taskKey, person: server.person, question: aboutQuestion, "
+                                "online: reachability.online)") == 1, name
     # the album page's release group, without the bridge's, is the library's folders' word: asked if it isn't in hand -
     # as the page opens, again as deadwax (or the client) comes back - and waited for until its ask ends, however long
     assert ("@Environment(SearchModel.self) private var search" in album
@@ -174,14 +220,15 @@ def test_only_the_newest_answer_draws_and_the_session_shares_each_ask():
     model = code(MODEL)
     ask = body(model, "func ask(page: String, person: Int,")
     # drawn from the session at once; asked only online, with a question settled and nothing kept for it
+    # (About at the top) and whether deadwax can be reached: out of reach, the page's room closes
     assert ("Self.belong(to: person) asks += 1 let asked = asks let now = Self.now() showing.update(page: page, question: "
-            "question, kept: &Self.session.kept, own: own, now: now) guard online, let client, let ask = "
+            "question, kept: &Self.session.kept, own: own, now: now, online: online) guard online, let client, let ask = "
             "AboutBlock.asks(question, kept: &Self.session.kept, now: now) else { return }") in ask
     # one question out per key, shared; its answer lands only for the newest ask
     assert "let out = Self.session.out[ask.key] ?? Self.begin(ask, client: client, person: person)" in ask
     assert ("Task { [weak self] in let found = await out.value guard let self, asked == self.asks else { return } "
             "self.own = (ask.key, found) self.showing.update(page: page, question: question, kept: &Self.session.kept, "
-            "own: self.own, now: Self.now()) }") in ask
+            "own: self.own, now: Self.now(), online: online) }") in ask
     assert model.count("asks += 1") == 1
     assert "func drawn(for page: String) -> AboutBlock.Drawn? { showing.drawn(for: page) }" in model
     # the one ask out: never called off, kept when it comes for the person who asked - a failure as none, a moment
@@ -226,36 +273,42 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
     assert "var opens: (() -> Void)? = nil" in view
     # opened only for these words: other words start closed
     assert ".onChange(of: text) { (_: String?, _: String?) -> Void in openFor = nil }" in view
-    # every page's heading outside the element, a header: the phone's section head, the Mac artist page's, the Mac
-    # album page's legend (MacGroupBox's own .isHeader) and its row's heading
+    # every page's heading outside the element, a header: the phone's section head; (About at the top) on the Mac, in
+    # the headers, MacAboutHeading - the legend's face, a header of its own - over the words, and in the album page's row;
+    # the Mac's own, so in a Mac file (test_ios_mac_reach: no Mac faces named in Shared)
     assert "ArtistSectionHead(words: AboutWords.heading) { EmptyView() } words" in section
     assert ".accessibilityAddTraits(.isHeader)" in body(code("Artist/TopSongsSection.swift"),
                                                         "struct ArtistSectionHead<Trailing: View>: View {")
     mac_artist = code(MAC_ARTIST)
-    assert ".accessibilityAddTraits(.isHeader)" in body(
-        mac_artist, "private func sectionHead<Trailing: View>(_ words: String, @ViewBuilder trailing: () -> Trailing)")
-    box = code("Mac/Components/MacGroupBox.swift")
-    assert ".accessibilityAddTraits(.isHeader) } .accessibilityElement(children: .contain)" in box
-    # (A4's review) both Mac About views whole: the artist page's heading over its words, padded as a section is; the
-    # album page's legend over its words in a box 22 under Properties, or its row
-    assert body(mac_artist, "private func aboutSection(") == (
-        "private func aboutSection(_ about: AboutBlock.Drawn) -> some View { AboutBlockView(drawn: about, faces: "
-        "MacAboutDrawn.faces) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: 0) { "
-        "sectionHead(AboutWords.heading) words .padding(.horizontal, Drawn.side) .padding(.bottom, Drawn.below) } } }")
-    assert body(code(MAC_ALBUM), "private struct About: View {") == (
-        "private struct About: View { let drawn: AboutBlock.Drawn @State private var whole = false var body: some View "
-        "{ ViewThatFits(in: .vertical) { AboutBlockView(drawn: drawn, faces: MacAlbumAboutDrawn.faces, opens: { () -> "
-        "Void in whole = true }) { (words: AboutWordsElement) in MacGroupBox(legend: AboutWords.heading, ground: "
-        "DWPalette.bg) { words } .padding(.top, Drawn.propertiesAbove) } .fixedSize(horizontal: false, vertical: true) "
-        "row } .appPopover(isPresented: $whole) { AboutWhole(drawn: drawn, faces: MacAlbumAboutDrawn.faces) } "
-        ".onChange(of: drawn) { (_: AboutBlock.Drawn, _: AboutBlock.Drawn) -> Void in whole = false } } private var "
-        "row: some View { HStack(alignment: .center, spacing: AboutDrawn.macRowGap) { Text(AboutWords.heading) "
+    assert body(mac_artist, "struct MacAboutHeading: View {") == (
+        "struct MacAboutHeading: View { var body: some View { Text(AboutWords.heading) "
         ".font(Typeface.Mac.text(.label).weight(.semibold)) .foregroundStyle(DWPalette.label) .lineLimit(1) "
-        ".accessibilityAddTraits(.isHeader) Button(AboutWords.moreWords) { whole = true } "
-        ".buttonStyle(DWButtonStyle(size: .small)) Spacer(minLength: 0) } .padding(.top, AboutDrawn.macRowAbove) } }")
-    # the row's heading as the legend draws it
+        ".accessibilityAddTraits(.isHeader) } }")
+    assert "MacAboutHeading" not in section
+    box = code("Mac/Components/MacGroupBox.swift")
+    # the heading as a group box's legend draws its own
     assert ("Text(legend) .font(Typeface.Mac.text(.label).weight(.semibold)) .foregroundStyle(DWPalette.label) "
             ".lineLimit(1)") in box
+    # both Mac About views whole: the artist page's heading over its words, 8 under the name's lines, in the band; the
+    # album page's 10 under the status words in the hero, or its row - each the place AboutPlace holds
+    assert body(mac_artist, "private var about: some View {") == (
+        "private var about: some View { AboutPlace(slot: desk.about, faces: MacAboutDrawn.faces) { (words: "
+        "AboutWordsElement) in VStack(alignment: .leading, spacing: AboutDrawn.gap) { MacAboutHeading() words } "
+        ".padding(.top, AboutDrawn.macArtistAbove) } }")
+    assert "aboutSection" not in mac_artist and "sectionHead(AboutWords.heading)" not in mac_artist
+    assert body(code(MAC_ALBUM), "private struct About: View {") == (
+        "private struct About: View { let slot: AboutBlock.Slot @State private var whole = false var body: some View { "
+        "ViewThatFits(in: .vertical) { AboutPlace(slot: slot, faces: MacAlbumAboutDrawn.faces, opens: { () -> Void in "
+        "whole = true }) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: AboutDrawn.gap) { "
+        "MacAboutHeading() words } .padding(.top, AboutDrawn.macAlbumAbove) } .fixedSize(horizontal: false, vertical: "
+        "true) row } .appPopover(isPresented: $whole) { if let drawn = slot.drawn { AboutWhole(drawn: drawn, faces: "
+        "MacAlbumAboutDrawn.faces) } } .onChange(of: slot) { (_: AboutBlock.Slot, _: AboutBlock.Slot) -> Void in whole "
+        "= false } } @ViewBuilder private var row: some View { let drawn = HStack(alignment: .center, spacing: "
+        "AboutDrawn.macRowGap) { MacAboutHeading() Button(AboutWords.moreWords) { whole = true } "
+        ".buttonStyle(DWButtonStyle(size: .small)) Spacer(minLength: 0) } .padding(.top, AboutDrawn.macAlbumAbove) "
+        "switch slot { case .words: drawn .transition(.opacity) case .room: drawn .hidden() .accessibilityHidden(true) "
+        ".transition(.opacity) case .absent: EmptyView() } } }")
+    assert "MacGroupBox(legend: AboutWords.heading" not in code(MAC_ALBUM)
     # what VoiceOver reads: no heading - it has its own element - and Wikipedia's credit when it is words
     words = flat(core("AboutWords.swift"))
     assert ("public static func spoken(_ drawn: AboutBlock.Drawn) -> String { let plain = "
@@ -265,13 +318,14 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
     assert "heading" not in words[words.index("public static func spoken("):]
 
 
-def test_four_lines_more_or_less_and_the_link_beside_the_app():
+def test_three_lines_more_or_less_and_the_link_beside_the_app():
     words = code(SECTION)
-    assert "public static let lines = 4" in core("AboutBlock.swift")
-    # the four lines, and the credit's line (three at the accessibility sizes), its words' and its link's
+    assert "public static let lines = 3" in core("AboutBlock.swift")
+    # the three lines (About at the top: four until 2 Dec), and the credit's line (three at the accessibility sizes),
+    # its words' and its link's
     assert ".lineLimit(AboutBlock.lines)" in words and words.count(".lineLimit(") == 3
     assert words.count(".lineLimit(typeSize.isAccessibilitySize ? 3 : 1)") == 2
-    # More only while the words run past their lines - the four lines measured against the whole, unseen; (A4's
+    # More only while the words run past their lines - the lines measured against the whole, unseen; (A4's
     # review) each height measured at once, exactly as it lands
     shown = body(words, "@ViewBuilder private func words(")
     assert ("paragraph(text) .lineLimit(AboutBlock.lines) .frame(maxWidth: .infinity, alignment: .leading) "
@@ -323,9 +377,11 @@ def test_the_link_keeps_its_own_target_in_the_phones_list_row():
         assert ".buttonStyle(.borderless)" in code(name), name
     # (R18) OfflineBanner's Try again is the look's button now - a ButtonStyle of its own, which keeps its target too
     assert ".buttonStyle(DWButtonStyle())" in code("Root/OfflineBanner.swift")
-    # the row the phone's album page puts it in: the List's last
-    assert ("if let about = model.about.drawn(for: taskKey) { AboutSection(drawn: about) .listRowSeparator(.hidden) "
-            ".listRowBackground(Color.clear) } } } .listStyle(.plain)") in code(ALBUM)
+    # the row the phone's album page puts it in: (About at the top) the first of the album's, over the songs - its
+    # sides the hero's, as the hero's own rows have them
+    assert ("if about != .absent { AboutSection(slot: about) .listRowInsets(EdgeInsets(top: 0, leading: "
+            "AlbumPageLook.heroSide, bottom: 0, trailing: AlbumPageLook.heroSide)) .listRowSeparator(.hidden) "
+            ".listRowBackground(Color.clear) }") in code(ALBUM)
     # More's own style is the app's (a ButtonStyle of its own keeps its target in a row too)
     assert "struct DWButtonStyle: ButtonStyle" in code("Look/DWButtonStyle.swift")
 
@@ -380,8 +436,9 @@ def test_the_phones_section_is_flat():
                          r"|\bPhoneGroup\b|cornerRadius|RoundedRectangle\(|\bCapsule\b|\.capsule\b|\.shadow\(", text)
     assert "MacGroupBox" not in text
     # (the mutation's guard) a face given the phone's section is found
-    planted = source(SECTION).replace("        .padding(.top, AboutDrawn.above)\n",
-                                      "        .padding(.top, AboutDrawn.above)\n        .background(DWPalette.card)\n", 1)
+    planted = source(SECTION).replace("            .padding(.bottom, AboutDrawn.below)\n",
+                                      "            .padding(.bottom, AboutDrawn.below)\n"
+                                      "            .background(DWPalette.card)\n", 1)
     assert planted != source(SECTION)
     assert phone_look.drawn(phone_look.phone_path(phone_look.bare(planted))) == ["background: DWPalette.card"]
     assert SECTION in phone_look.A4_PAGES and phone_look.A4_PAGES <= phone_look.SLICES
@@ -400,29 +457,35 @@ def test_each_device_draws_the_words_in_its_own_faces():
         "credit: Typeface.Phone.text(.small), gap: AboutDrawn.gap, target: CGFloat(DWLook.here.target), measure: nil) }")
     assert len(phone_only.findall(section)) == 3
     assert "var footLeast: CGFloat? = nil" in body(section, "struct AboutFaces {")
+    # (About at the top) the words at the drawings' small (12) in the headers, as Artist.dc.html's and Album.dc.html's
+    # `.s` - the artist's in its 640, the album's in its 420
     assert body(code(MAC_ARTIST), "private enum MacAboutDrawn {") == (
         "private enum MacAboutDrawn { static let faces = AboutFaces(subtitle: Typeface.Mac.text(.small), words: "
-        "Typeface.Mac.text(.base), credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0, measure: "
+        "Typeface.Mac.text(.small), credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0, measure: "
         "AboutDrawn.macMeasure) }")
-    # (A4's review) the Mac album page's foot always drawn, a small button tall, so the four lines' height never waits
-    # on a measure; its row the same button tall, 12 under Properties
+    # (A4's review) the Mac album page's foot always drawn, a small button tall, so the lines' height never waits on a
+    # measure; its row the same button tall, 10 under the status words
     assert body(code(MAC_ALBUM), "private enum MacAlbumAboutDrawn {") == (
         "private enum MacAlbumAboutDrawn { static let faces = AboutFaces(subtitle: Typeface.Mac.text(.small), words: "
-        "Typeface.Mac.text(.base), credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0, measure: "
-        "AboutDrawn.macMeasure, footLeast: CGFloat(MacLook.smallButtonHeight)) static let rowTall = "
-        "Double(AboutDrawn.macRowAbove) + MacLook.smallButtonHeight }")
+        "Typeface.Mac.text(.small), credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0, measure: "
+        "AboutDrawn.macAlbumMeasure, footLeast: CGFloat(MacLook.smallButtonHeight)) static let rowTall = "
+        "Double(AboutDrawn.macAlbumAbove) + MacLook.smallButtonHeight }")
     for name in (MAC_ARTIST, MAC_ALBUM):
         assert "AboutSection(" not in code(name) and "faces: .phone" not in code(name), name
     assert body(section, "enum AboutDrawn {") == (
-        "enum AboutDrawn { static let above: CGFloat = 20 static let gap: CGFloat = 6 static let footGap: CGFloat = 16 "
-        "static let macMeasure: CGFloat = 640 static let macRowAbove: CGFloat = 12 static let macRowGap: CGFloat = 12 "
-        "static let wholeWidth: CGFloat = 440 static let wholeEdge: CGFloat = 16 static let wholeMost: CGFloat = 360 }")
+        "enum AboutDrawn { static let below: CGFloat = 8 static let gap: CGFloat = 6 static let footGap: CGFloat = 16 "
+        "static let macMeasure: CGFloat = 640 static let macAlbumMeasure: CGFloat = 420 static let macAlbumAbove: "
+        "CGFloat = 10 static let macArtistAbove: CGFloat = 8 static let macRowGap: CGFloat = 12 static let wholeWidth: "
+        "CGFloat = 440 static let wholeEdge: CGFloat = 16 static let wholeMost: CGFloat = 360 static let settle = "
+        "Animation.easeOut(duration: 0.28) }")
     for text in (section, code(MAC_ALBUM), code(MAC_ARTIST)):
         assert "openMost:" not in text and "macOpenMost" not in text and "faces.openMost" not in text
-    # the Mac album page: About's least - its row - counted in what the songs' box has left, never its drawn height
+    # the Mac album page: About's least - its row - counted in the hero's least, and so in what the songs' box has
+    # left, never its drawn height
     page = code(MAC_ALBUM)
-    assert "+ propertiesTall + aboutLeast)" in page and "aboutTall" not in page
-    assert ("private var aboutLeast: Double { desk.about == nil ? 0 : MacAlbumAboutDrawn.rowTall }" in page)
+    assert "+ heroLeast + propertiesTall)" in page and "aboutTall" not in page and "heroTall" not in page
+    assert "private var heroLeast: Double { max(Double(Drawn.cover), wordsTall + aboutLeast) }" in page
+    assert "private var aboutLeast: Double { aboutShown ? MacAlbumAboutDrawn.rowTall : 0 }" in page
 
 
 # ----------------------------------------------------------------------------- the Mac album page's arithmetic
@@ -432,7 +495,7 @@ def test_each_device_draws_the_words_in_its_own_faces():
 PAGES = (442, 662)
 #? Properties as drawn: its box at four lines and at five (a folder)
 PROPERTIES = (100, 112)
-#? the hero: the cover, 132 - its words as tall or shorter
+#? the hero: the cover, 132 - the words beside it as tall, or taller
 HERO = 132
 
 
@@ -445,12 +508,20 @@ def line(points: float, name: str = "MPLUS1-Regular", held: bool = True) -> floa
     return (ascender - descender + gap) * points
 
 
-def test_the_mac_album_page_keeps_the_songs_least_and_about_on_it():
-    # (A4's review) The page doesn't scroll and its songs' box has priority 1; at e3d8dc88 About had none, its four
-    # lines no height of their own and its opened words a ScrollView's least of 0 - 16 points closed, 0 opened, at a
-    # 662 page of 20 songs. Now: About laid out first (priority 2) in what the songs' box's least leaves it, its four
-    # lines at their own height or - not fitting - one row; the box's least taken less that row's height (aboutLeast).
-    # Worked here with the bundled faces, as the page draws them:
+def mac_block(above: float, held: bool = True) -> float:
+    """About's block in a Mac header, as AboutPlace lays it - its words, or the room for them: `above` over it, the
+    heading's line (the legend's 11.5, semibold), 6, the subtitle's line (12), 6, the three lines of the paragraph
+    (12), 6, the foot - More and the link, a small button tall (22)."""
+    return (above + line(11.5, "MPLUS1-SemiBold", held) + 6 + line(12, held=held) + 6 + 3 * line(12, held=held) + 6
+            + 22)
+
+
+def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
+    # (A4's review) The page doesn't scroll and its songs' box has priority 1. (About at the top, 2 Dec) About is the
+    # last of the hero's words now, the hero laid out first (priority 2) in what the songs' box's least and Properties
+    # leave it, and About last in the hero (-1): its lines at their own height or - not fitting - one row. The box's
+    # least is taken less the hero at ITS least (heroLeast): the cover, or the words beside it and About's row,
+    # whichever is taller - measured words and a number, never About as drawn. Worked here with the bundled faces:
     rows = {"small": 30, "medium": 40, "large": 52}
     header, edge = 24, 2
     rowsize = flat(core("MacRowSize.swift"))
@@ -461,53 +532,125 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_on_it():
     looks = flat(core("MacLook.swift"))
     assert "public static let headerHeight: Double = 24" in looks
     assert "public static let smallButtonHeight: Double = 22" in looks
+    assert "public static let chipHeight: Double = 19" in looks
     for name, points in rows.items():
         assert f"case .{name}: return {'MacLook.rowHeight' if name == 'small' else points}" in rowsize, name
     assert "public static let rowHeight: Double = 30" in looks
-    # the page's own numbers: 20 above, 16 below, 18 over the box, Properties and the block 22 under what's above
+    # the page's own numbers: 20 above, 16 below, 18 over the box, the cover 132
     page = code(MAC_ALBUM)
-    for name, points in (("top", 20), ("bottom", 16), ("boxAbove", 18), ("cover", 132), ("propertiesAbove", 22)):
+    for name, points in (("top", 20), ("bottom", 16), ("boxAbove", 18), ("cover", 132)):
         assert f"static let {name}: CGFloat = {points}" in page, name
     edges = 20 + 16 + 18
-    # the block: the group box's 14 above and 12 below its words; the subtitle's line (12), 6, four lines of the
-    # paragraph (13), 6, the foot a small button tall (22, always drawn) - 22 under Properties
-    box = code("Mac/Components/MacGroupBox.swift")
-    assert ".padding(EdgeInsets(top: 14, leading: 12, bottom: 12, trailing: 12))" in box
-    assert "case base = 13" in code("Shared/Typeface.swift") and "case small = 12" in code("Shared/Typeface.swift")
-    # (1 Dec) in M PLUS 1, its lines held at 1.35 of their size (macOS 26 on) - and, on a Mac before it, at the face's
-    # own 1.448, the page's rules holding either way
-    blocks = [22 + 14 + line(12, held=held) + 6 + 4 * line(13, held=held) + 6 + 22 + 12 for held in (True, False)]
-    # the row: 12 under Properties, a small button tall (its heading, 11.5, shorter)
-    row = 12 + 22
+    typeface = code("Shared/Typeface.swift")
+    for size, points in (("h1", 28), ("h3", 18), ("base", 13), ("small", 12), ("label", 11.5)):
+        assert f"case {size} = {points}" in typeface, size
+    # the hero's words: the title (h1, bold: one line, or two), 4, the artist (h3), 4, the meta line (13), 4, the
+    # played line (12), 10, the chips (19) - or only the title and the chips
+    hero = body(page, "private var hero: some View {")
+    assert hero.count(".padding(.top, 4)") == 3 and "chips .padding(.top, 10)" in hero
+    assert ".lineLimit(2) .accessibilityAddTraits(.isHeader)" in hero
+
+    def words(kind: str, held: bool) -> float:
+        title = line(28, "MPLUS1-Bold", held)
+        if kind == "short":
+            return title + 10 + 19
+        drawing = title + 4 + line(18, held=held) + 4 + line(13, held=held) + 4 + line(12, held=held) + 10 + 19
+        return drawing + (title if kind == "two lines" else 0)
+
+    # About: the block 10 under the status words, or the row - 10 under them, a small button tall (its heading shorter)
+    row = 10 + 22
     assert line(11.5, "MPLUS1-SemiBold") < 22 and line(11.5, "MPLUS1-SemiBold", held=False) < 22
-    assert [round(block, 1) for block in blocks] == [168.4, 174.7] and row == 34
-    for tall, songs, (size, height), properties, block in itertools.product(PAGES, (3, 20), rows.items(), PROPERTIES,
-                                                                            blocks):
-        room = tall - edges - HERO - properties
+    assert [round(mac_block(10, held), 1) for held in (True, False)] == [130.3, 136.2]
+    assert [round(words("drawing", held), 1) for held in (True, False)] == [136.9, 143.8]
+    for tall, songs, (size, height), properties, held, kind in itertools.product(
+            PAGES, (3, 20), rows.items(), PROPERTIES, (True, False), ("short", "drawing", "two lines")):
+        block = mac_block(10, held)
+        drawn = words(kind, held)
+        least_hero = max(HERO, drawn + row)
+        room = tall - edges - least_hero - properties
         whole = header + height * songs + edge
-        least = min(min(header + height * 3, whole), max(room - row, 0))
-        offered = room - least
-        about = block if block <= offered else row
-        box = min(whole, room - about)
-        said = (tall, songs, size, properties, round(block, 1))
+        least = min(min(header + height * 3, whole), max(room, 0))
+        offered = tall - edges - least - properties
+        about = block if drawn + block <= offered else row
+        hero_tall = max(HERO, drawn + about)
+        box = min(whole, tall - edges - hero_tall - properties)
+        said = (tall, songs, size, properties, held, kind)
         # the songs' least always wins, and About is never 0 nor a sliver: its block or its row
-        assert box >= least and about >= row, said
-        assert edges + HERO + box + properties + about <= tall + 0.01, said
-        # at the opening window's height, the four lines at every size, the box's least untouched; at
-        # the smallest, the row - the box's least then 110 to 122, Small's 114 kept with four-line
-        # Properties (the row taken from it as Properties is: at most 34 under the least without About)
+        assert box >= least - 0.01 and about >= row, said
+        assert edges + hero_tall + box + properties <= tall + 0.01, said
+        # never less for the songs than A4's place under Properties left them (its row 12 under it, 34 in all)
+        before = min(min(header + height * 3, whole), max(tall - edges - max(HERO, drawn) - properties - 34, 0))
+        assert least >= before, said
         if tall == 662:
-            assert about == block, said
+            # at the opening window's height, the box's least untouched, and the lines at every size - the one
+            # exception a two-line title at Large beside five-line Properties on a Mac before macOS 26: the row
             assert least == min(header + height * 3, whole), said
+            exception = kind == "two lines" and not held and size == "large" and properties == 112
+            assert about == (row if exception else block), said
         else:
+            # at the smallest, the row; the box's least then 100 to 120 beside the drawing's hero - Small's 114 kept
+            # with four-line Properties on macOS 26
             assert about == row, said
-            assert 110 <= least <= 122, said
-            assert least >= min(header + height * 3, whole, room) - row, said
-            if size == "small" and properties == 100:
-                assert least == header + 3 * 30, said
-    # the least as the page takes it: the room less About's row, Core's clamp
+            if kind == "drawing":
+                assert 100 <= least <= 120, said
+                if size == "small" and properties == 100 and held:
+                    assert least == header + 3 * 30, said
+    # the least as the page takes it: the room left by the hero's least, Core's clamp
     assert ("let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))" in
             body(page, "private func songs("))
+
+
+def test_the_room_is_the_blocks_own_held_unseen_and_closes_once():
+    # (About at the top, 2 Dec) While an answer is still to come the place is held at the block's own height: the very
+    # frame the page draws its words in, laid out with Core's stand-in - every part (a subtitle, words past the lines,
+    # More, a link) - hidden, never read by VoiceOver; the words and the room fade in and out
+    section = code(SECTION)
+    assert body(section, "struct AboutPlace<Frame: View>: View {") == (
+        "struct AboutPlace<Frame: View>: View { let slot: AboutBlock.Slot let faces: AboutFaces var opens: (() -> "
+        "Void)? = nil @ViewBuilder let frame: (AboutWordsElement) -> Frame var body: some View { switch slot { case "
+        ".words(let drawn): AboutBlockView(drawn: drawn, faces: faces, opens: opens, frame: frame) "
+        ".transition(.opacity) case .room: frame(AboutWordsView(drawn: AboutBlock.room, faces: faces, open: false, "
+        "overflows: .constant(true), toggle: {}) .modifier(AboutSpoken(drawn: AboutBlock.room, more: nil, toggle: "
+        "{}))) .hidden() .accessibilityHidden(true) .transition(.opacity) case .absent: EmptyView() } } }")
+    assert body(section, "struct AboutSection: View {") == (
+        "struct AboutSection: View { let slot: AboutBlock.Slot var body: some View { AboutPlace(slot: slot, faces: "
+        ".phone) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: 0) { "
+        "ArtistSectionHead(words: AboutWords.heading) { EmptyView() } words } .padding(.bottom, AboutDrawn.below) } } }")
+    # the first frame drawn as it is - a kept answer at once, no fade - every change after it eased over the web's
+    # 280 ms (easing out), at once with Reduce Motion
+    assert body(section, "struct AboutEasing: ViewModifier {") == (
+        "struct AboutEasing: ViewModifier { let now: AboutBlock.Slot @Binding var shown: AboutBlock.Slot? "
+        "@Environment(\\.accessibilityReduceMotion) private var reduceMotion func body(content: Content) -> some View { "
+        "content.onChange(of: now, initial: true) { (_: AboutBlock.Slot, now: AboutBlock.Slot) -> Void in guard shown "
+        "!= nil else { shown = now return } withAnimation(reduceMotion ? nil : AboutDrawn.settle) { shown = now } } } }")
+    assert "static let settle = Animation.easeOut(duration: 0.28)" in section
+    # what a page holds: Showing's word once its ask has run - before it, the session's answer read at once (first)
+    model = code(MODEL)
+    assert body(model, "func slot(for page: String, person: Int,") == (
+        "func slot(for page: String, person: Int, question: AboutBlock.Question, online: Bool) -> AboutBlock.Slot { if "
+        "let slot = showing.slot(for: page, online: online) { return slot } let kept = Self.session.person == person ? "
+        "Self.session.kept : AboutBlock.Kept() return AboutBlock.first(question, page: page, kept: kept, online: "
+        "online, now: Self.now()) }")
+    # Core: the room only while an answer is to come, deadwax in reach and the room never closed; closed once for the
+    # page's life by a "none", nothing to ask by, or deadwax out of reach (AboutBlockTests work each through)
+    block = flat(core("AboutBlock.swift"))
+    assert ("public func slot(for page: String, online: Bool) -> Slot? { guard self.page == page else { return nil } if "
+            "let drawn { return .words(drawn) } return online && !settled && !closed ? .room : .absent }") in block
+    assert "if drawn == nil && (settled || !online) { closed = true }" in block
+    assert "self.page = page drawn = nil closed = false }" in block and block.count("closed = true") == 1
+    assert "public private(set) var closed = false" in block
+    # the room's stand-in: one line of subtitle, words that run past three lines at the widest measure the app draws
+    # them in (the Mac artist page's 640, at 12) half as wide again, and a link that goes where it says
+    assert ('public static let room = Drawn(paragraph: Paragraph(text: String(repeating: "words ", count: 160), source: '
+            '.lastfm, url: "https://www.last.fm/music"), subtitle: "words")') in block
+    assert fonts.words("words ", 12) * 160 > 3 * 640 * 1.5 and fonts.words("words", 13) < PAGE
+    # its height, so: the phone's (Large) the heading's 38, the subtitle's line (13), 6, three lines (15), 6, the foot
+    # a finger's 44, 8 under it; the Mac album page's 10 over its block, the artist page's 8
+    looks = core("DWLook.swift")
+    phone_looks = looks[looks.index("static let onPhone = DWLook("):]
+    assert number(phone_looks, "groupRowHeight") == 38 and number(phone_looks, "target") == 44
+    phone = 38 + line(13) + 6 + 3 * line(15) + 6 + 44 + 8
+    assert [round(phone, 1), round(mac_block(10), 1), round(mac_block(8), 1)] == [180.3, 130.3, 128.3]
 
 
 def test_the_new_views_hold_only_tokens_and_core_words():
@@ -575,10 +718,10 @@ def test_the_foot_fits_a_375_point_phone_at_every_text_size():
     # the heading on its line at AX5 (ArtistSectionHead: the subheadline, semibold)
     heading = re.search(r'public static let heading = "([^"]+)"', core("AboutWords.swift")).group(1)
     assert fonts.words(heading, SUBHEADLINE["AX5"], "semibold") <= PAGE
-    # the four lines are lines of the paragraph's own size: they grow with it (no height of their own)
+    # the lines are lines of the paragraph's own size: they grow with it (no height of their own)
     words = body(code(SECTION), "struct AboutWordsView: View {")
     assert not re.search(r"\.frame\((?:min|max)?[hH]eight: (?!least\b)", words), words
     assert "if let least = faces.footLeast {" in words
-    # the Mac: the link on one line in the measure, at its small (12)
+    # the Mac: the link on one line in the measure, at its small (12) - (About at the top) the album page's 420 too
     for link in links:
-        assert fonts.words(link, 12) <= 640
+        assert fonts.words(link, 12) <= 420 < 640

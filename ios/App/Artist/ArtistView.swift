@@ -54,10 +54,14 @@ import SwiftUI
 /// the library's (asked if they aren't in hand), round tiles in a row, See All past four. The Mac's page draws both from
 /// the desk.
 ///
-/// ABOUT (Last.fm, slice A4 - lastfm.md 3.9; notes/ios.md "Last.fm, slice A4"): at the page's foot, after Similar
-/// Artists, "About" - deadwax's description of them (Last.fm's words first, else Wikipedia's, else Navidrome's), with
-/// Wikidata's subtitle, four lines and More (AboutSection; on the Mac the desk's `about`). Asked by their MusicBrainz id
-/// and Navidrome's once their answer is in hand and who they are is settled (`aboutQuestion`); absent with no words.
+/// ABOUT (Last.fm, slice A4 - lastfm.md 3.9; notes/ios.md "Last.fm, slice A4"): "About" - deadwax's description of
+/// them (Last.fm's words first, else Wikipedia's, else Navidrome's), with Wikidata's subtitle, its lines and More
+/// (AboutSection; on the Mac the desk's `about`). Asked by their MusicBrainz id and Navidrome's once their answer is in
+/// hand and who they are is settled (`aboutQuestion`); absent with no words. (About at the top, 2 Dec - notes/ios.md
+/// "About at the top (2 Dec)") Under Play and Shuffle, over Top Songs and the albums - drawn whether or not what lies
+/// under it is held (A2's `arrival`), since nothing above it waits; on the Mac in the band, under the name's lines. What
+/// it holds (`aboutNow`): a kept answer at once; with none kept, the room the block takes until the answer lands - the
+/// words fading in - or closing once for none; eased (`aboutShown`, AboutEasing), at once with Reduce Motion.
 ///
 /// THE REDESIGN (slice R6 - notes/ios.md "The redesign, slice R6: an artist"; iArtist.dc.html, Artist.dc.html): on the
 /// phone flat, as iArtist draws it - the top as R1c drew it (the round picture beside the name) with who they are on
@@ -100,6 +104,8 @@ struct ArtistView<Desk: View>: View {
     /// (R6's review) The page whose top holds the room of the line under the name (ArtistPageFacts.holdsFacts) - held
     /// for the page's life once it is, so the line landing late, or not at all, moves nothing under it.
     @State private var factsRoomFor: String?
+    /// (About at the top) About's place as drawn - `aboutNow`, each change after the first eased (AboutEasing).
+    @State private var aboutShown: AboutBlock.Slot?
 
     /// (R6) The Mac's: the artist drawn by `desk` (MacArtistPage).
     init(route: ArtistRoute, desk: @escaping (ArtistDesk) -> Desk) {
@@ -154,6 +160,11 @@ struct ArtistView<Desk: View>: View {
     /// (A4) About asked for the page and the question, and whether deadwax can be reached - so only the newest draws.
     private var aboutKey: String { "\(taskKey)|\(aboutQuestion.token)|\(reachability.online)" }
 
+    /// (About at the top) What About's place holds for the page now - from its first frame (AboutModel.slot).
+    private var aboutNow: AboutBlock.Slot {
+        model.about.slot(for: taskKey, person: server.person, question: aboutQuestion, online: reachability.online)
+    }
+
     /// MusicBrainz's albums of theirs to draw: online, once `/library/owned` has answered or been waited for, the answer
     /// for the question asked now - or, while Studio only is asked again, the last one, kept on screen.
     private func theirGroups(online: Bool) -> [ReleaseGroup]? {
@@ -188,11 +199,12 @@ struct ArtistView<Desk: View>: View {
         let choice = AlbumOrderChoice(shown: shown.order, offered: order.offered, room: order.room,
                                       choose: { (chosen: AlbumOrder) -> Void in chooseOrder(chosen) })
         let similar = similarShown()
+        let about = aboutShown ?? aboutNow
         Group {
             if let desk, Platform.mac {
                 desk(artistDesk(rows: rows, shown: shown, choice: choice, similar: similar, albums: albums, mine: mine,
                                 managing: managing, offered: offered, lastfm: lastfm, arrival: arrival, online: online,
-                                personal: personal))
+                                personal: personal, about: about))
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -215,6 +227,9 @@ struct ArtistView<Desk: View>: View {
                             .padding(.top, 8)
                         } else {
                             plays(rows: mine, online: online, personal: personal)
+                            // (About at the top) About, under Play and Shuffle - its words, or the room they take
+                            // while they come - over Top Songs and the albums, held or not
+                            AboutSection(slot: about)
                             if !arrival.holding {
                                 let top = lastfm.topSongs ? topRows(mine, online: online) : []
                                 if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }
@@ -225,8 +240,6 @@ struct ArtistView<Desk: View>: View {
                                 // (A2) Similar Artists, under the albums (and a late Top Songs)
                                 if similar.shows { similarArtists(similar) }
                             }
-                            // (A4) About, at the page's foot - once what lies above it is drawn
-                            if !arrival.holding, let about = model.about.drawn(for: taskKey) { AboutSection(drawn: about) }
                             if let foot = lastfm.foot { lastfmFoot(foot) }
                         }
                     }
@@ -239,6 +252,8 @@ struct ArtistView<Desk: View>: View {
         .onChange(of: factsAsked, initial: true) { (_: Bool, asked: Bool) -> Void in
             if asked && factsRoomFor != taskKey { factsRoomFor = taskKey }
         }
+        // (About at the top) About's place drawn eased as it changes - the room closing, the words fading in
+        .modifier(AboutEasing(now: aboutNow, shown: $aboutShown))
         .navigationTitle(model.name)
         .navigationBarTitleDisplayMode(.inline)
         // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") with no glass behind its items on iOS 26 and later
@@ -770,7 +785,7 @@ struct ArtistView<Desk: View>: View {
     private func artistDesk(rows: [ArtistJoin.Row], shown: AlbumPlays.Shown, choice: AlbumOrderChoice,
                             similar: SimilarShown, albums: [Album], mine: [ArtistPage.Row], managing: ArtistManaged,
                             offered: ArtistManage.Offered, lastfm: LastfmPage.Shown, arrival: LastfmPage.Arrival,
-                            online: Bool, personal: Bool) -> ArtistDesk {
+                            online: Bool, personal: Bool, about: AboutBlock.Slot) -> ArtistDesk {
         let order = ArtistPage.playOrder(mine)
         let offlineAlbums = online ? [] : offlinePlayable(order)
         let theirs = online ? model.discography : nil
@@ -781,7 +796,7 @@ struct ArtistView<Desk: View>: View {
                                                               waited: ownedWaited),
             lastfm: lastfm, arrival: arrival,
             top: lastfm.topSongs && !arrival.holding ? topRows(mine, online: online) : [], similar: similar,
-            about: model.about.drawn(for: taskKey),
+            about: about,
             mostPlayed: mostPlayed(mine, online: online),
             songs: albums.reduce(0) { (count: Int, album: Album) -> Int in count + max(album.songCount ?? 0, 0) },
             playable: online ? model.asks.playable : !offlineAlbums.isEmpty,
@@ -891,8 +906,9 @@ struct ArtistDesk {
     let top: [TopSongs.Row]
     /// (A2) Similar Artists: whether it is listed, its tiles and whether they are drawn.
     let similar: SimilarShown
-    /// (A4) About's words for the page - nil for none.
-    let about: AboutBlock.Drawn?
+    /// (A4) About for the page - (About at the top) what its place holds, as the page draws it: its words, the room
+    /// held while they come, or nothing.
+    let about: AboutBlock.Slot
     /// The songs you have played most (MostPlayedSongs).
     let mostPlayed: [MostPlayedSongs.Row]
     /// The songs of your albums of theirs, as Navidrome counts them - the status bar's.

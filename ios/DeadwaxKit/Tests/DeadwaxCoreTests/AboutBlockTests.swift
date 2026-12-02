@@ -30,7 +30,7 @@ import Testing
         #expect(AboutWords.source(.wikipedia) == "From Wikipedia")
         #expect(AboutWords.source(.lastfm) == "More on Last.fm")
         #expect(AboutWords.moreWords == "More\u{2026}")
-        // VoiceOver: every word - the four lines hide only what is drawn; (A4's review) the heading is an element of
+        // VoiceOver: every word - the lines hide only what is drawn; (A4's review) the heading is an element of
         // its own, a header, so the words don't say it again
         let whole = Self.drawn("Portishead are an English band formed in 1991 in Bristol.", subtitle: "English band")
         #expect(AboutWords.spoken(whole) == "English band, Portishead are an English band formed in 1991 in Bristol.")
@@ -429,5 +429,128 @@ import Testing
         var late = AboutBlock.Showing()
         late.update(page: "me|al-9", question: .ask(ask), kept: &kept, own: nil, now: 60_010)
         #expect(late.drawn == nil && !late.settled)
+    }
+
+    // MARK: (About at the top, 2 Dec) the place held - describe.sim's holdsRoom and NOTHING_TO_ASK, ported
+
+    /// Three lines under the subtitle, as the web's --app-about-lines: at the top it never pushes the songs off the
+    /// first screen. And the room is laid out with a block that has every part - a subtitle, words past the lines (so
+    /// More), a link that goes where it says (so the foot is the link's height) - so it is never shorter than words.
+    @Test func theLinesAreThreeAndTheRoomHasEveryPart() {
+        #expect(AboutBlock.lines == 3)
+        let room = AboutBlock.room
+        #expect(room.subtitle?.isEmpty == false)
+        #expect((room.paragraph?.text.count ?? 0) > 600)
+        #expect(AboutBlock.credited(room.paragraph) == .lastfm)
+        #expect(AboutBlock.Slot.words(room).drawn == room)
+        #expect(AboutBlock.Slot.room.drawn == nil && AboutBlock.Slot.absent.drawn == nil)
+        // no ask's key is the "nothing to ask" a page remembers
+        let ask = AboutBlock.Ask(kind: .artist, mbid: nil, navidromeId: "ar-1")!
+        #expect(ask.key != AboutBlock.nothingToAsk)
+    }
+
+    /// The room is held while an answer is still to come; an answer of none closes it once, and it never comes back
+    /// for the page's life - however its question changes under it - while words that come after all are drawn.
+    @Test func noneClosesTheRoomOnceForThePagesLife() {
+        var kept = AboutBlock.Kept()
+        var showing = AboutBlock.Showing()
+        let first = AboutBlock.Ask(kind: .artist, mbid: nil, navidromeId: "ar-1")!
+        let second = AboutBlock.Ask(kind: .artist, mbid: Self.artist, navidromeId: "ar-1")!
+        // another page's state answers nothing for this one: its first frame is `first`'s
+        #expect(showing.slot(for: "me|ar-1", online: true) == nil)
+        showing.update(page: "me|ar-1", question: .ask(first), kept: &kept, own: nil, now: 0)
+        #expect(showing.slot(for: "me|ar-1", online: true) == .room)
+        #expect(!showing.closed)
+        // answered none: closed
+        showing.update(page: "me|ar-1", question: .ask(first), kept: &kept, own: (first.key, nil), now: 1)
+        #expect(showing.slot(for: "me|ar-1", online: true) == .absent)
+        #expect(showing.closed)
+        // the question changes (their MusicBrainz id lands): still unanswered, but the room stays closed - once
+        showing.update(page: "me|ar-1", question: .ask(second), kept: &kept, own: (first.key, nil), now: 2)
+        #expect(!showing.settled)
+        #expect(showing.slot(for: "me|ar-1", online: true) == .absent)
+        showing.update(page: "me|ar-1", question: .unsettled, kept: &kept, own: (first.key, nil), now: 3)
+        #expect(showing.slot(for: "me|ar-1", online: true) == .absent)
+        // words after all: drawn in a place they open for themselves
+        let words = Self.drawn("Portishead are an English band.")
+        showing.update(page: "me|ar-1", question: .ask(second), kept: &kept, own: (second.key, words), now: 4)
+        #expect(showing.slot(for: "me|ar-1", online: true) == .words(words))
+        // another page starts open
+        showing.update(page: "me|ar-2", question: .unsettled, kept: &kept, own: nil, now: 5)
+        #expect(!showing.closed)
+        #expect(showing.slot(for: "me|ar-2", online: true) == .room)
+        #expect(showing.slot(for: "me|ar-1", online: true) == nil)
+    }
+
+    /// Nothing to ask by - their page gone, or an album with no ids - holds no room, and a page remembered so holds
+    /// none when it is come back to while who it is settles again. Out of reach the room closes as a "none" does.
+    @Test func nothingToAskAndOutOfReachHoldNoRoom() {
+        var kept = AboutBlock.Kept()
+        var showing = AboutBlock.Showing()
+        showing.update(page: "me|al-9", question: .nothing, kept: &kept, own: nil, now: 0)
+        #expect(showing.slot(for: "me|al-9", online: true) == .absent)
+        #expect(showing.closed)
+        #expect(kept.pageKey("me|al-9") == AboutBlock.nothingToAsk)
+        // come back to: unsettled, remembered with nothing to ask by - no room, from its first frame on
+        #expect(AboutBlock.first(.unsettled, page: "me|al-9", kept: kept, online: true, now: 1) == .absent)
+        var again = AboutBlock.Showing()
+        again.update(page: "me|al-9", question: .unsettled, kept: &kept, own: nil, now: 1)
+        #expect(again.settled)
+        #expect(again.slot(for: "me|al-9", online: true) == .absent)
+        // deadwax out of reach: nothing is asked, so nothing is held - closed, and the room stays closed back in reach
+        let ask = AboutBlock.Ask(kind: .album, mbid: Self.group, navidromeId: "al-10")!
+        var away = AboutBlock.Showing()
+        away.update(page: "me|al-10", question: .ask(ask), kept: &kept, own: nil, now: 2, online: false)
+        #expect(away.slot(for: "me|al-10", online: false) == .absent)
+        #expect(away.closed)
+        away.update(page: "me|al-10", question: .ask(ask), kept: &kept, own: nil, now: 3, online: true)
+        #expect(away.slot(for: "me|al-10", online: true) == .absent)
+        // ...until its words come
+        let words = Self.drawn("Dummy is the debut album.")
+        away.update(page: "me|al-10", question: .ask(ask), kept: &kept, own: (ask.key, words), now: 4)
+        #expect(away.slot(for: "me|al-10", online: true) == .words(words))
+        // and the room is never held without deadwax, closed or not
+        var fresh = AboutBlock.Showing()
+        let other = AboutBlock.Ask(kind: .album, mbid: nil, navidromeId: "al-11")!
+        fresh.update(page: "me|al-11", question: .ask(other), kept: &kept, own: nil, now: 5)
+        #expect(fresh.slot(for: "me|al-11", online: true) == .room)
+        #expect(fresh.slot(for: "me|al-11", online: false) == .absent)
+    }
+
+    /// A page's very first frame - before its own update has run - draws the session's answer at once: words for a
+    /// kept description, nothing for a kept "none", the room while there is nothing kept and deadwax can be reached.
+    /// Read without using the session's answers (peek): nothing moves in their order.
+    @Test func aPagesFirstFrameDrawsWhatIsKeptAtOnce() {
+        var kept = AboutBlock.Kept()
+        let ask = AboutBlock.Ask(kind: .album, mbid: Self.group, navidromeId: "al-9")!
+        let none = AboutBlock.Ask(kind: .album, mbid: nil, navidromeId: "al-10")!
+        let cold = AboutBlock.Ask(kind: .album, mbid: nil, navidromeId: "al-11")!
+        let words = Self.drawn("Dummy is the debut album.", subtitle: "1994 studio album by Portishead")
+        kept.keep(ask.key, words, unsure: false, now: 0)
+        kept.keep(none.key, nil, unsure: false, now: 0)
+        #expect(AboutBlock.first(.ask(ask), page: "me|al-9", kept: kept, online: true, now: 1) == .words(words))
+        #expect(AboutBlock.first(.ask(ask), page: "me|al-9", kept: kept, online: false, now: 1) == .words(words))
+        #expect(AboutBlock.first(.ask(none), page: "me|al-10", kept: kept, online: true, now: 1) == .absent)
+        #expect(AboutBlock.first(.ask(cold), page: "me|al-11", kept: kept, online: true, now: 1) == .room)
+        #expect(AboutBlock.first(.ask(cold), page: "me|al-11", kept: kept, online: false, now: 1) == .absent)
+        #expect(AboutBlock.first(.nothing, page: "me|al-11", kept: kept, online: true, now: 1) == .absent)
+        // who it is still settling: the question the page asked last time
+        #expect(AboutBlock.first(.unsettled, page: "me|al-9", kept: kept, online: true, now: 1) == .room)
+        kept.remember(page: "me|al-9", key: ask.key)
+        #expect(AboutBlock.first(.unsettled, page: "me|al-9", kept: kept, online: true, now: 1) == .words(words))
+        // an unsure answer past its minute: not drawn, the room held
+        kept.keep(cold.key, words, unsure: true, now: 0)
+        #expect(AboutBlock.first(.ask(cold), page: "me|al-11", kept: kept, online: true, now: 1) == .words(words))
+        #expect(AboutBlock.first(.ask(cold), page: "me|al-11", kept: kept, online: true, now: 60_001) == .room)
+        // peek reads as found does, and leaves the order alone: the oldest still goes first
+        var order = AboutBlock.Kept()
+        for n in 0..<AboutBlock.kept {
+            order.keep("k\(n)", Self.drawn("\(n)"), unsure: false, now: 0)
+        }
+        #expect(order.peek("k0", now: 1) == .some(Self.drawn("0")))
+        #expect(order.peek("gone", now: 1) == nil)
+        order.keep("one more", nil, unsure: false, now: 1)
+        #expect(order.peek("k0", now: 1) == nil)
+        #expect(order.peek("k1", now: 1) == .some(Self.drawn("1")))
     }
 }

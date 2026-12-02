@@ -27379,3 +27379,159 @@ Checks run on the result (3ba1511e with this fix):
   `pwd -P` (/var/folders is a link): 1237 passed, 1 skipped.
 - Every sim on Node 22.23.4, the same resolved TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
 - Not run: anything on a phone or the Mac app (no Simulator). Check 712 holds the numbers' look.
+
+## About at the top (2 Dec)
+
+James, 2 Dec: "sometimes the description is at the top and sometimes at the bottom. Let's make it consistently at
+the top." Slice A5 (deadwax-plans/a5-build.md, about-top.md): A4's About moved to the top of all four pages - the
+phone's artist and album pages, the Mac's - three lines long, and nothing under it jumps as it comes in. The web's
+2.1.52 (describe.ts holdsRoom, NOTHING_TO_ASK; Description.tsx) ported for the second half. App 0.13 (13), no version
+bump; the project file unchanged. Checks 720-727 in docs/ios.md.
+
+### What was built
+
+**The order, each page** (before -> after):
+
+| page | at d936d0d6 | now |
+| --- | --- | --- |
+| phone, an artist | picture and name, Play and Shuffle, Top Songs, the albums, Your most played, Similar Artists, **About** (only once `arrival` stopped holding), the foot line | picture and name, Play and Shuffle, **About**, Top Songs, the albums, Your most played, Similar Artists, the foot line |
+| phone, an album | the hero (Play and Shuffle in it), the mine block and quiet notes, the songs, the songs' line, **About** | the hero, the mine block and quiet notes, **About**, the songs, the songs' line |
+| Mac, an artist | the band (picture, name, facts, listeners, chosen; chips), Top Songs, Albums, Your most played, Similar Artists, **About** (a section, only once `arrival` stopped holding), the Last.fm foot | the band, **About** under the name's lines in it, then Top Songs, Albums, Your most played, Similar Artists, the Last.fm foot |
+| Mac, an album | the hero (cover; title, artist, meta, played, chips, mine, lines), the songs' box, Properties, **About** (a group box, or its row) | the hero with **About** last beside the cover (under the status words), the songs' box, Properties |
+
+- **Three lines** (AboutBlock.lines 3, was 4 - the web's --app-about-lines): at the top it must never push the songs
+  off the first screen. Lines of the paragraph's own size, as before. The Mac side panel's Selected artist
+  (MacPanels' DockArtistInfo, no diff there) draws three too, the one rule.
+- **Core** (AboutBlock, pure): `Slot` - what a page's place holds: `.words(Drawn)`, `.room` (held empty while an
+  answer is still to come) or `.absent`. `Showing.slot(for:online:)` after the page's update: words if drawn, else the
+  room while deadwax is in reach, the question unanswered and the room never `closed`, else absent. `Showing.closed`:
+  set once, for the page's life, when nothing is drawn and the page is settled (an answer of none, nothing to ask by)
+  or deadwax is out of reach (`update`'s new `online`, default true); a new page clears it; words that come after all
+  are drawn (they open the place for themselves). `nothingToAsk` (""): what `update` remembers for a page settled
+  with `.nothing`, so the page come back to holds no room while who it is settles. `first(_:page:kept:online:now:)`:
+  the page's FIRST frame, before its update has run - the session's answer read at once (`Kept.peek`, which moves
+  nothing in the order): words, none (absent), else the room online. `room`: the stand-in the room is laid out with -
+  a one-line subtitle, words that run past the lines at every measure the app draws, a link that goes where it says.
+- **AboutModel.slot(for:person:question:online:)**: Showing's word once the page's ask has run, else `first` on the
+  session (that person's). `ask` hands `online` to both updates.
+- **AboutPlace** (Shared/AboutSection.swift): the place, whatever it holds - the words in the page's frame
+  (AboutBlockView), the ROOM as that very frame and words view laid out with `AboutBlock.room`, `.hidden()` and
+  `.accessibilityHidden(true)`, or nothing. So the room is the block's own height at every text size and in either
+  line height (held 1.35 or the face's own), with no number of its own to drift from it. Words and room carry
+  `.transition(.opacity)`.
+- **AboutEasing**: the page's `aboutShown` follows `aboutNow` - the first value as it is (no fade: a kept answer is
+  simply there), every change after it in `withAnimation(AboutDrawn.settle)` (easeOut 0.28 s, the web's
+  --app-about-settle), `nil` with Reduce Motion. The room closing and the words fading in are those changes.
+- **Phone**: `AboutSection(slot:)` - ArtistSectionHead's 38 over the words (the room A4 took with its own 20 above is
+  the head's own now, as Top Songs' under Play), 8 under (`AboutDrawn.below`). The artist page draws it straight after
+  `plays(...)` in the `else` (theirs) branch, outside `if !arrival.holding` - nothing above it waits, so the room is
+  held from the first frame. The album page's row: only with the album in hand, only when not `.absent` (no empty List
+  row), insets 16 (AlbumPageLook.heroSide, the hero's words' edge), no separators, clear ground.
+- **Mac artist**: in the band's words column, under the name/facts/listeners/chosen stack (an outer VStack, spacing
+  0), 8 above (`macArtistAbove`, Artist.dc.html's margin-top 8), the measure 640, the paragraph at the drawing's `.s`
+  (12). Only for `standing == .theirs`: the page's chain (out of reach with nothing / gone / failed / theirs) became
+  the `Standing` enum so the band and the page under it agree. The old `aboutSection` and its `sectionHead` are gone.
+- **Mac album**: in the hero's words column after `lines` (Album.dc.html: under the chips, margin-top 10, max-width
+  420) - `About(slot:)`, `.layoutPriority(-1)`, `.transition(.opacity)`, only while `aboutShown` (the album in hand
+  and not `.absent`). ViewThatFits(in: .vertical) as A4's review had it: the block (AboutPlace, `.fixedSize` vertical)
+  or the row (MacAboutHeading and More…, 10 above) - in the room state each drawn `.hidden()`. More opens AboutWhole
+  in the popover (`slot.drawn`), closed on any change of slot. No group box: it's the header's now.
+- **MacAboutHeading** (in Mac/Artist/MacArtistPage.swift, used by both Mac pages - a Mac face named in Shared/ is
+  test_ios_mac_reach's failure): "About" in a group box legend's face (label 11.5 semibold, DWPalette.label, one
+  line), a header - VoiceOver's Headings stop at About on both Mac pages, as they did at the foot.
+
+**MacAlbumPage's height sums.** At d936d0d6: `boxRoom = page - (top 20 + bottom 16 + boxAbove 18 + heroTall +
+propertiesTall + aboutLeast)`, heroTall the whole hero measured, aboutLeast A4's row (12 + 22 = 34) whenever there
+were words, About laid out first (priority 2) under Properties. Now:
+- `heroTall` is gone: what's measured is `wordsTall`, the hero's words ABOVE About. About is inside the hero, and its
+  height turns on what the box leaves - measuring it would feed back into its own choice.
+- `heroLeast = max(cover 132, wordsTall + aboutLeast)`: the hero at its least - About's row counted in it.
+- `aboutLeast = aboutShown ? rowTall : 0`, `rowTall = macAlbumAbove 10 + smallButtonHeight 22 = 32` (was 12 + 22).
+- `boxRoom = page - (20 + 16 + 18 + heroLeast + propertiesTall)`: aboutLeast left the sum (it's in heroLeast).
+- Priorities: the hero 2 (laid out first, offered the page less the box's least and Properties), the box 1, About -1
+  within the hero (offered what the words leave). The block when it fits, else the row - which heroLeast guarantees.
+- Worked (test_ios_lastfm_a4's arithmetic, M PLUS 1 held at 1.35 and at the face's own): at the opening window's 662
+  the box's least is untouched and About is the block at every Row Size (one exception: a two-line title at Large
+  beside five-line Properties on a Mac before macOS 26 - the row); at the smallest 442 About is the row and the box's
+  least 100 to 120 beside the drawing's hero (Small's 114 kept with four-line Properties) - never less than A4's place
+  under Properties left it (its row was 34, under a hero of at least 132).
+- Properties: nothing moved in it. It stays under the songs, the page's last now; the Info slice's change (its rows'
+  value font) and this one don't meet.
+
+### Where this departs from the spec, the brief or the drawing
+
+- **The Mac's heading.** Neither drawing heads the description; the Mac pages keep "About" over it, in the legend's
+  face, so VoiceOver's Headings stop there as they did (the look rules: "VoiceOver reading About as before").
+- **The Mac paragraph at 12, not 13** - the drawings' `.s`, in the header beside the name; A4 drew it at the base (13)
+  at the foot.
+- **The phone album page: About after the mine block and the quiet notes**, directly over the songs - the spec's
+  "Play and Shuffle, then About, then the songs" with the page's own notes (Add to my library, gone-but-here, your
+  library's line) kept with the hero they speak of, as the Mac's hero has them (mine, lines, then About).
+- **"An error ... remembers nothing"**: a failure is still kept as A4 kept it - none, `unsure`, for a minute
+  (unsureKeptMs; the web's keepDescription(key, null, true) the same) - so Back within the minute holds no room, and
+  after it the page asks again with the room held. Never kept as the session's "none".
+- **Offline closes the room** for the page's life (Showing.closed), as a "none": words that come once deadwax is back
+  open the place for themselves, eased.
+- **About only with the album in hand** on the album pages (both devices), as the songs are: the room is never held
+  over a page still loading its album.
+
+### Tests
+
+- AboutBlockTests (Core, 4 new): `theLinesAreThreeAndTheRoomHasEveryPart`, `noneClosesTheRoomOnceForThePagesLife`
+  (room; none closes; the question changing keeps it closed, `.unsettled` too; words after all drawn; another page
+  starts open), `nothingToAskAndOutOfReachHoldNoRoom` (`.nothing` remembered as nothingToAsk; come back to: absent
+  from the first frame; out of reach closes, back in reach stays closed until words; the room never without deadwax),
+  `aPagesFirstFrameDrawsWhatIsKeptAtOnce` (first: words, kept none, room, offline, `.nothing`, unsettled by the page's
+  last question, an unsure answer past its minute; peek leaves the order alone).
+- tests/test_ios_lastfm_a4.py (14, was 13 - A4's own, following the move): `test_about_is_at_the_top_of_both_pages_on_both_devices`
+  (the order on all four pages, each part once and after the one before; the Mac album's priorities; Standing;
+  aboutNow, aboutShown, AboutEasing once per page; the desks' Slot), the new
+  `test_the_room_is_the_blocks_own_held_unseen_and_closes_once` (AboutPlace, AboutSection, AboutEasing and
+  AboutModel.slot whole; Core's slot and closed; the stand-in; the room's height - phone 180.3 at Large, the Mac
+  album's 130.3, the Mac artist's 128.3), `test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero`
+  (the sums above, 144 cases: two pages, 3 and 20 songs, three Row Sizes, two Properties, held and not, three heroes),
+  and the rest moved: three lines, the faces (12 on the Mac), AboutDrawn whole, MacAboutHeading, the Mac About views
+  whole, the phone's row, the planted face.
+- tests/test_ios_mac_rows.py `test_a_short_window_keeps_properties_on_the_page`: heroLeast in the sum, wordsTall
+  measured, heroTall gone, the priorities.
+- tests/test_ios_mac_halves.py: MacArtistPage.band re-pinned on purpose (7c6c1f9fac106e83 -> 8bab096b2e92f9d9), the
+  reason beside it - About in the band, nothing else in it moved.
+
+Mutations, made by a script, each file put back byte for byte, each seen failing:
+
+| mutation | caught by |
+| --- | --- |
+| phone artist: About back at the foot, after Similar Artists | test_ios_lastfm_a4.py: test_about_is_at_the_top_of_both_pages_on_both_devices |
+| phone album: About under the songs | test_ios_lastfm_a4.py: test_about_is_at_the_top_of_both_pages_on_both_devices |
+| Mac artist: About out of the band, at the page's foot | test_ios_lastfm_a4.py: test_about_is_at_the_top_of_both_pages_on_both_devices |
+| Mac album: About out of the hero, under Properties (priority 2) | test_ios_lastfm_a4.py: test_about_is_at_the_top_of_both_pages_on_both_devices |
+| the room's stand-in with no subtitle (a shorter room) | AboutBlockTests: theLinesAreThreeAndTheRoomHasEveryPart; test_ios_lastfm_a4.py: test_the_room_is_the_blocks_own_held_unseen_and_closes_once |
+| the room a fixed height (Color.clear 120), not the block laid out | test_ios_lastfm_a4.py: test_the_room_is_the_blocks_own_held_unseen_and_closes_once |
+| the Mac album's heroLeast without About's row | test_ios_lastfm_a4.py: test_each_device_draws_the_words_in_its_own_faces |
+| the room back once the question changes (`!closed` out of Showing.slot) | AboutBlockTests: noneClosesTheRoomOnceForThePagesLife, nothingToAskAndOutOfReachHoldNoRoom; test_ios_lastfm_a4.py: test_the_room_is_the_blocks_own_held_unseen_and_closes_once |
+| a none that never closes (`closed = true` out of update) | AboutBlockTests: noneClosesTheRoomOnceForThePagesLife, nothingToAskAndOutOfReachHoldNoRoom; test_ios_lastfm_a4.py: test_the_room_is_the_blocks_own_held_unseen_and_closes_once |
+
+Checks run on the result:
+
+- swift test (DeadwaxKit, macOS, through build-locked.sh): 2825 tests in three runs, all passed - 12 in 1 suite;
+  2645 in 268 suites, the four new among them; 168 in 21 with DamagedCopyTests' 6 known issues, as before.
+- xcodebuild, unsigned: iOS Debug (generic/platform=iOS) and Mac Catalyst Release (arm64) - BUILD SUCCEEDED, the
+  only warning appintentsmetadataprocessor's.
+- ios/scripts/check_project.py: ok. pyflakes over tests/ and src/: clean.
+- pytest, the whole suite, TMPDIR resolved with `pwd -P`: 6759 passed, 1 skipped.
+- Every sim on Node 22.23.4, the same resolved TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
+- `__version__` 2.1.64 and the app's 0.13 (13) unchanged; no diff in src/, ui/, ios/Config or the project file.
+- Mac smoke run: not done (James's app running).
+- Not run: anything on a phone or in the Mac app (no Simulator). Checks 720-727 are for the devices.
+
+### Not verified - only a device can say
+
+- Whether the eased close and fade read as gentle at 0.28 s on the phones and the Mac, and that Reduce Motion draws
+  them at once (724).
+- That the room's height matches the words exactly as they land - nothing under it moving - on Green Anole, Ethan's
+  phone and the Mac, at Large and the accessibility sizes (722); it's the same views laid out, but only a device draws
+  them.
+- That the songs' first rows stay on the phone's first screen under a three-line About at the standard size (721).
+- The Mac at 880 and 1280: the band growing, the album's hero choosing the block or the row as the arithmetic says,
+  the popover beside it (726).
+- VoiceOver on a phone: About's heading in the rotor's Headings, the room never read (720, 727).

@@ -2,20 +2,30 @@ import DeadwaxCore
 import SwiftUI
 
 /// (Last.fm, slice A4 - deadwax-plans/lastfm.md 3.9; notes/ios.md "Last.fm, slice A4") About's sizes: the paragraph's
-/// four lines are Core's (AboutBlock.lines); the phone's room above the section is Similar Artists' (20), with 6
-/// between its parts and 16 between More and the link; the Mac's measure is the drawings' paragraph's (Artist.dc.html's
-/// 640). (A4's review) The Mac album page's About folded to one row stands 12 under Properties, its heading and More…
-/// 12 apart; the whole words beside that page (AboutWhole) are 440 wide, 16 in from their edge, and scroll past 360.
+/// lines are Core's (AboutBlock.lines); 6 between its parts and 16 between More and the link. (A4's review) The whole
+/// words beside the Mac album page (AboutWhole) are 440 wide, 16 in from their edge, and scroll past 360.
+///
+/// (About at the top, 2 Dec - notes/ios.md "About at the top (2 Dec)") At the top of the four pages now. On the phone
+/// its heading is the section heading's own room above it (ArtistSectionHead's 38, as Top Songs' under Play), and 8
+/// under it, Play's own room under its line (ArtistView's `plays`). On the Mac it is in the header, as the drawings
+/// have it: on an album's page under the status words, 10 under them and at most 420 wide (Album.dc.html); on an
+/// artist's in the band, 8 under the name's lines and at most 640 wide (Artist.dc.html); its heading - the legend's
+/// face - and the words 6 apart; folded to one row on the album page, the heading and More… 12 apart. A change of what
+/// it holds - the room closing, the words landing in it - eases over `settle`, the web's (--app-about-settle: 280 ms,
+/// easing out); at once with Reduce Motion.
 enum AboutDrawn {
-    static let above: CGFloat = 20
+    static let below: CGFloat = 8
     static let gap: CGFloat = 6
     static let footGap: CGFloat = 16
     static let macMeasure: CGFloat = 640
-    static let macRowAbove: CGFloat = 12
+    static let macAlbumMeasure: CGFloat = 420
+    static let macAlbumAbove: CGFloat = 10
+    static let macArtistAbove: CGFloat = 8
     static let macRowGap: CGFloat = 12
     static let wholeWidth: CGFloat = 440
     static let wholeEdge: CGFloat = 16
     static let wholeMost: CGFloat = 360
+    static let settle = Animation.easeOut(duration: 0.28)
 }
 
 /// The faces About is drawn in - the phone's (`phone`, here) or the Mac's (its pages' own, in Typeface's Mac sizes):
@@ -40,20 +50,72 @@ struct AboutFaces {
     }
 }
 
-/// About on the phone's artist and album pages, at their foot: the heading as the artist page's other sections have
-/// theirs (ArtistSectionHead), then the words - flat, on the page itself, no box. The Mac's pages draw the same words
-/// (AboutBlockView) in their own section's style.
+/// About on the phone's artist and album pages - (About at the top) at their top, under Play and Shuffle: the heading as
+/// the artist page's other sections have theirs (ArtistSectionHead), then the words - flat, on the page itself, no box
+/// - or the room they take, held (AboutPlace). The Mac's pages draw the same place in their headers, in their own
+/// faces.
 struct AboutSection: View {
-    let drawn: AboutBlock.Drawn
+    let slot: AboutBlock.Slot
 
     var body: some View {
-        AboutBlockView(drawn: drawn, faces: .phone) { (words: AboutWordsElement) in
+        AboutPlace(slot: slot, faces: .phone) { (words: AboutWordsElement) in
             VStack(alignment: .leading, spacing: 0) {
                 ArtistSectionHead(words: AboutWords.heading) { EmptyView() }
                 words
             }
+            .padding(.bottom, AboutDrawn.below)
         }
-        .padding(.top, AboutDrawn.above)
+    }
+}
+
+/// (About at the top) About's place on a page, whatever it holds (AboutBlock.Slot): the words, in the page's `frame`
+/// (AboutBlockView); the ROOM, held while an answer is still to come - the very same frame and words view laid out
+/// unseen with Core's stand-in (AboutBlock.room: a one-line subtitle, words past the lines, More and a link), so it is
+/// the block's own height at every text size and in either line, empty, and never read by VoiceOver; or nothing. The
+/// words and the room come and go fading (the page eases the change - AboutEasing - or draws it at once).
+struct AboutPlace<Frame: View>: View {
+    let slot: AboutBlock.Slot
+    let faces: AboutFaces
+    /// What More does in place of opening the words where they stand (AboutBlockView's `opens`).
+    var opens: (() -> Void)? = nil
+    @ViewBuilder let frame: (AboutWordsElement) -> Frame
+
+    var body: some View {
+        switch slot {
+        case .words(let drawn):
+            AboutBlockView(drawn: drawn, faces: faces, opens: opens, frame: frame)
+                .transition(.opacity)
+        case .room:
+            frame(AboutWordsView(drawn: AboutBlock.room, faces: faces, open: false, overflows: .constant(true),
+                                 toggle: {})
+                .modifier(AboutSpoken(drawn: AboutBlock.room, more: nil, toggle: {})))
+                .hidden()
+                .accessibilityHidden(true)
+                .transition(.opacity)
+        case .absent:
+            EmptyView()
+        }
+    }
+}
+
+/// (About at the top) About's place as a page draws it (`shown`), following what it holds now (`now`): the first as it
+/// is - a kept answer drawn at once, no fade - and every change after it eased over AboutDrawn.settle, the room closing
+/// once and the words fading in where it was held, so what lies under them moves smoothly, once, if at all. At once
+/// with Reduce Motion.
+struct AboutEasing: ViewModifier {
+    let now: AboutBlock.Slot
+    @Binding var shown: AboutBlock.Slot?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.onChange(of: now, initial: true) { (_: AboutBlock.Slot, now: AboutBlock.Slot) -> Void in
+            guard shown != nil else {
+                shown = now
+                return
+            }
+            withAnimation(reduceMotion ? nil : AboutDrawn.settle) { shown = now }
+        }
     }
 }
 
@@ -89,7 +151,7 @@ struct AboutBlockView<Frame: View>: View {
     }
 }
 
-/// About's words as ONE VoiceOver element: every word (AboutWords.spoken - the four lines hide only what is drawn),
+/// About's words as ONE VoiceOver element: every word (AboutWords.spoken - the lines hide only what is drawn),
 /// More or Less as an action while the words run past their lines (`more`, nil: neither), and the link as an action
 /// named as it is ("More on Last.fm", "From Wikipedia"). Never the heading: that is the page's, outside it.
 struct AboutSpoken: ViewModifier {
@@ -115,11 +177,11 @@ struct AboutSpoken: ViewModifier {
     }
 }
 
-/// About's words, drawn in `faces`: the subtitle (quiet, in the third colour), the paragraph in the second at its four
-/// lines - or whole, opened - and under it More / Less (while the words run past their lines) and the credit, beside
-/// each other, stacked at the accessibility sizes (the credit up to three lines). Whether the words run past their
-/// lines is measured: the four lines against the whole, laid out unseen at the same width - again as the width or the
-/// text size changes; while open, the last measure stands.
+/// About's words, drawn in `faces`: the subtitle (quiet, in the third colour), the paragraph in the second at its lines
+/// (AboutBlock.lines - three since About went to the top) - or whole, opened - and under it More / Less (while the
+/// words run past their lines) and the credit, beside each other, stacked at the accessibility sizes (the credit up to
+/// three lines). Whether the words run past their lines is measured: the lines against the whole, laid out unseen at
+/// the same width - again as the width or the text size changes; while open, the last measure stands.
 struct AboutWordsView: View {
     let drawn: AboutBlock.Drawn
     let faces: AboutFaces
@@ -128,7 +190,7 @@ struct AboutWordsView: View {
     let toggle: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// The four lines' height, and the whole's at the same width - 0 until measured.
+    /// The lines' height, and the whole's at the same width - 0 until measured.
     @State private var clamped: CGFloat = 0
     @State private var whole: CGFloat = 0
 
@@ -209,7 +271,7 @@ struct AboutWordsView: View {
         }
     }
 
-    /// Whether the words run past their lines: the whole taller than the four lines (a point's give for rounding).
+    /// Whether the words run past their lines: the whole taller than the lines (a point's give for rounding).
     private func measure() {
         guard !open, clamped > 0, whole > 0 else { return }
         let runs = whole > clamped + 1

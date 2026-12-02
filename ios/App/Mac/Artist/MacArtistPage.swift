@@ -13,7 +13,10 @@ import SwiftUI
 ///   (Pins, 27 Nov) **Pin** last, reading "Pinned" and lit once pinned (MacPinButton) - folded, Pin or Unpin in the •••.
 /// - The band (559): their round picture (88), their name (.h1), who they are on MusicBrainz ("Group · Sydney · since
 ///   1973"), their listeners on Last.fm, who they are chosen here - and at its end the chips: "6 in your library", "10
-///   more to get" (ArtistPageFacts.chips). The drawing's description is slice A4's About, drawn at the page's foot instead (below).
+///   more to get" (ArtistPageFacts.chips). (About at the top, 2 Dec - notes/ios.md "About at the top (2 Dec)") Under the
+///   name's lines, the drawing's description: slice A4's About, at the page's foot until then - its heading, Wikidata's
+///   line, three lines and More, the link - or the room it takes while it comes (AboutPlace), the band growing to hold
+///   it. Only while the page draws theirs (`standing`): never beside a failure.
 /// - The page is one lazy stack in one scroll view (R6's review): each list a section of it (MacColumnList's `flow`),
 ///   its rows made only as they come into view - and only then their covers asked, so Everything's hundreds ask a
 ///   screenful, never past the relay's 64 under way. The page hears ↑ ↓ Home End and Return for the list a click last
@@ -110,6 +113,21 @@ struct MacArtistPage: View {
     /// The toolbar as drawn, or folded.
     private enum Fit {
         case full, folded
+    }
+
+    /// What the page has under the band: nothing of theirs in hand and deadwax out of reach (a state, not a failure -
+    /// nothing was asked), the artist gone, their answer failed with nothing in hand - or theirs to draw. (About at the
+    /// top) The band holds About's place only for the last, as the phone's page draws it only beside their albums.
+    private enum Standing {
+        case outOfReach, gone, failed(any Error), theirs
+    }
+
+    private var standing: Standing {
+        let model = desk.model
+        if model.answer == nil && !desk.online && desk.rows.isEmpty { return .outOfReach }
+        if model.gone { return .gone }
+        if let failure = model.failure, model.answer == nil, desk.online { return .failed(failure) }
+        return .theirs
     }
 
     var body: some View {
@@ -327,35 +345,39 @@ struct MacArtistPage: View {
         return HStack(alignment: .center, spacing: Drawn.bandGap) {
             ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, side: Drawn.picture,
                               pixels: CoverSize.tile)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(model.name)
-                    .font(Typeface.Mac.text(.h1).weight(.bold))
-                    .foregroundStyle(DWPalette.text)
-                    .lineLimit(2)
-                    .help(model.name)
-                    .accessibilityAddTraits(.isHeader)
-                if !facts.isEmpty {
-                    Text(facts)
-                        .font(Typeface.Mac.text(.base))
-                        .foregroundStyle(DWPalette.head)
-                        .lineLimit(1)
-                        .help(facts)
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(model.name)
+                        .font(Typeface.Mac.text(.h1).weight(.bold))
+                        .foregroundStyle(DWPalette.text)
+                        .lineLimit(2)
+                        .help(model.name)
+                        .accessibilityAddTraits(.isHeader)
+                    if !facts.isEmpty {
+                        Text(facts)
+                            .font(Typeface.Mac.text(.base))
+                            .foregroundStyle(DWPalette.head)
+                            .lineLimit(1)
+                            .help(facts)
+                    }
+                    // (Last.fm) "2.3M listeners": its line there from the first frame whenever it can be drawn, blank
+                    // until (and unless) the answer says - so nothing under it moves
+                    if lastfm.heroLine {
+                        Text(lastfm.listeners ?? " ")
+                            .font(Typeface.Mac.text(.small))
+                            .foregroundStyle(DWPalette.t2)
+                            .lineLimit(1)
+                            .accessibilityHidden(lastfm.listeners == nil)
+                    }
+                    if desk.byChoice {
+                        Text(ArtistManageWords.chosen)
+                            .font(Typeface.Mac.text(.small))
+                            .foregroundStyle(DWPalette.t2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                // (Last.fm) "2.3M listeners": its line there from the first frame whenever it can be drawn, blank until
-                // (and unless) the answer says - so nothing under it moves
-                if lastfm.heroLine {
-                    Text(lastfm.listeners ?? " ")
-                        .font(Typeface.Mac.text(.small))
-                        .foregroundStyle(DWPalette.t2)
-                        .lineLimit(1)
-                        .accessibilityHidden(lastfm.listeners == nil)
-                }
-                if desk.byChoice {
-                    Text(ArtistManageWords.chosen)
-                        .font(Typeface.Mac.text(.small))
-                        .foregroundStyle(DWPalette.t2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                // (About at the top) About, under the name's lines - while the page draws theirs
+                if case .theirs = standing { about }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: Drawn.chipGap) {
@@ -376,20 +398,21 @@ struct MacArtistPage: View {
 
     @ViewBuilder private var page: some View {
         let model = desk.model
-        if model.answer == nil && !desk.online && desk.rows.isEmpty {
+        switch standing {
+        case .outOfReach:
             // nothing of theirs in hand, and deadwax out of reach: a state, not a failure - nothing was asked
             quiet(DownloadWords.onlyDownloadedPlay)
-        } else if model.gone {
+        case .gone:
             ErrorNote(text: ErrorWords.artistGone)
                 .padding(Drawn.side)
-        } else if let failure = model.failure, model.answer == nil, desk.online {
+        case .failed(let failure):
             VStack(alignment: .leading, spacing: 8) {
                 ErrorNote(failure, gone: ErrorWords.artistGone, retry: true)
                 Button(LibraryWords.tryAgain, action: desk.reload)
                     .buttonStyle(DWButtonStyle())
             }
             .padding(Drawn.side)
-        } else {
+        case .theirs:
             if !desk.line.isEmpty || (desk.online && model.asks.someMissing) {
                 HStack(spacing: 10) {
                     if !desk.line.isEmpty {
@@ -415,8 +438,6 @@ struct MacArtistPage: View {
                 // (A2) Similar Artists, at the foot
                 if desk.similar.shows { similarArtists }
             }
-            // (A4) About, after them - once what lies above it is drawn
-            if !desk.arrival.holding, let about = desk.about { aboutSection(about) }
             if let foot = desk.lastfm.foot { lastfmFoot(foot) }
             Color.clear
                 .frame(height: Drawn.side)
@@ -691,18 +712,18 @@ struct MacArtistPage: View {
 
     // MARK: (Last.fm, slice A4) About
 
-    /// About at the page's foot (lastfm.md 3.9): the heading as the page's other sections have theirs, then the words -
-    /// the subtitle (small), the paragraph at the page's base size in the drawings' measure, its four lines and More,
-    /// the link - the words one VoiceOver element (AboutSpoken), the heading a header of its own (A4's review) - and
-    /// the room under a section.
-    private func aboutSection(_ about: AboutBlock.Drawn) -> some View {
-        AboutBlockView(drawn: about, faces: MacAboutDrawn.faces) { (words: AboutWordsElement) in
-            VStack(alignment: .leading, spacing: 0) {
-                sectionHead(AboutWords.heading)
+    /// (About at the top) About in the band, where Artist.dc.html draws the description: under the name's lines, 8
+    /// below them, at most 640 wide - its heading in the legend's face (MacAboutHeading: a header of its own, so
+    /// VoiceOver's Headings stop there as they did at the page's foot), then the words one element (AboutSpoken) at the
+    /// drawing's small size - Wikidata's line, three lines and More, the link - or the room they take while they come.
+    /// The page scrolls, so More opens the words where they stand, the band growing with them.
+    private var about: some View {
+        AboutPlace(slot: desk.about, faces: MacAboutDrawn.faces) { (words: AboutWordsElement) in
+            VStack(alignment: .leading, spacing: AboutDrawn.gap) {
+                MacAboutHeading()
                 words
-                    .padding(.horizontal, Drawn.side)
-                    .padding(.bottom, Drawn.below)
             }
+            .padding(.top, AboutDrawn.macArtistAbove)
         }
     }
 
@@ -896,10 +917,25 @@ private enum MacSimilarDrawn {
     static let line = Typeface.Mac.text(.small)
 }
 
-/// (A4) About's faces on the Mac's artist page: the subtitle and the link small (12), the paragraph the base (13), in
-/// the drawings' measure (640); the page scrolls, so the opened words grow in place and have no bound of their own.
+/// (About at the top, 2 Dec) About's heading in the Mac's headers - the artist page's band and the album page's hero
+/// (MacAlbumPage's About): "About" in a group box legend's face (the label's size, semibold, the label's colour), one
+/// line - quieter than the page's title above it, as the drawings' description has no heading of its own - and a
+/// header, so VoiceOver's Headings stop at About as they did at the pages' foot.
+struct MacAboutHeading: View {
+    var body: some View {
+        Text(AboutWords.heading)
+            .font(Typeface.Mac.text(.label).weight(.semibold))
+            .foregroundStyle(DWPalette.label)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// (A4) About's faces on the Mac's artist page: the subtitle and the link small (12) - (About at the top) and the
+/// paragraph too, as Artist.dc.html's description in the band (`.s`; the base, 13, at the page's foot until then) - in
+/// the drawing's measure (640); the page scrolls, so the opened words grow in place and have no bound of their own.
 private enum MacAboutDrawn {
-    static let faces = AboutFaces(subtitle: Typeface.Mac.text(.small), words: Typeface.Mac.text(.base),
+    static let faces = AboutFaces(subtitle: Typeface.Mac.text(.small), words: Typeface.Mac.text(.small),
                                   credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0,
                                   measure: AboutDrawn.macMeasure)
 }
