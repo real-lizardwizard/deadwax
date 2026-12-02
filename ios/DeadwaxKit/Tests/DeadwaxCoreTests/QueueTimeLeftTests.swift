@@ -142,12 +142,20 @@ import Testing
     }
 
     @Test func rowsSayTheirAlbumOnlyWhereTheHeadingHasnt() {
+        // (the queue's covers, App Design's rule of 2 Dec) under the album's own heading a row's line is its artist
         let one = Self.rows([Self.song("a", 1), Self.song("b", 1)], from: 0)
-        #expect(!QueuePageWords.showsLines(one, title: "From Wilco (The Album)"))
-        #expect(QueuePageWords.showsLines(one, title: "Still to play"))
-        #expect(QueuePageWords.showsLines(one, title: UpNextWords.playingNext))
-        let many = one + Self.rows([Self.song("c", 1, artist: "Feist")], from: 2)
-        #expect(QueuePageWords.showsLines(many, title: "From Wilco (The Album)"))
+        #expect(QueuePageWords.artistAlone(one, title: "From Wilco (The Album)"))
+        #expect(QueuePageWords.artistAlone(one, title: "From Wilco (The Album), again"))
+        // anywhere else "Artist · Album"
+        #expect(!QueuePageWords.artistAlone(one, title: "Still to play"))
+        #expect(!QueuePageWords.artistAlone(one, title: UpNextWords.playingNext))
+        #expect(!QueuePageWords.artistAlone([], title: "From Wilco (The Album)"))
+        // one album by several artists (a compilation): still under its heading - each row says its own artist
+        let compilation = one + Self.rows([Self.song("c", 1, artist: "Feist")], from: 2)
+        #expect(QueuePageWords.artistAlone(compilation, title: "From Wilco (The Album)"))
+        // a row of another album: the heading hasn't said every row's album, so each says its own
+        let many = one + Self.rows([Self.song("d", 1, album: "Let It Die", artist: "Feist")], from: 3)
+        #expect(!QueuePageWords.artistAlone(many, title: "From Wilco (The Album)"))
     }
 }
 

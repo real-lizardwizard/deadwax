@@ -192,8 +192,9 @@ enum DockType {
 
 /// (R16) The dock's sizes, each a drawing's: Albums.dc.html's and Artists.dc.html's panels (16 in, 14 between, the
 /// cover 112, the artist 96), Album.dc.html's header (10 above, 12 in, 2 below, 6 between) and its rows (8 in from the
-/// panel's sides, the song playing 44 tall with a 30 cover), a fact's label (76, Albums.dc.html's Properties' own -
-/// dw.css's `.kv` has 84) and Playlist.dc.html's header (12 above, 14 in, 10 below).
+/// panel's sides, the song playing 44 tall with a 30 cover - and, the queue's covers of 2 Dec, the Queue's other rows
+/// 40 tall with a 28 cover), a fact's label (76, Albums.dc.html's Properties' own - dw.css's `.kv` has 84) and
+/// Playlist.dc.html's header (12 above, 14 in, 10 below).
 enum DockLook {
     static let side: CGFloat = 16
     static let gap: CGFloat = 14
@@ -207,6 +208,8 @@ enum DockLook {
     static let rowSide: CGFloat = 10
     static let playingRow: CGFloat = 44
     static let playingCover: CGFloat = 30
+    static let queueRow: CGFloat = 40           // drawn: Album.dc.html panel's queue .row height
+    static let queueCover: CGFloat = 28         // drawn: Album.dc.html panel's queue .row .cover width and height
     static let factLabel: CGFloat = 76
     static let factGap: CGFloat = 8
     static let factRows: CGFloat = 5
@@ -452,14 +455,20 @@ struct DockSongRow: View {
     }
 }
 
-/// (R16) A song's row in the dock's Queue (Album.dc.html's panel's list): its title in the heading's colour and its line
-/// ("Artist · Album") in the second colour - under the title where View ▸ Row Size leaves room for two lines (Medium and
-/// Large), after it on the one line where it doesn't (Small), each cut short with the whole in `.help` - then its mark
-/// (the caller's: the song's download) and its length in M PLUS 1 Code at the right, 58 wide - on the title's baseline
-/// beside one line, centred on two (iQueue's rule); as tall as Row Size's rows.
+/// (R16) A song's row in the dock's Queue (Album.dc.html's panel's list) - since the queue's covers (2 Dec; mac-redesign.md
+/// "Decided 1 Dec: the Mac's queue has covers too") its song's cover at its left, 28 square, 10 from its words (the
+/// panel's `.f.grow` gap, the song playing's too); its title in the heading's colour over its line ("Artist · Album") in
+/// the second colour, each cut short with the whole in `.help`; then its mark (the caller's: the song's download) and
+/// its length in M PLUS 1 Code at the right, 58 wide - centred on the two lines (iQueue's rule), on the title's
+/// baseline for a song with no line. No number: the Queue's rows never had one in the app, and the drawing's went.
+/// 40 tall (it was View ▸ Row Size's, 30 at Small) - and Large's 52 with its 40 cover where Row Size is Large, so the
+/// Queue never shrinks below the lists beside it. The cover is CoverImage's, the app's one cover cache's, as the song
+/// playing's is (UpNextScreen's `cover` says how it loads), hidden from VoiceOver: the row says what it said before.
 struct DockQueueRow<Mark: View>: View {
+    /// The song's cover id - the one the song playing's cover, Now Playing's and the lock screen's are asked by.
+    let cover: String?
     let title: String
-    /// "" for none (an album's rows under its heading are their titles).
+    /// "" for none (a song with neither an artist nor an album).
     let line: String
     let length: String
     @ViewBuilder let mark: Mark
@@ -467,31 +476,27 @@ struct DockQueueRow<Mark: View>: View {
     @Environment(\.macRowSize) private var rowSize
 
     var body: some View {
-        let two = !line.isEmpty && rowSize != .small
-        HStack(alignment: two ? .center : .firstTextBaseline, spacing: DockLook.factGap) {
-            Group {
-                if two {
-                    VStack(alignment: .leading, spacing: 1) {
-                        titleText
-                        lineText
-                    }
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: DockLook.headerGap) {
-                        titleText
-                            .layoutPriority(1)
-                        if !line.isEmpty { lineText }
-                    }
+        let side = max(DockLook.queueCover, CGFloat(rowSize.cover))
+        HStack(spacing: DockLook.rowSide) {
+            CoverImage(id: cover, size: side)
+                .frame(width: side, height: side)
+                .clipShape(DWCorners.coverShape)
+                .accessibilityHidden(true)
+            HStack(alignment: line.isEmpty ? .firstTextBaseline : .center, spacing: DockLook.factGap) {
+                VStack(alignment: .leading, spacing: 1) {
+                    titleText
+                    if !line.isEmpty { lineText }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                mark
+                Text(length)
+                    .font(DockType.smallReadout)
+                    .foregroundStyle(DWPalette.t2)
+                    .frame(width: DockLook.lengthWidth, alignment: .trailing)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            mark
-            Text(length)
-                .font(DockType.smallReadout)
-                .foregroundStyle(DWPalette.t2)
-                .frame(width: DockLook.lengthWidth, alignment: .trailing)
         }
         .padding(.horizontal, DockLook.rowSide)
-        .dockRowHeight()
+        .frame(height: max(DockLook.queueRow, CGFloat(rowSize.rowHeight)))
         .contentShape(Rectangle())
     }
 
