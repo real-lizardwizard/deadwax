@@ -7,6 +7,8 @@ import Testing
 /// tap on that to see exactly what's missing". Sources.missingList is what a card's amber line opens to - the app's own,
 /// so held here rather than by the web's vectors (the web's card keeps its line): a long list, two discs, no disc given,
 /// an untitled track, an older server's five names under a larger count, and one to three missing, where nothing opens.
+/// And (after review) each row's number on its own disc, from the release searched for (Sources.DiscNumbers): a second
+/// disc from 1, as the drawing has it; a one-disc release as before; a track the release doesn't number as sent.
 @Suite struct MissingTracksTests {
     /// A folder of The Wall missing `missing`, counted as `count` (the server's `missing_count`).
     static func card(_ missing: [MissingTrack], count: Int? = nil) -> Candidate {
@@ -17,6 +19,37 @@ import Testing
     static func track(_ position: Int, _ title: String, disc: Int? = 1) -> MissingTrack {
         MissingTrack(position: position, disc: disc, title: title)
     }
+
+    /// A release as Get searched for it: its discs' titles, numbered through (`position`) and on each disc.
+    static func release(_ discs: [[String]]) -> [GetTrack] {
+        var tracks: [GetTrack] = []
+        for (at, titles) in discs.enumerated() {
+            for (place, title) in titles.enumerated() {
+                tracks.append(GetTrack(position: tracks.count + 1, title: title, lengthMs: nil, disc: at + 1,
+                                       discPosition: place + 1, artist: nil, artistMbids: [], discTitle: nil, video: false))
+            }
+        }
+        return tracks
+    }
+
+    /// The Wall: thirteen on each disc - Hey You is 14 through, 1 on its disc.
+    static let wall = release([
+        ["In the Flesh?", "The Thin Ice", "Another Brick in the Wall, Part 1", "The Happiest Days of Our Lives",
+         "Another Brick in the Wall, Part 2", "Mother", "Goodbye Blue Sky", "Empty Spaces", "Young Lust", "One of My Turns",
+         "Don't Leave Me Now", "Another Brick in the Wall, Part 3", "Goodbye Cruel World"],
+        ["Hey You", "Is There Anybody Out There?", "Nobody Home", "Vera", "Bring the Boys Back Home", "Comfortably Numb",
+         "The Show Must Go On", "In the Flesh", "Run Like Hell", "Waiting for the Worms", "Stop", "The Trial",
+         "Outside the Wall"],
+    ])
+
+    /// A folder of The Wall missing four of the first disc and six of the second, as the server sends them.
+    static let twoDiscs = [
+        track(3, "Another Brick in the Wall, Part 1"), track(6, "Mother"), track(9, "Young Lust"),
+        track(13, "Goodbye Cruel World"),
+        track(14, "Hey You", disc: 2), track(15, "Is There Anybody Out There?", disc: 2),
+        track(19, "Comfortably Numb", disc: 2), track(22, "Run Like Hell", disc: 2),
+        track(25, "The Trial", disc: 2), track(26, "Outside the Wall", disc: 2),
+    ]
 
     /// The Wall's first disc, missing ten of its thirteen - all on disc 1.
     static let tenOnOne = [
@@ -49,13 +82,7 @@ import Testing
     }
 
     @Test func twoDiscsAreHeadedEachInItsOrder() {
-        let missing = [
-            Self.track(3, "Another Brick in the Wall, Part 1"), Self.track(6, "Mother"), Self.track(9, "Young Lust"),
-            Self.track(13, "Goodbye Cruel World"),
-            Self.track(14, "Hey You", disc: 2), Self.track(15, "Is There Anybody Out There?", disc: 2),
-            Self.track(19, "Comfortably Numb", disc: 2), Self.track(22, "Run Like Hell", disc: 2),
-            Self.track(25, "The Trial", disc: 2), Self.track(26, "Outside the Wall", disc: 2),
-        ]
+        let missing = Self.twoDiscs
         guard let list = Sources.missingList(Self.card(missing)) else {
             Issue.record("a two-disc list opens")
             return
@@ -67,7 +94,7 @@ import Testing
             ["Another Brick in the Wall, Part 1", "Mother", "Young Lust", "Goodbye Cruel World"],
             ["Hey You", "Is There Anybody Out There?", "Comfortably Numb", "Run Like Hell", "The Trial", "Outside the Wall"],
         ])
-        // the number is the server's: the running number across the album, as its files are named
+        // with no release to hand, the number the server sent: the running number across the album
         #expect(list.discs[1].rows.map(\.shownNumber) == ["14", "15", "19", "22", "25", "26"])
         // each row keeps its place in the whole list
         #expect(list.discs.flatMap(\.rows).map(\.id) == Array(0..<10))
@@ -144,6 +171,61 @@ import Testing
         #expect(Sources.missingList(Self.card([], count: 6)) == nil)
         // an answer with neither
         #expect(Sources.missingList(Candidate(username: "u", score: 1)) == nil)
+    }
+
+    @Test func aSecondDiscIsNumberedFromOneAsTheReleaseHasIt() {
+        let numbers = Sources.DiscNumbers(Self.wall)
+        // a folder of the first disc alone: the second disc whole, Hey You 1 … Outside the Wall 13 (the drawing's)
+        let second = Self.wall.filter { $0.disc == 2 }.map { Self.track($0.position, $0.title, disc: 2) }
+        guard let list = Sources.missingList(Self.card(second), numbers: numbers) else {
+            Issue.record("a missing second disc opens")
+            return
+        }
+        #expect(list.headings && list.discs.map(\.number) == [2])
+        #expect(list.discs[0].rows.map(\.shownNumber) == (1...13).map(String.init))
+        #expect(list.discs[0].rows.first?.title == "Hey You" && list.discs[0].rows.last?.title == "Outside the Wall")
+        #expect(SourcesWords.missingRow(list.discs[0].rows[5]) == "Track 6, Comfortably Numb")
+        // tracks missing from both: the first disc's as they were, the second's from 1
+        let both = Sources.missingList(Self.card(Self.twoDiscs), numbers: numbers)
+        #expect(both?.discs.map { $0.rows.map(\.shownNumber) } == [["3", "6", "9", "13"], ["1", "2", "6", "9", "12", "13"]])
+        // the closed line is the web's, untouched by it
+        #expect(Sources.missingLine(Self.card(second))
+                == "Missing “Hey You”, “Is There Anybody Out There?”, “Nobody Home” and 10 more")
+    }
+
+    @Test func aOneDiscReleaseIsNumberedAsBefore() {
+        let release = Self.release([Self.tenOnOne.map(\.title)
+                                    + ["Don't Leave Me Now", "Another Brick in the Wall, Part 3", "Goodbye Cruel World"]])
+        let list = Sources.missingList(Self.card(Self.tenOnOne), numbers: Sources.DiscNumbers(release))
+        #expect(list != nil && list == Sources.missingList(Self.card(Self.tenOnOne)))
+        #expect(list?.headings == false && list?.discs.first?.rows.map(\.shownNumber) == (1...10).map(String.init))
+    }
+
+    @Test func aTrackTheReleaseDoesntNumberKeepsTheNumberSent() {
+        let numbers = Sources.DiscNumbers(Self.wall)
+        // a running number the release hasn't got (27 of 26), and one it has on another disc than the server says: as
+        // sent, never a guess - beside two it numbers
+        let odd = [Self.track(14, "Hey You", disc: 2), Self.track(27, "Bonus", disc: 2),
+                   Self.track(16, "Nobody Home", disc: 3), Self.track(17, "Vera", disc: 2)]
+        #expect(Sources.missingList(Self.card(odd), numbers: numbers)?.discs.flatMap(\.rows).map(\.shownNumber)
+                == ["1", "27", "16", "4"])
+        // a release with no tracklist (a manual search, the album as a whole): every one as sent
+        #expect(Sources.DiscNumbers([]) == .none)
+        #expect(Sources.missingList(Self.card(Self.twoDiscs), numbers: Sources.DiscNumbers([]))
+                == Sources.missingList(Self.card(Self.twoDiscs)))
+        // no number sent: none drawn; no disc sent counts as disc 1, as its heading does
+        #expect(numbers.number(MissingTrack(title: "Hidden")) == nil)
+        #expect(numbers.number(Self.track(3, "x", disc: nil)) == 3 && numbers.number(Self.track(15, "x", disc: nil)) == 15)
+    }
+
+    @Test func anUntitledTrackIsCalledByTheNumberItsDrawnWith() {
+        let missing = [Self.track(14, "Hey You", disc: 2), Self.track(15, "", disc: 2),
+                       Self.track(16, "Nobody Home", disc: 2), Self.track(17, "Vera", disc: 2)]
+        let row = Sources.missingList(Self.card(missing), numbers: Sources.DiscNumbers(Self.wall))?.discs.first?.rows[1]
+        #expect(row?.title == "track 2" && row?.shownNumber == "2" && row?.titled == false)
+        #expect(row.map(SourcesWords.missingRow) == "Track 2")
+        // the closed line names it as the web does, by its running number
+        #expect(Sources.missingLine(Self.card(missing)) == "Missing “Hey You”, “track 15”, “Nobody Home” and 1 more")
     }
 
     @Test func theLineOpensExactlyWhenItEndsInAndMore() {

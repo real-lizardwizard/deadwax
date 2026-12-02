@@ -747,11 +747,13 @@ public enum Sources {
 
     // MARK: every missing track (2 Dec - the app's own: the web's card keeps its line)
 
-    /// One missing track in the open list: its number - the release's running number across its discs, as the server
-    /// sends it (`position`), the number its file is named after - and its title, "track 7" for one with none.
+    /// One missing track in the open list: its number on its own disc (DiscNumbers - a second disc's from 1, as the album
+    /// page and its files' tags have them), else the running number the server sent - and its title, "track 7" for one
+    /// with none, by the same number.
     public struct MissingRow: Sendable, Equatable, Identifiable {
         /// Its place in the list.
         public let id: Int
+        /// As drawn: its place on its disc where the release says it, else the server's running number.
         public let number: Int?
         public let title: String
         /// The server gave it a title of its own: "track 7" is what the app calls it, not a name.
@@ -768,6 +770,41 @@ public enum Sources {
         /// Its disc: 1 for a track the server gave none.
         public let number: Int
         public let rows: [MissingRow]
+    }
+
+    /// (2 Dec, after review) Each track's number on its own disc, by its running number: from the release the search was
+    /// for (GetRelease.tracks - the list the server matched against, so `position` is the one key on both sides). A
+    /// second disc's missing tracks are numbered from 1, as the drawing has them and the organizer tags a multi-disc
+    /// release's files (`disc_position`), so as the album page shows them once it's in. Built once per answer, from any
+    /// server's answer, old or new; empty for a release with no tracklist (a manual search, the album as a whole).
+    public struct DiscNumbers: Sendable, Equatable {
+        struct Place: Sendable, Equatable {
+            let disc: Int
+            let number: Int
+        }
+
+        /// By running number: its disc and its place on it - the first track at each, should two share one.
+        let places: [Int: Place]
+
+        /// None to hand: every row keeps the running number the server sent.
+        public static let none = DiscNumbers([])
+
+        public init(_ tracks: [GetTrack]) {
+            var places: [Int: Place] = [:]
+            for track in tracks where places[track.position] == nil {
+                places[track.position] = Place(disc: track.disc, number: track.discPosition)
+            }
+            self.places = places
+        }
+
+        /// A missing track's number as drawn: its place on its disc where the release has a track at its running number
+        /// on that same disc (no disc given counts as 1, as its heading does) - else the running number the server
+        /// sent, never a guess; nil for a track it gave no number.
+        public func number(_ track: MissingTrack) -> Int? {
+            guard let position = track.position else { return nil }
+            guard let place = places[position], place.disc == (track.disc ?? 1) else { return position }
+            return place.number
+        }
     }
 
     /// What a card's missing line opens to (Sources.missingList).
@@ -788,13 +825,17 @@ public enum Sources {
     /// every track (one to three missing) has nothing more to show, and one that names none (a server that sent only the
     /// count) has nothing to list. Every track the server named, in its order, its number and its title; a heading per
     /// disc only when any is on a disc other than 1 (no disc given counts as 1); and how many it counted beyond the names
-    /// it sent, which are never invented.
-    public static func missingList(_ candidate: Candidate) -> MissingList? {
+    /// it sent, which are never invented. Each row numbered by `numbers` - its place on its disc, from the release the
+    /// search was for - else as the server sent it.
+    public static func missingList(_ candidate: Candidate, numbers: DiscNumbers = .none) -> MissingList? {
         let tracks = candidate.missingTracks ?? []
         let count = missingTotal(candidate)
         guard !tracks.isEmpty, count > min(tracks.count, 3) else { return nil }
         let rows = tracks.enumerated().map { (at: Int, track: MissingTrack) -> MissingRow in
-            MissingRow(id: at, number: track.position, title: missingTitle(track), titled: !track.title.isEmpty)
+            let number = numbers.number(track)
+            // an untitled one by the number it's drawn with ("track 6" under Disc 2), not the line's running one
+            let title = track.title.isEmpty ? "track \(number.map(String.init) ?? "?")" : track.title
+            return MissingRow(id: at, number: number, title: title, titled: !track.title.isEmpty)
         }
         let discOf = tracks.map { (track: MissingTrack) -> Int in track.disc ?? 1 }
         let headings = discOf.contains { $0 != 1 }
@@ -941,7 +982,7 @@ public enum SourcesWords {
 
     // (2 Dec) Every missing track - the app's own, as the spec words them (deadwax-plans/missing-tracks.md): the line's
     // hint for VoiceOver, a disc's heading, what an older server counted and didn't name, and a row as VoiceOver reads it.
-    /// What a tap on the amber line does, for VoiceOver.
+    /// What a tap on the amber line does, for VoiceOver - while the list is closed; open, the line has no hint.
     public static let missingHint = "Shows every missing track"
     /// A disc's heading over its missing tracks: "Disc 2" - a list heading.
     public static func disc(_ number: Int) -> String { "Disc \(number)" }

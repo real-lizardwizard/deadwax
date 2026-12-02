@@ -26,8 +26,9 @@ import SwiftUI
 ///   click or tap on that to see exactly what's missing") EVERY MISSING TRACK: where the amber line ends in "and N more"
 ///   (Sources.missingList), it is a button - the whole line, at least 44 points tall on the phone, a small caret at its
 ///   right - and a tap or a click opens every missing track under it, the line reading "Missing 10 tracks" and the caret
-///   turned: each track's number in the readout face, grey, right-aligned in a column of its own, then its title on one
-///   line; a heading per disc only when any is on a disc other than the first; and from a server before deadwax 2.1.64,
+///   turned: each track's number in the readout face, grey, right-aligned in a column of its own - its place on its
+///   disc, a second disc's from 1 (`numbers`, from the release searched for) - then its title on one line; a heading per
+///   disc only when any is on a disc other than the first; and from a server before deadwax 2.1.64,
 ///   which names five at most, a plain grey "and 3 more" last. The card grows, as the list of cards scrolls - no scroll,
 ///   sheet or popover of its own. Again closes it. Its own open state (`missingOpen`), apart from the score's "why" (both
 ///   may be open at once); not kept across a new search, which shows "Looking for…" in the cards' place
@@ -35,6 +36,9 @@ import SwiftUI
 ///   that names every track (one to three missing) is words, as before - nothing more to show.
 struct SourceCardView: View {
     let candidate: Candidate
+    /// (2 Dec, after review) Each missing track's place on its own disc, from the release the search was for - built once
+    /// per answer by the sheet.
+    let numbers: Sources.DiscNumbers
     let best: Bool
     /// Its Get can be asked: deadwax is in reach.
     let gets: Bool
@@ -75,7 +79,7 @@ struct SourceCardView: View {
             top(percent)
             facts
             if let line = Sources.missingLine(candidate) {
-                if let list = Sources.missingList(candidate) {
+                if let list = Sources.missingList(candidate, numbers: numbers) {
                     // (2 Dec) a line that ends in "and N more": every missing track behind it
                     VStack(alignment: .leading, spacing: 0) {
                         missingButton(line, list)
@@ -214,7 +218,7 @@ struct SourceCardView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(said)
         .accessibilityValue(missingOpen ? SourcesWords.expanded : SourcesWords.collapsed)
-        .accessibilityHint(SourcesWords.missingHint)
+        .accessibilityHint(missingOpen ? "" : SourcesWords.missingHint)
         .accessibilityAddTraits(.isButton)
     }
 

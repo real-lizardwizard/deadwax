@@ -2089,10 +2089,10 @@ sheet (see [Downloading](downloading.md#choosing-a-source)):
 - **Tap the missing line** where it ends in "and 7 more" - it has a small arrow at its right - to see every track that
   source is missing: the line reads "Missing 10 tracks", the arrow turns up, and under it each track is listed with
   its number, in the album's order, its title on one line. When any of them is on a disc after the first, they're
-  under **Disc 1**, **Disc 2** and so on. The number is the track's place in the whole album, as deadwax names its
-  files, so a second disc's tracks carry on from the first's (14, 15… after a first disc of 13), not from 1. Tap the
-  line again to close it. The card grows to hold the list, and the sources scroll as ever. It opens apart from **Why
-  it's a 92% match** - both can be open at once - and a new search starts every card closed. A line that names every
+  under **Disc 1**, **Disc 2** and so on. The number is the track's place on its own disc, as the album page shows it
+  once you have it, so a second disc's tracks start again at 1. Tap the line again to close it. The card grows to hold
+  the list, and the sources scroll as ever. It opens apart from **Why it's a 92% match** - both can be open at once -
+  and a new search starts every card closed. A line that names every
   missing track (one to three) has no arrow: there's nothing more to show. Tapping the line never gets anything;
   only **Get** does. On the Mac, click it. Every track is listed with **deadwax 2.1.64 or later**; an older deadwax
   names only the first five, so the list shows those five, then "and 5 more" in grey.
@@ -2162,11 +2162,11 @@ again with the chips as you left them, and never picking a source for you.
 
 **VoiceOver** reads the line as one, and says what it now says as it changes. The sheet says each outcome as it lands
 ("Looking for “Dummy” by Portishead…", then "12 sources."). The score reads "92% match", collapsed or expanded; the
-missing line that opens reads as it's written, collapsed or expanded, "Shows every missing track", and once open each
-track reads "Track 3, Another Brick in the Wall, Part 1", each disc's name a heading. A card's Get names its folder
-and who it's from ("Get Dummy [FLAC] from mellotron"), as one person often shares the same album twice. At the largest
-text sizes a card's facts go two by two, then one over another, each on up to three lines rather than cut short, and a
-missing track's title takes up to three lines too.
+missing line that opens reads as it's written, collapsed or expanded, and "Shows every missing track" while it's
+closed; once open each track reads "Track 3, Another Brick in the Wall, Part 1", each disc's name a heading. A card's
+Get names its folder and who it's from ("Get Dummy [FLAC] from mellotron"), as one person often shares the same album
+twice. At the largest text sizes a card's facts go two by two, then one over another, each on up to three lines rather
+than cut short, and a missing track's title takes up to three lines too.
 
 ## Requests
 
@@ -8425,9 +8425,8 @@ Every track is listed with **deadwax 2.1.64 or later** on the server; on an olde
   and both stay open; close either and the other stays. Then **Search again**: every card comes back closed. Say if the
   list is hard to read, or if anything above it on the card moves as it opens.
 - **712 Two discs.** **Not done yet.** On a two-disc album (The Wall, say) find a source missing tracks from both
-  discs: the list is split under **Disc 1** and **Disc 2**. The second disc's numbers carry on from the first's (14,
-  15…), as the album's track numbers do in deadwax's file names - say if you'd rather they started again at 1. On a
-  one-disc album the list has no headings.
+  discs: the list is split under **Disc 1** and **Disc 2**, and Disc 2's numbers start again at 1, as on the album
+  page (Hey You is 1, Comfortably Numb 6). On a one-disc album the list has no headings.
 - **713 One to three.** **Not done yet.** A source missing one, two or three tracks: the line names them all, as
   before, with no arrow, and tapping it does nothing.
 - **714 Never a download.** **Not done yet.** Tap the line of a source - open it, close it - then look in Requests:
@@ -8435,9 +8434,9 @@ Every track is listed with **deadwax 2.1.64 or later** on the server; on an olde
 - **715 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 710 to
   714. The line is easy to hit anywhere along it, the whole of its height. On the Mac, in the side panel's Sources:
   the same with a click - the arrow, the list, Disc headings, nothing gets. With VoiceOver on (a phone): the line is
-  one button, read as it's written, then "collapsed" or "expanded" and "Shows every missing track"; open, each row
-  reads "Track 3, …" and **Disc 2** is a heading. At the largest text size, the numbers stay in one column and a long
-  title takes up to three lines.
+  one button, read as it's written, then "collapsed" or "expanded", and "Shows every missing track" while it's
+  closed; open, each row reads "Track 3, …" and **Disc 2** is a heading. At the largest text size, the numbers stay
+  in one column and a long title takes up to three lines.
 
 ## What it can't do yet
 

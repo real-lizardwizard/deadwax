@@ -530,8 +530,11 @@ struct SourcesPage: View {
                 searchAgain
             } else {
                 let gets = online && !ManualSearch.needsNewer(release, answer)
+                // (2 Dec) each missing track's place on its disc, from the tracklist this answer was searched for
+                let numbers = Sources.DiscNumbers(release.tracks)
                 ForEach(shown) { (candidate: Candidate) in
-                    SourceCardView(candidate: candidate, best: Sources.key(candidate) == best, gets: gets) {
+                    SourceCardView(candidate: candidate, numbers: numbers, best: Sources.key(candidate) == best,
+                                   gets: gets) {
                         get(candidate, release: release, shown: shown)
                     }
                 }

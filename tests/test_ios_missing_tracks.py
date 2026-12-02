@@ -15,6 +15,8 @@ SourceCardView, one view for the iPhone and the Mac, draws it, its Swift read as
 - Open: a heading per disc only where the list has them, each a header; each row its number in the readout face, grey,
   right-aligned in its column, on the title's first baseline, read as "Track 3, ..."; what an older server counted but
   didn't name a plain grey "and N more" - never a button, never a name.
+- (After review) Each row numbered on its own disc, a second disc's from 1: the sheet builds Sources.DiscNumbers once
+  per answer from the release searched for and hands it to every card. And the hint only while the list is closed.
 - No scroll, sheet or popover of its own: the card grows in the list of cards.
 - Not kept across a new search: the cards are drawn only from an answer, and a search under way stands in their place.
 """
@@ -73,7 +75,8 @@ def test_the_line_is_a_button_only_where_it_opens_to_something():
     code = card()
     block = missing_block(code)
     # a list to open: the button, and the list under it while open
-    assert block.startswith("if let line = Sources.missingLine(candidate) { if let list = Sources.missingList(candidate) "
+    assert block.startswith("if let line = Sources.missingLine(candidate) { if let list = Sources.missingList(candidate, "
+                            "numbers: numbers) "
                             "{ VStack(alignment: .leading, spacing: 0) { missingButton(line, list) if missingOpen { "
                             "missingTracks(list) } } } else { Text(line) .font(SourceCardLook.small) "
                             ".foregroundStyle(DWPalette.amberText) .fixedSize(horizontal: false, vertical: true) } }"), block
@@ -121,10 +124,12 @@ def test_the_whole_line_is_the_target_and_one_button_for_voiceover():
             ".centredOnWords(Platform.mac ? SourceCardLook.macSmallWords : scaledLineWords)") in button
     # 44 at least on the phone (the look's target, 0 on the Mac), the whole of it a target
     assert ".frame(minHeight: CGFloat(DWLook.here.target)) .contentShape(Rectangle())" in button
-    # one button: the line as it reads, collapsed or expanded, what it does
+    # one button: the line as it reads, collapsed or expanded, and what a tap does - only while it shows the list (open,
+    # a tap hides it: no hint then)
     assert (".accessibilityElement(children: .ignore) .accessibilityLabel(said) "
             ".accessibilityValue(missingOpen ? SourcesWords.expanded : SourcesWords.collapsed) "
-            ".accessibilityHint(SourcesWords.missingHint) .accessibilityAddTraits(.isButton)") in button
+            '.accessibilityHint(missingOpen ? "" : SourcesWords.missingHint) .accessibilityAddTraits(.isButton)') in button
+    assert card().count("SourcesWords.missingHint") == 1
     words = kept((CORE / "Sources.swift").read_text(encoding="utf-8"))
     assert 'public static let missingHint = "Shows every missing track"' in words
 
@@ -157,6 +162,21 @@ def test_the_open_list_draws_what_core_gives_it():
     for constant, value in (("lineGap", "8"), ("missingRow", "26"), ("numberColumn", "18"), ("numberGap", "10"),
                             ("discAbove", "8"), ("discBelow", "2")):
         assert re.search(rf"static let {constant}: (?:CGFloat|Double) = {value} ", code), constant
+
+
+def test_each_row_is_numbered_on_its_disc_from_the_release_searched_for():
+    # (after review) the sheet builds the numbers once per answer, from the release the answer was searched for, and
+    # hands them to every card; the card opens its list by them - Core's DiscNumbers, a second disc's from 1
+    sheet = flat(kept((APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")))
+    found = body(sheet, "@ViewBuilder private func found(")
+    assert ("let numbers = Sources.DiscNumbers(release.tracks) ForEach(shown) { (candidate: Candidate) in "
+            "SourceCardView(candidate: candidate, numbers: numbers, ") in found
+    assert sheet.count("Sources.DiscNumbers(") == 1
+    code = card()
+    assert "let numbers: Sources.DiscNumbers" in code
+    assert code.count("numbers: numbers") == 1 and "Sources.missingList(candidate, numbers: numbers)" in code
+    # the release is the answer's own: one search holds both
+    assert "found(answer, release: search.release, format: search.format)" in sheet
 
 
 def test_the_card_grows_with_no_scroll_sheet_or_popover_of_its_own():

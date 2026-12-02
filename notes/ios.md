@@ -27029,12 +27029,19 @@ synchronized and no file was added there), no engine file, nothing of the Librar
 - `MissingList`: `line` ("Missing 10 tracks", what the line reads open - `missingCount`, the words `missingLine`
   already used with no names), `discs` (`MissingDisc`: id, number, rows), `headings` (true only when some track's
   disc isn't 1; no disc given counts as 1), `unnamed` (counted but not named - an older server's remainder, never
-  turned into rows). `MissingRow`: id (its place in the whole list), `number` (the server's `position`, nil drawn as
-  nothing), `title` (as the line says it: an untitled track "track 7"), `titled`, `shownNumber`.
+  turned into rows). `MissingRow`: id (its place in the whole list), `number` (its place on its own disc, from
+  `DiscNumbers` - else the server's `position`; nil drawn as nothing), `title` (an untitled track "track 7", by the
+  number it's drawn with), `titled`, `shownNumber`.
+- (After review) `Sources.DiscNumbers(release.tracks)` - each track's disc and place on it (`GetTrack.disc`,
+  `discPosition`), by its running number (`position`), built once per answer: `missingList(candidate, numbers:)`
+  draws each row by `number(_:)` - its place on its disc where the release has a track at that running number on that
+  same disc (no disc sent counts as 1, as its heading does), else the running number the server sent, never a guess.
+  `.none` (and a release with no tracklist: a manual search, the album as a whole) keeps every running number.
 - Discs are the server's order cut into consecutive runs - the server sends tracklist order, so each disc is one run.
 - `missingLine` is unchanged in what it says, now built from `missingTitle` (a title, else "track N" / "track ?"),
   `missingCount` and `missingTotal` (the larger of `missing_count` and the names: a count smaller than the names never
-  takes any away), shared with `missingList`. GetVectorTests' cards (the web's vectors for the line) and ManualSearchTests pass as before.
+  takes any away), shared with `missingList`. GetVectorTests' cards (the web's vectors for the line) and
+  ManualSearchTests pass as before.
 - `SourcesWords`: `missingHint` ("Shows every missing track"), `disc(_:)` ("Disc 2"), `andMore(_:)` ("and 3 more"),
   `missingRow(_:)` - VoiceOver's "Track 3, Another Brick in the Wall, Part 1"; an untitled one "Track 7", never
   "Track 7, track 7"; no number, its title alone. **"Disc 2" lives in `SourcesWords.disc(_:)`** - for the Title Case
@@ -27047,7 +27054,8 @@ synchronized and no file was added there), no engine file, nothing of the Librar
   small size scaled on the phone, 12 on the Mac), on `.firstTextBaseline`; the whole of it the target, at least
   `DWLook.here.target` tall (44 on the phone, 0 on the Mac), `.contentShape(Rectangle())`, plain style. Its action is
   `missingOpen.toggle()` and nothing else - the card's Get stays the only thing that gets. For VoiceOver one button:
-  the line as it reads, `SourcesWords.collapsed`/`expanded`, the hint, `.isButton`.
+  the line as it reads, `SourcesWords.collapsed`/`expanded`, the hint while it's closed (none open: a tap hides the
+  list), `.isButton`.
 - A line with nothing to open is the plain amber Text it was.
 - Open, `missingTracks`: per disc, where the list has headings, `SourcesWords.disc(n)` (extra-small, `t3`, a header;
   `discAbove` 8 over every disc but the first, `discBelow` 2); each row `missingRow`: the number in the readout face's
@@ -27059,33 +27067,37 @@ synchronized and no file was added there), no engine file, nothing of the Librar
 - No scroll, sheet, popover or DisclosureGroup of its own: the card grows in the list of cards, which scrolls as ever.
 - **Not kept across a new search** without any code for it: SourcesSheet draws the cards only from an answer, and a
   search under way ("Looking for…") stands in their place, so each answer's cards are new views with both states
-  closed. SourcesSheet.swift is unchanged; test_a_new_search_starts_every_card_closed holds that shape.
+  closed. test_a_new_search_starts_every_card_closed holds that shape. (SourcesSheet's one change, after review: it
+  builds `Sources.DiscNumbers(release.tracks)` once in `found` and hands it to every card - `release` is the answer's
+  own, one `SourcesSearch.Search` holding both.)
+- **The number column at 100 and over** is left at 18: since the fonts merge (ios 20f6526e) the readout is M PLUS 1
+  Code at 0.5 em a digit, so "100" is 18 wide at 12 points - and numbered by disc, 100 or more is rare.
 
 ### Where this departs from the spec, the brief or the drawing
 
-- **The numbers are the album's running numbers, not each disc's.** The drawing numbers Disc 2's rows from 1. The
-  server sends `{position, disc, title}`, and `position` is the running number across discs (matching's Track model -
-  the number deadwax names files by); `disc_position` isn't sent, and the brief keeps the entries as they are. So a
-  second disc carries on (14, 15… after a first disc of 13). Check 712 asks James if he'd rather they restarted at 1.
-  Two ways to do that, neither taken here: send `disc_position` from `matching.missing_tracks` (a server change,
-  another patch; an older server would still show running numbers), or have the app number them from the release it
-  searched (the tracklist it has on Get's page).
+- **The numbers** were first the server's running numbers (14, 15… on a second disc after 13), since it sends
+  `{position, disc, title}` and no `disc_position`; review held that against the drawing (Disc 2 from 1) and the album
+  page (the organizer tags a multi-disc release's files with `disc_position`), and they are each disc's now - mapped in
+  the app from the release searched for, so with any server, old or new. See "After review" below.
+- **An untitled track's title** in the open list uses the number it's drawn with ("track 6" under Disc 2); the
+  closed line, the web's, still calls it by its running number ("track 18").
 - **The spec's "Collapsed/Expanded"** are SourcesWords' existing `collapsed`/`expanded`, lowercase as the score's
   value already reads; reused, not changed.
 - **The chevron** is the app's own `DWCaret` (the drawing's `.caret`), not an SF Symbol chevron.
 - **The target** is the line's row at least 44 tall with the words centred in it, as the score chip's is, rather than
   the closed line hanging from its top as drawn: a line of one row then sits a little lower on the card than before.
-- **The hint** is the same open or closed ("Shows every missing track"), as the spec gives one.
+- **The hint** ("Shows every missing track") only while the list is closed (after review): open, a tap hides it, and
+  the value already says "expanded".
 - **Title** one line on the phone and Mac, three at the accessibility sizes - the spec says one line; at those sizes a
   single cut line would hide most titles, and the card's own name already takes three there.
 
 ### Tests
 
 - MissingTracksTests (7, new): a long list (ten on one disc - every title in order, its number, the open line,
-  VoiceOver's row, one named of four), two discs (headings, each disc's rows in order, running numbers, a second disc
-  alone, no disc beside disc 2), no disc given, an untitled track, an older server's five of eight (three unnamed,
-  never named; a smaller count takes none away), one to three open nothing (and nothing missing, a count with no
-  names, neither), and the line opens exactly when it ends "and N more".
+  VoiceOver's row, one named of four), two discs (headings, each disc's rows in order, running numbers with no
+  release to hand, a second disc alone, no disc beside disc 2), no disc given, an untitled track, an older server's
+  five of eight (three unnamed, never named; a smaller count takes none away), one to three open nothing (and nothing
+  missing, a count with no names, neither), and the line opens exactly when it ends "and N more".
 - tests/test_ios_missing_tracks.py (7, new), SourceCardView read as text: the line a button only where Core gives a
   list, the plain line nothing to tap; its own open state (each state set in one place); the tap's action exactly
   `missingOpen.toggle()`, `onGet` only in Get; the whole line the target, the caret, VoiceOver's one button; the open
@@ -27124,4 +27136,51 @@ are what's left: the arrow where the line ends "and N more" and none where it na
 (the number column, the rows' height, Disc headings, a long title cut at its end) and whether anything above the line
 moves as it opens; the line's height as a target, now that it is at least 44 tall; both opened at once with the why; a
 new search closing every card; no Get from the line; the Mac with a click; VoiceOver's one button and its rows; and
-the largest text sizes. And whether James wants a second disc numbered from 1 (712).
+the largest text sizes; and a second disc numbered from 1, as on the album page (712).
+
+### After review (2 Dec): each disc from 1, the hint while closed
+
+The review of 3ba1511e found one defect against the brief and a nit, fixed in a commit of their own:
+
+- **Disc 2 from 1.** The drawing numbers Disc 2's rows Hey You 1 … Outside the Wall 13 - The Wall's own numbering,
+  and the album page's once it's in (organizer.py tags `tracknumber` with `disc_position` on a multi-disc release). The
+  app already had the numbers: Get's release (`GetRelease.tracks`, each with `position`, `disc` and `discPosition`) is
+  the list the server matched against (routes/download.py builds `expected` from `body.tracks`), so `position` is the
+  one key on both sides. `Sources.DiscNumbers` maps it (see "What was built"); main's 2.1.64 is unchanged. The review
+  asked for a test of `discPosition` nil too: `GetTrack.discPosition` is an `Int`, never nil (GetRelease.tracks fills
+  it with MusicBrainz's number or the track's place on its medium), so there is no such case to build; the fallbacks
+  tested are a running number the release hasn't got, one it has on another disc, and a release with no tracklist.
+- **The hint** only while closed: `.accessibilityHint(missingOpen ? "" : SourcesWords.missingHint)`, as the app's other
+  conditional hints are written (an empty hint is none).
+
+Tests:
+- MissingTracksTests (11, was 7): `aSecondDiscIsNumberedFromOneAsTheReleaseHasIt` (a second disc missing whole, 1 to
+  13 under Disc 2, VoiceOver's "Track 6, Comfortably Numb"; both discs, the first's 3, 6, 9, 13 and the second's 1, 2,
+  6, 9, 12, 13; the closed line untouched), `aOneDiscReleaseIsNumberedAsBefore`,
+  `aTrackTheReleaseDoesntNumberKeepsTheNumberSent` (27 of 26; one on another disc; no tracklist; no number; no disc
+  sent counts as 1), `anUntitledTrackIsCalledByTheNumberItsDrawnWith` ("track 2", "Track 2"; the line's "track 15").
+  `twoDiscsAreHeadedEachInItsOrder` keeps the running numbers as the case with no release.
+- tests/test_ios_missing_tracks.py (8, was 7): `test_each_row_is_numbered_on_its_disc_from_the_release_searched_for`
+  (the sheet's one `DiscNumbers(release.tracks)` before its cards, each card handed it, the list opened by it, the
+  release the answer's own); the hint's condition and its one use in the button test.
+
+Mutations, made by the same script, each file put back byte for byte, each seen failing:
+
+| mutation | caught by |
+| --- | --- |
+| the mapping out of `missingList` (`number = track.position`) | MissingTracksTests: aSecondDiscIsNumberedFromOneAsTheReleaseHasIt, aTrackTheReleaseDoesntNumberKeepsTheNumberSent, anUntitledTrackIsCalledByTheNumberItsDrawnWith |
+| `DiscNumbers.number` not checking the disc | MissingTracksTests: aTrackTheReleaseDoesntNumberKeepsTheNumberSent |
+| the sheet handing every card `.none` | test_ios_missing_tracks.py: test_each_row_is_numbered_on_its_disc_from_the_release_searched_for |
+| the hint open and closed alike | test_ios_missing_tracks.py: test_the_whole_line_is_the_target_and_one_button_for_voiceover |
+
+Checks run on the result (3ba1511e with this fix):
+- `swift test` (DeadwaxKit, whole, scratch ~/Library/Caches/deadwax-swift-missing): 2821 tests in three runs, all
+  passed - 2641 in 268 suites (MissingTracksTests' 11 among them), 168 in 21 (DamagedCopyTests' six known issues, as
+  before), 12 in 1. The two Core mutations against MissingTracksTests alone, each put back.
+- Unsigned builds, through build-locked.sh: iOS Debug (dd-missing-ios) and Mac Catalyst Release (arm64,
+  dd-missing-mac), both BUILD SUCCEEDED, the one warning appintentsmetadataprocessor's as before; the project
+  unchanged. check_project: ok. pyflakes src tests: clean.
+- pytest on tests/test_ios_*.py, test_source_bytes.py and test_candidate_missing_tracks.py, TMPDIR resolved with
+  `pwd -P` (/var/folders is a link): 1237 passed, 1 skipped.
+- Every sim on Node 22.23.4, the same resolved TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
+- Not run: anything on a phone or the Mac app (no Simulator). Check 712 holds the numbers' look.
