@@ -512,27 +512,42 @@ def test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on():
 
 
 def test_every_phone_group_heading_stands_the_same_way():
-    """(Info sorted's review, 2 Dec) PhoneGroup's heading has two copies made by hand, as rows of a list of their own:
-    EQListHead (Presets' groups, beside the EQ page's PhoneGroups) and ListLegend (Settings > Downloads' six). Both
-    stand their heading where PhoneGroup does - PhoneLegend.legendPlace(loud: false): the group's room above it less
-    the heading's `above`, the place's `gap` under it - so no heading shifts going from the EQ page to Presets. Until the
-    review they kept the 16-tall heading's place: rows about 1.55 lower than every PhoneGroup's."""
+    """(Info sorted's review, 2 Dec) PhoneGroup's heading has a copy made by hand, as a row of a list of its own:
+    EQListHead (Presets' groups, beside the EQ page's PhoneGroups), in a List whose least row height is 0, so its
+    padding is what places it. It stands its heading where PhoneGroup does - PhoneLegend.legendPlace(loud: false): the
+    group's room above it less the heading's `above`, the place's `gap` under it - so no heading shifts going from the
+    EQ page to Presets. Until the review it kept the 16-tall heading's place: rows about 1.55 lower than PhoneGroup's.
+
+    ListLegend (Settings > Downloads' six headings) is left as it was, on purpose: it is an ordinary row of a plain List
+    that keeps the list's least row height (about 44), so its padded words, under that height, are centred in the row -
+    the padding never placed it, and it never stood where PhoneGroup's heading does. Placing it would mean changing
+    that List's least row height, which nobody asked for; giving it legendPlace only dropped its words about 1.44."""
     group = flat(member(code(PHONE_CARD), "struct PhoneGroup<Content: View>: View"))
     assert "spacing: CGFloat(place.gap)" in group and "PhoneLook.groupAbove - place.above" in group
-    eq = flat(member(code(APP / "EQ" / "EQPagePieces.swift"), "struct EQListHead: View"))
+    pieces = code(APP / "EQ" / "EQPagePieces.swift")
+    eq = flat(member(pieces, "struct EQListHead: View"))
     assert ("let place = PhoneLegend.legendPlace(loud: false) if let legend { Text(legend) "
             ".font(Typeface.Phone.text(.legend).weight(.semibold))") in eq
     #? the rows under it are the list's own, with no group's padding: its foot carries the group's top end too
     assert (".padding(.top, CGFloat(PhoneLook.groupAbove - place.above)) .padding(.bottom, CGFloat(place.gap + "
             "PhoneLook.groupEnds))") in eq
-    downloads = flat(member(code(APP / "Downloads" / "DownloadsScreen.swift"), "private struct ListLegend: View"))
-    assert ("let place = PhoneLegend.legendPlace(loud: false) Text(words) "
-            ".font(Typeface.Phone.text(.legend).weight(.semibold))") in downloads
-    assert ".padding(.top, CGFloat(PhoneLook.groupAbove - place.above)) .padding(.bottom, CGFloat(place.gap))" in downloads
-    #? and nothing else stands a heading by the old lift: legendPlace's Mac branch alone keeps it
+    #? and its List lets a row be as short as its words, so the padding is the place
+    assert ".environment(\\.defaultMinListRowHeight, 0)" in flat(member(pieces, "struct EQPageList<Content: View>: View"))
+    #? ListLegend, left as it was at 7240340c: the old padding, in a List with no least row height of its own
+    downloads = code(APP / "Downloads" / "DownloadsScreen.swift")
+    legend = flat(member(downloads, "private struct ListLegend: View"))
+    assert ("Text(words) .font(Typeface.Phone.text(.legend).weight(.semibold)) .foregroundStyle(DWPalette.t2) "
+            ".lookHeight(PhoneLook.legendLine) .padding(.leading, CGFloat(PhoneLook.legendSide)) .frame(maxWidth: "
+            ".infinity, alignment: .leading) .padding(.top, CGFloat(PhoneLook.groupAbove - PhoneLook.legendLift)) "
+            ".padding(.bottom, CGFloat(PhoneLook.legendLift - PhoneLook.legendLine))") in legend
+    assert "PhoneLegend" not in legend
+    assert "defaultMinListRowHeight" not in downloads and ".listStyle(.plain)" in downloads
+    #? and nothing else stands a heading by the old lift: legendPlace's Mac branch, and ListLegend, alone keep it
     for path in sorted(APP.rglob("*.swift")):
         if path != PHONE_CARD:
             text = code(path)
+            if path.name == "DownloadsScreen.swift":
+                text = text.replace(member(text, "private struct ListLegend: View"), "")
             assert "legendLift" not in text and "infoLegendLift" not in text, path
 
 

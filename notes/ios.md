@@ -27753,16 +27753,18 @@ boxes unmoved. The old 737, Both phones and the Mac, is 738 and takes 737 among 
 730-738.
 
 **Two hand-made copies of PhoneGroup's heading** (the review of fd2b1909 and 7240340c). Each said "as PhoneGroup draws
-it" but kept the 16-tall heading's place (`groupAbove - legendLift` over, `legendLift - legendLine` under), so after
-fd2b1909 their rows stood about 1.55 lower than every PhoneGroup's, the heading 0.67 higher - going from the EQ page
-(EQPageGroup, a PhoneGroup) to Presets, the headings shifted. Both now take `PhoneLegend.legendPlace(loud: false)`:
+it" but kept the 16-tall heading's place (`groupAbove - legendLift` over, `legendLift - legendLine` under). For
+EQListHead that put its rows about 1.55 lower than every PhoneGroup's after fd2b1909, the heading 0.67 higher - going
+from the EQ page (EQPageGroup, a PhoneGroup) to Presets, the headings shifted. (Corrected in round 3: the review said
+the same of ListLegend's rows, and so did 129aae1d. It was wrong for Settings > Downloads - see "Round 3: Settings >
+Downloads left as it was" below.) 129aae1d gave both `PhoneLegend.legendPlace(loud: false)`:
 - `EQListHead` (EQPagePieces.swift, Presets' groups): `groupAbove - place.above` over, `place.gap + groupEnds` under (its
-  rows are the list's own, with no group's padding).
-- `ListLegend` (DownloadsScreen.swift, Settings > Downloads' six headings): `groupAbove - place.above` over, `place.gap`
-  under.
-On the Mac legendPlace keeps the old place, so neither moves there. `test_every_phone_group_heading_stands_the_same_way`
-(new) holds both to PhoneGroup's place, and holds that no App file but PhoneCard.swift (legendPlace's Mac branch)
-names `legendLift` or `infoLegendLift`. Mutations, each put back (sha256): EQListHead's top back to `groupAbove -
+  rows are the list's own, with no group's padding). EQPageList sets `defaultMinListRowHeight` 0, so the padding is
+  the place, and it now stands where PhoneGroup's heading does.
+- `ListLegend` (DownloadsScreen.swift, Settings > Downloads' six headings): the same - undone in round 3.
+On the Mac legendPlace keeps the old place, so neither moved there. `test_every_phone_group_heading_stands_the_same_way`
+(new) held both to PhoneGroup's place, and that no App file but PhoneCard.swift (legendPlace's Mac branch) names
+`legendLift` or `infoLegendLift`. Mutations, each put back (sha256): EQListHead's top back to `groupAbove -
 PhoneLook.legendLift`, and ListLegend's foot back to `legendLift - legendLine`, each caught by that test.
 
 **A test line that could not fail.** test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on had
@@ -27781,4 +27783,37 @@ Checks run on this change (7240340c with it):
 - check_project: ok. pyflakes src tests: clean. vocabulary.sim.cjs (TMPDIR resolved with `pwd -P`): all passed.
 - pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1258 passed, 1 skipped.
 - Not run: anything on a Mac or a phone (no Simulator, nothing launched). Checks 736 (the side panel's loud boxes) and
-  737 (a hair higher, Presets and Settings > Downloads among them) are where it is seen.
+  737 (a hair higher, Presets among them) are where it is seen. (It said Settings > Downloads too: wrong, see
+  round 3.)
+
+### Round 3: Settings > Downloads left as it was
+
+Round 3's review of 129aae1d found nothing blocking, and one claim wrong: **Settings > Downloads doesn't move as check
+737 said.** ListLegend is an ordinary row in a Section of a `.listStyle(.plain)` List, and that List sets no
+`defaultMinListRowHeight` (only EQPageList, Up Next and the Mac's event log set it to 0). So the row keeps the plain
+list's least height, about 44, and its content - 29.55 tall with the old padding, 28 with legendPlace's, both under 44 -
+is centred in it. 129aae1d's legendPlace didn't move the rows under Downloads' six headings up; it dropped the heading's
+words about 1.44, nearer the row below. ListLegend never stood where PhoneGroup's heading does, before this slice or
+after.
+
+- **ListLegend is back exactly as it was at 7240340c** (`groupAbove - legendLift` over, `legendLift - legendLine`
+  under), so nothing on Downloads changes. Its comment now says what it is: PhoneGroup's face, an ordinary row under the
+  List's least row height, centred in it, not standing where PhoneGroup's heading does - and that placing it would mean
+  changing that List's least row height, which nothing has asked for.
+- **`test_every_phone_group_heading_stands_the_same_way`** covers EQListHead and PhoneGroup only, and pins
+  EQPageList's `defaultMinListRowHeight` 0 (why EQListHead's padding is its place). It names ListLegend as left as it
+  is on purpose, and why: its 7240340c padding pinned, no PhoneLegend in it, no `defaultMinListRowHeight` in
+  DownloadsScreen.swift. The legendLift sweep skips ListLegend as well as legendPlace's Mac branch.
+- **Check 737** names the headed Settings pages that do move (Manage, Debug with Artist images and Move albums, Server
+  address, Sign in), and says the groups with no heading (Account, Playback, This phone, Getting albums, Settings' own
+  first page) and Settings > Downloads haven't moved.
+
+Mutations, each put back (sha256 checked), against test_ios_info_sorted and the look tests that read DownloadsScreen
+(damaged_downloads, get_look, mac, palette, phone_look, settings_look, settings, square_mac) and eq_look: ListLegend
+given legendPlace again; EQPageList without its `defaultMinListRowHeight` 0; EQListHead's top back to the old lift -
+each caught by test_every_phone_group_heading_stands_the_same_way.
+
+Checks run (129aae1d with it): those tests and test_source_bytes, 201 passed; pyflakes on the test file clean;
+vocabulary.sim.cjs (TMPDIR resolved with `pwd -P`) all passed; the unsigned iOS Debug build through build-locked.sh
+(dd-info-ios), BUILD SUCCEEDED with DownloadsScreen compiled, the one appintentsmetadataprocessor warning. Not run:
+anything on a phone (no Simulator).

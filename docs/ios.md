@@ -8545,11 +8545,13 @@ played before, with a song whose credits MusicBrainz has (an AC/DC or Wilco albu
   page's own Album info (its **•••**, or a right-click) and Settings keep their small grey titles. Say whether the
   headings now stand out enough, or too much.
 - **737 A hair higher.** **Not done yet.** On the phone, every list of rows under a small heading - Album info, the EQ
-  page and its Presets, Edit album, Settings' pages, Settings > Downloads - has its rows a hair higher under the
-  heading than before, about 1.5 points: they now sit where the drawings put them. It's a small change, so look for
-  nothing worse rather than for the change itself: no row too close to its heading, nothing clipped, nothing
-  overlapping. Going from the EQ page to **Presets** and back, the headings don't shift. (Info's own rows moved up
-  more, about 5.6 points; 731 is where to see them.) The Mac's boxes haven't moved.
+  page and its Presets, Edit album, and Settings' pages with a small heading (Manage, Debug with Artist images and
+  Move albums, Server address, Sign in) - has its rows a hair higher under the heading than before, about 1.5 points:
+  they now sit where the drawings put them. It's a small change, so look for nothing worse rather than for the change
+  itself: no row too close to its heading, nothing clipped, nothing overlapping. Going from the EQ page to **Presets**
+  and back, the headings don't shift. Groups with no heading - Account, Playback, This phone, Getting albums, and
+  Settings' own first page - haven't moved, and nor has **Settings > Downloads**. (Info's own rows moved up more,
+  about 5.6 points; 731 is where to see them.) The Mac's boxes haven't moved.
 - **738 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 730 to
   734, and 737. On the Mac: 732 to 736. With VoiceOver on (a phone): each group's heading is read as a heading, then
   its rows, each row its label and value as one; Go to album and Go to artist come right after the song's row. At the

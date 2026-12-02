@@ -1156,22 +1156,24 @@ private struct Removable: ViewModifier {
 
 // MARK: (R9) flat, in a plain list
 
-/// A group's legend, as PhoneGroup draws it (`.dw.ph .group > .legend`), as a row of the list's own: the legend's 13,
-/// semibold, the second colour, the group's room above it - a plain list's section header would stand pinned on a bar.
-/// (Info sorted's review, 2 Dec) It stands where PhoneGroup's does, by the line it is drawn on (PhoneLegend.legendPlace).
+/// A group's legend in PhoneGroup's face (`.dw.ph .group > .legend`), as a row of the list's own: the legend's 13,
+/// semibold, the second colour, with room above it - a plain list's section header would stand pinned on a bar. It is an
+/// ordinary row of this plain List, which keeps the list's least row height (about 44; the List sets no
+/// `defaultMinListRowHeight`), so its padded words - under that height - are centred in the row: it does not stand where
+/// PhoneGroup's heading does, and never has. (Info sorted's review, 2 Dec) Left as it was: standing it there would mean
+/// changing this List's least row height, which nothing has asked for.
 private struct ListLegend: View {
     let words: String
 
     var body: some View {
-        let place = PhoneLegend.legendPlace(loud: false)
         Text(words)
             .font(Typeface.Phone.text(.legend).weight(.semibold))
             .foregroundStyle(DWPalette.t2)
             .lookHeight(PhoneLook.legendLine)
             .padding(.leading, CGFloat(PhoneLook.legendSide))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, CGFloat(PhoneLook.groupAbove - place.above))
-            .padding(.bottom, CGFloat(place.gap))
+            .padding(.top, CGFloat(PhoneLook.groupAbove - PhoneLook.legendLift))
+            .padding(.bottom, CGFloat(PhoneLook.legendLift - PhoneLook.legendLine))
             .accessibilityAddTraits(.isHeader)
     }
 }
