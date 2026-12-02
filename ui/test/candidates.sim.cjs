@@ -175,8 +175,11 @@ console.log('\nStarts, Quality, Tracks, and what is missing');
   check('one missing, named in the board\'s quotes', C.missingLine(missing(['Threads'])), 'Missing “Threads”');
   check('two, and three', [C.missingLine(missing(['Threads', 'Small'])), C.missingLine(missing(['Silence', 'Hunter', 'Small']))],
     ['Missing “Threads” and “Small”', 'Missing “Silence”, “Hunter” and “Small”']);
-  check('more than three: three named, the rest counted - the server names five of however many',
+  check('more than three: three named, the rest counted - a server before 2.1.64 names five of however many',
     C.missingLine(missing(['Silence', 'Hunter', 'Nylon Smile', 'The Rip', 'Plastic'], 8)), 'Missing “Silence”, “Hunter”, “Nylon Smile” and 5 more');
+  check('...and the same line from 2.1.64, which names every one: the web\'s card is unchanged by the longer list',
+    C.missingLine(missing(['Silence', 'Hunter', 'Nylon Smile', 'The Rip', 'Plastic', 'Small', 'Magic Doors', 'Threads'])),
+    'Missing “Silence”, “Hunter”, “Nylon Smile” and 5 more');
   check('...an untitled track by its number', C.missingLine(candidate({ missing_tracks: [{ position: 7, disc: 1, title: '' }], missing_count: 1 })), 'Missing “track 7”');
 }
 

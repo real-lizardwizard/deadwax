@@ -600,12 +600,13 @@ and the sources are for; "Get the album" is the screen's ONE solid purple button
     unpaired track in tracklist order as {position, disc, title}; a VIDEO track is never missing
     from a folder of audio, and a release that is all video keeps every track (audio_tracks'
     rule - `matching.audio_tracks`, shared). `_serialize_candidate` sends the first `MISSING_NAMED`
-    (5), `missing_count` and `audio_expected` (how many tracks are audio). The card's Tracks counts
+    (5) - every one since 2.1.64, MISSING_NAMED gone (see "Every missing track, sent (2.1.64)") -
+    `missing_count` and `audio_expected` (how many tracks are audio). The card's Tracks counts
     against `audio_expected` (`tracksText`: audio less missing, of audio), so a CD+DVD shared whole
     is "14 of 14" agreeing with the missing line, not "14 of 34" with nothing missing (review); an
     answer without it counts matched/expected as the old panel does. The SCORE still counts every
     track (title_match, track_count - older than this slice; changing it re-ranks everything), so a
-    CD+DVD folder still scores low. `tests/test_candidate_missing_tracks.py` (12).
+    CD+DVD folder still scores low. `tests/test_candidate_missing_tracks.py` (12; 13 since 2.1.64).
   - **The chips**: Lossless - a new `lossless` flag on lib/candidates.ts's `CandidateFilters`
     (optional, so the main panel builds its filters as before): every file lossless by format, and
     a folder whose formats nobody could tell never passes - 24-bit (minBitDepth 24), Free slot, and
@@ -1946,3 +1947,31 @@ put it in its bar (ios d748030, notes/ios.md "Search again at the top of Choose 
   focused; that the bottom one moves it; a second tap; a search from it; and that it isn't drawn for nothing
   found, an error, the store's box or while asking. app-rules.sim.cjs holds the toggle, the aria wiring and the
   form's place.
+
+### Every missing track, sent (2.1.64)
+
+James, 1 Dec, of the iPhone app's source cards: "when a source is missing a bunch of tracks, it just says "and x
+more" but I would like to be able to click or tap on that to see exactly what's missing" - and asked whether the web
+should have it too: "apps only". App Design's spec is deadwax-plans/missing-tracks.md; the apps' half is on the `ios`
+branch (notes/ios.md "Every missing track (2 Dec)"). The app can't do it alone: the server named only the first five.
+
+- **What changed**: `_serialize_candidate` sends `missing_tracks: missing` - every track
+  `matching.missing_tracks` found unpaired, in tracklist order, each still `{position, disc, title}`, audio tracks
+  only (a video track is never missing from a folder of audio, as before). `missing_count: len(missing)` stays, so the
+  count and the list now agree for every answer. `MISSING_NAMED` (5) went, with its comment: "a folder missing half an
+  album is said in a line, not a list" was the rule James changed. `source_compare.py`'s own `MISSING_NAMED` (3) is a
+  different thing - how many songs the event log names before "and N more" when two sources differ - and is untouched.
+- **`position` is the RUNNING number** across the release (routes/download.py's `Track`: what the matcher keys on and
+  files are named after), not the disc's own: a two-disc album's second disc missing whole is sent as 12, 13, ... with
+  `disc: 2`. `disc_position` isn't sent (it wasn't before either).
+- **No cap**: a candidate already sends every file it has (`files`), so files plus missing come to about the release's
+  track count per candidate - no new order of size: a folder holding little of a big box set sends few files and
+  many missing entries, one holding most of it the reverse.
+- **Nothing else reads it differently**: the web's card (`lib/candidates.ts` `missingLine`, `tracksText`,
+  `everyTrackPresent`) and every app built before this take `max(missing_count, names)` as the count and name three,
+  so eight names and a count of eight read exactly as five names and a count of eight did: 'Missing “Silence”,
+  “Hunter”, “Nylon Smile” and 5 more'. `tracksText` takes `missing_count` first. The web's card is NOT changed (James:
+  "apps only"); it has the data if he asks later.
+- **Tests**: `tests/test_candidate_missing_tracks.py` pins all eight of a folder missing eight (was five), and a new
+  case sends a whole second disc of seven, each with its disc and running position, an untitled one with its title
+  empty. candidates.sim.cjs adds the eight-name answer to the web's line, the same line as the five-name one.
