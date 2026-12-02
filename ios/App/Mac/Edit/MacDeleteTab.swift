@@ -3,12 +3,13 @@ import SwiftUI
 
 /// The Mac's Edit album, its Delete tab (the redesign, slice R11 - notes/ios.md "The redesign, slice R11: Tags,
 /// Artwork, Lyrics and Delete"; Main.dc.html): the "Delete this album?" box - the album's cover at 48, its name, its
-/// byline and its folder; what goes, in a well in the readout face ("10 tracks · 290 MB", then "and 40 other files:"
-/// over their names, ", …" past the twelve the summary names - read live as the tab opens, so it counts what the scan
-/// ignores: a rip log, a cue sheet, named, as they might be the only copy); who holds it, the whole sentence (R11's
-/// review: the foot's line is short); and the warning in the red words. Delete permanently is the foot's red button
-/// (DeleteButton, MacEditFooter): off until the summary is in hand, it asks once more in the Mac's own question -
-/// "There is no undo.", Cancel the default - and only the question's Delete deletes, with every guard the server has.
+/// byline and its folder; what goes, in a well ("10 tracks · 290 MB", then "and 40 other files:", in the words' face
+/// since 2 Dec, over their names, fixed-width, ", …" past the twelve the summary names - read live as the tab opens,
+/// so it counts what the scan ignores: a rip log, a cue sheet, named, as they might be the only copy); who holds it,
+/// the whole sentence (R11's review: the foot's line is short); and the warning in the red words. Delete permanently
+/// is the foot's red button (DeleteButton, MacEditFooter): off until the summary is in hand, it asks once more in the
+/// Mac's own question - "There is no undo.", Cancel the default - and only the question's Delete deletes, with every
+/// guard the server has.
 ///
 /// Every rule is the phone's (EditAlbumModel.deletion, readDeletion, delete): the summary is read for the folder shown,
 /// again for the folder it is followed to and back in reach; a delete that never answered is said as maybe finished
@@ -65,7 +66,10 @@ struct MacDeleteTab: View {
                 if let summary = delete.summary {
                     // what goes: its tracks and their size, then (R11's review) what else is in there in deadwax's
                     // words - "and 40 other files:" in the caution's colour over the names, the summary naming twelve
-                    // at most and counting every one
+                    // at most and counting every one. (One typeface, the rest - 2 Dec: mac-redesign.md "Ruled 2 Dec,
+                    // from the build of the rest") The count and the lead are words, in the words' face at the well's
+                    // 12; the names, each a file's name (a path's last part), keep the readout face - as the phone's
+                    // Delete page draws its lead and its names
                     VStack(alignment: .leading, spacing: 3) {
                         Text(DeleteWords.counts(summary))
                             .foregroundStyle(DWPalette.text)
@@ -73,10 +77,11 @@ struct MacDeleteTab: View {
                             Text(others.lead)
                                 .foregroundStyle(DWPalette.amberText)
                             Text(others.names)
+                                .font(Typeface.Mac.mono(.small))
                                 .foregroundStyle(DWPalette.t2)
                         }
                     }
-                    .font(Typeface.Mac.mono(.small))
+                    .font(Typeface.Mac.text(.small))
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                     .padding(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))

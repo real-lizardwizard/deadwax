@@ -6,11 +6,13 @@ fonts?" - "Yes, one typeface". Info sorted did Info, Album info and the Mac albu
 on both apps, as the code draws them (Core's own rule for a track's tags is OneTypeRestTests'):
 
   - moved to the words' face, at the row's value size: Settings' About (Version and App, and the root's About row),
-    this device's Downloads and Free space (the phone's Downloads row, the Mac's This Mac box), Delete's Tracks, and a
-    track's numbers in the Tags inspector (the Mac's, and the phone's track page, which reads the same Core field);
-  - kept in the readout face: what is read letter by letter, as a path is (`path`) - the server's address in Settings
-    and on the sign-in screen, Delete's Folder, a MusicBrainz id and the file's name in the Tags inspector - and the
-    EQ's preamp, a number standing alone that ticks as a band is dragged (`ticks`);
+    this device's Downloads and Free space (the phone's Downloads row, the Mac's This Mac box), Delete's Tracks (and
+    the Mac's Delete well's count and lead, at the well's size), and a track's numbers, codes and ids in the Tags
+    inspector (the Mac's, and the phone's track page, which reads the same Core field);
+  - kept in the readout face (App Design's "Ruled 2 Dec, from the build of the rest"): a folder or file path and a
+    file's name (`path`) - the server's address in Settings and on the sign-in screen, Delete's Folder, the other
+    files' names under Delete on both apps, the file's name in the Tags inspector - and the EQ's preamp, a number
+    standing alone that ticks as a band is dragged (`ticks`);
   - every face choice says why: `path` or `ticks`, never a bare `mono: true` or SettingsGo's old `readout:`.
 """
 
@@ -167,23 +169,31 @@ def test_settings_about_and_downloads_are_in_the_words_face():
         assert face(call(MAC_SETTINGS, "MacSettingsFact", label=label)) == {}, label
 
 
-def test_deletes_tracks_are_in_the_words_face():
+def test_deletes_counts_are_in_the_words_face_its_names_and_folder_fixed_width():
     #? the phone's Delete: Tracks in the words' face, as In a library's is; the Folder, a path, kept
     tracks = call(DELETE, "PhoneKV", label="EditAlbumPage.Words.tracks")
     assert tracks == {"label": "EditAlbumPage.Words.tracks", "value": "EditAlbumPage.deleteTracks(summary)"}
     assert face(call(DELETE, "PhoneKV", label="EditAlbumPage.Words.inALibrary")) == {}
     assert call(DELETE, "PhoneKV", label="EditWords.folder") == {"label": "EditWords.folder", "value": "album.path",
                                                                 "path": "true"}
-    #? what else goes: the other files' names left as they were (file names - not a fact row's value; not ruled on)
+    #? what else goes (App Design, 2 Dec: "a file's name is a path's last part"): the lead in the words' face, the row's
+    #? own (16), the other files' names in the readout face
     page = flat(code(DELETE))
-    assert "Text(others.names) .font(Typeface.Phone.mono(.small)) .foregroundStyle(DWPalette.t2)" in page
-    #? the Mac's Delete has no Tracks row: its count heads a well the drawing sets in the readout face (`.well.mono.s`,
-    #? which the canvas's 1 Dec rule doesn't reach), the other files' lead and names under it - left as it was, for App
-    #? Design to rule on (notes/ios.md "One typeface, the rest (2 Dec)"); its Folder, a path, in the readout face
+    others = page[page.index("if let others = DeleteWords.others(summary) {"):page.index("if let held = ")]
+    assert ("Text(others.lead) .foregroundStyle(DWPalette.amberText) Text(others.names) "
+            ".font(Typeface.Phone.mono(.small)) .foregroundStyle(DWPalette.t2)") in others
+    assert others.count(".font(") == 1
+    #? the Mac's Delete has no Tracks row: its count heads a well (App Design, 2 Dec: "the Mac's Delete well") - the
+    #? count and "and N other files:" are words, in the words' face at the well's 12, the names under them a file's
+    #? name each, fixed-width at the same 12; the well, its colours and its spacing as they were. Its Folder, a path,
+    #? in the readout face
     tab = flat(code(MAC_DELETE))
     assert ("VStack(alignment: .leading, spacing: 3) { Text(DeleteWords.counts(summary)) .foregroundStyle(DWPalette.text) "
             "if let others = DeleteWords.others(summary) { Text(others.lead) .foregroundStyle(DWPalette.amberText) "
-            "Text(others.names) .foregroundStyle(DWPalette.t2) } } .font(Typeface.Mac.mono(.small))") in tab
+            "Text(others.names) .font(Typeface.Mac.mono(.small)) .foregroundStyle(DWPalette.t2) } } "
+            ".font(Typeface.Mac.text(.small)) .fixedSize(horizontal: false, vertical: true) .textSelection(.enabled) "
+            ".padding(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)) .frame(maxWidth: .infinity, "
+            "alignment: .leading) .background { DWWell(focused: false) }") in tab
     assert "Text(album.path) .font(Typeface.Mac.mono(.label))" in tab
 
 
@@ -197,23 +207,23 @@ def inspector_entries() -> dict[str, bool]:
     return entries
 
 
-def test_a_tracks_numbers_are_in_the_words_face_in_the_tags_inspector():
-    #? Core says which values are read letter by letter; both devices' inspectors draw by it and nothing else
+def test_a_tracks_numbers_codes_and_ids_are_in_the_words_face_in_the_tags_inspector():
+    #? Core says which value keeps the readout face; both devices' inspectors draw by it and nothing else
     entries = inspector_entries()
     assert len(entries) == 37, len(entries)
     numbers = ["#", "Disc", "Date", "Original date", "BPM", "Length", "Bitrate", "Sample rate", "Bit depth", "Size"]
-    ids = ["Recording ID", "Track ID", "Release ID", "Release group ID", "Artist ID"]
-    #? Catalog #, Barcode and ISRC: left as they were, undecided (codes read letter by letter as an id is, but Album
-    #? info's barcode has been in the words' face since Info sorted) - App Design's to rule
-    undecided = ["Catalog #", "Barcode", "ISRC"]
-    assert all(not entries[label] for label in numbers)
-    assert sorted(label for label, kept in entries.items() if kept) == sorted(ids + ["File name"] + undecided)
+    #? App Design, 2 Dec: "codes and ids are words" - as Album info draws its barcode and ids
+    codes = ["Catalog #", "Barcode", "ISRC", "Recording ID", "Track ID", "Release ID", "Release group ID", "Artist ID"]
+    assert all(not entries[label] for label in numbers + codes)
+    #? and "a file's name is a path's last part": the one `path` of a track's tags
+    assert [label for label, kept in entries.items() if kept] == ["File name"]
     assert "mono" not in code(INSPECTOR)
-    #? the Mac's: the window's 13 for words and numbers alike (they were 11.5 in the readout face), an id 11.5
+    #? the Mac's: the window's 13 for words, numbers, codes and ids alike (they were 11.5 in the readout face), the
+    #? file's name 11.5
     value = flat(member(code(MAC_TAGS), "@ViewBuilder private func value(_ field: TrackInspector.Field) -> some View"))
     assert ("if field.path { Text(field.value).font(Typeface.Mac.mono(.label)) } else { Text(field.value).font("
             "Typeface.Mac.text(.base)) }") in value
-    #? the phone's track page reads the same field: the row's 16 for words and numbers, an id 13
+    #? the phone's track page reads the same field: the row's 16 for words, numbers, codes and ids, the file's name 13
     row = flat(member(code(TAGS), "struct InspectorRow: View"))
     assert ".font(field.path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.row))" in row
     for path in (TAGS, MAC_TAGS):
@@ -222,7 +232,7 @@ def test_a_tracks_numbers_are_in_the_words_face_in_the_tags_inspector():
 
 # ----------------------------------------------------------------------------- kept in the readout face
 
-def test_what_is_read_letter_by_letter_keeps_the_readout_face():
+def test_deadwaxs_address_keeps_the_readout_face():
     #? the server's address: Settings' This phone row and page, the sign-in screen, the Mac's This Mac box and sign-in
     assert face(call(YOU, "SettingsGo", fact="server.address?.host")) == {"path": "true"}
     assert face(call(THIS_PHONE, "PhoneKV", label="YouWords.server")) == {"path": "true"}
@@ -231,8 +241,8 @@ def test_what_is_read_letter_by_letter_keeps_the_readout_face():
     assert 'Text(server.address?.description ?? "") .font(Typeface.Mac.mono(.small))' in flat(code(MAC_SIGN_IN))
     card = flat(member(code(YOU), "struct AccountCardView: View"))
     assert "Text(address) .font(Typeface.Phone.mono(.extraSmall))" in card
-    #? a MusicBrainz id, the file's name, Delete's Folder: test_a_tracks_numbers_are_in_the_words_face_in_the_tags_
-    #? inspector and test_deletes_tracks_are_in_the_words_face
+    #? a file's name and Delete's Folder: test_a_tracks_numbers_codes_and_ids_are_in_the_words_face_in_the_tags_
+    #? inspector and test_deletes_counts_are_in_the_words_face_its_names_and_folder_fixed_width
 
 
 def test_the_eqs_preamp_keeps_the_readout_face():

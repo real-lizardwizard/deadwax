@@ -310,11 +310,14 @@ def test_delete_asks_first_on_both_devices_with_every_guard():
 
 def test_the_macs_delete_says_what_goes_and_who_holds_it_whole():
     tab = flat(bare(source(MAC_DELETE)))
-    # (R11's review) the well: the counts, then deadwax's "and 40 other files:" in the caution's colour over the names
+    # (R11's review) the well: the counts, then deadwax's "and 40 other files:" in the caution's colour over the names -
+    # (One typeface, the rest - 2 Dec: App Design's ruling) the count and the lead in the words' face, the names, each
+    # a file's name, fixed-width (test_ios_onetype_rest holds the faces)
     well = tab[tab.index("if let summary = delete.summary {"):]
     assert ("VStack(alignment: .leading, spacing: 3) { Text(DeleteWords.counts(summary)) "
             ".foregroundStyle(DWPalette.text) if let others = DeleteWords.others(summary) { Text(others.lead) "
-            ".foregroundStyle(DWPalette.amberText) Text(others.names) .foregroundStyle(DWPalette.t2) } }") in well
+            ".foregroundStyle(DWPalette.amberText) Text(others.names) .font(Typeface.Mac.mono(.small)) "
+            ".foregroundStyle(DWPalette.t2) } }") in well
     assert ".background { DWWell(focused: false) }" in well
     # who holds it, the whole sentence, a row of the tab's own - the foot's is short
     assert ("if let holders = DeleteWords.holders(summary) { Text(holders) .foregroundStyle(DWPalette.amberText) "

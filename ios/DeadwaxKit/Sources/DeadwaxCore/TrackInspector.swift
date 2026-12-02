@@ -19,10 +19,10 @@ public enum TrackInspector {
 
     /// One field as the page draws it: '' for one the file lacks; `inferred` when the value is a default rather than
     /// a tag (the disc of a file with no disc tag - drawn dimmed, saying why). (One typeface, the rest - 2 Dec) `path`:
-    /// a value read letter by letter, as a path is - the file's name, a MusicBrainz id - the one kind the page draws in
-    /// the readout face; every other value, a number as much as a word, is in the words' face (mac-redesign.md "a fact
-    /// row has one typeface", and its "Kept in the readout face"). It was `mono`, the web's: the web draws every number
-    /// in its readout face, and still does.
+    /// the file's name, a path's last part - the one value the page draws in the readout face; every other value, a
+    /// number, a code or an id as much as a word, is in the words' face (mac-redesign.md "a fact row has one typeface",
+    /// and its "Ruled 2 Dec, from the build of the rest": codes and ids are words, as Album info draws them). It was
+    /// `mono`, the web's: the web draws every number and id in its readout face, and still does.
     public struct Field: Sendable, Equatable, Identifiable {
         public let id: String
         public let label: String
@@ -69,8 +69,9 @@ public enum TrackInspector {
     static func tag(_ key: String) -> @Sendable (AlbumFile) -> String { { $0.tags?[key] ?? "" } }
 
     /// lib/trackFields.ts `TRACK_FIELDS`, each as it reads a row whose file has been read. (One typeface, the rest) Its
-    /// numbers - the track's and the disc's, the dates, BPM, the length, the rates, the bit depth, the size - are in the
-    /// words' face; a MusicBrainz id and the file's name are `path`.
+    /// numbers - the track's and the disc's, the dates, BPM, the length, the rates, the bit depth, the size - and its
+    /// codes and ids - Catalog #, Barcode, ISRC, the MusicBrainz ids - are in the words' face; the file's name alone is
+    /// `path`.
     static let registry: [Entry] = [
         Entry("number", "#", .tags) { file in
             guard let n = file.position else { return "" }
@@ -93,12 +94,9 @@ public enum TrackInspector {
         Entry("discsubtitle", "Disc title", .tags, value: tag("discsubtitle")),
         //? Vorbis files use either name and ID3 only knows `organization` - whichever is there
         Entry("label", "Label", .tags) { $0.tags?["label"] ?? $0.tags?["organization"] ?? "" },
-        //? (One typeface, the rest) left in the readout face as they were, undecided: codes read letter by letter as a
-        //? MusicBrainz id is (kept), but Album info's barcode has been in the words' face since Info sorted - App Design's
-        //? to rule (notes/ios.md "One typeface, the rest (2 Dec)")
-        Entry("catalognumber", "Catalog #", .tags, path: true, value: tag("catalognumber")),
-        Entry("barcode", "Barcode", .tags, path: true, value: tag("barcode")),
-        Entry("isrc", "ISRC", .tags, path: true, value: tag("isrc")),
+        Entry("catalognumber", "Catalog #", .tags, value: tag("catalognumber")),
+        Entry("barcode", "Barcode", .tags, value: tag("barcode")),
+        Entry("isrc", "ISRC", .tags, value: tag("isrc")),
         Entry("releasecountry", "Country", .tags, value: tag("releasecountry")),
         Entry("media", "Media", .tags, value: tag("media")),
         Entry("bpm", "BPM", .tags, value: tag("bpm")),
@@ -123,12 +121,11 @@ public enum TrackInspector {
         },
         Entry("channels", "Channels", .audio) { channels($0.channels) },
 
-        Entry("musicbrainz_trackid", "Recording ID", .musicBrainz, path: true, value: tag("musicbrainz_trackid")),
-        Entry("musicbrainz_releasetrackid", "Track ID", .musicBrainz, path: true, value: tag("musicbrainz_releasetrackid")),
-        Entry("musicbrainz_albumid", "Release ID", .musicBrainz, path: true, value: tag("musicbrainz_albumid")),
-        Entry("musicbrainz_releasegroupid", "Release group ID", .musicBrainz, path: true,
-              value: tag("musicbrainz_releasegroupid")),
-        Entry("musicbrainz_artistid", "Artist ID", .musicBrainz, path: true, value: tag("musicbrainz_artistid")),
+        Entry("musicbrainz_trackid", "Recording ID", .musicBrainz, value: tag("musicbrainz_trackid")),
+        Entry("musicbrainz_releasetrackid", "Track ID", .musicBrainz, value: tag("musicbrainz_releasetrackid")),
+        Entry("musicbrainz_albumid", "Release ID", .musicBrainz, value: tag("musicbrainz_albumid")),
+        Entry("musicbrainz_releasegroupid", "Release group ID", .musicBrainz, value: tag("musicbrainz_releasegroupid")),
+        Entry("musicbrainz_artistid", "Artist ID", .musicBrainz, value: tag("musicbrainz_artistid")),
 
         //? which songs carry their OWN picture - what a player shows instead of the album's cover
         Entry("pictures", "Picture", .file) { file in

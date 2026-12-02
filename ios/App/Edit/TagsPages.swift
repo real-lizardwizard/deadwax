@@ -424,11 +424,11 @@ struct InspectorSection: View {
     }
 }
 
-/// One field (`.kv`): its label in white, its value at its end in the second colour, the third when it is a default - 42
-/// tall at least on the group's hairline, its value selectable. (One typeface, the rest - 2 Dec: mac-redesign.md "a fact
-/// row has one typeface") The value in the words' face at the row's 16, a number as much as a word - the numbers were
-/// the readout face's at 13 - but a `path`, read letter by letter (a MusicBrainz id, the file's name), in the readout
-/// face, as the Mac's Tags inspector draws them.
+/// One field (`.kv`): its label in white, its value at its end in the second colour, the third when it is a default -
+/// 42 tall at least on the group's hairline, its value selectable. (One typeface, the rest - 2 Dec: mac-redesign.md "a
+/// fact row has one typeface", and its "Ruled 2 Dec, from the build of the rest") The value in the words' face at the
+/// row's 16, a number, a code or an id as much as a word - they were the readout face's at 13 - but a `path`, the
+/// file's name (a path's last part), in the readout face, as the Mac's Tags inspector draws them.
 struct InspectorRow: View {
     let field: TrackInspector.Field
 

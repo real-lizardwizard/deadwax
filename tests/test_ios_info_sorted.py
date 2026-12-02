@@ -584,8 +584,9 @@ def test_a_fact_rows_value_is_in_the_words_face_but_a_paths():
     assert "HoldoutFact(row.label, row.value, words: !row.path, note: row.note)" in code(DEBUG)
 
 
-def test_only_a_folder_is_a_path():
-    #? InfoRow says a path, not a face; the Folder is the one row Core makes one
+def test_only_a_folder_or_a_files_name_is_a_path():
+    #? InfoRow says a path, not a face; the Folder is the one row of Info's and Album info's Core makes one - and (One
+    #? typeface, the rest) a track's File name the one field of its tags
     row = flat(member(code(INFO_CORE), "public struct InfoRow: Sendable, Equatable"))
     assert "public let path: Bool" in row and "mono" not in row
     for path in sorted(CORE.rglob("*.swift")):
@@ -599,13 +600,11 @@ def test_only_a_folder_is_a_path():
             assert ('AlbumInfoRow(label: present.count > 1 ? "Folders" : InfoWords.folder, value: folder, style: '
                     '.copyable, copy: folder, path: true)') in server
         elif path == CORE / "TrackInspector.swift":
-            #? (One typeface, the rest - 2 Dec) the Tags inspector's own `path` (its `mono` was the web's): what is read
-            #? letter by letter - the five MusicBrainz ids and the file's name, and (left as they were, for App Design)
-            #? Catalog #, Barcode and ISRC - no number (test_ios_onetype_rest, OneTypeRestTests)
-            assert count == 9
-            assert re.findall(r'Entry\("(\w+)", "[^"]*", \.\w+, path: true', text) == [
-                "catalognumber", "barcode", "isrc", "musicbrainz_trackid", "musicbrainz_releasetrackid",
-                "musicbrainz_albumid", "musicbrainz_releasegroupid", "musicbrainz_artistid", "filename"]
+            #? (One typeface, the rest - 2 Dec) the Tags inspector's own `path` (its `mono` was the web's): the file's
+            #? name alone, a path's last part - no number, code or id (App Design's "Ruled 2 Dec, from the build of
+            #? the rest"; test_ios_onetype_rest, OneTypeRestTests)
+            assert count == 1
+            assert re.findall(r'Entry\("(\w+)", "[^"]*", \.\w+, path: true', text) == ["filename"]
         else:
             assert count == 0, path
     assert "facts.append(Fact(label: folder.label, value: folder.value, path: folder.path))" in code(MAC_FACTS)
