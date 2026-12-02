@@ -15,8 +15,11 @@ import SwiftUI
 /// (PinsModel.arrange: this kind's pins in the draft's order, those left out unpinned, the other kind's and any pin made
 /// since where they were). A pin made a moment ago and not saved yet isn't in Edit's rows: it can't be moved until it
 /// is. A Done deadwax didn't keep says so under the part ("Not saved. …"), never above it, so nothing a finger is on
-/// moves. While deadwax can't be reached Edit is dimmed - and a Done tapped then keeps Edit open, its changes kept, and
-/// says so there ("Not saved. Can't connect to deadwax. …"); while its database can't keep pins, Edit's tap says why.
+/// moves. Edit waits for deadwax's own answer (`pins.answered`), dimmed until then - never opened on the pins kept from
+/// last time, so a reorder made elsewhere since is never undone. While deadwax can't be reached Edit is dimmed - and a
+/// Done tapped then keeps Edit open, its changes kept, and says so there ("Not saved. Can't connect to deadwax. …");
+/// while its database can't keep pins, Edit's tap says why. A pin made while Edit is open joins its rows at the top
+/// once deadwax has it (PinsModel.joinEdits).
 /// Edit's list is PinsModel's (`edits`), never this view's: words typed into Find put the part away, and Edit is still
 /// open as it was when they're cleared. A drag is gesture state (`dragged`): one the system takes away - a call coming
 /// in, Notification Centre, the scroll view taking the touch - puts every row back by itself, and the grips work again.
@@ -95,7 +98,7 @@ struct LibraryPinnedPart<Shelf: View>: View {
             .font(Typeface.footnote.weight(.medium))
             .foregroundStyle(DWPalette.acc)
             .buttonStyle(.plain)
-            .disabled(!online && !editing)
+            .disabled(!editing && (!online || !pins.answered))
             .opacity(!editing && !pins.canSave ? DWPalette.off : 1)
         }
         .padding(.bottom, PinnedLook.headFoot)
@@ -109,6 +112,8 @@ struct LibraryPinnedPart<Shelf: View>: View {
             pins.arrange(kind, online: online)
             return
         }
+        // never on the kept pins: only once deadwax has answered with them as they are now
+        guard online, pins.answered else { return }
         guard pins.canSave else {
             player.say(PinWords.unsaved(runs: server.access.seesDetail))
             return

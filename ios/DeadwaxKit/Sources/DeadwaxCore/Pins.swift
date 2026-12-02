@@ -502,8 +502,8 @@ public enum PinRules {
 /// lands late - an ask overtaken, or one from before the person changed - is never drawn over a newer one.
 public struct PinBook: Sendable, Equatable {
     public private(set) var confirmed: PinsAnswer?
-    /// The person's last answer kept on disk (KeptPins), drawn until deadwax answers - never in the server's word's
-    /// place for `known` or `canSave`: the controls wait for deadwax.
+    /// The person's last answer kept on disk (KeptPins), drawn until deadwax answers - only drawn: never in the server's
+    /// word's place for `known`, `answered` or `canSave`, so every control waits for deadwax.
     public private(set) var kept: PinsAnswer?
     /// The changes still on their way, oldest first, each with its number.
     public private(set) var pending: [Pending] = []
@@ -580,7 +580,14 @@ public struct PinBook: Sendable, Equatable {
     public var word: [Pin]? { (confirmed ?? kept)?.pins }
 
     /// Whether the controls know what is pinned: the server answered (or the first read failed, with nothing in hand).
+    /// What a toggle waits for - it names one album or artist, so it is right whatever the list.
     public var known: Bool { confirmed != nil || readFailed }
+
+    /// Whether deadwax has answered with the pins as they are now - what a whole-list PUT (Edit's Done, the Mac
+    /// sidebar's Unpin) waits for. A PUT made from a kept list, or after a read that failed, names a list older than
+    /// deadwax's as `known`, and the server takes it as meant: a reorder made elsewhere since (the web dragging C to
+    /// the top) would be undone by a PUT made from the old order.
+    public var answered: Bool { confirmed != nil }
 
     /// Whether deadwax's database keeps pins (true until it says otherwise).
     public var canSave: Bool { confirmed?.canSave != false }
@@ -590,7 +597,7 @@ public struct PinBook: Sendable, Equatable {
 /// into - which puts the Pinned part away - or a page left and come back to keeps it until Done): the keys it began
 /// from, and the draft Done saves, in its order.
 public struct PinEdit: Sendable, Equatable {
-    public let from: [String]
+    public private(set) var from: [String]
     public private(set) var draft: [String]
 
     public init(_ keys: [String]) {
@@ -607,6 +614,21 @@ public struct PinEdit: Sendable, Equatable {
         guard from >= 0, from < rows.count, to >= 0, to < rows.count, from != to,
               let at = draft.firstIndex(of: rows[from]), let place = draft.firstIndex(of: rows[to]) else { return }
         draft = PinRules.moved(draft, from: at, to: place)
+    }
+
+    /// deadwax's word of this kind (`keys`, in its order), taken while Edit is open: every pin Edit didn't begin with -
+    /// made a moment ago here, or on another device - joins it at the top, in the word's order, where deadwax puts a new
+    /// pin and the Pinned part drew it. It joins `from` as well as the draft, so Done can move it or unpin it, and
+    /// leaves it where it is when nothing else changed. True when something joined.
+    @discardableResult
+    public mutating func taking(_ keys: [String]) -> Bool {
+        let began = Set(from)
+        var joining: [String] = []
+        for key in keys where !began.contains(key) && !joining.contains(key) { joining.append(key) }
+        guard !joining.isEmpty else { return false }
+        from = joining + from
+        draft = joining + draft
+        return true
     }
 
     /// One pin taken out of the draft: Done unpins it.

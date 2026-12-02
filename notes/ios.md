@@ -26585,12 +26585,17 @@ in its pages reads a layout (test_ios_pins_look still holds all five files to it
    last person's for the next), and at the top of every `ask` (offline too), once per (server, user) (`keptFor`);
    every answer taken - GET, a toggle, a PUT - is written for the person who asked (`diskKey()` taken as the ask is
    made). `PinBook.restore` gives it to the book only while deadwax hasn't answered; `shown` is deadwax's word, else
-   the kept one; `known` and `canSave` stay deadwax's alone, so the controls still wait for its answer. Like the album
+   the kept one; `known` and `canSave` stay deadwax's alone, so the toggles still wait for its answer (or a failed
+   ask) - and since the second review Edit and the sidebar's Unpin wait for deadwax's answer itself (`answered`: see
+   "Second review (1 Dec): Edit and Unpin wait for deadwax; a new pin joins Edit"). Like the album
    lists, the file stays at a sign-out (only me.json is removed): it is only ever drawn for its own person. **Only a
    person's very first open on a phone has nothing kept**: that once, the part lands when deadwax answers, as before.
    A PUT (Edit's Done, the sidebar's Unpin) is made from `word` - deadwax's, else the kept one - and names it as
    `known`: the server's `ordered()` keeps any pin the word hadn't in its place and passes over one it no longer has,
-   so a PUT made from a kept answer is safe (in turn after the page's ask, it is deadwax's anyway).
+   so a pin made or let go elsewhere survives a PUT made from a kept answer. **That was not enough, and the second
+   review found it**: a REORDER made elsewhere doesn't survive one (the kept A, B, C names all three as `known`, and
+   the server lays them out in the PUT's order), and a PUT begun before the page's ask had answered - or after it
+   failed - was made from the kept list. Since then neither is begun before deadwax has answered (below).
 1b. **Albums made its whole grid anew as the part came or went** - the `if pinned.isEmpty { albums } else { VStack {
    part; albums } }` put the list in two branches. Now `content()` draws `VStack { if !pinned.isEmpty { part };
    listBody(...).padding(.top, pinned.isEmpty ? 0 : PinnedLook.shelfTop) }`, the body (spinner, failure, empty notes,
@@ -26678,3 +26683,82 @@ Checks run on the result (the same as the slice's):
 - pytest, whole, `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6737 passed, 1 skipped.
 - Every sim on Node 22.23.4, its own TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
 - Not run: anything on a phone or the Mac app (no Simulator; James's app untouched). Checks 680-689 are what's left.
+
+### Second review (1 Dec): Edit and Unpin wait for deadwax; a new pin joins Edit
+
+The re-review of the first review's fixes found that nobody's pins can show for anyone else, that a PUT built from the
+kept list can't drop or bring back a pin, and that no test had grown weaker - and two last things, fixed on top.
+
+**A. Edit and the Mac sidebar's Unpin didn't wait for deadwax's answer**, so a reorder made elsewhere could be lost.
+Both are a whole-list PUT. Edit was dimmed only offline (and its tap checked only `canSave`); `unpin` took its list
+from the shown pins at the tap and checked `canSave`, never whether deadwax had answered. The case: on Monday the pins
+are A, B, C; on Tuesday the web drags C to the top, so deadwax holds C, A, B; on Wednesday the Mac opens and draws the
+kept A, B, C, and before /pins answers, right-click B > Unpin makes the draft A, C - the PUT names A, B, C as `known`,
+the server lays them out in its order, stores A, C, and Tuesday's move is gone. The same on the phone with Edit tapped
+during the cold open's GET, or after the GET failed.
+
+- **Gated on `answered`, not `known`** (the review offered `known`): `PinBook.answered` is `confirmed != nil` - deadwax
+  has answered with the pins as they are now. `known` is true after a failed read too (`readFailed`), which is the
+  review's own second case: Edit tapped after the GET failed would still be made from the kept list. A toggle keeps
+  waiting for `known` - it names one album or artist, so it is right whatever the list.
+- Edit's heading button: `.disabled(!editing && (!online || !pins.answered))`, and `editTapped()` checks `guard online,
+  pins.answered` again before an edit begins - Done is never held, since it only closes an edit begun after an answer
+  (`reset` drops `edits`, and `confirmed` never goes back to nil without one). `PinUnpinItem` is dimmed the same way
+  (`|| !pins.answered`), and `PinsModel.unpin` refuses without `book.answered`. The PUT is still built inside the
+  request closure from `book.word`, now always deadwax's.
+- What it leaves: a cold open whose GET fails holds Edit and Unpin until an ask succeeds (the page showing again, the
+  app coming back to the front, or the sidebar's next ask) - the pins are still drawn, and the toggles work.
+
+**B. A pin made a moment ago didn't join Edit's rows** as the guide said: the rows are `edit.draft` filtered by `shown`,
+and `edits` outlives the page, so a pin made while Edit was open stayed out of it until Done and Edit again.
+
+- **Merged in, at the top** (the review offered the end, or rewording the guide): `PinEdit.taking(keys)` adds every key
+  of that kind it didn't begin with to `from` and to the draft, at the TOP, in the word's order - where deadwax puts a
+  new pin and the Pinned part draws it. At the end, Edit would show it where it isn't, and a Done with nothing else
+  changed would still leave it first. It joins `from` too, so Done can move it (PinRules.arranged fills its slot by
+  the draft's order) or unpin it; joined and untouched, `changed` stays false and nothing is sent. `PinsModel.joinEdits`
+  runs after every answer taken (`ask` and `send`, right after `keep`), for each kind with an edit open - so a pin made
+  here joins once deadwax has kept it, and one made elsewhere the next time the page asks.
+
+Left alone, as the review marked them low: a failed GET while signed out leaving `readFailed` into the next sign-in
+(harmless); an extra ask after Control Center; AUTH_MODE flipped off and on while signed in; `use(new)` before the first
+/me.
+
+Tests:
+- PinsTests (29, was 27): `aWholeListPutWaitsForDeadwaxsAnswerNeverAKeptOne` (the Monday/Tuesday case: kept, neither
+  answered nor known; a failed read is known but not answered; deadwax's answer is both, and the Unpin of B made from
+  its word keeps C first), `aPinMadeWhileEditIsOpenJoinsItAtTheTop` (after a move, a new key joins first in both lists;
+  the same answer again joins nothing; joined and untouched is unchanged; moved to the end, or unpinned, Done does it).
+- test_ios_pins_look.py (7, was 6): `test_edit_and_the_sidebars_unpin_wait_for_deadwax` (the model's `answered`, its
+  guard in `unpin`, the toggles' state on `known` alone; Edit's `.disabled` and its tap's guard before `canSave`, no
+  `pins.known` in the part; the Unpin item's `.disabled`; `joinEdits` after both takes, by kind); the Unpin string in
+  `test_the_pin_controls_and_the_macs_sidebar`; the guide's new words and checks 683 and 688.
+
+Mutations, each made in the source, seen failing, and put back (the working tree's diff compared before and after,
+unchanged):
+
+| mutation | caught by |
+| --- | --- |
+| A: Edit dimmed only offline, as before | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: Edit gated on `pins.known`, as the review offered | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: Edit's tap not checking `answered` before an edit begins | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: the sidebar's Unpin item lit before deadwax answers | test_ios_pins_look.py test_the_pin_controls_and_the_macs_sidebar and test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: `PinsModel.unpin` without `book.answered` | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| B: a change's answer never joining Edit (`joinEdits` out of `send`) | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A (Core): `answered` counting a failed read (`readFailed` too) | PinsTests: aWholeListPutWaitsForDeadwaxsAnswerNeverAKeptOne |
+| A (Core): `answered` counting the kept list (`kept` too) | PinsTests: aWholeListPutWaitsForDeadwaxsAnswerNeverAKeptOne |
+| B (Core): a new pin joining at the end | PinsTests: aPinMadeWhileEditIsOpenJoinsItAtTheTop |
+| B (Core): a new pin joining the draft alone, not `from` | PinsTests: aPinMadeWhileEditIsOpenJoinsItAtTheTop |
+
+Checks run on the result:
+- `swift test` (DeadwaxKit, whole, scratch ~/Library/Caches/deadwax-swift-pins): 2810 tests in three runs, all passed -
+  2630 in 267 suites (PinsTests' 29 among them), 168 in 21 (DamagedCopyTests' six known issues, as before), 12 in 1.
+  The four Core mutations above against PinsTests alone, each put back.
+- Unsigned builds, through build-locked.sh, on the final Swift source: iOS Debug (dd-pins-ios) and Mac Catalyst
+  Release (arm64, dd-pins-mac), both BUILD SUCCEEDED, no warning from the app's code; the project unchanged.
+- check_project: ok. pyflakes src tests ios/scripts/pins_answers.py: clean.
+- pytest on tests/test_ios_*.py (68 files), tests/test_pins.py and tests/test_source_bytes.py,
+  `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1270 passed, 1 skipped.
+- Every sim on Node 22.23.4, its own TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
+- Not run: anything on a phone or the Mac app (no Simulator; James's app untouched). Checks 683 and 688 hold what's
+  left of A and B.

@@ -12,7 +12,8 @@ can run without a simulator, which is never used here:
 - one PinsModel, made once, let go with the person, its every ask and change in turn and taken only when newest - the
   check that drops an answer asked under the last person made the moment each request returns; each person's last
   answer kept on disk and drawn before anything is asked (the review's fix 1); Edit's list the model's, a drag gesture
-  state;
+  state; Edit and the Mac sidebar's Unpin - a whole-list PUT - waiting for deadwax's own answer, never a kept one, and a
+  pin made while Edit is open joining it (the re-review's A and B);
 - the Pin control on each page - the phone's bare glyph (test_ios_flat_bars holds its place in the bars), the Mac's
   button lit as a chosen thing - the menus' item, and the Mac sidebar's Pinned between Library and Playlists;
 - docs/ios.md says where pins are, and its checks 680-689 are what is left for a phone and the Mac.
@@ -169,7 +170,8 @@ def test_one_pins_model_asked_in_turn_and_drawn_only_from_its_newest_answer():
     arrange = model[model.index("func arrange("):model.index("func unpin(")]
     assert ("guard let edit = edits[kind] else { return } guard online, let client = server.client else { problem = "
             "PinWords.notSavedOffline return } edits[kind] = nil") in arrange
-    # a PUT is made from the word in hand - deadwax's, else the kept one - and names it as `known`
+    # a PUT is made from the word in hand as it goes, and names it as `known` - deadwax's word: both whole-list PUTs
+    # are only begun once it has answered (test_edit_and_the_sidebars_unpin_wait_for_deadwax)
     assert model.count("let word = self?.book.word ?? []") == 2 and "book.confirmed?.pins" not in model
 
 
@@ -254,7 +256,43 @@ def test_the_pin_controls_and_the_macs_sidebar():
     # the sidebar's Unpin is one PUT of the list without it (a gone album's pin may have nothing a toggle can name)
     unpin = controls[controls.index("struct PinUnpinItem: View {"):]
     assert "pins.unpin(pin, online: reachability.online)" in unpin
-    assert ".disabled(!reachability.online || pin.pending)" in unpin
+    assert ".disabled(!reachability.online || pin.pending || !pins.answered)" in unpin
+
+
+def test_edit_and_the_sidebars_unpin_wait_for_deadwax():
+    """
+    The re-review's A: Edit's Done and the Mac sidebar's Unpin each PUT the whole list, which deadwax lays over its own
+    as meant - one made from the pins kept from last time, or after a read that failed, undoes a reorder made elsewhere
+    since (Monday A, B, C kept; Tuesday the web drags C up; Wednesday's Unpin of B before /pins answers stores A, C).
+    So both wait for deadwax's own answer (`answered`: PinBook.answered, which PinsTests hold), not `known`, which a
+    failed read makes true too; a toggle, naming one thing, still waits for `known`. And the re-review's B: a pin made
+    while Edit is open joins its rows at the top once an answer has it.
+    """
+    model = flat(code("Models/PinsModel.swift"))
+    assert "var answered: Bool { book.answered }" in model
+    unpin = model[model.index("func unpin("):model.index("private func send(")]
+    assert "{ guard online, let client = server.client, !pin.pending, book.answered else { return }" in unpin
+    # the toggles' state still waits for `known` alone
+    state = model[model.index("struct PinControlState"):model.index("struct PinsFiles")]
+    assert state.count("pins.known") == 2 and "answered" not in state
+    # Edit: dimmed until deadwax has answered (Done is never held - it only ever closes an edit begun after an answer),
+    # and its tap checks again before an edit begins
+    part = flat(code("Library/LibraryPinned.swift"))
+    assert ".disabled(!editing && (!online || !pins.answered))" in part
+    tapped = part[part.index("private func editTapped() {"):]
+    tapped = tapped[:tapped.index("pins.beginEdit(")]
+    assert "pins.arrange(kind, online: online) return }" in tapped
+    assert tapped.index("guard online, pins.answered else { return }") < tapped.index("guard pins.canSave else {")
+    assert "pins.known" not in part
+    # the sidebar's Unpin: dimmed until then too
+    unpin_item = flat(code("Shared/PinControls.swift"))
+    unpin_item = unpin_item[unpin_item.index("struct PinUnpinItem: View {"):]
+    assert ".disabled(!reachability.online || pin.pending || !pins.answered)" in unpin_item
+    # B: every answer taken joins any Edit that is open - after each take, never before it
+    assert model.count("if self.book.take(answer, asked: asked) { self.keep(answer, as: disk) self.joinEdits(answer)") == 2
+    join = model[model.index("private func joinEdits(_ answer: PinsAnswer) {"):]
+    join = join[:join.index("func arrange(")]
+    assert "pin.kind == kind" in join and "if edit.taking(keys) { edits[kind] = edit }" in join
 
 
 def test_the_guide_says_where_pins_are_and_what_is_left_to_check():
@@ -271,8 +309,12 @@ def test_the_guide_says_where_pins_are_and_what_is_left_to_check():
                   "over an empty list too", "the phone keeps each person's from last time and shows them at once",
                   "Only the very first time someone opens the app on a phone",
                   "Not saved. Can't connect to deadwax. Check your connection, then try again.",
-                  "the Albums page is Downloaded", "Downloaded has no pins"):
+                  "the Albums page is Downloaded", "Downloaded has no pins",
+                  # the re-review's A and B
+                  "**Edit** waits, dimmed, until deadwax has answered",
+                  "A pin made while Edit is open, on this device or another, joins its rows at the top"):
         assert words in said, words
+    assert "A pin made a moment ago joins Edit's rows once deadwax has it." not in said
     assert "then the **pin** ([Pins](#pins))" in docs
     assert "  - **Pinned**, only once something is pinned (see [Pins](#pins))" in docs
     # the checks: their own #### section after Faster's and before what it can't do, 680-689 each not done yet, the
@@ -289,4 +331,7 @@ def test_the_guide_says_where_pins_are_and_what_is_left_to_check():
     assert "(Edit album > **Delete album…** > Delete permanently)" in flat_checks
     assert "Albums is Downloaded, with no Pinned part" in flat_checks
     assert "only once the pins it has are more than 30 seconds old" in flat_checks
+    # the re-review's A, on a phone and on the Mac
+    assert "the old order shows with **Edit** dimmed until deadwax answers" in flat_checks
+    assert "**Unpin** is dimmed until the Mac has deadwax's answer" in flat_checks
     assert "You > " not in checks and "You > " not in library

@@ -26,11 +26,14 @@ import Observation
 /// - KEPT ACROSS LAUNCHES (the review's fix 1): each person's last answer on disk (PinsFiles, Core's KeptPins), "no pins"
 ///   included - read back as the app opens, as the person changes and before each ask, and drawn at once, so the
 ///   Library's Pinned part and the sidebar come with the page rather than landing over it; deadwax's answer then
-///   updates it in place. It never stands in for deadwax's answer in the controls (`known`). Left on disk at a sign-out,
+///   updates it in place. It is only drawn, never what a control acts on: the toggles wait for `known`, and a whole-list
+///   PUT - Edit, the sidebar's Unpin - for `answered`, deadwax's own answer (the re-review's A: one made from the kept
+///   list would undo a reorder made elsewhere since). Left on disk at a sign-out,
 ///   as the album lists are: it is only ever drawn for the person it was written for. A person's very first open on a
 ///   phone has nothing kept: that once, the part lands when deadwax answers.
 /// - EDIT's list is kept here, by kind (`edits`), not in the part: Find typed into puts the part away, and a page left
 ///   and come back to, and Edit is still open as it was when the part comes back; Done offline keeps it open and says so.
+///   A pin made while it is open - here, or on another device - joins it at the top once an answer has it (`joinEdits`).
 @MainActor
 @Observable
 final class PinsModel {
@@ -68,8 +71,10 @@ final class PinsModel {
 
     /// What shows: the server's word with each change on its way laid over it - nil until there is either.
     var pins: [Pin]? { book.shown }
-    /// Whether the controls know what is pinned (or the first read failed, with nothing in hand).
+    /// Whether the controls know what is pinned (or the first read failed, with nothing in hand) - what a toggle waits for.
     var known: Bool { book.known }
+    /// deadwax has answered with the pins as they are now - what Edit and the sidebar's Unpin wait for (PinBook.answered).
+    var answered: Bool { book.answered }
     /// deadwax's database keeps pins.
     var canSave: Bool { book.canSave }
 
@@ -141,6 +146,7 @@ final class PinsModel {
                 guard under == self.generation else { return }
                 if self.book.take(answer, asked: asked) {
                     self.keep(answer, as: disk)
+                    self.joinEdits(answer)
                     self.answeredAt = Date()
                     // the server's word, read afresh, is what shows now: an old "Not saved" no longer says anything of it
                     self.problem = nil
@@ -199,6 +205,16 @@ final class PinsModel {
         edits[kind]?.remove(key)
     }
 
+    /// deadwax's answer taken while Edit is open: each pin of that kind Edit didn't begin with - made here a moment ago,
+    /// or on another device - joins its rows at the top, where deadwax puts a new pin (PinEdit.taking).
+    private func joinEdits(_ answer: PinsAnswer) {
+        for kind in Array(edits.keys) {
+            guard var edit = edits[kind] else { continue }
+            let keys = answer.pins.filter { (pin: Pin) -> Bool in pin.kind == kind }.map(\.key)
+            if edit.taking(keys) { edits[kind] = edit }
+        }
+    }
+
     /// Edit's Done on a Library page: the pins of `kind` in its draft's order (by key), those it began with and left
     /// out unpinned - one PUT of the whole list as it leaves the word in hand when it goes, with that word's own
     /// (`known`). Nothing sent when nothing changed. While deadwax can't be reached Edit stays open, its changes kept,
@@ -227,9 +243,10 @@ final class PinsModel {
 
     /// One pin let go from a list of them (the Mac sidebar's right-click Unpin) - as the web's Pinned removes one: the
     /// whole list without it, one PUT, whatever the pin still knows (a gone album's has neither Navidrome's id nor,
-    /// always, a release for a toggle to name). A refusal says so in the app's notice, naming it.
+    /// always, a release for a toggle to name). A refusal says so in the app's notice, naming it. Only once deadwax has
+    /// answered (`answered`): made from the kept list, it would undo a reorder made elsewhere since.
     func unpin(_ pin: Pin, online: Bool, say: @escaping @MainActor (String) -> Void) {
-        guard online, let client = server.client, !pin.pending else { return }
+        guard online, let client = server.client, !pin.pending, book.answered else { return }
         guard book.canSave else {
             say(PinWords.unsaved(runs: server.access.seesDetail))
             return
@@ -261,6 +278,7 @@ final class PinsModel {
                 guard under == self.generation else { return }
                 if self.book.take(answer, asked: asked) {
                     self.keep(answer, as: disk)
+                    self.joinEdits(answer)
                     self.answeredAt = Date()
                 }
                 self.book.settle(id)

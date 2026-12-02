@@ -604,6 +604,58 @@ enum PinsAnswers {
         #expect(KeptPins.fileName(user: "a.b") != KeptPins.fileName(user: "a%2Eb"))
     }
 
+    /// The re-review's A: a whole-list PUT waits for deadwax's own answer. Monday's pins were A, B, C (kept on this
+    /// phone); on Tuesday the web dragged C to the top. Opened on Wednesday, the kept A, B, C is drawn at once - but
+    /// an Unpin of B made from it would name [A, C] against a `known` of [A, B, C], and deadwax would take it as meant,
+    /// undoing Tuesday's move. So Edit and the sidebar's Unpin wait for `answered`; a failed read doesn't count either.
+    @Test func aWholeListPutWaitsForDeadwaxsAnswerNeverAKeptOne() {
+        func pin(_ ref: String) -> Pin { Pin(kind: .album, ref: ref, label: ref) }
+        let monday = PinsAnswer(pins: [pin("store:a"), pin("store:b"), pin("store:c")])
+        let tuesday = PinsAnswer(pins: [pin("store:c"), pin("store:a"), pin("store:b")])
+        var book = PinBook()
+        book.restore(monday)
+        #expect(book.shown == monday.pins && !book.answered && !book.known)
+        // the read failed: the toggles may go (each names one thing), a whole-list PUT may not
+        book.failed()
+        #expect(book.known && !book.answered)
+        // deadwax's answer: now Unpin of B is made from its word, and Tuesday's move stands
+        let asked = book.send()
+        book.take(tuesday, asked: asked)
+        #expect(book.answered && book.word == tuesday.pins)
+        let keys = tuesday.pins.map(\.key)
+        let op = PinOp.arrange(.album, draft: keys.filter { (key: String) -> Bool in key != "album:store:b" }, from: keys)
+        #expect(PinRules.apply(op, to: book.word ?? []).map(\.ref) == ["store:c", "store:a"])
+    }
+
+    /// The re-review's B: a pin made while Edit is open - here a moment ago, or on another device - joins Edit's rows
+    /// once deadwax has it, at the top, where deadwax puts it; Done can move or unpin it, and leaves it there untouched.
+    @Test func aPinMadeWhileEditIsOpenJoinsItAtTheTop() {
+        var edit = PinEdit(["album:a", "album:b"])
+        edit.move(from: 1, to: 0, rows: edit.draft)
+        #expect(edit.draft == ["album:b", "album:a"])
+        // deadwax's answer, with the new pin first
+        let joined = edit.taking(["album:n", "album:a", "album:b"])
+        #expect(joined && edit.from == ["album:n", "album:a", "album:b"] && edit.draft == ["album:n", "album:b", "album:a"])
+        // the same answer again: nothing new
+        let again = edit.taking(["album:n", "album:a", "album:b"])
+        #expect(!again && edit.draft == ["album:n", "album:b", "album:a"])
+        // joined and untouched: nothing for Done to send
+        var still = PinEdit(["album:a"])
+        still.taking(["album:n", "album:a"])
+        #expect(!still.changed)
+        // moved to the end in Edit, Done puts it there; unpinned in Edit, Done unpins it
+        func pin(_ ref: String) -> Pin { Pin(kind: .album, ref: ref, label: ref) }
+        let word = [pin("n"), pin("a"), pin("b")]
+        var last = PinEdit(["album:a", "album:b"])
+        last.taking(word.map(\.key))
+        last.move(from: 0, to: 2, rows: last.draft)
+        #expect(PinRules.arranged(word, kind: .album, draft: last.draft, from: last.from).map(\.ref) == ["a", "b", "n"])
+        var out = PinEdit(["album:a", "album:b"])
+        out.taking(word.map(\.key))
+        out.remove("album:n")
+        #expect(PinRules.arranged(word, kind: .album, draft: out.draft, from: out.from).map(\.ref) == ["a", "b"])
+    }
+
     // MARK: the review's fixes 7 and 8
 
     /// Done while deadwax can't be reached says the web's "Not saved." with ErrorWords' own for a request that can't

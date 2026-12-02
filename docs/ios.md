@@ -299,7 +299,8 @@ menus and keys, and these differences.
     the Library's pages and Downloaded, no switch. With the switch picked out by Tab, ← and → turn it.
   - **Pinned**, only once something is pinned (see [Pins](#pins)): your pinned albums and artists together, one row
     of words each, in the order you gave them on the phone or the web app. Click a row to open the album or the
-    artist; right-click it for **Unpin**. A pinned album that won't open says why when clicked ("Dummy: Removed from
+    artist; right-click it for **Unpin** (dimmed until the Mac has heard from deadwax since it opened, so an order
+    changed elsewhere is never undone). A pinned album that won't open says why when clicked ("Dummy: Removed from
     the collection."), as the phone's does. There's no dragging the rows here yet: their order is Edit's, on the
     phone's Library or the web app's.
   - **Playlists**: All playlists, then yours and those shared with you, by name - twenty at most.
@@ -905,13 +906,17 @@ the Mac's sidebar, so one pinned on any of them is pinned on them all.
   magnifying glass alone leaves them where they are); clear what you typed and they're back. The pins come with the
   page: the phone keeps each person's from last time and shows them at once, and deadwax's answer - asked each time
   the page shows, and when the app comes back to the front - puts any change in place. Only the very first time
-  someone opens the app on a phone do they arrive a moment after the page.
+  someone opens the app on a phone do they arrive a moment after the page. Until deadwax has answered, the pins from
+  last time are only shown: **Edit** waits, dimmed, until deadwax has answered (if it can't be asked, until it can),
+  so an order changed on another device since is never undone from this one.
 - **Edit** turns the pins into rows, each with a red **−** to unpin it and a handle (three lines) at its end to drag it
   into place; **Done** saves the new order and anything unpinned in one go. Nothing is sent before Done, and nothing
   you did in Edit is lost before it: typing in Find puts Edit away with the pins, and clearing it brings Edit back as
   you left it. A drag the phone takes away (a call coming in, Notification Centre) puts the rows back where they were.
   VoiceOver has Move up, Move down and Unpin on each row. If deadwax won't keep the change, "Not saved." and why show
-  under the pins. A pin made a moment ago joins Edit's rows once deadwax has it.
+  under the pins. A pin made while Edit is open, on this device or another, joins its rows at the top once the phone
+  has deadwax's word of it - as soon as deadwax has kept one made here, and the next time the page asks for one made
+  elsewhere - and Done saves it wherever you leave it.
 - **A pinned album that won't open** keeps its name, dimmed, with why in place of its artist: "Removed from the
   collection" for one deadwax deleted ("Removed from your library" with logins off), "Can't be found right now" for
   one whose folder isn't there just now, "Not ready to play yet" for one Navidrome hasn't listed (or one you don't
@@ -8297,7 +8302,11 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
   reads where the pin went ("Dummy: 2 of 3") or "Dummy unpinned". Tap Edit, drag a row by its handle and, still
   holding it, pull down Notification Centre (or have someone call): back in the app the rows are where they were, and
   a handle drags again. Tap Edit, move a row, then type in Find: the pins go; clear Find: Edit is still open with
-  your move - tap Done and it's saved.
+  your move - tap Done and it's saved. Quit the app, drag the last pin to the top on the web app's Home, then open the
+  app on Albums: the old order shows with **Edit** dimmed until deadwax answers (perhaps too quickly to see), then the
+  web's order; tap Edit and **−** one pin, then Done: the others keep the web's order, here and on the web. Tap Edit,
+  and with it open pin another album from its page (or on the web app, then go to another tab and back): it joins
+  Edit's rows at the top, and Done keeps it there - or where you dragged it.
 - **684 An album you don't have.** **Not done yet.** Search for an album nobody has and open its page: the pin is at
   the top right. Pin it: on Albums it's under Pinned, dimmed, "Not ready to play yet" under its name; tap it and the
   notice says so, and nothing opens. Get the album, and once it's filed and Navidrome has scanned it, go back to
@@ -8326,7 +8335,10 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
   again: Pinned is there at once, as you left it. Rows can't be dragged; reorder on the phone (683) and the sidebar
   follows the next time the Mac asks for pins - when you switch back to the Mac app, or open an album or an artist -
   but only once the pins it has are more than 30 seconds old: switch back within 30 seconds of its last ask and it
-  keeps what it has; wait, switch away and back again, and it follows.
+  keeps what it has; wait, switch away and back again, and it follows. Quit the Mac app, drag the last pin to the top
+  on the web app's Home, then open the Mac app and right-click a pin at once: **Unpin** is dimmed until the Mac has
+  deadwax's answer (perhaps too quickly to see), and the sidebar then has the web's order; Unpin one, and the others
+  keep the web's order, on the web too.
 - **689 Both phones.** **Not done yet.** On both phones and the Mac, each signed in as its own person: James's pins
   are James's and Ethan's are Ethan's, on the phones' Library and the Mac's sidebar alike. Leave the other phone,
   signed in as the same person, on Albums and lock it; pin an album on the first phone, then unlock the other and

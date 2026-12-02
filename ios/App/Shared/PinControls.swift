@@ -147,6 +147,7 @@ struct PinUnpinItem: View {
         Button(PinWords.unpin, systemImage: PinWords.unpinSymbol) {
             pins.unpin(pin, online: reachability.online) { (words: String) -> Void in player.say(words) }
         }
-        .disabled(!reachability.online || pin.pending)
+        // a whole-list PUT: only once deadwax has answered (PinsModel.unpin), never from the kept list
+        .disabled(!reachability.online || pin.pending || !pins.answered)
     }
 }
