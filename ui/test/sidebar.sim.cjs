@@ -32,7 +32,7 @@ const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path')
 
 const UI = path.resolve(__dirname, '..')
-const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-sidebar-'))
+const OUT = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-sidebar-')))
 
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
   'src/app/Sidebar.tsx', 'src/state/persisted.ts', 'src/player/icons.tsx',
