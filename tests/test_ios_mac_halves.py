@@ -182,6 +182,10 @@ def mac_halves() -> dict[str, str]:
 #? (2 Dec - notes/ios.md "About at the top (2 Dec)") MacArtistPage.band re-pinned on purpose: About in the band, under
 #? the name's lines (Artist.dc.html's description) - the name, facts, listeners and chosen lines in a VStack of their
 #? own, `if case .theirs = standing { about }` under them; nothing else in it moved (its pin before, 7c6c1f9fac106e83).
+#? (About at the top's review) Re-pinned again on purpose: the picture set on the name's lines (`.nameLines`), not
+#? centred on the column About grows - the chips with it - the band laid out from its top (22 above the picture,
+#? `.topLeading`), and VoiceOver's order sorted in it, the name's lines, the chips, then About (its pin before,
+#? 8bab096b2e92f9d9).
 PINNED = {
     "Look/DWButtonStyle.swift": "05ac2b1f28675581",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
@@ -195,7 +199,7 @@ PINNED = {
     "Look/DWToggleStyle.swift": "1d0c62c233c1c4c6",
     "Look/DWWellField.swift": "24c48997e0b50edb",
     "RefreshProblemNote": "b1701810fad9be68",
-    "MacArtistPage.band": "8bab096b2e92f9d9",
+    "MacArtistPage.band": "31739c91c3e06752",
     "ArtistHeroPicture": "62b50dcf0400dac1",
     "LastfmCredit": "af492e61b5a3bda3",
     "ArtistTheirFoot": "f19dafdb6bb6738c",

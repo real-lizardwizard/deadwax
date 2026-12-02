@@ -103,11 +103,12 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
              "albumsList(shown,", "if similar.shows { similarArtists(similar) }", "if let foot = lastfm.foot {")
     assert ("} else { plays(rows: mine, online: online, personal: personal) AboutSection(slot: about) if "
             "!arrival.holding {") in page
-    # the album page: the hero (its Play and Shuffle in it), then - the album in hand - About, then the songs
+    # the album page: the hero (its Play and Shuffle in it), then - the album in hand - About, then the songs. (App
+    # Design's amendment, 2 Dec) Short there (AboutShort); its place the same whatever the page says beside the hero
     album = body(code(ALBUM), "private func page(download: AlbumDownload,")
     in_order(album, "AlbumHero(model: model, download: download, playable: !playable.isEmpty,",
-             "AboutSection(slot: about)", "songs(album, download: download,", "Text(model.footer)")
-    assert ("if let album = model.album { if about != .absent { AboutSection(slot: about) .listRowInsets(EdgeInsets(top: "
+             "AboutShort(slot: about)", "songs(album, download: download,", "Text(model.footer)")
+    assert ("if let album = model.album { if about != .absent { AboutShort(slot: about) .listRowInsets(EdgeInsets(top: "
             "0, leading: AlbumPageLook.heroSide, bottom: 0, trailing: AlbumPageLook.heroSide)) "
             ".listRowSeparator(.hidden) .listRowBackground(Color.clear) } songs(album, download: download,") in album
     # the Mac's artist page: in the band, under the name's lines - only beside theirs - and nowhere under it
@@ -116,8 +117,10 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
     band = body(mac, "private func band(")
     in_order(band, "ArtistHeroPicture(", "Text(model.name)", "Text(facts)", "Text(lastfm.listeners ?? \" \")",
              "Text(ArtistManageWords.chosen)", "if case .theirs = standing { about }", "DWChip(")
-    assert (".fixedSize(horizontal: false, vertical: true) } } if case .theirs = standing { about } } .frame(maxWidth: "
-            ".infinity, alignment: .leading)") in band
+    assert (".fixedSize(horizontal: false, vertical: true) } } .alignmentGuide(.nameLines) { (lines: ViewDimensions) -> "
+            "CGFloat in lines[VerticalAlignment.center] } .accessibilityElement(children: .contain) "
+            ".accessibilitySortPriority(2) if case .theirs = standing { about } } .frame(maxWidth: .infinity, alignment: "
+            ".leading)") in band
     held = body(mac, "@ViewBuilder private var page: some View {")
     assert "about" not in held and "About" not in held
     assert ("if desk.similar.shows { similarArtists } } if let foot = desk.lastfm.foot { lastfmFoot(foot) } "
@@ -131,10 +134,10 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
     mac_album = code(MAC_ALBUM)
     hero = body(mac_album, "private var hero: some View {")
     in_order(hero, "CoverImage(", "Text(model.name)", "artistLine", "Text(model.meta)", "Text(played)", "chips",
-             "mine lines", "wordsTall = now", "About(slot: desk.about)")
+             "mine lines", "wordsTall = now", "About(slot: desk.about, unfolds: aboutUnfolds)")
     assert (f"chips .padding(.top, 10) mine lines }} .{MEASURED}wordsTall = now }} if aboutShown {{ About(slot: "
-            "desk.about) .layoutPriority(-1) .transition(.opacity) } } .frame(maxWidth: .infinity, alignment: "
-            ".leading)") in hero
+            "desk.about, unfolds: aboutUnfolds) .layoutPriority(-1) .transition(.opacity) } } .frame(maxWidth: "
+            ".infinity, alignment: .leading)") in hero
     assert (f"VStack(alignment: .leading, spacing: 0) {{ hero .layoutPriority(2) if let album = model.album {{ "
             f"songs(album) .padding(.top, Drawn.boxAbove) .layoutPriority(1) properties(album) .{MEASURED}"
             "propertiesTall = now } } else {") in mac_album
@@ -251,25 +254,30 @@ def test_only_the_newest_answer_draws_and_the_session_shares_each_ask():
 def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it():
     section = code(SECTION)
     spoken = body(section, "struct AboutSpoken: ViewModifier {")
+    # (About at the top - App Design's amendment) on a page that draws no heading (the phone's album page:
+    # `heading`), the element is About's heading itself - "About" its name, a header - and every word its value
     assert spoken == (
-        "struct AboutSpoken: ViewModifier { let drawn: AboutBlock.Drawn let more: String? let toggle: () -> Void "
-        "@Environment(\\.openURL) private var openURL func body(content: Content) -> some View { let link = "
-        "AboutBlock.url(drawn.paragraph) content .accessibilityElement(children: .ignore) "
-        ".accessibilityLabel(AboutWords.spoken(drawn)) .accessibilityActions { if let more { Button(more, action: "
-        "toggle) } if let link, let paragraph = drawn.paragraph { Button(AboutWords.source(paragraph.source)) { "
-        "openURL(link) } } } } }")
+        "struct AboutSpoken: ViewModifier { let drawn: AboutBlock.Drawn let more: String? let toggle: () -> Void var "
+        "heading = false @Environment(\\.openURL) private var openURL func body(content: Content) -> some View { let "
+        "link = AboutBlock.url(drawn.paragraph) content .accessibilityElement(children: .ignore) "
+        ".accessibilityLabel(heading ? AboutWords.heading : AboutWords.spoken(drawn)) .accessibilityValue(heading ? "
+        "AboutWords.spoken(drawn) : \"\") .accessibilityAddTraits(heading ? .isHeader : []) .accessibilityActions { if "
+        "let more { Button(more, action: toggle) } if let link, let paragraph = drawn.paragraph { "
+        "Button(AboutWords.source(paragraph.source)) { openURL(link) } } } } }")
     # (A4's review) the words alone are the element, made before the page's frame lays its heading beside them - so
     # .ignore swallows no heading's .isHeader, and the headings rotor stops at About
     view = body(section, "struct AboutBlockView<Frame: View>: View {")
     assert ("frame(AboutWordsView(drawn: drawn, faces: faces, open: open, overflows: $overflows, toggle: toggle) "
-            ".modifier(AboutSpoken(drawn: drawn, more: more, toggle: toggle))) .onChange(of: text)") in view
+            ".modifier(AboutSpoken(drawn: drawn, more: more, toggle: toggle, heading: faces.spokenHeading))) "
+            ".onChange(of: text)") in view
     assert "typealias AboutWordsElement = ModifiedContent<AboutWordsView, AboutSpoken>" in section
     assert "@ViewBuilder let frame: (AboutWordsElement) -> Frame" in view
     assert section.count(".accessibilityElement(") == 1 and section.count(".accessibilityLabel(") == 1
-    # More or Less while the words run past their lines - or More alone, where More opens them elsewhere (`opens`)
+    # More or Less while the words run past their lines (or a subtitle waits for More) - or More alone, where More
+    # opens them elsewhere (`opens`)
     assert ("let open = opens == nil && text != nil && openFor == text let toggle: () -> Void = opens ?? { () -> Void "
-            "in openFor = open ? nil : text } let more: String? = overflows || open ? (open ? AboutWords.less : "
-            "AboutWords.more) : nil") in view
+            "in openFor = open ? nil : text } let more: String? = overflows || open || faces.waits(drawn) ? (open ? "
+            "AboutWords.less : AboutWords.more) : nil") in view
     assert "var opens: (() -> Void)? = nil" in view
     # opened only for these words: other words start closed
     assert ".onChange(of: text) { (_: String?, _: String?) -> Void in openFor = nil }" in view
@@ -296,14 +304,16 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
         "AboutWordsElement) in VStack(alignment: .leading, spacing: AboutDrawn.gap) { MacAboutHeading() words } "
         ".padding(.top, AboutDrawn.macArtistAbove) } }")
     assert "aboutSection" not in mac_artist and "sectionHead(AboutWords.heading)" not in mac_artist
+    # (App Design's amendment) the lines only where the page says the songs lose nothing by them - else the row
     assert body(code(MAC_ALBUM), "private struct About: View {") == (
-        "private struct About: View { let slot: AboutBlock.Slot @State private var whole = false var body: some View { "
-        "ViewThatFits(in: .vertical) { AboutPlace(slot: slot, faces: MacAlbumAboutDrawn.faces, opens: { () -> Void in "
-        "whole = true }) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: AboutDrawn.gap) { "
-        "MacAboutHeading() words } .padding(.top, AboutDrawn.macAlbumAbove) } .fixedSize(horizontal: false, vertical: "
-        "true) row } .appPopover(isPresented: $whole) { if let drawn = slot.drawn { AboutWhole(drawn: drawn, faces: "
+        "private struct About: View { let slot: AboutBlock.Slot let unfolds: Bool @State private var whole = false var "
+        "body: some View { Group { if unfolds { ViewThatFits(in: .vertical) { block row } } else { row } } "
+        ".appPopover(isPresented: $whole) { if let drawn = slot.drawn { AboutWhole(drawn: drawn, faces: "
         "MacAlbumAboutDrawn.faces) } } .onChange(of: slot) { (_: AboutBlock.Slot, _: AboutBlock.Slot) -> Void in whole "
-        "= false } } @ViewBuilder private var row: some View { let drawn = HStack(alignment: .center, spacing: "
+        "= false } } private var block: some View { AboutPlace(slot: slot, faces: MacAlbumAboutDrawn.faces, opens: { () "
+        "-> Void in whole = true }) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: AboutDrawn.gap) "
+        "{ MacAboutHeading() words } .padding(.top, AboutDrawn.macAlbumAbove) } .fixedSize(horizontal: false, vertical: "
+        "true) } @ViewBuilder private var row: some View { let drawn = HStack(alignment: .center, spacing: "
         "AboutDrawn.macRowGap) { MacAboutHeading() Button(AboutWords.moreWords) { whole = true } "
         ".buttonStyle(DWButtonStyle(size: .small)) Spacer(minLength: 0) } .padding(.top, AboutDrawn.macAlbumAbove) "
         "switch slot { case .words: drawn .transition(.opacity) case .room: drawn .hidden() .accessibilityHidden(true) "
@@ -321,14 +331,17 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
 def test_three_lines_more_or_less_and_the_link_beside_the_app():
     words = code(SECTION)
     assert "public static let lines = 3" in core("AboutBlock.swift")
-    # the three lines (About at the top: four until 2 Dec), and the credit's line (three at the accessibility sizes),
-    # its words' and its link's
-    assert ".lineLimit(AboutBlock.lines)" in words and words.count(".lineLimit(") == 3
+    # (App Design's amendment) the phone album page's two
+    assert "public static let shortLines = 2" in core("AboutBlock.swift")
+    # the faces' lines - three (About at the top: four until 2 Dec), the phone album page's two - and the credit's line
+    # (three at the accessibility sizes), its words' and its link's
+    assert ".lineLimit(faces.lines)" in words and words.count(".lineLimit(") == 3
+    assert "var lines: Int = AboutBlock.lines" in body(words, "struct AboutFaces {")
     assert words.count(".lineLimit(typeSize.isAccessibilitySize ? 3 : 1)") == 2
     # More only while the words run past their lines - the lines measured against the whole, unseen; (A4's
     # review) each height measured at once, exactly as it lands
     shown = body(words, "@ViewBuilder private func words(")
-    assert ("paragraph(text) .lineLimit(AboutBlock.lines) .frame(maxWidth: .infinity, alignment: .leading) "
+    assert ("paragraph(text) .lineLimit(faces.lines) .frame(maxWidth: .infinity, alignment: .leading) "
             ".onGeometryChange(for: CGFloat.self) { (drawn: GeometryProxy) -> CGFloat in drawn.size.height } action: { "
             "(height: CGFloat) -> Void in clamped = height measure() } .background(alignment: .topLeading) { "
             "paragraph(text) .fixedSize(horizontal: false, vertical: true) .hidden() .onGeometryChange(for: "
@@ -338,13 +351,19 @@ def test_three_lines_more_or_less_and_the_link_beside_the_app():
     # opened in place, whole, the page scrolling (the phone, the Mac's artist page): no bound, no scroll of its own
     assert ("if open { paragraph(text) .fixedSize(horizontal: false, vertical: true) } else {") in shown
     assert "ScrollView" not in shown and "ViewThatFits" not in shown
+    # (About at the top's review) More coming or going eased, as About's place is - at once with Reduce Motion - and
+    # taken to be drawn until measured, as the room is laid out, so words landing in the room keep its foot
     assert ("private func measure() { guard !open, clamped > 0, whole > 0 else { return } let runs = whole > clamped + "
-            "1 if runs != overflows { overflows = runs } }") in words
+            "1 if runs != overflows { withAnimation(reduceMotion ? nil : AboutDrawn.settle) { overflows = runs } } }"
+            ) in words
+    assert "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in body(words, "struct AboutWordsView: View {")
+    assert "@State private var overflows = true" in body(words, "struct AboutBlockView<Frame: View>: View {")
+    assert words.count("overflows = ") == 2
     foot = body(words, "@ViewBuilder private func foot(")
     assert foot == (
-        "@ViewBuilder private func foot() -> some View { let more = overflows || open if let least = faces.footLeast { "
-        "footParts(more: more) .frame(minHeight: least) } else if more || AboutBlock.credited(drawn.paragraph) != nil "
-        "{ footParts(more: more) } }")
+        "@ViewBuilder private func foot() -> some View { let more = overflows || open || faces.waits(drawn) if let "
+        "least = faces.footLeast { footParts(more: more) .frame(minHeight: least) } else if more || "
+        "AboutBlock.credited(drawn.paragraph) != nil { footParts(more: more) } }")
     parts = body(words, "@ViewBuilder private func footParts(")
     assert ("Button(open ? AboutWords.less : AboutWords.more, action: toggle) .buttonStyle(DWButtonStyle(size: .small))"
             in parts)
@@ -362,8 +381,10 @@ def test_three_lines_more_or_less_and_the_link_beside_the_app():
     for text in (source(SECTION), source(MODEL)):
         assert not re.search(r"\bWKWebView\b|\bWebView\b|SFSafariViewController|import\s+WebKit|import\s+SafariServices",
                              text)
-    # the subtitle quiet, the paragraph in the second colour
+    # the subtitle quiet, the paragraph in the second colour - (App Design's amendment) the subtitle drawn closed, or
+    # (the phone album page's) only once opened
     assert "Text(subtitle) .font(faces.subtitle) .foregroundStyle(DWPalette.t3)" in words
+    assert "if let subtitle = drawn.subtitle, open || faces.closedSubtitle {" in body(words, "struct AboutWordsView: View {")
     assert "Text(text) .font(faces.words) .foregroundStyle(DWPalette.t2)" in words
 
 
@@ -379,7 +400,7 @@ def test_the_link_keeps_its_own_target_in_the_phones_list_row():
     assert ".buttonStyle(DWButtonStyle())" in code("Root/OfflineBanner.swift")
     # the row the phone's album page puts it in: (About at the top) the first of the album's, over the songs - its
     # sides the hero's, as the hero's own rows have them
-    assert ("if about != .absent { AboutSection(slot: about) .listRowInsets(EdgeInsets(top: 0, leading: "
+    assert ("if about != .absent { AboutShort(slot: about) .listRowInsets(EdgeInsets(top: 0, leading: "
             "AlbumPageLook.heroSide, bottom: 0, trailing: AlbumPageLook.heroSide)) .listRowSeparator(.hidden) "
             ".listRowBackground(Color.clear) }") in code(ALBUM)
     # More's own style is the app's (a ButtonStyle of its own keeps its target in a row too)
@@ -469,7 +490,13 @@ def test_each_device_draws_the_words_in_its_own_faces():
         "private enum MacAlbumAboutDrawn { static let faces = AboutFaces(subtitle: Typeface.Mac.text(.small), words: "
         "Typeface.Mac.text(.small), credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0, measure: "
         "AboutDrawn.macAlbumMeasure, footLeast: CGFloat(MacLook.smallButtonHeight)) static let rowTall = "
-        "Double(AboutDrawn.macAlbumAbove) + MacLook.smallButtonHeight }")
+        "Double(AboutDrawn.macAlbumAbove) + MacLook.smallButtonHeight static var line: Double { if #available(iOS "
+        "26.0, *) { return Double(Typeface.lineHeight) } return 1.448 } static var block: Double { "
+        "Double(AboutDrawn.macAlbumAbove) + line * Typeface.Mac.Size.label.rawValue + gap + line * small + gap + "
+        "Double(AboutBlock.lines) * line * small + gap + MacLook.smallButtonHeight } static var before: Double { 22 + 14 "
+        "+ line * small + 6 + 4 * line * Typeface.Mac.Size.base.rawValue + 6 + MacLook.smallButtonHeight + 12 } static "
+        "let beforeRow = 12 + MacLook.smallButtonHeight private static var small: Double { "
+        "Typeface.Mac.Size.small.rawValue } private static var gap: Double { Double(AboutDrawn.gap) } }")
     for name in (MAC_ARTIST, MAC_ALBUM):
         assert "AboutSection(" not in code(name) and "faces: .phone" not in code(name), name
     assert body(section, "enum AboutDrawn {") == (
@@ -516,12 +543,21 @@ def mac_block(above: float, held: bool = True) -> float:
             + 22)
 
 
+def a4_block(held: bool = True) -> float:
+    """About as A4 drew it on the Mac album page, under Properties: its group box 22 under it - 14 over the subtitle's
+    line (12), 6, four lines of the paragraph (13), 6, the foot (22), 12 under."""
+    return 22 + 14 + line(12, held=held) + 6 + 4 * line(13, held=held) + 6 + 22 + 12
+
+
 def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
     # (A4's review) The page doesn't scroll and its songs' box has priority 1. (About at the top, 2 Dec) About is the
     # last of the hero's words now, the hero laid out first (priority 2) in what the songs' box's least and Properties
     # leave it, and About last in the hero (-1): its lines at their own height or - not fitting - one row. The box's
     # least is taken less the hero at ITS least (heroLeast): the cover, or the words beside it and About's row,
-    # whichever is taller - measured words and a number, never About as drawn. Worked here with the bundled faces:
+    # whichever is taller - measured words and a number, never About as drawn. (App Design's amendment, 2 Dec) And About
+    # unfolds only where the songs lose nothing by it against the page as A4 drew it (About under Properties: its block
+    # when that fit over the box's least, else its row) - else its row, whatever the room. Worked here with the bundled
+    # faces:
     rows = {"small": 30, "medium": 40, "large": 52}
     header, edge = 24, 2
     rowsize = flat(core("MacRowSize.swift"))
@@ -545,7 +581,7 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
     for size, points in (("h1", 28), ("h3", 18), ("base", 13), ("small", 12), ("label", 11.5)):
         assert f"case {size} = {points}" in typeface, size
     # the hero's words: the title (h1, bold: one line, or two), 4, the artist (h3), 4, the meta line (13), 4, the
-    # played line (12), 10, the chips (19) - or only the title and the chips
+    # played line (12), 10, the chips (19) - or with no played line, or only the title and the chips
     hero = body(page, "private var hero: some View {")
     assert hero.count(".padding(.top, 4)") == 3 and "chips .padding(.top, 10)" in hero
     assert ".lineLimit(2) .accessibilityAddTraits(.isHeader)" in hero
@@ -555,38 +591,61 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
         if kind == "short":
             return title + 10 + 19
         drawing = title + 4 + line(18, held=held) + 4 + line(13, held=held) + 4 + line(12, held=held) + 10 + 19
+        if kind == "unplayed":
+            return drawing - 4 - line(12, held=held)
         return drawing + (title if kind == "two lines" else 0)
 
-    # About: the block 10 under the status words, or the row - 10 under them, a small button tall (its heading shorter)
+    # About: the block 10 under the status words, or the row - 10 under them, a small button tall (its heading shorter);
+    # A4's block and its row (12 under Properties, a small button tall)
     row = 10 + 22
     assert line(11.5, "MPLUS1-SemiBold") < 22 and line(11.5, "MPLUS1-SemiBold", held=False) < 22
     assert [round(mac_block(10, held), 1) for held in (True, False)] == [130.3, 136.2]
+    assert [round(a4_block(held), 1) for held in (True, False)] == [168.4, 174.7]
     assert [round(words("drawing", held), 1) for held in (True, False)] == [136.9, 143.8]
-    for tall, songs, (size, height), properties, held, kind in itertools.product(
-            PAGES, (3, 20), rows.items(), PROPERTIES, (True, False), ("short", "drawing", "two lines")):
+    before_row = 12 + 22
+
+    def drawn(tall: float, songs: int, height: float, properties: float, held: bool, kind: str) -> tuple:
+        """The page as it draws now - About's height (its block or its row) and the songs' box - and the box as A4
+        drew it, in a window `tall`."""
         block = mac_block(10, held)
-        drawn = words(kind, held)
-        least_hero = max(HERO, drawn + row)
-        room = tall - edges - least_hero - properties
+        hero_words = words(kind, held)
         whole = header + height * songs + edge
-        least = min(min(header + height * 3, whole), max(room, 0))
-        offered = tall - edges - least - properties
-        about = block if drawn + block <= offered else row
-        hero_tall = max(HERO, drawn + about)
-        box = min(whole, tall - edges - hero_tall - properties)
+        floor = min(header + height * 3, whole)
+        # aboutUnfolds: AboutBlock.MacAlbumRoom - the box with About unfolded against A4's
+        unfolded = min(whole, tall - edges - properties - max(HERO, hero_words + block))
+        room4 = tall - edges - properties - max(HERO, hero_words)
+        least4 = min(floor, max(room4 - before_row, 0))
+        a4 = a4_block(held) if a4_block(held) <= room4 - least4 else before_row
+        before = min(whole, room4 - a4)
+        unfolds = unfolded >= floor and unfolded >= before
+        # the fit, as before: the hero offered what the box's least (taken less the hero's least) leaves
+        room = tall - edges - max(HERO, hero_words + row) - properties
+        least = min(floor, max(room, 0))
+        fits = hero_words + block <= tall - edges - least - properties
+        about = block if unfolds and fits else row
+        box = min(whole, tall - edges - max(HERO, hero_words + about) - properties)
+        return about, box, least, before, floor
+
+    for tall, songs, (size, height), properties, held, kind in itertools.product(
+            PAGES, (3, 20), rows.items(), PROPERTIES, (True, False), ("short", "unplayed", "drawing", "two lines")):
+        about, box, least, before, floor = drawn(tall, songs, height, properties, held, kind)
         said = (tall, songs, size, properties, held, kind)
         # the songs' least always wins, and About is never 0 nor a sliver: its block or its row
         assert box >= least - 0.01 and about >= row, said
-        assert edges + hero_tall + box + properties <= tall + 0.01, said
-        # never less for the songs than A4's place under Properties left them (its row 12 under it, 34 in all)
-        before = min(min(header + height * 3, whole), max(tall - edges - max(HERO, drawn) - properties - 34, 0))
-        assert least >= before, said
+        assert edges + max(HERO, words(kind, held) + about) + box + properties <= tall + 0.01, said
+        # the songs never lose against A4's page: their box as drawn never shorter than A4's
+        assert box >= before - 0.01, said
         if tall == 662:
-            # at the opening window's height, the box's least untouched, and the lines at every size - the one
-            # exception a two-line title at Large beside five-line Properties on a Mac before macOS 26: the row
-            assert least == min(header + height * 3, whole), said
-            exception = kind == "two lines" and not held and size == "large" and properties == 112
-            assert about == (row if exception else block), said
+            # at the opening window's height the box's least untouched, and the lines at every size - but where the
+            # songs would lose by them: a two-line title at Large beside twenty songs; on a Mac before macOS 26, beside
+            # twenty songs and five-line Properties, the drawing's hero at Large and a two-line title at Medium; and
+            # where they never fit, as built (a two-line title at Large beside five-line Properties, before macOS 26)
+            assert least == floor, said
+            rows_at_662 = {(20, "large", 100, True, "two lines"), (20, "large", 112, True, "two lines"),
+                           (20, "large", 100, False, "two lines"), (20, "large", 112, False, "two lines"),
+                           (20, "large", 112, False, "drawing"), (20, "medium", 112, False, "two lines"),
+                           (3, "large", 112, False, "two lines")}
+            assert about == (row if (songs, size, properties, held, kind) in rows_at_662 else mac_block(10, held)), said
         else:
             # at the smallest, the row; the box's least then 100 to 120 beside the drawing's hero - Small's 114 kept
             # with four-line Properties on macOS 26
@@ -595,6 +654,49 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
                 assert 100 <= least <= 120, said
                 if size == "small" and properties == 100 and held:
                     assert least == header + 3 * 30, said
+
+    # the flip, as a window is dragged: the first whole height the lines are drawn at - the drawing's album of twenty,
+    # four-line Properties, macOS 26 - 574 at Small, 604 at Medium, 640 at Large: 38 over where they first fit beside
+    # the cover (536, 566, 602), A4's block under Properties costing the songs more than About's lines in the hero
+    # from there. The windows between, the row (AboutBlockTests: theMacAlbumUnfoldsOnlyWhereTheSongsLoseNothing)
+    def first(size: str, fit_only: bool = False) -> int:
+        for tall in range(400, 900):
+            about, box, least, before, floor = drawn(tall, 20, rows[size], 100, True, "drawing")
+            if fit_only:
+                hero_words = words("drawing", True)
+                room = tall - edges - max(HERO, hero_words + row) - 100
+                if hero_words + mac_block(10) <= tall - edges - min(floor, max(room, 0)) - 100:
+                    return tall
+            elif about != row:
+                return tall
+        raise AssertionError(size)
+
+    assert [first(size) for size in rows] == [574, 604, 640]
+    assert [first(size, fit_only=True) for size in rows] == [536, 566, 602]
+    # the rule as the page takes it: Core's, from what never turns on the choice; the lines' and A4's heights from the
+    # line as drawn (held at 1.35, else M PLUS 1's own: its ascender and descender, every weight alike)
+    block = flat(core("AboutBlock.swift"))
+    assert ("public func songs(about: Double) -> Double { min(whole, page - edges - properties - max(cover, words + "
+            "about)) }") in block
+    assert ("public func songsBefore(block: Double, row: Double) -> Double { let room = page - edges - properties - "
+            "max(cover, words) let least = min(self.least, max(room - row, 0)) return min(whole, room - (block <= room "
+            "- least ? block : row)) }") in block
+    assert ("public func unfolds(block: Double, before: (block: Double, row: Double)) -> Bool { let unfolded = "
+            "songs(about: block) return unfolded >= least && unfolded >= songsBefore(block: before.block, row: "
+            "before.row) }") in block
+    assert body(page, "private var aboutUnfolds: Bool {") == (
+        "private var aboutUnfolds: Bool { guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return true } let "
+        "songs = desk.model.songs.count let headings = MacAlbumFacts.songLines(desk.model.songs, headings: "
+        "desk.model.headings).count - songs let room = AboutBlock.MacAlbumRoom(page: pageTall, edges: "
+        "Double(Drawn.top + Drawn.bottom + Drawn.boxAbove), cover: Double(Drawn.cover), words: wordsTall, properties: "
+        "propertiesTall, whole: rowSize.boxHeight(rows: songs, headings: headings), least: rowSize.boxLeast(rows: "
+        "songs, headings: headings)) return room.unfolds(block: MacAlbumAboutDrawn.block, before: (block: "
+        "MacAlbumAboutDrawn.before, row: MacAlbumAboutDrawn.beforeRow)) }")
+    assert page.count("aboutUnfolds") == 2
+    ascender, descender, gap = fonts.vertical("MPLUS1-Regular")
+    assert round(ascender - descender + gap, 3) == 1.448
+    assert all(fonts.vertical(name) == (ascender, descender, gap) for name in ("MPLUS1-SemiBold", "MPLUS1-Bold"))
+    assert "static let lineHeight: CGFloat = 1.35" in typeface
     # the least as the page takes it: the room left by the hero's least, Core's clamp
     assert ("let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))" in
             body(page, "private func songs("))
@@ -610,8 +712,9 @@ def test_the_room_is_the_blocks_own_held_unseen_and_closes_once():
         "Void)? = nil @ViewBuilder let frame: (AboutWordsElement) -> Frame var body: some View { switch slot { case "
         ".words(let drawn): AboutBlockView(drawn: drawn, faces: faces, opens: opens, frame: frame) "
         ".transition(.opacity) case .room: frame(AboutWordsView(drawn: AboutBlock.room, faces: faces, open: false, "
-        "overflows: .constant(true), toggle: {}) .modifier(AboutSpoken(drawn: AboutBlock.room, more: nil, toggle: "
-        "{}))) .hidden() .accessibilityHidden(true) .transition(.opacity) case .absent: EmptyView() } } }")
+        "overflows: .constant(true), toggle: {}) .modifier(AboutSpoken(drawn: AboutBlock.room, more: nil, toggle: {}, "
+        "heading: faces.spokenHeading))) .hidden() .accessibilityHidden(true) .transition(.opacity) case .absent: "
+        "EmptyView() } } }")
     assert body(section, "struct AboutSection: View {") == (
         "struct AboutSection: View { let slot: AboutBlock.Slot var body: some View { AboutPlace(slot: slot, faces: "
         ".phone) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: 0) { "
@@ -651,6 +754,109 @@ def test_the_room_is_the_blocks_own_held_unseen_and_closes_once():
     assert number(phone_looks, "groupRowHeight") == 38 and number(phone_looks, "target") == 44
     phone = 38 + line(13) + 6 + 3 * line(15) + 6 + 44 + 8
     assert [round(phone, 1), round(mac_block(10), 1), round(mac_block(8), 1)] == [180.3, 130.3, 128.3]
+    # (App Design's amendment) the phone's album page's, short: no heading, no subtitle closed, two lines (15), 6, the
+    # foot a finger's 44, 8 under it - 98.5 at Large, its room the same block laid out (AboutShort's AboutPlace)
+    assert round(2 * line(15) + 6 + 44 + 8, 1) == 98.5
+    assert "AboutPlace(slot: slot, faces: .phoneShort)" in body(section, "struct AboutShort: View {")
+
+
+# ----------------------------------------------------------------------------- (About at the top's review)
+
+def test_the_mac_artists_band_never_moves_above_about():
+    # The band's picture is set on the name's lines, never centred on the words column with About in it: About's room
+    # closing, or words landing at another height, grew or shrank that column and slid the picture (some 49 points) and
+    # the name (some 15). The band laid out from its top, grown downward only
+    mac = code(MAC_ARTIST)
+    band = body(mac, "private func band(")
+    assert "return HStack(alignment: .nameLines, spacing: Drawn.bandGap) {" in band
+    assert "alignment: .center" not in band
+    assert ("ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, side: Drawn.picture, pixels: "
+            "CoverSize.tile) .alignmentGuide(.nameLines) { (picture: ViewDimensions) -> CGFloat in "
+            "picture[VerticalAlignment.center] - Drawn.pictureDrop }") in band
+    assert (".alignmentGuide(.nameLines) { (lines: ViewDimensions) -> CGFloat in lines[VerticalAlignment.center] }"
+            in band)
+    assert (".fixedSize() .alignmentGuide(.nameLines) { (chips: ViewDimensions) -> CGFloat in "
+            "chips[VerticalAlignment.center] - Drawn.pictureDrop }") in band
+    assert band.count(".alignmentGuide(") == 3
+    assert ("private extension VerticalAlignment { enum NameLines: AlignmentID { static func defaultValue(in "
+            "dimensions: ViewDimensions) -> CGFloat { dimensions[VerticalAlignment.center] } } static let nameLines = "
+            "VerticalAlignment(NameLines.self) }") in mac
+    assert (".padding(.horizontal, Drawn.side) .padding(.top, Drawn.bandTop) .padding(.bottom, 12) .frame(maxWidth: "
+            ".infinity, minHeight: Drawn.band, alignment: .topLeading)") in band
+    assert ("static let band: CGFloat = 132 static let picture: CGFloat = 88 static let bandTop: CGFloat = 22 static let "
+            "pictureDrop: CGFloat = 12") in body(mac, "enum Drawn {")
+    # where the drawing sets the picture against the name (Artist.dc.html: its 88 centred in the 132 band beside the
+    # h1 at 1.15, 3, the facts line, 8 and the description's one line at 1.35): 22 under the band's top, its centre 12
+    # under the name's lines' own
+    name_lines = 28 * 1.15 + 3 + 1.35 * 13
+    column = name_lines + 8 + 1.35 * 12
+    column_top = (132 - column) / 2
+    assert (132 - 88) / 2 == 22
+    assert round((22 + 88 / 2) - (column_top + name_lines / 2)) == 12
+
+    def laid(about: float, set_on_lines: bool) -> tuple:
+        """The picture's and the name's tops in the band, About `about` tall under the name's lines (the h1 held, 3,
+        the facts, 3, Last.fm's listeners)."""
+        lines = line(28, "MPLUS1-Bold") + 3 + line(13) + 3 + line(12)
+        if set_on_lines:
+            # each part's top against the name's lines' centre, the band's content from its top
+            picture, name = -(88 / 2) + 12, -lines / 2
+            top = min(picture, name)
+            return round(22 + picture - top, 2), round(22 + name - top, 2)
+        tall = max(88, lines + about) + 24
+        band = max(132, tall)
+        content = band - 24
+        return round(12 + (content - 88) / 2, 2), round(12 + (content - lines - about) / 2, 2)
+
+    sizes = (0, round(mac_block(8), 1), 100.1, 180)
+    assert len({laid(about, True) for about in sizes}) == 1
+    # (the mutation's guard) centred, the room's closing moved them
+    centred = [laid(about, False) for about in sizes]
+    assert len(set(centred)) == len(sizes)
+    assert round(centred[1][0] - centred[0][0]) == 49
+
+
+def test_the_mac_artists_band_reads_its_name_then_its_chips_then_about():
+    # (About at the top's review) VoiceOver read the chips ("6 in your library") after About's whole paragraph once
+    # About was in the words column: the name's lines first, then the chips, then About, as before About came into
+    # the band - sorted within the band
+    band = body(code(MAC_ARTIST), "private func band(")
+    assert ("lines[VerticalAlignment.center] } .accessibilityElement(children: .contain) .accessibilitySortPriority(2) "
+            "if case .theirs = standing { about }") in band
+    assert ("chips[VerticalAlignment.center] - Drawn.pictureDrop } .accessibilityElement(children: .contain) "
+            ".accessibilitySortPriority(1) } .accessibilityElement(children: .contain) .padding(.horizontal, "
+            "Drawn.side)") in band
+    assert band.count(".accessibilitySortPriority(") == 2
+    # About at the default (0), last; the picture never read
+    assert "accessibilitySortPriority" not in body(code(MAC_ARTIST), "private var about: some View {")
+    assert ".clipShape(Circle()) .accessibilityHidden(true)" in body(code(ARTIST), "struct ArtistHeroPicture: View {")
+    assert ".accessibilityHidden(true)" in body(code("Library/ArtistsScreen.swift"), "struct ArtistPicture: View {")
+
+
+def test_the_phones_album_page_draws_about_short_and_only_there():
+    # (App Design's amendment, 2 Dec) The phone's album page: no heading drawn (the page draws no section headings),
+    # no subtitle until More, the words at two lines, More and the link as everywhere - and VoiceOver's headings still
+    # stop at About, the words' element being it. Every other page draws About whole
+    section = code(SECTION)
+    assert body(section, "struct AboutShort: View {") == (
+        "struct AboutShort: View { let slot: AboutBlock.Slot var body: some View { AboutPlace(slot: slot, faces: "
+        ".phoneShort) { (words: AboutWordsElement) in words .padding(.bottom, AboutDrawn.below) } } }")
+    assert body(section, "static var phoneShort: AboutFaces {") == (
+        "static var phoneShort: AboutFaces { var faces = phone faces.lines = AboutBlock.shortLines "
+        "faces.closedSubtitle = false faces.spokenHeading = true return faces }")
+    assert ("var lines: Int = AboutBlock.lines var closedSubtitle = true var spokenHeading = false" in
+            body(section, "struct AboutFaces {"))
+    # More drawn for a subtitle kept for it, even where the words fit their lines - never out of reach
+    assert body(section, "func waits(") == (
+        "func waits(_ drawn: AboutBlock.Drawn) -> Bool { !closedSubtitle && drawn.subtitle?.isEmpty == false }")
+    assert section.count("faces.waits(drawn)") == 2
+    assert "ArtistSectionHead" not in body(section, "struct AboutShort: View {")
+    assert section.count(".phoneShort") == 1 and section.count("faces.spokenHeading") == 3
+    # the album page alone - the phone's artist page whole, the Mac's pages their own
+    counts = {name: (code(name).count("AboutShort("), code(name).count("AboutSection("))
+              for name in (ALBUM, ARTIST, MAC_ALBUM, MAC_ARTIST)}
+    assert counts == {ALBUM: (1, 0), ARTIST: (0, 1), MAC_ALBUM: (0, 0), MAC_ARTIST: (0, 0)}, counts
+    assert "faces: .phone)" in body(section, "struct AboutSection: View {")
 
 
 def test_the_new_views_hold_only_tokens_and_core_words():

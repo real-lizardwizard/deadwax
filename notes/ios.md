@@ -27384,7 +27384,9 @@ Checks run on the result (3ba1511e with this fix):
 
 James, 2 Dec: "sometimes the description is at the top and sometimes at the bottom. Let's make it consistently at
 the top." Slice A5 (deadwax-plans/a5-build.md, about-top.md): A4's About moved to the top of all four pages - the
-phone's artist and album pages, the Mac's - three lines long, and nothing under it jumps as it comes in. The web's
+phone's artist and album pages, the Mac's - three lines long, and what's under it moves at most once as it comes
+in, eased, never a jump (the first build said "nothing moves"; see "After review, and App Design's amendment" for
+what does, and by how much - and the phone album's shorter About, the Mac album's fold). The web's
 2.1.52 (describe.ts holdsRoom, NOTHING_TO_ASK; Description.tsx) ported for the second half. App 0.13 (13), no version
 bump; the project file unchanged. Checks 720-727 in docs/ios.md.
 
@@ -27426,7 +27428,8 @@ bump; the project file unchanged. Checks 720-727 in docs/ios.md.
   the head's own now, as Top Songs' under Play), 8 under (`AboutDrawn.below`). The artist page draws it straight after
   `plays(...)` in the `else` (theirs) branch, outside `if !arrival.holding` - nothing above it waits, so the room is
   held from the first frame. The album page's row: only with the album in hand, only when not `.absent` (no empty List
-  row), insets 16 (AlbumPageLook.heroSide, the hero's words' edge), no separators, clear ground.
+  row), insets 16 (AlbumPageLook.heroSide, the hero's words' edge), no separators, clear ground. (Since App Design's
+  amendment the album page draws `AboutShort` there - see below.)
 - **Mac artist**: in the band's words column, under the name/facts/listeners/chosen stack (an outer VStack, spacing
   0), 8 above (`macArtistAbove`, Artist.dc.html's margin-top 8), the measure 640, the paragraph at the drawing's `.s`
   (12). Only for `standing == .theirs`: the page's chain (out of reach with nothing / gone / failed / theirs) became
@@ -27434,7 +27437,8 @@ bump; the project file unchanged. Checks 720-727 in docs/ios.md.
 - **Mac album**: in the hero's words column after `lines` (Album.dc.html: under the chips, margin-top 10, max-width
   420) - `About(slot:)`, `.layoutPriority(-1)`, `.transition(.opacity)`, only while `aboutShown` (the album in hand
   and not `.absent`). ViewThatFits(in: .vertical) as A4's review had it: the block (AboutPlace, `.fixedSize` vertical)
-  or the row (MacAboutHeading and More…, 10 above) - in the room state each drawn `.hidden()`. More opens AboutWhole
+  or the row (MacAboutHeading and More…, 10 above) - in the room state each drawn `.hidden()` (since App Design's
+  amendment, the block only where the songs lose nothing by it - see below). More opens AboutWhole
   in the popover (`slot.drawn`), closed on any change of slot. No group box: it's the header's now.
 - **MacAboutHeading** (in Mac/Artist/MacArtistPage.swift, used by both Mac pages - a Mac face named in Shared/ is
   test_ios_mac_reach's failure): "About" in a group box legend's face (label 11.5 semibold, DWPalette.label, one
@@ -27454,7 +27458,8 @@ were words, About laid out first (priority 2) under Properties. Now:
   the box's least is untouched and About is the block at every Row Size (one exception: a two-line title at Large
   beside five-line Properties on a Mac before macOS 26 - the row); at the smallest 442 About is the row and the box's
   least 100 to 120 beside the drawing's hero (Small's 114 kept with four-line Properties) - never less than A4's place
-  under Properties left it (its row was 34, under a hero of at least 132).
+  under Properties left it (its row was 34, under a hero of at least 132). (As first built; App Design's amendment
+  folds About in more windows than these - see "After review, and App Design's amendment".)
 - Properties: nothing moved in it. It stays under the songs, the page's last now; the Info slice's change (its rows'
   value font) and this one don't meet.
 
@@ -27528,10 +27533,202 @@ Checks run on the result:
 
 - Whether the eased close and fade read as gentle at 0.28 s on the phones and the Mac, and that Reduce Motion draws
   them at once (724).
-- That the room's height matches the words exactly as they land - nothing under it moving - on Green Anole, Ethan's
-  phone and the Mac, at Large and the accessibility sizes (722); it's the same views laid out, but only a device draws
-  them.
+- That what's under About moves at most once, eased, as the words land - and by the figures worked out in "After
+  review, and App Design's amendment" - on Green Anole, Ethan's phone and the Mac, at Large and the accessibility
+  sizes (722); it's the same views laid out, but only a device draws them.
 - That the songs' first rows stay on the phone's first screen under a three-line About at the standard size (721).
 - The Mac at 880 and 1280: the band growing, the album's hero choosing the block or the row as the arithmetic says,
   the popover beside it (726).
 - VoiceOver on a phone: About's heading in the rotor's Headings, the room never read (720, 727).
+
+### After review, and App Design's amendment (2 Dec)
+
+The review of ea3e9ff5 asked for five fixes; App Design then ruled on two open questions (about-top.md, "Amended 2
+Dec": the Mac album in mid-height windows, and a shorter About on the phone's album page). Both in one commit after
+ea3e9ff5, no version bump, the project file unchanged.
+
+**The Mac artist's band stays still.** At ea3e9ff5 the band was an HStack centred in a `minHeight: Drawn.band` frame,
+About in its words column: as the room closed, or words of another height landed, the column grew or shrank and the
+picture, the name and the chips re-centred - the picture some 49 points when the room closed, the name some 15. Now:
+- The HStack aligns on `.nameLines`, a VerticalAlignment of the page's own (default: a view's centre). The name's
+  stack (name, facts, listeners, chosen) gives it its centre; the picture and the chips their centre less
+  `Drawn.pictureDrop` 12 - so the picture's centre sits 12 under the name's lines' centre, where Artist.dc.html sets
+  it (its 88 centred in the 132 band beside the h1, the facts line and one line of words: 12.1 under). About is
+  outside that stack, under it, so it moves nothing it's aligned on.
+- The band laid out from its top: `.padding(.top, Drawn.bandTop)` 22 (the drawing's picture top), the frame
+  `.topLeading`, min height 132 as before. With About of any height the band grows down only.
+- With Last.fm's listeners line the name's stack is taller than in the drawing, so the name starts at 22 and the
+  picture a few points lower, still on it.
+- VoiceOver: the name's stack and the chips are each `.accessibilityElement(children: .contain)`, sorted 2 and 1, About
+  last (0), inside the band's own `.contain` - so the name and its lines, then the chips ("6 in your library"), then
+  About, as before About came into the band. (Risk, untested on a Mac: a `.contain` element with a sort priority is the
+  documented way; only VoiceOver on the Mac can say it reads so - check 726.)
+- test_ios_mac_halves: MacArtistPage.band re-pinned 8bab096b2e92f9d9 -> 31739c91c3e06752, the reason beside it.
+
+**More eased.** More appeared a frame after the words landed: `overflows` started false and was set by
+onGeometryChange outside AboutEasing's transaction. Now `overflows` starts **true** - the room's stand-in runs past its
+lines, so the room is laid out with More, and the words land at that height - and `measure()` sets it in
+`withAnimation(reduceMotion ? nil : AboutDrawn.settle)`, so More going away for words that fit is the same easeOut
+0.28 s, at once with Reduce Motion. With a link the foot's height doesn't change (More and the link share its row); with
+no link and words that fit, the foot (50) closes, eased. Knowing the overflow in the same pass would need the words
+laid out twice in a custom Layout (whole and at the lines) and the foot chosen from that - more machinery than one
+eased change; not done.
+
+**AboutWords' comments**: "four lines" -> three (two on the phone's album page), "at the foot" -> at the top.
+
+**Docs**: "nothing moves" is gone from docs/ios.md - "moves at most once, smoothly, never a jump", with the figures
+below in check 722; 721 asks James to try it with the mine block and a download line; 726 the band's stillness, its
+VoiceOver order and the window drag; 727 the album's About in the rotor though no heading is drawn.
+
+#### How much moves - the figures
+
+Worked from the faces (M PLUS 1, lines held at 1.35 - Typeface.lineHeight - on iOS and macOS 26; the face's own
+1.448 before), at Large on the phone. Each is the room (the stand-in: a one-line subtitle, words past the lines, a
+link) against what lands:
+
+| page | room | no subtitle | two-line subtitle | a line fewer | no link, no More | none |
+| --- | --- | --- | --- | --- | --- | --- |
+| phone, an artist | 180.3 | up 23.6 | down 17.6 | up 20.25 each | up 50 | closes 180.3 |
+| phone, an album (short) | 98.5 | nothing (no subtitle while closed) | nothing | up 20.25 | up 50 | closes 98.5 |
+| Mac, an artist | 128.3 | up 22.2 | down 16.2 | up 16.2 each | up 28 | closes 128.3 |
+| Mac, an album (the block) | 130.3 | up 22.2 | down 16.2 | up 16.2 each | (the foot is always drawn) | closes |
+
+Each is one eased change (AboutEasing for the slot, `measure()`'s for More); none is a jump.
+
+#### A. The Mac album in mid-height windows: folded unless the songs lose nothing
+
+App Design: About stays in the header folded to its one row whenever unfolding would leave the songs' box shorter
+than A4 drew it; it unfolds only where the songs lose nothing; the three-row floor stays.
+
+The rule is Core's `AboutBlock.MacAlbumRoom` (pure), asked by MacAlbumPage's `aboutUnfolds` and handed to its About
+(`About(slot:unfolds:)`: `ViewThatFits { block; row }` when it unfolds, the row alone when not):
+- `songs(about:)` - the box's height with About `about` tall beside the cover: `min(whole, page - edges - properties -
+  max(cover, words + about))`.
+- `songsBefore(block:row:)` - A4's: About a group box under Properties, its block when that left the box its least,
+  else its row - the box what's left, at most its whole.
+- `unfolds(block:before:)` - true when the box with the block is at least the floor (`boxLeast`, three rows) AND at
+  least `songsBefore`. Otherwise the row.
+- Inputs: the page's height, the hero's words above About (`wordsTall`), Properties (`propertiesTall`), the rows (the
+  Row Size's `boxHeight`/`boxLeast` for the songs and disc headings), edges 54, the cover 132, and three computed
+  heights in `MacAlbumAboutDrawn` - `block` (A5's block beside the cover: 130.3 held, 136.2 not), `before` (A4's block
+  under Properties: 168.4 held, 174.7 not), `beforeRow` 34. Until all three are measured, it unfolds (true until
+  measured: what ea3e9ff5 drew, so the first frame is unchanged).
+- **No flicker, no oscillation**: nothing the rule reads depends on what it chose - About isn't measured; what's
+  measured is the words above it and Properties under the box - so a frame's answer can't change the next one's.
+  And it's monotone in the page's height: as a window is dragged taller it folds, then unfolds at one height, and
+  never folds again (AboutBlockTests' `theMacAlbumFlipsOnceAsAWindowGrows`: page heights 300 to 1200 by half a
+  point, 1 to 40 songs, every Row Size, both Properties, four heroes).
+
+**Why A4's sum, not a plain rule in rows.** Unfolding costs the songs nothing while the box keeps K points over its
+floor, K = A4's block (168.4) less what the three lines add to the hero: 38.1 when the words above About are at least
+the cover's 132, 53.4 for the unplayed hero (116.65), 103 for a short one (66.8). In rows that's 1.27 at Small, 0.95
+at Medium, 0.73 at Large for the drawing's hero - so "unfold with N rows over the floor" can't match within a row at
+every size: one row loses songs at Small (30 < 38.1); two are a row too cautious at Medium and Large, and at Large
+they'd fold the opening window's About (the box would need 284, it has 240.8) where nothing is lost. A short hero moves
+every threshold again. So A4's comparison is kept, as the Core function, exact.
+
+**Where it flips** (the page's height: the window less its toolbar and status bar, 158 - the smallest 442 is a
+600-tall window, the opening 662 is 820), the drawing's album (hero words 136.85 held), 20 songs, Properties 100:
+
+| Row Size | unfolds from (now) | the block first fit (ea3e9ff5) |
+| --- | --- | --- |
+| Small | 574 | 536 |
+| Medium | 604 | 566 |
+| Large | 640 | 602 |
+
+- Small with 3 songs: 538 (536 before); with five-line Properties (112): 586; the unplayed hero (116.65): 569.
+- Before macOS 26 (the face's own line height): about 13 higher (Small 587, Medium 617, Large 653).
+- At the opening 662, About unfolds in 89 of the 96 cases (3 and 20 songs, three Row Sizes, Properties 100 and 112,
+  held and not, four heroes). The seven it folds: a two-line title at Large with 20 songs (held and not, Properties
+  100 and 112); before macOS 26 with 20 songs, a two-line title at Medium beside five-line Properties and the
+  drawing's hero at Large beside it; and before macOS 26 with 3 songs, a two-line title at Large beside five-line
+  Properties. Two of the seven (a two-line title at Large beside five-line Properties before macOS 26, 3 and 20
+  songs) drew the row at ea3e9ff5 too.
+- Properties untouched.
+
+#### B. The phone's album page: a short About
+
+App Design: the album page only - no heading drawn, no subtitle while closed, two lines, then More and the credit as
+they are, the 44 target kept; the held room the short block's own height by the same stand-in; VoiceOver still finds
+About as a heading; its place not depending on the mine block; the phone's artist page unchanged.
+- `AboutShort(slot:)` (Shared/AboutSection.swift): `AboutPlace(slot:faces: .phoneShort)` with no ArtistSectionHead,
+  8 under (`AboutDrawn.below`). AlbumView draws it where it drew AboutSection - after the hero, the mine block and the
+  quiet notes, over the songs, under the same condition (`about != .absent`, with the album in hand): nothing about
+  its place reads the mine block.
+- `AboutFaces` gained `lines` (AboutBlock.lines 3), `closedSubtitle` (true) and `spokenHeading` (false);
+  `.phoneShort` is `.phone` with `lines = AboutBlock.shortLines` (2, Core's), `closedSubtitle = false`,
+  `spokenHeading = true`. AboutWordsView draws the subtitle only `open || faces.closedSubtitle` and limits the words
+  to `faces.lines`.
+- **More for a subtitle**: with the subtitle held back, More is drawn whenever there is one (`faces.waits(drawn)`),
+  even for words that fit their two lines - the subtitle is never out of reach.
+- **The room** is that very block laid out with the stand-in (AboutPlace, as everywhere): two lines, 6, the foot's
+  44, 8 under - 98.5 at Large held. App Design estimated about 107.
+- **VoiceOver**: with no heading drawn, the words' one element is the heading - `AboutSpoken(heading: true)`: label
+  "About", value the words as spoken (`AboutWords.spoken`, the subtitle first, as before), `.isHeader`. So the rotor's
+  Headings stop at it and it reads "About, heading", then the words; More, Less and the link stay its actions.
+
+**Where the songs start** on a 393 x 852 phone at Large (worked out, not measured; points under the top bar, in the
+List's own coordinates): the hero is 414.8 (cover 204 and its lines, Play and Shuffle), About short 98.5, so the songs
+start at about **513** - App Design's estimate was about 515; the artist page's whole About would have put them at
+about 595. The page has about 606 to see above the player (the reviewer's figure), so the first songs are on the first
+screen. A download line under the badge adds 22.2 (about 536); the mine block (Add to my library and its note) adds
+about 65 to 90 (about 578 to 600+), so with it the first song may sit just under the first screen. Check 721 asks
+James to try both and say what he sees.
+
+#### Tests
+
+- AboutBlockTests (Core, 21, was 19): `theLinesAreThreeAndTheRoomHasEveryPart` (shortLines 2);
+  `theMacAlbumUnfoldsOnlyWhereTheSongsLoseNothing` (the flips 574/604/640, 538 with 3 songs, 586 with Properties 112;
+  at 662 it unfolds and at 442 it folds at every size; wherever it unfolds the box is at least A4's and the floor,
+  wherever it folds the row keeps A4's); `theMacAlbumFlipsOnceAsAWindowGrows` (one flip from folded to unfolded, never
+  back, across Row Sizes, songs, Properties and heroes).
+- tests/test_ios_lastfm_a4.py (17, was 14): `test_the_mac_artists_band_never_moves_above_about` (the alignment, the
+  three guides, the frame, Drawn's numbers; the drawing's 22 and 12; the picture's and name's tops the same with About
+  0 to 180 tall, and - the mutation's guard - moving when centred, the picture 49);
+  `test_the_mac_artists_band_reads_its_name_then_its_chips_then_about`;
+  `test_the_phones_album_page_draws_about_short_and_only_there`
+  (AboutShort and phoneShort whole, waits, the album page alone, the artist page whole); the Mac album's arithmetic
+  rewritten for the fold (the flips against ea3e9ff5's first fits, 662's exceptions, the Core rule and
+  `aboutUnfolds` pinned, 1.448 read from the fonts); the room's test with 98.5; More's eased measure, the starting
+  true and the subtitle's gate pinned.
+- tests/test_ios_mac_rows.py: `About(slot: desk.about, unfolds: aboutUnfolds)` and the rule's guard pinned.
+- tests/test_ios_mac_halves.py: the band's re-pin, with its reason.
+
+Mutations, made by a script, each file put back byte for byte (its hash checked), each seen failing:
+
+| mutation | caught by |
+| --- | --- |
+| the band's HStack `.center`, not `.nameLines` | test_ios_lastfm_a4.py: test_the_mac_artists_band_never_moves_above_about; test_ios_mac_halves.py |
+| the band's frame `.leading`, not `.topLeading` | test_ios_lastfm_a4.py: test_the_mac_artists_band_never_moves_above_about; test_ios_mac_halves.py |
+| the chips' sort priority dropped | test_ios_lastfm_a4.py: test_the_mac_artists_band_reads_its_name_then_its_chips_then_about; test_ios_mac_halves.py |
+| `overflows = runs` set plainly, not eased | test_ios_lastfm_a4.py: test_three_lines_more_or_less_and_the_link_beside_the_app |
+| `overflows` starting false | test_ios_lastfm_a4.py: test_three_lines_more_or_less_and_the_link_beside_the_app |
+| the phone album drawing AboutSection | test_ios_lastfm_a4.py: test_about_is_at_the_top_of_both_pages_on_both_devices, test_the_link_keeps_its_own_target_in_the_phones_list_row, test_the_phones_album_page_draws_about_short_and_only_there |
+| the short form at three lines | test_ios_lastfm_a4.py: test_the_phones_album_page_draws_about_short_and_only_there |
+| the subtitle drawn while closed | test_ios_lastfm_a4.py: test_three_lines_more_or_less_and_the_link_beside_the_app |
+| the short form not a spoken heading | test_ios_lastfm_a4.py: test_the_phones_album_page_draws_about_short_and_only_there |
+| AboutSpoken ignoring `heading` | test_ios_lastfm_a4.py: test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it |
+| the Mac album's About ignoring `unfolds` | test_ios_lastfm_a4.py: test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it |
+| the fold rule "fits" alone (`unfolded >= least`) | AboutBlockTests: theMacAlbumUnfoldsOnlyWhereTheSongsLoseNothing (43 issues); test_ios_lastfm_a4.py: test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero |
+
+Checks run on the result:
+
+- swift test (DeadwaxKit, whole, through build-locked.sh, scratch ~/Library/Caches/deadwax-swift-a5): 2827 tests in
+  three runs, all passed - 12 in 1 suite; 2647 in 268 suites (AboutBlockTests' 21 among them); 168 in 21 with
+  DamagedCopyTests' 6 known issues, as before. The Core mutation against AboutBlockTests alone, put back.
+- xcodebuild, unsigned, through build-locked.sh: iOS Debug (generic/platform=iOS) and Mac Catalyst Release (arm64) -
+  BUILD SUCCEEDED, the only warning appintentsmetadataprocessor's.
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- pytest, the whole suite, TMPDIR resolved with `pwd -P`: 6762 passed, 1 skipped.
+- Every sim on Node 22.23.4, the same resolved TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
+- `__version__` 2.1.64 and the app's 0.13 (13) unchanged; no diff in src/, ui/, ios/Config or the project file.
+- Mac smoke run: not done (James's app running). Nothing run on a phone or in the Mac app (no Simulator).
+
+#### Not verified - only a device can say
+
+- The band still on the Mac as About comes and goes, and VoiceOver reading the name, the chips, then About (726).
+- The album window dragged from short to tall: one change, at about the heights above, no flicker (726).
+- More easing away on words that fit, at the same pace as the words' fade (722, 724).
+- The phone album's short About: where the songs start, with and without the mine block and a download line (721);
+  VoiceOver's "About, heading" with no heading drawn (727).
+- Every figure above is worked from the faces, not measured: the devices draw them (722).

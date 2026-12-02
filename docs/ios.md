@@ -365,8 +365,10 @@ menus and keys, and these differences.
   download line - and under them, beside the cover, **About** ([as on an artist's page](#artists)): its heading,
   Wikidata's line and three lines of the words, no wider than 420 points. The three lines stay three on this page, and
   **More** (there when the words run past them) opens all the words in a popover beside it - long ones scroll inside
-  it - with the link. In a window too short for the three lines above the songs, About is one row instead, its heading
-  and **More…** (the same popover), so the songs keep their room. Then the songs in columns - **#** (the song's own
+  it - with the link. The three lines show only where the songs lose nothing by them - in the window as it first
+  opens, and taller; in a shorter window About is one row instead, its heading and **More…** (the same popover), so
+  the songs keep the room they had before About came up beside the cover. Dragging the window taller or shorter
+  switches between the two once, at one height, never back and forth. Then the songs in columns - **#** (the song's own
   number, a ▶ for the one playing), **Title**,
   **Plays** (blank for a song never played, never 0), **Length** and a **•••** - with a heading row above each disc's
   first song where the phone has one ("Disc 2", or "Disc 2 · Live" for a disc with a title); double-click or Return
@@ -386,9 +388,11 @@ menus and keys, and these differences.
   Under it a band: their round picture, their name, who they are on MusicBrainz ("Group · Sydney · since 1973"), their
   Last.fm listeners, and chips at its right - "6 in your library", "2 in the collection", "10 more to get" (that one
   only for someone who can get albums) - and under their name, **About** ([as on the phone](#artists)): its heading,
-  Wikidata's line and three lines of the words, no wider than 640 points, the band growing to hold them; **More** opens
-  the rest where they are. Then **Top Songs** (all ten, with **From Last.fm** under them - after the albums
-  when Last.fm answered late), **Albums** - at its heading's end the order, a pop-up of **Newest first** and **Most
+  Wikidata's line and three lines of the words, no wider than 640 points, the band growing down to hold them - their
+  picture, name and chips stay where they are as About comes in; **More** opens the rest where they are. VoiceOver
+  reads their name and its lines, then the chips, then About. Then **Top Songs** (all ten, with **From Last.fm**
+  under them - after the albums when Last.fm answered late), **Albums** - at its heading's end the order, a pop-up of
+  **Newest first** and **Most
   played** ([from Last.fm](#artists): in Most played order an album's plays end its In your library, "4.1M plays") -
   the discography in columns: **Album**, **Year**, **Songs**, **In your library** (a chip, then the album's format once
   its songs have come, "2 pressings", or "not in your library") and the buttons: **Play** and **Open** for an album of yours, **Get** for one nobody has (it opens the album you don't have;
@@ -514,9 +518,9 @@ The rest of the differences:
   leaves a playlist's or a request's name the room it had, so at Large Playlists still shows every column in the
   smallest window and beside the side panel, and Requests still fits a window as it first opens. In a short window an
   album's songs box gives way first, scrolling inside, so Properties stays on the page at Large too - and About,
-  beside the cover, gives way before the songs do: one row, "About" and **More…**, which stays on the page. Row Size is kept
-  on this Mac, as Grid or List is, and is as you left it after you quit; the phone has no Row Size, and its rows don't
-  change. All songs is still the phone's page, so it doesn't follow it yet.
+  beside the cover, gives way before the songs do: one row, "About" and **More…**, which stays on the page. Row Size
+  is kept on this Mac, as Grid or List is, and is as you left it after you quit; the phone has no Row Size, and its
+  rows don't change. All songs is still the phone's page, so it doesn't follow it yet.
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
   typed (Artist images, a playlist's Edit), Escape asks too. Where Close doesn't ask, Escape does nothing
   while you've typed something Close would throw away - Add a person's passwords, Reset password's, Which artist is
@@ -1038,9 +1042,11 @@ Library - see [Set up Navidrome](#set-up-navidrome).
   **Refresh** does (while deadwax can't be reached, it checks whether it's back), and an album that couldn't be
   loaded has **Try again** under why.
 - **About**, under Play and Shuffle (and under Add to my library, and the notes under it, where it has them), above
-  the songs: what deadwax says of the album, drawn as on [an artist's page](#artists) - asked by the album's release
-  group (as deadwax's record of your library's folder of it says) and Navidrome's id, once the page knows which it
-  is: it draws one answer, never one and then another in its place. Nothing under it jumps as it comes in (see
+  the songs: what deadwax says of the album, as on [an artist's page](#artists) but short, so the songs start on the
+  first screen - no "About" heading, two lines of the words, then **More** and the link; Wikidata's line shows once
+  you tap **More**, with every word. It's asked by the album's release group (as deadwax's record of your library's
+  folder of it says) and Navidrome's id, once the page knows which it is: it draws one answer, never one and then
+  another in its place. What's under it moves at most once as it comes in, smoothly (see
   [an artist's page](#artists)).
 - **The songs**, under a heading for each disc when there's more than one, or a disc has a title
   ("Disc 2", or "Disc 2 · Live" with its title). The song playing has moving bars instead of its
@@ -1723,11 +1729,15 @@ grey. No key is needed: without one it's Wikipedia's words or Navidrome's.
 
 - The words show **three lines** (four until 2 Dec, when About came to the top - so it never pushes the songs off the
   first screen; the Mac's side panel's Selected artist shows three too); **More** under them shows them all and
-  **Less** three again. More is there only when the words run past three lines.
-- **Nothing under it jumps.** An About the app already has for the page is drawn at once, in its place. The first
-  time a page is opened, the room it will take - its heading, the line, three lines and the link - is kept empty
-  until the answer comes, and the words fade in there. With nothing to say, the room closes, once and gently (at once
-  with Reduce Motion), and the app remembers it while it runs, so the next visit keeps no room. If asking fails, or
+  **Less** three again. More is there only when the words run past three lines. On the phone's album page About is
+  shorter still: two lines, no heading, and Wikidata's line only once you tap **More** (so More is there whenever
+  there's a line to show).
+- **What's under it moves at most once, smoothly - never a jump.** An About the app already has for the page is
+  drawn at once, in its place. The first time a page is opened, the room it usually takes - its heading, the line,
+  three lines and the link (on the phone's album page, two lines and the link) - is kept empty until the answer comes,
+  and the words fade in there. Words that turn out shorter or longer than that room - no Wikidata line, fewer lines,
+  no link - move what's under them once, eased. With nothing to say, the room closes, once and gently (at once with
+  Reduce Motion), and the app remembers it while it runs, so the next visit keeps no room. If asking fails, or
   deadwax can't be reached, the room closes the same way; it's asked again when the page is opened a minute or more
   later, with deadwax back.
 - Beside it, the link: **More on Last.fm** (Last.fm's words, or Navidrome's - which Navidrome may have from Last.fm
@@ -1744,7 +1754,8 @@ grey. No key is needed: without one it's Wikipedia's words or Navidrome's.
 - **Offline**, an About the app already has for the page is drawn; any other page has none.
 - VoiceOver reads **About** as a heading (the rotor's Headings stop there, as at Top Songs and Similar Artists),
   then the words as one - Wikidata's line, then every word, and "From Wikipedia" when it's plain words - with
-  **More** (or **Less**) and the link among its actions.
+  **More** (or **Less**) and the link among its actions. On the phone's album page, which draws no heading, the
+  words are the heading: VoiceOver says "About, heading", then reads them the same way.
 
 **Offline**, the Artists page lists what it last listed, an artist with nothing on this phone dimmed (it
 opens nothing). With no list in hand it lists the artists of the albums on the phone, under "Only the
@@ -8497,21 +8508,28 @@ Every track is listed with **deadwax 2.1.64 or later** on the server; on an olde
 #### About at the top (720-727)
 
 James, 2 Dec: "sometimes the description is at the top and sometimes at the bottom. Let's make it consistently at the
-top." [About](#artists) is at the top of every artist's and album's page now, three lines long, and nothing under it
-jumps as it comes in. Still app 0.13 (13); any deadwax that has About (Last.fm's words need **deadwax 2.1.42 or
-later** and the key). None of this needs a setting.
+top." [About](#artists) is at the top of every artist's and album's page now - three lines long, two on the phone's
+album page - and what's under it moves at most once as it comes in, smoothly. Still app 0.13 (13); any deadwax that
+has About (Last.fm's words need **deadwax 2.1.42 or later** and the key). None of this needs a setting.
 
 - **720 An artist, on the phone.** **Not done yet.** Open Portishead: their picture and name, **Play** and
   **Shuffle**, then **About** - its heading, Wikidata's quiet line, three lines of words and **More** with the link -
   then Top Songs and the albums. **More** opens every word where they are, **Less** closes them. Open an artist whose
   Top Songs come late: About is still under Play and Shuffle, never at the foot.
 - **721 An album, on the phone.** **Not done yet.** Open Dummy: the cover and its lines, **Play** and **Shuffle**,
-  **About**, then the songs - with the first songs still on the first screen, at the standard text size. **More**
-  opens the words in place; the songs move down for them and come back with **Less**.
+  then About, short - no heading, two lines of words, **More** and the link - then the songs. At the standard text
+  size the first songs should be on the first screen: worked out, not yet seen, they start about 513 points under the
+  top bar, with about 606 to see above the player. Then open an album that isn't in your library (Add to my library
+  showing under Play) and one with a download line under its badge: those push the songs down - about 22 points for
+  the download line, about 65 to 90 for Add to my library - so the first song may sit just under the first screen
+  there. Say what you see. **More** opens Wikidata's line and every word in place; the songs move down for them and
+  come back with **Less**.
 - **722 The room, held.** **Not done yet.** Quit the app and open it again, then open an artist and an album you
-  haven't opened since: under Play and Shuffle an empty space About's size, and the words fade into it - Top Songs,
-  the albums and the songs don't move as they come. Back, then open the same page again: the words are there at once,
-  no space and no fade.
+  haven't opened since: under Play and Shuffle an empty space About's usual size, and the words fade into it. What's
+  under it - Top Songs and the albums, the songs - moves at most once, smoothly, never a jump: not at all when the
+  words fill the space as usual; up a little for words with no Wikidata line (about 24 points on an artist's page) or
+  fewer lines (about 20 a line), down a little for a two-line Wikidata line (about 18), up about 50 for short words
+  with no link. Back, then open the same page again: the words are there at once, no space and no fade.
 - **723 Nothing to say.** **Not done yet.** An album with no description (one whose folder has no MusicBrainz tags,
   say, and nothing from Navidrome): the empty space closes once, smoothly, and the songs move up to Play and Shuffle.
   Back, and open it again: no space at all, the songs right under Play and Shuffle from the start.
@@ -8523,12 +8541,17 @@ later** and the key). None of this needs a setting.
   and **More** and the link are easy to tap.
 - **726 The Mac.** **Not done yet.** An artist's page: About in the band, under their name, its lines no wider than
   the drawing's, the band growing to hold them; **More** opens the rest in place. An album's page: About beside the
-  cover, under its badge, no wider than 420 points; **More** opens every word in a popover. Make the window as narrow
-  as it goes (880) and wide (1280): nothing cut, the songs still on the page; as short as it goes, at each View > Row
-  Size: the album's About is one row, "About" and **More…**, and the songs keep their box. The side panel's Selected
-  artist shows three lines too. With VoiceOver, the rotor's Headings stop at "About" on both pages.
+  cover, under its badge, no wider than 420 points; **More** opens every word in a popover. On the artist's page, as
+  About's space closes or the words land, their picture, name and chips don't move - only what's under the band; with
+  VoiceOver, their name and its lines come first, then the chips ("6 in your library"), then About. Make the window as
+  narrow as it goes (880) and wide (1280): nothing cut, the songs still on the page; as short as it goes, at each View
+  > Row Size: the album's About is one row, "About" and **More…**, and the songs keep their box. Then drag the album's
+  window slowly from short to tall: About stays one row until the songs lose nothing by its lines, then opens to them
+  once - never flickering between the two. The side panel's Selected artist shows three lines too. With VoiceOver, the
+  rotor's Headings stop at "About" on both pages.
 - **727 Both phones and the Mac.** **Not done yet.** 720-725 on Green Anole, then on Ethan's phone (or "not done
-  yet"), and 726 on the Mac.
+  yet"), and 726 on the Mac. With VoiceOver on a phone, an album's About is still in the rotor's Headings ("About,
+  heading", then the words), though no heading is drawn.
 
 ## What it can't do yet
 

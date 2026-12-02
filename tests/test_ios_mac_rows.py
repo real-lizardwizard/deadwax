@@ -362,7 +362,9 @@ def test_a_short_window_keeps_properties_on_the_page():
     # (Last.fm, slice A4's review) About is counted by its least - its one row - none while there is none: what is
     # left over the box's least is About's lines' when they fit. (About at the top, 2 Dec) About is in the hero now, so
     # the hero is counted at ITS least (heroLeast): the cover, or the words beside it - measured, without About - and
-    # About's row, whichever is taller; never About as drawn (test_ios_lastfm_a4's arithmetic)
+    # About's row, whichever is taller; never About as drawn (test_ios_lastfm_a4's arithmetic). (App Design's
+    # amendment, 2 Dec) About unfolds only where the songs lose nothing by it (aboutUnfolds, worked from the same
+    # measures - pageTall, wordsTall, propertiesTall - and the box's rows: AboutBlockTests' flip)
     album = bare(source(ALBUM))
     room = flat(body(album, "private var boxRoom: Double? {"))
     assert ("MacRowSize.boxRoom(page: pageTall, around: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove) + heroLeast "
@@ -376,9 +378,12 @@ def test_a_short_window_keeps_properties_on_the_page():
     page = flat(album)
     measured = ("onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in Double(frame.size.height) } "
                 "action: { (now: Double) -> Void in ")
-    assert f"mine lines }} .{measured}wordsTall = now }} if aboutShown {{ About(slot: desk.about)" in page
+    assert (f"mine lines }} .{measured}wordsTall = now }} if aboutShown {{ About(slot: desk.about, unfolds: "
+            "aboutUnfolds)") in page
     assert f"properties(album) .{measured}propertiesTall = now }}" in page
-    assert "hero .layoutPriority(2)" in page and "About(slot: desk.about) .layoutPriority(-1)" in page
+    assert "hero .layoutPriority(2)" in page
+    assert "About(slot: desk.about, unfolds: aboutUnfolds) .layoutPriority(-1)" in page
+    assert "guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return true }" in page
     assert (".padding(EdgeInsets(top: Drawn.top, leading: Drawn.side, bottom: Drawn.bottom, trailing: Drawn.side)) "
             f".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) .{measured}pageTall = now }}") in page
     # MacPage frames its content the same way, so the page's own frame moves nothing

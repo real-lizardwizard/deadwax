@@ -55,7 +55,8 @@ import SwiftUI
 ///
 /// (About at the top, 2 Dec - notes/ios.md "About at the top (2 Dec)"; James: "Let's make it consistently at the
 /// top.") On the phone, under the hero - its Play and Shuffle - and what is said beside it (the mine block, the quiet
-/// lines), over the songs; on the Mac in the header, under the status words. What it holds (`aboutNow`, the model's
+/// lines), over the songs - (App Design's amendment, 2 Dec) short there (AboutShort): no heading drawn, no subtitle
+/// until More, two lines; on the Mac in the header, under the status words. What it holds (`aboutNow`, the model's
 /// AboutBlock.Slot): a kept answer at once; with none kept, the room the block takes, held until the answer lands - the
 /// words fading in - or closing once for none; drawn eased (`aboutShown`, AboutEasing), at once with Reduce Motion.
 struct AlbumView<Desk: View>: View {
@@ -296,9 +297,9 @@ struct AlbumView<Desk: View>: View {
 
             if let album = model.album {
                 // (About at the top) About, over the songs - its words, or the room they take while they come; no row
-                // at all for none
+                // at all for none. (App Design's amendment) Short on this page, so the songs start on the first screen
                 if about != .absent {
-                    AboutSection(slot: about)
+                    AboutShort(slot: about)
                         .listRowInsets(EdgeInsets(top: 0, leading: AlbumPageLook.heroSide, bottom: 0,
                                                   trailing: AlbumPageLook.heroSide))
                         .listRowSeparator(.hidden)

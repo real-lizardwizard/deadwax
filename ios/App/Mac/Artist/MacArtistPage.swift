@@ -93,10 +93,15 @@ struct MacArtistPage: View {
     static let mostColumns = topColumns + [MacListColumn(title: MacAlbumFacts.Words.plays, width: .fixed(Drawn.plays))]
 
     /// The drawing's numbers: the band 132 tall at least, its picture 88 and 18 from the words, 22 in; the page's
-    /// sections 22 in, 20 under each, a section's heading 18 above its list and 8 over it; the columns' widths.
+    /// sections 22 in, 20 under each, a section's heading 18 above its list and 8 over it; the columns' widths. (About
+    /// at the top's review) The picture where the drawing sets it against the name: 22 under the band's top (its 132
+    /// centring the 88), and its centre 12 under the name's lines' own - the drawing's picture is centred on those lines
+    /// and About's one line under them (8 above it, 12 at 1.35) - whatever About holds, so nothing above About moves.
     enum Drawn {
         static let band: CGFloat = 132
         static let picture: CGFloat = 88
+        static let bandTop: CGFloat = 22
+        static let pictureDrop: CGFloat = 12
         static let bandGap: CGFloat = 18
         static let side: CGFloat = 22
         static let chipGap: CGFloat = 6
@@ -342,9 +347,14 @@ struct MacArtistPage: View {
         let model = desk.model
         let lastfm = desk.lastfm
         let facts = MBArtistPage.factsLine(model.facts)
-        return HStack(alignment: .center, spacing: Drawn.bandGap) {
+        // (About at the top's review) set on the name's lines, never centred on the words column - About under them
+        // changes its height as it comes and goes, and the picture, the name and the chips stay where they are
+        return HStack(alignment: .nameLines, spacing: Drawn.bandGap) {
             ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, side: Drawn.picture,
                               pixels: CoverSize.tile)
+                .alignmentGuide(.nameLines) { (picture: ViewDimensions) -> CGFloat in
+                    picture[VerticalAlignment.center] - Drawn.pictureDrop
+                }
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(model.name)
@@ -376,6 +386,11 @@ struct MacArtistPage: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .alignmentGuide(.nameLines) { (lines: ViewDimensions) -> CGFloat in lines[VerticalAlignment.center] }
+                // (About at the top's review) VoiceOver reads the name's lines, then the chips, then About - as it
+                // did before About came into the band
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(2)
                 // (About at the top) About, under the name's lines - while the page draws theirs
                 if case .theirs = standing { about }
             }
@@ -386,10 +401,20 @@ struct MacArtistPage: View {
                 }
             }
             .fixedSize()
+            // centred with the picture, as the drawing's chips are on its band
+            .alignmentGuide(.nameLines) { (chips: ViewDimensions) -> CGFloat in
+                chips[VerticalAlignment.center] - Drawn.pictureDrop
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(1)
         }
+        // the band's own order for VoiceOver: the sort above holds inside it
+        .accessibilityElement(children: .contain)
         .padding(.horizontal, Drawn.side)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: Drawn.band, alignment: .leading)
+        .padding(.top, Drawn.bandTop)
+        .padding(.bottom, 12)
+        // (About at the top's review) from the band's top: as About grows the band it grows downward only
+        .frame(maxWidth: .infinity, minHeight: Drawn.band, alignment: .topLeading)
         .background(DWPalette.card)
         .overlay(alignment: .bottom) { DWRule(colour: DWPalette.frame) }
     }
@@ -907,6 +932,17 @@ struct MacArtistPage: View {
         }
         .disabled(dimmed(row))
     }
+}
+
+/// (About at the top's review) The band's line across: the name's lines' centre (the words column takes it from them,
+/// About under them adding none), the picture and the chips set by it - so About coming, growing or going moves
+/// nothing beside or above it. Anything not set by it sits on its centre.
+private extension VerticalAlignment {
+    enum NameLines: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat { dimensions[VerticalAlignment.center] }
+    }
+
+    static let nameLines = VerticalAlignment(NameLines.self)
 }
 
 /// (Last.fm, slice A2) Similar Artists' row on the Mac: 16 between tiles, as the Artists grid's; the name in the

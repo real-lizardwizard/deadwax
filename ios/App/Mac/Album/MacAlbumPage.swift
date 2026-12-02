@@ -36,10 +36,11 @@ import SwiftUI
 ///   (MacAboutHeading), then three lines - or, while an answer is still to come, the room they take (AboutPlace). (A4's
 ///   review, kept) The page doesn't scroll, and the songs' box's least always wins: the hero is laid out before the box
 ///   (its priority) and About last in it (its own), in what the box's least leaves - the lines, never grown in place,
-///   when they fit (at the opening window's height they always do), else one row, its heading and More… (a short
-///   window). More, in the block or the row, opens the whole words beside the page (AboutWhole, a popover: scrolling
-///   inside past 360, the link in it). The row's height (`aboutLeast`) is counted in the hero's least, so the row is
-///   never pushed off the page nor drawn a sliver.
+///   when they fit, else one row, its heading and More… (a short window). (App Design's amendment, 2 Dec) And the
+///   lines only when the songs' box loses nothing by them against the page as A4 drew it (`aboutUnfolds`): in the
+///   windows between, the row. More, in the block or the row, opens the whole words beside the page (AboutWhole, a
+///   popover: scrolling inside past 360, the link in it). The row's height (`aboutLeast`) is counted in the hero's
+///   least, so the row is never pushed off the page nor drawn a sliver.
 /// - The status bar: the songs, their length and their size.
 /// - "Yesterday" is the calendar's, read against a `now` taken again at a day's change.
 struct MacAlbumPage: View {
@@ -135,6 +136,23 @@ struct MacAlbumPage: View {
     /// (About at the top) Whether the hero draws About's place: the album in hand, and its words or the room for them.
     private var aboutShown: Bool {
         desk.model.album != nil && desk.about != .absent
+    }
+
+    /// (About at the top - App Design's amendment, 2 Dec) Whether About may unfold - its lines - or stays folded to its
+    /// row: unfolded only when the songs' box loses nothing by it against the page as A4 drew it, and keeps its least
+    /// (AboutBlock.MacAlbumRoom). Worked from the page, the hero's words above About, Properties and the box's rows -
+    /// nothing that turns on the choice - so a window dragged taller or shorter flips it once, at one height. Until
+    /// the page is measured, the fit alone decides (About's lines when they fit, as before).
+    private var aboutUnfolds: Bool {
+        guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return true }
+        let songs = desk.model.songs.count
+        let headings = MacAlbumFacts.songLines(desk.model.songs, headings: desk.model.headings).count - songs
+        let room = AboutBlock.MacAlbumRoom(page: pageTall, edges: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove),
+                                           cover: Double(Drawn.cover), words: wordsTall, properties: propertiesTall,
+                                           whole: rowSize.boxHeight(rows: songs, headings: headings),
+                                           least: rowSize.boxLeast(rows: songs, headings: headings))
+        return room.unfolds(block: MacAlbumAboutDrawn.block,
+                            before: (block: MacAlbumAboutDrawn.before, row: MacAlbumAboutDrawn.beforeRow))
     }
 
     var body: some View {
@@ -374,7 +392,7 @@ struct MacAlbumPage: View {
                 }
                 // (About at the top) About, the last of the hero's words - laid out after them, in what they leave
                 if aboutShown {
-                    About(slot: desk.about)
+                    About(slot: desk.about, unfolds: aboutUnfolds)
                         .layoutPriority(-1)
                         .transition(.opacity)
                 }
@@ -665,25 +683,25 @@ struct MacAlbumPage: View {
     /// own (never grown in place), when the hero has room for them; else (ViewThatFits) one row, its heading and More….
     /// While an answer is still to come, the same place held unseen (AboutPlace's room; the row's room the row). More,
     /// in either, opens the whole words beside the page (AboutWhole, in a popover). The words ONE VoiceOver element
-    /// (AboutSpoken), the heading a header of its own.
+    /// (AboutSpoken), the heading a header of its own. (App Design's amendment, 2 Dec) The lines only where the page
+    /// says the songs lose nothing by them (`unfolds`, MacAlbumPage's aboutUnfolds); else the row whatever the room.
     private struct About: View {
         let slot: AboutBlock.Slot
+        let unfolds: Bool
 
         /// The whole words open beside the page.
         @State private var whole = false
 
         var body: some View {
-            ViewThatFits(in: .vertical) {
-                AboutPlace(slot: slot, faces: MacAlbumAboutDrawn.faces,
-                           opens: { () -> Void in whole = true }) { (words: AboutWordsElement) in
-                    VStack(alignment: .leading, spacing: AboutDrawn.gap) {
-                        MacAboutHeading()
-                        words
+            Group {
+                if unfolds {
+                    ViewThatFits(in: .vertical) {
+                        block
+                        row
                     }
-                    .padding(.top, AboutDrawn.macAlbumAbove)
+                } else {
+                    row
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                row
             }
             .appPopover(isPresented: $whole) {
                 if let drawn = slot.drawn {
@@ -693,7 +711,21 @@ struct MacAlbumPage: View {
             .onChange(of: slot) { (_: AboutBlock.Slot, _: AboutBlock.Slot) -> Void in whole = false }
         }
 
-        /// The hero too short for the lines: About's heading and More… beside it - held unseen as the room is.
+        /// About's lines: its heading, 6, the words - or the room they take, held.
+        private var block: some View {
+            AboutPlace(slot: slot, faces: MacAlbumAboutDrawn.faces,
+                       opens: { () -> Void in whole = true }) { (words: AboutWordsElement) in
+                VStack(alignment: .leading, spacing: AboutDrawn.gap) {
+                    MacAboutHeading()
+                    words
+                }
+                .padding(.top, AboutDrawn.macAlbumAbove)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+
+        /// The hero too short for the lines, or the songs losing by them: About's heading and More… beside it - held
+        /// unseen as the room is.
         @ViewBuilder private var row: some View {
             let drawn = HStack(alignment: .center, spacing: AboutDrawn.macRowGap) {
                 MacAboutHeading()
@@ -748,6 +780,34 @@ private enum MacAlbumAboutDrawn {
                                   credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0,
                                   measure: AboutDrawn.macAlbumMeasure, footLeast: CGFloat(MacLook.smallButtonHeight))
     static let rowTall = Double(AboutDrawn.macAlbumAbove) + MacLook.smallButtonHeight
+
+    /// (About at the top - App Design's amendment, 2 Dec) A line of the Mac's words as drawn, a multiple of its size:
+    /// held at 1.35 (Typeface.lineHeight, macOS 26 on), else M PLUS 1's own - its ascender 1160 and descender 288 of
+    /// 1000, every weight (Typeface's wordsBaselineUnderCentre takes the same).
+    static var line: Double {
+        if #available(iOS 26.0, *) {
+            return Double(Typeface.lineHeight)
+        }
+        return 1.448
+    }
+
+    /// About unfolded, as its room is laid out (AboutBlock.room): 10 under the status words, the heading's line (the
+    /// label's 11.5), 6, a subtitle's line, 6, the paragraph's lines (12), 6, the foot, a small button tall.
+    static var block: Double {
+        Double(AboutDrawn.macAlbumAbove) + line * Typeface.Mac.Size.label.rawValue + gap + line * small + gap
+            + Double(AboutBlock.lines) * line * small + gap + MacLook.smallButtonHeight
+    }
+
+    /// About as A4 drew it - under Properties, kept only to be measured against: its group box 22 under Properties,
+    /// 14 over a subtitle's line (12), 6, four lines of the paragraph (13), 6, the foot (22), 12 under it; or its row,
+    /// 12 under Properties, a small button tall.
+    static var before: Double {
+        22 + 14 + line * small + 6 + 4 * line * Typeface.Mac.Size.base.rawValue + 6 + MacLook.smallButtonHeight + 12
+    }
+    static let beforeRow = 12 + MacLook.smallButtonHeight
+
+    private static var small: Double { Typeface.Mac.Size.small.rawValue }
+    private static var gap: Double { Double(AboutDrawn.gap) }
 }
 
 /// A song row's right-click (MacColumnList's `menu`): the song's own ••• items, as its ••• offers them.

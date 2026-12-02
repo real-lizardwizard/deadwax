@@ -57,6 +57,10 @@ public enum AboutBlock {
     /// under the subtitle, as the web's (app.css --app-about-lines): at the top it must never push the songs off the
     /// first screen. Four until 2 Dec (lastfm.md 3.9).
     public static let lines = 3
+    /// (About at the top - App Design's amendment, 2 Dec) The phone's album page's About is short: its words at two
+    /// lines, no subtitle until opened, no heading drawn - the songs under it start on the first screen. Every other
+    /// page draws `lines`.
+    public static let shortLines = 2
 
     public enum Kind: String, Sendable, Equatable {
         case artist, album
@@ -432,5 +436,60 @@ public enum AboutBlock {
     public static func asks(_ question: Question, kept: inout Kept, now: Double) -> Ask? {
         guard case .ask(let ask) = question, kept.found(ask.key, now: now) == nil else { return nil }
         return ask
+    }
+
+    // MARK: (About at the top - App Design's amendment, 2 Dec) the Mac album page: unfolded, or its row
+
+    /// The Mac album page doesn't scroll: its songs' box takes what the hero and Properties leave it. About, the last
+    /// of the hero's words, unfolds - its lines - only when the songs lose nothing by it against the page as it was
+    /// drawn before About moved (A4: the hero alone over the box, About under Properties - its block when that fit over
+    /// the box's least, else its row); else it is folded to its one row, the heading and More…. "The songs are the
+    /// page; the words are one click away" (deadwax-plans/about-top.md, "Amended 2 Dec"). Worked from what never turns
+    /// on the choice - the page, the hero's words above About, Properties, the box's rows - so as a window is dragged
+    /// it flips once, at one height, and never back and forth.
+    public struct MacAlbumRoom: Sendable, Equatable {
+        /// What the window gives the page; the page's own edges and the gap over the songs' box.
+        public let page: Double
+        public let edges: Double
+        /// The cover beside the hero's words, and those words above About, as measured.
+        public let cover: Double
+        public let words: Double
+        /// Properties, as drawn.
+        public let properties: Double
+        /// The songs' box with every row (MacRowSize.boxHeight), and at its least - the header and three rows, or the
+        /// whole when shorter (MacRowSize.boxLeast): the three-row floor.
+        public let whole: Double
+        public let least: Double
+
+        public init(page: Double, edges: Double, cover: Double, words: Double, properties: Double, whole: Double,
+                    least: Double) {
+            self.page = page
+            self.edges = edges
+            self.cover = cover
+            self.words = words
+            self.properties = properties
+            self.whole = whole
+            self.least = least
+        }
+
+        /// The songs' box with About `about` tall in the hero, under the words: what the page leaves it, at most whole.
+        public func songs(about: Double) -> Double {
+            min(whole, page - edges - properties - max(cover, words + about))
+        }
+
+        /// The songs' box as A4 drew it: the hero alone over it, and About under Properties - its block (`block` tall)
+        /// when that fit over the box's least, the least taken less About's row as A4's page took it; else its row.
+        public func songsBefore(block: Double, row: Double) -> Double {
+            let room = page - edges - properties - max(cover, words)
+            let least = min(self.least, max(room - row, 0))
+            return min(whole, room - (block <= room - least ? block : row))
+        }
+
+        /// About unfolded (`block` tall) only while the box keeps its least and loses nothing against A4's page
+        /// (`before`: A4's block and its row).
+        public func unfolds(block: Double, before: (block: Double, row: Double)) -> Bool {
+            let unfolded = songs(about: block)
+            return unfolded >= least && unfolded >= songsBefore(block: before.block, row: before.row)
+        }
     }
 }
