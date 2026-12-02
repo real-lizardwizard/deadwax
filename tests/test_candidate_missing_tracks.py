@@ -4,8 +4,9 @@ cards: an amber "Missing “Threads”" line under a folder of ten tracks out of
 
 Worked out where the pairing is (matching.missing_tracks, inside score_candidate), because the
 pairing - `track_mapping`, whole file dicts - is dropped before a candidate reaches the page. The
-page is sent the first MISSING_NAMED in tracklist order, as {position, disc, title}, and how many
-in all (`missing_count`), through the real find_candidates route with slskd faked. A video track
+page is sent every one in tracklist order, as {position, disc, title} (2.1.64 - the first five until
+then; the iPhone and Mac app list them all on a tap), and how many in all (`missing_count`), through
+the real find_candidates route with slskd faked. A video track
 (a CD+DVD's films) is never missing from a folder of audio; a release that is all video keeps every
 track. A folder with every track names none; a release with no tracklist has nothing to miss. And
 the page is told how many of the release's tracks are audio (`audio_expected`), so a card's Tracks
@@ -18,7 +19,7 @@ from types import SimpleNamespace
 
 from src.matching import audio_tracks, group_files_by_directory, missing_tracks, rank_candidates, score_candidate
 from src.routes import download as routes
-from src.routes.download import MISSING_NAMED, _serialize_candidate
+from src.routes.download import _serialize_candidate
 from tests.test_matching import EXPECTED_BASE, EXPECTED_TRACKS, album_files, make_file, make_response
 
 THIRD = ["Silence", "Hunter", "Nylon Smile", "The Rip", "Plastic", "We Carry On", "Deep Water",
@@ -91,15 +92,34 @@ def test_a_release_with_no_tracklist_has_nothing_to_miss():
     assert found["missing_tracks"] == []
 
 
-def test_the_page_is_sent_the_first_few_and_how_many_in_all():
+def test_the_page_is_sent_every_missing_track_and_how_many_in_all():
+    """(2.1.64) Every one, not the first five: eight missing, eight sent - each as matching.missing_tracks
+    gave it, in tracklist order - and the count beside them, which older apps and the web still read."""
     found = scored(folder("Third", THIRD[:3]), THIRD_TRACKS)
     sent = _serialize_candidate(found)
 
-    assert MISSING_NAMED == 5
-    assert [track["title"] for track in sent["missing_tracks"]] == ["The Rip", "Plastic", "We Carry On", "Deep Water", "Machine Gun"]
-    assert sent["missing_count"] == 8
+    assert [track["title"] for track in sent["missing_tracks"]] == ["The Rip", "Plastic", "We Carry On", "Deep Water",
+                                                                    "Machine Gun", "Small", "Magic Doors", "Threads"]
+    assert sent["missing_tracks"] == found["missing_tracks"]
+    assert sent["missing_tracks"][5] == {"position": 9, "disc": 1, "title": "Small"}
+    assert sent["missing_count"] == len(sent["missing_tracks"]) == 8
     #? the pairing itself never reaches the page
     assert "track_mapping" not in sent
+
+
+def test_a_folder_missing_a_whole_disc_is_sent_every_track_of_it_with_its_disc():
+    """(2.1.64) A two-disc album shared with its first disc alone: all seven of the second disc's tracks are
+    sent, each with its disc and its running position, and an untitled one with its title empty (the app
+    says "track 18"); a video track still never among them."""
+    second = ["Hey You", "Is There Anybody Out There?", "Nobody Home", "Vera", "Bring the Boys Back Home", "",
+              "Comfortably Numb"]
+    tracks = [*THIRD_TRACKS,
+              *({"position": 11 + n, "title": title, "disc": 2, "disc_position": n} for n, title in enumerate(second, 1)),
+              {"position": 19, "title": "The Wall (film)", "disc": 3, "video": True}]
+    sent = _serialize_candidate(scored(folder("Third", THIRD), tracks))
+
+    assert sent["missing_tracks"] == [{"position": 11 + n, "disc": 2, "title": title} for n, title in enumerate(second, 1)]
+    assert sent["missing_count"] == 7 and sent["audio_expected"] == 18
 
 
 def test_a_complete_folder_is_sent_none_and_a_count_of_nought():

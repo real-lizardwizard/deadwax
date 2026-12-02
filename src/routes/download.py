@@ -607,17 +607,16 @@ async def _attach_measured_speeds(request: Request, candidates: list[dict]) -> N
         candidate["measured_at"] = row["last_seen"]
 
 
-#? How many of a candidate's missing tracks are named on the page (2.0.0-player.15); the rest are
-#? only counted, in `missing_count` - a folder missing half an album is said in a line, not a list.
-MISSING_NAMED = 5
-
-
 def _serialize_candidate(candidate: dict) -> dict:
     """
     Strip the bits the UI doesn't need. `track_mapping` in particular holds whole file dicts
     and gets big; it's recomputed server-side when the organizer needs it (phase 3). What the
     page wants of it - which tracks nothing in the folder was paired with - was worked out
-    before it was dropped (matching.missing_tracks): the first MISSING_NAMED, and how many.
+    before it was dropped (matching.missing_tracks): every one of them, in tracklist order, and
+    how many (2.1.64 - the iPhone and Mac app's cards list them all on a tap; the web's still
+    names three and counts the rest, as `max(missing_count, names)`, so a longer list changes
+    nothing there). No cap: `files` already sends every file the folder has, so files and
+    missing together come to about the release's track count.
     """
     missing = candidate.get("missing_tracks") or []
     return {
@@ -640,7 +639,7 @@ def _serialize_candidate(candidate: dict) -> dict:
         "bit_depths": candidate.get("bit_depths", []),
         "sample_rates": candidate.get("sample_rates", []),
         "variable_bitrate": candidate.get("variable_bitrate", False),
-        "missing_tracks": missing[:MISSING_NAMED],
+        "missing_tracks": missing,
         "missing_count": len(missing),
         #? the release's audio tracks (matching.audio_tracks) - a card's Tracks is "held of these"
         "audio_expected": candidate.get("audio_expected", candidate["expected_tracks"]),

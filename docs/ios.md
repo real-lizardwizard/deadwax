@@ -65,6 +65,11 @@ the credits can't be asked for just now
 ([troubleshooting](troubleshooting.md#a-songs-credits-say-they-cant-be-asked-for-just-now)). Anyone signed in can
 see them, and no setting is needed. The web app doesn't show them yet.
 
+deadwax 2.1.64 sends every track a source on Soulseek is missing, where it sent only the first five, so the app's
+**Choose a source** can list them all under a card's "Missing …" line. Nothing changes for the web app, whose cards
+still name three and count the rest ('Missing “Mysterons”, “Sour Times”, “Strangers” and 7 more'), and an app built
+before it says exactly what it said before.
+
 ## What you need
 
 - **A Mac with Xcode.** Xcode 16 or later opens the project. An iPhone on iOS 27 needs **Xcode 27**,
