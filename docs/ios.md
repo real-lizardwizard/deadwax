@@ -8002,22 +8002,22 @@ Library (Now Playing, a sheet), and nothing the row does can change what it read
 row is ever wrong, Settings > This phone > Debug's Library **Row** line has the three numbers - write them down. This
 replaces the 27 Nov 652 (the top in iOS's bar), and still replaces 249 and 615. On the Mac nothing has changed.
 
-- **652a Ten opens.** **Not done yet.** Open the app ten times, swiping it away in the app switcher between each: it
+- **652a Ten opens.** **Partly done** (Green Anole, 1 Dec, 22f2e130: it opened every time, swiped away between, and opened offline; the open after an hour closed not yet). Open the app ten times, swiping it away in the app switcher between each: it
   opens every time and answers at once - no frozen screen. At least once after it has been closed for an hour or
   more, and at least once with the phone offline (Wi-Fi and WireGuard off): then the offline banner shows under the
   row, not over it. From the second open after installing, the row is in its place from the first moment the Library
   shows; it doesn't start at the very top and drop down (on the first open after an install it may, once).
-- **652b Clear of the island.** **Not done yet.** Each of those times, the magnifying glass, the switch and the •••
+- **652b Clear of the island.** **Done on Green Anole** (1 Dec, 22f2e130: the row in place, below the island). Each of those times, the magnifying glass, the switch and the •••
   sit wholly below the Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind
   them, and the page's line (its count, its order, Yours | All) wholly below the row; "Library" never shows large and
   then jumps as it opens. Scroll a page up: the list goes under the page's line, and the row stays put. Note Debug's
   Library **Row** line once when the row is right, and every time it isn't.
-- **652c Find.** **Not done yet.** Press the magnifying glass: the field opens under the row with the keyboard up,
+- **652c Find.** **Done on Green Anole** (1 Dec, 22f2e130). Press the magnifying glass: the field opens under the row with the keyboard up,
   and the row doesn't move. Type a few letters: the list narrows. With Find still open, switch to another page (swipe,
   or tap its word): the field shows that page's own words. **Cancel**: the field closes and the whole list is back.
   Afterwards the magnifying glass, the switch, the ••• and the line's choices (the order, Grid and List, Yours | All)
   all still answer.
-- **652d Away and back.** **Not done yet.** Leave the app for some minutes (another app, or the phone locked) and come
+- **652d Away and back.** **Done on Green Anole** (1 Dec, 22f2e130). Leave the app for some minutes (another app, or the phone locked) and come
   back: the row is where it was, clear of the island, and Find works as in 652c.
 - **652e What comes and goes.** **Not done yet.** Open Now Playing and close it; open the •••'s **Edit order** and
   close it with **Done**; open an album and go back, once with **‹ Library** and once with a swipe from the screen's
