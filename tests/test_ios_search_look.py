@@ -331,6 +331,9 @@ def phone_code(name: str) -> str:
         code = phone_look.cut(code, start)
     code = re.sub(MAC_HALF, r"if Platform.mac {", code)
     code = re.sub(r"\bif !Platform\.mac \{", "if true {", code)
+    #? (pins, 27 Nov) the phone's half of a bar item the Mac's desk draws in its own toolbar: `if desk == nil ||
+    #? !Platform.mac {` - always so on the phone
+    code = re.sub(r"\bif \w+ == nil \|\| !Platform\.mac \{", "if true {", code)
     code = re.sub(rf"Platform\.mac \? {CHAIN} : ", "", code)
     code = phone_look.phone_path(code)
     assert "Platform.mac" not in code, (name, code[code.index("Platform.mac") - 80:code.index("Platform.mac") + 80])

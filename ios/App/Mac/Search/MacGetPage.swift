@@ -11,7 +11,8 @@ import SwiftUI
 ///   leads anywhere. Get the album opens Choose a source in the side panel's Sources tab, beside the page
 ///   (AppNavigation.getSources); the tab closes when this page leaves the front. Should it not fit (a long pressing
 ///   beside the side panel), it folds: Get the album, the pressing's pop-up and Open artist. The drawing's ‹ Search is
-///   the window's own back; its Pin is left out (no pin on the Mac yet).
+///   the window's own back. (Pins, 27 Nov) **Pin** last, as the album's: the pressing shown, keyed on its release until
+///   the album is in the library - "Pinned" and lit once pinned (MacPinButton).
 /// - The hero: the cover (132), the title (.h1), the credit in the accent - a link to its page - the meta line (the
 ///   maybe dashed), the chosen pressing's facts in the readout face, the maybe in words, GET_OFF without Get albums, and
 ///   the store line (Join and Add in its box) - or why there is no Get while deadwax can't be reached.
@@ -143,6 +144,8 @@ struct MacGetPage: View {
                     .buttonStyle(DWButtonStyle())
                     .fixedSize()
             }
+            // (Pins) Pin, or Pinned lit - the phone's Get pins the same (GroupView's bar)
+            MacPinButton(target: PinTarget.release(page.chosenId, title: page.title, artist: page.artist))
         }
     }
 

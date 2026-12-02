@@ -23,7 +23,10 @@ import UIKit
 ///   once - R2's review: the Albums column counts a split album under each of its artists, its Songs and Plays only
 ///   under the one whose artistId it has), and "1 selected".
 ///
-/// Left out: "Navidrome up to date", which nothing can say yet; and a right-click, which an artist's row never had.
+/// - (Pins, 27 Nov) A right-click on an artist's row or tile: Pin or Unpin (ArtistPinRightClick) - the one item it has;
+///   their page's ••• is its own.
+///
+/// Left out: "Navidrome up to date", which nothing can say yet.
 struct MacArtistsPage: View {
     let scope: AlbumScope
 
@@ -85,10 +88,11 @@ struct MacArtistsPage: View {
             tools
         } content: {
             if library.layout == .list {
-                // no right-click: an artist's row had none before R2, and their page's ••• is its own
+                // (Pins) a right-click is Pin or Unpin alone: an artist's row had none before, and their page's ••• is
+                // its own
                 MacColumnList(columns: Self.columns, rows: rows, selected: $selected,
                               open: { (artist: Artist) -> Void in open(artist) },
-                              menu: { (_: Artist) -> EmptyModifier in EmptyModifier() }
+                              menu: { (artist: Artist) -> ArtistPinRightClick in ArtistPinRightClick(artist: artist) }
                 ) { (artist: Artist, column: Int) in
                     cell(artist, column, now: now)
                 }
@@ -256,6 +260,7 @@ struct MacArtistsPage: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(artist.name ?? "")
+                    .modifier(ArtistPinRightClick(artist: artist))
                 }
             }
             .padding(16)

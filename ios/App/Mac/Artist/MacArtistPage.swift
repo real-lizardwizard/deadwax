@@ -9,8 +9,8 @@ import SwiftUI
 /// - The toolbar (.bar): Play (the accent's), Shuffle, the groove and Studio only | Everything once their discography is
 ///   asked (who they are known, deadwax in reach); at its end the managers' Artist images…, Move albums… and Which
 ///   artist is this? - each only as the phone offers it (ArtistManage.offered: its permission, deadwax in reach). Where
-///   they don't fit (a window of 880) the three fold into a •••. The drawing's ‹ Artists is the window's own back; its
-///   Pin is left out (no pin for an artist yet).
+///   they don't fit (a window of 880) the three fold into a •••. The drawing's ‹ Artists is the window's own back.
+///   (Pins, 27 Nov) **Pin** last, reading "Pinned" and lit once pinned (MacPinButton) - folded, Pin or Unpin in the •••.
 /// - The band (559): their round picture (88), their name (.h1), who they are on MusicBrainz ("Group · Sydney · since
 ///   1973"), their listeners on Last.fm, who they are chosen here - and at its end the chips: "6 in your library", "10
 ///   more to get" (ArtistPageFacts.chips). The drawing's description is slice A4's About, drawn at the page's foot instead (below).
@@ -279,8 +279,10 @@ struct MacArtistPage: View {
                     Button(ArtistManageWords.whoItem) { desk.tool(.who) }
                         .buttonStyle(DWButtonStyle())
                 }
+                // (Pins) Pin, or Pinned lit
+                MacPinButton(target: pinTarget)
             case .folded:
-                if desk.offered.any {
+                if desk.offered.any || pinTarget != nil {
                     Menu {
                         toolItems
                     } label: {
@@ -296,8 +298,14 @@ struct MacArtistPage: View {
         }
     }
 
-    /// The folded •••: the managers' three, as the phone's page offers them.
+    /// (Pins) What the page's Pin pins - ArtistView's own rule (PinTarget.artistPage).
+    private var pinTarget: PinTarget? { PinTarget.artistPage(desk.model, route: desk.route, mbid: desk.mbid) }
+
+    /// The folded •••: the managers' three, as the phone's page offers them - (Pins) and Pin or Unpin.
     @ViewBuilder private var toolItems: some View {
+        if let pinTarget {
+            PinMenuItem(target: pinTarget)
+        }
         if desk.offered.images {
             Button(ArtistManageWords.imagesItem, systemImage: "photo.on.rectangle") { desk.tool(.images) }
                 .disabled(!desk.managing.known)

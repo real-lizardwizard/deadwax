@@ -132,6 +132,13 @@ struct GroupView<Desk: View>: View {
                     .opacity(titleInBar ? 1 : 0)
                     .accessibilityHidden(!titleInBar)
             }
+            // (Pins, 27 Nov) an album you don't have pinned by the pressing it shows, keyed on its release until the
+            // album is in the library - a bare glyph; the Mac's is MacGetPage's toolbar's
+            if desk == nil || !Platform.mac {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PinBarGlyph(target: PinTarget.release(page.chosenId, title: page.title, artist: page.artist))
+                }
+            }
         }
         .appSheet(isPresented: $picking) {
             if let view = page.view {

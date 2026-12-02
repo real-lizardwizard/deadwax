@@ -374,17 +374,18 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
     }
 
     @Test func everyRouteIsDeadwaxsOwn() {
-        #expect(Routes.all.count == 115)
+        #expect(Routes.all.count == 118)
         #expect(Set(Routes.all).count == Routes.all.count)
         for endpoint in Routes.all {
             #expect(endpoint.path.hasPrefix("/deadwax/"))
             #expect(["GET", "POST"].contains(endpoint.method) || endpoint == Routes.savePreferences
-                    || endpoint == Routes.saveServerSettings)
+                    || endpoint == Routes.saveServerSettings || endpoint == Routes.savePins)
         }
         // (Phase 6, slice 3) a PUT: You > Getting albums changed, as the route takes it; (Phase 8, slice 8) the other,
-        // Server settings' drafts saved in one batch
+        // Server settings' drafts saved in one batch; (pins, 27 Nov) the third, the pins' whole ordered list
         #expect(Routes.savePreferences.method == "PUT")
         #expect(Routes.saveServerSettings.method == "PUT")
+        #expect(Routes.savePins.method == "PUT")
         #expect(Routes.warmLevels == Routes.levelAlbum)
     }
 

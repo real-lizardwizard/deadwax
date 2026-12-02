@@ -26629,3 +26629,381 @@ Checks after review:
 - The 34 sims that read docs or notes, on Node 22.23.4: all passed.
 - check_project.py ok; pyflakes (src, tests) clean.
 - Not run in the app, as before: the square ✕ is check 691's.
+
+## Pins in the apps (27 Nov)
+
+James: "Oh yeah and I need pins, where do they go?", then "Yeah I like the top of the library", and "Mac too" for
+the sidebar. The design is ~/Desktop/Code/deadwax-plans/pins.md, the brief pins-build.md beside it, the drawings
+mac-redesign/iLibraryPinned.dc.html (the phone) and Album.dc.html (the Mac's sidebar and toolbar). The server was
+already done - src/routes/pins.py and src/pins.py, the web's Home and Library pins (notes/app-artists-pins.md "Pins,
+and a finished Home") - and nothing on it or the web changed: its code, not pins.md's words, is the truth for every
+field here.
+
+Begun on ios at 2d3e401b, paused (its Core, fixtures, tests and PinsModel committed as they stood, a40d72a8), then ios
+at 90b91ae5 merged in (98b04cb4 - the Library's hang fixed, C2 and U2a in; the only conflicts the two route counts,
+115 against 117, now 118). The app is still 0.13 (13), `__version__` untouched, no project change (App/ is
+synchronized: the three new files need none), no engine file touched. **Nothing touches the Library's top** - not
+LibraryTop, LibraryView's `top(over:)`, `rowRoom`, `libraryGround` or the reader: the Pinned part is inside Albums'
+and Artists' own lists, under their quiet line. Of C2's and U2a's files only the album's and the artist's bar and
+••• menus are touched (QueueMenu.swift: the request's `pin` and the menu's item, not a song row's).
+
+### What was built
+
+**Core, pure - DeadwaxCore/Pins.swift.**
+- `Pin` and `PinsAnswer` decode GET's (and every write's) answer as the route makes it: kind, ref, label, sub, state,
+  navidrome_id, cover, and an album's `release_mbid` or an artist's `mbid`; a pin of a kind the app doesn't know is
+  passed over, never the answer; a state it doesn't know reads as `missing` (opens nothing). `pending` is the app's
+  own: a change on its way.
+- `PinTarget` - what a control pins: an album you have (`album(_:store:)`: Navidrome's id, the release the id bridge
+  says, else Navidrome's tag, and the store rows' ids), an album you don't (`release(_:title:artist:)`, Get's page),
+  an artist (`artist(mbid:navidromeId:name:cover:)`).
+- `PinRules` - the toggle's body, the PUT's (`orderBody`, with `known`), `apply` (a change laid over the list),
+  `arranged` (Edit's list laid into the whole one: one kind's Edit never moves the other kind or a pin made since), `pin(of:in:)`
+  (which row is pinned: by store row, release, Navidrome's id, or an artist's MusicBrainz id or folded name -
+  `foldArtistName`, the server's and the web's fold), `line` and `opens` (the web's pinLine and pinOpens), and
+  `dropIndex`/`dragOffset` (Edit's drag, as the web's Pinned has it).
+- `PinShelf` - which pins a Library page draws and how: `albums`/`artists` in the pins' order (the person's, never the
+  sort's), nothing with none of that kind or once words are typed into Find (`shows` - "while Find is open" in
+  pins.md; see "After review" below), each matched to the list's own row when it
+  has one (by Navidrome's id, else by release while present, or an artist's MusicBrainz id) and else drawn from the
+  pin's kept card (`PinnedAlbum.drawn(personal:)`: a gone album's line its reason).
+- `PinBook` - the server's last word with each change on its way laid over it; `send()` numbers each ask, `take(_:
+  asked:)` takes an answer only when `asked > taken`, `settle`, `failed`, `pendingRef`. Since the review, `kept` (the
+  person's last answer from disk, `restore`) drawn until deadwax answers, and `word` (deadwax's, else the kept one) -
+  what a PUT is made from.
+- `PinWords` - "Pinned", "All albums", "All artists", "Pin", "Unpin", "Edit", "Done", the row lines ("Artist",
+  "Removed from the collection" / "Removed from your library", "Can't be found right now", "Not ready to play yet"),
+  the notices ("Couldn't pin Dummy.", "Pinned Dummy", "Not saved.", "Dummy: Removed from the collection.") and
+  VoiceOver's ("Dummy: 2 of 3", "Dummy unpinned"), as the web's lib/pins.ts and Pinned.tsx say them.
+- Routes.swift: `pins` (GET /deadwax/me/pins), `savePins` (PUT), `togglePin` (POST /deadwax/me/pins/toggle).
+
+**One PinsModel (App/Models/PinsModel.swift)**, made in DeadwaxApp, carried in AppModels (CarriesApp - the Mac's
+windows), `reset()` in `whenPersonChanges`. Asked afresh each time the phone's Albums or Artists shows (the server
+checks each album's Navidrome id as it answers); elsewhere (a control, the sidebar) only when nothing younger than 30 s
+is in hand. `set` is one POST, `arrange` (Edit's Done) one PUT of the whole list with `known`, `unpin` (the sidebar's)
+one PUT of the list without it - a gone album's pin may have nothing a toggle can name. `PinControlState` is every
+control's: pinned, usable, unsaved, tappable.
+
+**The phone's Library (App/Library/LibraryPinned.swift, AlbumsScreen, ArtistsScreen).** `LibraryPinnedPart`: "Pinned"
+with Edit or Done in the accent, the pins as the list draws them (AlbumsScreen's `pinnedAlbums`: tiles in Grid, rows
+in List; ArtistsScreen's `PinnedArtistRow`), `pins.problem` under them, then "All albums" / "All artists". Only on the
+phone's Library pages of a scope (`pinsHere`: not a pushed list, not Downloaded, not the Mac); since the review an
+optional sibling before the list (or the empty list's note), the list drawn in one place whether it is there or not.
+Edit: rows of a fixed height (`@ScaledMetric pitch`), a red minus.circle.fill, a "line.3.horizontal" grip whose
+DragGesture alone takes the drag (the page still scrolls elsewhere; its state `@GestureState` since the review),
+VoiceOver's Move up / Move down / Unpin, Done one `arrange` - Edit's list PinsModel's (`edits`) since the review. A pin that won't open is drawn dimmed and its
+tap says why (`PinWords.wontOpen`, the player's notice); a listed one opens as the list's row does, an unlisted present
+one by its Navidrome id (AlbumRoute from the drawn card), an artist by Navidrome's id or as an MB artist page.
+
+**Pin controls (App/Shared/PinControls.swift).** `PinBarGlyph` - the phone's bare pin / pin.fill, last in the album's,
+the artist's and Get's `.flatToolbar` (an `if !onDesk` / `if desk == nil || !Platform.mac` around it, never `if
+#available`); `MacPinButton` - "Pin" or "Pinned" with `DWButtonStyle(kind: .on)`, last in MacAlbumPage's,
+MacArtistPage's and MacGetPage's toolbars; `PinMenuItem` - Pin / Unpin in the album's ••• (QueueMenuItems, so the
+Mac's right-click and the album page's folded ••• too) and the artist's •••; `ArtistPinRightClick` - the Mac's
+Artists rows and tiles, Pin or Unpin alone (they had no right-click); `PinUnpinItem` - the sidebar's Unpin. The two
+right-clicks go through Platform's `macContextMenu`, and test_ios_mac's right-click test names them
+(`PIN_RIGHT_CLICKS`). The artist page's ••• now shows for everyone (Pin or Unpin), Which artist is this? still only
+for whoever may.
+
+**The Mac's sidebar (App/Root/MacSidebarView.swift).** `pinnedGroup` between `library(...)` and `playlistsGroup`: no
+head with nothing pinned; one text row per pin, albums and artists together in the person's order; a click opens it on
+the Library (`AppNavigation.macOpenPin`, as a row's page is put - MacSidebar.put, `.open`, or `.stay` when it is the
+page already) or says why it won't; a right-click is Unpin. No dragging.
+
+### What /toggle is sent, and where each field comes from
+
+| kind | sent | from |
+| --- | --- | --- |
+| an album you have (its page's pin and •••; a tile's right-click) | `kind: "album"`, `pinned`, `navidrome_id`, `release_mbid`; pinning also `label`, `sub`, `cover` | Navidrome's album id; the release the id bridge says (`AlbumPageModel.store`), else Navidrome's MusicBrainz tag (a right-click, which has no bridge, the tag); the album's name, artist and coverArt |
+| an album you don't have (Get's page) | `kind: "album"`, `pinned`, `release_mbid`; pinning also `label`, `sub` | the pressing chosen (`page.chosenId`); the page's title and artist. No `navidrome_id` - so `release_mbid` is what the server's validator needs (the contract test shows the 422 without it) |
+| an artist (their page's pin and •••) | `kind: "artist"`, `pinned`, `navidrome_id`, `name`, `mbid` when known; pinning also `cover` | the route's Navidrome id; the page's name; who they are on MusicBrainz as the page settles it (said, else chosen with Which artist is this?) - the server folds the name into a `name:` ref when there's no mbid; their picture |
+| an artist (the Mac's Artists right-click) | as above | the list's artist: its id, name, MusicBrainz id and coverArt |
+
+Unpinning sends the same ids without label, sub or cover. Every key is PinToggle's (`extra="forbid"`); nothing empty
+is sent and anything too long is cut as the model's limits say (PinRules.cut).
+
+### Only the newest answer draws
+
+Every read and change goes through `inTurn`: each is sent once the one before has answered, so their answers come in
+the order they were asked. On top of that each takes a number as it goes (`book.send()`), and its answer is taken only
+when that number is newer than the last taken (`book.take(answer, asked:)`: `asked > taken`) - an older answer landing
+late is never drawn over a newer one. A person change moves `generation` on, and every task checks `under ==
+self.generation` before it sends and before it takes, so an answer asked under the last person is neither taken nor
+drawn. A change shows at once (laid over the word) and is settled by id whatever the answer; a refusal says so where it
+was made (the notice, or "Not saved." under the Pinned part).
+
+### Nothing reads a layout in the Library's pages
+
+The 1 Dec hang (above) came from the Library's top reading the window. Nothing of pins reads a frame, a top, a safe
+area or scroll geometry, or writes state from onGeometryChange: Edit's rows are a fixed height scaled with the text,
+and a drag's place is the gesture's own translation over that height (PinRules.dropIndex, dragOffset).
+tests/test_ios_pins_look.py holds Albums, Artists, the Pinned part, the tiles and the line to it.
+
+### Tests, and what each was seen catching
+
+- DeadwaxCoreTests' PinsTests (22 tests) on Fixtures/pins/answers.json - what the real routes answer, made by
+  ios/scripts/pins_answers.py (TestClient over tests/test_pins.py's fixtures): GET, Edit's PUT, the toggles for an
+  album you have, one you don't (by its release alone), an artist by MusicBrainz id and by name, an album with no
+  release id (refused), unpins, and an album gone and one missing. Decoding every answer; each toggle body as the app
+  builds it from what it has; which row is a pin; the name fold; the lines and words; the newest answer; a change laid
+  and settled; a failed first read; the shelf's order, emptiness and Find; the kept card; Edit's list; the drag.
+- tests/test_ios_pins_contract.py (6): the fixture equal to what the routes answer now; what the apps read is every
+  field a pin of each kind is sent with; every body's keys the model's, every body taken; the album you don't have
+  refused without its release; the three routes; the writes past the same-origin guard.
+- tests/test_ios_pins_look.py (5): the Library's pages read no layout; the Pinned part drawn where Core says on the
+  phone's Library alone, the page as it was without it; one model, in turn, newest only, nothing sent offline; the
+  controls and the sidebar; the guide's Pins and its checks 680-689 in their own `####` section.
+- Changed: test_ios_contract.py's and ClientTests' route counts (118); test_ios_mac.py's carried models (24) and
+  right-clicks (`PIN_RIGHT_CLICKS`: the two pin right-clicks, each through `macContextMenu`); test_ios_flat_bars.py's
+  counts (the album's bar 4, the artist's 3, Get's 2) and the pin last in each; test_ios_library_look.py's artist
+  right-click; test_ios_phone_look.py's `PINS_PAGES` (LibraryPinned and PinControls draw the phone's and the look's
+  pieces); test_ios_artist_look.py's bar (the ••• for Pin or Which artist is this?, the glyph after it), the Mac's
+  toolbar (Pin last, folded into the ••• with it) and its width (Pinned counted in: it still fits the window as it
+  opens, and folded beside a side panel); test_ios_pull_to_shuffle.py's menu section (an album's Pin after a song
+  row's Song info, before Album info - C2's order kept); test_ios_search_look.py's phone reading of `if desk == nil ||
+  !Platform.mac {` (Get's bar).
+
+Mutations, each made in the source, seen failing, and put back (a script in the scratch folder applying one exact
+replacement and restoring the file; the working tree's diff compared before and after, unchanged):
+
+| mutation | caught by |
+| --- | --- |
+| The sort moving a pin (PinShelf.albums sorting the pins by name) | PinsTests: pinsKeepThePersonsOrderWhateverTheSort, aPinTheListHasntIsDrawnFromItsOwnKeptCard |
+| The Pinned part with nothing pinned of that kind (PinShelf.shows answering true) | PinsTests: nothingPinnedOfThatKindDrawsNoPinnedPart |
+| The same in the view (AlbumsScreen drawing the part whenever the pins have answered) | test_ios_pins_look.py test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone |
+| Pinned while Find is open (PinShelf.shows without `!finding`) | PinsTests: whileFindIsOpenThePinnedPartIsntDrawn |
+| The same in the view (AlbumsScreen passing `finding: false`) | test_ios_pins_look.py test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone |
+| An older answer drawn after a newer one (PinBook.take without `asked > taken`) | PinsTests: onlyTheNewestAnswerIsTaken |
+| The toggle sent without the release for an album you don't have (`release_mbid` nil when there's no Navidrome id) | PinsTests: theAlbumYouDontHaveIsSentByItsReleaseAlone, eachToggleIsSentAsTheAppBuildsItFromWhatItHas, aToggleSendsNothingEmptyAndCutsWhatIsTooLong |
+| An `if #available(iOS 18, *)` round the album bar's Pin | test_ios_flat_bars.py test_the_modifier_hides_the_glass_on_ios_26_and_never_on_the_mac; test_ios_palette.py test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+| A Library page reading geometry into state: the Pinned part's heading measured (`@State headingHeight`, `.onGeometryChange` writing it) | test_ios_pins_look.py test_the_librarys_pages_read_no_layout |
+| ... and Albums reading its safe area's top into state (`@State pageTop`, `.onGeometryChange`) | test_ios_pins_look.py test_the_librarys_pages_read_no_layout |
+
+### Checks run
+
+- `swift test` (DeadwaxKit, whole, on the Mac, scratch ~/Library/Caches/deadwax-swift-pins): 2803 tests in three runs,
+  all passed - 2623 in 267 suites (PinsTests' 22 among them), 168 in 21 (with DamagedCopyTests' six known issues, a
+  `withKnownIssue` not of this slice), 12 in 1. The five Core mutations above, each against PinsTests alone, then
+  Pins.swift put back.
+- Unsigned builds, through build-locked.sh: iOS Debug (generic/platform=iOS, dd-pins-ios) and Mac Catalyst Release
+  (arm64, dd-pins-mac), both BUILD SUCCEEDED on the final source, no warning from the app's code (each log's one
+  warning App Intents' metadata note). The project unchanged after both.
+- ios/scripts/check_project.py: ok. pyflakes src tests ios/scripts/pins_answers.py: clean.
+- pytest, the whole suite with `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6736 passed, 1 skipped. (A first whole run found seven
+  older tests holding the pages as they were - the artist's bar and toolbar, the phone's pieces, the menu's section,
+  Search's phone reading - each brought up to date, listed above.)
+- Every sim on Node 22.23.4, each with its own TMPDIR (a /private/var folder), ui/node_modules linked from the main
+  checkout and the link removed after: 100 of 100.
+- Not run: anything on a phone, and no Simulator. No Mac smoke run: James's Mac app was neither installed over nor
+  launched.
+
+### Not verified - only a device can say (checks 680-689)
+
+- The Pinned part on a real phone: its heading's height and its gap to All albums against the drawing, the tiles
+  lining up with the grid below, and nothing moving as the part comes or goes (first answer, a pin, an unpin).
+- Edit's drag under a finger: the grip taking it while the page still scrolls elsewhere, rows making room, the landing
+  matching where the finger stopped at the larger text sizes (the pitch is a scaled metric, never measured).
+- The bare pin glyph in the bars on iOS 26 (no glass) and before, beside the •••, at the largest text size.
+- VoiceOver: the pin's label and value, Edit's three actions and what it reads after each.
+- The Mac: the toolbar's Pin lit, the folded •••, the sidebar's Pinned between Library and Playlists, a right-click's
+  Unpin, the sidebar following a change made on a phone (it asks again when a page with a Pin opens, the person
+  changes, deadwax comes back or - since the review - the app comes back to the front, each only once the answer in
+  hand is over 30 s old; whether Catalyst's scenePhase goes inactive and active again as the Mac app is switched
+  away from and back to is itself unverified).
+- Two people on two phones: each person's own pins, and none of the last person's shown after a sign-in.
+
+### After review (1 Dec): kept pins, the list in one place, and the rest
+
+The review of 2a994524 found nothing breaking the server's contract or the newest-answer rule, and nothing that could
+loop the Library; it asked for nine fixes, made as one commit on top of it. Nothing touches the Library's top, nothing
+in its pages reads a layout (test_ios_pins_look still holds all five files to it), no `if #available` in a toolbar.
+
+1. **The part landed late and pushed the list down** - PinsModel kept nothing across launches, so on every cold open
+   and change of person Pinned slid in over a list already drawn (the web holds its shelves for it on purpose:
+   Home.tsx's PINNED_WAIT_MS). Now each person's last answer is kept on disk as the album lists are: Core's `KeptPins`
+   (version, server, user, at, answer; read back only when written for exactly this server and person, as code units;
+   "<server>/pins/user-<user>.json", KeptAlbumIndex's safe names) and the app's `PinsFiles` (Application Support,
+   excluded from backup, a file not the person's deleted and never drawn; written atomically, in turn, off the main
+   actor). `Pin` and `PinsAnswer` are Codable for it (never `pending`). An answer of no pins is kept too. PinsModel
+   reads it as it is made (cold open: ServerModel already holds the kept /me), a turn after `reset` (a change of
+   person: another server changes the person BEFORE ServerModel says who, so reading in `reset` itself would read the
+   last person's for the next), and at the top of every `ask` (offline too), once per (server, user) (`keptFor`);
+   every answer taken - GET, a toggle, a PUT - is written for the person who asked (`diskKey()` taken as the ask is
+   made). `PinBook.restore` gives it to the book only while deadwax hasn't answered; `shown` is deadwax's word, else
+   the kept one; `known` and `canSave` stay deadwax's alone, so the toggles still wait for its answer (or a failed
+   ask) - and since the second review Edit and the sidebar's Unpin wait for deadwax's answer itself (`answered`: see
+   "Second review (1 Dec): Edit and Unpin wait for deadwax; a new pin joins Edit"). Like the album
+   lists, the file stays at a sign-out (only me.json is removed): it is only ever drawn for its own person. **Only a
+   person's very first open on a phone has nothing kept**: that once, the part lands when deadwax answers, as before.
+   A PUT (Edit's Done, the sidebar's Unpin) is made from `word` - deadwax's, else the kept one - and names it as
+   `known`: the server's `ordered()` keeps any pin the word hadn't in its place and passes over one it no longer has,
+   so a pin made or let go elsewhere survives a PUT made from a kept answer. **That was not enough, and the second
+   review found it**: a REORDER made elsewhere doesn't survive one (the kept A, B, C names all three as `known`, and
+   the server lays them out in the PUT's order), and a PUT begun before the page's ask had answered - or after it
+   failed - was made from the kept list. Since then neither is begun before deadwax has answered (below).
+1b. **Albums made its whole grid anew as the part came or went** - the `if pinned.isEmpty { albums } else { VStack {
+   part; albums } }` put the list in two branches. Now `content()` draws `VStack { if !pinned.isEmpty { part };
+   listBody(...).padding(.top, pinned.isEmpty ? 0 : PinnedLook.shelfTop) }`, the body (spinner, failure, empty notes,
+   Find's nothing, or the albums) one `listBody` switch in one place - as Artists already had it.
+2. **A test gap**: the two `guard under == self.generation` checks the moment a request returns (`ask`, `send`) are
+   the only guard across a sign-out - `reset` makes a new PinBook with `taken = 0` that would take any answer - and
+   the test only counted the phrase. It now holds each right after its `try await`, and the catches' and the turns'.
+3. **A cancelled drag left Edit stuck**: `dragged` was cleared only in onEnded or by Done, and a cancelled gesture (a
+   call, Notification Centre, the scroll view taking the touch) never calls onEnded. Now `@GestureState` with
+   `.updating`, which SwiftUI puts back however the gesture ends; onEnded lands the row from its own `index` (the
+   state already reset). While one row is dragged the other grips take no touch (`allowsHitTesting`), so a second
+   finger can't start a second drag.
+4. **Offline, in the guide**: with deadwax out of reach and the Library root not on screen (another tab, a page over
+   it, the app in the background - or the app opened offline), Albums becomes Downloaded (Core's LibraryRoot), which
+   has no Pinned part; Artists keeps its pins unless it is drawing only the phone's own artists. pins.md says nothing
+   of pins offline, so nothing was built for it: docs/ios.md's Pins and check 686 now say what happens.
+5. **Asked again as the app comes back to the front**: Albums (a scenePhase `.active` onChange, as Artists asks its
+   own list), Artists (beside its own ask), both `fresh: true` while the page shows; the Mac's sidebar `fresh: false`
+   (once the answer in hand is over 30 s old). Check 689's other phone left on Albums now finds the pin.
+6. **Find - a departure from pins.md, for App Design to rule on**: pins.md says the part isn't drawn while Find is
+   open; the code puts it away once something is typed (`Find.finding(typed)`: words, not the field being open - the
+   pages don't know whether Find's field is open, and the Library's top, which does, is not to be touched for this).
+   Nothing in Find or the top changed; the guide (and 682) says it goes once you type.
+7. **Done offline threw the edit away without a word**. Now Edit's list is PinsModel's (`edits: [PinKind: PinEdit]`,
+   Core's `PinEdit`: from, draft, `move(from:to:rows:)` by key among the rows drawn - a key no longer drawn never
+   shifts a move - `remove`, `changed`), let go only by Done or a change of person. Done while deadwax can't be
+   reached keeps Edit open and its changes, and says `PinWords.notSavedOffline` under the part - the web's own words
+   for an unsaved Edit ("Not saved.", usePins.ts failedWords) with ErrorWords' for a request that can't reach deadwax:
+   "Not saved. Can't connect to deadwax. Check your connection, then try again." (the web saves each change as made,
+   so offline it says exactly that under its list). Typing into Find mid-Edit is handled the same way without touching
+   Find: the part goes, the edit stays in the model, and Edit is open as it was when the words are cleared.
+8. **The part above an empty list**: Core's `PinShelf.drawnAbove(AlbumListBody)` - the albums, `.emptyLibrary` and
+   `.noAlbums`, never the spinner, a failure or Find's nothing; Albums draws its part above those, Artists above its
+   empty notes (not the phone's stand-in list). Yours and All both show the pins, as pins.md says.
+9. **The guide's checks**: 685's item is **Delete album…** (> Delete permanently); 688 says the sidebar shows the kept
+   pins at once and follows a phone's change when the Mac app comes to the front or a page with Pin opens, once its
+   answer is over 30 s old; 680 asks for the part with the list after a quit, 683 for a cancelled drag and Find
+   mid-Edit, 686 for offline Done and Albums as Downloaded, 689 for the other phone left on Albums.
+
+Left as they are, noted by the review: a right-click Pin after a retag can make a second pin until Navidrome rescans
+(QueueMenu.swift: the right-click has no id bridge, so it sends Navidrome's tag, which a retag changes before
+Navidrome's scan does); the Mac sidebar's pin rows aren't drawn as the current row when their page is showing.
+
+Tests added and changed:
+- PinsTests (27, was 22): `aKeptAnswerDrawsBeforeAnyAnswerAndTheFreshOneInItsPlace` (the part from what's kept before
+  any answer; the controls still waiting; deadwax's answer in its place; never over it; no pins kept; nothing kept),
+  `aKeptAnswerReadsBackAsReadAndOnlyForWhoseItIs` (every fixture answer round-trips; another user, case, server,
+  version or bytes is none; where it goes), `editsDraftMovesByTheRowsDrawnAndKnowsWhenItChanged`,
+  `doneOfflineSaysNotSavedInTheWebsWords` (equal to ErrorWords.notice of an offline URLError),
+  `thePinnedPartIsDrawnAboveAnEmptyListToo`.
+- test_ios_pins_look.py (6, was 5): `test_the_pinned_part_draws_from_what_is_kept_before_any_answer` (the model's
+  wiring: read at init, a turn after reset, before each ask; once per person; every answer taken kept for whoever
+  asked; on disk beside the lists, never removed but a file not theirs); the Albums shape (an optional sibling before
+  `listBody`, the list in one place, the empty notes under it) and Artists' (the part before the empty branch); the
+  two guards right after each `try await`; the drag as gesture state, no `@State` in the part; Edit's list the
+  model's; Done offline; the scenePhase asks (Albums, Artists, the sidebar); the guide's new words and checks.
+
+Mutations for the new tests, each made in the source, seen failing, and put back (the working tree's diff compared
+before and after, unchanged):
+
+| mutation | caught by |
+| --- | --- |
+| Fix 2: the check after GET's answer gone (`guard under == self.generation` after `client.pins()`) | test_ios_pins_look.py test_one_pins_model_asked_in_turn_and_drawn_only_from_its_newest_answer |
+| ... and after a change's answer (after `request()`) | test_ios_pins_look.py test_one_pins_model_asked_in_turn_and_drawn_only_from_its_newest_answer |
+| Fix 1: nothing read back as the app opens (`restoreKept()` out of init) | test_ios_pins_look.py test_the_pinned_part_draws_from_what_is_kept_before_any_answer |
+| Fix 1: GET's answer never kept (`self.keep(answer, as: disk)` out of `ask`) | test_ios_pins_look.py test_the_pinned_part_draws_from_what_is_kept_before_any_answer |
+| Fix 1 (Core): the kept answer never drawn (`word` deadwax's alone) | PinsTests: aKeptAnswerDrawsBeforeAnyAnswerAndTheFreshOneInItsPlace |
+| Fix 1 (Core): the kept answer standing in for deadwax's in the controls (`known` counting `kept`) | PinsTests: aKeptAnswerDrawsBeforeAnyAnswerAndTheFreshOneInItsPlace |
+| Fix 1 (Core): a kept answer drawn for anyone on the server (`isFor` without the user) | PinsTests: aKeptAnswerReadsBackAsReadAndOnlyForWhoseItIs |
+| Fix 1b: Albums' part back in an if/else round the list | test_ios_pins_look.py test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone |
+| Fix 3: the drag back in `@State`, set in onChanged and cleared only in onEnded | test_ios_pins_look.py test_the_librarys_pages_read_no_layout |
+| Fix 5: Albums not asking as the app comes back to the front | test_ios_pins_look.py test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone |
+| Fix 7: Done offline closing Edit and sending nothing, without a word | test_ios_pins_look.py test_one_pins_model_asked_in_turn_and_drawn_only_from_its_newest_answer |
+| Fix 7 (Core): Edit's move by place in the draft, not by key | PinsTests: editsDraftMovesByTheRowsDrawnAndKnowsWhenItChanged |
+| Fix 8: Albums' part only over a list with albums (`listState == .albums`) | test_ios_pins_look.py test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone |
+| Fix 8 (Core): `drawnAbove` false for an empty list | PinsTests: thePinnedPartIsDrawnAboveAnEmptyListToo |
+
+Checks run on the result (the same as the slice's):
+- `swift test` (DeadwaxKit, whole, scratch ~/Library/Caches/deadwax-swift-pins): 2808 tests in three runs, all passed -
+  2628 in 267 suites (PinsTests' 27 among them), 168 in 21 (DamagedCopyTests' six known issues, as before), 12 in 1.
+  The five Core mutations above against PinsTests alone, each put back.
+- Unsigned builds, through build-locked.sh, on the final Swift source: iOS Debug (dd-pins-ios) and Mac Catalyst
+  Release (arm64, dd-pins-mac), both BUILD SUCCEEDED, no warning from the app's code; the project unchanged.
+- check_project: ok. pyflakes src tests ios/scripts/pins_answers.py: clean.
+- pytest, whole, `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6737 passed, 1 skipped.
+- Every sim on Node 22.23.4, its own TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
+- Not run: anything on a phone or the Mac app (no Simulator; James's app untouched). Checks 680-689 are what's left.
+
+### Second review (1 Dec): Edit and Unpin wait for deadwax; a new pin joins Edit
+
+The re-review of the first review's fixes found that nobody's pins can show for anyone else, that a PUT built from the
+kept list can't drop or bring back a pin, and that no test had grown weaker - and two last things, fixed on top.
+
+**A. Edit and the Mac sidebar's Unpin didn't wait for deadwax's answer**, so a reorder made elsewhere could be lost.
+Both are a whole-list PUT. Edit was dimmed only offline (and its tap checked only `canSave`); `unpin` took its list
+from the shown pins at the tap and checked `canSave`, never whether deadwax had answered. The case: on Monday the pins
+are A, B, C; on Tuesday the web drags C to the top, so deadwax holds C, A, B; on Wednesday the Mac opens and draws the
+kept A, B, C, and before /pins answers, right-click B > Unpin makes the draft A, C - the PUT names A, B, C as `known`,
+the server lays them out in its order, stores A, C, and Tuesday's move is gone. The same on the phone with Edit tapped
+during the cold open's GET, or after the GET failed.
+
+- **Gated on `answered`, not `known`** (the review offered `known`): `PinBook.answered` is `confirmed != nil` - deadwax
+  has answered with the pins as they are now. `known` is true after a failed read too (`readFailed`), which is the
+  review's own second case: Edit tapped after the GET failed would still be made from the kept list. A toggle keeps
+  waiting for `known` - it names one album or artist, so it is right whatever the list.
+- Edit's heading button: `.disabled(!editing && (!online || !pins.answered))`, and `editTapped()` checks `guard online,
+  pins.answered` again before an edit begins - Done is never held, since it only closes an edit begun after an answer
+  (`reset` drops `edits`, and `confirmed` never goes back to nil without one). `PinUnpinItem` is dimmed the same way
+  (`|| !pins.answered`), and `PinsModel.unpin` refuses without `book.answered`. The PUT is still built inside the
+  request closure from `book.word`, now always deadwax's.
+- What it leaves: a cold open whose GET fails holds Edit and Unpin until an ask succeeds (the page showing again, the
+  app coming back to the front, or the sidebar's next ask) - the pins are still drawn, and the toggles work.
+
+**B. A pin made a moment ago didn't join Edit's rows** as the guide said: the rows are `edit.draft` filtered by `shown`,
+and `edits` outlives the page, so a pin made while Edit was open stayed out of it until Done and Edit again.
+
+- **Merged in, at the top** (the review offered the end, or rewording the guide): `PinEdit.taking(keys)` adds every key
+  of that kind it didn't begin with to `from` and to the draft, at the TOP, in the word's order - where deadwax puts a
+  new pin and the Pinned part draws it. At the end, Edit would show it where it isn't, and a Done with nothing else
+  changed would still leave it first. It joins `from` too, so Done can move it (PinRules.arranged fills its slot by
+  the draft's order) or unpin it; joined and untouched, `changed` stays false and nothing is sent. `PinsModel.joinEdits`
+  runs after every answer taken (`ask` and `send`, right after `keep`), for each kind with an edit open - so a pin made
+  here joins once deadwax has kept it, and one made elsewhere the next time the page asks.
+
+Left alone, as the review marked them low: a failed GET while signed out leaving `readFailed` into the next sign-in
+(harmless); an extra ask after Control Center; AUTH_MODE flipped off and on while signed in; `use(new)` before the first
+/me.
+
+Tests:
+- PinsTests (29, was 27): `aWholeListPutWaitsForDeadwaxsAnswerNeverAKeptOne` (the Monday/Tuesday case: kept, neither
+  answered nor known; a failed read is known but not answered; deadwax's answer is both, and the Unpin of B made from
+  its word keeps C first), `aPinMadeWhileEditIsOpenJoinsItAtTheTop` (after a move, a new key joins first in both lists;
+  the same answer again joins nothing; joined and untouched is unchanged; moved to the end, or unpinned, Done does it).
+- test_ios_pins_look.py (7, was 6): `test_edit_and_the_sidebars_unpin_wait_for_deadwax` (the model's `answered`, its
+  guard in `unpin`, the toggles' state on `known` alone; Edit's `.disabled` and its tap's guard before `canSave`, no
+  `pins.known` in the part; the Unpin item's `.disabled`; `joinEdits` after both takes, by kind); the Unpin string in
+  `test_the_pin_controls_and_the_macs_sidebar`; the guide's new words and checks 683 and 688.
+
+Mutations, each made in the source, seen failing, and put back (the working tree's diff compared before and after,
+unchanged):
+
+| mutation | caught by |
+| --- | --- |
+| A: Edit dimmed only offline, as before | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: Edit gated on `pins.known`, as the review offered | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: Edit's tap not checking `answered` before an edit begins | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: the sidebar's Unpin item lit before deadwax answers | test_ios_pins_look.py test_the_pin_controls_and_the_macs_sidebar and test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A: `PinsModel.unpin` without `book.answered` | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| B: a change's answer never joining Edit (`joinEdits` out of `send`) | test_ios_pins_look.py test_edit_and_the_sidebars_unpin_wait_for_deadwax |
+| A (Core): `answered` counting a failed read (`readFailed` too) | PinsTests: aWholeListPutWaitsForDeadwaxsAnswerNeverAKeptOne |
+| A (Core): `answered` counting the kept list (`kept` too) | PinsTests: aWholeListPutWaitsForDeadwaxsAnswerNeverAKeptOne |
+| B (Core): a new pin joining at the end | PinsTests: aPinMadeWhileEditIsOpenJoinsItAtTheTop |
+| B (Core): a new pin joining the draft alone, not `from` | PinsTests: aPinMadeWhileEditIsOpenJoinsItAtTheTop |
+
+Checks run on the result:
+- `swift test` (DeadwaxKit, whole, scratch ~/Library/Caches/deadwax-swift-pins): 2810 tests in three runs, all passed -
+  2630 in 267 suites (PinsTests' 29 among them), 168 in 21 (DamagedCopyTests' six known issues, as before), 12 in 1.
+  The four Core mutations above against PinsTests alone, each put back.
+- Unsigned builds, through build-locked.sh, on the final Swift source: iOS Debug (dd-pins-ios) and Mac Catalyst
+  Release (arm64, dd-pins-mac), both BUILD SUCCEEDED, no warning from the app's code; the project unchanged.
+- check_project: ok. pyflakes src tests ios/scripts/pins_answers.py: clean.
+- pytest on tests/test_ios_*.py (68 files), tests/test_pins.py and tests/test_source_bytes.py,
+  `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1270 passed, 1 skipped.
+- Every sim on Node 22.23.4, its own TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
+- Not run: anything on a phone or the Mac app (no Simulator; James's app untouched). Checks 683 and 688 hold what's
+  left of A and B.

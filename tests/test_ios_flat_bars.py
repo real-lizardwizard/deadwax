@@ -113,10 +113,17 @@ def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
         items = toolbar_items(text)
         counts[name] = len(items)
         assert not flattened(text), f"{name}: a ToolbarItem with its glass, at {flattened(text)}"
-    # the album's title, Edit and its •••; the artist's name and its •••; the album you don't have's title; a playlist's
-    # name, Cancel and Done while it edits, else Edit and its •••; an artist found on MusicBrainz's name
-    assert counts == {"Album/AlbumView.swift": 3, "Artist/ArtistView.swift": 2, "Search/GroupView.swift": 1,
+    # the album's title, Edit, its ••• and (pins, 27 Nov) its Pin; the artist's name, its ••• and Pin; the album you
+    # don't have's title and Pin; a playlist's name, Cancel and Done while it edits, else Edit and its •••; an artist
+    # found on MusicBrainz's name
+    assert counts == {"Album/AlbumView.swift": 4, "Artist/ArtistView.swift": 3, "Search/GroupView.swift": 2,
                       "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 1}, counts
+    # (pins) the Pin a bare glyph in the bar, the last item of the album's, the artist's and Get's
+    for name in ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift"):
+        text = code(source(name))
+        items = [body(text[start:], "ToolbarItem(") for start in toolbar_items(text)]
+        assert "PinBarGlyph(target:" in items[-1], name
+        assert sum("PinBarGlyph(" in item for item in items) == 1 and text.count("PinBarGlyph(") == 1, name
     # and no other way into those bars: no ToolbarItemGroup, no `.toolbar` at all, one `.flatToolbar` each (the album's
     # `{ bar }`, the playlist's `{ toolbar(proxy) }`)
     for name in PAGES:

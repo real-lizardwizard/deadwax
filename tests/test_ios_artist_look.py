@@ -217,10 +217,13 @@ def test_the_strip_is_studio_only_and_everything_then_the_managers_two():
     assert ".accessibilityAddTraits(on ? .isSelected : []) .modifier(StripPartSaid(words: said?(option)))" in phone_strip
     part = body(phone_strip, "private struct StripPartSaid: ViewModifier {")
     assert "if let words { content .help(words) .accessibilityLabel(words) } else { content }" in part
-    # the bar's ••• keeps Which artist is this? alone - never on the Mac's desk, whose toolbar has all three
+    # the bar's ••• keeps Which artist is this? alone of the managers' three - never on the Mac's desk, whose toolbar has
+    # all three; (pins, 27 Nov) with Pin or Unpin first, and the Pin's bare glyph after it (test_ios_flat_bars)
     menu = body(view, "private func toolsMenu(")
     assert "if offered.who {" in menu and "kind: .images" not in menu and "kind: .move" not in menu
-    assert "if offered.who && !onDesk {" in view
+    assert menu.index("if let pinTarget { PinMenuItem(target: pinTarget) }") < menu.index("if offered.who {")
+    assert ("if !onDesk { if offered.who || pinTarget != nil { ToolbarItem(placement: .topBarTrailing) { "
+            "toolsMenu(offered) } } ToolbarItem(placement: .topBarTrailing) { PinBarGlyph(target: pinTarget) } }") in view
     assert "private var onDesk: Bool { desk != nil && Platform.mac }" in view
 
 
@@ -245,8 +248,10 @@ def test_the_managers_buttons_only_as_the_page_offers_them():
     assert "if desk.offered.move, let current = desk.managing.current { Button(ArtistPageFacts.Words.moveAlbums)" in full
     assert "if desk.offered.who { Button(ArtistManageWords.whoItem) { desk.tool(.who) }" in full
     assert full.count("desk.tool(") == 3
+    # (pins, 27 Nov) and Pin last, for anyone - folded, in the ••• (toolItems' first)
+    assert full.rstrip().endswith("MacPinButton(target: pinTarget)")
     folded = tools[tools.index("case .folded:"):]
-    assert "if desk.offered.any { Menu { toolItems }" in folded
+    assert "if desk.offered.any || pinTarget != nil { Menu { toolItems }" in folded
     items = body(mac, "@ViewBuilder private var toolItems: some View {")
     assert items.count("if desk.offered.") == 3 and items.count("desk.tool(") == 3
     assert body(items, "if desk.offered.images {").endswith("{ desk.tool(.images) } .disabled(!desk.managing.known) }")
@@ -487,7 +492,8 @@ def test_the_macs_toolbar_folds_to_every_page():
         "shuffle": button("Shuffle"),
         "groove": 2 + 2 * 5,
         "segments": sum(fonts.words(w, control, "semibold") + 2 * 10 for w in (studio_words, everything)) + 2,
-        "tools": button(images) + button(move) + button(who) + 2 * 6,
+        # (pins, 27 Nov) and Pin, at its widest ("Pinned"), 6 after them
+        "tools": button(images) + button(move) + button(who) + 2 * 6 + 6 + button("Pinned"),
         "more": button("•••"),
     }
 
@@ -504,7 +510,8 @@ def test_the_macs_toolbar_folds_to_every_page():
     assert toolbar(False) <= opening - sidebar, toolbar(False)
     assert toolbar(True) <= column - sidebar - max(dock, web) - 1, toolbar(True)
     mac = flat(bare(source(MAC_PAGE)))
-    assert "case .folded: if desk.offered.any { Menu { toolItems } label: { Image(systemName: \" \") }" in mac
+    assert ("case .folded: if desk.offered.any || pinTarget != nil { Menu { toolItems } label: { Image(systemName: \" \") }"
+            ) in mac
     assert ".accessibilityLabel(ArtistManageWords.more)" in mac
 
 

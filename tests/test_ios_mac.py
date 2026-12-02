@@ -464,6 +464,10 @@ REQUEST_ROWS = "Mac/Requests/MacRequestsPage.swift"
 #? two of its own, a right-click there: Correction's Back to AutoEq's, as its List's row had, and a filter's Delete, its
 #? List's swipe; and the presets' page (both devices'), Your presets' Rename and Delete - the List's swipe there
 PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 5, "EQ/EQPresetsScreen.swift": 1, "Manage/EventLogScreen.swift": 1}
+#? (Pins, 27 Nov) the pins' two right-clicks, each through Platform's helper and each one item: an artist's row's Pin or
+#? Unpin - the artist page's •••'s own item (PinMenuItem) - and a sidebar pin's Unpin
+PIN_RIGHT_CLICKS = {"Shared/PinControls.swift": r"PinMenuItem\(target: \.artistRow\(artist\)\)",
+                    "Root/MacSidebarView.swift": r"PinUnpinItem\(pin: pin\)"}
 
 
 def test_a_right_click_is_the_menus_own_items():
@@ -502,8 +506,9 @@ def test_a_right_click_is_the_menus_own_items():
         if uses:
             found[name] = len(uses)
             for use in uses:
-                assert re.fullmatch(r"QueueMenuItems\(request: menu(\(song\))?\)", use), f"{name}: {use}"
-    assert found == SONG_ROWS
+                shape = PIN_RIGHT_CLICKS.get(name, r"QueueMenuItems\(request: menu(\(song\))?\)")
+                assert re.fullmatch(shape, use), f"{name}: {use}"
+    assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS}
     tiles = {name: bare(text).count(".albumRightClick(") for name, text in app.items() if name != PLATFORM}
     assert {name: n for name, n in tiles.items() if n} == ALBUM_TILES
     rows = {name: bare(text).count(".playlistRightClick(") for name, text in app.items() if name != PLATFORM}
@@ -872,7 +877,7 @@ def test_the_carried_models_are_every_model_the_root_shares():
     root = bare(app["DeadwaxApp.swift"])
     group = root[root.index("WindowGroup {"):root.index(".backgroundTask(")]
     shared = re.findall(r"\.environment\((\w+)\)", group)
-    assert len(shared) == 23 and len(set(shared)) == 23, shared
+    assert len(shared) == 24 and len(set(shared)) == 24, shared
     presenting = bare(app[PRESENTING])
     models = presenting[presenting.index("struct AppModels {"):presenting.index("extension EnvironmentValues")]
     fields = re.findall(r"^\s*let (\w+): \w+$", models, re.M)

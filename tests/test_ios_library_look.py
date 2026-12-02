@@ -1009,9 +1009,13 @@ def test_the_macs_rows_keep_their_right_click():
     assert ".albumRightClick(" in bare(source("Library/LibraryTiles.swift"))
     right = bare(source("Shared/MacRightClick.swift"))
     assert "struct AlbumRightClick: ViewModifier" in right
-    # an artist's row had no right-click before R2: none now
+    # an artist's row had no right-click before R2; (pins, 27 Nov) now Pin or Unpin alone, on a row and a tile
     artists = flat(bare(source("Mac/Library/MacArtistsPage.swift")))
-    assert "menu: { (_: Artist) -> EmptyModifier in EmptyModifier() }" in artists
+    assert "menu: { (artist: Artist) -> ArtistPinRightClick in ArtistPinRightClick(artist: artist) }" in artists
+    assert artists.count("ArtistPinRightClick(artist: artist)") == 2
+    pins = flat(bare(source("Shared/PinControls.swift")))
+    assert ("struct ArtistPinRightClick: ViewModifier { let artist: Artist func body(content: Content) -> some View { "
+            "content .macContextMenu { PinMenuItem(target: .artistRow(artist)) } } }") in pins
 
 
 def test_the_macs_album_rows_mark_playing_new_and_downloaded():

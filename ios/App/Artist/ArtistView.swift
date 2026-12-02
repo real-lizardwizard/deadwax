@@ -251,10 +251,16 @@ struct ArtistView<Desk: View>: View {
                     .accessibilityHidden(!nameInBar)
             }
             // (R6) the phone's •••: Which artist is this? - Artist images… and Move albums… are the strip's; on the Mac
-            // all three are MacArtistPage's toolbar's. (27 Nov) A bare glyph, with no glass behind it
-            if offered.who && !onDesk {
+            // all three are MacArtistPage's toolbar's. (27 Nov) A bare glyph, with no glass behind it. (Pins, 27 Nov)
+            // Pin or Unpin in it too, and the Pin's bare glyph last
+            if !onDesk {
+                if offered.who || pinTarget != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        toolsMenu(offered)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
-                    toolsMenu(offered)
+                    PinBarGlyph(target: pinTarget)
                 }
             }
         }
@@ -523,10 +529,18 @@ struct ArtistView<Desk: View>: View {
                              byChoice: byChoice, current: managing.current, moveNames: managing.moveNames)
     }
 
+    /// (Pins) What the page's Pin pins: the artist, by Navidrome's id and who they are on MusicBrainz - none for an artist
+    /// gone from the collection.
+    private var pinTarget: PinTarget? { PinTarget.artistPage(model, route: route, mbid: mbid) }
+
     /// The bar's •••: (R6) Which artist is this?, opening its sheet - Artist images… and Move albums… are the strip's.
-    /// (27 Nov) A bare "ellipsis", as the album's and a playlist's: iOS's circled one was a circle of its own.
+    /// (27 Nov) A bare "ellipsis", as the album's and a playlist's: iOS's circled one was a circle of its own. (Pins) Pin
+    /// or Unpin, as the album's ••• has it.
     private func toolsMenu(_ offered: ArtistManage.Offered) -> some View {
         Menu {
+            if let pinTarget {
+                PinMenuItem(target: pinTarget)
+            }
             if offered.who {
                 Button {
                     toolSheet = ArtistToolSheet(kind: .who)

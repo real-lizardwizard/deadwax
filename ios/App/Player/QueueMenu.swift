@@ -34,6 +34,8 @@ struct QueueMenuRequest {
     /// (Credits, slice C2) A song's row on an album page: "Song info", Info for that song - the phone's in a sheet, the
     /// Mac's in the side panel, following the row it selects.
     var songInfo: (@MainActor () -> Void)?
+    /// (Pins, 27 Nov) An album's own •••, and its right-click: "Pin" or "Unpin" - what it pins.
+    var pin: PinTarget?
 
     /// (A3) The song a one-song ••• is for - Start Radio's seed. Nil for an album's own •••, a playlist's, and any
     /// other of more than one song.
@@ -54,6 +56,8 @@ extension QueueMenuRequest {
         guard let pick = QueuePick.album(album) else { return nil }
         var request = QueueMenuRequest(pick: pick, album: album, gone: gone)
         request.albumInfo = info
+        // (Pins) by Navidrome's tag and id - the page's own ••• has the id bridge's release too (AlbumView.albumMenu)
+        request.pin = gone ? nil : PinTarget.album(album)
         if Managing.albumEdit(permissions).shown {
             request.editAlbum = {
                 navigation.editAlbum(AlbumEditRequest(target: .album(AlbumEdit.Subject(album))))
@@ -194,13 +198,19 @@ struct QueueMenuItems: View {
                                     gone: request.gone, name: request.pick.title, asked: request.downloadAsked)
             }
             let editAlbum = reachability.online && !request.gone ? request.editAlbum : nil
-            if request.songInfo != nil || request.albumInfo != nil || editAlbum != nil || request.refresh != nil {
+            if request.songInfo != nil || request.albumInfo != nil || editAlbum != nil || request.refresh != nil
+                || request.pin != nil {
                 Section {
                     // (C2) a song's Info - offline too: it draws what the phone has, and the credits kept
                     if let songInfo = request.songInfo {
                         Button(SongInfoWords.songInfo, systemImage: SongInfoWords.symbol) {
                             songInfo()
                         }
+                    }
+                    // (Pins) an album's Pin or Unpin (a song row's request has none), dimmed while deadwax can't be
+                    // reached
+                    if let pin = request.pin {
+                        PinMenuItem(target: pin)
                     }
                     if let albumInfo = request.albumInfo {
                         Button(AlbumInfoWords.title, systemImage: AlbumInfoWords.symbol) {
