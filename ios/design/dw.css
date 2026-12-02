@@ -400,10 +400,14 @@
    and bold; a head inside a box (On this song, Written by, Production) is white and bold over a hairline; the names
    and values under it step back to the row colour. Worn by MacInfoSong.dc.html and MacInfoHeads.dc.html. The Mac's
    other boxes (an album's Properties, Edit album's) keep the small grey title: not asked for. The app's are
-   Typeface.Mac.Loud's sizes, worn by Info's boxes alone (notes/ios.md "Info, sorted (2 Dec)"). */
+   Typeface.Mac.Loud's sizes, worn by the Info tab's boxes alone - Album info's among them when Info opens it
+   (notes/ios.md "Info, sorted (2 Dec)"). */
 .dw.loud .group > .legend { color: #fff; font-size: 13px; font-weight: 700; }
 .dw.loud .crh { margin: 12px 0 5px; padding-top: 10px; border-top: 1px solid var(--line); color: #fff; font-size: 12.5px; font-weight: 700; }
 .dw.loud .crh:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+/* 2 Dec: the rule above never matches inside a box, whose first div is its .legend, so the boards drew a hairline
+   over the first head. The decision's words say no line there; this rule is the one that draws it so. */
+.dw.loud .legend + .crh { margin-top: 0; padding-top: 0; border-top: 0; }
 .dw.loud .cr > .who { color: var(--head); }
 .dw.loud .kv > span:last-child { color: var(--head); }
 

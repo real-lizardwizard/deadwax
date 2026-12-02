@@ -128,7 +128,8 @@ struct InfoView: View {
                 //? by value, on the stack's root rather than the List (drawn afresh for each song): the page stays on the
                 //? album it was opened for when the song changes under it
                 .navigationDestination(for: AlbumInfoPush.self) { push in
-                    AlbumInfoList(album: push.album)
+                    //? (Info sorted's review) in the Mac's Info tab, as loud as the rest of it
+                    AlbumInfoList(album: push.album, loud: true)
                         //? (R16) in the Mac's dock, `‹ Info` in the bar's place; the phone's bar and Back as they were
                         .dockBack(inSidePanel ? InfoWords.title : nil)
                 }

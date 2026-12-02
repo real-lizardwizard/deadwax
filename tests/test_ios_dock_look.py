@@ -130,7 +130,7 @@ def test_no_dock_tab_has_a_bar_a_title_or_a_done():
     for name, text in ((INFO, info), (QUEUE, queue), (PANELS, panels)):
         assert "ToolbarItem" not in text and "InfoWords.done" not in text, name
     #? Album info pushed in the dock goes back with `‹ Info`; the phone keeps the system's Back
-    assert "AlbumInfoList(album: push.album) .dockBack(inSidePanel ? InfoWords.title : nil)" in info
+    assert "AlbumInfoList(album: push.album, loud: true) .dockBack(inSidePanel ? InfoWords.title : nil)" in info
     #? a tab with nothing to be about: its words alone
     assert "DockEmpty(words: words)" in panels
 
@@ -262,7 +262,7 @@ def test_info_for_an_album_and_an_artist():
     #? Album info's own rules, as before
     assert "folders: server.access.isAdmin" in body and "played: played(whole)" in body
     section = flat(member(album, "private func infoSection"))
-    assert "DockGroup(legend: section.title)" in section and "PhoneGroup(legend: section.title)" in section
+    assert "DockGroup(legend: section.title, loud: loud)" in section and "PhoneGroup(legend: section.title)" in section
     phone = flat(member(album, "private func phoneRow"))
     assert "case .plain where row.lines.isEmpty: PhoneKV(label: row.label, value: row.value)" in phone
     assert "PhoneGo {" in phone and "ErrorNote(text: AlbumInfoWords.notOpened)" in phone
@@ -270,8 +270,8 @@ def test_info_for_an_album_and_an_artist():
     mac_row = flat(member(album, "private func macRow"))
     #? (Info sorted, 2 Dec: "a fact row has one typeface") the readout face for a path alone
     assert ("case .copyable: HStack(alignment: .firstTextBaseline, spacing: DockLook.headerGap) { DockFact(label: "
-            "row.label, value: row.value, mono: row.path, note: note) copyButton(row) } .accessibilityElement(children: "
-            ".ignore) .accessibilityLabel(([row.label, row.value] + row.lines).joined(separator: \", \")) "
+            "row.label, value: row.value, mono: row.path, note: note, loud: loud) copyButton(row) } .accessibilityElement("
+            "children: .ignore) .accessibilityLabel(([row.label, row.value] + row.lines).joined(separator: \", \")) "
             ".accessibilityActions { Button(AlbumInfoWords.copyName(row.label)) { copy(row) } } case .link:") in mac_row
     #? the artist: Artists.dc.html's round picture, the name, Go to artist, and A4's About - no Play without songs
     artist = flat(member(code(source(PANELS)), "struct DockArtistInfo: View"))

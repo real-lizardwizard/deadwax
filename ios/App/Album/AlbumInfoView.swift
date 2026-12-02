@@ -63,6 +63,11 @@ struct AlbumInfoPush: Hashable {
 /// (PhoneKV), a long or copyable one its label over its words, its copy glyph a finger's target, a link a PhoneGo.
 struct AlbumInfoList: View {
     let album: Album
+    /// (Info sorted's review - App Design's ruling of 2 Dec: everything in the Mac's Info tab is loud) Drawn by Info, from
+    /// The album's Album info: on the Mac its boxes loud as Info's own (`.dw.loud` - each title white and bold, the
+    /// values in `--head`). Everywhere else quiet: the side panel's Info for an album selected (DockAlbumInfo), an album
+    /// page's Album info sheet (AlbumInfoSheet) - and the phone, whose Album info keeps its groups' look wherever it is.
+    var loud = false
 
     @Environment(ServerModel.self) private var server
     @Environment(DownloadModel.self) private var downloads
@@ -278,7 +283,7 @@ struct AlbumInfoList: View {
     @ViewBuilder
     private func infoSection(_ section: AlbumInfoSection) -> some View {
         if Platform.mac {
-            DockGroup(legend: section.title) {
+            DockGroup(legend: section.title, loud: loud) {
                 ForEach(section.rows) { row in
                     macRow(row)
                 }
@@ -298,12 +303,12 @@ struct AlbumInfoList: View {
         let note = row.lines.isEmpty ? nil : row.lines.joined(separator: "\n")
         switch row.style {
         case .plain:
-            DockFact(label: row.label, value: row.value, note: note)
+            DockFact(label: row.label, value: row.value, note: note, loud: loud)
         case .copyable:
             //? (R16's review) one element for VoiceOver - its label, its words, its lines - with Copy its named action,
             //? the Mac's rule (plan 3.3): the glyph is for the pointer
             HStack(alignment: .firstTextBaseline, spacing: DockLook.headerGap) {
-                DockFact(label: row.label, value: row.value, mono: row.path, note: note)
+                DockFact(label: row.label, value: row.value, mono: row.path, note: note, loud: loud)
                 copyButton(row)
             }
             .accessibilityElement(children: .ignore)

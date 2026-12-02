@@ -333,7 +333,8 @@ def test_the_macs_other_boxes_keep_their_title():
     box = flat(code(BOX))
     assert "Typeface.Mac.text(loud ? Typeface.Mac.Loud.title : .label)" in box and "loud ? .bold : .semibold" in box
     assert mac_sizes()["label"] == 11.5
-    #? only Info's files ask for it - and there, every box and fact does
+    #? only Info's files ask for it - and there, every box and fact does; (Info sorted's review) Album info's hands on
+    #? its own `loud`, which only Info sets (test_album_info_is_loud_only_where_the_info_tab_opens_it)
     asked = {}
     for path in sorted(APP.rglob("*.swift")):
         text = code(path)
@@ -341,6 +342,8 @@ def test_the_macs_other_boxes_keep_their_title():
             for arguments in calls(text, name):
                 if path == PANELS and arguments == "legend: legend, loud: loud":
                     continue    # DockGroup handing its own on to its box
+                if path == ALBUM_INFO and name in ("DockGroup", "DockFact") and arguments.endswith(", loud: loud"):
+                    continue    # Album info handing on what its host asked
                 if "loud" in arguments:
                     asked.setdefault(path.relative_to(APP).as_posix(), []).append(name)
                     assert "loud: true" in arguments, (path, arguments)
@@ -355,6 +358,41 @@ def test_the_macs_other_boxes_keep_their_title():
     info = code(INFO)
     assert info.count("loud: true) {") == info.count("PhoneGroup(legend:") + info.count("DockGroup(legend:")
     assert "PhoneGroup(legend: block.legend, loud: true) {" in code(CREDITS)
+
+
+def test_album_info_is_loud_only_where_the_info_tab_opens_it():
+    """(Info sorted's review - App Design's ruling of 2 Dec) Everything in the Mac's Info tab is loud, Album info too when
+    Info opens it from The album's button: its boxes' titles loud and its values in `--head`. Album info's view has
+    three hosts; the other two keep the quiet title - the side panel's Info for an album selected (DockAlbumInfo) and an
+    album page's Album info sheet (AlbumInfoSheet, from its ••• or a right-click) - and the phone keeps its groups'."""
+    album = code(ALBUM_INFO)
+    view = member(album, "struct AlbumInfoList: View")
+    assert "var loud = false" in view
+    #? the Mac's boxes and facts take it; a link stays in the accent; the phone's groups never do
+    section = flat(member(album, "private func infoSection"))
+    assert ("if Platform.mac { DockGroup(legend: section.title, loud: loud) { ForEach(section.rows) { row in macRow(row) "
+            "} } } else { PhoneGroup(legend: section.title) { ForEach(section.rows) { row in phoneRow(row) } } }") in section
+    row = flat(member(album, "private func macRow"))
+    assert "case .plain: DockFact(label: row.label, value: row.value, note: note, loud: loud)" in row
+    assert "DockFact(label: row.label, value: row.value, mono: row.path, note: note, loud: loud) copyButton(row)" in row
+    assert calls(row, "DockFact") == ["label: row.label, value: row.value, note: note, loud: loud",
+                                      "label: row.label, value: row.value, mono: row.path, note: note, loud: loud"]
+    assert "loud" not in flat(member(album, "private func phoneRow"))
+    #? its hosts: Info's push, loud; the dock's album and the sheet, quiet - and no other
+    hosts = {path.relative_to(APP).as_posix(): calls(code(path), "AlbumInfoList")
+             for path in sorted(APP.rglob("*.swift")) if calls(code(path), "AlbumInfoList")}
+    assert hosts == {
+        "Info/InfoView.swift": ["album: push.album, loud: true"],
+        "Album/AlbumInfoView.swift": ["album: album"],
+        "Player/MacPanels.swift": ["album: Album(id: album.id, name: album.name, artist: album.artist, artistId: "
+                                   "album.artistId,\n                                   coverArt: album.coverArt, year: "
+                                   "album.year, genre: album.genre,\n                                   musicBrainzId: "
+                                   "album.musicBrainzId, partial: true)"],
+    }, hosts
+    assert "AlbumInfoList(album: album)" in flat(member(album, "struct AlbumInfoSheet: View"))
+    assert "AlbumInfoList(album: Album(" in flat(member(code(PANELS), "private struct DockAlbumInfo: View"))
+    destination = flat(inside(code(INFO), ".navigationDestination(for: AlbumInfoPush.self)"))
+    assert destination.startswith("push in AlbumInfoList(album: push.album, loud: true) "), destination
 
 
 def test_the_phones_headings_are_white_at_16_with_more_room():
@@ -450,7 +488,7 @@ def test_a_fact_rows_value_is_in_the_words_face_but_a_paths():
     assert ".font(mono ? DockType.readout : DockType.small)" in fact and "Text(note) .font(DockType.label)" in fact
     #? Album info: its copyable rows (ids, barcodes) in the words' face, a path in the readout face
     album = code(ALBUM_INFO)
-    assert "DockFact(label: row.label, value: row.value, mono: row.path, note: note)" in album
+    assert "DockFact(label: row.label, value: row.value, mono: row.path, note: note, loud: loud)" in album
     assert ".font(row.path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))" in member(
         album, "private func words")
     #? the Mac album page's Properties: the Folder alone
@@ -511,3 +549,9 @@ def test_dw_css_carries_the_rules_the_app_is_drawn_from():
     for selector in (".dw.loud .group > .legend", ".dw.loud .crh", ".dw.loud .crh:first-of-type", ".dw.loud .cr > .who",
                      ".dw.loud .kv > span:last-child"):
         assert dw(selector)
+    #? (Info sorted's review, 2 Dec) no line over a box's first head: first-of-type never matches inside a box, whose
+    #? first div is its .legend, so the canvas's rule straight under it is the one that draws it so - and it stays
+    assert dw(".dw.loud .legend + .crh") == dw(".dw.loud .crh:first-of-type") == {
+        "margin-top": "0", "padding-top": "0", "border-top": "0"}
+    selectors = [rule[0] for rule in rules]
+    assert selectors.index([".dw.loud .legend + .crh"]) == selectors.index([".dw.loud .crh:first-of-type"]) + 1

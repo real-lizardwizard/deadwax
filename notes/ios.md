@@ -27482,7 +27482,8 @@ inherit; `.dw.ph .kv .mono:not(.ell)` 13px).
 
 - **Debug's groups are loud** on both devices (not drawn): they are Info's other tab, and quiet headings there beside
   loud ones on About would read as two Infos.
-- **Album info's own section headings stay quiet** (not asked, not drawn); only its values changed face.
+- **Album info's own section headings stay quiet** (not asked, not drawn); only its values changed face. (Overruled
+  in review: on the Mac, Album info opened inside Info is loud - see "After review: Album info loud inside Info".)
 - **"Who played on it"** on the drawings is a placeholder (the brief): Credits keeps credits.md's titles and heads.
 - **The Mac's buttons** keep the app's words, "Go to album" and "Go to artist" (the drawing's "Open album" /
   "Open artist" are not the app's), and the drawing's "track 1 of 10" in the header was never the app's - Track is
@@ -27632,3 +27633,67 @@ Checks run on this fix (c13d3bd8 with it):
 - check_project: ok. pyflakes src tests: clean.
 - pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1254 passed, 1 skipped.
 - Not run: anything on a phone (no Simulator). Check 731 is where the headings' room is seen.
+
+### After review: Album info loud inside Info
+
+App Design's ruling on the review's other points (2 Dec): **everything in the Mac's Info tab is loud** - About, Debug
+(the call above stands), and Album info when Info opens it from The album's button: its boxes' titles loud and its
+values in `--head`, like the rest. Where Album info's view is shared, it is loud only when Info hosts it.
+
+- **`AlbumInfoList(album:loud:)`** (AlbumInfoView.swift): a `var loud = false`, handed on by the Mac's
+  `DockGroup(legend: section.title, loud: loud)` and both of its facts (`DockFact(..., note: note, loud: loud)`, the
+  path's with `mono: row.path`). A link row stays in the accent, as Info's do. The phone's `PhoneGroup(legend:)` takes
+  none: the phone keeps Album info's groups as they were, wherever it is.
+- **Its three hosts:**
+
+  | host | where | look |
+  | --- | --- | --- |
+  | InfoView's `AlbumInfoPush` destination, `AlbumInfoList(album: push.album, loud: true)` | Info's The album > Album info (the Mac's side panel, and the phone's Info) | **loud** on the Mac; the phone's groups as before |
+  | `DockAlbumInfo` (MacPanels.swift) | the side panel's Info for an album selected in a list ("Selected album") | quiet - kept as it was, as the ruling asked ("the dock's Info for a selected album") |
+  | `AlbumInfoSheet` (AlbumView.swift's •••, MacRightClick.swift's menu) | an album page's Album info sheet | quiet |
+
+  `DockAlbumInfo` sits in the same side-panel tab as the song's Info, so it is the one App Design may want to turn
+  loud later; that is one argument there.
+- **dw.css**: the canvas's `.dw.loud .legend + .crh { margin-top: 0; padding-top: 0; border-top: 0; }`, directly under
+  `.dw.loud .crh:first-of-type` (left in place). `first-of-type` never matches inside a box, whose first div is its
+  `.legend`, so the boards drew a hairline over the first head the decision says has none. Nothing in the app changes
+  for it: CreditsGroup already draws no line over its first head.
+
+Tests:
+- test_ios_info_sorted.py `test_album_info_is_loud_only_where_the_info_tab_opens_it` (new): `var loud = false`; the
+  Mac's box and both facts hand `loud` on, the phone's row and group never; the hosts are exactly the three above, Info's
+  alone passing `loud: true`.
+- `test_the_macs_other_boxes_keep_their_title` lets Album info's DockGroup and DockFact hand on `loud: loud`; every
+  other `loud` argument is still `loud: true` in Info's two files.
+- `test_dw_css_carries_the_rules_the_app_is_drawn_from`: the new rule's three zeros, the same as first-of-type's, and
+  the rule straight after it.
+- test_ios_dock_look.py's two Album info pins (the infoSection and the row to copy) and the dock's push carry `loud`.
+
+Mutations, each put back (sha256 checked), against the look tests (info_sorted, dock_look, nowplaying_pages_look,
+credits_look, lastfm_a4, holdouts_look):
+
+| mutation | caught by |
+| --- | --- |
+| Info's push without `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it; test_no_dock_tab_has_a_bar_a_title_or_a_done |
+| the dock's selected album `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| the album page's sheet `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| Album info's Mac box without `loud: loud` | test_album_info_is_loud_only_where_the_info_tab_opens_it; test_info_for_an_album_and_an_artist |
+| its plain fact without `loud: loud` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| its Mac box always `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it; test_the_macs_other_boxes_keep_their_title; test_info_for_an_album_and_an_artist |
+| the phone's groups `loud: loud` | the same three |
+| `var loud = true` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| the canvas rule removed | test_dw_css_carries_the_rules_the_app_is_drawn_from |
+| the canvas rule keeping its border | test_dw_css_carries_the_rules_the_app_is_drawn_from |
+
+Docs: docs/ios.md's paragraph on Info's headings says Album info opened from The album's button looks the same, and
+Album info anywhere else keeps the grey titles; check 736 asks for both.
+
+Checks run on this change (fd2b1909 with it):
+- `swift test` (whole, scratch deadwax-swift-info): 2832 passed - 2652 in 270 suites, 168 in 21 (the six known
+  issues), 12 in 1. Nothing in DeadwaxKit changed; run because the views did.
+- Unsigned builds through build-locked.sh: iOS Debug (dd-info-ios) and Mac Catalyst Release (arm64, dd-info-mac), both
+  BUILD SUCCEEDED with AlbumInfoView and InfoView compiled, the one appintentsmetadataprocessor warning each.
+- check_project: ok. pyflakes src tests: clean. vocabulary.sim.cjs (TMPDIR resolved with `pwd -P`): all passed.
+- pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1255 passed, 1 skipped.
+- Not run: anything on a Mac or a phone (no Simulator, nothing launched). Check 736 is where the Mac's loud boxes are
+  seen; Album info opened from The album's button is now among them.
