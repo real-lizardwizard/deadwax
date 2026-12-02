@@ -317,14 +317,14 @@ def test_the_guide_says_where_pins_are_and_what_is_left_to_check():
     assert "A pin made a moment ago joins Edit's rows once deadwax has it." not in said
     assert "then the **pin** ([Pins](#pins))" in docs
     assert "  - **Pinned**, only once something is pinned (see [Pins](#pins))" in docs
-    # the checks: their own #### section after Faster's and before what it can't do, 680-689 each not done yet, the
-    # last both phones with the Mac's sidebar in it
+    # the checks: their own #### section after Faster's and before what it can't do, 680-689 each with its state
+    # (Not done yet, or Partly done / Done as James finds them), the last both phones with the Mac's sidebar in it
     order = [docs.index(heading) for heading in ("#### Faster (670-676)", "#### Pins (680-689)",
                                                  "## What it can't do yet")]
     assert order == sorted(order)
     checks = docs[order[1]:order[2]]
     for number in range(680, 690):
-        assert re.search(rf"^- \*\*{number} [^*]+\.\*\* \*\*Not done yet\.\*\*", checks, re.M), number
+        assert re.search(rf"^- \*\*{number} [^*]+\.\*\* \*\*(Not done yet\.|Partly done|Done[^*]*)\*\*", checks, re.M), number
     last = checks[checks.index("- **689 Both phones.** **Not done yet.**"):]
     assert "the Mac's sidebar" in last
     flat_checks = flat(checks)

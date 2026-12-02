@@ -8285,14 +8285,15 @@ differently.
 Albums and artists can be pinned to the top of the Library's Albums and Artists, in your own order, and to the Mac's
 sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this needs a setting.
 
-- **680 Pin an album.** **Not done yet.** Open an album of yours and tap the **pin** at the right of the top row: it
-  fills. Go to the Library's Albums: under the line, **Pinned** with **Edit** in purple at its end, the album as a
-  tile, then **All albums** over the whole list - and the count on the line is what it was. Switch to List: the pin is
-  a row, as the list's are. Open the web app's Home: the album is pinned there too. Quit the app (swipe it away) and
-  open it again: on Albums the Pinned part is there with the list, not dropped in above it a moment later. Back on
-  the album's page, tap the pin again: it empties, and Albums is just as it was before, with no Pinned and no All
-  albums. Say if anything on the page moved or flickered as the Pinned part came or went, or if the albums under it
-  redrew (covers blinking) rather than just moving down or up.
+- **680 Pin an album.** **Partly done** (Green Anole and the Mac, 2 Dec, 735589c4: "pins work on both, sidebar shows
+  them on mac" - pinning works; the Pinned part at once on reopening, and nothing moving or redrawing, not yet). Open an
+  album of yours and tap the **pin** at the right of the top row: it fills. Go to the Library's Albums: under the line,
+  **Pinned** with **Edit** in purple at its end, the album as a tile, then **All albums** over the whole list - and the
+  count on the line is what it was. Switch to List: the pin is a row, as the list's are. Open the web app's Home: the
+  album is pinned there too. Quit the app (swipe it away) and open it again: on Albums the Pinned part is there with the
+  list, not dropped in above it a moment later. Back on the album's page, tap the pin again: it empties, and Albums is
+  just as it was before, with no Pinned and no All albums. Say if anything on the page moved or flickered as the Pinned
+  part came or went, or if the albums under it redrew (covers blinking) rather than just moving down or up.
 - **681 The •••, and an artist.** **Not done yet.** On another album's **•••**, tap **Pin**: the menu closes and the
   notice says "Pinned" and its name; the ••• now says **Unpin**. Open an artist: the ••• has **Pin** too, and the pin
   glyph is beside it. Pin them with the glyph, then go to the Library's Artists: **Pinned**, the artist as a row like
@@ -8332,25 +8333,28 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
   another tab and back (or put the app in the background and bring it back): Albums is Downloaded, with no Pinned
   part - Downloaded has none. Turn WireGuard back on, go to another tab and back: Albums, with its pins and Edit
   still open with your move; tap Done and it's saved. The controls light, and pinning works again.
-- **687 The Mac's toolbars and right-clicks.** **Not done yet.** On the Mac, an album's toolbar ends with **Pin**:
-  click it and it reads **Pinned**, lit as a chosen thing is; click again and it's Pin. Narrow the window until the
-  toolbar folds: the ••• has Pin or Unpin. Right-click an album's tile or row anywhere: Pin or Unpin is in its menu.
-  An artist's page: **Pin** at the toolbar's end (in its ••• when narrow). The Library's Artists: right-click an
-  artist's row or picture - Pin or Unpin is all it offers. An album you don't have: **Pin** at its toolbar's end.
-  Known, not new: just after an album's tags are edited, until Navidrome has scanned it again, a right-click may
-  offer Pin for an album that's pinned, and pinning there makes a second pin of it - Unpin one.
-- **688 The Mac's sidebar.** **Not done yet.** With nothing pinned, the sidebar has no Pinned heading at all. Pin an
-  album and an artist: **Pinned** appears between Library and Playlists, one row of words each, the newest first.
-  Click each: its page opens. Right-click a row > **Unpin**: the row goes, and with the last one gone the heading goes
-  too. Click a pinned album that's gone (685): the notice says why, and nothing opens. Quit the Mac app and open it
-  again: Pinned is there at once, as you left it. Rows can't be dragged; reorder on the phone (683) and the sidebar
-  follows the next time the Mac asks for pins - when you switch back to the Mac app, or open an album or an artist -
-  but only once the pins it has are more than 30 seconds old: switch back within 30 seconds of its last ask and it
-  keeps what it has; wait, switch away and back again, and it follows. Quit the Mac app, drag the last pin to the top
-  on the web app's Home, then open the Mac app and right-click a pin at once: **Unpin** is dimmed until the Mac has
-  deadwax's answer (perhaps too quickly to see), and the sidebar then has the web's order; Unpin one, and the others
-  keep the web's order, on the web too.
-  Known, not new: a pinned row isn't drawn as the chosen row while its page is open, as a playlist's row is.
+- **687 The Mac's toolbars and right-clicks.** **Partly done** (the Mac, 2 Dec, 735589c4: "pins work on both, sidebar
+  shows them on mac" - pinning works on the Mac; the folded •••, the right-clicks and an album you don't have, not yet).
+  On the Mac, an album's toolbar ends with **Pin**: click it and it reads **Pinned**, lit as a chosen thing is; click
+  again and it's Pin. Narrow the window until the toolbar folds: the ••• has Pin or Unpin. Right-click an album's tile
+  or row anywhere: Pin or Unpin is in its menu. An artist's page: **Pin** at the toolbar's end (in its ••• when narrow).
+  The Library's Artists: right-click an artist's row or picture - Pin or Unpin is all it offers. An album you don't
+  have: **Pin** at its toolbar's end. Known, not new: just after an album's tags are edited, until Navidrome has scanned
+  it again, a right-click may offer Pin for an album that's pinned, and pinning there makes a second pin of it - Unpin
+  one.
+- **688 The Mac's sidebar.** **Partly done** (the Mac, 2 Dec, 735589c4: "pins work on both, sidebar shows them on mac" -
+  the sidebar shows them; Unpin, a gone album, quitting and reopening, and following a phone's reorder, not yet). With
+  nothing pinned, the sidebar has no Pinned heading at all. Pin an album and an artist: **Pinned** appears between
+  Library and Playlists, one row of words each, the newest first. Click each: its page opens. Right-click a row >
+  **Unpin**: the row goes, and with the last one gone the heading goes too. Click a pinned album that's gone (685): the
+  notice says why, and nothing opens. Quit the Mac app and open it again: Pinned is there at once, as you left it. Rows
+  can't be dragged; reorder on the phone (683) and the sidebar follows the next time the Mac asks for pins - when you
+  switch back to the Mac app, or open an album or an artist - but only once the pins it has are more than 30 seconds
+  old: switch back within 30 seconds of its last ask and it keeps what it has; wait, switch away and back again, and it
+  follows. Quit the Mac app, drag the last pin to the top on the web app's Home, then open the Mac app and right-click a
+  pin at once: **Unpin** is dimmed until the Mac has deadwax's answer (perhaps too quickly to see), and the sidebar then
+  has the web's order; Unpin one, and the others keep the web's order, on the web too. Known, not new: a pinned row
+  isn't drawn as the chosen row while its page is open, as a playlist's row is.
 - **689 Both phones.** **Not done yet.** On both phones and the Mac, each signed in as its own person: James's pins
   are James's and Ethan's are Ethan's, on the phones' Library and the Mac's sidebar alike. Leave the other phone,
   signed in as the same person, on Albums and lock it; pin an album on the first phone, then unlock the other and
