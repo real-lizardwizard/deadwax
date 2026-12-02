@@ -398,7 +398,7 @@ def test_the_test_album_is_ten_flacs_of_beeps_at_known_times_and_a_tone_across_a
 
 
 def test_the_verifiers_fixtures_are_the_scripts_and_libsndfile_hears_what_their_md5_says():
-    """DeadwaxAudio's download verifier (notes/ios-specs/phase2-downloads.md 8.4) is tested on four small FLACs written by
+    """DeadwaxAudio's download verifier (notes/ios-specs/phase2-downloads.md 8.4) is tested on five small FLACs written by
     make-test-album.py's own encoder. Here they are made again (the committed bytes are the script's), and decoded by
     libsndfile - an independent decoder - so the Swift test's "matched" has a reference: the 16/44.1 and 24/96 files'
     sound hashes to their STREAMINFO MD5, the changed one's doesn't (though every frame decodes), and the last has none."""
@@ -421,7 +421,8 @@ def test_the_verifiers_fixtures_are_the_scripts_and_libsndfile_hears_what_their_
         width = (bits + 7) // 8
         packed = b"".join(int(v).to_bytes(width, "little", signed=True) for v in ints.reshape(-1))
         heard = int(hashlib.md5(packed).hexdigest(), 16)
-        assert rate == info.sample_rate and samples.shape == (3072, 2)
+        frames = album.LONG_FRAMES if name == "verify-16-44k-long.flac" else 3072
+        assert rate == info.sample_rate and samples.shape == (frames, 2)
         if name.endswith("no-md5.flac"):
             assert info.md5_signature == 0
         elif "changed" in name:

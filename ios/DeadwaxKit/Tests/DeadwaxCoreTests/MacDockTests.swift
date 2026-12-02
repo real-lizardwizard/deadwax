@@ -194,12 +194,29 @@ import Testing
         for playing in [false, true] {
             #expect(MacDock.infoSubject(selected: .album, playing: playing) == .selected(.album))
             #expect(MacDock.infoSubject(selected: .artist, playing: playing) == .selected(.artist))
+            // (credits, slice C2) a song selected on an album page: its own Info, whatever is playing
+            #expect(MacDock.infoSubject(selected: .song, playing: playing) == .selected(.song))
+            #expect(MacDock.infoSubject(selected: .song, playing: playing, selectedSong: "so-1", playingSong: "so-2")
+                == .selected(.song))
+            #expect(MacDock.infoSubject(selected: .song, playing: playing, selectedSong: "so-1", playingSong: nil)
+                == .selected(.song))
         }
+        // (C2, App Design's ruling of 1 Dec) the song selected that is the song playing reads as Playing - its Debug,
+        // Gapless, Normalization and EQ the playing song's - and its heading says so
+        let same = MacDock.infoSubject(selected: .song, playing: true, selectedSong: "so-1", playingSong: "so-1")
+        #expect(same == .playing && MacDock.Words.heading(same) == "Playing")
+        // an album or an artist selected keeps "selection, else playing": the song ids are a song row's alone
+        #expect(MacDock.infoSubject(selected: .album, playing: true, selectedSong: "so-1", playingSong: "so-1")
+            == .selected(.album))
+        #expect(MacDock.infoSubject(selected: .artist, playing: true, selectedSong: "so-1", playingSong: "so-1")
+            == .selected(.artist))
         #expect(MacDock.infoSubject(selected: nil, playing: true) == .playing)
         #expect(MacDock.infoSubject(selected: nil, playing: false) == .nothing)
         // and its heading says which
         #expect(MacDock.Words.heading(.selected(.album)) == "Selected album")
         #expect(MacDock.Words.heading(.selected(.artist)) == "Selected artist")
+        #expect(MacDock.Words.heading(.selected(.song)) == "Selected song")
+        #expect(MacDock.Selected.allCases == [.album, .artist, .song])
         #expect(MacDock.Words.heading(.playing) == "Playing")
         #expect(MacDock.Words.heading(.nothing) == nil)
         // the selected artist's page, worded as Info's Go to album

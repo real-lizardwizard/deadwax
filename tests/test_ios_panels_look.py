@@ -269,7 +269,10 @@ def test_a_dock_tab_with_nothing_to_be_about_says_so():
         assert gone not in shown, gone
     #? Info's own subject is the same rule's: never InfoView without a song playing
     info = member(panels, "struct DockInfo: View")
-    assert "MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil)" in info
+    #? (credits C2, App Design's ruling of 1 Dec) and the selected song's id beside the playing one's: a song row
+    #? selected that is the song playing reads as Playing
+    assert "MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil," in info
+    assert "playingSong: player.current?.track.id)" in info
     rule = member(bare(DOCK), "public static func empty")
     assert "case .upNext: return playing ? nil : Words.nothingPlaying" in rule
     assert "infoSubject(selected: selected ? .album : nil, playing: playing) == .nothing" in rule

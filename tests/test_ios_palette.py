@@ -515,20 +515,48 @@ def test_the_bars_run_smooth_only_while_the_song_plays():
     assert "player.clock()" in (APP / "Player" / "LyricsView.swift").read_text(encoding="utf-8")
 
 
-def test_the_librarys_top_is_in_ioss_own_bar():
-    # 27 Nov, James: "can we get a more elegant solution for this Dynamic Island? ... I feel like there's probably a
-    # pretty simple fix to take care of that permanently". The Library's root was the one page that hid iOS's navigation
-    # bar and drew its own top, and under that hidden bar SwiftUI gave its views a top safe area of 0 where the window's
-    # was 62 (15 Nov to 25 Nov: four rounds of a probe measuring the row and padding it down, each failing anew). Now the
-    # iPhone's Library keeps iOS's bar, as Album, Artist and Playlist do, with Find, the switch and the ••• as its items -
-    # iOS places the bar under the status bar and the island - and nothing measures where the top stands.
+def _flat(code):
+    return re.sub(r"\s+", " ", code)
+
+
+def _braced(text, opening):
+    """What the brace at `opening` holds, up to its own closing brace."""
+    depth = 0
+    for at in range(opening, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[at], 0)
+        if depth == 0:
+            return text[opening + 1:at]
+    raise AssertionError(text[opening:opening + 80])
+
+
+def _toolbar_contents(code):
+    """Every piece of toolbar content in one file's bare code: what a `toolbar { }` or `.flatToolbar { }` holds, the body
+    of a `@ToolbarContentBuilder` var or func, and the body of a struct that is ToolbarContent - never a
+    `@ToolbarContentBuilder` parameter's function (FlatToolbar's own, a view, asks the version of the view)."""
+    found = []
+    for match in re.finditer(r"(?:\btoolbar|\.flatToolbar) \{", code):
+        found.append(_braced(code, match.end() - 1))
+    for match in re.finditer(r"@ToolbarContentBuilder\s+(?:(?:private|fileprivate)\s+)?(?:var|func)\b[^{]*\{", code):
+        found.append(_braced(code, match.end() - 1))
+    for match in re.finditer(r"\bstruct \w+(?:<[^>]*>)?: ToolbarContent \{", code):
+        found.append(_braced(code, match.end() - 1))
+    return found
+
+
+def test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row():
+    # 1 Dec (notes/ios.md "The Library's hang on open, and its top out of iOS's bar (1 Dec)"): James's app froze on open.
+    # Time Profiler on ios 0c98105c: 10,771 main-thread samples in one CA::Transaction::commit - a layout pass without
+    # end, in the pager's scrollPosition (ScrollViewCommitMutation, findClosestSubview) and containerRelativeFrame, under
+    # iOS's visible navigation bar (_edgeInsetsForChildViewController) - where 27 Nov (e7ff4136) had put the Library's
+    # top, Find, the switch and the ••• as the bar's items (LibraryBar). Under a hidden bar the pager had never looped. So
+    # the phone's Library root hides iOS's bar again and draws its own row (LibraryTop) in the bar's faces; the pages
+    # pushed over it keep iOS's bar and their titles; the Mac is as it was.
     look = _phone_look()
     sources = {path.relative_to(APP).as_posix(): path.read_text(encoding="utf-8") for path in APP.rglob("*.swift")}
     library = look.bare(sources["Library/LibraryView.swift"])
     top = look.bare(sources["Library/LibraryTop.swift"])
-    # no page hides the navigation bar on the phone outside a sheet and the Mac: the Library's is the Mac's half alone,
-    # and the other four are the Mac's side panel (Info's and the Queue's without a sheet, the dock's pushed pages,
-    # and - R17 - the EQ's root there, EQScreen's `top`)
+    # the pages that hide the navigation bar: the Library's root (both devices) and the Mac's side panel's four (Info's
+    # and the Queue's without a sheet, the dock's pushed pages, and - R17 - the EQ's root there, EQScreen's `top`)
     hiding = sorted(name for name, text in sources.items() if ".toolbar(.hidden, for: .navigationBar)" in text)
     assert hiding == ["EQ/EQScreen.swift", "Info/InfoView.swift", "Library/LibraryView.swift", "Player/MacPanels.swift",
                       "UpNext/UpNextScreen.swift"], hiding
@@ -537,93 +565,77 @@ def test_the_librarys_top_is_in_ioss_own_bar():
     other = re.compile(r"\.toolbar\(\.hidden\)|toolbarVisibility\(\s*\.hidden|for: [^)]*\.navigationBar\s*,|"
                        r"for: [^)]*,\s*\.navigationBar|navigationBarHidden\(|\.toolbar\(removing:")
     assert not [name for name, text in sources.items() if other.search(look.bare(text))]
-    assert ".toolbar(.hidden, for: .navigationBar)" not in look.phone_path(library)
-    assert library.count(".toolbar(.hidden, for: .navigationBar)") == 1
-    mac_top = library[library.index("if Platform.mac {", library.index("private func top(over pages:")):]
-    assert mac_top.index(".toolbar(.hidden, for: .navigationBar)") < mac_top.index("} else {\n            LibraryBar(")
     for name, sheet in (("Info/InfoView.swift", "if let sheet {"), ("UpNext/UpNextScreen.swift", "if let sheet {")):
         code = look.bare(sources[name])
         hidden = code.index(".toolbar(.hidden, for: .navigationBar)")
         opened = code.rindex(sheet, 0, hidden)
         assert "} else {" in code[opened:hidden], name
     assert "DockBackTop" in sources["Player/MacPanels.swift"]
-    # the phone's Library: LibraryBar over the pages, inline and titled for the Back of what is pushed over it, the
-    # pages - the banner, then the pager - under it in a VStack, never an inset
+    # the Library's root hides it twice - the Mac's half, as it was, and the phone's - and the phone's path once
     phone = look.phone_path(library)
+    assert library.count(".toolbar(.hidden, for: .navigationBar)") == 2
+    assert phone.count(".toolbar(.hidden, for: .navigationBar)") == 1
+    mac_top = library[library.index("if Platform.mac {", library.index("private func top(over pages:")):]
+    assert mac_top.index(".toolbar(.hidden, for: .navigationBar)") < mac_top.index(
+        "} else {\n            VStack(spacing: 0) {\n                LibraryTop(")
+    # the phone's: the row (LibraryTop, come down `rowRoom` inside itself), then the pages - the banner, then the pager -
+    # one stack TOP-aligned in the root's whole height (minHeight 0: never grown past its room, so never centred up
+    # past the top), the top safe area ignored (SwiftUI's was the short one: the row's place is the window's reading
+    # alone), iOS's bar hidden
+    drawn = _flat(phone[phone.index("private func top(over pages:"):phone.index("private var rowRoom:")])
+    assert ("VStack(spacing: 0) { LibraryTop(finding: finding, findLabel: findPrompt(shownPage), openFind: { openFind() }, "
+            "pages: words, above: rowRoom) { findField(shownPage) } switcher: { switcher(order) } more: { more(albums: "
+            "list, can: can) } pages } .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top) "
+            ".ignoresSafeArea(.container, edges: .top) .toolbar(.hidden, for: .navigationBar)") in drawn, drawn
+    assert "alignment: .center" not in drawn and ".safeAreaInset(edge: .top" not in library
+    # the pages as they were: the banner over the pager, the pager's own code untouched (its scrollPosition, its
+    # containerRelativeFrame, its phase and the settled page), titled for the Back of what is pushed over it
     pager = phone[phone.index("private func pager(albums: AlbumList)"):phone.index("private func pageView(")]
-    assert ".safeAreaInset(edge: .top" not in library and ".showsOfflineBanner()" not in pager
+    assert ".showsOfflineBanner()" not in pager
     order = [pager.index(part) for part in ("let pages = VStack(spacing: 0) {", "OfflineBanner()",
                                              "ScrollView(.horizontal)", ".containerRelativeFrame([.horizontal, .vertical])",
+                                             ".scrollPosition(id: $scrolled, anchor: .center)",
+                                             ".pagerPhase(moving: $paging, settled: settled)",
                                              "return top(over: pages,", ".navigationTitle(")]
     assert order == sorted(order)
-    assert "LibraryBar(finding: finding, findLabel: findPrompt(shownPage), openFind: { openFind() }, pages: words) {" in phone
-    assert "LibraryTop(" not in phone
-    bar = top[top.index("struct LibraryBar<"):top.index("struct LibraryFindButton: View {")]
-    assert ".navigationBarTitleDisplayMode(.inline)" in bar
-    # the three placements, in the bar's order: Find leading, the switch the principal item (or, folded, the place held
-    # empty so iOS draws no title), the ••• trailing
-    places = [bar.index(part) for part in ("LibraryBarItem(placement: .topBarLeading) {\n                LibraryFindButton(",
-                                           "LibraryBarItem(placement: .principal) {",
-                                           "LibraryBarItem(placement: .topBarTrailing) {\n                more\n")]
-    assert places == sorted(places)
-    principal = re.sub(r"\s+", " ", bar[places[1]:places[2]])
-    # the principal item: a clear full-width view in both states, reading the slot iOS gives it (alone, folded - the
-    # place held so iOS draws no title), and the switch over it in the room, unfolded
-    assert principal.startswith(
-        "LibraryBarItem(placement: .principal) { ZStack { Color.clear .frame(maxWidth: .infinity, maxHeight: 0) "
-        ".onGeometryChange(for: CGFloat.self) { (place: GeometryProxy) -> CGFloat in place.size.width } action: { "
-        "(width: CGFloat) -> Void in slot = width } .accessibilityHidden(true) if !folds { switcher "
-        ".frame(idealWidth: room, maxWidth: room) } } }"), principal
-    assert bar.count("LibraryBarItem(placement:") == 3 and "ToolbarItem(" not in bar
-    # nothing on the bar's items stops a tap: no item disabled, nothing in them out of hit testing
-    for code in (bar, top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryTopRow")],
-                 library[library.index("private func switcher("):library.index("private func more(")],
-                 library[library.index("private func more("):library.index("private func menuItem(")]):
-        assert ".allowsHitTesting(false)" not in code and not re.search(r"\.disabled\((?!!item\.enabled)", code), code[:80]
-    # no glass behind any of them on iOS 26 and later (iOS's glass circles: "a no-no", James): (27 Nov, no circles in the
-    # bars) the three in the one flat bar every pushed page's items are in, `.flatToolbar { }` (FlatToolbar.swift, its
-    # own test tests/test_ios_flat_bars.py), the bar's only toolbar
-    assert top.count(".flatToolbar {") == 1 and top.count("toolbar {") == 0 and top.count(".toolbar(") == 0
-    assert "sharedBackgroundVisibility" not in top and "libraryBarItems" not in top
-    # no item of the Library's bar outside it (the switch too: on a capsule it would be glass, and the line under it
-    # lights its Yours | All with the switch's own line) - the three made inside it, and nowhere else
-    items = bar[bar.index(".flatToolbar {"):]
-    assert items.count("LibraryBarItem(placement:") == bar.count("LibraryBarItem(placement:") == 3
-    # and the version asked at the view, never inside toolbar content: an `if #available` there is
-    # ToolbarContentBuilder's buildLimitedAvailability, iOS 17.5 in the SDK, a crash on 17.0-17.4 swiftc doesn't flag
-    def braced(text, opening):
-        depth = 0
-        for at in range(opening, len(text)):
-            depth += {"{": 1, "}": -1}.get(text[at], 0)
-            if depth == 0:
-                return text[opening + 1:at]
-        raise AssertionError(text[opening:opening + 80])
-    contents = [braced(text, match.end() - 1) for text in (top, library)
-                for match in re.finditer(r"(?:\btoolbar|\.flatToolbar) \{", text)]
-    # the bar's flat one and Edit order's sheet's Done
-    assert len(contents) == 2 and "LibraryBarItem(placement: .topBarLeading)" in contents[0]
-    assert not [content for content in contents if "#available" in content], contents
-    item = top[top.index("private struct LibraryBarItem<"):top.index("private struct LibraryTopRow: Layout {")]
-    assert "ToolbarItem(placement: placement) {\n            item\n                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)" in item
-    # the same faces as the Mac's row: Find's glyph and the ••• PhoneCircleStyle's, the switch DWSegmented large
-    find = top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryBarItem<")]
+    # no bar of the Library's own any more: no LibraryBar, no item of it, nothing of a toolbar in the row
+    for name, text in sources.items():
+        assert not re.search(r"\bLibraryBar(?:Item)?\b", look.bare(text)), name
+    for part in ("toolbar", "Toolbar", "sharedBackgroundVisibility", "#available", "navigationBarTitleDisplayMode"):
+        assert part not in top, part
+    # the faces the bar gave them, kept: Find's glyph and the •••'s bare (PhoneCircleStyle - no circle, no glass), the
+    # switch DWSegmented large, the row capped at xxxLarge
+    find = top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryTopRow")]
     assert ".buttonStyle(PhoneCircleStyle())" in find and "Image(systemName: " in find
     assert sources["Library/LibraryTop.swift"].count('Image(systemName: "magnifyingglass")') == 1
     more = library[library.index("private func more("):library.index("private func menuItem(")]
     assert ".menuStyle(.button)\n        .buttonStyle(PhoneCircleStyle())" in more
     assert "spoken: LibrarySwitchWords.switchLabel, large: true)" in library
-    # dressed as the page, as the other pages' bars are: the page's black behind it (a background, as AlbumView's and
-    # PlaylistView's), the bar iOS's own - no toolbar background or edge effect set anywhere in the app
-    assert ".background(DWPalette.page)\n        .navigationBarTitleDisplayMode(.inline)" in bar
+    row = top[top.index("struct LibraryTop<"):top.index("struct LibraryFindButton: View {")]
+    assert ".accessibilityElement(children: .contain)" in row and row.count(".dynamicTypeSize(...DynamicTypeSize.xxxLarge)") == 1
+    # nothing in the row stops a tap: nothing disabled, nothing out of hit testing
+    for code in (row, find, library[library.index("private func switcher("):library.index("private func more(")], more):
+        assert ".allowsHitTesting(false)" not in code and not re.search(r"\.disabled\((?!!item\.enabled)", code), code[:80]
+    # and the version is never asked inside toolbar content, anywhere in the app: an `if #available` there is
+    # ToolbarContentBuilder's buildLimitedAvailability, iOS 17.5 in the SDK - a crash on 17.0-17.4 that swiftc doesn't
+    # flag (FlatToolbar.swift asks it of the view)
+    contents = {name: _toolbar_contents(look.bare(text)) for name, text in sources.items()}
+    assert sum(len(found) for found in contents.values()) >= 30
+    assert not [name for name, found in contents.items() for content in found if "#available" in content]
+    # dressed as the page: no toolbar background or edge effect set anywhere in the app
     for name, text in sources.items():
         assert not re.search(r"\.toolbarBackground|scrollEdgeEffect|UINavigationBarAppearance|shadowImage",
                              look.bare(text)), name
-    # what reaches the top edge (any ignore but the bottom's alone) is a fill: the Mac's row's (LibraryTop - the
-    # phone's has none), RootView's background, Now Playing's black and its blurred cover, MainTabs's clear reader of
-    # the screen's layout, and the sheets' grounds - a new one must be a fill too, or keep its content in the safe area
-    assert top.count("ignoresSafeArea") == 1
+    # what reaches the top edge (any ignore but the bottom's alone) is a fill - or, the phone's Library stack alone, a
+    # stack whose row comes down by the window's reading: the row's own page black (LibraryTop's background), the
+    # phone's root ground (libraryGround: the page's black, and the window's reader, which draws nothing), RootView's
+    # background, Now Playing's black and its blurred cover, MainTabs's clear reader of the screen's layout, and the
+    # sheets' grounds - a new one must be a fill too, or keep its content in the safe area
+    assert top.count("ignoresSafeArea") == 2
     assert ".background {\n            Palette.page\n                .ignoresSafeArea(.container, edges: .top)\n" in top
-    assert "ignoresSafeArea" not in bar
+    ground = _flat(top[top.index("func libraryGround("):top.index("struct LibraryWindowTop")])
+    assert "background { ZStack { DWPalette.page LibraryWindowTop(read: read) } .ignoresSafeArea() }" in ground
+    assert library.count("ignoresSafeArea") == 1 and "alignment: .top) .ignoresSafeArea(.container, edges: .top)" in drawn
     design = (REPO / "ios" / "design" / "dw.css").read_text(encoding="utf-8")
     assert re.search(r"^\.dw\.ph \{ background: #000;", design, re.M)
     assert palette_rgb("page") == (0, 0, 0)
@@ -643,10 +655,11 @@ def test_the_librarys_top_is_in_ioss_own_bar():
     # (R14) People's sheets' ground (PeopleSheetPage), as the manual search's: a fill behind its scroll view.
     # (R18) The panel review's sheets' ground (SheetPage: Add to a playlist, New playlist), the same: a fill behind its
     # scroll view, its parts keeping to the safe area.
-    assert reaching == {"Library/LibraryTop.swift": 1, "Root/RootView.swift": 1, "Player/NowPlayingView.swift": 2,
-                        "Root/MainTabs.swift": 1, "Player/CoverViewer.swift": 2, "Edit/ReleasePage.swift": 1,
-                        "Root/DesktopFrame.swift": 1, "Get/ManualSearchSheet.swift": 1,
-                        "Manage/PeopleSheets.swift": 1, "Shared/SheetLook.swift": 1}
+    # (1 Dec) The Library's two in LibraryTop.swift (the row's black, the root's ground) and its stack in LibraryView.
+    assert reaching == {"Library/LibraryTop.swift": 2, "Library/LibraryView.swift": 1, "Root/RootView.swift": 1,
+                        "Player/NowPlayingView.swift": 2, "Root/MainTabs.swift": 1, "Player/CoverViewer.swift": 2,
+                        "Edit/ReleasePage.swift": 1, "Root/DesktopFrame.swift": 1, "Get/ManualSearchSheet.swift": 1,
+                        "Manage/PeopleSheets.swift": 1, "Shared/SheetLook.swift": 1}, reaching
     sheet = sources["Shared/SheetLook.swift"]
     assert [line.strip() for line in sheet.splitlines() if "ignoresSafeArea" in line] == [
         ".background(SheetLook.ground.ignoresSafeArea())"]
@@ -672,150 +685,218 @@ def test_the_librarys_top_is_in_ioss_own_bar():
     assert ".background((Platform.mac ? DWPalette.bg : DWPalette.page).ignoresSafeArea())" in sources["Root/RootView.swift"]
 
 
-def test_nothing_measures_the_librarys_top():
-    # (27 Nov) The measuring is gone, whole: the probe (TopProbe), Core's TopClearance and its tests, the stillness and
-    # the reads again, the word every sheet said as it went (appPresentationGone, the probe's alone), and Debug's Top
-    # line (DebugModel.libraryTop). Nothing in the app reads a top safe area for the Library or computes a padding for
-    # its top: the only top inset read anywhere is the Mac's desktop frame's, for its title strip.
+def test_the_librarys_row_is_placed_by_the_window_one_way():
+    # (1 Dec) The row comes down by Core's LibraryTopRoom padding - max(0, the window's top inset - where the Library's
+    # container stands in its window) - and that value flows ONE way: window -> reading -> padding. What is read is a
+    # UIKit view in the root's full-bleed ground (LibraryWindowTop in libraryGround, the page's fill's own layer - never
+    # the row, nor anything in it), in its own window (never KeyWindow); it is read on the main loop's next turn, never
+    # inside UIKit's layout pass (26 Nov's freeze wrote state there), told on only when it changed, and held while
+    # anything is presented. The padding is applied inside the row, never to the ground: nothing it moves is read. So
+    # nothing can loop. Not to come back: TopProbe on the row, TopClearance's kept/held/settled rules, Stillness, Debug's
+    # old Top line, appPresentationGone.
     look = _phone_look()
     core = REPO / "ios" / "DeadwaxKit"
     assert not (core / "Sources" / "DeadwaxCore" / "TopClearance.swift").exists()
     assert not (core / "Tests" / "DeadwaxCoreTests" / "TopClearanceTests.swift").exists()
     swift = {path: look.bare(path.read_text(encoding="utf-8")) for path in (REPO / "ios").rglob("*.swift")}
     for path, code in swift.items():
-        for gone in ("TopClearance", "TopProbe", "libraryTop", "Stillness", "appPresentationGone"):
+        for gone in ("TopClearance", "TopProbe", "libraryTop", "Stillness", "appPresentationGone", "barRoom",
+                     "barFolds"):
             assert not re.search(rf"\b{gone}\b", code), (path.name, gone)
-    top_reads = sorted(path.relative_to(APP).as_posix() for path, code in swift.items()
-                       if APP in path.parents and re.search(r"safeAreaInsets\.top|safeAreaInsetsDidChange", code))
-    assert top_reads == ["Root/DesktopFrame.swift"], top_reads
-    view = look.bare((APP / "Library" / "LibraryView.swift").read_text(encoding="utf-8"))
-    view = view[:view.index("extension LibraryView where Desk == EmptyView")]
-    top = look.bare((APP / "Library" / "LibraryTop.swift").read_text(encoding="utf-8"))
+    app = {path.relative_to(APP).as_posix(): code for path, code in swift.items() if APP in path.parents}
+    # the top inset is read in two places: the Mac's desktop frame, for its title strip, and the Library's window reader
+    top_reads = sorted(name for name, code in app.items() if re.search(r"safeAreaInsets\.top|safeAreaInsetsDidChange", code))
+    assert top_reads == ["Library/LibraryTop.swift", "Root/DesktopFrame.swift"], top_reads
+    top = app["Library/LibraryTop.swift"]
+    library = app["Library/LibraryView.swift"]
+    view = library[:library.index("extension LibraryView where Desk == EmptyView")]
+    row = top[top.index("struct LibraryTop<"):top.index("struct LibraryFindButton: View {")]
+    reader = top[top.index("struct LibraryWindowTop: UIViewRepresentable {"):]
+    # the reader is made in one place, the root's ground - in the same layer as the page's fill, full bleed (every safe
+    # area ignored, the keyboard's too) - and that ground is put on the root once, on LibraryView's `ZStack { root }`,
+    # under every one of the root's moments: never on the row, nor in anything it draws
+    assert [name for name, code in app.items() if "LibraryWindowTop" in code] == ["Library/LibraryTop.swift"]
+    assert top.count("LibraryWindowTop(") == 1 and "LibraryWindowTop(" not in row
+    ground = _flat(look.phone_path(top[top.index("func libraryGround("):top.index("struct LibraryWindowTop")]))
+    assert "background { ZStack { DWPalette.page LibraryWindowTop(read: read) } .ignoresSafeArea() }" in ground
+    uses = [(name, match.start()) for name, code in app.items() for match in re.finditer(r"\.libraryGround\b", code)]
+    assert [name for name, _ in uses] == ["Library/LibraryView.swift"], uses
+    assert "ZStack { root } .libraryGround { (reading: LibraryTopRoom.Reading) -> Void in took(reading) }" in _flat(view)
+    assert "libraryGround" not in row and "func libraryGround(" in top
+    # the reader's three moments - put in a window, laid out, its safe area changed - each ask for a reading SOON: never
+    # one now, inside UIKit's layout pass
+    flat_reader = _flat(reader)
+    for moment in ("didMoveToWindow", "layoutSubviews", "safeAreaInsetsDidChange"):
+        assert f"override func {moment}() {{ super.{moment}() soon() }}" in flat_reader, moment
+    assert reader.count("override func ") == 3 and "override func draw" not in reader
+    # one reading on the main loop's next turn, however many ask first; one look again while something is presented -
+    # `take()` called from those two alone
+    assert ("private func soon() { guard !waiting else { return } waiting = true DispatchQueue.main.async { [weak self] "
+            "in guard let self else { return } waiting = false take() } }") in flat_reader
+    assert ("private func holdOn() { guard !holding else { return } holding = true DispatchQueue.main.asyncAfter("
+            "deadline: .now() + Self.lookAgain) { [weak self] in guard let self else { return } holding = false take() } }"
+            ) in flat_reader
+    assert len(re.findall(r"\btake\(\)", reader)) == 3  # its own func and the two calls
+    # the two numbers from its OWN window, never KeyWindow: that window's top inset and where this view's top is in it,
+    # taken by Core's rule - nothing out of a window, held under a presentation, told on only where it changed
+    assert ("private func take() { guard let window else { return } let taken = LibraryTopRoom.take(windowTop: "
+            "Double(window.safeAreaInsets.top), containerTop: Double(convert(bounds, to: nil).minY), presented: "
+            "presentedOver(window), last: last) switch taken { case .held: holdOn() case .same: break case "
+            ".new(let reading): last = reading read?(reading) } }") in flat_reader
+    assert reader.count("read?(") == 1 and "KeyWindow" not in top
+    # presented: over the window's root, or by the controller the Library is in
+    assert ("private func presentedOver(_ window: UIWindow) -> Bool { if window.rootViewController?."
+            "presentedViewController != nil { return true } var responder: UIResponder? = next while let current = "
+            "responder { if let controller = current as? UIViewController { return controller.presentedViewController "
+            "!= nil } responder = current.next } return false }") in flat_reader
+    # drawn as nothing, touched by nothing, passed by VoiceOver
+    for part in ("isUserInteractionEnabled = false", "isAccessibilityElement = false", "accessibilityElementsHidden = true",
+                 "backgroundColor = .clear"):
+        assert part in reader, part
+    # Core's rule, pure: the padding of the two numbers, held under a presentation, the same reading not told again
+    room = _flat(look.bare((core / "Sources" / "DeadwaxCore" / "LibraryTopRoom.swift").read_text(encoding="utf-8")))
+    assert ("public static func padding(windowTop: Double, containerTop: Double) -> Double { max(0, windowTop - "
+            "containerTop) }") in room
+    assert ("public static func take(windowTop: Double, containerTop: Double, presented: Bool, last: Reading?) -> Taken "
+            "{ guard !presented else { return .held } let reading = Reading(windowTop: windowTop, containerTop: "
+            "containerTop) return reading == last ? .same : .new(reading) }") in room
+    assert "import" not in room.replace("import Foundation", "")
+    # what is told on is kept - for the padding and for Debug - and written nowhere else
+    flat_view = _flat(view)
+    assert ("private func took(_ reading: LibraryTopRoom.Reading) { rowReading = reading debug.libraryRow = reading "
+            "if reading.windowTop > 0, reading.windowTop != keptWindowTop { keptWindowTop = reading.windowTop } }"
+            ) in flat_view
+    assert len(re.findall(r"\browReading\s*=", view)) == 1 and len(re.findall(r"\btook\(", view)) == 2
+    assert [name for name, code in app.items() if re.search(r"\blibraryRow\s*=", code)] == ["Library/LibraryView.swift"]
+    # the padding: the reading's - before the first, the seed (after App Design's look): the window inset this phone
+    # last gave, kept between launches and written only by `took` from a reading, the container taken as at the top -
+    # 0 with nothing kept; and used once, as the row's `above`
+    assert ("private var rowRoom: CGFloat { let reading = rowReading ?? LibraryTopRoom.seed(keptWindowTop: "
+            "keptWindowTop) return CGFloat(reading.map { (reading: LibraryTopRoom.Reading) -> Double in "
+            "reading.padding } ?? 0) }") in flat_view
+    assert "@AppStorage(LibraryTopRoom.keptKey) private var keptWindowTop: Double = 0" in flat_view
+    assert len(re.findall(r"\bkeptWindowTop\s*=(?!=)", view)) == 1  # `took`'s one write
+    assert [name for name, code in app.items() if "LibraryTopRoom.keptKey" in code] == ["Library/LibraryView.swift"]
+    assert ("public static func seed(keptWindowTop: Double) -> Reading? { guard keptWindowTop.isFinite, keptWindowTop "
+            "> 0 else { return nil } return Reading(windowTop: keptWindowTop, containerTop: 0) }") in room
+    assert len(re.findall(r"\browRoom\b", view)) == 2 and "above: rowRoom)" in flat_view
+    # ...applied inside the row: the row's one top padding, on its stack, before its width and its black - never to the
+    # ground, never an offset
+    assert len(re.findall(r"\babove\b", row)) == 2 and row.count(".padding(.top") == 1
+    tail = _flat(row[row.rindex(".padding(.top, above)"):])
+    assert tail.startswith(".padding(.top, above) .frame(maxWidth: .infinity) .background { Palette.page "
+                           ".ignoresSafeArea(.container, edges: .top) } }"), tail
     for name, code in (("LibraryTop", top), ("LibraryView", view)):
-        assert ".padding(.top" not in code, name
-        assert not re.search(r"safeArea|frame\(in:|convert\(|\.minY|\.maxY|UIViewRepresentable|import UIKit"
-                             r"|DispatchQueue|NotificationCenter|KeyWindow|\.global", code), name
-        # nothing moved down or up by what was measured: no offset, no vertical or top padding but a constant's
-        assert not re.search(r"\.offset\(", code), name
+        assert not re.search(r"\.offset\(|\.position\(|\.alignmentGuide\(|GeometryReader|frame\(in:", code), name
         assert not re.search(r"\.padding\(\s*(?:\.vertical|\[[^\]]*\.top|EdgeInsets\(\s*top)", code), name
-        measured = r"\b(?:needs|wide|slot|room|clearance)\b"
+        measured = r"\b(?:needs|wide|slot|room|clearance|rowReading|reading)\b"
         for padding in re.findall(r"\.padding\(\s*\.(\w+)\s*,([^)\n]*)\)", code):
-            assert padding[0] in ("horizontal", "bottom", "leading", "trailing"), (name, padding)
+            assert padding[0] in ("horizontal", "bottom", "leading", "trailing", "top"), (name, padding)
+            assert padding[0] != "top" or (name, padding[1].strip()) == ("LibraryTop", "above"), (name, padding)
             assert not re.search(measured, padding[1]), (name, padding)
-    # every geometry read in the Library's top is a width - the Mac's row's two, the bar's need, page and slot - and
-    # the page reads none
+    # nothing else in the Library reads a layout: no main-loop waits, notifications, windows or safe areas in the page
+    # or the row - the reader's alone - and the row's geometry reads two widths, the page's none
+    assert not re.search(r"safeAreaInsets|convert\(|\.minY|\.maxY|UIViewRepresentable|import UIKit|DispatchQueue|"
+                         r"NotificationCenter|KeyWindow|\.global|asyncAfter|Timer", view)
+    for code in (row, top[top.index("struct LibraryFindButton: View {"):top.index("extension View {")]):
+        assert not re.search(r"safeArea|convert\(|\.minY|DispatchQueue|NotificationCenter|asyncAfter", code)
     reads = re.findall(r"\.onGeometryChange\(for: (\w+)\.self\) \{ \((\w+): GeometryProxy\) -> \w+ in\s+(\S+)", top)
-    assert len(reads) == 5 and all(kind == "CGFloat" and read == f"{proxy}.size.width" for kind, proxy, read in reads)
-    assert top.count(".onGeometryChange(") == 5 and ".onGeometryChange(" not in view
+    assert len(reads) == 2 and all(kind == "CGFloat" and read == f"{proxy}.size.width" for kind, proxy, read in reads)
+    assert top.count(".onGeometryChange(") == 2 and ".onGeometryChange(" not in view
+    # nothing presented says a word as it goes - the reader looks for itself
     presenting = (APP / "Shared" / "Presenting.swift").read_text(encoding="utf-8")
     assert "onDismiss: gone(" not in presenting and presenting.count("onDismiss: onDismiss)") == 4
+    # Debug's Library Row line, the phone's alone: the two numbers and the padding (LibraryTopRoom.Reading.line)
     debug = (APP / "Models" / "DebugModel.swift").read_text(encoding="utf-8")
     debug_view = (APP / "You" / "DebugView.swift").read_text(encoding="utf-8")
-    assert "libraryTop" not in debug and 'HoldoutFact("Top"' not in debug_view
-    # Debug's Library section keeps its lists' facts
+    assert "var libraryRow: LibraryTopRoom.Reading?" in debug and 'HoldoutFact("Top"' not in debug_view
+    assert ('if !Platform.mac {\n                HoldoutFact("Row", model.libraryRow?.line ?? "Not read yet")\n'
+            '            }') in debug_view
     assert 'HoldoutGroup(legend: "Library") {' in debug_view and 'HoldoutLine("Not asked yet")' in debug_view
+    assert ('["window \\(Self.points(windowTop))", "container \\(Self.points(containerTop))", '
+            '"down \\(Self.points(padding))"].joined(separator: " \\u{00B7} ")') in _flat(
+        (core / "Sources" / "DeadwaxCore" / "LibraryTopRoom.swift").read_text(encoding="utf-8"))
     # MainTabs's home indicator's room is the window's bottom, as before - KeyWindow is its alone
     assert "KeyWindow.safeArea.bottom" in (APP / "Root" / "MainTabs.swift").read_text(encoding="utf-8")
-    assert [path.relative_to(APP).as_posix() for path, code in swift.items()
-            if APP in path.parents and "KeyWindow." in code] == ["Root/MainTabs.swift"]
+    assert [name for name, code in app.items() if "KeyWindow." in code] == ["Root/MainTabs.swift"]
 
 
-def test_the_switch_folds_out_of_the_bar_by_width_alone():
-    # Where the switch's equal segments need more than the room between the two glyphs (Core's LibraryTopFit.folds, as
-    # the row's fold), it leaves the bar for a row of its own at the top of the page, under the bar, as far in from each
-    # edge as the row's sides; Find and the ••• stay in the bar. Decided from two widths - the page's and what the
-    # switch needs across - and nothing else: only the top safe area was ever wrong, never a width.
+def test_the_switch_folds_under_the_glyphs_by_width_alone():
+    # Where the switch's equal segments need more than the room between the two glyphs (Core's LibraryTopFit.folds), it
+    # folds onto a row of its own under them, as far in from each edge as they are. Decided from two widths - the row's
+    # and what the switch needs across - and nothing else: the window's reading moves the row down, never across. (1
+    # Dec) The bar's own fold (barRoom, barFolds - its principal slot read) went with the bar.
     look = _phone_look()
     top = look.bare((APP / "Library" / "LibraryTop.swift").read_text(encoding="utf-8"))
-    bar = top[top.index("struct LibraryBar<"):top.index("struct LibraryFindButton: View {")]
-    flat = re.sub(r"\s+", " ", bar)
-    # (27 Nov, the review) the bar's room is the slot iOS gives its principal item, measured - never the old row's
-    # width - 128, whose glyphs sat 12 from the switch where the bar's 44 pt items sit further in - and width - 136 until
-    # the slot is read
-    assert ("private var folds: Bool { wide > 0 && LibraryTopFit.barFolds(needs: Double(needs), slot: Double(slot), "
-            "width: Double(wide)) }") in flat
-    assert ("private var room: CGFloat? { wide > 0 ? CGFloat(LibraryTopFit.barRoom(slot: Double(slot), width: "
-            "Double(wide))) : nil }") in flat
-    assert "LibraryTopFit.room(" not in bar and "LibraryTopFit.folds(" not in bar
-    assert ("DWSegmentedNeed(words: pages) .dynamicTypeSize(...DynamicTypeSize.xxxLarge) .onGeometryChange(for: "
-            "CGFloat.self) { (need: GeometryProxy) -> CGFloat in need.size.width } action: { (width: CGFloat) -> Void in "
-            "needs = width }") in flat
-    assert ("} .onGeometryChange(for: CGFloat.self) { (page: GeometryProxy) -> CGFloat in page.size.width } action: { "
+    row = top[top.index("struct LibraryTop<"):top.index("struct LibraryFindButton: View {")]
+    flat = _flat(row)
+    assert ("private var folds: Bool { wide > 0 && LibraryTopFit.folds(needs: Double(needs), width: Double(wide)) }"
+            ) in flat
+    assert ("DWSegmentedNeed(words: pages) .onGeometryChange(for: CGFloat.self) { (need: GeometryProxy) -> CGFloat in "
+            "need.size.width } action: { (width: CGFloat) -> Void in needs = width }") in flat
+    assert (".onGeometryChange(for: CGFloat.self) { (row: GeometryProxy) -> CGFloat in row.size.width } action: { "
             "(width: CGFloat) -> Void in wide = width }") in flat
-    # the only state the geometry writes is those three widths; `folds` and `room` read nothing else
-    assert re.findall(r"@State private var (\w+)", bar) == ["needs", "wide", "slot"]
-    assert re.findall(r"action: \{ \(width: CGFloat\) -> Void in (\w+) = width \}", flat) == ["needs", "wide", "slot"]
-    # the slot read in both states, never inside the fold's branch, so folding can't change what it reads
-    principal = flat[flat.index("LibraryBarItem(placement: .principal) {"):flat.index("LibraryBarItem(placement: "
-                                                                                       ".topBarTrailing)")]
-    assert principal.index("slot = width") < principal.index("if !folds {")
-    # folded: the switch first under the bar, 16 in from each edge (LibraryTopFit.foldedRoom), capped at xxxLarge, then
-    # Find's field while it is open, then the page
-    drawn = bar[bar.index("VStack(spacing: 0) {"):]
-    order = [drawn.index(part) for part in ("if folds {\n                switcher\n",
-                                            ".padding(.horizontal, CGFloat(PhoneLook.rowSide))",
-                                            ".dynamicTypeSize(...DynamicTypeSize.xxxLarge)", "if finding {\n                find\n",
-                                            "            content\n        }")]
-    assert order == sorted(order)
-    switch = re.sub(r"\s+", " ", look.bare((REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore" /
-                                            "LibrarySwitch.swift").read_text(encoding="utf-8")))
+    # the only state the geometry writes is those two widths, which only VoiceOver's order reads: LibraryTopRow places
+    # by its own measure (Core's row and place)
+    assert re.findall(r"@State private var (\w+)", row) == ["needs", "wide"]
+    assert re.findall(r"action: \{ \(width: CGFloat\) -> Void in (\w+) = width \}", flat) == ["needs", "wide"]
+    assert "LibraryTopFit.row(needs: need.width, width:" in _flat(top)
+    assert "LibraryTopFit.place(row, find:" in _flat(top)
+    switch = _flat(look.bare((REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore" /
+                              "LibrarySwitch.swift").read_text(encoding="utf-8")))
     assert "public static func folds(needs: Double, width: Double) -> Bool { needs > room(width: width) }" in switch
     assert "public static func foldedRoom(width: Double) -> Double { width - 2 * PhoneLook.rowSide }" in switch
-    assert ("public static let barItem: Double = 44 public static let barGap: Double = 8 public static func "
-            "barRoom(slot: Double, width: Double) -> Double { slot > 0 ? slot : width - 2 * (PhoneLook.rowSide + barItem "
-            "+ barGap) }") in switch
-    assert ("public static func barFolds(needs: Double, slot: Double, width: Double) -> Bool { needs > barRoom(slot: "
-            "slot, width: width) }") in switch
-    # VoiceOver reads the bar from its leading end - Find, the switch, the ••• - and folded the bar's two before the
-    # switch under it: Core's reading order, as the Mac's row has it by its priorities
+    for gone in ("barItem", "barGap", "barRoom", "barFolds"):
+        assert not re.search(rf"\b{gone}\b", switch), gone
+    # VoiceOver reads the row as it is drawn: folded, the two glyphs before the switch under them
     assert ("public static func reading(folds: Bool) -> [Part] { folds ? [.find, .more, .switcher] : "
             "[.find, .switcher, .more] }") in switch
 
 
-def test_find_opens_under_the_bar_and_nothing_follows_it():
-    # 26 Nov, James: the magnifying glass "doesn't work", "the entire app freezes"; 27 Nov, on b51a90a (the probe read on
-    # the main loop's next turn, the room kept while Find is open): "my search button at the top of library still
-    # doesn't do anything but change colors". The probe is gone: Find's whole path is the tap, LibraryView's own state
-    # and the field drawn under the bar - nothing measured, nothing written back from a layout.
+def test_find_opens_under_the_row_and_nothing_follows_it():
+    # 26 Nov, James: the magnifying glass "doesn't work", "the entire app freezes"; 27 Nov: "my search button at the top
+    # of library still doesn't do anything but change colors". Find's whole path is the tap, LibraryView's own state and
+    # the field drawn under the row - nothing measured, nothing written back from a layout. (1 Dec) The row's window
+    # reading is the root ground's, which Find neither moves nor reads.
     look = _phone_look()
     library = look.bare((APP / "Library" / "LibraryView.swift").read_text(encoding="utf-8"))
+    view = library[:library.index("extension LibraryView where Desk == EmptyView")]
     top = look.bare((APP / "Library" / "LibraryTop.swift").read_text(encoding="utf-8"))
-    flat = lambda code: re.sub(r"\s+", " ", code)  # noqa: E731
-    # the glyph in the bar calls LibraryView's openFind - its @State, its @FocusState
-    find = flat(top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryBarItem<")])
+    row = top[top.index("struct LibraryTop<"):top.index("struct LibraryFindButton: View {")]
+    # the glyph in the row calls LibraryView's openFind - its @State, its @FocusState
+    find = _flat(top[top.index("struct LibraryFindButton: View {"):top.index("private struct LibraryTopRow")])
     assert "Button(action: open) { Image(systemName: \" \") }" in find
-    assert "LibraryBarItem(placement: .topBarLeading) { LibraryFindButton(label: findLabel, open: openFind) }" in flat(top)
+    assert "LibraryTopRow { LibraryFindButton(label: findLabel, open: openFind)" in _flat(row)
     phone = look.phone_path(library)
-    assert flat("LibraryBar(finding: finding, findLabel: findPrompt(shownPage), openFind: { openFind() }, pages: words) "
-                "{ findField(shownPage) } switcher: { switcher(order) } more: { more(albums: list, can: can) } content: "
-                "{ pages }") in flat(phone)
+    assert _flat("LibraryTop(finding: finding, findLabel: findPrompt(shownPage), openFind: { openFind() }, pages: words, "
+                 "above: rowRoom) { findField(shownPage) } switcher: { switcher(order) } more: { more(albums: list, "
+                 "can: can) } pages }") in _flat(phone)
     assert "@State private var finding = false" in library and "@FocusState private var findFocused: Bool" in library
-    opening = flat(library[library.index("private func openFind()"):library.index("private func closeFind()")])
+    opening = _flat(library[library.index("private func openFind()"):library.index("private func closeFind()")])
     assert opening.startswith("private func openFind() { if !finding { if reduceMotion { finding = true } else { "
                               "withAnimation(.snappy) { finding = true } } } findFocused = true }"), opening
-    # the field drawn under the bar while Find is open, focused once it is drawn, its words each page's own
-    bar = top[top.index("struct LibraryBar<"):top.index("struct LibraryFindButton: View {")]
-    assert "if finding {\n                find\n                    .padding(.horizontal, LibraryLook.side)" in bar
-    field = flat(library[library.index("private func findField("):library.index("private func openFind()")])
+    # the field drawn under the row while Find is open, focused once it is drawn, its words each page's own
+    assert "if finding {\n                find\n                    .padding(.horizontal, LibraryLook.side)" in row
+    field = _flat(library[library.index("private func findField("):library.index("private func openFind()")])
     assert ".focused($findFocused)" in field and ".task { findFocused = true }" in field
     assert "TextField(findPrompt(page), text: find(page)," in field
-    closing = flat(library[library.index("private func closeFind()"):library.index("private func clearFind()")])
+    closing = _flat(library[library.index("private func closeFind()"):library.index("private func clearFind()")])
     assert "findFocused = false clearFind()" in closing and "finding = false" in closing
-    # nothing in the Library's top writes state from a layout but the two widths, neither of which Find moves; no
-    # reading waits for the main loop, no notification, no timer
-    for code in (top, library):
+    # nothing in the row or the page writes state from a layout but the row's two widths, neither of which Find moves;
+    # no reading waits for the main loop there, no notification, no timer - the window reader's waits are its own
+    for code in (row, view):
         assert "DispatchQueue" not in code and "asyncAfter" not in code and "NotificationCenter" not in code
-    assert re.findall(r"\} action: \{ \((\w+): \w+\) -> Void in (\w+) = \1 \}", flat(top)) == [
-        ("width", "needs"), ("width", "wide"), ("width", "needs"), ("width", "wide"), ("width", "slot")]
+    assert re.findall(r"\} action: \{ \((\w+): \w+\) -> Void in (\w+) = \1 \}", _flat(top)) == [
+        ("width", "needs"), ("width", "wide")]
     assert ".onGeometryChange(" not in library
 
 
 def test_the_librarys_titles_are_as_they_were():
-    # (27 Nov, the review) The Library's root bar is inline now (LibraryBar), and a pushed page left `.automatic` takes
-    # the mode of the page under it: All albums, Downloaded, All artists and All songs, pushed over the root, keep their
-    # large titles as before, said - the Mac's `.automatic` as it was. And the root's moments before its pages (the
-    # phone's path not yet known, Navidrome being asked, its gate) draw "Library" inline, as the pages' bar does, so a
-    # cold start never shows a large title that jumps as the pages come.
+    # (27 Nov, the review) A pushed page left `.automatic` takes the mode of the page under it: All albums, Downloaded,
+    # All artists and All songs, pushed over the root, keep their large titles as before, said - the Mac's `.automatic`
+    # as it was. And the root's moments before its pages (the phone's path not yet known, Navidrome being asked, its
+    # gate) draw "Library" inline, so a cold start never shows a large title that jumps as the pages come. (1 Dec) Those
+    # moments keep iOS's bar - no pager under it - and the pages' root hides it (LibraryTop is its row again).
     look = _phone_look()
     kept = "\n                    .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)\n"
     for name, title in (("AlbumsScreen", ".navigationTitle(title(personal: personal))"),
@@ -1218,16 +1299,16 @@ def test_every_number_that_ticks_is_in_the_readout_face():
     assert "if mono {\n                Text(value)\n                    .font(Typeface.Phone.mono(.small))" in kv
     # Debug's measurements, every one (`.monospacedDigit()` held them still in Noto Sans)
     # - (R20) the 18 that were Typeface.readout(.footnote) and the three Typeface.mono(.footnote) facts: 19 facts in
-    # HoldoutFact's readout (none `words:`) - 18 since the Library's Top went with its measuring (27 Nov) - the
-    # turntable's as each row says, the clock of what plays and the background runs each a line of its own in Courier
-    # Prime
+    # HoldoutFact's readout (none `words:`) - 18 since the Library's Top went with its measuring (27 Nov), 19 again
+    # with the phone's Library Row (1 Dec: the window's top inset, the container's top, the padding) - the turntable's
+    # as each row says, the clock of what plays and the background runs each a line of its own in Courier Prime
     debug = (APP / "You" / "DebugView.swift").read_text(encoding="utf-8")
     assert "Typeface.readout(" not in debug and "Typeface.mono(" not in debug
     swift = _swift()
     code = swift.code_only(debug)
     calls = [code[match.end() - 1:swift.closer(code, match.end() - 1) + 1]
              for match in re.finditer(r"(?<!struct )\bHoldoutFact\(", code)]
-    assert len([call for call in calls if "words:" not in call]) == 18, calls
+    assert len([call for call in calls if "words:" not in call]) == 19, calls
     assert [call for call in calls if "words: !" in call] == ["(row.label, row.value, words: !row.mono, note: row.note)"]
     assert debug.count(".font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.small))") == 4
     # and nothing in the app asks `.monospacedDigit()` of a face where it does nothing: Libre Franklin has no tabular

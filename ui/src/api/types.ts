@@ -138,6 +138,26 @@ export interface DownloadJob {
    * given), null for nothing (still going, failed, nothing filed).
    */
   library?: LibraryGrant | null
+
+  /**
+   * (damaged downloads) What deadwax did of itself to this download, said in the server's own sentence: a copy
+   * refused as damaged and the next source asked - "The copy from glassbeads was damaged (extra data after the end
+   * of 2 of 3 songs). Now coming from sofaking, as good a match: same quality, songs and edition." - or none left
+   * (then it is the error too). Any move by hand clears it; null or absent for none.
+   */
+  notice?: JobNotice | null
+}
+
+/** A download's notice (src/poller.py _move_on): the sentence, and the move it tells of. */
+export interface JobNotice {
+  text: string
+  /** the source refused, and the one asked in its place - null when there was none to ask */
+  from: string
+  to: string | null
+  /** 'weaker' | 'different' | 'better' | 'as_good' (src/source_compare.py), with a move */
+  verdict?: string
+  /** "Next: sofaking · FLAC 16/44.1 · 95%", with a move */
+  lead?: string
 }
 
 export type LibraryGrant = 'added' | 'incomplete' | 'flagged' | 'looked'
@@ -414,6 +434,14 @@ export interface EnqueueRequest {
   alternatives?: EnqueueAlternative[]
   /** The picked folder's quality (2.0.0-player.49), for someone offered to join the download. */
   quality?: JobQuality
+  /**
+   * The rest of what the picked card showed (damaged downloads, 27 Nov) - its score and the signals it was made
+   * of, a free slot or its queue - so the server can say how the next source differs (src/source_compare.py).
+   */
+  score?: number
+  signals?: CandidateSignals
+  has_free_slot?: boolean
+  queue_length?: number
 }
 
 /** A runner-up from the candidates list, kept with the job for "try next peer" (v0.9.12). */
@@ -424,6 +452,10 @@ export interface EnqueueAlternative {
   score?: number
   /** Its quality, which the download takes on if it moves there (2.0.0-player.49). */
   quality?: JobQuality
+  /** The rest of its card, as EnqueueRequest's (damaged downloads). */
+  signals?: CandidateSignals
+  has_free_slot?: boolean
+  queue_length?: number
 }
 
 export interface RetryResponse {
@@ -1076,6 +1108,22 @@ export interface RetagArtPlan {
   /** The cover file already in the folder, if any. */
   existing: string | null
   /**
+   * (cover removal, 27 Nov) The cover file Apply deletes once the new one is saved: the existing one's name on a
+   * replace (a same-named one is written over instead, decided as it's written). Null when nothing is deleted - a
+   * download, no cover asked for, a merge into a folder with a cover, a cover only inside the files, and a replace that
+   * keeps the image there (one that isn't cover-named, or a link). Absent from a server from before it removed anything.
+   */
+  removes?: string | null
+  /** Why a replace keeps the cover file there, when it's refused rather than just not cover-named: 'link'. */
+  removes_refused?: string | null
+  /** The other cover-named files in the folder, which Apply leaves where they are. */
+  also_covers?: string[]
+  /**
+   * Those of them that will still be shown before this pressing's cover - null when that can't be known before it's
+   * fetched (a cover at full size: its file's name follows its type).
+   */
+  still_shown_first?: string[] | null
+  /**
    * The size a fetch would ask the Archive for: '250' | '500' | '1200' | 'full'. Laid on by the
    * preview route from COVER_ART_SIZE, so the editor can say which it will be.
    */
@@ -1153,6 +1201,19 @@ export interface RetagResults {
 export interface RetagResponse {
   plan: RetagPlan
   results: RetagResults
+}
+
+/**
+ * The cover alone's answer (POST /library/art/fetch): the file written, and the cover file there before it
+ * (`replaced`, null with none). (cover removal, 27 Nov) Since a replace deletes the cover it replaces: the file it
+ * removed (`removed` - null when it wrote over that very file, or removed nothing), and what it has to say about the
+ * old cover (`problems`: one left where it was, one still shown first). Both absent from a server from before.
+ */
+export interface CoverSavedAnswer {
+  written: string | null
+  replaced?: string | null
+  removed?: string | null
+  problems?: string[]
 }
 
 /* ===== library: editing tags by hand ===== */

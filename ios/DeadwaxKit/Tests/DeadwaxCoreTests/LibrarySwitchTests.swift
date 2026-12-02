@@ -336,21 +336,6 @@ import Testing
         #expect(LibraryTopFit.row(needs: 300, width: nil) == LibraryTopFit.Row(width: 428, folds: false, room: 300))
     }
 
-    /// (27 Nov) In iOS's bar the switch's room is the principal item's slot as iOS lays it out - the row's room is
-    /// never asked - and, before the slot is measured, the width less the bar's 16 + 44 + 8 each side.
-    @Test func theBarFoldsTheSwitchWhereItsSlotCantHoldIt() {
-        #expect(LibraryTopFit.barRoom(slot: 0, width: 375) == 375 - 2 * (16 + 44 + 8))
-        #expect(LibraryTopFit.barRoom(slot: 0, width: 375) == 239)
-        #expect(LibraryTopFit.barRoom(slot: 231, width: 375) == 231, "measured, the slot - whatever the width")
-        #expect(LibraryTopFit.barRoom(slot: 231, width: 0) == 231)
-        #expect(!LibraryTopFit.barFolds(needs: 231, slot: 231, width: 375), "exactly the slot: held")
-        #expect(LibraryTopFit.barFolds(needs: 231.5, slot: 231, width: 375))
-        // where the row would have held it, a narrower slot folds it: no band where it is squeezed instead
-        #expect(!LibraryTopFit.folds(needs: 240, width: 375) && LibraryTopFit.barFolds(needs: 240, slot: 231, width: 375))
-        #expect(!LibraryTopFit.barFolds(needs: 239, slot: 0, width: 375) && LibraryTopFit.barFolds(needs: 240, slot: 0,
-                                                                                                    width: 375))
-    }
-
     /// (R2b, its review) The row's views where James drew them: Find's glyph at the leading edge and the •••'s at the
     /// trailing one - each centred where its 36 pt box is (R1c; R2b's faces were 34), 16 in - and the switch between
     /// them, or across the page under them, folded.

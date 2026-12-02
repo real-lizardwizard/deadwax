@@ -119,6 +119,7 @@ struct TrackRow: View {
         }
         .addToQueueAction(menu)
         .addToPlaylistAction(menu)
+        .songInfoAction(menu)
         .addsToQueue(menu, in: .list)
         // (the Mac app, slice 2) the row's ••• on a right-click - its own items; nothing on the iPhone
         .macContextMenu { QueueMenuItems(request: menu) }
@@ -184,6 +185,15 @@ extension View {
     /// (deadwax in reach, the album not gone from the collection), so a row that is one element loses nothing of its •••.
     func addToPlaylistAction(_ request: QueueMenuRequest?) -> some View {
         modifier(AddToPlaylistAction(request: request))
+    }
+
+    /// (Credits, slice C2) A song row's VoiceOver action "Song info" - the •••'s own item, where the ••• has it.
+    func songInfoAction(_ request: QueueMenuRequest?) -> some View {
+        accessibilityActions {
+            if let songInfo = request?.songInfo {
+                Button(SongInfoWords.songInfo) { songInfo() }
+            }
+        }
     }
 }
 

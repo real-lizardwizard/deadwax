@@ -174,7 +174,9 @@ def test_refresh_is_the_bar_menus_now():
     menu = code(QUEUE_MENU)
     request = block(menu, menu.index("{", menu.index("struct QueueMenuRequest {")))
     assert "var refresh: (@MainActor () -> Void)?" in request
-    assert "if request.albumInfo != nil || editAlbum != nil || request.refresh != nil {" in menu
+    #? (credits C2) the last section opens with a song row's Song info, before Album info
+    assert ("if request.songInfo != nil || request.albumInfo != nil || editAlbum != nil || request.refresh != nil {"
+            in menu)
     item = menu.index("if let refresh = request.refresh {")
     # the last section's last item, the Library's word and symbol
     assert menu.index("if let editAlbum {") < item

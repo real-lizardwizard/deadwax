@@ -420,7 +420,7 @@ import Testing
         let (deadwax, transport) = client()
         transport.answer("/deadwax/library/art/fetch", 200, #"{"written": "cover.jpg", "replaced": "cover.png"}"#)
         let fetched = try await deadwax.fetchCover(CoverFetchBody(albumPath: "A/B", replace: true, releaseMbid: nil))
-        #expect(RetagWords.coverSaved(fetched) == "Saved cover.jpg, replacing cover.png.")
+        #expect(RetagWords.coverSaved(fetched, art: "file") == "Replaced your cover (cover.png) with this pressing's.")
         #expect(try sentJSON(transport.last) == ["album_path": .string("A/B"), "replace": .bool(true), "release_mbid": .null])
 
         transport.answer("/deadwax/library/queue/ignore", 200, #"{"ignored": true, "album_path": "A/B", "issues": ["no_art"]}"#)

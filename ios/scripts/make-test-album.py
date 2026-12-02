@@ -8,7 +8,7 @@ runs it - the Mac's own (`xcrun python3`), or the server's.
 
     python3 ios/scripts/make-test-album.py --verifier-fixtures <folder>
 
-The second writes the four small FLACs DeadwaxAudio's download verifier is tested on (notes/ios-specs/phase2-downloads.md
+The second writes the five small FLACs DeadwaxAudio's download verifier is tested on (notes/ios-specs/phase2-downloads.md
 8.4, 9) - see `verifier_fixtures` - into ios/DeadwaxKit/Tests/DeadwaxAudioTests/Fixtures/verifier.
 
     python3 ios/scripts/make-test-album.py --deck-fixtures ios/DeadwaxKit/Tests/DeadwaxAudioTests/Fixtures/deck
@@ -261,10 +261,40 @@ def fixture_signal(frames: int, bits: int, seed: int) -> list[list[int]]:
     return [left, right]
 
 
+#? (27 Nov, notes/ios.md "A damaged song stops looping", the third commit) the album's shape: 4096-frame blocks, the last
+#? one 544 frames - 40 whole blocks and that, so a check reads it in six chunks and playback in many more
+LONG_BLOCK = 4096
+LONG_FRAMES = 40 * LONG_BLOCK + 544
+
+
+def long_signal(bits: int = 16, seed: int = 7) -> list[list[int]]:
+    """LONG_FRAMES of two channels, never a zero: 39 blocks each one value (CONSTANT subframes, a few bytes each), a
+    staircase on the left and its negative on the right, then the last two blocks - 4096 frames and the 544 - a tone
+    under noise (VERBATIM), the extremes once each near the end."""
+    top = (1 << (bits - 1)) - 1
+    step = 1 << (bits - 6)
+    rng = random.Random(seed)
+    varied = 39 * LONG_BLOCK
+    left, right = [], []
+    for n in range(LONG_FRAMES):
+        if n < varied:
+            value = ((n // LONG_BLOCK) % 15 + 1) * step
+            left.append(value)
+            right.append(-value)
+            continue
+        tone = math.sin(2 * math.pi * 997 * n / 44100) * top * 0.5
+        a = int(round(tone + rng.randint(-top // 8, top // 8)))
+        b = int(round(-tone * 0.5 + rng.randint(-top // 4, top // 4)))
+        left.append(a or 1)
+        right.append(b or -1)
+    left[LONG_FRAMES - 300], right[LONG_FRAMES - 300] = top, -top - 1
+    return [left, right]
+
+
 def verifier_fixtures() -> dict[str, bytes]:
-    """The verifier's four FLACs: CD's 16/44.1 and 24/96 (each matched), the 24/96 with one sample changed and STREAMINFO
-    still the original's (its frame CRCs right, so it decodes - and doesn't match), and the 16/44.1 with no MD5 (by
-    size)."""
+    """The verifier's five FLACs: CD's 16/44.1 and 24/96 (each matched), the 24/96 with one sample changed and STREAMINFO
+    still the original's (its frame CRCs right, so it decodes - and doesn't match), the 16/44.1 with no MD5 (by size),
+    and a 16/44.1 of the album's shape (`long_signal`, matched)."""
     cd = fixture_signal(3072, 16, 1)
     hires = fixture_signal(3072, 24, 2)
     changed = [list(hires[0]), list(hires[1])]
@@ -274,6 +304,7 @@ def verifier_fixtures() -> dict[str, bytes]:
         "verify-24-96k.flac": encode(hires, 96000, 24),
         "verify-24-96k-changed.flac": encode(changed, 96000, 24, md5_of=hires),
         "verify-16-44k-no-md5.flac": encode(cd, 44100, 16, md5_known=False),
+        "verify-16-44k-long.flac": encode(long_signal(), 44100, 16, block=LONG_BLOCK),
     }
 
 

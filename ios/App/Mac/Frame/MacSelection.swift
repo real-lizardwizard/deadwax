@@ -12,10 +12,12 @@ import SwiftUI
 @MainActor
 @Observable
 final class MacSelection {
-    /// A row a list can select.
+    /// A row a list can select - (credits, slice C2) a song of an album page's list too, which Info shows as it would
+    /// the song playing, its credits with it.
     enum Subject: Hashable {
         case album(AlbumRoute)
         case artist(ArtistRoute)
+        case song(InfoSong)
     }
 
     /// The pages on screen with a list, each with what it has selected (nil for none).

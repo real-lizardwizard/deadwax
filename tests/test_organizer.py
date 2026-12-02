@@ -212,7 +212,8 @@ def test_filing_has_no_mode_any_more():
     """2.1.13: execute_plan and organize_job take no mode - off, dry run and copy are gone - and their results
     say nothing of one."""
     assert list(inspect.signature(execute_plan).parameters) == ["plan", "release"]
-    assert list(inspect.signature(organize_job).parameters) == ["job", "download_root", "library_root", "on_plan"]
+    assert list(inspect.signature(organize_job).parameters) == ["job", "download_root", "library_root", "on_plan",
+                                                                  "refused"]
     import src.organizer as organizer
     assert not hasattr(organizer, "ORGANIZE_MODES")
 
@@ -273,8 +274,11 @@ def write_minimal_flac(path: Path) -> None:
     Worth the fiddliness - tagging is the part most likely to silently do nothing, so the
     test needs mutagen to genuinely parse and round-trip a real container rather than a file
     that merely ends in .flac.
+
+    Its length is 0, "unknown" (damaged downloads, 27 Nov): a STREAMINFO counting a second of audio that the file
+    doesn't hold is a file cut short, which filing now refuses (src/flac_check.py).
     """
-    sample_rate, channels, bits_per_sample, total_samples = 44100, 2, 16, 44100
+    sample_rate, channels, bits_per_sample, total_samples = 44100, 2, 16, 0
 
     packed = (sample_rate << 44) | ((channels - 1) << 41) | ((bits_per_sample - 1) << 36) | total_samples
 
@@ -1077,6 +1081,9 @@ def test_a_release_less_job_without_manual_is_planned_and_tagged_exactly_as_befo
              "exists": False}],
         "source_dirs": [str(root / "Dummy")], "read_only_dirs": [], "overlap": None, "problems": [],
         "matched_tracks": 0, "total_tracks": 0, "same_release": False,
+        #? (damaged downloads) every plan says which songs were found damaged, which are still arriving, and how many
+        #? it had
+        "damaged": [], "arriving": [], "songs": 2,
     }
 
     execute_plan(plan, release)

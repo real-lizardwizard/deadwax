@@ -93,6 +93,14 @@ enum DeviceWords {
                 add("DownloadWords.failure(\(name), admin: \(admin))", "\(line.text) | \(line.advice) | \(line.detail ?? "-")")
             }
         }
+        // (27 Nov, the third commit) a sound check's failure, held as damaged and not
+        for held in [false, true] {
+            for admin in [false, true] {
+                let line = DownloadWords.failure(.soundMismatch, songID: "tr-1", server: server, admin: admin, held: held, device: device)
+                add("DownloadWords.failure(soundMismatch, held: \(held), admin: \(admin))",
+                    "\(line.text) | \(line.advice) | \(line.detail ?? "-")")
+            }
+        }
         add("DownloadWords.playsFrom(nil)", DownloadWords.playsFrom(nil, isFLAC: true, device: device))
         for check in CopyCheck.allCases {
             for flac in [true, false] {

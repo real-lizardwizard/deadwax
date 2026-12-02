@@ -45,7 +45,7 @@ enum Fixtures {
     @Test func everyAreasFixturesAreReadFromTheCheckout() throws {
         for path in ["errors/error-words.json", "levels/levels-vectors.json", "library/dates.json", "resume/cases.json",
                      "upnext/traces.json", "you/you.json", "gate/navidrome.json", "lyrics/lyrics-vectors.json",
-                     "lyrics/answers.json", "autoeq/answers.json",
+                     "lyrics/answers.json", "autoeq/answers.json", "credits/answers.json",
                      "playlists/playlist-vectors.json", "artists/artist-vectors.json", "shuffle/shuffle-vectors.json",
                      "search/search-vectors.json", "search/search-albums-vectors.json",
                      "search/search-songs-vectors.json", "requests/requests-vectors.json", "get/get-vectors.json",

@@ -24420,6 +24420,10 @@ which compares both Mac About views whole; `..._more_opens_the_whole_words_besid
 
 ## The Library's top in iOS's bar (27 Nov)
 
+**Undone on 1 Dec**: under this visible bar the pager hung the app on open, so the phone's Library root hides iOS's
+bar again and draws its own row, placed by its window - "The Library's hang on open, and its top out of iOS's bar
+(1 Dec)" below. What follows is the 27 Nov record.
+
 James, 27 Nov, on Green Anole with b51a90a: "I just opened the app after if being out of focus for a while and the top
 bar was obscured by the Dynamic Island. I feel like there's probably a pretty simple fix to take care of that
 permanently" - and, the same day, "my search button at the top of library still doesn't do anything but change
@@ -25415,3 +25419,968 @@ all, and gives it back (the server log across two cold launches should show the 
 day, each a 304 - check 670); that Cache.db holds no `deadwax_session` after the next Mac install (the grep above); that
 the old folder is gone; that Edit's new cover and Artist images' Save each show after the scan and after a relaunch
 (check 670); the "in your library" marks following an Add from the store line (check 671).
+
+## Your cover, in plain words (2026-11-27)
+
+James, from the App Design session: "make it more clear when replacing an existing album cover" - Ethan, editing an
+album whose download came with a cover he liked, replaced it without realising. Phrasing only: no confirmation dialog
+and no cover sizes (R15 plans both), and an album with no cover reads exactly as before. The web changed first, and
+the app follows it through the vectors (ui/src's MetadataEditor.tsx and lib/retagPlan.ts -> export-edit-vectors.cjs ->
+edit-vectors.json -> RetagWords, replayed by EditVectorTests).
+
+- **The switch** (coverToggle, a cover there): "Replace cover.jpg" -> "Replace your cover with this pressing's".
+- **Its line** (coverHint): "This album already has a cover - only replace it if the new one is better" -> "This album
+  already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 × 1200.
+  It can't be undone." The proposal's "Ticking this deletes it" became "With this on, Apply deletes it": the web's
+  vocabulary sim forbids "Tick" in the editors (batch 5), and the phone's is a switch. The size sits before the last
+  sentence, so the web's span is three pieces now (the words, the size, the tail) and the exporter reads all three.
+- **What Apply does**: changeSummary drops ", the cover would be replaced"; coverLine(plan) is a line of its own
+  whenever the plan names a cover there - "Your cover is kept." (the switch off, or nothing to fetch) or "Your cover
+  will be replaced with this pressing's." (art.action "replace") - nil with none, where the summary still says ", the
+  cover would be downloaded". Drawn wherever the summary is: the web's foot, the phone's What Apply does (under the
+  summary's row to Changes) and the top of Changes, the Mac's What Apply does under the summary.
+- **The Mac's captions**: EditAlbumPage.Words.coverCaptions(existing:) - "Your cover now" / "Would replace it" once
+  the plan names a cover there, "In the folder" / "This pressing" without (and before the first preview).
+- **Compare covers' button** (coverOnly) and its line (coverOnlyHint): "Replace cover only" -> "Replace your cover
+  with this one", "Replace the cover on disk with this one, and change nothing else." -> "Deletes your current cover
+  and saves this one. Nothing else changes. It can't be undone." Keyed on `album.art === 'file'` now, not any art: a
+  cover only inside the files is never deleted (the server's fetch replaces a cover FILE, find_cover_file), so that
+  album reads "Save cover only" and its line, as the server's answer ("Saved cover.jpg.") always said. RetagWords'
+  `coverOnly(hasArt:)` became `coverOnly(art:)`.
+- **After it** (coverSaved): "Saved cover.jpg, replacing cover.png." -> "Replaced your cover (cover.png) with this
+  pressing's."; "Saved cover.jpg." with nothing replaced.
+
+ReleaseCards re-pinned (tests/test_ios_holdouts_look.py R10_PIECES) for its one change, the cover's line in What Apply
+does; ReleaseFoot draws none of these words and keeps its pin. No word here is device-aware, so the words fixtures
+(iphone.json, mac.json) hold none of them and are unchanged. Check 649 (docs/ios.md "The cover's words").
+
+Not verified: any of it drawn on a phone or the Mac - the builds compile it, and the words are held by the vectors.
+
+**After review (f17f0bf2's).** James decided (27 Nov) that a replace deletes the old cover file: the server change is
+its own commit, so "deletes it" and "It can't be undone" stay. The rest of the review, in a second commit:
+
+- **Covers only inside the files** (`album.art` "embedded"): saving a file beside them changes the cover everyone
+  sees (load_album_art shows a file first), so the switch's line and Compare covers' line say so in App Design's
+  words: "This album's cover is stored inside its music files. This one will be saved beside them (— at 1200 ×
+  1200 —) and shown instead. The files keep theirs, so nothing is lost." After the cover alone: "Saved cover.jpg. This album's
+  cover is stored inside its music files. This one is shown instead; the files keep theirs." (their short form, in
+  "is" - coverSaved takes the album's art from before the save). App Design's two later conditions - "It can't be
+  undone" only when a file really goes, "Replaced your cover (…)" only when the answer says it went - wait for the
+  server commit's fields.
+- **The cover box's words moved into lib/retagPlan.ts** - coverThere, coverToggle, coverHint, coverOnlyLabel,
+  coverOnlyHint, coverSaved - so the exporter runs them (each plan under each scan cover, the tick off and on) rather
+  than reading the editor by pattern. coverThere is the preview's word for the file when there is a preview for what
+  the page shows (the web's `planning ? null : plan`, the app's `currentPlan`), else the scan's - before the first, while
+  one is redone, after one failed - so the switch, its line and the Mac's captions say "your cover" from the start.
+- **The switch's line follows the preview**: asked for and not planned (no MusicBrainz id, or a merge into a folder
+  with its own cover, retag.py's plan_art and plan_retag) it says "Apply has no cover to save." / "Your cover is kept:
+  Apply has no cover to save in its place." / "Apply saves no cover: the folder these files join keeps its own." -
+  never what the switch would do while the cover's line says "Your cover is kept.".
+- **The Mac's captions**: coverCaptions(plan, art:, pressing:) - "Would replace it" only over a pressing's cover
+  (`coverRelease != nil`), "This pressing" over the empty box.
+- **Tests**: test_ios_edit_parts_look's test_the_cover_words_are_drawn_on_each_device holds the Mac's cover line
+  (under the summary, over the changes), its captions' call (the preview, the scan, the pressing), the phone's Changes
+  line and What Apply does line, and the switch's calls on both. Each was dropped in turn and the test failed for
+  each (seven mutations). ReleaseCards re-pinned again for the Cover card's calls.
+
+**What the server says it removes (cover removal, af9f4668 and 101c6136).** The server's own commits make a replace
+delete the cover file it replaces - only one named as a cover, in a folder with music, unchanged since the plan - and
+say so; the words follow what they say, on the web and in the app alike (lib/retagPlan.ts, RetagWords, through the
+vectors), and keep the words above wherever a server says nothing - the web is served by its own server, but the app
+may meet one from before. The fields are 101c6136's final names: `art.removes`, `removes_refused` ("link",
+"not_a_cover_name", "not_an_album"), `also_covers`, `still_shown_first` (null at full size or with no size), and
+`removes_identity`, which the app never reads (the write checks it). They are filled with the switch off too - what a
+replace WOULD do - and only `action` says what an Apply does:
+
+- **"deletes it" and "It can't be undone."** only where the file goes: from a server that names `art.removes`
+  (coverPlanned - with the switch off as well as on), they're said only when it names a file. A replace that deletes
+  nothing (`removes` null, coverKept) under another name - cdart.png, scan001.jpg, `removes_refused`
+  "not_a_cover_name" - says "This folder already has an image (cdart.png). This pressing's cover will be saved beside
+  it(, at 1200 × 1200,) and shown instead. The image already there stays.", and the cover's line "This pressing's
+  cover will be shown instead. The image already there (cdart.png) stays." A link (`removes_refused` "link") says
+  only why it stays, "Your cover (folder.jpg) is a link to somewhere else, so it stays." (coverLink - the fewest true
+  words: a link named cover.jpg isn't written through at all, so not even "saved beside it"), under the switch and as
+  the cover's line, with a cover still shown first after it. "not_an_album" can't come from a preview (plan_retag
+  refuses a folder with no audio); it reads as a kept image if it ever does. No preview, or no `removes`: as before.
+- **Another cover still shown first**, said after the cover's line before Apply (coverShownFirst): "<the first of
+  still_shown_first> will still be the cover you see. It isn't removed."; `still_shown_first` null (a cover at full
+  size, its name unknown until fetched) with `also_covers`: "a or b may still be the cover you see." - and the
+  kept-image lines drop "shown instead" ("The image already there stays. …"). Absent: nothing said.
+- **Compare covers' button and line** (coverOnlyLabel, coverOnlyHint) take the retag preview's cover: the cover alone
+  has no preview route, and the server pins that its plan and the retag preview's agree (plan_cover_removal over the
+  same listing). So "Deletes your current cover and saves this one. Nothing else changes. It can't be undone." only
+  where the file goes; a kept image "This folder already has an image (cdart.png). This one will be saved beside it
+  and shown instead. The image already there stays."; a link "Your cover (folder.jpg) is a link to somewhere else, so
+  it stays. Nothing else changes."; a cover still shown first said after each (there's no cover's line here to say
+  it). The button reads the cover there as the switch does (coverThere: the preview's, else the scan's). Without a
+  preview (none yet, one being redone): the scan's words, as before - which err towards "deletes".
+- **The cover alone's answer** (coverSaved): "Replaced your cover (X)" only for the `removed` X, or the very file
+  written over (`written` the same name as `replaced`, case aside - Cover.jpg on a disk that doesn't tell case apart);
+  any `problems` are said instead, each as a sentence, in src/retag.py's own words, never "replaced" - one left as a
+  link, one in a folder with no music of its own ("…was left where it is - the folder holds no music of its own, so it
+  isn't taken for an album."), one changed while the new one was fetched, one already gone, another still shown first
+  (since App Design's ruling, below, the old one gone and another still shown first says both); neither, "Saved
+  cover.jpg." - or, with no cover there before, "Saved this pressing's cover (cover.jpg).". No
+  `removed`: `replaced` as before. Apply's sentence never said "replaced", and its problems were drawn already on both
+  devices.
+- **App Design's review (27 Nov)** renamed the nothing-to-fetch lines too: "This pressing has no cover to save.",
+  "Your cover is kept: this pressing has none to save in its place.", "No cover is saved: the folder these files are
+  joining keeps its own." (for "Apply has no cover to save." and the rest, b1862299's). "Saved this pressing's cover
+  (…)" fits each place it's drawn: the web's metadata-hint span and Compare covers' Text (the phone's and the Mac's
+  sheet) wrap, and already hold the longer embedded line.
+- **Models**: RetagArtPlan reads removes, removes_refused, also_covers, still_shown_first, and tells absent from null
+  (saysRemoves, saysStillShownFirst) - never removes_identity; CoverFetched reads removed (saysRemoved) and problems.
+- **Tests**: the vectors' coverPlans (360 fixed plans: every art before and since, then the switch on and off over
+  each removal - the file named, kept under another name, a link, no music, no reason given - at no size, 1200 and
+  full, with the shown-first lists), every plan's cover box now carrying Compare covers' button and line too, and
+  saved (22 answers × 3 scan covers - 18, then the ruling's 3 and a capital on disk - decoded as the app decodes them, src/retag.py's sentences among them), made
+  without the random stream so the 120 plans stay as they were. test_ios_edit_contract checks every field the app
+  reads is in the preview (switch on and off) and the cover alone's answer (`_save_cover_alone` since 101c6136), with
+  no exemption: on this branch, before the server's commits are merged, three checks fail for those fields - the
+  preview's and the cover alone's in test_ios_edit_contract, and test_ios_edit_parts_contract's Get cover (its
+  answer read as CoverFetched) - and all pass with 101c6136's src/retag.py and src/routes/library.py in place.
+
+**App Design's ruling on the three flags (27 Nov).** The link words stand: "Your cover (folder.jpg) is a link to
+somewhere else, so it stays." The other two:
+
+- **The labels never say "Replace" when nothing is replaced** (coverGoes, on the web and in RetagWords): "Replace your
+  cover with this pressing's" (the switch) and "Replace your cover with this one" (Compare covers' button) only where
+  the cover file goes - the preview names it as removed or written over (`removes`), or there's no preview that says
+  (none yet, a server from before the removal), as the lines under them say "deletes". Where the old one stays - an
+  image a replace keeps (`removes` null: not cover-named, a link, no music), a cover only inside the files, or no cover
+  file at all - "Save this pressing's cover" and "Save this cover". So "Download cover art" and "Save cover only" are
+  gone, with no cover too: the ruling named that case. Both apps draw these through Core (ReleasePage's switch and
+  Compare covers, MacReleaseTab's checkbox, the Mac's Compare covers sheet being the phone's view); MetadataEditor
+  draws the web's.
+- **The cover alone, the old one gone and another still shown first**: both said, in that order - "Replaced your cover
+  (Cover.jpg) with this pressing's. cover.jpeg will still be the cover you see. It isn't removed." The other cover is
+  named from the server's sentence (remove_replaced_cover's "saved cover.jpg, but cover.jpeg is still shown first -
+  another cover in the album's folder, left as it was": the answer names it nowhere else), only when it begins "saved
+  <written>, but " and ends with that tail - any other is said as the server says it, after "Replaced". The name is
+  said as the server gives it, its case as it is on disk, even at the sentence's start (App Design's second ruling,
+  27 Nov: their first example's "Cover.jpg" was a file named that, not a rule - on OMV's disk, which tells case apart,
+  cover.jpeg and Cover.jpeg are two files, and capitalising one names the other). "Gone" is the same as
+  "Replaced" always meant here: removed, or the very file written over - the write-over with another shown first reads
+  the same way. With the old one left where it was, the server's sentences, as before.
+- **Pinned**: test_the_cover_alone_answers_what_the_phone_reads makes remove_replaced_cover's sentence over a real folder
+  (folder.jpg removed, cover.jpeg still first) and checks it is the vectors' SHOWN_FIRST, around the tail both words
+  files hold - so a server that rewords it fails there, not on a device. The vectors' answers grow to 22: one naming
+  another file written, one with another sentence, and two with a capital on disk (Cover.jpeg still first after
+  cover.gif, and after COVER.JPG - a case-sensitive disk's), beside the lower-case cover.jpeg ones, so the case is kept
+  as given both ways; editwords.sim says it too. A mutation capitalising the name again, and one lower-casing it,
+  each fail editwords and the vectors' --check on the web and EditVectorTests in the app.
+
+**App Design's second ruling (27 Nov)**: "Save this pressing's cover" and "Save this cover" stand with no cover too; a
+cover written over reads "Replaced"; and a sentence that starts with a file's name keeps the name as it is on disk -
+before Apply ("cover.jpeg will still be the cover you see.", as it was) and in the cover alone's answer alike. Not
+verified: any of it against a real server or drawn on a device.
+
+## A damaged song stops looping (2026-11-27)
+
+23 FLACs came to James's server from Soulseek with 807 to 6,140 stale bytes after the end of the audio
+(~/Desktop/Code/deadwax-plans/damaged-downloads.md). On the phone the sound check failed on each, deleted it and asked
+for it again, about 40 times a song in a week. The server's copies are repaired, and the server refuses damaged
+downloads in a change of its own; this is the app's half, so a damaged copy can never loop again.
+
+**What the code did.** FLACVerifier answered `.mismatch` (the decode's frame count wasn't STREAMINFO's, or its MD5 wasn't),
+DownloadModel's `checked` deleted the file and applied `.soundMismatch`, a try. At `maxTries` (3) the record was
+failed(soundMismatch) - but `.launched`, applied at each process's first settle of a store, turned every failed record
+back to wanted with its tries still at 3, so each launch spent **one** more try (the plan says three; `tried` counts on
+from 3, and the old test `tryAgainStartsTheTriesAfreshAndALaunchGivesOneMore` says "one more try"). A launch includes iOS
+relaunching the app in the background for its download session, so a finished download could bring on the next.
+
+**What it does now** (Core's DownloadRules, tested in DamagedDownloadTests):
+- `isDamaged`: failed, and its failure is the sound check's (`.soundMismatch`). Only that: a network failure, a wrong
+  length, a cancel or a wait are not, and nor is `.unreadable` ("This phone couldn't read the copy"), which is as often the
+  phone's own trouble opening or decoding a file as the copy's - those keep today's rule, a launch's one more try.
+- `.launched` leaves a damaged song given up on.
+- `.sizeAnswered(size)`, new: every size deadwax gives a song's file (an album's answer) goes through it. It keeps the size
+  and, as before, takes a copy here of another length off the phone to be fetched again; and a damaged song whose size it
+  isn't is asked for afresh, its tries from 0. albumAnswered's own record changes (the size set, `.fileMissing`) are now
+  this one event; the file deletion stays in the App, decided by what the event did.
+- `asked(_:byHand:)`, new: a song the store has, asked for again. One given up on is retried, as before - but a damaged one
+  only by a person's Download or Download Again. Your library's asks (`wantLibrary`) and a downloaded playlist's
+  (`playlists.ask`, now `want(..., byHand: false)`) give it their origin and leave it given up on: each would otherwise have
+  spent three more tries once, the first time it asked.
+- `readsAgainAtLaunch`: a song not here, not a transcode, that has spent a try. At a launch (`settle`, `first`) each such
+  song's album is read again by the new `readAgain` - the album's answer alone, not its cover or loudness, and never an
+  album `keepAlbum` is already asking - into `albumAnswered`. A damaged song is compared there; any other learns its new
+  size before it is fetched (the repaired 23 are shorter, so one mid-loop on the phone would otherwise arrive the wrong
+  length). Debug's Downloads log says "launch: N damaged, kept given up on" and "album X: N damaged, changed on the
+  server since, asked again".
+
+Try again was already there: Settings > Downloads' Didn't download rows (each album's **Try again**, **Try all again**),
+a song's and an album's Download Again in the download menus, and a playlist's - each `.retry`, which asks a damaged song
+afresh. Nothing on the Downloads screen or the album changed: both draw the failure through `DownloadWords.failure`.
+
+**The server copy's identity is its size** - Navidrome's `size`, kept as `size_expected`. It is the only identity of the
+server's file the app already has: Core's Song decodes no changed time (Subsonic's `created` is when a song was added, not
+when its file changed, and Song doesn't decode it either), and adding one is new server data. No schema change: the
+length check (`lengthMatches`) made the copy that failed exactly `sizeExpected`, so the record at its failure holds the
+size, and only `.sizeAnswered` changes it afterwards - where it is compared. Its limits: a repair that keeps the byte
+count is not seen (Try again is); a raw song asked with no size known (its album's answer failed when it was asked) has
+none at its failure, so its first answered size counts as a change - three more tries, once, then it holds.
+
+**The words** (DownloadWords.soundMismatch): "Can't keep this song: the copy on the server is damaged.", for a listener
+and an admin, whose detail (the MD5's words) is as it was; the verifier's own outcome still goes to Debug's Downloads log.
+The words fixtures changed **by hand**, never with DEADWAX_WORDS_WRITE: `DownloadWords.everyLine[12]` in iphone.json and in
+mac.json. The old sentence came out of docs/ios.md's troubleshooting row, which has a row of its own for the new one.
+
+**Not changed**: FLACVerifier (no diff), the engine (DeadwaxAudio's player, App/AudioSessionController.swift, Core's
+QueueController and UpNext), DeadwaxClient and Core's Routes. Nothing is trimmed on the phone.
+
+**The 64 KB lead** (the plan's "Later"), read, not changed: a FLAC whose ID3v2 tag is larger than about 64 KB is never
+sound-checked - it is kept "by size". `arrive` (DownloadModel.swift, `read(upToCount: 64 * 1024)` into
+`FLACStreamInfo.parse`, then `DownloadRules.checkAfterLength(info)`) reads the first 65,536 bytes; `FLACStreamInfo.parse`
+(FLACStreamInfo.swift lines 24-35) skips an ID3v2 tag by its syncsafe size (`at = 10 + size`, +10 with a footer) and then
+needs `at + 42` bytes to reach STREAMINFO, so a tag over 65,484 bytes makes it answer nil; `checkAfterLength(nil)` is
+`.bySize`, the copy is kept with no check queued, and FLACVerifier.verify (line 32) would answer `.bySize` for nil too.
+So Random Access Memories disc 2 (an ID3v2 of about 76 KB) is kept by size unchecked and disc 1 (about 58 KB) is
+decoded - which fits disc 1 looping and disc 2 not. Why disc 1's decode fails with no stale tail is still open; with this
+change it holds after three tries, saying the server's copy is damaged, which for it may not be true.
+
+**Verified** on James's Mac: `swift test` - Core 2545 tests in 260 suites passed (the new DamagedDownloadTests' 7 among
+them), DeadwaxTurntableTests 12 in 1 suite; DeadwaxAudioTests crashed once with signal 11 mid-run while two builds ran beside it,
+and passed alone after, 158 in 17 suites (nothing of DeadwaxAudio changed); XCTest ran 0 (all swift-testing). Both
+unsigned builds BUILD SUCCEEDED, no warning in a touched file; check_project ok; pyflakes clean; test_ios_*.py and
+test_source_bytes 1093 passed, 1 skipped; all 100 sims passed. The mutations, each applied, seen failing, put back:
+
+| # | mutation | caught by |
+| --- | --- | --- |
+| 1 | `.launched` turns a damaged song back to wanted (`!isDamaged` dropped) | Swift `aDamagedSongStaysGivenUpOnAcrossLaunches` |
+| 2 | `.sizeAnswered` without asking a damaged song afresh | Swift `itIsAskedForAgainWhenTheServersCopyChanges` |
+| 3 | `asked` ignores `byHand` (a library's ask retries a damaged song) | Swift `tryAgainAsksItAfresh` |
+| 4 | `isDamaged` true for any failure | Swift `everyOtherFailureKeepsItsRule`, `tryAgainStartsTheTriesAfreshAndALaunchGivesOneMore` |
+| 5 | `.retry` keeps the tries | Swift `itIsAskedForAgainWhenTheServersCopyChanges`, `tryAgainAsksItAfresh`, `tryAgainStartsTheTriesAfreshAndALaunchGivesOneMore` |
+| 6 | the old words put back | Swift `itSaysSoInAListenersWords`, `whyASongDidntDownload`, `theIPhonesWordsAreAsTheyWere`, `theMacsWordsAreTheOnesWritten` |
+| 7 | settle without the launch's `readAgain` | test_ios_damaged_downloads `test_a_launch_reads_again_the_albums_of_songs_in_trouble` |
+| 8 | the playlist's ask without `byHand: false` | test_ios_damaged_downloads `test_only_a_persons_ask_asks_a_damaged_song_afresh` |
+| 9 | `wantLibrary` back to `.retry` | test_ios_damaged_downloads (as 8) |
+| 10 | `albumAnswered` setting the size itself again | test_ios_damaged_downloads `test_every_size_deadwax_gives_goes_through_the_rule` |
+
+**Not verified** - only the phones and the Mac can say (check 651): that a damaged song stays put across a close and an
+open and a background relaunch; that the 23 repaired songs, on the phone as failed or mid-loop, come down once each at
+the next launch and stay; the words on the Downloads screen and in the album's menu; Try again. Nothing ran against a real
+deadwax or Navidrome, nor in a simulator.
+
+### After the review (27 Nov, the second commit)
+
+The review (its fixtures and probe beside it, not in the repo) found that the first commit held the wrong songs: most damage
+reaches the app as `.unreadable`, not `.mismatch`, and Random Access Memories disc 1 - the one that looped - is a valid FLAC.
+
+**Why disc 1 looped: a trailing ID3v1 tag.** CoreAudio counts the 128 bytes of an ID3v1 tag (or an APEv2 tag) after the
+FLAC stream as audio: AVAudioFile's last read throws -39 (eofErr), 544 frames short at 44.1 kHz. The old verifier called
+that `.unreadable`, a try, and a launch gave it one more - the loop. Now `FLACTail.tagBytes` (Core, pure) reads the file's
+last 160 bytes: `TAG` at -128, and an APEv2 footer (`APETAGEX`, its size little-endian at 12, a header when bit 31 of the
+flags at 20 is set) last or just before the ID3v1; a size that doesn't fit the file isn't one. With tags, FLACVerifier
+verifies a clone in `scratch` (the app's temporary folder: the same APFS volume, so `copyItem` is a clone, no bytes
+copied) truncated before them, and removes it in a `defer` - every way out, a stop and a failure included. The
+downloaded file is never opened for writing: its length stays Navidrome's `size`.
+
+**A decode that stops short is damage** (`Outcome.damaged`): a read that throws after AVAudioFile opened the file. The App
+deletes it and applies `.soundMismatch`, as for a mismatch. A file iOS can't open (`AVAudioFile` throws), whose last bytes
+can't be read, or whose clone can't be made stays `.unreadable` - possibly the phone's own trouble, today's rule.
+
+**The 64 KB lead, fixed.** `FLACStreamInfo.read(url)` reads 10 bytes, then `headLength` - the larger of 64 KB and the
+ID3v2 tag's length plus 42 - and `parse` no longer caps at 64 KB. Both reads in DownloadModel (`arrive`, `checkNext`) use
+it. Disc 2 (an ID3v2 of about 76 KB) is decoded now. You > Downloads' verdict reads a FLAC by its suffix
+(`DownloadRules.verdict(_ records:)`, as Info's Plays from already did), so a FLAC kept by size because its STREAMINFO
+couldn't be read is "Checked by size", never "Checked" - a one-line change in DownloadsScreen.swift (R19's file, its look
+untouched). A copy already on a phone that was kept by size stays so until downloaded again: nothing re-reads it.
+
+**Damaged is three of the check's failures** (`soundTries`, a new column, `song.sound_tries`, DownloadDatabase version 7).
+`tries` couldn't say it - it counts every failure - and `.arrived` clears `failure`, so no field said how many copies had
+failed the check. The smallest correct way was a counter: `.soundMismatch` adds one; `.retry` and a matched check set it
+to 0; `isDamaged` is failed with `.soundMismatch` and `soundTries >= maxTries`. Two wrong lengths then one failed check is
+given up on but not damaged: a launch gives it one more try, and the third failed check holds it. The column follows the
+file's version (an older file a migration test opens is written without it).
+
+**The carry-over.** Songs an older build gave up on after a check have no sound tries kept, and many were refused for the
+tags above. At the first launch of this build on a store (the meta row `damage_recheck` unset; a meta read that fails
+carries nothing over), `DownloadRules.atLaunch(_:recheck:)` retries each record failed with `.soundMismatch` or
+`.unreadable`, its tries from 0, then applies `.launched`; settle writes the row after. Their albums are read again too.
+
+**Launch reads, narrower.** `albumsReadAgain` (Core, pure): none while offline; else the albums of damaged songs, and at the
+carry-over's launch those of the songs it asked afresh - not every song that spent a try. `readAgain` takes the list and
+reads the albums one at a time in a single task, stopping when deadwax goes out of reach or the store closes.
+`albumAnswered` writes and reloads nothing when the album equals the one kept and no size changed (Album is Equatable).
+A second identical size answer after the retry changes nothing (`sizeAnswered` compares with `sizeExpected`, which the
+first answer set).
+
+**A playlist's ask is by hand** (`want(..., origin: .playlist(id))`, byHand true): `PlaylistDownloads.actions` asks only
+songs not carrying the playlist's origin, so it asks a song once - at a person's Download, or as the song joins the
+playlist - and never loops. Your library's asks still leave a damaged song held.
+
+**Words.** An admin's advice for a damaged song is "Replace the file on the server, then Try again." (`DownloadWords.
+damagedAdvice`); a listener's is as for every download failure; the detail names both kinds of the check's failure.
+
+**The verifier on synthetic files** (DamagedCopyTests, made in the test from Fixtures/verifier's two FLACs, three frames
+of 1024 each - 4108, 16 and 4108 bytes at 16-bit; 6156, 18 and 6156 at 24-bit), the same at 16/44.1 and 24/96:
+
+| file | outcome |
+| --- | --- |
+| clean | matched |
+| an ID3v1 tail | matched |
+| an APEv2 tail (with its header; without) | matched |
+| APEv2 then ID3v1 | matched |
+| an ID3v2 tag of 80 KB in front (and with an ID3v1 tail) | matched |
+| a seek table | matched |
+| 8 KB of padding | matched |
+| a stale tail with whole frames (frame 0's last 1000 bytes, frame 1 whole, frame 2's first 1000) | damaged (-39 at frame 2048) |
+| a stale tail without them (1960 bytes of frame 2) | damaged (-39) |
+| a stale tail, then an ID3v1 | damaged (-39) |
+| a copy through a reused 6144-byte / 8192-byte buffer (the review's damage.py) | damaged (-39) |
+| cut short by 200 bytes | damaged (-39) |
+| a byte flipped mid-stream | damaged (-39) |
+| whole frames after the stream, starting at a frame's own start | matched - see below |
+
+Each run checks the downloaded file's bytes are unchanged and the scratch folder empty. **Whole frames after the last,
+from a frame boundary, are never decoded**: CoreAudio stops at STREAMINFO's count of samples, and the sound inside it is
+what was hashed, so it is matched - the check and playback (FileSource reads to the same `length`) never reach them; the
+server's own frame parser is what refuses such a file. A real stale tail starts part way into a frame (the reused buffer's
+bytes), so the last true frame's packet runs into it and the decode fails. Pinned in
+`wholeFramesAfterTheStreamFromAFramesStartAreNeverDecoded`.
+
+The review's own files, through the new verifier (a probe test, not committed): every ID3 variant (v1, v2 58 KB with and
+without v1, v2 76 KB with v1, small v2 with v1, random and zero v2) matched at 16/44.1, 24/48 and 24/48 6-channel; `cut`,
+`flip`, `junk2k`, `stale` and quiet_end's four stale shapes damaged (-39); soft_end's four stale shapes mismatch; `zeros3`
+(three zero bytes after the stream) matched; every file's bytes unchanged.
+
+**Playback of an ID3v1-tailed file (reported, not fixed: the engine is untouched).** It hits the same -39. Checked with a
+probe test, not committed, on the review's s16_44_2__v1.flac and s24_48_2__v1.flac beside their clean files: FileSource's
+own 0.5 s reads deliver 352,256 of 352,800 frames (380,928 of 384,000), then the last read throws "iOS couldn't decode
+…: -39"; through the real PlaybackEngine at the app's settings (0.5 s buffers, 2 s ahead), rendered offline, the song is
+the current one when its feed reaches that read, so `feedFailed` calls `fail` at once: the engine goes `.failed` with
+those words and stops, 1.96 s (1.94 s) before the song's end - the lookahead and the last read's frames never heard. The
+clean files play to their last frame and end. What the App does next (PlayerWiring.afterEngineFailure's retry or skip
+for a `.decode` failure) wasn't rendered. Every downloaded copy that carries an ID3v1 or APEv2 tail plays this way - it
+needs the same tail cut in FileSource's length, the engine's slice.
+
+**Verified** on James's Mac: `swift test` - Core 2552 tests in 261 suites, DeadwaxAudioTests 162 in 18 (DamagedCopyTests'
+4 among them), DeadwaxTurntableTests 12 in 1, all passed; both unsigned builds (iOS Debug, Mac Catalyst Release) BUILD
+SUCCEEDED, no warning in a touched file; check_project ok; pyflakes (src, tests) clean; test_ios_*.py and
+test_source_bytes 1094 passed, 1 skipped; every sim passed. (playlists.sim fails under a TMPDIR reached through a
+symlink - /var/folders, not /private/var/folders - because its `require.cache` deletes miss the real path; given the
+real path it passes; under the symlinked one it fails the same way on the commit before this one.) The mutations, each
+applied, seen failing, put back:
+
+| # | mutation | caught by |
+| --- | --- | --- |
+| 1 | the clone not truncated | Swift `validFLACsAreMatchedAndDamagedOnesFailTheCheck` (every tagged file not matched) |
+| 2 | the downloaded file truncated instead of the clone | Swift `validFLACsAreMatchedAndDamagedOnesFailTheCheck` (the copy changed), `theCloneIsGoneOnEveryWayOut` |
+| 3 | a decode error answered `.unreadable`, not `.damaged` | Swift `validFLACsAreMatchedAndDamagedOnesFailTheCheck`, `theCloneIsGoneOnEveryWayOut` |
+| 4 | the 64 KB cap back (`headLength` 64 KB) | Swift `anID3v2TagOfAnySizeIsSkipped`, `aFilesStreamInfoIsReadFromAsMuchOfItsHeadAsItNeeds` |
+| 5 | the first-launch retry removed from `atLaunch` | Swift `theCarryOverAsksAnOlderBuildsCheckedFailuresAfreshOnce` |
+| 6 | settle passing `recheck: false` | test_ios_damaged_downloads `test_a_launch_carries_over_once_and_reads_again_only_damaged_songs_albums_online` |
+| 7 | `albumsReadAgain` reading every record | Swift `aLaunchReadsAgainOnlyTheAlbumsOfDamagedSongs` |
+| 8 | `albumsReadAgain` not skipped offline | Swift `aLaunchReadsAgainOnlyTheAlbumsOfDamagedSongs` |
+| 9 | `isDamaged` without `soundTries >= maxTries` | Swift `theCarryOverAsksAnOlderBuildsCheckedFailuresAfreshOnce`, `aLaunchReadsAgainOnlyTheAlbumsOfDamagedSongs` |
+| 10 | a matched check keeping the count | Swift `damagedIsThreeOfTheChecksFailuresNotOne` |
+| 11 | `sound_tries` never written | Swift `aVersionSixFileIsGivenTheSoundTriesEveryRowKept` |
+| 12 | the verdict by STREAMINFO (`flac != nil`) again | Swift `aFLACCheckedOnlyBySizeIsNeverCountedAsChecked` |
+| 13 | the playlist's ask back to `byHand: false` | test_ios_damaged_downloads `test_a_persons_ask_and_a_playlists_ask_a_damaged_song_afresh_your_librarys_doesnt` |
+| 14 | an unchanged album answer reloading again | test_ios_damaged_downloads `test_every_size_deadwax_gives_goes_through_the_rule_and_an_answer_that_changed_nothing_writes_nothing` |
+| 15 | the launch's reads going on offline | test_ios_damaged_downloads `test_reading_again_asks_one_album_at_a_time_alone_and_compares_its_sizes` |
+
+**Not verified** - only the phones and the Mac can say (check 651): the carry-over at this build's first launch; disc 1
+coming down and staying checked; disc 2, downloaded again, checked; a damaged song held across a close and an open and a
+background relaunch; the words, and an admin's advice; Try again. Nothing ran against a real deadwax or Navidrome, nor in a
+simulator; the clone's APFS behaviour was seen on the Mac's own volume, not a phone's.
+
+
+### After the second review (27 Nov, the third commit)
+
+The second review found the migration, the clone's safety, FLACTail and the three-failure rule sound, confirmed the
+playback finding above and took it further: the check now passed copies that then played 2 s short. Its trace:
+FileSource's read throws (`kind: .decode`) -> PlaybackEngine's `pump` -> `feedFailed` -> `fail` -> `reset()`, which drops
+the ~2 s scheduled ahead, and the App skips the song with a "Skipped …" notice - the gapless join lost. The failing read
+holds the song's last *real* frame, so stopping at STREAMINFO's count couldn't help; only taking the tail's bytes away
+does. So the fix is in this slice, the engine untouched.
+
+**One cut, for the check and for playback (FLACCut, DeadwaxAudio).** `FLACCut.of(file, prefix:, scratch:)` reads the
+file's last 160 bytes (FLACTail); with tags after the audio, and the file a FLAC (`FLACStreamInfo.read` finds one - an
+MP3's ID3v1 is its own parser's), it clones the file into `scratch` (`copyItem`: an APFS clone on the app's own volume)
+and cuts the clone before the tags; otherwise it answers the file itself. It throws `unread` when the last bytes can't be
+read and `uncut` when the clone can't be made, leaving none behind. `remove()` (and `deinit`) removes the clone. FLACVerifier
+calls it with `deadwax-check-`, FileSource with `deadwax-play-`. **FileSource** opens the clone when there is one and it
+opens, else the file itself as before (no tags, no clone to be made, or a clone AVAudioFile won't open); `close()` and
+`deinit` remove the clone; a failure's words use the file's own name, never the clone's. FileSource is also what a
+finished stream's kept copy plays through (SongFiles.streamSource) and what each turntable window opens
+(DeckWindows.fill), so those play the last frame too. PlaybackEngine has no diff.
+
+**Why a clone, not AudioFile callbacks.** AVAudioFile can't be opened through callbacks; a callback reader reporting a size
+that ends before the tags means AudioFileOpenWithCallbacks and ExtAudioFile (ExtAudioFileWrapAudioFileID) in place of
+AVAudioFile - its own read, seek and length - for tagged files only: a second decode path beside the one every other file
+takes, which the check would have to share to keep reading what playback reads. The clone keeps one decoder, AVAudioFile,
+for every file and both callers, costs no bytes copied, and was already the check's.
+
+**What a cut costs** (the turntable's windows open one each): measured on this Mac in `aWindowOfATaggedCopysLastSecondIsMade`,
+50 opens and closes of a 19 KB tagged FLAC: 0.93-1.27 ms median (three runs) for the cut (a head read of 52 bytes, the tail's 160, the
+clone, its cut, its date, the open and the remove), against 0.45-0.60 ms for the same file untagged (the tail's 160 bytes
+the only extra). APFS clones and removes in metadata alone, so the file's size shouldn't move it; not measured on a phone.
+An untagged file - every window the server's `/scrub` cuts, and every file without a tail - pays one 160-byte read.
+
+**Leftovers.** A force-quit or iOS ending the app mid-check or mid-song leaves a clone in tmp. `FLACCut.sweep(scratch,
+before:)` removes every file named `deadwax-check-` or `deadwax-play-` created before `before` - `FLACCut.processStart`,
+the kernel's start time of this process (sysctl KERN_PROC_PID's `p_starttime`; now if it can't be read) - and the App calls
+it as the first line of DeadwaxApp's `init`, before a check or the player opens anything. **An APFS clone keeps its
+source's creation date** (seen on this Mac: a clone of a file dated 2017 was dated 2017), so FLACCut gives each clone its
+own (now) as it makes it; a sweep never takes one this process is reading.
+
+**A clone that can't be made keeps the copy.** `FLACVerifier.Outcome.later(String)`: the device's trouble (tmp full or
+gone), not the copy's. DownloadModel's `checked` notes it and returns, as for `.stopped`: the copy stays, unchecked, and
+the next settle queues it again. Never a try, never deleted. (The review's "keep `.unreadable` for read, clone and buffer
+failures" is read here as "not `.damaged`": the clone's failure had to leave `.unreadable` to keep the copy, as its item 3
+asks; `.unreadable` stays for a tail that can't be read and a buffer that can't be had.)
+
+**A FLAC iOS can't open is damaged.** Its head (STREAMINFO, read by the caller) and its tail (FLACCut) were just read, so
+AVAudioFile refusing it is the copy's bytes: `.damaged`, held as a mismatch is - as `.unreadable` it was asked again at every
+launch. The head-only case (STREAMINFO and no audio, with and without an ID3v1 tail) asserts `.damaged` now.
+
+**A changed size resets the check's count.** `sizeAnswered` with a size it had before (`sizeExpected != nil`) that differs
+sets `soundTries` to 0 - another file on the server - not only when the song was damaged. A size learned where none was
+known changes no count.
+
+**The words key on being held.** `DownloadWords.failure(_:songID:server:admin:held:device:)`: "Can't keep this song: the
+copy on the server is damaged." (and an admin's "Replace the file on the server, then Try again.") only with `held` -
+`DownloadRules.isDamaged`. Below it a sound check's failure says "The copy didn't pass its sound check." with the advice
+every download failure has, for a song tried again. The four places the App says a failure pass it: Settings > Downloads'
+Didn't download (from the row's record), and the album's, a song's and a playlist's download menus
+(`DownloadModel.isDamaged(songID)`). The new line is the last of `everyLine` (index 106), so no fixture index moved; it
+and the four `failure(soundMismatch, held:, admin:)` lines were added to words/iphone.json and mac.json by hand.
+
+**STREAMINFO past an ID3v2 tag by a seek.** `FLACStreamInfo.read` reads 10 bytes, seeks past the tag (`id3v2Length`), and
+reads the 42 of "fLaC" and STREAMINFO - 52 bytes at most, where the second commit's `headLength` read the whole tag into
+memory, on the main actor, at each arrival. `headLength` is gone. Pinned on a 20 MB tag (a hole in the file).
+
+**The carry-over's row only once its writes are in.** DownloadModel's `update` returns whether its transaction committed
+(false with no store or a rolled-back transaction, true with nothing to change); settle writes `damage_recheck` only then,
+so a transaction that failed carries over at the next launch instead of never.
+
+**Fixtures.** `verify-16-44k-long.flac` (make-test-album.py's `long_signal`, the same encoder; tests/test_ios_install.py checks
+it is the script's and that libsndfile hears its MD5, and the reference `flac -t` passed it): 164,384 frames in 4096-frame
+blocks, the last 544 - the album's shape - 39 CONSTANT blocks and two VERBATIM, never a zero sample. The check reads it in
+six chunks of 32,768, playback in 0.5 s reads. **Tails left as they are**: a Lyrics3v2 tag, an ID3v2 tag appended at the
+end, and an extended "TAG+" tag are not recognised by FLACTail, so a file with one is decoded whole and fails the check as
+damage - it fails safe (never kept as matched with bytes it didn't check). None was seen among the review's files.
+
+The verifier and playback on it (DamagedCopyTests' second suite, ATaggedCopyPlaysWholeTests):
+
+| what (the album-shaped fixture, 164,384 frames) | outcome |
+| --- | --- |
+| the check: no tags, an ID3v1 tag, an APEv2 tag, APEv2 then ID3v1 | matched, every one |
+| the check stopped after two of its six chunks | `.stopped` at the third ask; no clone left |
+| the check, cut 100 bytes short in its last frame, with an ID3v1 tag | damaged |
+| FileSource, each tail, 0.5 s reads | all 164,384 frames, sample for sample the untagged file's; one clone while open, none after `close()`; the file unchanged |
+| FileSource from 3,000 frames before the end, ID3v1 | the untagged file's last 3,000 frames |
+| the real PlaybackEngine offline at the app's settings (0.5 s buffers, 2 s ahead, 1 s to start), each tail | 164,384 of 164,384 frames heard, every sample the untagged file's, `.ended`, no failure |
+| a turntable window of the last second (APEv2 then ID3v1) | 44,100 frames, ending at the song's end |
+| a head alone (STREAMINFO, no audio), with and without an ID3v1 tail | damaged (iOS can't open it), no clone left |
+| a clone that can't be made (its folder gone) | `.later`, naming the copy; the copy unchanged |
+
+**Streaming, as it arrives** (StreamSource, its own AudioFileStream parser - not FileSource, not cut): on this Mac it too loses a tagged FLAC's last packet,
+but differently: with an ID3v1 tag, an APEv2 tag or both, at 16 KB and 1 MB steps, it gives 163,840 of 164,384 frames -
+the last 544-frame packet, the one the tags run into, never given - and then ends cleanly: no failure, no skip, no
+notice. The untagged file gives all 164,384. So a tagged song streamed the first time loses its last 12 ms and the next
+song joins that much early (a click, likely, on a seamless album); played again from what streaming kept, it plays
+whole (FileSource). Not fixed here - StreamSource reads bytes as they arrive and only learns the file's end at the end;
+cutting there is its own change. Pinned in `StreamingATaggedCopyTests` as a known issue (`withKnownIssue`), so the day
+it plays whole the test says so; never more than the last packet lost is a plain expectation.
+
+**Verified** on this Mac (Xcode's Swift, my own scratch and derived data): `swift test` - Core 2552 tests in 261 suites passed, Turntable 12, Audio 168 in 21 suites with 6 known issues, all six StreamSource's (three tails, two step sizes); the iOS Debug build and the Mac Catalyst Release build, unsigned, both BUILD SUCCEEDED with no warning in a touched file; pytest's tests/test_ios_*.py and test_source_bytes.py, 1098 passed, 1 skipped; pyflakes on src, tests and make-test-album.py clean; every sim, 100 of 100 passed; the .xcodeproj unchanged. Eighteen mutations, each made alone and the files put back byte for byte, every one caught:
+
+| | the mutation | caught by |
+| --- | --- | --- |
+| 1a | FileSource opens the file itself despite its tags | fileSourceDeliversEveryFrameOfATaggedCopy; theEngineOfflinePlaysATaggedCopyToItsEnd (a failure, never `.ended`) |
+| 1b | FileSource's `close()` leaves the clone | fileSourceDeliversEveryFrameOfATaggedCopy |
+| 1c | the clone not cut | fileSourceDeliversEveryFrameOfATaggedCopy; validFLACsAreMatchedAndDamagedOnesFailTheCheck |
+| 1d | the downloaded file cut instead of its clone | validFLACsAreMatchedAndDamagedOnesFailTheCheck (the file changed); theCloneIsGoneOnEveryWayOut; fileSourceDelivers… |
+| 1e | FLACCut's FLAC check dropped (an MP3's tail cut too) | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2a | the sweep removes nothing | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2b | the sweep takes this process's clones too | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2c | a clone keeps its source's creation date | aStartSweepsAnEarlierProcesssClonesAndNothingElse |
+| 2d | the App's sweep at start removed | test_a_start_sweeps_the_clones_before_anything_opens_a_file (source) |
+| 3a | the verifier calls a clone it couldn't make unreadable | theCloneIsGoneOnEveryWayOut |
+| 3b | the App deletes the copy at `.later` | test_the_check_reads_the_whole_head_and_counts_a_decode_that_stopped_short_as_damage (source) |
+| 4 | a FLAC iOS can't open unreadable again | aFileThatCantBeReadIsTheDevicesTroubleOneThatCantBeOpenedIsDamaged |
+| 5 | a changed size keeps the count | itIsAskedForAgainWhenTheServersCopyChanges |
+| 6a | the damaged words for any sound check's failure (Core) | itSaysSoInAListenersWords |
+| 6b | a menu's words not told the song is held (App) | test_the_words_key_on_being_held_at_every_place_they_are_said (source) |
+| 7 | the carry-over's row written though its writes failed | test_a_launch_carries_over_once_and_reads_again_only_damaged_songs_albums_online (source) |
+| 8 | STREAMINFO read with the whole ID3v2 tag again | test_streaminfo_is_read_past_an_id3v2_tag_by_a_seek (source) |
+| 9 | a decode error not counted as damage | theCloneIsGoneOnEveryWayOut; validFLACsAreMatchedAndDamagedOnesFailTheCheck |
+
+"(source)" marks a test that reads the source rather than running it: the App's code can't be run here (no simulator), and
+8's read of the whole tag still answers right - only its cost is wrong - so the 20 MB tag's test passes either way.
+
+**Not verified** - only the phones and the Mac can say (check 651, which now says so): a tagged song of disc 1 downloaded,
+or played from what streaming kept, heard to its end with no "Skipped" notice and the next song joining seamlessly; the
+turntable's last second of it; a tagged song while it streams the first time (on the Mac 12 ms short - whether a phone's join clicks); the words below damaged on a
+screen; the sweep after a real force-quit (nothing on screen shows tmp). The cut's cost was measured on this Mac's APFS,
+not a phone's.
+
+## The Library's hang on open, and its top out of iOS's bar (1 Dec)
+
+James, 1 Dec, on Green Anole with ios 0c98105c: "the app has gone completely unresponsive on open" - and the same
+morning a freeze on an earlier build. App Design took a Time Profiler trace while it hung (kept with its export and the
+build's dSYM in `~/Library/Caches/deadwax-build/hang-0c98105c/`: hang.trace, tp.xml, Deadwax.app.dSYM).
+
+### What the trace says
+
+10,771 main-thread samples, every one inside ONE `CA::Transaction::commit` - one layout pass that never ended:
+
+- `_UIHostingView.layoutSubviews` -> `ViewGraphRootValueUpdater.render` -> `GraphHost.flushTransactions`, applying
+  `ScrollViewCommitMutation` over and over (848 samples);
+- that is the Library pager's `.scrollPosition(id: $scrolled, anchor: .center)` re-resolving its page -
+  `ScrollStateRequestTransform.findClosestSubview` with LibraryPage's hash (349);
+- around it, the pages' `.containerRelativeFrame([.horizontal, .vertical])` placed again (602), and SwiftUI reading
+  the safe area through `UINavigationController _edgeInsetsForChildViewController` (519);
+- UIKit resolving the top edge's content scroll view and coordinating the visible bar with it
+  (`_resolveContentScrollViewForEdge`, `_isHeightOfTopViewsCoordinatedToMatchContentScrollViewOffsets`,
+  `-[UIScrollView isDecelerating]`, `_calculateTopViewFrames…contentScrollView`);
+- no LibraryBar `onGeometryChange` action in any sample: the bar's fold (its slot, need and width reads) wasn't it.
+
+The history settles which change: the pager (scrollPosition with containerRelativeFrame) is as it was on 14 Nov
+(50f60b62, 169bcb49); from 14 to 27 Nov iOS's bar was hidden over the Library's root and nothing hung on open - the one
+hang then (26 Nov) was TopProbe's, "Find froze the app"; hangs on open begin with e7ff4136 (27 Nov, "The Library's top
+in iOS's bar"), which made the bar visible over the pager. What the samples suggest, not proven: a horizontal paging
+ScrollView, each page the container's whole size, its position bound to an id, under a visible navigation bar that
+UIKit coordinates with the top edge's scroll view - SwiftUI places the pages by the container's safe area, the bar's
+coordination asks the scroll view's offset, and the scroll position re-resolves its page against the new frames, each
+answer feeding the next inside one commit. Whether it ran on every open of those builds, or only some, the trace
+doesn't say.
+
+### Why the bar went, again
+
+The bar was there to make UIKit place the row (27 Nov: four rounds of measuring had each found another wrong moment).
+Under a visible bar the pager loops, and the pager isn't this fix's to change (its scrollPosition, containerRelativeFrame,
+pagerPhase and settled page stay: under a hidden bar they never looped in two weeks). So the phone's Library root hides
+iOS's bar again (`.toolbar(.hidden, for: .navigationBar)`, as the Mac's half always has) and draws LibraryTop - R2b's
+row, LibraryTopRow's layout and its fold, the Mac's today - over the banner and the pager, in the faces it had in the
+bar: Find and the ••• bare glyphs (PhoneCircleStyle), the switch DWSegmented large, the row capped at xxxLarge.
+LibraryBar and its LibraryBarItem went, and with them the principal-slot reading and Core's `barItem`, `barGap`,
+`barRoom` and `barFolds` (LibrarySwitchTests' `theBarFoldsTheSwitchWhereItsSlotCantHoldIt`). The fold is LibraryTopFit's
+by two widths again - the row's and the switch's need - as the Mac's is.
+
+What keeps iOS's bar: every page pushed over the Library (an album, an artist, Downloaded, All songs - their titles as
+they were, test_the_librarys_titles_are_as_they_were) and the root's moments before its pages (the path not yet known,
+Navidrome being asked, its gate), which keep `.libraryRootTitle()`'s inline bar as on 27 Nov: no pager under it, and
+their content in SwiftUI's safe area under a visible bar. The Mac is unchanged (its `above` is 0, no ground read).
+
+### What places the row now
+
+The row's room is the window's, read one way:
+
+1. **The root's ground** (LibraryTop.swift's `libraryGround`, on LibraryView's `ZStack { root }`, the phone's alone):
+   a background of the whole root, ignoring every safe area (the keyboard's too) - `ZStack { DWPalette.page;
+   LibraryWindowTop }` - so the page's black and the reader are one layer, under every moment of the root (the pre-page
+   moments too, so the window is read before the pager first draws). The container sizes and places it; nothing in the
+   row does.
+2. **LibraryWindowTop** (a UIViewRepresentable; its UIView `Reader`, not drawn, not touchable, hidden from VoiceOver)
+   reads, in ITS OWN window - never KeyWindow, which on 18 Nov could read another - `window.safeAreaInsets.top` and its
+   own top in that window, `convert(bounds, to: nil).minY`: where the Library's container really is.
+3. **When**: `didMoveToWindow`, `layoutSubviews` and `safeAreaInsetsDidChange` each call `soon()`, which asks for ONE
+   reading on the main loop's next turn (`DispatchQueue.main.async`, a `waiting` flag) - never a reading now: those
+   three run inside UIKit's layout pass, and state written there is how 26 Nov's freeze ran. Out of a window it reads
+   nothing and the last value stands.
+4. **Core's rule** (`LibraryTopRoom.take`, pure, LibraryTopRoomTests): presented -> `.held`; the same reading as last
+   -> `.same`, nothing told; else `.new(reading)`, told to LibraryView (`took`: `rowReading` and DebugModel's
+   `libraryRow`, nothing else).
+5. **The padding**: `LibraryTopRoom.padding(windowTop:containerTop:)` = `max(0, windowTop - containerTop)` - not the
+   window's inset alone: on 25 Nov the container stood at -15 ("row -15 · window 62 · SwiftUI -15") and on 20 Nov past
+   -117, and the row must come down 77 and 179.3 there, landing at the window's inset either way. LibraryView's
+   `rowRoom` (0 before the first reading) goes to LibraryTop as `above`, applied as `.padding(.top, above)` on the
+   row's own stack, inside its black - never to the ground, never an offset.
+6. **The stack** on the phone: `VStack(spacing: 0) { LibraryTop(…, above: rowRoom); pages }` (the banner and the pager
+   are `pages`'s), `.frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)`,
+   `.ignoresSafeArea(.container, edges: .top)`, the bar hidden. Top-aligned, so a stack taller than its room runs off
+   the foot and is never centred up past the top (25 Nov's "-53.5 for a centred container"). `minHeight: 0` is beyond
+   the brief's `.frame(maxHeight: .infinity, alignment: .top)`: a flexible frame with only a max still grows to a
+   taller child, and the parent may then centre it; with a min of 0 it keeps to its room. The top safe area is
+   ignored because SwiftUI's there was the short one: the row's place is the window's reading alone.
+
+**Held while something is presented** - a sheet, a cover, Now Playing, a popover: the window root's
+`presentedViewController`, or (should a container nearer the Library present it) the first UIViewController up the
+reader's responder chain - the old TopProbe's two tests, read in e7ff4136^. iOS scales and moves the presenting view
+under a page sheet, so a reading then is the card's. Held, the last value stands and the reader looks again every
+quarter second (`asyncAfter`, one at a time - a `holding` flag) until nothing is presented, then reads; a layout or a
+safe-area change meanwhile asks the same and is held the same. Nothing presented says a word as it goes
+(`appPresentationGone` stays gone): the reader looks for itself. A SwiftUI `Menu` isn't presented as a view controller,
+so a reading may be taken under one - but a menu moves nothing under it, so it reads what it would without it.
+
+**Why it can't loop.** What is read is the ground's top in its window and that window's inset. The ground is a
+background of the root, sized and placed by the Library's container; the padding is applied inside the row, which is a
+child of the root's content, not of the ground - so the padding moves the row's contents and the pages under them, and
+neither the ground nor the window. Nothing the padding changes is ever read back. A reading is told on the main loop's
+next turn (never inside a layout pass), only when it changed, and never under a presentation - so even a layout the
+padding sets off reads the same two numbers, `.same`, and stops. The value flows one way: window -> reading -> padding.
+LibraryView's `rowRoom` says so; test_ios_palette.py's `test_the_librarys_row_is_placed_by_the_window_one_way` holds the
+code's shape (the reader made only in the ground, the ground on `ZStack { root }` alone, the three overrides calling only
+`soon()`, `take()` called from the two async blocks alone, `.padding(.top, above)` the row's only top padding, `rowRoom`
+used once, as `above`), and LibraryTopRoomTests' `thePaddingNeverFeedsWhatIsRead` the rule's (forty readings of the same
+two numbers, told once).
+
+**Not back**: TopProbe on the row, TopClearance's kept/held/settled rules, Stillness, Debug's Library **Top** line,
+`appPresentationGone` - the test checks each name is gone from ios/.
+
+**Debug**: Settings > This phone > Debug's Library section has a **Row** line on the iPhone - LibraryTopRoom.Reading's
+`line`, "window 62 · container 0 · down 62" (each whole when whole, else to a tenth), "Not read yet" before the first -
+for a phone where the row stands anywhere but just under the island.
+
+### Tests
+
+- LibraryTopRoomTests (7): a container at the top comes down the whole inset; one above the edge comes down what it is
+  above it too (62/-15 -> 77, never 62; -117.3 -> 179.3; the row's top lands at the inset); one below the inset needs
+  none; the padding never feeds what is read; a reading is told only when it changed; under a presentation nothing is
+  taken; Debug's line.
+- test_ios_palette.py: `test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row` (the bar hidden on both halves of
+  the root, the phone's stack word for word, the pager's own code in place, no LibraryBar anywhere, the faces, no
+  `#available` inside any toolbar content in the app - every `toolbar { }`, `.flatToolbar { }`, `@ToolbarContentBuilder`
+  var or func and ToolbarContent struct - and what reaches the top edge);
+  `test_the_librarys_row_is_placed_by_the_window_one_way` (above); `test_the_switch_folds_under_the_glyphs_by_width_alone`;
+  `test_find_opens_under_the_row_and_nothing_follows_it`; Debug's readout facts 19 again.
+- test_ios_library_look.py: the phone's LibraryTop call (`above: rowRoom`), the Mac's row as it was;
+  test_ios_flat_bars.py: five pages with bar items now, and `test_the_librarys_top_has_no_bar_items`.
+
+### Mutations
+
+Each applied, its tests run, the source put back byte for byte (scratch scripts, not kept):
+
+| | the mutation | caught by |
+| --- | --- | --- |
+| 1 | iOS's bar visible again on the phone's Library root (its `.toolbar(.hidden, for: .navigationBar)` dropped) | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row; test_the_librarys_top_has_no_bar_items |
+| 2 | the reading taken from the row: `.libraryGround` moved from `ZStack { root }` onto LibraryTop | test_the_librarys_root_hides_ioss_bar_…; test_the_librarys_row_is_placed_by_the_window_one_way; test_find_opens_under_the_row_… |
+| 2b | the reader put in the row's own background | test_the_librarys_row_is_placed_by_the_window_one_way; test_the_macs_row_is_as_it_was_… |
+| 3 | the padding by the window's inset alone (Core: `max(0, windowTop)`) | aContainerAboveTheEdgeComesDownWhatItIsAboveItToo, aContainerBelowTheInsetNeedsNone, debugSaysTheTwoNumbersAndThePadding; test_the_librarys_row_is_placed_by_the_window_one_way |
+| 3b | `rowRoom` from the reading's `windowTop` | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 4 | the reading written in the layout pass (`layoutSubviews` calling `take()`) | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 4b | `soon()` reading at once, not on the next turn | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 5 | a reading taken under a sheet (`presented: false`) | test_the_librarys_row_is_placed_by_the_window_one_way |
+| 5b | Core's `take` ignoring `presented` | underAPresentationNothingIsTaken; test_the_librarys_row_is_placed_by_the_window_one_way |
+| 6 | the stack centred (`alignment: .top` dropped) | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+| 7 | an `if #available` inside the Edit order sheet's `toolbar { }` | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+| 7b | an `if #available` inside AlbumView's `@ToolbarContentBuilder` `bar` | test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+
+The App's mutations are caught by tests that read its source: the App can't be run here (no simulator).
+
+### Verified
+
+On the worktree at ios 0c98105c plus this change: swift test - 12, 2582 (2576 before: LibraryTopRoomTests' 7 in,
+the bar's fold test out) and 168 with the 6 known issues as before, all passing; the unsigned iOS Debug and Mac
+Catalyst Release builds succeeded, one warning each (the AppIntents metadata note, as at U2a's gate); check_project and
+pyflakes clean; the full pytest 6688 passed, 1 skipped (as before: four Library-top tests replaced by four, the flat
+bars' Library test by one); all 100 sims on Node 22.
+
+### What only the phone can tell
+
+Nothing here ran the app (no simulator is used): the unsigned builds compile it, the tests read its source and run its
+Core. So these are check 652's (docs/ios.md, 652a-652g), on both phones:
+
+- **That it no longer hangs.** The trace's loop needs the bar visible over the pager; the bar is hidden now, as it was
+  from 14 to 27 Nov when nothing hung on open. That this is the whole cause is the trace's reading and the history, not
+  a run: ten opens (652a), after an hour closed and offline among them.
+- **The two numbers a phone really gives**, and so where the row lands - after a cold start, after a while away, with
+  the keyboard up, after Now Playing, a sheet and a pushed page. Debug's **Row** line says them.
+- **A container that moves with no event on the reader**: the reader reads on its window, its layout and its safe area.
+  Should UIKit move the Library's container in its window without laying the ground out again (20 Nov's -117.3 came
+  from a move like that), the padding would stand stale until the next of those - wrong by that move. 652d and 652e are
+  where it would show.
+- **A presentation's going**: the reader sees a sheet or cover by `presentedViewController` and looks again every
+  quarter second; whether any presentation on a phone escapes both of its tests (one in another window, or a menu that
+  moves the page) only a phone shows - 652e.
+- **The swipe back to the root**: since 27 Nov the pages pushed on a tab draw the app's own back on iOS 26 (AppBack,
+  "No circles in the bars (27 Nov)") - and it was made beside e7ff4136, not after it (347d026b and e7ff4136 are on
+  two lines merged later), so it has likely never run on a phone over a Library root whose bar is hidden. The app's
+  gates answer on the pushed page, whose bar shows, so it should be as before; 652e goes back by **‹ Library** and by
+  the swipe to see.
+- Find, its keyboard and Cancel with the row placed this way (652c), and the fold at the largest text size (652f).
+
+### The first frame, seeded (after App Design's look, 1 Dec)
+
+App Design, reading 99bee912 as the independent eyes: before this launch's first reading lands `rowRoom` was 0, so every
+cold open drew the row at the container's very top, under the island, and dropped it into place a turn later - certain
+from the code, not a device question, and the first thing anyone would see on a fix for this screen's top.
+
+- **The seed**: the window's top inset as this phone last gave it, kept between launches (`@AppStorage` under Core's
+  `LibraryTopRoom.keptKey`, "deadwax.libraryRow.windowTop"), with the container taken as at the window's top -
+  `LibraryTopRoom.seed(keptWindowTop:)`, nil for nothing kept, 0, a negative or a non-finite number. `rowRoom` is the
+  reading's padding, else the seed's, else 0.
+- **Still one way**: the kept number is written only by `took`, from a reading (and only a real inset that changed),
+  never from the row or its padding; this launch's first reading replaces the seed. The seed is the window's as last
+  read, so nothing the row does reaches it.
+- **Why not the window now**: the Library may not ask KeyWindow (test_ios_palette holds it to MainTabs, after 18 Nov's
+  wrong window), and a window's inset read before its first layout can be 0. The kept number is the phone's own, and
+  its inset doesn't change in a portrait-only app.
+- **What's left**: the first open after an install has nothing kept and may still drop once; every open after it starts
+  in place. A container away from the top at launch (-15) still moves by that much when the first reading lands.
+- **Tests**: LibraryTopRoomTests' `aColdOpenStartsFromTheInsetLastKept`; test_the_librarys_row_is_placed_by_the_window_one_way
+  holds `rowRoom`'s and `took`'s text, the kept key used by LibraryView alone, and its one write. Mutations seen failing:
+  `rowRoom` without the seed; the kept number written from `rowRoom`.
+
+## Credits on Info, slice C2 (27 Nov)
+
+James asked for "who is playing what instruments in each song", and said "Send it" to the design
+(~/Desktop/Code/deadwax-plans/credits.md, with its "Settled after the server was built"). C1 is the server - the
+lookup, the kept answers and `GET /deadwax/credits/song/{song_id}`, main's 2.1.54 and 2.1.55, written up in
+notes/credits.md. This slice is the apps' half, from credits-c2.md: the song's credits in Info on the iPhone and the
+Mac, and Info for any song of an album page, not only the one playing. There is no web part.
+
+Built on the ios branch at 25503e24 (main's 2.1.56 merged, R19, the Library's line). The app is still 0.13 (13),
+`__version__` untouched, no project change (App/ is synchronized: the three new files need none), no engine file
+touched. Of the other slices' files: AlbumView.swift has three small edits outside its bar (the sheet's state, the
+sheet, `rowMenu` setting Song info); none of NowPlayingView, ScrubberView, ArtistView, GroupView, Shared/Routes.swift,
+MBArtistView, PlaylistView, AppBack, FlatToolbar, the models, URLSessionTransport, CoverImage, EQ, LibraryView or
+LibraryTop is touched.
+
+### What was built
+
+**Core, pure - Credits.swift.**
+- `SongCredits` and its parts (`CreditPerformer`, `CreditJob`, `CreditPerson`, `CreditsRecorded`) decode the route's
+  answer as src/credits.py's `answer()` and `empty()` make it, every level: leniently (a list's unreadable entry left
+  out, a name of white space no credit, an id not MusicBrainz's shape none - the row then goes nowhere), the link only
+  an https address on musicbrainz.org itself (`CreditsLink`, read as About's Wikipedia link is). A level the app
+  doesn't know is no answer, asked again next time - never drawn as another's.
+- `CreditsWords`, credits.md's words word for word: the legends ("Credits · on this song", "Credits · on the album",
+  "The band in 1980", "The band's members"), the notes under each case (ruling 3's two sentences by
+  `others_credited`), "Credits couldn't be looked up just now.", "Add them on MusicBrainz", "Choose a release in Edit
+  album", "N more credits" ("1 more credit"), "Loading credits"; the Mac's heads ("On this song", "On the album",
+  "Production", "Recorded"). `SongInfoWords`: "Song info", `info.circle`.
+- `CreditsRow` (a performer: their credits joined with ", ", then " · joined 1978" / " · left 1978") and `CreditsLine`
+  (a job: its people joined with ", "), in the server's order.
+- `CreditsBlock.phone(_:canEdit:opened:)`: the legend; every performer; Written by (or Music by and Words by), and
+  Produced by (the job "Producer") a line each; the note; "N more credits" - the people in production's other jobs
+  (engineers, mix, mastering) - which `opened` shows in place after Produced by, the button gone; the way on.
+  `CreditsBlock.mac(_:canEdit:)`: "Credits", the performers under their head, the writing lines, every production
+  job, Recorded only while there are performers (it is their credits' dates); nothing folded.
+- The way on (`CreditsAction`): `none` with a link - "Add them on MusicBrainz", its page `CreditsLink.url(source_url)`;
+  `unmatched` - "Choose a release in Edit album" only when `canEdit`.
+- `CreditsAsk`: `State` (asking, answered, failed, offline); `Kept`, the answers for the app's run by song id - never
+  `unavailable` nor a failure, 512 at most, the oldest let go first; `Showing`, one Info's block, each ask numbered so
+  only the newest lands, and only for the song shown.
+- Routes.songCredits (115 routes), its timeout 20 s: the route asks Navidrome for the song and its album, then waits
+  CREDITS_DEADLINE_S (8 s) for MusicBrainz and answers `unavailable` past it - the app waits past both.
+- MacDock.Selected gains `.song` and Info's heading "Selected song".
+
+**The app.**
+- `Info/CreditsModel.swift`: one Info's credits. `show(songID:person:client:online:rests:)` - the session's answer
+  drawn at once, nothing asked; out of reach with nothing kept, no group; else asked, one ask per song shared by every
+  Info and never called off (an Info closed before its answer finds it kept next time), its answer landing only
+  through `Showing.land`. The session is one person's: another's begins it again. `state(for:)` is never nil: what was
+  shown, else what is kept, else "Loading credits".
+- `Info/CreditsGroup.swift`: `PhoneCreditsGroup` (iInfo's: a PhoneGroup with Core's legend, performer rows 42 tall on
+  hairlines - the name white at the row's 16, what they did in the second colour at 14 (Typeface.Phone `.credit`,
+  `.dw.ph .cr > .did`), a chevron where the row goes - Written by and Produced by in the same rows, the last before the
+  foot with no hairline, as the drawing's; the note at 13 in the third colour with "N more credits" a small flat button
+  beside it, stacked at the accessibility sizes, where what they did also goes under the name) and `MacCreditsGroup`
+  (MacInfoSong's: a DockGroup "Credits", its small heads in `.crh`'s label colour, a performer's name the link with
+  what they did at the right, the writing lines in white, Production's jobs as DockFacts, Recorded in Courier Prime).
+  `CreditsActionButton`: "Add them on MusicBrainz" through the environment's openURL - beside the app, Safari - with
+  AlbumInfoWords.notOpened under it if iOS refuses; "Choose a release in Edit album". Every row one VoiceOver element
+  ("Brian Johnson, lead vocals"), a button or a link where it goes.
+- InfoView: the phone's group between This song and The album; the Mac's box between the ways on and Properties. The
+  credits are asked in a `.task` of their own, keyed on the person, the song and whether deadwax can be reached - so
+  the rest of Info is drawn meanwhile and never waits. A performer's row: Now Playing (or the song's sheet) put down,
+  their MusicBrainz artist page (`.mbArtist(MBArtistRoute(mbid:name:))`) on the tab shown, never pushed twice over
+  itself. Choose a release: on the phone Edit album as a sheet over Info itself (AppNavigation's `albumEdit` is
+  presented from the tabs, which Now Playing's full-screen cover is over), on the Mac Settings' Edit an album page
+  (`navigation.editAlbum`) - for the album page's album, else the album played from, else what the entry says of it.
+- `dw.css`: the canvas's credits block (`.cr`, `.who`, `.did`, `.crh`, `.note` and the phone's), copied into
+  ios/design/dw.css.
+
+**Info for any song** (the brief's 4: before C2 Info was the song playing's alone).
+- The phone: a song row's ••• on an album page has **Song info** in its last section, before Album info (and the row's
+  VoiceOver action, `songInfoAction`): `QueueMenuRequest.songInfo`, set by AlbumView's `rowMenu`, opens
+  `SongInfoSheet` - InfoView for an `InfoSong` (the song and its album; its `entry` the queue's entry the song would
+  be, under the key -1), under the sheet's own bar (`songInfoBar`: titled Info, its Done - in SongInfo.swift, because
+  Info's own page carries no bar on any device, the dock's rule).
+- The Mac: the album page's song row selected is what the side panel's Info shows - "Selection, else playing", James's
+  rule, now for an album page's songs too (MacSelection's `.song`, `.macSelects(selectedSong)`, DockInfo's
+  `InfoView(about:)` with the heading "Selected song"). Song info in the row's right-click and its ••• selects the row
+  and shows Info. The Mac's asks wait for the selection to rest (200 ms, as the Library's lists do) - the details' and
+  the credits' - so rows passed with ↑↓ ask nothing.
+- For a song not playing, Info is its About - its facts, Plays from, its Credits, The album with Album info - with
+  Sound's Format alone (Gapless and Normalization are how the queue plays an entry), no EQ row, no Debug tab and no Go
+  to album (the album is the page it came from). Go to artist puts the sheet down first.
+
+### Decisions, and where this departs from the brief or the drawings
+
+- **Case 3 undated** (ruling 2): first built as the dated note's first sentence then "MusicBrainz doesn't say when
+  each was in the band." - my reading of the ruling; **superseded by App Design's ruling of 1 Dec** (see "After
+  review" below), one note word for word. The legend "The band's members"; with the album's year unknown the legend
+  is "The band's members" too.
+- **The phone shows every performer** - "N more credits" holds back production alone (the design's "the rest" is the
+  engineers, mix and mastering), and counts people, not jobs.
+- **The Mac's case 1 note** is credits.md's "From MusicBrainz"; MacInfoSong drew ", for this recording" after it.
+- **The Mac's production labels** are the server's job words ("Assistant engineer", "Remastering"), not the drawing's
+  "Assistants".
+- **The album's production alone** (no performers anywhere, the song not placed) keeps case 2's legend and note; the
+  Mac's box then starts at Production.
+- **Asking** shows the group with "Loading credits"; **out of reach with nothing kept**, no group at all - (after
+  review) from Info's first frame; `unavailable` and a failure the same words, asked again on the next open.
+- **This song's "Written by"** (Navidrome's composer) is left as it was: where MusicBrainz credits writers too, the two
+  can say the same names.
+
+### Tests, and what each was seen catching
+
+- DeadwaxCoreTests' CreditsTests (16 tests) on Fixtures/credits/answers.json - eleven answers the real route makes
+  (ios/scripts/credits_answers.py: TestClient over tests/test_song_credits.py's fake MusicBrainz and Navidrome, the real
+  sample and the made cases): every level decoded; case 1, a song with writers and production alone, case 2, the
+  album's production alone, case 3 dated, with the year alone and undated, 4a (and 4a with other songs credited), 4b
+  for an editor and for anyone else, `unavailable` and a failure; only the song's own credits say "on this song"; the
+  words; the lenient reading; the newest ask; what is kept. MacDockTests: the `.song` subject and "Selected song".
+- tests/test_ios_credits_contract.py (8): the fixture equal to what the exporter makes now (ASCII), every level the
+  server's, every key in every case, every field the Swift reads one the route sends (`assert_decodes`, nested
+  structs too), the levels the Swift knows the server's LEVELS, the link only the route's musicbrainz.org pages, the
+  endpoint where the router answers, the timeout past twice the deadline.
+- tests/test_ios_credits_look.py (17): where each device draws it, Core's block and no words of its own, the fold, the
+  tokens, flat on hairlines, one VoiceOver element a row, button words to three lines, the link beside the app, Choose
+  a release's permission, a performer's page, the asks' key and their own task, the newest answer and the kept ones
+  through Core alone, the Mac's rest, Song info's wiring on both devices, About alone for a song not playing.
+- Changed: test_ios_contract.py ROUTE_COUNT 115; test_ios_no_web_app.py ALLOWED gains `("Info/CreditsGroup.swift",
+  "action.page")` and its site check CreditsLink's and CreditsAction's source; test_ios_phone_look.py eleven phone
+  sizes and C2_PAGES; test_ios_dock_look.py five Info digests re-pinned (phonePage, phoneAbout, goes, goToArtist,
+  aboutFacts), with why; test_ios_mac.py's ESCAPES (SongInfo.swift's Done) and SHEET_ROOTS (AlbumView's second sheet,
+  InfoView's Edit album); test_ios_nowplaying_pages_look.py's Size from `about?.song`; test_ios_pull_to_shuffle.py's
+  last section opening with Song info; test_ios_readout_rows.py and test_ios_artist_look.py's `row(line, album)`;
+  ClientTests' 115 routes and songCredits' 20 s in the timeouts; FixtureFiles' new fixture.
+
+Mutations, each made in the source, seen failing, and put back:
+
+| mutation | caught by |
+| --- | --- |
+| Case 3 says "on this song" (Credits.swift's legend: `.band` answering `CreditsWords.onThisSong`) | CreditsTests: caseThreeTheBandNeverOnThisSong, onlyTheSongsOwnCreditsSayOnThisSong, theBandUndatedIsTheBandsMembers, theBandWithTheYearAloneSaysWhoJoinedOrLeft |
+| `unavailable` kept for the run (`Kept`'s rule `true`) | CreditsTests: everyAnswerIsKeptForTheRunButUnavailableAndAFailure, unavailableAndAFailureSayTheyCouldntBeLookedUp |
+| An older answer drawn after a newer one (`Showing.land`'s guard `true`) | CreditsTests: onlyTheNewestAskDrawsForTheSongShown (5 issues) |
+| Choose a release for anyone (`unmatched` answering `.chooseRelease` without `canEdit`) | CreditsTests: caseFourBChooseAReleaseOnlyForWhoeverMayEdit |
+| Add them on MusicBrainz opened inside the app (an SFSafariViewController in CreditsActionButton) | test_ios_no_web_app.py test_nothing_in_the_app_opens_the_web_app; test_ios_credits_look.py test_add_them_on_musicbrainz_opens_beside_the_app |
+| Choose a release shown to someone who may not edit (InfoView's `canEdit` without `Managing.albumEdit`) | test_ios_credits_look.py test_choose_a_release_is_only_for_someone_who_may_edit_the_album |
+| The model drawing an answer through `show` rather than `Showing.land` (an older one could land) | test_ios_credits_look.py test_only_the_newest_answer_lands_and_only_what_core_keeps_is_kept |
+
+### Checks run
+
+- `swift test` (DeadwaxKit, whole, on the Mac): 2727 tests in three runs, all passed - 2557 in 260 suites (CreditsTests'
+  16, MacDockTests and ClientTests among them), 158 in 17, 12 in 1. The four Core mutations above, each against
+  CreditsTests, then Credits.swift put back (compared byte for byte).
+- Unsigned builds: iOS Debug (generic/platform=iOS) and Mac Catalyst Release (arm64), both BUILD SUCCEEDED, no warning
+  from the app's code (each log's one warning App Intents' metadata note). The project unchanged after both.
+- ios/scripts/check_project.py: ok.
+- pyflakes src tests: clean.
+- pytest, the whole suite with no TMPDIR: 6426 passed, 1 skipped - with its base temp under ~/Library/Caches: under
+  /private/tmp (group wheel) test_player_cache's test_a_setgid_bit_is_no_bar fails, the gotcha CLAUDE.md names.
+- Every sim on Node 22, each with its own TMPDIR: 98 of 100. iossearchsaved and iossearchsongs fail without C2: main's
+  2.1.51 took `isSaved` and `SONG_ROWS_SHOWN` out of ui/src, which ios/scripts/export-search-saved-vectors.cjs and
+  export-search-songs-vectors.cjs still read. C2 changes neither ui/ nor those scripts.
+- Not run: anything on a phone, and no Simulator. No Mac smoke run either: James's deadwax.app was running
+  (`pgrep -lf deadwax.app`), so this build was neither installed nor launched.
+
+### Not verified - only a device can say (checks 656-665)
+
+- The credits group's look on a real phone at the standard and the largest text size: the rows' 42, the trailing
+  instrument list wrapping, "N more credits" beside the note and under it, the hairline missing under the last row.
+- How long the credits take on James's network with MusicBrainz's real pace, and that "Loading credits" then the
+  answer doesn't make the page jump badly under the reader.
+- "Add them on MusicBrainz" opening Safari beside the app with the music going on; the refusal line if Safari is
+  turned off in Screen Time.
+- A performer's row opening their MusicBrainz artist page as Now Playing's cover goes down, and from the song's sheet.
+- Choose a release's Edit album sheet over Info (over Now Playing's cover, and over the song's sheet) - presented
+  nested, as built, never seen on a device.
+- The Mac: the Credits box in the panel's width, the selected song's Info following ↑↓ with the rest, Song info from a
+  right-click, Info going back to the song playing when no row is selected.
+- VoiceOver on every row, and the Song info action on a song row.
+
+### After review, and App Design's two rulings (1 Dec)
+
+Merged ios at b6d041fd first (main's 2.1.57-2.1.63, R17, speed A, the Library's top, no circles, the readout, the
+cover words): docs/ios.md's and notes/ios.md's sections kept both sides in check order, test_ios_phone_look.py's
+SLICES both FLAT_BARS and C2_PAGES, test_ios_mac.py's SHEET_ROOTS both C2's and R17's. The review found nothing
+blocking; what it asked for, and the two points App Design ruled on, in one commit after the merge:
+
+1. **Choose a release is the editors'** (InfoView `canEdit`): `Managing.albumEdit(...).editors`, not `.shown` -
+   `.shown` is true with Look after the library alone, and Edit album then opened with its Delete tab alone.
+2. **A long instrument list never squeezes the name** (CreditsGroup's `CreditsRowLayout`, both devices' performer
+   rows): what they did is offered at most 60% of the row (dw.css's `.dw .cr > .did { max-width: 60% }`), wrapping
+   under that, and the name has the rest. Before, what they did had layout priority and took its own width - the
+   review's "lead vocals, rhythm guitar, harmonica, keyboards" is 316.7 pt at 14 on the phone, of a 335 pt row, which
+   left the name 8 pt: "…". Worked out with tests/ios_fonts.py: on a 390 pt iPhone the row is 335 (390, Info's 16 a
+   side, the 10 gap and the chevron taken as a whole 13 pt em), the list's most 201, the name's room at least 124 -
+   "Bartholomew…" is 113.1 at 16; in the Mac's 400 pt panel the row is 344 (the dock's 16 and the group box's 12 a
+   side), the most 206, the room 128 - "Bartholomew…" 91.9 at 13. The 60% is of the two together: on the phone the
+   chevron is beside them, so the name's share is a little more than the drawing's.
+3. **The Mac's credit row is 24 tall at least** (`.dw .cr`'s min-height), its line at the top as the drawing's flex
+   row on its baselines sits; it grows with what they did wrapped.
+4. **No "Loading credits" flash out of reach** (Core's `CreditsAsk.drawn(shown:kept:online:)`): Info draws the group
+   from its first frame by Core's rule - what it showed the song, else what is kept, else "Loading credits" only in
+   reach - so out of reach with nothing kept there is no group before the task runs. `online` is deadwax in reach and
+   signed in to (InfoView's `creditsReach`), the same the ask is made with; an asking state out of reach draws what is
+   kept, else nothing.
+5. **An album written lets go of its songs' credits** (Core's `Kept`, with each answer's album and that album's
+   writes when asked; `written(album:writes:)`): Info hands the song's album's writes (AppNavigation.albumWrites)
+   with every song it shows and keys its credits task on them, so a kept "isn't matched" answer - or a release's
+   credits before another is chosen - is let go once Edit album writes to the album, and asked afresh. Edit album
+   counts a write twice, at once and after Navidrome's scan (AlbumEdit.settleMs), so an answer asked between the two
+   (Navidrome not yet scanned: still unmatched) is let go at the second. An answer asked before a write seen since is
+   never kept, and an ask is one per song and writes, so one begun before a write is never shared after it.
+6. **Whole-view digests** of PhoneCreditRow, PhoneCreditLine, MacCreditRow and CreditsRowLayout
+   (test_ios_credits_look.py ROW_DIGESTS), wave D's rule, in place of substrings alone.
+7. **SongInfoSheet's ground is the panel's** (`.presentationBackground(DWPalette.panel)`, and the page's
+   `.background(DWPalette.panel)`), as Now Playing's sheet presents Info - the page and its bar one ground.
+
+**A. The Mac album page's song selection** (App Design's ruling, 1 Dec): starting playback from the page - a
+double-click or Return on a song (`open`), the toolbar's Play or Shuffle (the page's own `play()` and `shuffle()`, each
+`selected = nil` then the desk's, in the same tap) - lets go of the page's song selection, so Info goes back to
+Playing; a single click still selects a song to look at. A song row selected that is the song playing reads as Playing
+(Core's `MacDock.infoSubject(selected:playing:selectedSong:playingSong:)`, handed both ids by DockInfo): its Debug tab,
+Gapless, Normalization and the EQ row, `about` nil. Albums and artists keep "selection, else playing" - they don't go
+stale. Why: a song selected and then played stayed "Selected song", About alone, while it was the very song playing -
+Info said less about it than about any other playing song, and went stale as the album played on. U6's deselect not
+waited for.
+
+**B. The undated band's note** (App Design's ruling, 1 Dec), word for word, whatever the album's other songs have:
+"MusicBrainz has no credits for this album, and doesn't say when each member was in the band. Everyone listed has been
+a member at some time; not all of them will have played on this." (`CreditsWords.bandUndated`; the three words it
+replaced gone). The heading stays "The band's members"; case 3 still never says "on this song" (CreditsTests). With
+`others_credited` true it says "for this album" too, as the ruling's words are.
+
+Tests: CreditsTests gains outOfReachWithNothingKeptDrawsNoBlockFromTheFirstFrame and
+anAlbumWrittenLetsGoOfItsSongsAnswers, theBandUndatedIsTheBandsMembers and theWordsAreCreditsMds hold B's words;
+MacDockTests the selected song that is playing; test_ios_credits_look.py the editors' gate, the first frame's reach,
+the album's writes, the 60% and its arithmetic, the Mac's 24, the digests, the ground, the play paths letting the
+selection go and DockInfo's ids; test_ios_album_look.py's Mac album toolbar through the page's own play() and
+shuffle(), nothing awaited; test_ios_mac.py's and test_ios_panels_look.py's DockInfo; test_ios_dock_look.py
+phoneAbout re-pinned; test_ios_phone_look.py's C2_PAGES gains Info/SongInfo.swift (the panel's ground is a phone piece).
+
+Mutations after review, each made, seen failing, and put back:
+
+| mutation | caught by |
+| --- | --- |
+| Core: case 3 says "on this song" | CreditsTests caseThreeTheBandNeverOnThisSong, onlyTheSongsOwnCreditsSayOnThisSong, theBandUndatedIsTheBandsMembers, theBandWithTheYearAloneSaysWhoJoinedOrLeft |
+| Core: an unavailable answer kept | everyAnswerIsKeptForTheRunButUnavailableAndAFailure, unavailableAndAFailureSayTheyCouldntBeLookedUp |
+| Core: an older ask's answer drawn | onlyTheNewestAskDrawsForTheSongShown |
+| Core: Choose a release for anyone | caseFourBChooseAReleaseOnlyForWhoeverMayEdit |
+| Core: "Loading credits" out of reach (fix 4) | outOfReachWithNothingKeptDrawsNoBlockFromTheFirstFrame |
+| Core: an album written keeps every answer (fix 5) | anAlbumWrittenLetsGoOfItsSongsAnswers |
+| Core: the playing song read as "Selected song" (A) | MacDockTests infoIsAboutTheSelectionElseTheSongPlaying |
+| app: Add them on MusicBrainz in the app (SFSafariViewController) | test_add_them_on_musicbrainz_opens_beside_the_app, test_ios_no_web_app.py |
+| app: Choose a release without the permission | test_choose_a_release_is_only_for_someone_who_may_edit_the_album |
+| app: Choose a release gated on `.shown` (fix 1) | test_choose_a_release_is_only_for_someone_who_may_edit_the_album |
+| app: an answer drawn through `show` in place of `land` | test_only_the_newest_answer_lands_and_only_what_core_keeps_is_kept |
+| app: what they did offered the whole row (fix 2) | test_what_they_did_never_squeezes_the_name_to_an_ellipsis, test_the_rows_are_as_drawn |
+| app: the Mac's row any height (fix 3) | test_the_macs_row_is_24_tall_at_least, test_the_rows_are_as_drawn |
+| app: the group's state asked as if in reach (fix 4) | test_out_of_reach_with_nothing_kept_there_is_no_group_from_the_first_frame, test_the_phones_credits_are_between_this_song_and_the_album |
+| app: Kept never told of a write (fix 5) | test_an_album_written_lets_go_of_its_songs_credits |
+| app: the sheet on the page's black (fix 7) | test_a_songs_info_sheet_is_on_the_panels_ground |
+| app: a double-click or Return that keeps the selection (A) | test_playback_begun_from_the_mac_album_page_lets_its_selection_go |
+| app: the toolbar's Play straight to the desk (A) | test_playback_begun_from_the_mac_album_page_lets_its_selection_go, test_ios_album_look.py test_every_play_is_an_existing_call_in_the_tap |
+| app: DockInfo not handed the selected song's id (A) | test_a_selected_song_that_is_playing_reads_as_playing, test_ios_mac.py test_the_panels_are_one_at_a_time_and_never_modal |
+
+Checks after review:
+
+- swift test whole: 2750 tests (2580, 158, 12) pass.
+- iOS Debug and Mac Catalyst Release unsigned builds succeed; the .xcodeproj is unchanged.
+- check_project.py ok; pyflakes clean.
+- pytest whole with `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6712 passed, 1 skipped. The setgid test passes
+  there.
+- All 100 sims pass on Node 22.23.4. iossearchsaved and iossearchsongs, which failed before the merge, pass
+  after it.
+- Not run on a phone, in a Simulator or in James's Mac app. The wrapped row, the 24 pt row, the sheet's ground and
+  the selection letting go are for docs/ios.md's checks 656-665.

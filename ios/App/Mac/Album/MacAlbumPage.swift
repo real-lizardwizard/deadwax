@@ -167,6 +167,8 @@ struct MacAlbumPage: View {
             }
         }
         .macStatus(MacStatusItems.Items(leading: MacAlbumFacts.status(model.songs)))
+        // (C2) the song row selected is what the side panel's Info shows - selection, else playing
+        .macSelects(selectedSong)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = ArtistTotals.now()
         }
@@ -192,7 +194,7 @@ struct MacAlbumPage: View {
 
     @ViewBuilder private func tools(_ fit: Fit) -> some View {
         HStack(spacing: 6) {
-            Button(action: desk.play) {
+            Button(action: play) {
                 HStack(spacing: 6) {
                     SharpSymbol(.play)
                     Text(PlaylistWords.play)
@@ -200,7 +202,7 @@ struct MacAlbumPage: View {
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(desk.playable.isEmpty)
-            Button(ShuffleWords.shuffle, action: desk.shuffle)
+            Button(ShuffleWords.shuffle, action: shuffle)
                 .buttonStyle(DWButtonStyle())
                 .disabled(desk.playable.isEmpty)
             switch fit {
@@ -502,13 +504,34 @@ struct MacAlbumPage: View {
         return MacColumnList(columns: Self.columns, rows: rows, lines: drawn, controls: [Self.columns.count - 1],
                              selected: $selected,
                              open: { (line: Line) -> Void in open(line) },
-                             menu: { (line: Line) -> SongRightClick in SongRightClick(menu: desk.row(line.song, album)) }
+                             menu: { (line: Line) -> SongRightClick in SongRightClick(menu: row(line, album)) }
         ) { (line: Line, column: Int) in
             cell(line, column, album: album, heard: heard)
         }
         .frame(minHeight: least, maxHeight: tall)
         .clipShape(DWCorners.boxShape)
         .overlay(DWCorners.boxShape.strokeBorder(DWPalette.frame, lineWidth: 1))
+    }
+
+    /// (Credits, C2) A song's own items - its right-click's and its •••'s - with Song info: the row selected, and Info
+    /// shown in the side panel, which follows the selection (`selectedSong`).
+    private func row(_ line: Line, _ album: Album) -> QueueMenuRequest {
+        var request = desk.row(line.song, album)
+        request.songInfo = {
+            selected = line.id
+            navigation.showPanel(.info)
+        }
+        return request
+    }
+
+    /// (C2) The song row selected, as the side panel's Info shows it - the song with its album; none while no row is.
+    private var selectedSong: MacSelection.Subject? {
+        let songs = desk.model.songs
+        guard let selected, let album = desk.model.album,
+              let index = songs.indices.first(where: { (index: Int) -> Bool in
+                  MacAlbumFacts.lineID(index, songs[index]) == selected
+              }) else { return nil }
+        return .song(InfoSong(song: songs[index], album: album))
     }
 
     /// A song not on this Mac while deadwax can't be reached (or the album is gone): dimmed, playing nothing.
@@ -557,7 +580,7 @@ struct MacAlbumPage: View {
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t2)
             default:
-                QueueMenu(request: desk.row(song, album)) {
+                QueueMenu(request: row(line, album)) {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(DWPalette.t3)
                 }
@@ -570,10 +593,25 @@ struct MacAlbumPage: View {
         .opacity(dimmed(song) ? DWPalette.off : 1)
     }
 
-    /// A song opened - a double-click, Return, VoiceOver's action: the album from it, as a row's tap on the phone.
+    /// A song opened - a double-click, Return, VoiceOver's action: the album from it, as a row's tap on the phone - (C2,
+    /// App Design's ruling of 1 Dec) the page's song selection let go first, so Info goes back to Playing.
     private func open(_ line: Line) {
         guard !dimmed(line.song) else { return }
+        selected = nil
         desk.playFrom(line.song)
+    }
+
+    /// (C2, App Design's ruling of 1 Dec) The toolbar's Play and Shuffle: the page's song selection let go first, as a
+    /// song opened lets it go - playback begun from the page, Info goes back to Playing. A click still selects a song to
+    /// look at.
+    private func play() {
+        selected = nil
+        desk.play()
+    }
+
+    private func shuffle() {
+        selected = nil
+        desk.shuffle()
     }
 
     // MARK: Properties

@@ -1,0 +1,722 @@
+{
+ "made_from": "GET /deadwax/credits/song/{song_id} over tests/test_song_credits.py's fakes (ios/scripts/credits_answers.py)",
+ "cases": [
+  {
+   "name": "song: the real sample's Back in Black, every part credited",
+   "answer": {
+    "level": "song",
+    "year": 1980,
+    "dated": null,
+    "others_credited": true,
+    "performers": [
+     {
+      "id": "49acbee5-5fb5-4cf1-868f-67bc01de2d84",
+      "name": "Brian Johnson",
+      "did": [
+       "lead vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "9e01d7c2-e322-4e24-a0fb-24e986523c01",
+      "name": "Phil Rudd",
+      "did": [
+       "drums"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "44bb6793-2fa2-40be-9377-0bd0242368da",
+      "name": "Cliff Williams",
+      "did": [
+       "bass guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0a54c69-b0d2-4d2a-bcf8-994b8846b0d8",
+      "name": "Angus Young",
+      "did": [
+       "lead guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "ea719716-da05-46f8-bbd5-cc5803db3d0e",
+      "name": "Malcolm Young",
+      "did": [
+       "rhythm guitar"
+      ],
+      "joined": null,
+      "left": null
+     }
+    ],
+    "written": [
+     {
+      "job": "Written by",
+      "people": [
+       {
+        "id": "49acbee5-5fb5-4cf1-868f-67bc01de2d84",
+        "name": "Brian Johnson"
+       },
+       {
+        "id": "a0a54c69-b0d2-4d2a-bcf8-994b8846b0d8",
+        "name": "Angus Young"
+       },
+       {
+        "id": "ea719716-da05-46f8-bbd5-cc5803db3d0e",
+        "name": "Malcolm Young"
+       }
+      ]
+     }
+    ],
+    "production": [
+     {
+      "job": "Producer",
+      "people": [
+       {
+        "id": "61f2ae93-ab59-4c59-aef6-43f5f9afceae",
+        "name": "Robert John \u201cMutt\u201d Lange"
+       }
+      ]
+     },
+     {
+      "job": "Engineer",
+      "people": [
+       {
+        "id": "dfcd362d-8172-4e7d-a64e-b8f7577fb437",
+        "name": "Tony Platt"
+       }
+      ]
+     },
+     {
+      "job": "Assistant engineer",
+      "people": [
+       {
+        "id": "4a426313-00dd-4f87-9844-43abaf2b206e",
+        "name": "Benjamin Armbrister"
+       },
+       {
+        "id": "dc22a70f-0f64-4b4e-acba-fc71cda82dfb",
+        "name": "Jack Nuber"
+       }
+      ]
+     },
+     {
+      "job": "Mix",
+      "people": [
+       {
+        "id": "e608bbc8-7e89-4f69-8227-c57a55ac96e2",
+        "name": "Brad Samuelsohn"
+       }
+      ]
+     },
+     {
+      "job": "Remastering",
+      "people": [
+       {
+        "id": "26a5dbc0-72f1-4e72-b5a2-40acd6aa84e5",
+        "name": "George Marino"
+       }
+      ]
+     }
+    ],
+    "recorded": {
+     "begin": "1980-04",
+     "end": "1980-05",
+     "words": "April to May 1980"
+    },
+    "source_url": "https://musicbrainz.org/release/83ff6988-2f79-40b9-82d5-437f2a5da5f3"
+   }
+  },
+  {
+   "name": "song: its writers and production, no performer",
+   "answer": {
+    "level": "song",
+    "year": 1980,
+    "dated": null,
+    "others_credited": true,
+    "performers": [],
+    "written": [
+     {
+      "job": "Written by",
+      "people": [
+       {
+        "id": "49acbee5-5fb5-4cf1-868f-67bc01de2d84",
+        "name": "Brian Johnson"
+       },
+       {
+        "id": "a0a54c69-b0d2-4d2a-bcf8-994b8846b0d8",
+        "name": "Angus Young"
+       },
+       {
+        "id": "ea719716-da05-46f8-bbd5-cc5803db3d0e",
+        "name": "Malcolm Young"
+       }
+      ]
+     }
+    ],
+    "production": [
+     {
+      "job": "Producer",
+      "people": [
+       {
+        "id": "61f2ae93-ab59-4c59-aef6-43f5f9afceae",
+        "name": "Robert John \u201cMutt\u201d Lange"
+       }
+      ]
+     },
+     {
+      "job": "Engineer",
+      "people": [
+       {
+        "id": "dfcd362d-8172-4e7d-a64e-b8f7577fb437",
+        "name": "Tony Platt"
+       }
+      ]
+     },
+     {
+      "job": "Assistant engineer",
+      "people": [
+       {
+        "id": "4a426313-00dd-4f87-9844-43abaf2b206e",
+        "name": "Benjamin Armbrister"
+       },
+       {
+        "id": "dc22a70f-0f64-4b4e-acba-fc71cda82dfb",
+        "name": "Jack Nuber"
+       }
+      ]
+     },
+     {
+      "job": "Mix",
+      "people": [
+       {
+        "id": "e608bbc8-7e89-4f69-8227-c57a55ac96e2",
+        "name": "Brad Samuelsohn"
+       }
+      ]
+     },
+     {
+      "job": "Remastering",
+      "people": [
+       {
+        "id": "26a5dbc0-72f1-4e72-b5a2-40acd6aa84e5",
+        "name": "George Marino"
+       }
+      ]
+     }
+    ],
+    "recorded": null,
+    "source_url": "https://musicbrainz.org/release/83ff6988-2f79-40b9-82d5-437f2a5da5f3"
+   }
+  },
+  {
+   "name": "album: the release's performers, the song credited with none",
+   "answer": {
+    "level": "album",
+    "year": 1999,
+    "dated": null,
+    "others_credited": false,
+    "performers": [
+     {
+      "id": "a0000001-0000-4000-8000-000000000001",
+      "name": "Ada Singer",
+      "did": [
+       "lead vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000002-0000-4000-8000-000000000002",
+      "name": "Ben Player",
+      "did": [
+       "guitar",
+       "background vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000003-0000-4000-8000-000000000003",
+      "name": "Cy Drummer",
+      "did": [
+       "drums"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000004-0000-4000-8000-000000000004",
+      "name": "Di Keys",
+      "did": [
+       "piano (guest)"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000005-0000-4000-8000-000000000005",
+      "name": "Eve Reed",
+      "did": [
+       "saxophone (solo)"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000007-0000-4000-8000-000000000007",
+      "name": "Fay Baton",
+      "did": [
+       "conductor"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000006-0000-4000-8000-000000000006",
+      "name": "The Made Strings",
+      "did": [
+       "orchestra"
+      ],
+      "joined": null,
+      "left": null
+     }
+    ],
+    "written": [
+     {
+      "job": "Music by",
+      "people": [
+       {
+        "id": "a0000001-0000-4000-8000-000000000001",
+        "name": "Ada Singer"
+       },
+       {
+        "id": "a000000d-0000-4000-8000-00000000000d",
+        "name": "Lu Notes"
+       }
+      ]
+     },
+     {
+      "job": "Words by",
+      "people": [
+       {
+        "id": "a0000001-0000-4000-8000-000000000001",
+        "name": "Ada Singer"
+       }
+      ]
+     }
+    ],
+    "production": [
+     {
+      "job": "Producer",
+      "people": [
+       {
+        "id": "a0000008-0000-4000-8000-000000000008",
+        "name": "Gus Knobs"
+       }
+      ]
+     },
+     {
+      "job": "Executive producer",
+      "people": [
+       {
+        "id": "a0000009-0000-4000-8000-000000000009",
+        "name": "Hal Money"
+       }
+      ]
+     },
+     {
+      "job": "Engineer",
+      "people": [
+       {
+        "id": "a000000a-0000-4000-8000-00000000000a",
+        "name": "Ivy Desk"
+       }
+      ]
+     },
+     {
+      "job": "Mix",
+      "people": [
+       {
+        "id": "a000000a-0000-4000-8000-00000000000a",
+        "name": "Ivy Desk"
+       }
+      ]
+     },
+     {
+      "job": "Mastering",
+      "people": [
+       {
+        "id": "a000000b-0000-4000-8000-00000000000b",
+        "name": "Jo Lathe"
+       }
+      ]
+     }
+    ],
+    "recorded": {
+     "begin": "1999-03",
+     "end": "1999-04",
+     "words": "March to April 1999"
+    },
+    "source_url": "https://musicbrainz.org/release/c0000002-0000-4000-8000-0000000000c2"
+   }
+  },
+  {
+   "name": "album: the release's own production alone, the song not placed (nine songs against ten)",
+   "answer": {
+    "level": "album",
+    "year": 1980,
+    "dated": null,
+    "others_credited": true,
+    "performers": [],
+    "written": [],
+    "production": [
+     {
+      "job": "Additional engineer",
+      "people": [
+       {
+        "id": "4a426313-00dd-4f87-9844-43abaf2b206e",
+        "name": "Benjamin Armbrister"
+       },
+       {
+        "id": "dc22a70f-0f64-4b4e-acba-fc71cda82dfb",
+        "name": "Jack Nuber"
+       }
+      ]
+     },
+     {
+      "job": "Remastering",
+      "people": [
+       {
+        "id": "26a5dbc0-72f1-4e72-b5a2-40acd6aa84e5",
+        "name": "George Marino"
+       }
+      ]
+     }
+    ],
+    "recorded": null,
+    "source_url": "https://musicbrainz.org/release/83ff6988-2f79-40b9-82d5-437f2a5da5f3"
+   }
+  },
+  {
+   "name": "band: its members on the album's day",
+   "answer": {
+    "level": "band",
+    "year": 1978,
+    "dated": true,
+    "others_credited": false,
+    "performers": [
+     {
+      "id": "a0000011-0000-4000-8000-000000000011",
+      "name": "Nan Voice",
+      "did": [
+       "lead vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000015-0000-4000-8000-000000000015",
+      "name": "Rae Beat",
+      "did": [
+       "drums",
+       "background vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000018-0000-4000-8000-000000000018",
+      "name": "Uma Gone",
+      "did": [
+       "guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000012-0000-4000-8000-000000000012",
+      "name": "Ole Strings",
+      "did": [
+       "guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000014-0000-4000-8000-000000000014",
+      "name": "Quin Low",
+      "did": [
+       "bass guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000019-0000-4000-8000-000000000019",
+      "name": "Vic Guest",
+      "did": [
+       "saxophone (additional)"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000017-0000-4000-8000-000000000017",
+      "name": "Tam Unknown",
+      "did": [],
+      "joined": null,
+      "left": null
+     }
+    ],
+    "written": [],
+    "production": [],
+    "recorded": null,
+    "source_url": "https://musicbrainz.org/artist/b0000003-0000-4000-8000-0000000000b3"
+   }
+  },
+  {
+   "name": "band: the album's year alone, so some joined or left that year",
+   "answer": {
+    "level": "band",
+    "year": 1978,
+    "dated": true,
+    "others_credited": false,
+    "performers": [
+     {
+      "id": "a0000011-0000-4000-8000-000000000011",
+      "name": "Nan Voice",
+      "did": [
+       "lead vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000015-0000-4000-8000-000000000015",
+      "name": "Rae Beat",
+      "did": [
+       "drums",
+       "background vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000013-0000-4000-8000-000000000013",
+      "name": "Pat Low",
+      "did": [
+       "bass guitar"
+      ],
+      "joined": null,
+      "left": 1978
+     },
+     {
+      "id": "a0000018-0000-4000-8000-000000000018",
+      "name": "Uma Gone",
+      "did": [
+       "guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000012-0000-4000-8000-000000000012",
+      "name": "Ole Strings",
+      "did": [
+       "guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000014-0000-4000-8000-000000000014",
+      "name": "Quin Low",
+      "did": [
+       "bass guitar"
+      ],
+      "joined": 1978,
+      "left": null
+     },
+     {
+      "id": "a0000019-0000-4000-8000-000000000019",
+      "name": "Vic Guest",
+      "did": [
+       "saxophone (additional)"
+      ],
+      "joined": 1978,
+      "left": 1978
+     },
+     {
+      "id": "a0000017-0000-4000-8000-000000000017",
+      "name": "Tam Unknown",
+      "did": [],
+      "joined": null,
+      "left": null
+     }
+    ],
+    "written": [],
+    "production": [],
+    "recorded": null,
+    "source_url": "https://musicbrainz.org/artist/b0000003-0000-4000-8000-0000000000b3"
+   }
+  },
+  {
+   "name": "band: no member's time in it dated",
+   "answer": {
+    "level": "band",
+    "year": 1978,
+    "dated": false,
+    "others_credited": false,
+    "performers": [
+     {
+      "id": "a0000011-0000-4000-8000-000000000011",
+      "name": "Nan Voice",
+      "did": [
+       "lead vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000015-0000-4000-8000-000000000015",
+      "name": "Rae Beat",
+      "did": [
+       "drums",
+       "background vocals"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000012-0000-4000-8000-000000000012",
+      "name": "Ole Strings",
+      "did": [
+       "guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000013-0000-4000-8000-000000000013",
+      "name": "Pat Low",
+      "did": [
+       "bass guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000014-0000-4000-8000-000000000014",
+      "name": "Quin Low",
+      "did": [
+       "bass guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000016-0000-4000-8000-000000000016",
+      "name": "Sol Later",
+      "did": [
+       "keyboard"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000017-0000-4000-8000-000000000017",
+      "name": "Tam Unknown",
+      "did": [],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000018-0000-4000-8000-000000000018",
+      "name": "Uma Gone",
+      "did": [
+       "guitar"
+      ],
+      "joined": null,
+      "left": null
+     },
+     {
+      "id": "a0000019-0000-4000-8000-000000000019",
+      "name": "Vic Guest",
+      "did": [
+       "saxophone (additional)"
+      ],
+      "joined": null,
+      "left": null
+     }
+    ],
+    "written": [],
+    "production": [],
+    "recorded": null,
+    "source_url": "https://musicbrainz.org/artist/b0000003-0000-4000-8000-0000000000b3"
+   }
+  },
+  {
+   "name": "none: nothing on the album",
+   "answer": {
+    "level": "none",
+    "year": 2011,
+    "dated": null,
+    "others_credited": false,
+    "performers": [],
+    "written": [],
+    "production": [],
+    "recorded": null,
+    "source_url": "https://musicbrainz.org/release/c0000004-0000-4000-8000-0000000000c4"
+   }
+  },
+  {
+   "name": "none: nothing on the song, though other songs have credits",
+   "answer": {
+    "level": "none",
+    "year": 1980,
+    "dated": null,
+    "others_credited": true,
+    "performers": [],
+    "written": [],
+    "production": [],
+    "recorded": null,
+    "source_url": "https://musicbrainz.org/release/83ff6988-2f79-40b9-82d5-437f2a5da5f3"
+   }
+  },
+  {
+   "name": "unmatched: the album has no release id",
+   "answer": {
+    "level": "unmatched",
+    "year": 1980,
+    "dated": null,
+    "others_credited": false,
+    "performers": [],
+    "written": [],
+    "production": [],
+    "recorded": null,
+    "source_url": null
+   }
+  },
+  {
+   "name": "unavailable: MusicBrainz down, nothing kept",
+   "answer": {
+    "level": "unavailable",
+    "year": 1980,
+    "dated": null,
+    "others_credited": false,
+    "performers": [],
+    "written": [],
+    "production": [],
+    "recorded": null,
+    "source_url": null
+   }
+  }
+ ]
+}

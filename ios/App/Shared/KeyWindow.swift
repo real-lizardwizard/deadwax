@@ -1,8 +1,8 @@
 import UIKit
 
 /// The app's own window - the screen's own safe area, where a view's can be other than the screen's: a view's bottom
-/// inset counts the keyboard (MainTabs's home indicator's room). The Library's top asks nothing of it: since 27 Nov it
-/// is in iOS's own bar, and measures nothing.
+/// inset counts the keyboard (MainTabs's home indicator's room). The Library's row never asks it: since 1 Dec it reads
+/// the window its own root's ground is in (LibraryTop.swift's LibraryWindowTop), never a window guessed from here.
 ///
 /// Which window (18 Nov, notes/ios.md "The Library's top after Now Playing"): a scene's windows aren't only the app's -
 /// iOS's own sit over them (the keyboard's, the text effects'), at a level above a normal window's, and can hold other

@@ -555,6 +555,8 @@ ESCAPES = {
     "Mac/Edit/MacAlbumEditor.swift": 1, "Mac/Edit/MacTagsTab.swift": 1,
     #? (R16) the dock has no Done: MacPanels' one Escape is the panel's own key (DockEscapeKey), Info has none, and the
     #? Queue's one is its Done while in Edit
+    #? (credits C2) a song's Info as a sheet, from an album page's song row: its bar's Done (songInfoBar), never Info's
+    "Info/SongInfo.swift": 1,
 }
 
 
@@ -741,7 +743,10 @@ def test_the_mac_is_called_what_the_web_calls_it():
 
 #? every sheet's root, and each full-screen cover's - but Now Playing's, whose Find and Settings… close it
 SHEET_ROOTS = {
-    "Album/AlbumView.swift": 1, "Artist/ArtistView.swift": 1, "EQ/EQImport.swift": 1, "EQ/EQRoute.swift": 1,
+    #? (credits C2) AlbumView's second, a song row's Song info (SongInfoSheet); InfoView's one, Choose a release's Edit
+    #? album over Info itself on the phone (AppNavigation's albumEdit is the tabs', under Now Playing's cover)
+    "Album/AlbumView.swift": 2, "Info/InfoView.swift": 1,
+    "Artist/ArtistView.swift": 1, "EQ/EQImport.swift": 1, "EQ/EQRoute.swift": 1,
     #? (R17) the EQ's name sheet (Rename…, Save as Preset…), where iOS's alert was
     "EQ/EQNameAlert.swift": 1,
     "Edit/ArtworkLyricsPages.swift": 1, "Edit/ReleasePage.swift": 1, "Edit/TagsPages.swift": 1,
@@ -1065,9 +1070,12 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     assert "DockDone(" not in eq and "inSidePanel" not in done_button and "if let done {" in done_button
     #? Info: about the selection, else the song playing, its heading saying which (MacDock's)
     info = panels[panels.index("private struct DockInfo"):panels.index("private struct DockEQ")]
-    assert "MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil)" in info
+    #? (credits C2, App Design's ruling of 1 Dec) handed the selected song's id and the playing one's: a song row
+    #? selected that is the song playing reads as Playing (tests/test_ios_credits_look.py)
+    assert ("MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil,\n"
+            "                                          selectedSong: selected.flatMap(Self.song)?.id,") in info
     assert "MacDock.Words.heading(subject)" in info and "@Environment(MacSelection.self)" in info
-    assert "case nil:\n                InfoView()" in info and "AlbumInfoList(album:" in info
+    assert "case .song?, nil:" in info and "AlbumInfoList(album:" in info
     #? the EQ: the EQ page of the output now on the dock's own stack, its pages pushed on it
     dock_eq = panels[panels.index("private struct DockEQ"):panels.index("struct LyricsPanel: View {")]
     assert "NavigationStack(path: $stack.path) {" in dock_eq and "EQScreen(opened: .now)" in dock_eq

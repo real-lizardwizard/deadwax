@@ -236,6 +236,8 @@ final class DownloadModel {
         playlists.note = { [weak self] line in self?.note(line) }
         playlists.carrying = { [weak self] id in self?.carrying(playlist: id) ?? [] }
         playlists.origins = { [weak self] in self?.origins ?? [:] }
+        // (27 Nov, after the review) a playlist asks for a song once - at its Download, a person's tap, or as the song joins
+        // it (PlaylistDownloads.actions asks only songs not carrying it) - so a damaged one is asked afresh, as by hand
         playlists.ask = { [weak self] songs, id in self?.want(songs, origin: .playlist(id)) }
         playlists.take = { [weak self] songs, id in
             self?.removeOrigins(DownloadRemoval.playlist(id), from: songs) ?? false
@@ -261,6 +263,12 @@ final class DownloadModel {
     /// The song's state now.
     func state(_ songID: String) -> SongDownload {
         DownloadRules.state(records[songID], received: received[songID], planned: planned[songID])
+    }
+
+    /// (27 Nov, the third commit) Whether the song is held as damaged (DownloadRules.isDamaged) - what its failure's words
+    /// key on (DownloadWords.failure's `held`).
+    func isDamaged(_ songID: String) -> Bool {
+        records[songID].map(DownloadRules.isDamaged) ?? false
     }
 
     /// An album's state from its songs (spec 2.2) - the album page's control, hero line and footer.
@@ -509,20 +517,28 @@ final class DownloadModel {
         // an album of your library read again with it (after the review): a retag's new song ids followed
         follower.pageRead(album)
         guard let store, songsOfAlbum[album.id] != nil else { return }
-        try? store.database.putAlbum(id: album.id, json: body, fetchedAt: ListenTracker.wallMs())
-        albums[album.id] = album
+        // (27 Nov, after the review) the album as kept, no size changed: nothing to write, nothing to read back
+        let same = albums[album.id] == album
+        if !same {
+            try? store.database.putAlbum(id: album.id, json: body, fetchedAt: ListenTracker.wallMs())
+            albums[album.id] = album
+        }
         // deadwax's size now, for each song whose kept size differs or was never known
         var sizes: [String: Int64] = [:]
         // songs whose copy here isn't that size: not the file deadwax has now
         var refetch: Set<String> = []
+        // (27 Nov) damaged songs whose copy on the server has changed since they failed: asked for afresh
+        var changed = 0
         for song in album.song ?? [] {
             guard let record = records[song.id], !record.isTranscode, let size = song.size, size > 0,
                   record.sizeExpected != size else { continue }
             sizes[song.id] = size
-            if record.state == .done, record.bytes != size { refetch.insert(song.id) }
+            let after = DownloadRules.apply(.sizeAnswered(size), to: record)
+            if record.state == .done, after.state != .done { refetch.insert(song.id) }
+            if DownloadRules.isDamaged(record), !DownloadRules.isDamaged(after) { changed += 1 }
         }
         guard !sizes.isEmpty else {
-            reload()
+            if !same { reload() }
             return
         }
         for id in refetch {
@@ -530,12 +546,11 @@ final class DownloadModel {
             try? FileManager.default.removeItem(at: file)
         }
         update(Array(sizes.keys)) { record in
-            var r = record
-            r.sizeExpected = sizes[r.id]
-            if refetch.contains(r.id), r.state == .done { r = DownloadRules.apply(.fileMissing, to: r) }
-            return r
+            guard let size = sizes[record.id] else { return record }
+            return DownloadRules.apply(.sizeAnswered(size), to: record)
         }
         if !refetch.isEmpty { note("album \(album.id): \(refetch.count) replaced on the server, fetched again") }
+        if changed > 0 { note("album \(album.id): \(changed) damaged, changed on the server since, asked again") }
         replan()
     }
 
@@ -972,7 +987,9 @@ final class DownloadModel {
 
     /// A store just opened, put in step with the session and the disk: tasks lost (the app was gone) back to wanted,
     /// tasks nobody wants cancelled, copies gone from disk forgotten, unchecked ones checked, failed ones given their
-    /// launch's try, albums with no kept answer asked again.
+    /// launch's try (not a damaged one), albums with no kept answer asked again - and at a launch, the albums of damaged
+    /// songs read again for their sizes, one at a time (online only); at this build's first, the carry-over
+    /// (DownloadRules.atLaunch).
     private func settle(_ opened: DownloadStore) async {
         let outs = await session.tasks().filter { $0.name.server == opened.server && $0.name.person == opened.person }
         guard store === opened else { return }
@@ -992,15 +1009,26 @@ final class DownloadModel {
         // A folder that can't be read asks each file, as before.
         let listed = try? FileManager.default.contentsOfDirectory(atPath: opened.music.path)
         let present = listed.map(Set.init)
-        update(Array(records.keys)) { record in
+        // (27 Nov, after the review) this build's first launch on this store: each song an older build gave up on after
+        // its check asked afresh once (DownloadRules.carriedOver) - a meta row says it was made; one that can't be read
+        // says nothing, and nothing is carried over
+        let recheck = first && ((try? opened.database.meta(DownloadRules.recheckKey) == nil) ?? false)
+        let carried = recheck ? Set(records.values.filter(DownloadRules.carriedOver).map(\.id)) : []
+        let committed = update(Array(records.keys)) { record in
             var r = record
             if r.state == .fetching, self.live[r.id] == nil { r = DownloadRules.apply(.cancelled(resume: nil), to: r) }
             if r.state == .done, let name = r.fileName, let url = opened.fileURL(r),
                present.flatMap({ name.contains("/") ? nil : !$0.contains(name) }) ?? (DownloadStore.length(url) == nil) {
                 r = DownloadRules.apply(.fileMissing, to: r)
             }
-            if first { r = DownloadRules.apply(.launched, to: r) }
+            if first { r = DownloadRules.atLaunch(r, recheck: recheck) }
             return r
+        }
+        // (the third commit) marked made only once its writes are in: a transaction that failed carries over at the next
+        // launch instead
+        if recheck, committed {
+            try? opened.database.setMeta(DownloadRules.recheckKey, String(ListenTracker.wallMs()))
+            if !carried.isEmpty { note("launch: \(carried.count) given up on after a check, asked again once (carry-over)") }
         }
         // a .part is a file between its move and its check: one left now was never checked
         let parts = (listed ?? []).map { opened.music.appendingPathComponent($0, isDirectory: false) }
@@ -1021,6 +1049,16 @@ final class DownloadModel {
         }
         for albumID in Set(records.values.map(\.albumID)) where albums[albumID] == nil {
             keepAlbum(albumID, client: server.client)
+        }
+        // (27 Nov, notes/ios.md "A damaged song stops looping") a launch reads again the album of each damaged song (and
+        // each the carry-over asked afresh), one at a time and only online: the size deadwax gives its file now is the
+        // server copy's identity - a damaged song whose size changed is asked for afresh (DownloadRules' sizeAnswered),
+        // one that didn't stays given up on
+        if first {
+            let held = records.values.filter(DownloadRules.isDamaged).count
+            if held > 0 { note("launch: \(held) damaged, kept given up on") }
+            readAgain(DownloadRules.albumsReadAgain(Array(records.values), carried: carried, online: reachability.online),
+                      client: server.client)
         }
         // every song here with no lyrics kept - downloaded under 0.3, or its ask failed - asked again (4.7)
         if reachability.online {
@@ -1279,7 +1317,9 @@ final class DownloadModel {
 
     // MARK: asking
 
-    private func want(_ songs: [Song], origin: DownloadOrigin, album: Album? = nil) {
+    /// `byHand`: a person's Download (or Download Again), a downloaded playlist's - false for your library's own asks,
+    /// which leave a damaged song given up on (DownloadRules.asked).
+    private func want(_ songs: [Song], origin: DownloadOrigin, album: Album? = nil, byHand: Bool = true) {
         guard let store, !songs.isEmpty else { return }
         let now = ListenTracker.wallMs()
         let albumID = album?.id
@@ -1290,7 +1330,7 @@ final class DownloadModel {
                     let id = albumID ?? song.albumId ?? ""
                     let at = now + Int64(index) // the album's order kept among songs asked together
                     if var record = try store.database.song(song.id) {
-                        if record.state == .failed { record = DownloadRules.apply(.retry, to: record) }
+                        record = DownloadRules.asked(record, byHand: byHand)
                         try store.database.put(record)
                     } else {
                         var record = DownloadRecord(song: song, albumID: id, now: at)
@@ -1338,8 +1378,9 @@ final class DownloadModel {
                         let at = now + Int64(count)
                         count += 1
                         if var record = try store.database.song(followed.id) {
+                            // (27 Nov) a damaged song is left given up on: your library's ask isn't a person's
                             if record.state == .failed {
-                                record = DownloadRules.apply(.retry, to: record)
+                                record = DownloadRules.asked(record, byHand: false)
                                 try store.database.put(record)
                             }
                         } else {
@@ -1771,7 +1812,7 @@ final class DownloadModel {
         }
         DownloadStore.protect(file)
         let isFLAC = record.suffix.lowercased() == "flac"
-        let info = isFLAC ? (try? FileHandle(forReadingFrom: file).read(upToCount: 64 * 1024)).flatMap(FLACStreamInfo.parse) : nil
+        let info = isFLAC ? FLACStreamInfo.read(file) : nil
         let check: CopyCheck = isFLAC ? DownloadRules.checkAfterLength(info) : .bySize
         let arrived = DownloadRules.apply(.arrived(bytes: length, check: check, flac: info.map(FLACFacts.init),
                                                    at: ListenTracker.wallMs()), to: record)
@@ -1812,8 +1853,7 @@ final class DownloadModel {
             stop.set()
         }
         Task.detached(priority: .utility) {
-            let head = try? FileHandle(forReadingFrom: url).read(upToCount: 64 * 1024)
-            let (outcome, seconds) = FLACVerifier.timed(url, info: head.flatMap(FLACStreamInfo.parse), stop: { stop.isSet })
+            let (outcome, seconds) = FLACVerifier.timed(url, info: FLACStreamInfo.read(url), stop: { stop.isSet })
             await MainActor.run {
                 self.checked(id, in: store, url: url, outcome: outcome, seconds: seconds)
                 if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
@@ -1834,15 +1874,26 @@ final class DownloadModel {
         case .mismatch:
             try? FileManager.default.removeItem(at: url)
             record = DownloadRules.apply(.soundMismatch, to: record)
+        case .damaged(let words):
+            // (27 Nov) it opened but didn't decode to its end: damaged, as a mismatch is - one of the check's failures
+            try? FileManager.default.removeItem(at: url)
+            record = DownloadRules.apply(.soundMismatch, to: record)
+            note("\(id): \(words)")
         case .unreadable(let words):
             try? FileManager.default.removeItem(at: url)
             record = DownloadRules.apply(.unreadable, to: record)
             note("\(id): \(words)")
+        case .later(let words):
+            // (the third commit) no clone could be cut to check it - this device's trouble, not the copy's: it stays,
+            // unchecked, and the next settle queues it again, as a stopped check
+            note("\(id): \(words) - checked again later")
+            return
         case .stopped:
             note("\(id): check stopped, again later")
             return
         }
         note("\(id): checked \(String(format: "%.1f", seconds)) s - \(outcome)")
+        if DownloadRules.isDamaged(record) { note("\(id): damaged - held until its file on the server changes, or Try again") }
         try? checkedStore.database.put(record)
         reload()
         if record.state != .done { replan() }
@@ -1886,6 +1937,30 @@ final class DownloadModel {
                 note("album kept: \(album.name ?? albumID)")
             } catch {
                 if !APIFailure.isCancellation(error) { note("album \(albumID) not kept: \(error)") }
+            }
+        }
+    }
+
+    /// (27 Nov) The albums' answers alone read again at a launch (`settle`), one at a time in a single task, each kept as
+    /// an album page's is - its sizes compared with the store's (`albumAnswered`). Not their covers or loudness, which
+    /// `keepAlbum` keeps once. An album already being asked isn't asked twice; going offline, or the store closing, ends
+    /// the reads; no answer leaves everything as it was, for the next launch.
+    private func readAgain(_ albumIDs: [String], client: DeadwaxClient?) {
+        guard let client, let store, !albumIDs.isEmpty else { return }
+        Task {
+            defer { replan() }
+            for albumID in albumIDs {
+                guard self.store === store, reachability.online else { return }
+                guard !albumID.isEmpty, albumsAsked.insert(albumID).inserted else { continue }
+                defer { albumsAsked.remove(albumID) }
+                do {
+                    let response = try await client.answer(client.request(Routes.album, path: ["album_id": albumID]))
+                    let album = try client.decode(Album.self, response)
+                    guard self.store === store, songsOfAlbum[albumID] != nil else { continue }
+                    albumAnswered(album, body: response.body)
+                } catch {
+                    if !APIFailure.isCancellation(error) { note("album \(albumID) not read again: \(error)") }
+                }
             }
         }
     }
@@ -1967,16 +2042,21 @@ final class DownloadModel {
 
     // MARK: the store's rows, read back
 
-    private func update(_ ids: [String], _ change: (DownloadRecord) -> DownloadRecord) {
-        guard let store, !ids.isEmpty else { return }
-        try? store.database.transaction {
+    /// `change` made to each of `ids`' rows in one transaction, and the rows read back. (The third commit) Whether its
+    /// writes are in: false with no store, or a transaction that failed (rolled back); true with nothing to change.
+    @discardableResult
+    private func update(_ ids: [String], _ change: (DownloadRecord) -> DownloadRecord) -> Bool {
+        guard let store else { return false }
+        guard !ids.isEmpty else { return true }
+        let committed = (try? store.database.transaction {
             for id in ids {
                 guard let record = try store.database.song(id) else { continue }
                 let changed = change(record)
                 if changed != record { try store.database.put(changed) }
             }
-        }
+        }) != nil
         reload()
+        return committed
     }
 
     private func reload() {

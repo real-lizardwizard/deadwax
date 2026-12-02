@@ -32,6 +32,12 @@ final class DebugModel {
     /// How long this install runs (7 days on a free account).
     let installLine: String
 
+    /// (1 Dec) The iPhone Library row's last window reading (LibraryView's, from its root's ground): the window's top
+    /// inset, where the Library's container stands in it, and so how far the row comes down - Debug's Library Row line
+    /// (LibraryTopRoom.Reading.line), for a phone where the row stands anywhere but just under the island. Written only
+    /// when it changed; nil before the Library has drawn, and always on the Mac.
+    var libraryRow: LibraryTopRoom.Reading?
+
     private let server: ServerModel
     private let player: PlayerModel
     private let downloads: DownloadModel

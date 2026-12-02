@@ -790,11 +790,13 @@ grey. Tap a page's word to go to it, or swipe left and right between the pages, 
 switch's words grow with the text size, up to the tab bar's largest; where the pages don't fit across beside the two
 glyphs with room between their words (four pages - logins off - on most phones at the standard text size; on a
 narrow phone, Yours' three at the two largest standard sizes and All's at the largest), the switch moves onto a row of
-its own under them, rather than cut a word short. The row is in iOS's own bar at the top of the screen, as a pushed
-page's Back is, on the same black, so iOS keeps it clear of the Dynamic Island and the status bar; when the switch
-moves under it, the two glyphs stay up there. The Library opens on the first page each time the app starts,
-and when someone else signs in; after that it stays on the page you left it on. Tap the Library tab while you're on
-it, and the page goes back to its top.
+its own under them, rather than cut a word short; the two glyphs stay on the top row. The row is the Library's own,
+on the page's black just under the status bar and the Dynamic Island: the app reads from the screen how much of the top
+they take and brings the row down below them (an admin can see the numbers in Settings > This phone > Debug's Library
+**Row** line). iOS's own bar isn't over the Library's pages; the pages you open from them - an album, an artist,
+Downloaded, All songs - have it, with their title and the way back. The Library opens on the first page each time the
+app starts, and when someone else signs in; after that it stays on the page you left it on. Tap the Library tab while
+you're on it, and the page goes back to its top.
 
 Under the top each page has its own quiet line, all words, nothing boxed: how many there are ("3012 albums"), then -
 on Albums and Artists - its order, in purple (tap it to choose another), or on Playlists **New playlist…**. At the
@@ -1123,17 +1125,37 @@ bottom - with **Revert** and **Apply** at the foot of the page, staying there un
   the years with the number pad, **Done** above the keyboard. Choosing a release fills them in from it (Edition left
   blank, worked out from the release). "Blank fields are left alone rather than cleared. The folder is named after the
   original year and the edition, so a remaster files under the album's own year."
-- **Cover**: a switch, "Download cover art" - or "Replace cover.jpg" when the folder has one - on at first only when it
-  has none, with where it comes from and the size it's saved at under it, beside the folder's cover and the release's.
-  **Compare** opens them side by side, larger (Compare covers, below).
+- **Cover**: a switch, "Save this pressing's cover" - or "Replace your cover with this pressing's" when the folder has
+  one that a replace takes away -
+  on at first only when it has none, beside the folder's cover and the release's. Under it, with no cover there, where
+  it comes from and the size it's saved at; with one, "This album already has a cover. With this on, Apply deletes it
+  and saves this pressing's cover in its place — at 1200 × 1200. It can't be undone."; with one only inside the music
+  files, "This album's cover is stored inside its music files. This one will be saved beside them — at 1200 × 1200 —
+  and shown instead. The files keep theirs, so nothing is lost." With the switch on and nothing to fetch (the release
+  has no MusicBrainz id, or the files join a folder with a cover of its own), it says so instead: "This pressing has no
+  cover to save." ("Your cover is kept: this pressing has none to save in its place." with a cover there; "No cover is
+  saved: the folder these files are joining keeps its own."). When the image there is one Apply keeps - not named like
+  a cover (cdart.png, scan001.jpg) - the switch's line, on or off, says "This folder already has an image
+  (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image already
+  there stays."; when it's a link, "Your cover (folder.jpg) is a link to somewhere else, so it stays." Either way
+  nothing is replaced, so the switch reads "Save this pressing's cover". **Compare**
+  opens them side by side, larger (Compare covers, below). On
+  the Mac the two covers' captions say "Your cover now" and "Would replace it" once the folder has a cover file ("In the
+  folder" and "This pressing" without, and "This pressing" while no pressing's cover is shown).
 - **What Apply does**, worked out by deadwax as you go: "Working out the changes…" (or "Fetching the tracklist…" while
   a release you chose loads), then anything worth reading first - a track count that differs, files the tracklist
   didn't reach - in amber; when the folder will be renamed, **Folder** with its path now and → its new path (**Merge**
   when the discs of one release join one folder, and what moves where); when the rename waits, why ("Writes the tags
   first and renames the folder once Navidrome has scanned them (usually a few seconds), so Navidrome keeps this
   album's plays, ratings and favourites."); and "3 of 12 files would change, and the folder would be renamed", which
-  opens **Changes** - each file's tags, what each holds now and what it would hold. Or "Nothing to change." It's worked
-  out again a moment after you stop typing.
+  opens **Changes** - each file's tags, what each holds now and what it would hold. Or "Nothing to change." When the
+  folder has a cover, a line of its own under that says what happens to it: "Your cover is kept." with the switch off,
+  "Your cover will be replaced with this pressing's." with it on (and at the top of Changes too) - or "This pressing's
+  cover will be shown instead. The image already there (cdart.png) stays." when the image there is kept ("Your cover
+  (folder.jpg) is a link to somewhere else, so it stays." for a link). When another
+  cover file in the folder would still be shown before the new one, it says so after: "cover.jpeg will still be the
+  cover you see. It isn't removed." - or, saving at full size, when the new file's name isn't known until it's fetched,
+  "cover.jpeg may still be the cover you see." It's worked out again a moment after you stop typing.
 - **Apply**: on once What Apply does is for what the page shows now and has something to change. It writes the tags,
   renames the folder and saves the cover, as the web app's Apply does; nothing on the sheet can close it while it runs,
   and it says what it's waiting for: "Applying, waiting for Navidrome", or "Applying, renaming in 20s". Then what it
@@ -1151,10 +1173,24 @@ MusicBrainz is away: "MusicBrainz is unreachable right now, so there's nothing t
 the fields by hand." - and the fields still apply.
 
 **Compare covers** shows the folder's cover ("Current", or "No cover on disk") beside the release's ("From this
-release", through deadwax). Tap either for it full screen. **Replace cover only** (or **Save cover only**, when the
-folder has none) saves the release's cover into the folder and changes nothing else: "Saved cover.jpg, replacing
-cover.png." It's off until the release's cover has shown, so you never save one you haven't seen - and while an Apply
-runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's is (below).
+release", through deadwax). Tap either for it full screen. **Replace your cover with this one** - "Deletes your
+current cover and saves this one. Nothing else changes. It can't be undone." - saves the release's cover into the
+folder in place of the one there: "Replaced your cover (cover.png) with this pressing's." - once the old file is gone.
+Its line follows What Apply does' reading of the folder, and where nothing is replaced the button is **Save this
+cover**: over an image Apply keeps, "This folder already has an image (cdart.png). This one will be saved beside it and
+shown instead. The image already there stays."; over a link, "Your cover (folder.jpg) is a link to somewhere else, so
+it stays. Nothing else changes."; and when another cover would still be shown first, it says so after. When the old
+file is gone but another cover is still shown first, what it did says both: "Replaced your cover (Cover.jpg) with this
+pressing's. cover.jpeg will still be the cover you see. It isn't removed." - each file named as it is on disk, capitals
+and all, as everywhere the cover's words name one. When the old one was left where it was, it
+says that instead ("Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't
+remove."). With no cover file in the folder it's **Save this cover** too: "Save this cover into the album folder, and
+change nothing else.", then "Saved this pressing's cover (cover.jpg)." When the album's cover is only inside its music
+files, it's **Save this cover**, its line "This album's cover is stored inside its music files. This one will be saved
+beside them and shown instead. The files keep theirs, so nothing is lost.", and after it "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the
+files keep theirs." It's off until the release's cover has shown, so you never save one you haven't seen - and while
+an Apply runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's
+is (below).
 
 **Tags** is the album's files as deadwax reads them from the disk when it opens ("Reading the files…"), in running
 order - a heading for each disc on a set ("Disc 1", "Disc 2"). Each row is a tick, the track's number (its disc first
@@ -2550,6 +2586,27 @@ takes away their soft top and bottom edges. Nothing about lyrics is on the lock 
   day ("yesterday", "3 days ago", "12 Nov") only when Navidrome says when it last played, and no Played row for a
   song never played - and **Written by** when Navidrome says; then the rest of **Sound** (below), **Plays from** and
   the **EQ**.
+- **Credits**: who played on the song, from MusicBrainz. The heading says whose they are: "Credits · on this song"
+  when MusicBrainz credits the song itself, "Credits · on the album" when it only credits the whole album, and "The
+  band in 1980" when it credits nobody but knows who was in the band the year the album came out ("The band's
+  members" when it doesn't say when each of them was in it). Each person is a row - their name, and what they did
+  ("lead vocals", "bass guitar", "drums · left 1978") - and tapping one opens their MusicBrainz artist page. Then
+  **Written by** (or **Music by** and **Words by**) and **Produced by**, a line each. Under them a line saying where
+  they're from - "From MusicBrainz", or "MusicBrainz lists these for the whole album, not song by song.", or for the
+  band "... These were the band's members that year; others may have played." ("MusicBrainz has no credits for this
+  album, and doesn't say when each member was in the band. Everyone listed has been a member at some time; not all of
+  them will have played on this." under "The band's members") - and **N more credits** ("4 more credits"), which shows
+  the rest of the production where it is: engineers, mix, mastering. When MusicBrainz has none: "MusicBrainz has no
+  credits for this album yet." and **Add them on MusicBrainz**, which opens the release's page on musicbrainz.org in
+  Safari, beside the app. For an album that isn't matched to a release: "This album isn't matched to a release, so its
+  credits can't be looked up." - and, for someone who may edit albums (**Edit albums**; **Look after the library**
+  alone isn't enough), **Choose a release in Edit album**, which opens Edit album; once a release is chosen and
+  Navidrome has scanned the album, Info looks its credits up afresh. While they're on their way the group says
+  "Loading credits", and the rest of Info is already there; if MusicBrainz didn't answer in time, "Credits couldn't be
+  looked up just now." and they're asked again the next time Info opens. Credits once shown are kept until the app is
+  closed, so going back to a song shows them at once - also while deadwax can't be reached. Out of reach, a song whose
+  credits weren't seen has no Credits group at all - not even "Loading credits" for a moment. A long list of what
+  someone did takes at most a little over half the row, wrapping onto more lines, so the name beside it always shows.
 - **The album**: **Released**, **Label**, **Songs**, with logins on **This pressing** - which pressing it is - and
   for an admin **Folder**, its folder on the server. **Album info**, under them, opens [everything known about the
   album](#album-info) inside Info - its Back goes back to Info. From a playlist, it's the whole album's, not only
@@ -2563,6 +2620,21 @@ On the Mac:
 - **The album**: click it to go to its page. With logins on, it says which pressing it is, and an admin
   also sees its folder on the server. **Album info**, under it, opens everything known about the album inside Info.
 - **The artist.**
+- **Credits**, a box above the song's facts, with nothing folded away: who played on it under **On this song** (or
+  **On the album**, or **The band in 1980**) - click a name for their MusicBrainz artist page - then **Written by**,
+  then **Production**: each job (Producer, Engineer, Mix, Mastering and the rest) with its people, and **Recorded**
+  ("April to May 1980") when MusicBrainz dates the players' credits. The same lines under it, and the same ways on, as
+  the phone's.
+
+**Info for any song**: on an album page, a song's **•••** has **Song info** (VoiceOver has it among the row's actions),
+which opens Info for that song rather than the one playing - on the phone in a sheet of its own (**Done** closes it),
+on the Mac in the side panel, with the song's row selected. On the Mac, the side panel's Info follows the song row
+selected on an album page ("Selected song" at its top) and goes back to the song playing when no row is. It's that
+song's About and Credits; its Sound is its **Format** alone - Gapless, Normalization and the EQ are how a song is played
+once it's queued - and it has no Go to album (the album is the page you're on) and no Debug tab. Selecting the song
+that's playing shows its Info as playing - "Playing" at its top, with its Debug tab, Gapless, Normalization and the EQ.
+Starting the album from its page - double-clicking a song, Return on one, or **Play** or **Shuffle** in the toolbar -
+lets go of the selected song, so Info goes back to the song playing; a single click still selects a song to look at.
 
 On both:
 
@@ -3358,8 +3430,11 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
     until iOS has run one: iOS decides when, and may not at all. A run before the phone's first unlock
     after a restart does nothing and isn't listed (the Downloads events say so).
 - **Library**: how many albums each list had, whether it came new or the kept one still stood, and
-  how long it took to come. (Its **Top** line, the Library's top as it was last measured, went on 27 Nov: the top is
-  in iOS's own bar now and nothing measures it - check 652.)
+  how long it took to come. On the iPhone, its **Row** line says where the Library's top row was put, in points -
+  "window 62 · container 0 · down 62": how much of the screen's top the status bar and the Dynamic Island take, where
+  the Library's page starts on the screen, and how far the row came down to clear them (the first less the second, or
+  0) - or "Not read yet" before the Library has drawn. It changes only when one of those does, never while something
+  is open over the Library (check 652). (The old **Top** line, the top as it was last measured, went on 27 Nov.)
 - At the bottom, how long this install runs. In its last two days, it also says to run install.sh
   before then.
 
@@ -3806,7 +3881,11 @@ normalization as a stream.
   iOS allows. Closing deadwax from the app switcher stops them until you open it again.
 - **Checked once here.** Each song's size is checked against deadwax's file, and a FLAC's sound
   against the fingerprint the file carries, so a copy that arrived damaged is fetched again (three
-  tries). A song plays before its check is done.
+  tries). A copy that fails the sound check three times is the file on deadwax damaged: the app
+  stops downloading it until that file changes (see [Damaged downloads](#damaged-downloads-651)).
+  Tags in the file - a big cover, or ID3v1 and APEv2 tags after the music - are not damage, and a
+  song with them plays to its very end, joining the next seamlessly. A song plays before its check
+  is done.
 - **Waiting.** A download waits, and says so, for Wi-Fi (see Download over, below), for a connection,
   for deadwax, for you to sign in, for room under the storage limit, or for space on the phone, and
   starts by itself when it can. Your library's own downloads can also wait for the phone to charge
@@ -3844,7 +3923,8 @@ normalization as a stream.
   wants has no swipe: remove the playlist's download. **Downloaded**: each downloaded playlist first
   ("12 songs · 412 MB"), then every album on the phone, largest first,
   with its size and its check - **Checked** (for a file that isn't FLAC, its size is all there is
-  to check), **Checked by size** (a FLAC that carries no fingerprint), or **Checking…**. A song only a
+  to check), **Checked by size** (a FLAC that carries no fingerprint, or whose fingerprint couldn't be
+  read), or **Checking…**. A song only a
   downloaded playlist wants is under the playlist's row, not an album's. Tap a row for its album or
   playlist; swipe it to **Remove**.
 - **Remove All Downloads**, which asks first. With Download your library on, it's turned off too (the
@@ -5451,10 +5531,11 @@ above the edge and the island's room, so the row ends up under the island. One t
 before. **Not done yet** on that build: the first sentence below, from a cold start (swipe deadwax away in the app
 switcher, then open it) and from the Home Screen with it already running, then the rest of the check.
 
-**Replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov).** On 27 Nov James found the row in the island
-again after the app had been away a while, and the magnifying glass only changing colour. The measuring is gone: the
-row is in iOS's own bar now, which iOS keeps clear of the island itself. 249 stays as it was below, for the record;
-its Debug **Top** line is gone with the measuring. Do 652 instead.
+**Replaced by [652](#the-librarys-top-out-of-ioss-bar-again-652) (27 Nov).** On 27 Nov James found the row in the island
+again after the app had been away a while, and the magnifying glass only changing colour. The measuring went: the
+row was in iOS's own bar from then until 1 Dec, and is the Library's own again now, placed from the screen's own
+numbers (652 says how). 249 stays as it was below, for the record; its Debug **Top** line is gone with the measuring.
+Do 652 instead.
 
 - **249 Clear of the Dynamic Island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly
   below the Dynamic Island and the status bar's time and battery, none of them touching it, with the bar's colour
@@ -5775,8 +5856,8 @@ same album's Edit in the web app.
   what it did, or "deadwax may have finished this - looking again" - and never offer the same Apply again? Does the web
   app show the album as applied?
 - **326 Covers.** Release > **Compare covers…**: the folder's and the release's side by side; a tap opens one full
-  screen. **Replace cover only**: "Saved cover.jpg, replacing …", the header's cover changes, and so does the album
-  page's after a moment.
+  screen. **Replace your cover with this one** (since 649; **Replace cover only** before): "Replaced your cover (…)
+  with this pressing's.", the header's cover changes, and so does the album page's after a moment.
 - **327 Typed work.** Type in a field, then swipe the sheet down: it stays. **Close**: "Discard changes?" - Keep editing
   keeps what you typed; Discard closes it. During an Apply, Close is dimmed.
 - **328 Out of reach mid-edit.** With the editor open on Release, turn Wi-Fi and WireGuard off: the amber line at the
@@ -6836,8 +6917,9 @@ used to push them. The ••• is Shuffle, **Downloaded**, Refresh and Edit or
   each album once. Left open past midnight, "today" becomes "yesterday".
 - **529 The Library's top.** **Not done yet.** On the phone, the Library's top is one row - the magnifying glass, the
   switch of the pages and the •••, 16 points in from each edge - clear of the Dynamic Island, and still clear after
-  opening Now Playing and going back (the island's part is [652](#the-librarys-top-in-ioss-own-bar-652)'s since 27 Nov,
-  the row in iOS's own bar, its glyphs as far in from each edge as iOS puts a bar's). The page's quiet line is under it, its words and marks bare, nothing boxed.
+  opening Now Playing and going back (the island's part is
+  [652](#the-librarys-top-out-of-ioss-bar-again-652)'s since 27 Nov). The page's quiet line is under it, its words and
+  marks bare, nothing boxed.
   VoiceOver reads the magnifying glass by the page's Find ("Find in albums"), the switch as "Library pages" with the
   page you're on selected, then "More for the Library"; on the line, Grid and List with the one showing selected, and
   Yours | All as "Your library or all music" with the side you're on selected. At the largest text size (and the
@@ -7557,7 +7639,7 @@ the Library's top clear of the Dynamic Island, and the app stopped answering. No
 while Find is open. And the grey words were faint on the black at the app's small sizes, so every grey is brighter now;
 the purple is as it was.
 
-**615 is replaced by [652](#the-librarys-top-in-ioss-own-bar-652) (27 Nov)**: on that build the magnifying glass still
+**615 is replaced by [652](#the-librarys-top-out-of-ioss-bar-again-652) (27 Nov)**: on that build the magnifying glass still
 only changed colour on James's phone, and the code that kept the top clear is gone now, with Debug's Library top line
 615 reads. 615 stays below as it was; do 652's Find instead. 616 stands.
 
@@ -7819,53 +7901,134 @@ Nothing on them works any differently. The EQ's Correction search and a filter's
   black list on thin lines, with the search field at the top as before; the chosen pressing has a purple tick, and a
   tap only chooses (the fields fill, and nothing is written until **Apply**). Each pressing's row looks exactly as it
   did. **Changes** shows each file's name in the typewriter face over its changes. **Compare covers** shows the two
-  covers on black: a missing one is a thin square with words in it, and **Replace cover only** is purple and as wide
-  as the page. Tap a cover: it opens full screen on black with **Close** in purple words (on the Mac, from Artwork or
-  Tags, a button).
+  covers on black: a missing one is a thin square with words in it, and **Replace your cover with this one** (**Save
+  this cover** with no cover file there - its words since 650) is purple and as wide as the page. Tap a cover: it opens
+  full screen on black with **Close** in purple words (on the Mac, from Artwork or Tags, a button).
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
 
-#### The Library's top in iOS's own bar (652)
+#### The cover's words (649)
 
-You opened the app after it had been away a while and the Library's top was under the Dynamic Island again (27 Nov),
-and the magnifying glass still only changed colour when you pressed it. Until now the top measured where it stood on
-the screen and came down by what it lacked; every fix to that found another moment it read wrong. Now the
-magnifying glass, the switch and the ••• are in iOS's own bar at the top - the bar every page you push has, that its
-Back sits in - so iOS keeps them clear of the island and the status bar itself, and nothing measures anything. They
-look as they did: two bare white glyphs and the switch, on black, with no glassy circles behind them. Where the
-switch doesn't fit in the room iOS's bar leaves it between the two glyphs (about where it did before: four pages -
-logins off - on most phones at the standard text size; on a narrow phone, Yours' three at the two largest standard
-sizes and All's at the largest), it moves to a row of its own just under the bar, and the glyphs stay up. Find's
-field, the offline banner and the pages are under the bar as before. The pages the •••'s **Downloaded** opens, and its
-**Your albums** while deadwax can't be reached, keep their large titles. Debug's Library **Top** line is gone with
-the measuring. This replaces 249 and 615. On the Mac nothing has changed.
+You asked (27 Nov) for Edit album to say plainly when it would replace a cover the album already has: Ethan replaced
+a cover that came with a download, one he liked, without realising. Only the words changed - nothing works
+differently, and an album with no cover reads as it did. The web app's editor says the same.
 
-- **652 The Library's top.** **Not done yet.** On the phone:
-  - **Clear of the island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly below the
-    Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind the glyphs or the
-    switch, and the page's line (its count, its order, Yours | All) wholly below the bar. Then the same each time:
-    from a cold start (swipe deadwax away in the app switcher, then open it) - and as it opens, "Library" never shows
-    large and then jumps; after leaving the app a while (another app, or the phone locked, for some minutes) and
-    coming back to it, the line still wholly below the bar; after opening Now Playing and its cover full screen, then
-    closing both; after turning the phone on its side and back (the app itself stays upright). Scroll a page up: the
-    list goes under the page's line, and the bar and the line stay put. Push an album and go back: the top hasn't
-    moved. With Wi-Fi and WireGuard off, the offline banner shows under the bar, not over it.
-  - **Where the switch moves.** At the largest text size on a narrow phone with three pages (or on most phones with
-    four, logins off, at the standard size), the switch moves to a row just under the bar, the two glyphs stay up, and
-    no word of it is cut short. Then step the text size down until it goes back up into the bar: at no size is it
-    squeezed between the glyphs with its words cut or its gaps gone - it is either whole in the bar or on its own row.
-    (This is what says the room the app measures in the bar is the bar's whole room between the glyphs.) While it is
-    under the bar, the bar between the two glyphs is empty: no "Library" is drawn there.
-  - **Find.** Press the magnifying glass: the field opens under the bar, with the keyboard up. Type a few letters:
-    the list narrows. With Find still open, switch to another page (swipe, or tap its word): the field shows that
-    page's own words. **Cancel**: the field closes and the whole list is back. Afterwards the switch, the ••• and the
-    line's choices (the order, Grid and List, Yours | All) all still answer. Then leave the app for a while, come
-    back, and do Find again - the same.
-  - **Pushed pages.** From the •••, **Downloaded**: its title is large, as before. While deadwax can't be reached,
-    •••'s **Your albums** the same.
-  - **VoiceOver** reads the magnifying glass ("Find in albums"), then the switch ("Library pages"), then "More for the
-    Library" - or, with the switch under the bar, the magnifying glass and the ••• first, then the switch.
-  - On Ethan's phone too, or "not done yet". On the Mac, the Library's top is as it was.
+- **649 Your cover, in plain words.** **Not done yet.** Open Edit album > Release on an album with a cover file in its
+  folder. The switch (on the Mac a checkbox) reads **Replace your cover with this pressing's**, off, and under it "This
+  album already has a cover. With this on, Apply deletes it and saves this pressing's cover in its place — at 1200 ×
+  1200. It can't be undone." (the size is Server settings' cover size). Change a field: under "1 of 12 files would
+  change" (its own numbers) is a line of its own, "Your cover is kept." Turn the switch on: it says "Your cover will be
+  replaced with this pressing's.", the summary no longer says "the cover would be replaced", and on the phone Changes
+  says it at the top. Don't Apply - turn the switch off, or Revert. **Compare covers** (on the Mac, Compare full size…)
+  has **Replace your cover with this one**, with "Deletes your current cover and saves this one. Nothing else changes.
+  It can't be undone." under it. On the Mac the two covers' captions read "Your cover now" and "Would
+  replace it". Then an album with no cover: "Save this pressing's cover", "From the Cover Art Archive, saved into the
+  album folder", the summary's "the cover would be downloaded" with no line of its own, **Save this cover** - and on the Mac
+  "In the folder" and "This pressing", as before. Then an album whose only cover is inside its music files (tagged
+  with its picture, no image file beside the tracks): the switch's line and Compare covers' both read "This album's
+  cover is stored inside its music files. This one will be saved beside them … and shown instead. The files keep
+  theirs, so nothing is lost." On the Mac, open an album with a cover file and look at the captions before the first
+  "Working out the changes…" has finished: "Your cover now" already (and "This pressing", not "Would replace it", until
+  a pressing's cover is shown). On both phones and the Mac.
+- **650 What a replace really removes.** **Not done yet.** Needs a server that removes the cover it replaces (the
+  server's own commits); with one from before, every word reads as in 649. In an album folder whose only image is
+  cdart.png, open Edit album > Release: the switch reads **Save this pressing's cover** (no "Replace"), and Compare
+  covers' button **Save this cover**. With the switch off and then on, its line reads "This folder already has an
+  image (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image
+  already there stays." (no "deletes it", no "It can't be undone"), and, on, What Apply does "This pressing's cover
+  will be shown instead. The image already there (cdart.png) stays." Compare covers' line there reads "This folder
+  already has an image (cdart.png). This one will be saved beside it and shown instead. The image already there
+  stays." Then an album whose only cover file is folder.jpg, a link to a file elsewhere: the switch's line, What Apply
+  does and Compare covers' line each say "Your cover (folder.jpg) is a link to somewhere else, so it stays." (Compare
+  covers' adds "Nothing else changes."), none says it deletes, and the labels read **Save this pressing's cover** and
+  **Save this cover** again. Then a folder with two cover files (Cover.jpg and cover.jpeg on a disk that tells case
+  apart, say) where the one left would still outrank the new one: the labels say "Replace" there; on, What Apply does
+  reads "Your cover will be replaced with this pressing's." and then "cover.jpeg will still be the cover you see. It
+  isn't removed." (at full size, "… may still be the cover you see."), and Compare covers' line ends with it too.
+  **Replace your cover with this one** there says "Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg
+  will still be the cover you see. It isn't removed." - cover.jpeg in lower case, as it is on disk. On both phones and
+  the Mac.
+
+#### Damaged downloads (651)
+
+Some songs came to deadwax from Soulseek damaged: extra bytes after the end of the music. The app's sound check
+caught each one, deleted it and downloaded it again - every time it opened, about 40 times a song in a week. Now a song
+whose copy fails the check three times (a sound that doesn't match the file's fingerprint, or one that stops short of
+its end) stays as it is, saying so, and the app downloads it again only when the file on deadwax changes, or when you
+ask for it: **Try again**, **Download Again**, or a playlist's **Download**. A song that failed for any other reason (no
+connection, the wrong size, a copy the phone couldn't open) is tried again each time the app opens, as before. The app
+never trims or repairs a file.
+
+The check itself was wrong about two kinds of good file, and isn't now: a FLAC with an ID3v1 or APEv2 tag after its
+music (iOS counts the tag as music, so the check stopped short at the end and called the copy unreadable - Random
+Access Memories disc 1), and one with a large cover in the ID3v2 tag in front (over about 64 KB, so it was kept
+"checked by size", never checked - disc 2). A file of the first kind also played two seconds short: the app skipped to
+the next song with a "Skipped" notice, losing the seamless join. It now plays to its very end, downloaded or kept whole
+from streaming, and so does the turntable's record of it. Streamed the first time, as it arrives, it still loses its
+last hundredth of a second (no skip, no notice), and the next song starts that much early. The first time this build opens, each song an earlier build
+gave up on after its check is asked for afresh once, so those come down and stay. Settings > Downloads' **Checked** line no longer
+counts a FLAC that was only checked by size; a copy already here that was kept that way stays so until it is
+downloaded again (Remove Download, then Download).
+
+- **651 A damaged song stays put.** **Not done yet.** The first time this build opens, Settings > Debug > Downloads'
+  log says "launch: N given up on after a check, asked again once (carry-over)" if any were - Random Access Memories
+  disc 1 among them - and those come down and stay: Info's **Plays from** says "This phone - checked". Disc 2,
+  removed and downloaded again, says "checked" too, not "checked by size". A song whose copy really is damaged fails
+  three checks, then says, under Settings > Downloads > **Didn't
+  download** and in the album's download menu, **"Can't keep this song: the copy on the server is damaged."** (an
+  admin is told to replace the file on the server, then Try again). Close the app from the app switcher and open it
+  again: it isn't downloaded again (the log says "launch: N damaged, kept given up on", with no new "here" line for
+  it). Replace its file on deadwax, then open the app: if the new file's size is different it comes down once, by
+  itself (the log says "1 damaged, changed on the server since, asked again"), and stays; a replacement of exactly the
+  same size isn't seen, so **Try again** for it. **Try again** downloads a damaged song at once. A song of disc 1
+  downloaded (or played twice, the second time from what streaming kept) plays to its very end - its last seconds
+  heard, no "Skipped" notice, and the next song joining with no gap - and the turntable plays its last second. Stream
+  a song of disc 1 the first time (not downloaded, nothing kept yet) into the next: on the Mac's own test it loses its
+  last 544 samples (12 ms) with no skip or notice, so say whether the join sounds clean or clicks. On the Mac, the same.
+  On Ethan's phone too, or "not done yet". Only the phones and the Mac can tell all of this: the tests here play files
+  offline, through the same code, but not the App around it, nor a phone's own iOS, nor a real stream.
+
+#### The Library's top, out of iOS's bar again (652)
+
+The app froze as it opened (1 Dec): the Library's pages, laid side by side, never finished laying themselves out under
+iOS's own bar, where the Library's top had been put on 27 Nov - and the whole app stopped answering. So the top is the
+Library's own row again, with iOS's bar hidden over the pages, as it was until 27 Nov: the magnifying glass, the
+switch and the •••, looking just as they did in the bar - two bare white glyphs and the switch, on black, with no
+circles. The pages you open from the Library (an album, an artist, Downloaded, All songs) keep iOS's bar, with their
+title and the way back. This time nothing measures the row itself: the app reads from the screen how much of its top
+the status bar and the Dynamic Island take, and where the Library's page starts, and brings the row down by the
+difference. It reads them again only when the screen says something changed, never while anything is open over the
+Library (Now Playing, a sheet), and nothing the row does can change what it reads, so it can't chase itself. If the
+row is ever wrong, Settings > This phone > Debug's Library **Row** line has the three numbers - write them down. This
+replaces the 27 Nov 652 (the top in iOS's bar), and still replaces 249 and 615. On the Mac nothing has changed.
+
+- **652a Ten opens.** **Not done yet.** Open the app ten times, swiping it away in the app switcher between each: it
+  opens every time and answers at once - no frozen screen. At least once after it has been closed for an hour or
+  more, and at least once with the phone offline (Wi-Fi and WireGuard off): then the offline banner shows under the
+  row, not over it. From the second open after installing, the row is in its place from the first moment the Library
+  shows; it doesn't start at the very top and drop down (on the first open after an install it may, once).
+- **652b Clear of the island.** **Not done yet.** Each of those times, the magnifying glass, the switch and the •••
+  sit wholly below the Dynamic Island and the status bar's time and battery, on black, with no glassy circles behind
+  them, and the page's line (its count, its order, Yours | All) wholly below the row; "Library" never shows large and
+  then jumps as it opens. Scroll a page up: the list goes under the page's line, and the row stays put. Note Debug's
+  Library **Row** line once when the row is right, and every time it isn't.
+- **652c Find.** **Not done yet.** Press the magnifying glass: the field opens under the row with the keyboard up,
+  and the row doesn't move. Type a few letters: the list narrows. With Find still open, switch to another page (swipe,
+  or tap its word): the field shows that page's own words. **Cancel**: the field closes and the whole list is back.
+  Afterwards the magnifying glass, the switch, the ••• and the line's choices (the order, Grid and List, Yours | All)
+  all still answer.
+- **652d Away and back.** **Not done yet.** Leave the app for some minutes (another app, or the phone locked) and come
+  back: the row is where it was, clear of the island, and Find works as in 652c.
+- **652e What comes and goes.** **Not done yet.** Open Now Playing and close it; open the •••'s **Edit order** and
+  close it with **Done**; open an album and go back, once with **‹ Library** and once with a swipe from the screen's
+  left edge. Each time the row is clear of the island the whole while, and it doesn't jump down or up as the page,
+  the sheet or Now Playing goes. The album's top has iOS's bar, its title and **‹ Library**, as before.
+- **652f The largest text size.** **Not done yet.** At the largest standard text size, with three pages on a narrow
+  phone (or four - logins off - on most phones at the standard size): the switch moves onto its own row under the two
+  glyphs, no word cut short, the whole of it below the island. VoiceOver reads the magnifying glass and the ••• first,
+  then the switch.
+- **652g Both phones.** **Not done yet.** 652a-652f on Green Anole and on Ethan's phone, or "not done yet" for one. On
+  the Mac, the Library's top is as it was.
 
 #### No circles in the bars (653)
 
@@ -7946,6 +8109,65 @@ between the scrubber's two times. The Mac's player bar keeps its own, as it was.
   everything above them stay put through the swap. The turntable shows no readout of the song's place, and at that
   size alone its record has a line less room. (Say whether the middle line reads well between the times, or sits too
   close to either.)
+
+#### Credits on Info (656-665)
+
+Info now shows who played on a song, from MusicBrainz (see [Info](#info)): on the phone a **Credits** group between
+This song and The album, on the Mac a Credits box above the song's facts. And Info can be opened for any song of an
+album page, not only the one playing: its **•••** has **Song info**. None of this needs a setting.
+
+- **656 A song's own credits.** **Not done yet.** Play Back in Black (AC/DC's album of 1980) and open Info: under This
+  song, "Credits · on this song", then the five of them - lead vocals first - each with what they did at the right,
+  then **Written by** and **Produced by** a line each, and "From MusicBrainz" with
+  **N more credits** beside it. The rest of Info was there before the credits came ("Loading credits" while they do).
+  Someone with a long list of instruments has it on two or more lines at the right, never more than a little over half
+  the row, and their name beside it shows at least its first word. Say if a long list wraps badly, or a name is cut
+  short.
+- **657 More credits, and a person's page.** **Not done yet.** Tap **N more credits**: the engineers, mix and
+  mastering appear under Produced by, where they are, and the button goes. Tap Brian Johnson: Now Playing goes down and
+  his MusicBrainz artist page opens. Come back and open Info on the next song: its credits are its own, folded again.
+- **658 The album's credits, and the band.** **Not done yet.** Find a song MusicBrainz credits only on its album
+  ("Credits · on the album", "MusicBrainz lists these for the whole album, not song by song."), and one with no credits
+  but a band ("The band in 1978" or the album's year, never "on this song"; "These were the band's members that year;
+  others may have played."). Where MusicBrainz doesn't say when each was in the band: "The band's members", and
+  "MusicBrainz has no credits for this album, and doesn't say when each member was in the band. Everyone listed has
+  been a member at some time; not all of them will have played on this." Say what you found, and whether the words
+  read right.
+- **659 Nothing, and the way on.** **Not done yet.** A song of an album MusicBrainz knows but credits nothing on:
+  "MusicBrainz has no credits for this album yet." and **Add them on MusicBrainz**. Tap it: the release's page opens in
+  Safari, beside the app, and the music doesn't stop; come back and Info is where you left it.
+- **660 An album with no release.** **Not done yet.** A song of an album not matched to a release: "This album isn't
+  matched to a release, so its credits can't be looked up." As an admin (or someone with **Edit albums**), **Choose a
+  release in Edit album** under it opens Edit album for that album; signed in as someone who may not - **Look after
+  the library** alone included - there is no button. Choose a release in Edit album, then wait for Navidrome's scan (a
+  few seconds) and open Info on that song again: its credits are looked up afresh, and the note and the button are
+  gone.
+- **661 Out of reach.** **Not done yet.** Open Info on two songs, then turn WireGuard off and open Info on each again:
+  their credits are there at once. On a third song you hadn't opened, there is no Credits group - not even "Loading
+  credits" for a moment as Info opens - and nothing else in Info is missing. Turn WireGuard back on: the third song's
+  credits come.
+- **662 Song info on the phone.** **Not done yet.** On an album page, a song's **•••** (not the one playing) >
+  **Song info**: a sheet titled Info with **Done**, that song's cover and facts, its Credits, and The album - no Go to
+  album, no Debug tab, and the music playing doesn't change. The sheet is one grey all over, its bar too - the grey Now
+  Playing's Info has. **Go to artist** puts the sheet down and opens the artist.
+  With VoiceOver, the song's row has **Song info** among its actions.
+- **663 The Mac's Credits box.** **Not done yet.** On the Mac, play Back in Black and open the side panel's Info: a
+  **Credits** box between the buttons and the song's facts, with **On this song** and the five of them (click a name:
+  their MusicBrainz page), **Written by**, **Production** with every job and **Recorded** "April to May 1980" last, and
+  "From MusicBrainz". Nothing is folded away. Each person's row is at least as tall as a fact's, and a long list of
+  instruments wraps at the right with the name still showing.
+- **664 The Mac's Info follows the song selected.** **Not done yet.** On an album page, click a song that isn't
+  playing: Info says "Selected song" and is about it, its credits a moment later. Move with ↑ and ↓ through a few
+  songs quickly: Info follows, and the credits are of the song you stop on. Right-click a song > **Song info**: the row
+  is selected and Info opens. Click away so no song is selected (another page): Info is the song playing again. Click
+  the song that's playing: Info says "Playing", with its Debug tab (as an admin), Gapless and Normalization. Then
+  double-click a song (or select one and press Return): it plays, no row stays selected, and Info says "Playing" about
+  it. Select a song, then click **Play** in the toolbar, and again with **Shuffle**: each time the selection goes and
+  Info says "Playing". An album or an artist selected on their pages still shows theirs, as before.
+- **665 Both phones.** **Not done yet.** On Green Anole, 656-662 and at the largest text size (the iPhone's Settings >
+  Accessibility > Display & Text Size > Larger Text, at its end): the credits' rows put what each person did under
+  their name, **N more credits** goes under its line, and nothing is cut short. On Ethan's phone, 656, 657 and 662, or
+  "not done yet". On the Mac, 663 and 664.
 
 #### Faster (670-676)
 
@@ -8065,7 +8287,9 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | Your library's albums stay on **"Waiting for the phone to charge"** (on the Mac, **"…the Mac to charge"**) | Only while charging is on (Settings > Downloads, under Download your library): plug the phone in, or turn it off. Albums you download yourself don't wait for it. On a Mac it waits only while the Mac is on battery: plug it in. A Mac with no battery (a Mac mini, an iMac, a Studio) counts as always plugged in, so it never waits there. |
 | Your library didn't download with the app closed | iOS decides when the app runs in the background, and may not for hours; Background App Refresh off (the iPhone's Settings > General) or Low Power Mode stops it, and so does swiping deadwax away in the app switcher. Opening the app checks and downloads at once. Settings > This phone > Debug > Your library > In the background (an admin's) says whether iOS ran it. |
 | **"Waiting for space on this phone"** (on the Mac, **"…on this Mac"**) | The phone itself is full: make room in the iPhone's Settings > General > iPhone Storage. On the Mac, its disk is: make room (System Settings > General > Storage). |
-| **"2 songs didn't download"**, with why ("The copy kept arriving the wrong size.", "The copy's sound didn't match the original.", "This song isn't on deadwax any more.") | **Try again** in Settings > Downloads. If it keeps failing, the file on the server may be damaged: play it on the web app. |
+| **"2 songs didn't download"**, with why ("The copy kept arriving the wrong size.", "This song isn't on deadwax any more.") | **Try again** in Settings > Downloads. If it keeps failing, the file on the server may be damaged: play it on the web app. |
+| **"Can't keep this song: the copy on the server is damaged."** | Three copies of its file on deadwax failed the sound check (bytes after the end of the music, or damage inside), so the app has stopped downloading it. Whoever runs deadwax replaces the file (get the album again from another source); the next time the app opens with deadwax in reach, it sees the new file and downloads it by itself, if its size changed; otherwise **Try again**. **Try again** in Settings > Downloads downloads the same file afresh, up to three more times. Tags in a good file (a big cover, ID3v1 or APEv2 after the music) are not damage. |
+| **"The copy didn't pass its sound check."** | Its last copy failed the sound check, but not three times, so the app tries again the next time it opens - or **Try again** in Settings > Downloads now. A file that fails three times says "Can't keep this song: the copy on the server is damaged." instead. |
 | Settings > Downloads: **"This phone couldn't read its downloads - close deadwax from the app switcher and open it again."** (on the Mac, **"This Mac couldn't read its downloads - quit deadwax and open it again."**) | Downloads are off until the app opens again; nothing is deleted, and downloaded songs stream meanwhile. If it lasts, the phone (or the Mac) may be nearly full. |
 | **"Not on this phone - it plays once deadwax is back."** | The song isn't downloaded and deadwax can't be reached. Download what you want offline before you go. |
 | The beep album isn't found | Make it with `make-test-album.py` into your music library (see "What you need"), let Navidrome scan it, then Check again in Settings > This phone > Debug (an admin's). |

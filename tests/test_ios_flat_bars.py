@@ -1,9 +1,10 @@
 """No circles in the bars (notes/ios.md "No circles in the bars (27 Nov)"; James, 27 Nov: "Also circular buttons in album
 artist and playlist pages are a no-no"). On iOS 26 and later the navigation bar draws its items and iOS's own back button
-on glass - the circles he saw. The album's page, an artist's, the album you don't have, a playlist's, an artist found
-on MusicBrainz and the Library's own top put every bar item through one modifier, FlatToolbar.swift's `flatToolbar { }`
-(`toolbar { }` with the glass hidden on iOS 26 and later, the Mac's toolbars untouched); the artist's ••• is a bare
-"ellipsis"; and every page
+on glass - the circles he saw. The album's page, an artist's, the album you don't have, a playlist's and an artist
+found on MusicBrainz put every bar item through one modifier, FlatToolbar.swift's `flatToolbar { }` (`toolbar { }` with
+the glass hidden on iOS 26 and later, the Mac's toolbars untouched); the artist's ••• is a bare "ellipsis"; (1 Dec) the
+Library's top is out of iOS's bar again, its own row with no bar items at all (notes/ios.md "The Library's hang on open,
+and its top out of iOS's bar (1 Dec)"); and every page
 pushed on a tab draws the app's own back in iOS's place (AppBack.swift: `‹ Library` in the accent's words, its glass
 hidden too), iOS's swipe back kept through UIKit's own recognizers with the app deciding when it may begin (Core's
 PhoneBackRule, tested on Linux).
@@ -21,7 +22,7 @@ APP = IOS / "App"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 
 PAGES = ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift", "Playlists/PlaylistView.swift",
-         "Search/MBArtistView.swift", "Library/LibraryTop.swift")
+         "Search/MBArtistView.swift")
 FLAT = "Shared/FlatToolbar.swift"
 BACK = "Shared/AppBack.swift"
 ROUTES = "Shared/Routes.swift"
@@ -74,8 +75,8 @@ def toolbar_items(text: str) -> list[int]:
 def flat_spans(text: str) -> list[tuple[int, int]]:
     """What each `.flatToolbar { … }` in `text` (code alone) holds - and each ToolbarContentBuilder's body, a property
     (the album's `bar`) or a function (a playlist's `toolbar(_:)`), when it is used nowhere but as a whole
-    `.flatToolbar { name }` or `.flatToolbar { name(…) }`; and each ToolbarContent of the file's own (the Library's
-    `LibraryBarItem`) when every one of it made is inside a `.flatToolbar { … }`."""
+    `.flatToolbar { name }` or `.flatToolbar { name(…) }`; and each ToolbarContent of the file's own (as the Library's
+    `LibraryBarItem` was, 27 Nov to 1 Dec) when every one of it made is inside a `.flatToolbar { … }`."""
     spans = []
     for match in re.finditer(r"\.flatToolbar \{", text):
         spans.append((match.end() - 1, swift.closer(text, match.end() - 1)))
@@ -105,7 +106,7 @@ def flattened(text: str) -> list[int]:
 
 # ----------------------------------------------------------------------------- the bar's items
 
-def test_every_item_on_the_six_pages_goes_through_the_flat_modifier():
+def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
     counts = {}
     for name in PAGES:
         text = code(source(name))
@@ -113,11 +114,9 @@ def test_every_item_on_the_six_pages_goes_through_the_flat_modifier():
         counts[name] = len(items)
         assert not flattened(text), f"{name}: a ToolbarItem with its glass, at {flattened(text)}"
     # the album's title, Edit and its •••; the artist's name and its •••; the album you don't have's title; a playlist's
-    # name, Cancel and Done while it edits, else Edit and its •••; an artist found on MusicBrainz's name; the Library's
-    # one LibraryBarItem, made three times
+    # name, Cancel and Done while it edits, else Edit and its •••; an artist found on MusicBrainz's name
     assert counts == {"Album/AlbumView.swift": 3, "Artist/ArtistView.swift": 2, "Search/GroupView.swift": 1,
-                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 1,
-                      "Library/LibraryTop.swift": 1}, counts
+                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 1}, counts
     # and no other way into those bars: no ToolbarItemGroup, no `.toolbar` at all, one `.flatToolbar` each (the album's
     # `{ bar }`, the playlist's `{ toolbar(proxy) }`)
     for name in PAGES:
@@ -127,30 +126,21 @@ def test_every_item_on_the_six_pages_goes_through_the_flat_modifier():
     assert ".flatToolbar { toolbar(proxy) }" in code(source("Playlists/PlaylistView.swift"))
 
 
-def test_the_librarys_top_is_flat_in_one_place():
-    # (27 Nov) the Library's three in iOS's bar - Find, the switch (or the slot held empty, folded), the ••• - in the one
-    # flat bar, in the bar's order, each a LibraryBarItem; nothing of the bar's own left to hide the glass or ask the OS
+def test_the_librarys_top_has_no_bar_items():
+    # (1 Dec) The Library's three (Find, the switch, the •••) are out of iOS's bar again - under that visible bar the
+    # pager froze the app on open - and drawn as the Library's own row (LibraryTop) with iOS's bar hidden: no toolbar,
+    # no bar item, nothing to hide glass from and no OS version asked; their faces are bare glyphs and DWSegmented as they
+    # were in the bar (test_ios_palette.py holds the rest)
     top = code(source("Library/LibraryTop.swift"))
-    bar = body(top, "struct LibraryBar<")
-    flat_bar = flat(body(bar, ".flatToolbar {"))
-    made = [flat_bar.index(part) for part in ("LibraryBarItem(placement: .topBarLeading) { LibraryFindButton(",
-                                              "LibraryBarItem(placement: .principal) { ZStack {",
-                                              "LibraryBarItem(placement: .topBarTrailing) { more }")]
-    assert made == sorted(made) and flat_bar.count("LibraryBarItem(") == 3 and top.count("LibraryBarItem(") == 3
-    assert flat_bar.endswith("LibraryBarItem(placement: .topBarTrailing) { more } }"), flat_bar[-120:]
-    # the slot's clear view in both states, the switch over it only unfolded - as before
-    assert ("ZStack { Color.clear .frame(maxWidth: .infinity, maxHeight: 0) .onGeometryChange(for: CGFloat.self) { (place: "
-            "GeometryProxy) -> CGFloat in place.size.width } action: { (width: CGFloat) -> Void in slot = width } "
-            ".accessibilityHidden(true) if !folds { switcher .frame(idealWidth: room, maxWidth: room) } }") in flat_bar
-    # each item capped as the bars are, and nothing else in the item
-    item = flat(body(top, "private struct LibraryBarItem<"))
-    assert item == ("private struct LibraryBarItem<Item: View>: ToolbarContent { let placement: ToolbarItemPlacement "
-                    "@ViewBuilder let item: Item var body: some ToolbarContent { ToolbarItem(placement: placement) { item "
-                    ".dynamicTypeSize(...DynamicTypeSize.xxxLarge) } } }"), item
-    # the old per-item hiding gone with its `if #available`
-    assert "libraryBarItems" not in top and "sharedBackgroundVisibility" not in top and "#available" not in top
-    # the last of the bar's modifiers, as it was
-    assert flat(body(bar, "var body: some View {")).endswith("LibraryBarItem(placement: .topBarTrailing) { more } } }")
+    assert not toolbar_items(top)
+    for part in ("toolbar", "Toolbar", "ToolbarContent", "sharedBackgroundVisibility", "#available", "LibraryBar"):
+        assert part not in top, part
+    view = code(source("Library/LibraryView.swift"))
+    assert not re.search(r"\bLibraryBar(?:Item)?\b", view) and ".flatToolbar" not in view
+    phone = flat(body(view, "private func top(over pages:"))
+    phone = phone[phone.index("} else {"):]
+    assert phone.startswith("} else { VStack(spacing: 0) { LibraryTop(") and phone.count(".toolbar(") == 1
+    assert ".toolbar(.hidden, for: .navigationBar)" in phone
 
 
 def test_the_check_finds_an_item_left_with_its_glass():
@@ -172,7 +162,8 @@ def test_the_check_finds_an_item_left_with_its_glass():
     assert len(flattened(code(function + "Text(a)\n    .toolbar { bar(proxy) }\n"))) == 1
     assert len(flattened(code(function + "Text(a)\n    .flatToolbar { bar(proxy) }\nText(b)\n    .toolbar { bar(proxy) }\n"
                               ))) == 1
-    # a ToolbarContent of the page's own (the Library's `LibraryBarItem`): flat only while every one made is in a flat bar
+    # a ToolbarContent of the page's own (as the Library's `LibraryBarItem` was): flat only while every one made is in a
+    # flat bar
     item = ("private struct Item<Face: View>: ToolbarContent {\n    let placement: ToolbarItemPlacement\n"
             "    @ViewBuilder let face: Face\n\n    var body: some ToolbarContent {\n"
             "        ToolbarItem(placement: placement) {\n            face\n        }\n    }\n}\n")

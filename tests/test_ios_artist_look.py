@@ -662,7 +662,8 @@ def test_a_double_click_on_a_rows_buttons_is_theirs():
     album_columns = album_columns[album_columns.index("static let columns = ["):]
     album_columns = album_columns[:album_columns.index("]")]
     assert re.findall(r"title: ([\w.]+)", album_columns)[-1] == "MacAlbumFacts.Words.more"
-    assert "default: QueueMenu(request: desk.row(song, album))" in body(album, "private func cell(")
+    #? (credits, C2) the row's own items with Song info (MacAlbumPage.row), as its right-click's
+    assert "default: QueueMenu(request: row(line, album))" in body(album, "private func cell(")
     # every other list's cells hold no button, nor a menu: nothing there for a double-click to land on
     for name in ("Mac/Album/MacPlaylistPage.swift", "Mac/Library/MacAlbumsPage.swift", "Mac/Library/MacArtistsPage.swift",
                  "Mac/Library/MacPlaylistsPage.swift"):

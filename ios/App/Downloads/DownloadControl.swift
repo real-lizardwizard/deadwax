@@ -146,7 +146,8 @@ enum AlbumDownloadMenu {
         var first: String?
         if case .failed(_, let failure) = state, let song = songs.first(where: { isFailed(downloads.state($0.id)) }) {
             first = DownloadWords.failure(failure, songID: song.id, server: server.address,
-                                          admin: server.access.seesDetail, device: Platform.device).text
+                                          admin: server.access.seesDetail, held: downloads.isDamaged(song.id),
+                                          device: Platform.device).text
         }
         // (slice 3) every song of it a downloaded playlist keeps: no Remove Download here - the title says whose it is
         if case .downloaded = state, let album, let name = downloads.keepingPlaylist(songs, album: album.id) {
@@ -220,7 +221,8 @@ struct DownloadMenuSection: View {
                         if !title.isEmpty { Text(title) }
                     } else if songs.count == 1, case .failed(let failure) = downloads.state(songs[0].id) {
                         Text(DownloadWords.failure(failure, songID: songs[0].id, server: server.address,
-                                                   admin: server.access.seesDetail, device: Platform.device).text)
+                                                   admin: server.access.seesDetail, held: downloads.isDamaged(songs[0].id),
+                                                   device: Platform.device).text)
                     } else if let name = downloads.keepingPlaylist(songs, album: album?.id) {
                         // (slice 3) kept by a downloaded playlist: why there is no Remove Download
                         Text(PlaylistDownloadWords.downloadedWith(name))
@@ -305,7 +307,8 @@ struct PlaylistDownloadMenuSection: View {
         if case .failed(_, let failure) = state,
            let song = entry.songIDs.first(where: { (songID: String) -> Bool in isFailed(downloads.state(songID)) }) {
             first = DownloadWords.failure(failure, songID: song, server: server.address,
-                                          admin: server.access.seesDetail, device: Platform.device).text
+                                          admin: server.access.seesDetail, held: downloads.isDamaged(song),
+                                          device: Platform.device).text
         }
         let bytes = downloads.playlistHere(entry).bytes
         if case .downloaded = state, let line = PlaylistDownloadWords.heroLine(state, smart: smart, device: Platform.device) {
