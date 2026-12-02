@@ -143,9 +143,10 @@ def test_the_phones_rows_are_iqueuecovers_numbers():
 def test_every_row_on_the_phone_has_its_songs_cover():
     queue = code(QUEUE)
     #? one cover for every row: the song's, asked at a list row's size (below), 44 square in a frame of its own,
-    #? square, unheard
+    #? square, unheard - (the queue's covers come sooner, test_ios_queue_covers_sooner.py) a larger size held standing in
+    #? while it comes
     assert flat(member(queue, "private func cover")) == (
-        "LibraryCover(id: id, pixels: CoverSize.row) .frame(width: Self.rowCover, height: Self.rowCover) "
+        "LibraryCover(id: id, pixels: CoverSize.row, standIn: true) .frame(width: Self.rowCover, height: Self.rowCover) "
         ".clipShape(Corners.artShape) .accessibilityHidden(true)")
     #? the song playing's
     assert "return HStack(spacing: Self.coverGap) { cover(playing.coverArt) VStack(alignment: .leading, spacing: 2) {" in flat(
@@ -187,9 +188,10 @@ def test_the_phones_queue_covers_ask_a_list_rows_size():
     #? LibraryCover hands CoverImage the points that come to just under `pixels` at the screen's scale, so the step is
     #? `pixels`' own, whatever the scale
     tiles = code(TILES)
+    #? (the queue's covers come sooner) its `standIn` passed on, off unless asked - the queue's rows' alone
     assert flat(member(tiles, "struct LibraryCover: View")) == (
-        "let id: String? let pixels: Int @Environment(\\.displayScale) private var scale var body: some View { "
-        "CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1)) }")
+        "let id: String? let pixels: Int var standIn = false @Environment(\\.displayScale) private var scale var body: "
+        "some View { CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1), standIn: standIn) }")
     #? CoverImage asks the step for its points times the scale, rounded up - so on a 3x phone 44 points would be 400,
     #? and LibraryCover's 128 is 128 at either scale
     assert "private var step: Int { CoverSize.step(for: Int((size * scale).rounded(.up))) }" in flat(code(COVER))
@@ -202,10 +204,10 @@ def test_the_phones_queue_covers_ask_a_list_rows_size():
         assert step((128 - 0.5) / scale, scale) == 128, scale
     #? the Library's rows ask so - the queue's the same
     assert "LibraryCover(id: album.coverArt, pixels: CoverSize.row)" in tiles
-    assert "LibraryCover(id: id, pixels: CoverSize.row)" in flat(member(code(QUEUE), "private func cover"))
+    assert "LibraryCover(id: id, pixels: CoverSize.row, standIn: true)" in flat(member(code(QUEUE), "private func cover"))
     #? the Mac's rows (28, 30 or 40 points at 2x: 56, 60, 80) are under 128 already: CoverImage at their points
     row = flat(member(code(PANELS), "struct DockQueueRow<Mark: View>: View"))
-    assert "CoverImage(id: cover, size: side)" in row and max(28, 30, 40) * 2 <= 128
+    assert "CoverImage(id: cover, size: side, standIn: true)" in row and max(28, 30, 40) * 2 <= 128
 
 
 def test_the_phones_two_lines_and_length():
@@ -311,10 +313,12 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
                  for size, (height, side) in sizes.items()}
     assert drawn_row == {"small": (40, 28), "medium": (40, 28), "large": (52, 40)}, drawn_row
     #? its cover, 10 from its words (the panel's `.f.grow` gap, the song playing's too), square, unheard
-    assert ("HStack(spacing: DockLook.rowSide) { CoverImage(id: cover, size: side) .frame(width: side, height: side) "
+    assert ("HStack(spacing: DockLook.rowSide) { CoverImage(id: cover, size: side, standIn: true) .frame(width: side, "
+            "height: side) "
             ".clipShape(DWCorners.coverShape) .accessibilityHidden(true) HStack(alignment: line.isEmpty ? "
             ".firstTextBaseline : .center, spacing: DockLook.factGap) {") in row
-    assert "HStack(spacing: DockLook.rowSide) { CoverImage(id: playing.coverArt, size: DockLook.playingCover)" in flat(
+    assert ("HStack(spacing: DockLook.rowSide) { CoverImage(id: playing.coverArt, size: DockLook.playingCover, "
+            "standIn: true)") in flat(
         member(code(QUEUE), "private func macPlaying"))
     #? the title over its line - always two lines now (Small put them side by side) - then the mark and the length
     assert ("VStack(alignment: .leading, spacing: 1) { titleText if !line.isEmpty { lineText } } .frame(maxWidth: "
@@ -345,7 +349,9 @@ def test_the_macs_queue_rows_have_no_number_column():
 
 
 #? the dock's song playing as at a2ca6f07 (44 tall, its 30 cover, "Artist · Album", its mark and length) - unchanged
-MAC_PLAYING = "99a674d8dca0cfc2"
+#? but (the queue's covers come sooner, 2 Dec) its cover's `standIn: true`: a larger size held while its own comes, as
+#? every queue row's (it was 99a674d8dca0cfc2)
+MAC_PLAYING = "9002e3b80da93efc"
 
 
 def test_the_macs_song_playing_is_as_it_was():
@@ -395,10 +401,10 @@ def test_the_rows_covers_come_from_the_one_cover_cache():
     drawn_covers = (flat(member(queue, "private func cover")), flat(member(panels, "struct DockQueueRow<Mark: View>: View")))
     #? CoverImage - the phone's through LibraryCover, which is CoverImage alone at a list row's size - and nothing of
     #? the queue's own: no fetch, no store, no decode, no task of its own
-    assert drawn_covers[0].startswith("LibraryCover(id: id, pixels: CoverSize.row)")
+    assert drawn_covers[0].startswith("LibraryCover(id: id, pixels: CoverSize.row, standIn: true)")
     assert flat(member(code(APP / "Library" / "LibraryTiles.swift"), "struct LibraryCover: View")).endswith(
-        "var body: some View { CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1)) }")
-    assert drawn_covers[1].count("CoverImage(id: cover, size: side)") == 1
+        "var body: some View { CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1), standIn: standIn) }")
+    assert drawn_covers[1].count("CoverImage(id: cover, size: side, standIn: true)") == 1
     for drawn_cover in drawn_covers:
         for own in ("NSCache", "URLSession", "URLCache", "CoverCache", "KeptCovers", "UIImage", "Image(", ".task",
                     "Task", "await", "client", "coverRequest", "Data("):
@@ -415,7 +421,8 @@ def test_the_rows_covers_come_from_the_one_cover_cache():
     cover = flat(member(code(COVER), "struct CoverImage: View"))
     assert "let image = loaded?.key == key ? loaded?.image : cached" in cover
     assert ("guard let id, let client = server.client, CoverCache.shared.cached(client: client, id: id, size: step) == nil "
-            "else { return } let got = await CoverCache.shared.load(client: client, id: id, size: step)") in cover
+            "else { return } if standIn { await standingIn(id: id, client: client, key: key) return } let got = await "
+            "CoverCache.shared.load(client: client, id: id, size: step)") in cover
     assert ".task(id: asking) {" in cover and ".onDisappear { loaded = nil }" in cover
     #? one fetch however many rows wait on the same cover (by server, id and size), called off when none does
     cache = flat(member(code(COVER), "final class CoverCache"))

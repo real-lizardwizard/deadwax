@@ -625,6 +625,7 @@ final class PlayerModel {
         stopTicking()
         queue = .empty
         entries = []
+        queueCoversAhead()
         heardEntry = nil
         coverAheadAsked = nil
         position = 0
@@ -966,11 +967,12 @@ final class PlayerModel {
     // MARK: following the queue and the engine
 
     /// The queue changed (QueueController.onChange): drawn, the song change handled, the albums it needs asked about,
-    /// the cache kept and the next song fetched, resume told, the lock screen set.
+    /// the cache kept and the next song fetched, the queue's covers asked ahead, resume told, the lock screen set.
     private func queueChanged(_ next: UpNextQueue) {
         guard let link else { return }
         queue = next
         entries = QueueController.entries(next)
+        queueCoversAhead()
         if levelsShown !== link.levels {
             levelsShown = link.levels
             levelDecisions = link.levels.snapshot
@@ -1393,6 +1395,17 @@ final class PlayerModel {
         }
     }
 
+    /// (The queue's covers come sooner, 2 Dec - iphone-redesign.md's rule, both apps; notes/ios.md) At every change of the
+    /// queue or the place in it, as it stops, and (after review) as the session or server changes: the queue's covers
+    /// asked into the cover cache ahead, at a list row's size - the song playing's and the first 24 rows to come, as Up
+    /// Next draws them, two at a time, behind whatever a view is asking, none while deadwax can't be reached (and asked
+    /// again as it comes back, CoverCache.reach) - what the change before asked and this one doesn't want
+    /// called off (CoverCache.askAhead; which covers, Core's QueueCovers). Beside the lock screen's next cover
+    /// (`coverAhead`), which is asked as before.
+    private func queueCoversAhead() {
+        CoverCache.shared.askAhead(upNext, client: server.client)
+    }
+
     // MARK: resume
 
     /// Who is signed in, watched: the engine's opens ask through the client in hand, and resume is made for each
@@ -1415,6 +1428,9 @@ final class PlayerModel {
 
     private func serverChanged() {
         link?.clientBox.client = server.client
+        // (the queue's covers come sooner, after review) another session or server: the covers out ahead under the old
+        // one called off, and the queue's asked again under this one (CoverCache.askAhead)
+        queueCoversAhead()
         guard server.launch == .ready, server.me != nil, resumeFor != server.person else { return }
         resuming?.stop()
         let player = ResumePlayerLink(

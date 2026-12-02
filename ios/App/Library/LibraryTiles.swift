@@ -240,14 +240,17 @@ struct LibraryHeader: View {
 /// A cover asked at exactly the size Core names for where it is drawn (CoverSize.tile for a tile, .row for a row),
 /// whatever the screen's scale - as the web's tile asks 400 - so 3,000 tiles share Navidrome's few kept sizes and
 /// the memory a cover takes stays a tile's. CoverImage asks the step for its size times the scale, so it is handed
-/// the size that comes to just under `pixels` (never over, which would round up to the next step).
+/// the size that comes to just under `pixels` (never over, which would round up to the next step). (The queue's covers
+/// come sooner, 2 Dec) `standIn` is CoverImage's - a larger size held drawn until this one lands - the queue's rows'
+/// alone; every other LibraryCover leaves it off.
 struct LibraryCover: View {
     let id: String?
     let pixels: Int
+    var standIn = false
 
     @Environment(\.displayScale) private var scale
 
     var body: some View {
-        CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1))
+        CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1), standIn: standIn)
     }
 }

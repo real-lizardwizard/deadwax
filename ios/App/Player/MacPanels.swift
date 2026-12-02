@@ -480,7 +480,8 @@ struct DockQueueRow<Mark: View>: View {
     var body: some View {
         let side = max(DockLook.queueCover, CGFloat(rowSize.cover))
         HStack(spacing: DockLook.rowSide) {
-            CoverImage(id: cover, size: side)
+            //? (the queue's covers come sooner, 2 Dec) a larger size held drawn while its own comes - the queue's rows'
+            CoverImage(id: cover, size: side, standIn: true)
                 .frame(width: side, height: side)
                 .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
