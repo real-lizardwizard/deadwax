@@ -337,7 +337,8 @@ def test_the_page_says_what_goes_and_who_holds_it_as_the_dialog_does():
     # (R11) iEditDelete's rows: what goes, what else is in there, who holds it, and the folder - (R11's review) what
     # else in deadwax's words, its lead counting every file over the twelve names the summary lists (DeleteWords.others,
     # EditAlbumPageTests: 40 files, 12 named)
-    assert "PhoneKV(label: EditAlbumPage.Words.tracks, value: EditAlbumPage.deleteTracks(summary), mono: true)" in page
+    #? (One typeface, the rest - 2 Dec) Tracks' value in the words' face (test_ios_onetype_rest holds the Folder's path)
+    assert "PhoneKV(label: EditAlbumPage.Words.tracks, value: EditAlbumPage.deleteTracks(summary))" in page
     assert "if let others = DeleteWords.others(summary) {" in page and "Text(others.lead)" in page
     assert "Text(others.names)" in page
     lead = re.sub(r"\s+", " ", page[page.index("Text(others.lead)"):page.index("Text(others.names)")])

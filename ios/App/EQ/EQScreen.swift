@@ -594,10 +594,11 @@ struct EQScreen: View {
                     }
                     .accessibilityValue(EQWords.decibelsSaid(hand))
                 } else {
-                    // deadwax's own preamp: it moves as a band is dragged
+                    // deadwax's own preamp: it moves as a band is dragged - a number standing alone that ticks, so
+                    // it keeps the readout face in a fact row (One typeface, the rest)
                     DockFact(label: EQWords.Preamp.row,
                              value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),
-                             mono: true)
+                             ticks: true)
                 }
             }
             if let hand, setting.on, drawing.top + hand > 1e-9 {
@@ -931,10 +932,11 @@ struct EQScreen: View {
                 .lookHeight(PhoneLook.kvRow)
                 .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
             } else {
-                // deadwax's own preamp, in the readout face as iEQ draws it (25 Nov): it moves as a band is dragged
+                // deadwax's own preamp, in the readout face as iEQ draws it (25 Nov): it moves as a band is dragged -
+                // a number standing alone that ticks, so it keeps that face in a fact row (One typeface, the rest)
                 PhoneKV(label: EQWords.Preamp.row,
                         value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),
-                        mono: true)
+                        ticks: true)
             }
         }
         cardNote(hand == nil ? EQWords.Preamp.automaticFooter : EQWords.Preamp.handFooter)

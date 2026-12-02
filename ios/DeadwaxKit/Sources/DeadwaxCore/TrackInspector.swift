@@ -18,12 +18,16 @@ public enum TrackInspector {
     }
 
     /// One field as the page draws it: '' for one the file lacks; `inferred` when the value is a default rather than
-    /// a tag (the disc of a file with no disc tag - drawn dimmed, saying why).
+    /// a tag (the disc of a file with no disc tag - drawn dimmed, saying why). (One typeface, the rest - 2 Dec) `path`:
+    /// the file's name, a path's last part - the one value the page draws in the readout face; every other value, a
+    /// number, a code or an id as much as a word, is in the words' face (mac-redesign.md "a fact row has one typeface",
+    /// and its "Ruled 2 Dec, from the build of the rest": codes and ids are words, as Album info draws them). It was
+    /// `mono`, the web's: the web draws every number and id in its readout face, and still does.
     public struct Field: Sendable, Equatable, Identifiable {
         public let id: String
         public let label: String
         public let value: String
-        public let mono: Bool
+        public let path: Bool
         public let inferred: String?
     }
 
@@ -38,7 +42,7 @@ public enum TrackInspector {
         let fields = registry.map { field -> (Group, Field) in
             let value = field.value(file)
             let inferred = value.isEmpty ? nil : field.inferred?(file)
-            return (field.group, Field(id: field.id, label: field.label, value: value, mono: field.mono, inferred: inferred))
+            return (field.group, Field(id: field.id, label: field.label, value: value, path: field.path, inferred: inferred))
         }
         return Group.allCases.map { group in Section(group: group, fields: fields.filter { $0.0 == group }.map(\.1)) }
     }
@@ -47,16 +51,16 @@ public enum TrackInspector {
         let id: String
         let label: String
         let group: Group
-        let mono: Bool
+        let path: Bool
         let value: @Sendable (AlbumFile) -> String
         let inferred: (@Sendable (AlbumFile) -> String?)?
 
-        init(_ id: String, _ label: String, _ group: Group, mono: Bool = false, inferred: (@Sendable (AlbumFile) -> String?)? = nil,
+        init(_ id: String, _ label: String, _ group: Group, path: Bool = false, inferred: (@Sendable (AlbumFile) -> String?)? = nil,
              value: @escaping @Sendable (AlbumFile) -> String) {
             self.id = id
             self.label = label
             self.group = group
-            self.mono = mono
+            self.path = path
             self.value = value
             self.inferred = inferred
         }
@@ -64,22 +68,25 @@ public enum TrackInspector {
 
     static func tag(_ key: String) -> @Sendable (AlbumFile) -> String { { $0.tags?[key] ?? "" } }
 
-    /// lib/trackFields.ts `TRACK_FIELDS`, each as it reads a row whose file has been read.
+    /// lib/trackFields.ts `TRACK_FIELDS`, each as it reads a row whose file has been read. (One typeface, the rest) Its
+    /// numbers - the track's and the disc's, the dates, BPM, the length, the rates, the bit depth, the size - and its
+    /// codes and ids - Catalog #, Barcode, ISRC, the MusicBrainz ids - are in the words' face; the file's name alone is
+    /// `path`.
     static let registry: [Entry] = [
-        Entry("number", "#", .tags, mono: true) { file in
+        Entry("number", "#", .tags) { file in
             guard let n = file.position else { return "" }
             let text = String(n)
             return String(repeating: "0", count: max(0, 2 - text.utf16.count)) + text
         },
-        Entry("disc", "Disc", .tags, mono: true,
+        Entry("disc", "Disc", .tags,
               inferred: { $0.disc == nil ? "No disc number on the file - it reads as disc 1" : nil }) { file in
             String(file.disc ?? 1)
         },
         Entry("artist", "Artist", .tags, value: tag("artist")),
         Entry("albumartist", "Album artist", .tags, value: tag("albumartist")),
         Entry("album", "Album", .tags, value: tag("album")),
-        Entry("date", "Date", .tags, mono: true, value: tag("date")),
-        Entry("originaldate", "Original date", .tags, mono: true, value: tag("originaldate")),
+        Entry("date", "Date", .tags, value: tag("date")),
+        Entry("originaldate", "Original date", .tags, value: tag("originaldate")),
         Entry("genre", "Genre", .tags, value: tag("genre")),
         Entry("composer", "Composer", .tags, value: tag("composer")),
         Entry("conductor", "Conductor", .tags, value: tag("conductor")),
@@ -87,47 +94,46 @@ public enum TrackInspector {
         Entry("discsubtitle", "Disc title", .tags, value: tag("discsubtitle")),
         //? Vorbis files use either name and ID3 only knows `organization` - whichever is there
         Entry("label", "Label", .tags) { $0.tags?["label"] ?? $0.tags?["organization"] ?? "" },
-        Entry("catalognumber", "Catalog #", .tags, mono: true, value: tag("catalognumber")),
-        Entry("barcode", "Barcode", .tags, mono: true, value: tag("barcode")),
-        Entry("isrc", "ISRC", .tags, mono: true, value: tag("isrc")),
+        Entry("catalognumber", "Catalog #", .tags, value: tag("catalognumber")),
+        Entry("barcode", "Barcode", .tags, value: tag("barcode")),
+        Entry("isrc", "ISRC", .tags, value: tag("isrc")),
         Entry("releasecountry", "Country", .tags, value: tag("releasecountry")),
         Entry("media", "Media", .tags, value: tag("media")),
-        Entry("bpm", "BPM", .tags, mono: true, value: tag("bpm")),
+        Entry("bpm", "BPM", .tags, value: tag("bpm")),
         Entry("language", "Language", .tags, value: tag("language")),
         Entry("copyright", "Copyright", .tags, value: tag("copyright")),
         Entry("comment", "Comment", .tags, value: tag("comment")),
 
-        Entry("length", "Length", .audio, mono: true) { trackTime($0.length) },
+        Entry("length", "Length", .audio) { trackTime($0.length) },
         Entry("format", "Format", .audio) { $0.format.uppercased() },
         Entry("codec", "Codec", .audio) { $0.codec },
-        Entry("bitrate", "Bitrate", .audio, mono: true) { file in
+        Entry("bitrate", "Bitrate", .audio) { file in
             guard let rate = file.bitrate, rate != 0 else { return "" }
             return "\(WebText.number(WebText.round(rate / 1000))) kbps"
         },
-        Entry("sample_rate", "Sample rate", .audio, mono: true) { file in
+        Entry("sample_rate", "Sample rate", .audio) { file in
             guard let rate = file.sampleRate, rate != 0 else { return "" }
             return "\(jsFixed(rate / 1000, rate.truncatingRemainder(dividingBy: 1000) != 0 ? 1 : 0)) kHz"
         },
-        Entry("bits", "Bit depth", .audio, mono: true) { file in
+        Entry("bits", "Bit depth", .audio) { file in
             guard let bits = file.bitsPerSample, bits != 0 else { return "" }
             return "\(WebText.number(bits))-bit"
         },
         Entry("channels", "Channels", .audio) { channels($0.channels) },
 
-        Entry("musicbrainz_trackid", "Recording ID", .musicBrainz, mono: true, value: tag("musicbrainz_trackid")),
-        Entry("musicbrainz_releasetrackid", "Track ID", .musicBrainz, mono: true, value: tag("musicbrainz_releasetrackid")),
-        Entry("musicbrainz_albumid", "Release ID", .musicBrainz, mono: true, value: tag("musicbrainz_albumid")),
-        Entry("musicbrainz_releasegroupid", "Release group ID", .musicBrainz, mono: true,
-              value: tag("musicbrainz_releasegroupid")),
-        Entry("musicbrainz_artistid", "Artist ID", .musicBrainz, mono: true, value: tag("musicbrainz_artistid")),
+        Entry("musicbrainz_trackid", "Recording ID", .musicBrainz, value: tag("musicbrainz_trackid")),
+        Entry("musicbrainz_releasetrackid", "Track ID", .musicBrainz, value: tag("musicbrainz_releasetrackid")),
+        Entry("musicbrainz_albumid", "Release ID", .musicBrainz, value: tag("musicbrainz_albumid")),
+        Entry("musicbrainz_releasegroupid", "Release group ID", .musicBrainz, value: tag("musicbrainz_releasegroupid")),
+        Entry("musicbrainz_artistid", "Artist ID", .musicBrainz, value: tag("musicbrainz_artistid")),
 
         //? which songs carry their OWN picture - what a player shows instead of the album's cover
         Entry("pictures", "Picture", .file) { file in
             guard let first = file.pictures.first else { return "" }
             return file.pictures.count > 1 ? "\(first.label) +\(file.pictures.count - 1)" : first.label
         },
-        Entry("size", "Size", .file, mono: true) { Sources.size($0.size) },
-        Entry("filename", "File name", .file, mono: true) { $0.filename },
+        Entry("size", "Size", .file) { Sources.size($0.size) },
+        Entry("filename", "File name", .file, path: true) { $0.filename },
     ]
 
     /// lib/format.ts `trackTime`: "4:07", '' for none.

@@ -147,16 +147,18 @@ def test_the_root_is_the_account_card_then_rows_that_open_pages():
     first = root.index("NavigationLink(value: AppRoute.gettingAlbums)")
     group = root[root.rindex("PhoneGroup {", 0, first):root.index("ManageSection()")]
     assert "DownloadsRow()" in group and group.index("DownloadsRow()") < group.index("DownloadsFooter()")
-    # the values at the right: the server's host, the app's version - both the readout face (SettingsGo's readout, on
-    # the words' first text baseline)
+    # the values at the right: the server's host, the app's version - SettingsGo's fact, on the words' first text
+    # baseline; (One typeface, the rest - 2 Dec) the host, read letter by letter, a `path` in the readout face, the
+    # version in the words' face (test_ios_onetype_rest holds both)
     this_phone = root[root.index("AppRoute.thisPhone"):root.index("AppRoute.about")]
     assert "Text(YouWords.thisDevice(Platform.device).titled)" in this_phone
-    assert "SettingsGo(readout: server.address?.host)" in this_phone
+    assert "SettingsGo(fact: server.address?.host, path: true)" in this_phone
     about = root[root.index("AppRoute.about"):]
-    assert "Text(YouWords.about.titled)" in about and "SettingsGo(readout: Self.appVersion)" in about
+    assert "Text(YouWords.about.titled)" in about and "SettingsGo(fact: Self.appVersion)" in about
     go = body(struct(code(ROOT), "SettingsGo"))
-    readout = go[go.index("HStack(alignment: .firstTextBaseline"):go.index("PhoneChevron()")]
-    assert "if let readout, !readout.isEmpty {" in readout and ".font(Typeface.Phone.mono(.small))" in readout
+    fact = go[go.index("HStack(alignment: .firstTextBaseline"):go.index("PhoneChevron()")]
+    assert "if let fact, !fact.isEmpty {" in fact
+    assert ".font(path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.row))" in fact
     # the sections that moved to pages are drawn nowhere on the root - (R9) nor a List's grey cells
     for gone in ("GettingAlbumsSection()", "PlaybackSection()", "AccountSection(", "ThisPhoneSection(",
                  "PhoneKV(label: YouWords.version", "ErrorNote(", "List {", "Section {", "Form {"):

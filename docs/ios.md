@@ -811,13 +811,18 @@ titles, rows, buttons and notes, the navigation bars' titles, and the search fie
 Code**, the same family's fixed-width face: the numbers the new look draws as data (a song's length, its number on
 the album, the time left in the Queue on the iPhone, a download's progress in Requests), and the ones that change as
 you watch them - the clocks under the scrubber and in the player bar, the speeds in Requests and the Mac's status bar,
-the EQ's values (deadwax's own preamp too), the size of this device's downloads in Settings, Library care's last scan
-and Debug's measurements. Every M PLUS 1 Code character is the same width, so a number that changes keeps its place as
-it counts. M PLUS 1's own figures are all one width too, so a count inside a sentence - in M PLUS 1, as the new look
-draws it: "Downloading - 4 of 12 songs", Settings > Downloads' amount and counts while songs come, an album's download
-line, the Mac Queue's time left - holds still as well. A readout beside words sits on the same line as them. Since 2
-Dec's build a row of facts - a label and its value, in Info, Album info and the Mac album page's Properties - has one
-face: every value in M PLUS 1, as its label is, and a file or folder path alone in M PLUS 1 Code. Lines are
+the EQ's values (deadwax's own preamp too), Library care's last scan and Debug's measurements. Every M PLUS 1 Code
+character is the same width, so a number that changes keeps its place as it counts. M PLUS 1's own figures are all one
+width too, so a count inside a sentence - in M PLUS 1, as the new look draws it: "Downloading - 4 of 12 songs",
+Settings > Downloads' amount and counts while songs come, an album's download line, the Mac Queue's time left - holds
+still as well, and so does the size of this device's downloads in Settings, in M PLUS 1 since 2 Dec. A readout beside
+words sits on the same line as them. Since 2 Dec's builds a row of facts - a label and its value, in Info, Album info,
+the Mac album page's Properties, Settings (About's versions, this device's downloads and, on the Mac, its free space)
+and a track's every tag - has one face: every value in M PLUS 1, as its label is, a number, a code or an id as much as
+a word. Edit Album's Delete too: on the iPhone its Tracks row, on the Mac the count and "and 2 other files:" at the
+top of its grey box. What stays in M PLUS 1 Code is a folder or file path, a file's name (a track's File name, and
+the other files' names under Delete on both), deadwax's address (in Settings and on the sign-in screen) and the EQ's
+preamp, which ticks as you drag a band. Lines are
 spaced as the design draws them, 1.35 times the text's size (M PLUS 1's own would be 1.45), on iOS 26 and macOS 26 and
 later - except in text iOS draws itself: the navigation bars' titles, the search fields, the segmented controls and,
 most likely, the boxes you type in keep the font's own, taller line. On an older iPhone a title or note that wraps
@@ -2820,8 +2825,17 @@ On both:
 - **One typeface in a row of facts** (since 2 Dec): every value is in the same face as the words around it - a
   number, a length, a size or a format no longer switches to the fixed-width readout face - and only a folder's path
   (On the server's Folder) stays fixed-width. The same holds in [Album info](#album-info) and the Mac album page's
-  Properties. The readout face stays where numbers stand alone or line up: the clocks under the scrubber and in the
-  player bar, a track list's lengths and plays, the Queue's lengths, the Mac's status bar and the event log.
+  Properties, and since the build after, in the rest of the app's lists of facts: Settings' **About** (deadwax's
+  Version and the App's) and the About row's version on Settings' first page, this device's **Downloads** (the
+  Downloads row's size, and on the Mac the This Mac box's Downloads and Free space), Edit Album's **Delete** (on the
+  iPhone its **Tracks** row; on the Mac the count and "and 2 other files:" at the top of its grey box) and a track's
+  every tag (its numbers - #, Disc, the dates, BPM, Length, Bitrate, Sample rate, Bit depth, Size - and its codes and
+  ids: Catalog #, Barcode, ISRC and the MusicBrainz ids). Still fixed-width there: a folder or file path (Delete's
+  Folder), a file's name (a track's File name, and the other files' names under Delete, on both), deadwax's address
+  (on This Phone, in the Mac's This Mac box and on the sign-in screen) and the EQ's **Preamp**, which ticks as you
+  drag a band. The readout face stays
+  where numbers stand alone or line up: the clocks under the scrubber and in the player bar, a track list's lengths and
+  plays, the Queue's lengths, the Mac's status bar and the event log.
 
 An admin also has a **Debug** tab, its groups headed as About's are: the file, what was sent to the phone and how
 it's being played (**Sent as**, **On This Phone** - the downloaded copy's check, and for a FLAC its fingerprint, bits,
@@ -8823,6 +8837,56 @@ row shows a bigger copy of its cover the app already has, or one that arrives fi
   Size**.
 - **767 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 760
   to 765. On the Mac: 766.
+
+#### One typeface, the rest (770-776)
+
+James, 1 Dec: "why is the body text two different fonts?" - "Yes, one typeface" (see [Info](#info)). Info, Album
+Info and the Mac album page's Properties had it first (734); this is every other list of facts. Still app 0.13 (13),
+any deadwax; none of this needs a setting. "Fixed-width" is M PLUS 1 Code, the readout face; "the words' face" is
+M PLUS 1, the face of the row's label.
+
+- **770 Settings, on the phone.** **Not done yet.** On Settings' first page, **About**'s version ("0.13 (13)") and
+  **Downloads**' size ("2.1 GB") are in the words' face, grey, as large as the row's own words - no longer smaller and
+  fixed-width - and sit on the row's line; **This Phone**'s address ("192.168.1.20") is still fixed-width and smaller.
+  Open **About**: **Version** and **App** are in the words' face, as large as their labels, as **Logins**' On or Off is
+  (an admin sees Logins). Open **This Phone**: **Server**'s address is still fixed-width. Every row as tall as before.
+  (700 named Downloads' row among the readouts beside words: its size isn't one any more.)
+- **771 Settings, on the Mac.** **Not done yet.** In Settings' **This Mac** box, **Downloads** ("38 albums · 412
+  songs · 11.4 GB") and **Free space** are in the words' face, the same size as **Gapless**'s On in the **Playback**
+  box - a hair larger than before - and further down, **Server**'s address is still fixed-width. In the **About** box,
+  **Version** and **App** are in that face and size too, as **Logins** is (an admin sees Logins): one face, one size.
+  Every row as tall as before, nothing cut short.
+- **772 Delete.** **Not done yet.** On the phone, open an album's **Edit**, then **Delete**: **Tracks** ("12 · 412
+  MB") is in the words' face, as large as its label - as **In a library**'s words are, with logins on; **Folder** is
+  still fixed-width, and so are the other files' names under "and 2 other files:", as before. On the Mac, Edit Album's
+  **Delete** tab: in its grey box, the count ("12 tracks · 412 MB") and "and 2 other files:" are now in the words'
+  face, at the same size as before, in the same colours; the files' names under them are still fixed-width, and so is
+  the folder beside the cover. On macOS 26 the box is as tall as before; on an older macOS each of those two lines is
+  a little taller (about 2.6 points). Don't delete anything: look, then close.
+- **773 A track's every tag.** **Not done yet.** On the Mac, Edit Album's **Tags**, click a row, then **See a File's
+  Every Tag…**: under **Tags**, **Audio**, **MusicBrainz** and **File**, every value is in the words' face at the
+  size of **Artist**'s and **Album**'s - the numbers (**#**, **Disc**, **Date**, **Original date**, **BPM**,
+  **Length**, **Bitrate**, **Sample rate**, **Bit depth**, **Size**), the codes (**Catalog #**, **Barcode**,
+  **ISRC**) and every MusicBrainz id, each a little larger than before; each of those rows is a hair taller (about 0.7
+  points), as tall as a row of words. Only **File name** is still fixed-width and smaller. Whether a long id fits on
+  one line in that window or wraps hasn't been seen: say which, and that none is cut short. On the phone, Edit
+  Album's **Tags**, a track's **›**: the same, its values as large as its words, File name alone fixed-width - and
+  each MusicBrainz id is whole on two lines, never cut short with "…": its row is taller than before (about 8 to 13
+  points, depending on the phone's width). An id may break anywhere on its line, even inside a group of letters;
+  that's expected. The label stays level with the id's first line.
+- **774 What stays fixed-width.** **Not done yet.** Open the EQ (on the phone **Settings > Playback > EQ**, on the
+  Mac Settings' **Playback** box, **Open the EQ**) and turn **Advanced** on: with **Automatic** on, the **Preamp**
+  row's value is still fixed-width and still ticks as you drag a band. If deadwax asks you to sign in again with the
+  app open (a session that ended - after **Sign Out** the address is a box to type in instead), deadwax's address at
+  the top is fixed-width; say if you never see it. The clocks under the scrubber, a track list's lengths and the
+  Queue's lengths are fixed-width as before.
+- **775 The largest text size.** **Not done yet.** On the phone, in iOS's Settings > Accessibility > Display & Text
+  Size > Larger Text, as large as it goes: Settings > About's versions, Delete's Tracks and a track's values each
+  wrap onto more lines beside their label, in their own column at the right, rather than cutting off - a row is taller
+  only where its value now wraps - and the first page's About and Downloads values stay on their row's line, cut in
+  the middle only if they must be.
+- **776 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 770,
+  772's phone part, 773's phone part, 774 and 775. On the Mac: 771, 772's Mac part, 773's Mac part and 774.
 
 ## What it can't do yet
 
