@@ -32,13 +32,13 @@ struct HeldByNobodyScreen: View {
         Group {
             if !shown {
                 ContentUnavailableView {
-                    Label(Held.title, systemImage: "lock")
+                    Label(Held.title.titled, systemImage: "lock")
                 } description: {
                     Text(EditWords.noPermission)
                 }
             } else if !reachability.online && model.answer == nil {
                 ContentUnavailableView {
-                    Label(Held.title, systemImage: "wifi.slash")
+                    Label(Held.title.titled, systemImage: "wifi.slash")
                 } description: {
                     Text(EditWords.needsDeadwax)
                 }
@@ -46,7 +46,7 @@ struct HeldByNobodyScreen: View {
                 page
             }
         }
-        .navigationTitle(Held.title)
+        .navigationTitle(Held.title.titled)
         .onAppear {
             model.attach(server: server, navigation: navigation, reachability: reachability)
             visible = true
@@ -101,7 +101,7 @@ struct HeldByNobodyScreen: View {
                         }
                     }
                     if let more = Held.showLabel(all: model.all, count: answer.albums.count) {
-                        Button(more) {
+                        Button(more.titled) {
                             model.all.toggle()
                         }
                         .buttonStyle(DWButtonStyle())
@@ -123,7 +123,7 @@ struct HeldByNobodyScreen: View {
             } else if let problem = model.problem {
                 VStack(alignment: .leading, spacing: CareLook.lines) {
                     ErrorNote(text: problem)
-                    Button(LibraryCare.tryAgain) {
+                    Button(LibraryCare.tryAgain.titled) {
                         Task { await model.read() }
                     }
                     .buttonStyle(DWButtonStyle())

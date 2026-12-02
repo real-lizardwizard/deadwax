@@ -92,7 +92,7 @@ extension Platform {
     /// (Slice 2) A dialog's Cancel where the iPhone leaves it to the system to draw: drawn on the Mac, so Return presses
     /// it - never the dialog's Remove. The app's own Cancel (the web's word, QueuePickWords').
     @MainActor static func dialogCancel() -> some View {
-        Button(QueuePickWords.cancel, role: .cancel) {}
+        Button(QueuePickWords.cancel.titled, role: .cancel) {}
             .returnCancels()
     }
 

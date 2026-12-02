@@ -221,7 +221,7 @@ struct ArtistView<Desk: View>: View {
                         } else if let failure = model.failure, model.answer == nil, online {
                             VStack(alignment: .leading, spacing: 10) {
                                 ErrorNote(failure, gone: ErrorWords.artistGone, retry: true)
-                                Button(LibraryWords.tryAgain) { reload() }
+                                Button(LibraryWords.tryAgain.titled) { reload() }
                                     .buttonStyle(DWButtonStyle())
                             }
                             .padding(.top, 8)
@@ -504,7 +504,7 @@ struct ArtistView<Desk: View>: View {
                 .font(Typeface.Phone.text(.small))
                 .foregroundStyle(DWPalette.t2)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(LastfmWords.serverSettings) {
+            Button(LastfmWords.serverSettings.titled) {
                 navigation.open(.serverSettingsGroup(ServerSettings.connectionsGroup))
             }
             .buttonStyle(DWButtonStyle(size: .small))
@@ -631,7 +631,7 @@ struct ArtistView<Desk: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(line.isEmpty)
             if online, model.asks.someMissing {
-                Button(LibraryWords.tryAgain) { model.again(client: server.client) }
+                Button(LibraryWords.tryAgain.titled) { model.again(client: server.client) }
                     .buttonStyle(DWButtonStyle(size: .small))
             }
         }
@@ -1066,7 +1066,7 @@ private struct ArtistTheirRow: View {
             .buttonStyle(.plain)
             .disabled(busy)
             if get && !busy {
-                Button(ArtistPageFacts.Words.get, action: open)
+                Button(ArtistPageFacts.Words.get.titled, action: open)
                     .buttonStyle(DWButtonStyle(kind: .on, size: .small))
                     // the row's height, on its hairline as the rest of the row is
                     .frame(maxHeight: .infinity)
@@ -1125,7 +1125,7 @@ struct ArtistTheirFoot: View {
                 case nil:
                     EmptyView()
                 }
-                Button(SearchWords.tryAgain, action: again)
+                Button(SearchWords.tryAgain.titled, action: again)
                     .buttonStyle(DWButtonStyle(size: .small))
                     .disabled(reachability.probing)
             }

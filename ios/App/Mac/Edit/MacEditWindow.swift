@@ -135,8 +135,8 @@ struct MacEditWindow: View {
             Task { await model?.becameActive() }
         }
         .confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard, titleVisibility: .visible) {
-            Button(EditWords.discard, role: .destructive) { discarded() }
-            Button(EditWords.keepEditing, role: .cancel) { keptEditing() }
+            Button(EditWords.discard.titled, role: .destructive) { discarded() }
+            Button(EditWords.keepEditing.titled, role: .cancel) { keptEditing() }
                 .returnCancels()
         }
     }
@@ -296,7 +296,7 @@ struct MacEditQueueBar: View {
     var body: some View {
         let nav = queue.nav
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Button(NeedsLookPage.back) {
+            Button(NeedsLookPage.back.titled) {
                 queue.take(-1)
             }
             .buttonStyle(DWButtonStyle(size: .small))
@@ -308,7 +308,7 @@ struct MacEditQueueBar: View {
                 .foregroundStyle(DWPalette.t2)
                 .lineLimit(1)
                 .fixedSize()
-            Button(nav.forward) {
+            Button(nav.forward.titled) {
                 queue.take(1)
             }
             .buttonStyle(DWButtonStyle(size: .small))

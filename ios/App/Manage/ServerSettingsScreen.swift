@@ -32,7 +32,7 @@ struct ServerSettingsScreen: View {
         ZStack {
             if !parts.page {
                 ContentUnavailableView {
-                    Label(ServerSettings.title, systemImage: "lock")
+                    Label(ServerSettings.title.titled, systemImage: "lock")
                 } description: {
                     Text(EditWords.noPermission)
                 }
@@ -40,7 +40,7 @@ struct ServerSettingsScreen: View {
                 list(answer, parts)
             } else if !reachability.online {
                 ContentUnavailableView {
-                    Label(ServerSettings.title, systemImage: "wifi.slash")
+                    Label(ServerSettings.title.titled, systemImage: "wifi.slash")
                 } description: {
                     Text(EditWords.needsDeadwax)
                 }
@@ -48,7 +48,7 @@ struct ServerSettingsScreen: View {
                 ServerSettingsFirstRead()
             }
         }
-        .navigationTitle(ServerSettings.title)
+        .navigationTitle(ServerSettings.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .serverSettingsPage(.root)
     }
@@ -113,7 +113,7 @@ private struct GroupRow: View {
 
     var body: some View {
         PhoneGo {
-            Text(label)
+            Text(label.titled)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let mark {
                 DWChip(words: ServerSettings.markWords(mark), tone: mark == .attention ? .caution : .marked)
@@ -164,7 +164,7 @@ struct ConnectionsSection: View {
                     .padding(.vertical, ManageLook.cardGap)
                     .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
             }
-            Button(Connections.checkAgain) {
+            Button(Connections.checkAgain.titled) {
                 settings.checkConnections()
             }
             .buttonStyle(DWButtonStyle())
@@ -228,7 +228,7 @@ struct ServerSettingsFirstRead: View {
         VStack(spacing: 14) {
             if let failure = settings.flow.readError {
                 ErrorNote(text: failure)
-                Button(ServerSettings.tryAgain) {
+                Button(ServerSettings.tryAgain.titled) {
                     settings.retry()
                 }
                 .buttonStyle(DWButtonStyle(kind: .pri))
@@ -263,7 +263,7 @@ struct ServerSettingsRereadFailure: View {
                     .foregroundStyle(DWPalette.redChipText)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button(ServerSettings.tryAgain) {
+                Button(ServerSettings.tryAgain.titled) {
                     settings.retry()
                 }
                 .buttonStyle(DWButtonStyle(size: .small))

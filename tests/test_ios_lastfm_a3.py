@@ -99,7 +99,7 @@ def test_start_radio_plays_in_the_tap_and_asks_after():
                        "{ return } station = made ask()")
     # every Start Radio is this call alone, in the tap
     for name, seed in ((QUEUE_MENU, "seed"), (NOW_MENU, "song")):
-        button = inner(code(name), "Button(LastfmWords.startRadio, systemImage: LastfmWords.startRadioSymbol) {")
+        button = inner(code(name), "Button(LastfmWords.startRadio.titled, systemImage: LastfmWords.startRadioSymbol) {")
         assert button == f"player.startRadio({seed})", name
     calls = [path.relative_to(APP).as_posix() for path in sorted(APP.rglob("*.swift"))
              if ".startRadio(" in uncommented(path.read_text(encoding="utf-8"))]
@@ -114,7 +114,7 @@ def test_start_radio_is_in_every_one_song_menu_while_lastfm_is_on_and_deadwax_re
     assert "var request = QueueMenuRequest(pick: pick, album: nil, playlist: answer) request.wholeList = true" in menu
     items = body(menu, "struct QueueMenuItems: View {")
     assert ("if let seed = request.radioSong, reachability.online, !request.gone, server.access.lastfm == .on { "
-            "Button(LastfmWords.startRadio, systemImage: LastfmWords.startRadioSymbol)") in items
+            "Button(LastfmWords.startRadio.titled, systemImage: LastfmWords.startRadioSymbol)") in items
     # after Add to a playlist…, in the song's own section
     assert items.index("PlaylistWords.addToAPlaylistRow") < items.index("LastfmWords.startRadio")
     # a song's right-click on the Mac draws these very items, and nothing of its own
@@ -179,18 +179,18 @@ def test_the_chip_is_after_repeat_on_both_and_only_while_lastfm_is_on():
     queue = code(QUEUE)
     # the phone's foot: the flat button Shuffle's and Repeat's are, lit and selected while on, with its hint
     buttons = body(queue, "@ViewBuilder private var modeButtons: some View {")
-    assert buttons.index("Text(UpNextWords.shuffle)") < buttons.index("Text(repeatLabel(mode))") < buttons.index(
+    assert buttons.index("Text(UpNextWords.shuffle.titled)") < buttons.index("Text(repeatLabel(mode).titled)") < buttons.index(
         "if server.access.lastfm == .on {")
-    assert ("if server.access.lastfm == .on { Button(action: toggleAutoplay) { Text(LastfmWords.autoplay) } "
+    assert ("if server.access.lastfm == .on { Button(action: toggleAutoplay) { Text(LastfmWords.autoplay.titled) } "
             ".buttonStyle(DWButtonStyle(kind: player.autoplay ? .on : .normal)) "
             ".accessibilityAddTraits(player.autoplay ? .isSelected : []) "
             ".accessibilityHint(LastfmWords.autoplayHint) } }") in buttons
     # the Mac's: (R16) the dock header's `.btn.sm` after Repeat's, lit and selected while on, with its hint - the header
     # folds History and Clear into a ••• where the three don't leave them room (tests/test_ios_dock_look.py)
     modes = body(queue, "private var macModes: some View {")
-    assert modes.index("Button(UpNextWords.shuffle, action: toggleShuffle)") < modes.index(
-        "Button(repeatLabel(mode), action: cycleRepeat)") < modes.index("if server.access.lastfm == .on {")
-    assert ("if server.access.lastfm == .on { Button(LastfmWords.autoplay, action: toggleAutoplay) "
+    assert modes.index("Button(UpNextWords.shuffle.titled, action: toggleShuffle)") < modes.index(
+        "Button(repeatLabel(mode).titled, action: cycleRepeat)") < modes.index("if server.access.lastfm == .on {")
+    assert ("if server.access.lastfm == .on { Button(LastfmWords.autoplay.titled, action: toggleAutoplay) "
             ".buttonStyle(DWButtonStyle(kind: player.autoplay ? .on : .normal, size: .small)) "
             ".accessibilityAddTraits(player.autoplay ? .isSelected : []) "
             ".accessibilityHint(LastfmWords.autoplayHint)") in modes
@@ -207,7 +207,7 @@ def test_the_macs_tick_is_after_repeats_submenu():
     commands = code(COMMANDS)
     controls = body(commands, "@ViewBuilder private func controls(_ section: [MacMenu.Item]) -> some View {")
     assert "section.filter { $0.command.repeatMode == nil && $0.command != .autoplay }" in controls
-    assert controls.index("Menu(MacMenu.Words.repeatMenu)") < controls.index(
+    assert controls.index("Menu(MacMenu.Words.repeatMenu.titled)") < controls.index(
         "ForEach(section.filter { $0.command == .autoplay }, id: \\.command) { (each: MacMenu.Item) in tick(each) }")
     assert "case .autoplay: player.setAutoplay(!player.autoplay)" in commands
     assert ("lastfm: server.access.lastfm == .on, autoplay: player.autoplay, station: player.hasStation, "
@@ -238,11 +238,11 @@ def test_autoplays_rows_are_drawn_under_their_own_heading():
     queue = code(QUEUE)
     assert "if let whole = view.list { let split = player.stationSplit(whole) let own = split.list?.rows.count ?? 0" in queue
     # the phone's: the list's title over its own rows, "Autoplay" over the rest - one group, drawn in two parts
-    assert queue.count("heading(LastfmWords.autoplay)") == 1
+    assert queue.count("heading(LastfmWords.autoplay.titled)") == 1
     # (the queue's covers, 2 Dec) every group's rows one row, their line drawn - the list's own the artist alone under
     # the album's own heading (App Design's rule, `alone`), Autoplay's "Artist · Album"
-    assert "heading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone)" in queue
-    assert "heading(LastfmWords.autoplay) rows(whole.rows, part: own..<whole.rows.count)" in queue
+    assert "heading(Self.titledHeading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone)" in queue
+    assert "heading(LastfmWords.autoplay.titled) rows(whole.rows, part: own..<whole.rows.count)" in queue
     # the Mac's: (R16) a `.navh` of the dock's over them, as the list's title is
     assert queue.count("macHeading(LastfmWords.autoplay) rows(whole.rows, part: own..<whole.rows.count)") == 1
     assert queue.count("rows(whole.rows, part: own..<whole.rows.count)") == 2
@@ -272,7 +272,7 @@ def test_shuffle_is_dimmed_while_the_queue_has_a_station():
     assert (".disabled(player.paged != nil || player.stationHoldsShuffle)"
             in body(queue, "@ViewBuilder private var modeButtons"))
     #? (R16) the dock header's Shuffle
-    assert ("Button(UpNextWords.shuffle, action: toggleShuffle) .buttonStyle(DWButtonStyle(kind: player.shuffle ? .on : "
+    assert ("Button(UpNextWords.shuffle.titled, action: toggleShuffle) .buttonStyle(DWButtonStyle(kind: player.shuffle ? .on : "
             ".normal, size: .small)) .disabled(player.paged != nil || player.stationHoldsShuffle)"
             in body(queue, "private var macModes: some View {"))
     assert ("guard player.paged == nil, !player.stationHoldsShuffle else { return }"

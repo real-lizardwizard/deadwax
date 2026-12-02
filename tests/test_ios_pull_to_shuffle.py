@@ -183,7 +183,7 @@ def test_refresh_is_the_bar_menus_now():
     item = menu.index("if let refresh = request.refresh {")
     # the last section's last item, the Library's word and symbol
     assert menu.index("if let editAlbum {") < item
-    assert 'Button(LibrarySwitchWords.refresh, systemImage: "arrow.clockwise") {' in menu[item:item + 160]
+    assert 'Button(LibrarySwitchWords.refresh.titled, systemImage: "arrow.clockwise") {' in menu[item:item + 160]
     for path, model_call in (
         (ALBUM, "model.refresh(client: server.client, player: player, downloads: downloads, kept: kept)"),
         (PLAYLIST, "model.load(key: taskKey, client: server.client, playlists: playlists)"),
@@ -203,7 +203,7 @@ def test_an_album_that_failed_with_nothing_drawn_has_try_again():
     assert "let retry = model.album == nil && !model.gone" in branch
     assert "ErrorNote(failure, gone: ErrorWords.albumGone, retry: retry)" in branch
     retry = block(branch, branch.index("{", branch.index("if retry {")))
-    assert "Button(LibraryWords.tryAgain, action: refresh)" in retry
+    assert "Button(LibraryWords.tryAgain.titled, action: refresh)" in retry
 
 
 def test_the_librarys_pages_pull_as_they_did():

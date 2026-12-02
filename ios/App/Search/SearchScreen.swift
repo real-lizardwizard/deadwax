@@ -60,7 +60,7 @@ struct SearchScreen<Desk: View>: View {
                 phone
             }
         }
-        .navigationTitle(SearchWords.title)
+        .navigationTitle(SearchWords.title.titled)
         // (R7's review) the phone's field is its page's own (`field`); (the Mac app, slice 3) on the Mac the sidebar's,
         // these very words (MacSidebarView), and Edit > Find (⌘F) puts the cursor there
         .onAppear { search.shown() }
@@ -404,7 +404,7 @@ private struct MusicBrainzMore: View {
                 Button {
                     if reachability.online { search.moreMusicBrainz() } else { reachability.tryNow() }
                 } label: {
-                    Text(more.label)
+                    Text(more.label.titled)
                 }
                 .buttonStyle(DWButtonStyle())
                 .disabled(more.asking)
@@ -586,7 +586,7 @@ private struct SlotFailure: View {
                 .foregroundStyle(DWPalette.t2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if tryAgain {
-                Button(SearchWords.tryAgain) {
+                Button(SearchWords.tryAgain.titled) {
                     if reachability.online { retry() } else { reachability.tryNow() }
                 }
                 .fixedSize()
@@ -612,7 +612,7 @@ private struct SectionSlot: View {
             case .asking:
                 SlotAsking(words: SearchWords.searching(personal: search.personal, musicBrainz: true))
             case .show(let rows):
-                Button(SearchWords.fold(kind, rows.count).button) { search.showFolded(kind) }
+                Button(SearchWords.fold(kind, rows.count).button.titled) { search.showFolded(kind) }
                     .buttonStyle(DWButtonStyle())
             case .said(let words):
                 Text(words)
@@ -658,7 +658,7 @@ private struct LibraryLateSlot: View {
                 Text(SearchWords.librarySkipped(personal: personal))
                     .foregroundStyle(DWPalette.t2)
             case .show(let count):
-                Button(SearchWords.libraryLate([.artists: count], personal: personal, text: text).button ?? "", action: show)
+                Button((SearchWords.libraryLate([.artists: count], personal: personal, text: text).button ?? "").titled, action: show)
                     .buttonStyle(DWButtonStyle())
             case .nothing:
                 Text(SearchWords.libraryLate([:], personal: personal, text: text).line)
@@ -702,7 +702,7 @@ private struct MusicBrainzFailure: View {
                 .foregroundStyle(DWPalette.t2)
                 .fixedSize(horizontal: false, vertical: true)
             if !failure.refused {
-                Button(SearchWords.tryAgain) {
+                Button(SearchWords.tryAgain.titled) {
                     if reachability.online { retry() } else { reachability.tryNow() }
                 }
                 .disabled(reachability.probing)
@@ -726,7 +726,7 @@ private struct SectionHead: View {
                 Button {
                     search.choose(SearchView(kind))
                 } label: {
-                    Text(SearchWords.seeAll)
+                    Text(SearchWords.seeAll.titled)
                         .font(Typeface.Phone.text(.small).weight(.semibold))
                         .foregroundStyle(DWPalette.acc)
                         .contentShape(DWTarget(face: Rectangle()))
@@ -758,7 +758,7 @@ private struct SearchHeading<Trailing: View>: View {
             table.heading(title)
         } else {
             HStack(alignment: .lastTextBaseline, spacing: 8) {
-                Text(title)
+                Text(title.titled)
                     .font(Typeface.subheadline.weight(.semibold))
                     .foregroundStyle(DWPalette.head)
                     .accessibilityAddTraits(.isHeader)
@@ -812,7 +812,7 @@ private struct FailureNote: View {
                 // never drawn without its failure in hand (SearchModel keeps it with the list); said plainly if it is
                 ErrorNote(text: reachability.online ? ErrorWords.other : SearchWords.offline)
             }
-            Button(SearchWords.tryAgain) {
+            Button(SearchWords.tryAgain.titled) {
                 if reachability.online { retry() } else { reachability.tryNow() }
             }
             .disabled(reachability.probing)
@@ -840,7 +840,7 @@ private struct SearchGateNote: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if closed.tryAgain {
-                Button(NavidromeGate.tryAgain) {
+                Button(NavidromeGate.tryAgain.titled) {
                     Task { await library.checkNavidrome() }
                 }
                 .disabled(library.checkingNavidrome)
@@ -867,9 +867,9 @@ private struct MoreButton: View {
                 if reachability.online { search.more() } else { reachability.tryNow() }
             } label: {
                 switch own.more {
-                case .asking: Text(SearchWords.loading)
-                case .failed: Text(SearchWords.tryAgain)
-                case .idle: Text(SearchWords.moreFromLibrary(personal: personal))
+                case .asking: Text(SearchWords.loading.titled)
+                case .failed: Text(SearchWords.tryAgain.titled)
+                case .idle: Text(SearchWords.moreFromLibrary(personal: personal).titled)
                 }
             }
             .buttonStyle(DWButtonStyle())
@@ -1463,7 +1463,7 @@ private struct SongDisclosure: View {
                     .padding(.vertical, 6)
                     .padding(.leading, indent)
             } else {
-                Button(SongSearch.foldLabel(bands.folded)) { search.toggleFold(song.key) }
+                Button(SongSearch.foldLabel(bands.folded).titled) { search.toggleFold(song.key) }
                     .buttonStyle(DWButtonStyle(size: .small))
                     .padding(.vertical, 6)
                     .padding(.leading, indent)

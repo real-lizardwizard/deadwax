@@ -97,7 +97,7 @@ def test_requests_opens_search_soulseek_from_its_first_row():
     assert re.match(r"[^{]*\{\s*if server\.access\.can\(\.request\) \{\s*Section \{\s*manualSearch\s*\.id\(Self\.searchRow\)"
                     r"\s*\}\s*\}\s*if !reachability\.online \{", content), content[:400]
     row = _body(requests, "private var manualSearch: some View {")
-    assert 'Label(ManualSearch.row, systemImage: "plus.magnifyingglass")' in row
+    assert 'Label(ManualSearch.row.titled, systemImage: "plus.magnifyingglass")' in row
     assert ".disabled(!reachability.online)" in row and "searching = true" in row
     # its sheet, marked as a sheet for the Mac's menus
     assert re.search(r"\.appSheet\(isPresented: \$searching\) \{\s*ManualSearchSheet \{ searching = false \}\s*\.macSheet\(\)\s*\}",

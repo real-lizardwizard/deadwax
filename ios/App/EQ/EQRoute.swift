@@ -31,9 +31,9 @@ enum EQRoute: Hashable {
     /// "EQ", the page it was opened from, stands for it.
     var backWords: String {
         switch self {
-        case .now, .output, .filter: return EQWords.Screen.title
-        case .presets: return EQWords.Presets.title
-        case .correction: return EQWords.Picker.title
+        case .now, .output, .filter: return EQWords.Screen.title.titled
+        case .presets: return EQWords.Presets.title.titled
+        case .correction: return EQWords.Picker.title.titled
         case .profile(let page): return page.name
         }
     }
@@ -186,7 +186,7 @@ private struct EQDoneButton: ViewModifier {
             //? pushed on it `‹` and the page under them (`.eqDockBack`) - and Escape is the panel's own key (DockEscapeKey)
             if let done {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(EQWords.Screen.done) { done() }
+                    Button(EQWords.Screen.done.titled) { done() }
                         .escapeCloses()
                 }
             }

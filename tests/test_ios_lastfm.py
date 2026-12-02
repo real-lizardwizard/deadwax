@@ -74,7 +74,7 @@ def test_the_artist_page_draws_only_what_lastfm_page_shown_says():
     # the foot line: LastfmPage.shown's, and its button to Server settings > Connections, where LASTFM_API_KEY is
     assert "if let foot = lastfm.foot { lastfmFoot(foot) }" in body
     foot = block(artist, "private func lastfmFoot(")
-    assert "Button(LastfmWords.serverSettings) {\n                navigation.open(.serverSettingsGroup(ServerSettings.connectionsGroup))" in foot
+    assert "Button(LastfmWords.serverSettings.titled) {\n                navigation.open(.serverSettingsGroup(ServerSettings.connectionsGroup))" in foot
     # (R6) the Mac's page the same: Top Songs where it belongs, or after the discography for a late answer, waiting on
     # the arrival; the foot line its own, to the same place
     page = block(mac, "@ViewBuilder private var page: some View {")
@@ -89,7 +89,7 @@ def test_the_artist_page_draws_only_what_lastfm_page_shown_says():
     assert ("LastfmCredit(lastfmPage: desk.model.lastfm?.url, font: Typeface.Mac.text(.small), above: Drawn.headBelow)"
             in mac) and "MacLastfmCredit" not in mac
     credit = block(code(SECTION), "struct LastfmCredit: View {")
-    assert "if let page = LastfmLink.url(lastfmPage) {" in credit and "Link(LastfmWords.credit, destination: page)" in credit
+    assert "if let page = LastfmLink.url(lastfmPage) {" in credit and "Link(LastfmWords.credit.titled, destination: page)" in credit
     assert "var font = Typeface.Phone.text(.small)" in credit and ".font(font)" in credit
     # what the desk hands it: Top Songs' rows only once nothing waits, by the same rule
     desk = block(artist, "private func artistDesk(")
@@ -105,7 +105,7 @@ def test_the_top_songs_page_is_the_artist_pages_own_rows():
     # its own asks only with no artist page showing
     assert "private var alone: Bool { artists.page(route.id) == nil }" in screen
     assert screen.count("guard alone else { return }") == 2
-    assert ".navigationTitle(LastfmWords.topSongs)" in screen
+    assert ".navigationTitle(LastfmWords.topSongs.titled)" in screen
     # See All is the section's, past five, onto the page, at the readable width on the Mac
     section = code(SECTION)
     assert "if rows.count > TopSongs.shown {" in section and "navigation.open(.topSongs(route))" in section
@@ -184,8 +184,8 @@ def test_a_top_songs_page_on_its_own_says_its_troubles_and_tries_again():
         < empty.index("ErrorNote(failure, retry: true)") < empty.index("ProgressView()")
     assert "} else if alone, let failure = model.failure, model.answer == nil, online {" in empty
     assert "} else if alone, let failure = model.lastfmFailure, model.lastfm == nil, online {" in empty
-    assert "Button(LibraryWords.tryAgain) { reload() }" in empty
-    assert "Button(LibraryWords.tryAgain) { askLastfm(again: true) }" in empty
+    assert "Button(LibraryWords.tryAgain.titled) { reload() }" in empty
+    assert "Button(LibraryWords.tryAgain.titled) { askLastfm(again: true) }" in empty
     # its own ask asks a failure the session keeps again at once
     assert "again: again,\n                      retryFailed: true)" in block(screen, "private func askLastfm(")
     # the session's answers timed by a clock that only goes forward

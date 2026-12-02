@@ -76,13 +76,15 @@ struct EQPageScroll<Content: View>: View {
 struct EQPageGroup<Content: View>: View {
     var legend: String? = nil
     var note: String? = nil
+    /// (Title Case) DockGroup's and PhoneGroup's: the legend as it is given, else titled there.
+    var asIs = false
     @ViewBuilder let content: Content
 
     var body: some View {
         if Platform.mac {
             VStack(alignment: .leading, spacing: DockLook.headerGap) {
                 if let legend {
-                    DockGroup(legend: legend) {
+                    DockGroup(legend: legend, asIs: asIs) {
                         content
                     }
                 } else {
@@ -100,7 +102,7 @@ struct EQPageGroup<Content: View>: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                PhoneGroup(legend: legend) {
+                PhoneGroup(legend: legend, asIs: asIs) {
                     content
                 }
                 if let note, !note.isEmpty {
@@ -142,7 +144,7 @@ struct EQListHead: View {
     var body: some View {
         let place = PhoneLegend.legendPlace(loud: false)
         if let legend {
-            Text(legend)
+            Text(legend.titled)
                 .font(Typeface.Phone.text(.legend).weight(.semibold))
                 .foregroundStyle(DWPalette.t2)
                 .lookHeight(PhoneLook.legendLine)
@@ -186,7 +188,7 @@ struct EQCheckedGroup<Content: View>: View {
             } label: {
                 HStack(spacing: DockLook.headerGap) {
                     DWCheckMark(on: on)
-                    Text(legend)
+                    Text(legend.titled)
                         .font(DockType.heading)
                         .foregroundStyle(DWPalette.label)
                         .lineLimit(1)
@@ -402,5 +404,26 @@ extension View {
         } else {
             self
         }
+    }
+}
+
+extension EQWords.Correction {
+    /// (Title Case, 2 Dec - notes/ios.md) The correction as its row reports it and its choice row names it: an option's
+    /// own words titled (None, Pasted, Your Own Filters), a headphone's or a file's name never.
+    static func shown(_ c: EQCorrection?) -> String {
+        let words = value(c)
+        guard let c, c.kind != .built, !(c.kind == .file && c.name.isEmpty) else { return words.titled }
+        return words
+    }
+}
+
+extension EQWords {
+    /// (Title Case, 2 Dec - notes/ios.md) An output's short setting as a row reports it (shortSetting): the choices' own
+    /// words titled - Off, Flat, From a File, Your Filters - and a preset's name, alone or after the "+", as it is.
+    static func shortShown(_ setting: EQOutputSetting, in settings: EQSettings) -> String {
+        let words = shortSetting(setting, in: settings)
+        guard setting.on, let tone = toneName(setting.tone, in: settings) else { return words.titled }
+        guard words.hasSuffix(tone) else { return words }
+        return TitleCase.named(tone) { String(words.dropLast(tone.count)) + $0 }
     }
 }

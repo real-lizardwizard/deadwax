@@ -54,21 +54,21 @@ struct NowPlayingMenu: View {
         Menu {
             if saysSpeed {
                 Section {
-                    Button(TurntableWords.menuBackToNormal(player.speed), systemImage: "speedometer") {
+                    Button(TurntableWords.menuBackToNormal(player.speed).titled, systemImage: "speedometer") {
                         player.setSpeed(PlaySpeed.normal)
                     }
                 }
             }
-            Button(NowPlayingWords.info, systemImage: DownloadWords.infoSymbol, action: onInfo)
+            Button(NowPlayingWords.info.titled, systemImage: DownloadWords.infoSymbol, action: onInfo)
             if let onPlaylist {
-                Button(PlaylistWords.addToAPlaylistRow, systemImage: PlaylistWords.addSymbol,
+                Button(PlaylistWords.addToAPlaylistRow.titled, systemImage: PlaylistWords.addSymbol,
                        action: onPlaylist)
             }
             if hasAlbum {
-                Button(NowPlayingWords.goToAlbum, systemImage: DownloadWords.goToAlbumSymbol, action: onAlbum)
+                Button(NowPlayingWords.goToAlbum.titled, systemImage: DownloadWords.goToAlbumSymbol, action: onAlbum)
             }
             if radio, let song {
-                Button(LastfmWords.startRadio, systemImage: LastfmWords.startRadioSymbol) {
+                Button(LastfmWords.startRadio.titled, systemImage: LastfmWords.startRadioSymbol) {
                     player.startRadio(song)
                 }
             }
@@ -77,7 +77,7 @@ struct NowPlayingMenu: View {
                                     downloaded: { DownloadWords.downloadingSong($0.title ?? PlayerWords.untitled) })
                 if let upNextCount {
                     Section {
-                        Button(DownloadWords.downloadUpNext, systemImage: DownloadWords.downloadSymbol) {
+                        Button(DownloadWords.downloadUpNext.titled, systemImage: DownloadWords.downloadSymbol) {
                             downloadUpNext(upNext)
                             player.say(DownloadWords.downloadingUpNext(upNextCount))
                         }
@@ -88,8 +88,8 @@ struct NowPlayingMenu: View {
                 Section {
                     Button(action: onEQ) {
                         Label {
-                            Text(EQWords.nowPlaying)
-                            Text(eq.now.short)
+                            Text(EQWords.nowPlaying.titled)
+                            Text(eq.nowShort)
                         } icon: {
                             Image(systemName: "slider.vertical.3")
                         }

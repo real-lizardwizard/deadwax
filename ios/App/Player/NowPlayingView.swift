@@ -412,9 +412,9 @@ struct NowPlayingView: View {
     /// (R4b) Close (iNowPlaying's, where the chevron was): a flat small button, the accent's word. The drag down from the
     /// top half still closes Now Playing too (`grip`).
     private var closeButton: some View {
-        Button(NowPlayingWords.close, action: close)
+        Button(NowPlayingWords.close.titled, action: close)
             .buttonStyle(DWButtonStyle(size: .small))
-            .accessibilityShowsLargeContentViewer { Text(NowPlayingWords.close) }
+            .accessibilityShowsLargeContentViewer { Text(NowPlayingWords.close.titled) }
             // (the Mac app, slice 2) Escape closes Now Playing; nothing on the iPhone
             .escapeCloses()
     }
@@ -450,7 +450,7 @@ struct NowPlayingView: View {
                     ErrorNote(failure, gone: LyricsWords.songGone, failed: LyricsWords.failed, retry: true)
                     if tryAgain {
                         // (R4b) a flat button, the accent's words with no face, as every one on the flat phone (R1c)
-                        Button(LibraryWords.tryAgain) { lyrics.retry() }
+                        Button(LibraryWords.tryAgain.titled) { lyrics.retry() }
                             .buttonStyle(DWButtonStyle())
                     }
                 }
@@ -713,10 +713,10 @@ private struct NamedLookButton: View {
 
     var body: some View {
         let words = showingTurntable ? TurntableWords.lookCover : TurntableWords.lookTurntable
-        Button(words, action: action)
+        Button(words.titled, action: action)
             .buttonStyle(DWButtonStyle(size: .small))
             .accessibilityLabel(TurntableWords.lookButton(showingTurntable: showingTurntable))
-            .accessibilityShowsLargeContentViewer { Text(words) }
+            .accessibilityShowsLargeContentViewer { Text(words.titled) }
     }
 }
 

@@ -73,7 +73,7 @@ struct MacCommands: Commands {
             item(.refresh, state)
             // (the Mac's Row Size) under Refresh: the lists' rows Small, Medium or Large, a size at a time by ⌘+ and ⌘−
             Divider()
-            Menu(MacMenu.Words.rowSize) {
+            Menu(MacMenu.Words.rowSize.titled) {
                 rowSizes(state)
             }
         }
@@ -87,7 +87,7 @@ struct MacCommands: Commands {
                 frameItems(section)
             }
         }
-        CommandMenu(MacMenu.Words.controls) {
+        CommandMenu(MacMenu.Words.controls.titled) {
             let sections = MacMenu.controls(state)
             ForEach(Array(sections.enumerated()), id: \.offset) { (index: Int, section: [MacMenu.Item]) in
                 if index > 0 { Divider() }
@@ -109,7 +109,7 @@ struct MacCommands: Commands {
         }
         let repeats = section.filter { $0.command.repeatMode != nil }
         if !repeats.isEmpty {
-            Menu(MacMenu.Words.repeatMenu) {
+            Menu(MacMenu.Words.repeatMenu.titled) {
                 ForEach(repeats, id: \.command) { (each: MacMenu.Item) in tick(each) }
             }
             .disabled(repeats.allSatisfy { !$0.enabled })
@@ -149,13 +149,13 @@ struct MacCommands: Commands {
     }
 
     private func button(_ item: MacMenu.Item) -> some View {
-        Button(item.words) { perform(item.command) }
+        Button(item.words.titled) { perform(item.command) }
             .keyboardShortcut(Self.shortcut(item.shortcut))
             .disabled(!item.enabled)
     }
 
     private func tick(_ item: MacMenu.Item) -> some View {
-        Toggle(item.words, isOn: Binding(get: { item.ticked }, set: { (_: Bool) -> Void in perform(item.command) }))
+        Toggle(item.words.titled, isOn: Binding(get: { item.ticked }, set: { (_: Bool) -> Void in perform(item.command) }))
             .keyboardShortcut(Self.shortcut(item.shortcut))
             .disabled(!item.enabled)
     }

@@ -12,7 +12,7 @@ struct ThisPhonePage: View {
         SettingsPage {
             ThisPhoneSection(debug: lines.debug)
         }
-        .navigationTitle(YouWords.thisDevice(Platform.device))
+        .navigationTitle(YouWords.thisDevice(Platform.device).titled)
     }
 }
 
@@ -32,12 +32,12 @@ struct ThisPhoneSection: View {
             PhoneKV(label: YouWords.server, value: server.address?.description ?? "", mono: true)
                 .textSelection(.enabled)
             NavigationLink(value: AppRoute.serverAddress) {
-                SettingsGo { Text(YouWords.changeAddress) }
+                SettingsGo { Text(YouWords.changeAddress.titled) }
             }
             .buttonStyle(.plain)
             if debug {
                 NavigationLink(value: AppRoute.debug) {
-                    SettingsGo { Text(YouWords.debug) }
+                    SettingsGo { Text(YouWords.debug.titled) }
                 }
                 .buttonStyle(.plain)
             }

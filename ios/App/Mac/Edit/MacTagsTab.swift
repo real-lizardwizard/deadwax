@@ -97,10 +97,10 @@ struct MacTagsTab: View {
         .confirmationDialog(EditWords.discardTitle, isPresented: Binding(get: { discarding != nil },
                                                                           set: { if !$0 { discarding = nil } }),
                             titleVisibility: .visible) {
-            Button(EditWords.discard, role: .destructive) {
+            Button(EditWords.discard.titled, role: .destructive) {
                 if let next = discarding { choose(next, names: fileNames, discard: true) }
             }
-            Button(EditWords.keepEditing, role: .cancel) {}
+            Button(EditWords.keepEditing.titled, role: .cancel) {}
                 .returnCancels()
         }
         // Edit this track…'s pick, once the sheet has gone: "Discard changes?" can be shown then
@@ -116,7 +116,7 @@ struct MacTagsTab: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(AlbumInfoWords.done) { everyTag = nil }
+                        Button(AlbumInfoWords.done.titled) { everyTag = nil }
                             .escapeCloses()
                     }
                 }
@@ -195,7 +195,7 @@ struct MacTagsTab: View {
                 }
                 if let failure {
                     ErrorNote(text: failure)
-                    Button(EditWords.lookAgain) {
+                    Button(EditWords.lookAgain.titled) {
                         Task {
                             await model.lookUp()
                             await tags.readFiles()
@@ -236,7 +236,7 @@ struct MacTagsTab: View {
                     .foregroundStyle(DWPalette.t3)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Button(EditAlbumPage.Words.seeEveryTag) {
+                Button(EditAlbumPage.Words.seeEveryTag.titled) {
                     if let selected { everyTag = EveryTag(filename: selected) }
                 }
                 .buttonStyle(DWButtonStyle(size: .small))
@@ -346,7 +346,7 @@ struct MacTagsTab: View {
                     Text(EditAlbumPage.Words.editedGone)
                         .foregroundStyle(DWPalette.amberText)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(EditWords.discard) {
+                    Button(EditWords.discard.titled) {
                         tags.edit(EditAlbumPage.tagTargets(names, ticked: tags.selection))
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
@@ -459,7 +459,7 @@ struct MacTagsTab: View {
                 }
                 Spacer(minLength: 0)
                 if edited {
-                    Button(TagEditWords.undo) { tags.revert(field.key) }
+                    Button(TagEditWords.undo.titled) { tags.revert(field.key) }
                         .buttonStyle(DWButtonStyle(size: .small))
                         .accessibilityLabel("\(TagEditWords.undo), \(field.label)")
                         .accessibilityHint(TagEditWords.undoHint)
@@ -628,7 +628,7 @@ struct MacTrackTags: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Button(TrackInspector.editThis, action: editThis)
+            Button(TrackInspector.editThis.titled, action: editThis)
                 .buttonStyle(DWButtonStyle(size: .small))
                 .disabled(model.writing || tags.flow.applying)
         }

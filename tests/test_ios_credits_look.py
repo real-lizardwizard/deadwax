@@ -70,7 +70,7 @@ def test_the_phones_credits_are_the_first_group_under_the_ways_on():
 
 def test_the_macs_credits_box_is_the_first_box_under_the_ways_on():
     about = flat(member(source(INFO), "private func macAbout"))
-    ways = about.index("Button(AboutFactWords.goToAlbum) { navigation.openAlbum(route) }")
+    ways = about.index("Button(AboutFactWords.goToAlbum.titled) { navigation.openAlbum(route) }")
     credits = about.index("MacCreditsGroup(state: state, canEdit: canEdit(entry),")
     song = about.index("DockGroup(legend: AboutFactWords.theSong, loud: true)")
     album = about.index("DockGroup(legend: AboutFactWords.theAlbum, loud: true)")
@@ -373,8 +373,8 @@ def test_song_info_is_on_an_album_pages_song_rows():
     menu = flat(source(QUEUE_MENU))
     assert "var songInfo: (@MainActor () -> Void)?" in menu
     items = flat(member(source(QUEUE_MENU), "struct QueueMenuItems: View"))
-    song = items.index("Button(SongInfoWords.songInfo, systemImage: SongInfoWords.symbol) { songInfo() }")
-    assert song < items.index("Button(AlbumInfoWords.title, systemImage: AlbumInfoWords.symbol)")
+    song = items.index("Button(SongInfoWords.songInfo.titled, systemImage: SongInfoWords.symbol) { songInfo() }")
+    assert song < items.index("Button(AlbumInfoWords.title.titled, systemImage: AlbumInfoWords.symbol)")
     #? the row's VoiceOver action, where its ••• has the item
     row = flat(source(TRACK_ROW))
     assert ".addToPlaylistAction(menu) .songInfoAction(menu)" in row
@@ -423,7 +423,7 @@ def test_playback_begun_from_the_mac_album_page_lets_its_selection_go():
     assert "guard !dimmed(line.song) else { return } selected = nil desk.playFrom(line.song)" in opened
     assert "selected = nil desk.play()" in flat(member(page, "private func play"))
     assert "selected = nil desk.shuffle()" in flat(member(page, "private func shuffle"))
-    assert "Button(action: play) {" in flat(page) and "Button(ShuffleWords.shuffle, action: shuffle)" in flat(page)
+    assert "Button(action: play) {" in flat(page) and "Button(ShuffleWords.shuffle.titled, action: shuffle)" in flat(page)
     #? no other way of the page's into the player, so none keeps the selection: each call once, in those three
     assert sorted(re.findall(r"\bdesk\.(play\w*|shuffle\w*)\(", page)) == ["play", "playFrom", "shuffle"]
     #? (Try again's `action: desk.refresh` plays nothing, so it may stay)

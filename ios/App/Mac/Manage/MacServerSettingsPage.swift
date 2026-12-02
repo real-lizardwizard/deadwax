@@ -58,7 +58,7 @@ struct MacServerSettingsPage: View {
             ZStack {
                 if !parts.page {
                     ContentUnavailableView {
-                        Label(ServerSettings.title, systemImage: "lock")
+                        Label(ServerSettings.title.titled, systemImage: "lock")
                     } description: {
                         Text(EditWords.noPermission)
                     }
@@ -66,7 +66,7 @@ struct MacServerSettingsPage: View {
                     page(answer, parts)
                 } else if !reachability.online {
                     ContentUnavailableView {
-                        Label(ServerSettings.title, systemImage: "wifi.slash")
+                        Label(ServerSettings.title.titled, systemImage: "wifi.slash")
                     } description: {
                         Text(EditWords.needsDeadwax)
                     }
@@ -123,7 +123,7 @@ struct MacServerSettingsPage: View {
                     ConnectionRow(service: service, check: settings.checks.check(service),
                                   font: Typeface.Mac.text(.small))
                 }
-                Button(Connections.checkAgain) {
+                Button(Connections.checkAgain.titled) {
                     settings.checkConnections()
                 }
                 .buttonStyle(DWButtonStyle())
@@ -166,7 +166,7 @@ private struct MacSettingsGroup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(group.label)
+                Text(group.label.titled)
                     .font(Typeface.Mac.text(.h3).weight(.semibold))
                     .foregroundStyle(DWPalette.head)
                 if let mark {

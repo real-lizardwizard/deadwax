@@ -254,8 +254,10 @@ def test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps():
     assert ("let own = split.list?.rows.count ?? 0 let alone = split.list.map { QueuePageWords.artistAlone($0.rows, "
             "title: $0.title) } ?? false if phone {") in body
     #? the phone's and the Mac's list rows each pass it; Playing Next's and Autoplay's rows don't (their default, false)
-    assert body.count("heading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 1
-    assert body.count("macHeading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 1
+    #? (Title Case, 2 Dec) each under its heading drawn titled from the same list's title (titledHeading) - the rule
+    #? reads the title, never the drawn heading: tests/test_ios_title_case.py
+    assert body.count("heading(Self.titledHeading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 1
+    assert body.count("macHeading(Self.titledHeading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 1
     assert body.count("artistAlone:") == 2
     assert "artistAlone: Bool = false," in flat(re.search(r"private func rows\([^{]*\{", queue).group(0))
     #? History's and the older songs' rows are never under an album's heading: their rowLabel's default

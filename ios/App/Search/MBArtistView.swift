@@ -115,7 +115,7 @@ struct MBArtistView: View {
     private var albumsHead: some View {
         HStack(alignment: .firstTextBaseline) {
             // the artist page's heading (ArtistSectionHead's): semibold, in the heading's colour
-            Text(ArtistWords.albumsHeading)
+            Text(ArtistWords.albumsHeading.titled)
                 .font(Platform.mac ? Typeface.Look.text(.field).weight(.semibold)
                       : Typeface.Phone.text(.strip).weight(.semibold))
                 .foregroundStyle(DWPalette.head)
@@ -123,7 +123,7 @@ struct MBArtistView: View {
             Spacer(minLength: 8)
             if reachability.online {
                 // still a toggle (said as one, on or off), drawn as the look's small button - lit while on
-                Toggle(MBArtistPage.studioOnly, isOn: Binding(get: { model.studioOnly }, set: { (_: Bool) -> Void in
+                Toggle(MBArtistPage.studioOnly.titled, isOn: Binding(get: { model.studioOnly }, set: { (_: Bool) -> Void in
                     model.toggleStudio(client: server.client, online: reachability.online)
                 }))
                 .toggleStyle(.button)
@@ -175,7 +175,7 @@ struct MBArtistView: View {
                 case .failed(let error):
                     ErrorNote(error, retry: true)
                 }
-                Button(SearchWords.tryAgain) {
+                Button(SearchWords.tryAgain.titled) {
                     if reachability.online {
                         Task { await model.browse(client: server.client, online: true, again: true) }
                     } else {

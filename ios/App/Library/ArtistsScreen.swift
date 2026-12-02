@@ -99,7 +99,7 @@ struct ArtistsScreen: View {
                 shelf(personal: personal, page: page)
             } else {
                 shelf(personal: personal, page: nil)
-                    .navigationTitle(ArtistWords.title(shownScope, personal: personal))
+                    .navigationTitle(ArtistWords.title(shownScope, personal: personal).titled)
                     // large, as it was: pushed over the Library's root, whose bar (27 Nov) is inline, `.automatic`
                     // would take the root's
                     .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)
@@ -256,7 +256,7 @@ struct ArtistsScreen: View {
             Menu {
                 Picker(ArtistWords.sortLabel, selection: $artists.order) {
                     ForEach(ArtistOrder.allCases, id: \.self) { (order: ArtistOrder) in
-                        Text(order.label).tag(order)
+                        Text(order.label.titled).tag(order)
                     }
                 }
                 .pickerStyle(.inline)
@@ -321,7 +321,7 @@ struct ArtistsScreen: View {
             // failed album index would otherwise leave the spinner for ever, the pull shuffling
             VStack(alignment: .leading, spacing: 10) {
                 ErrorNote(failure, retry: true)
-                Button(LibraryWords.tryAgain) {
+                Button(LibraryWords.tryAgain.titled) {
                     if reachability.online { Task { await ask(fresh: true) } } else { reachability.tryNow() }
                 }
                 .disabled(reachability.probing)
@@ -498,12 +498,12 @@ struct ArtistOrderMenu: View {
         Menu {
             Picker(ArtistWords.sortLabel, selection: $artists.order) {
                 ForEach(ArtistOrder.allCases, id: \.self) { (order: ArtistOrder) in
-                    Text(order.label).tag(order)
+                    Text(order.label.titled).tag(order)
                 }
             }
             .pickerStyle(.inline)
         } label: {
-            Label(ArtistWords.sortLabel, systemImage: "arrow.up.arrow.down")
+            Label(ArtistWords.sortLabel.titled, systemImage: "arrow.up.arrow.down")
         }
         .accessibilityLabel(ArtistWords.sortLabel)
         .accessibilityValue(artists.order.label)

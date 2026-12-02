@@ -57,7 +57,7 @@ struct ReleaseCards: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button(AlbumInfoWords.done) { focused = nil }
+                Button(AlbumInfoWords.done.titled) { focused = nil }
             }
         }
     }
@@ -361,7 +361,7 @@ struct ReleaseCards: View {
 
     /// A button's words: three lines at the accessibility sizes, one otherwise.
     private func buttonWords(_ words: String) -> some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .multilineTextAlignment(.center)
     }
@@ -564,7 +564,7 @@ struct ChooseReleaseView: View {
             .padding(.bottom, CGFloat(PhoneLook.groupAbove))
         }
         .background(DWPalette.page)
-        .navigationTitle(EditWords.chooseRelease)
+        .navigationTitle(EditWords.chooseRelease.titled)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $retag.typed, placement: .navigationBarDrawer(displayMode: .always), prompt: retag.searchPrompt)
         .onSubmit(of: .search) {
@@ -627,7 +627,7 @@ struct ChangesView: View {
             .padding(.bottom, CGFloat(PhoneLook.groupAbove))
         }
         .background(DWPalette.page)
-        .navigationTitle(EditWords.changes)
+        .navigationTitle(EditWords.changes.titled)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -700,7 +700,7 @@ struct CompareCoversView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 if retag.savingCover { ProgressView() }
-                                Text(retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(retag.currentPlan, art: album.art))
+                                Text((retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(retag.currentPlan, art: album.art)).titled)
                                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                                     .multilineTextAlignment(.center)
                             }
@@ -728,7 +728,7 @@ struct CompareCoversView: View {
             .padding(.bottom, CGFloat(PhoneLook.groupAbove))
         }
         .background(DWPalette.page)
-        .navigationTitle(EditWords.compareCovers.replacingOccurrences(of: "…", with: ""))
+        .navigationTitle(EditWords.compareCovers.replacingOccurrences(of: "…", with: "").titled)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: release ?? "") {
             incoming = nil
@@ -748,7 +748,7 @@ struct CompareCoversView: View {
 
     private func side<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label)
+            Text(label.titled)
                 .font(Typeface.Phone.text(.small).weight(.semibold))
                 .foregroundStyle(DWPalette.t2)
                 .accessibilityAddTraits(.isHeader)

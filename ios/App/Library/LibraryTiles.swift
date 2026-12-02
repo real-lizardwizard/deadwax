@@ -227,7 +227,7 @@ struct LibraryHeader: View {
     let label: String
 
     var body: some View {
-        Text(label)
+        Text(label.titled)
             .font(Typeface.title3.weight(.semibold))
             .foregroundStyle(DWPalette.head)
             .frame(maxWidth: .infinity, alignment: .leading)

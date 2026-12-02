@@ -215,7 +215,7 @@ def test_a_persons_permissions_are_the_purple_switches_and_the_foot_saves():
     assert ("func body(content: Content) -> some View { content .safeAreaInset(edge: .bottom, spacing: 0) { "
             "if let person, People.savesPermissions(person) { PhoneFoot { actions(person) } } } }") in foot
     assert "else" not in foot and "@ViewBuilder func body" not in foot
-    assert ("Button(PeopleRevert.label) { PeopleRevert.revert(person, people: people) } "
+    assert ("Button(PeopleRevert.label.titled) { PeopleRevert.revert(person, people: people) } "
             ".buttonStyle(DWButtonStyle(size: .large)) .disabled(!flow.dirty(person) || flow.writing != nil) "
             "Button { people.save(person) } label:") in foot
     assert (".buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true)) "
@@ -286,9 +286,11 @@ def test_people_stays_unlocked_with_the_admins_own_password():
 
 def test_a_revert_is_drafted_and_sent_as_an_explicit_null():
     revert = flat(struct(code(GROUP), "SettingRevert"))
-    assert ("if let revert = row.revert { ManageWrapButton(size: .small, words: revert, action: { "
-            "settings.revert(setting.key) }) { (across: Bool) in ManageButtonWords(words: revert, across: across) } }"
-            in revert)
+    # (Title Case, after review) drawn titled with the environment's value kept as it is set
+    # (ServerSettings.revertTitled), so as given - tests/test_ios_title_case.py
+    assert ("if let revert = row.revert { let drawn = ServerSettings.revertTitled(revert) ManageWrapButton(size: .small, "
+            "words: drawn, asIs: true, action: { settings.revert(setting.key) }) { (across: Bool) in "
+            "ManageButtonWords(words: drawn, across: across, asIs: true) } }" in revert)
     assert code(GROUP).count("settings.revert(") == 1
     # both devices' setting: the phone's card and the Mac's box hang Revert on the chips
     card = flat(struct(code(GROUP), "SettingCard"))
@@ -443,7 +445,7 @@ def test_the_macs_pages_are_the_phones_rules():
         assert sheet in people, sheet
     # Make admin asked first, flipped only as asked; Forget… asked first
     assert "if let now = people.flow.person(asked.id), now.admin == asked.admin { people.flip(now) }" in people
-    assert "Button(People.forget, role: .destructive) { people.forget(entry) }" in people
+    assert "Button(People.forget.titled, role: .destructive) { people.forget(entry) }" in people
     assert ".onAppear { people.shows() } .onDisappear { people.hides() people.pageGone() }" in people
     # (R14's review) the time Last signed in and the head's sign-ins are read against: the minute as it turns, never a
     # time kept from when the page opened
@@ -460,10 +462,10 @@ def test_the_macs_pages_are_the_phones_rules():
     assert "action.offered && action.kind != .admin" in account
     # (R14's review) each button and the sheet it opens, compared whole: Reset password… its own, Remove… (red) its own
     assert ("ForEach(changes.filter { $0.kind != .remove }, id: \\.kind) { (action: People.Action) in "
-            "Button(action.label) { people.open(.reset(person.id)) } .buttonStyle(DWButtonStyle(size: .small)) "
+            "Button(action.label.titled) { people.open(.reset(person.id)) } .buttonStyle(DWButtonStyle(size: .small)) "
             ".disabled(!open) }") in account
     assert ("ForEach(changes.filter { $0.kind == .remove }, id: \\.kind) { (action: People.Action) in "
-            "Button(action.label) { people.open(.remove(person.id)) } "
+            "Button(action.label.titled) { people.open(.remove(person.id)) } "
             ".buttonStyle(DWButtonStyle(kind: .danger, size: .small)) .disabled(!open) }") in account
     assert account.count("people.open(") == 2
     # the only kinds besides Make admin (the head's) are those two
@@ -813,10 +815,11 @@ def test_a_button_whose_words_outgrow_a_phones_column_goes_across_it_and_wraps()
     group = code(GROUP)
     wrap = flat(struct(group, "ManageWrapButton"))
     assert ("var body: some View { ViewThatFits(in: .horizontal) { button(across: false) button(across: true) } "
-            ".help(words) }") in wrap
+            ".help(asIs ? words : words.titled) }") in wrap
     assert ("Button(action: action) { label(across) } .buttonStyle(DWButtonStyle(kind: kind, size: size, fills: across))"
             in wrap)
-    assert ("Text(words) .lineLimit(across && !Platform.mac ? nil : 1) .multilineTextAlignment(.center) "
+    assert ("Text(asIs ? words : words.titled) .lineLimit(across && !Platform.mac ? nil : 1) "
+            ".multilineTextAlignment(.center) "
             ".fixedSize(horizontal: false, vertical: across && !Platform.mac)") in flat(struct(group, "ManageButtonWords"))
     part = flat(struct(group, "RetimePart"))
     assert ("ManageWrapButton(words: run.runningLabel, action: { settings.stopRetime() }) { (across: Bool) in "
@@ -830,7 +833,7 @@ def test_a_button_whose_words_outgrow_a_phones_column_goes_across_it_and_wraps()
     assert ("ManageWrapButton(kind: .danger, words: answers.label, action: { asking = true }) { (across: Bool) in "
             "HStack(spacing: 8) { ManageButtonWords(words: answers.label, across: across)") in answers
     assert len(re.findall(r"\bButton\(", answers)) == 2 and "DWButtonStyle" not in answers  # the question's, iOS's
-    assert "ManageWrapButton(size: .small, words: revert," in flat(struct(group, "SettingRevert"))
+    assert "ManageWrapButton(size: .small, words: drawn, asIs: true," in flat(struct(group, "SettingRevert"))
     # the save bar: beside its words while all of it fits; else the words over the buttons, side by side while they fit
     # the bar, else one over the other, each across it, its words wrapping
     bar = flat(struct(code(ROOT), "SaveBar"))
@@ -887,15 +890,15 @@ def test_a_choice_is_a_whole_row_to_tap_on_the_phone():
     control = struct(code(GROUP), "SettingControl")
     phone = flat(phone_look.phone_path(control))
     assert ("Menu { Picker(selection: value) { ForEach(choices) { (choice: ServerSettings.Choice) in "
-            "Text(choice.label).tag(choice.value) } } label: { Text(setting.key) } .pickerStyle(.inline) } label: { "
-            "HStack(spacing: 6) { Text(Self.chosen(choices, value: row.value)) .font(Typeface.Look.text(.field)) "
+            "Text(choice.label.titled).tag(choice.value) } } label: { Text(setting.key) } .pickerStyle(.inline) } label: { "
+            "HStack(spacing: 6) { Text(Self.chosen(choices, value: row.value).titled) .font(Typeface.Look.text(.field)) "
             ".foregroundStyle(DWPalette.acc) .multilineTextAlignment(.leading) DWCaret(colour: DWPalette.acc) "
             "Spacer(minLength: 0) } .frame(maxWidth: .infinity, minHeight: CGFloat(DWLook.here.target), alignment: .leading) "
             ".contentShape(Rectangle()) } .menuStyle(.button) .menuIndicator(.hidden) .buttonStyle(.plain)") in phone
     assert ".pickerStyle(.menu)" not in phone
     assert re.search(r"static let onPhone = DWLook\((?:(?!\)\n).)*?target: 44,", core("DWLook.swift"), re.S)
     mac = flat(settings_look.mac_path(bare(control)))
-    assert "DWPopUp(words: Self.chosen(choices, value: row.value)) { Picker(selection: value)" in mac
+    assert "DWPopUp(words: Self.chosen(choices, value: row.value).titled) { Picker(selection: value)" in mac
     assert ".pickerStyle(.menu)" not in mac and "Menu {" not in mac
     # the row says the choice in its words; a value the choices don't hold, as itself
     assert ("static func chosen(_ choices: [ServerSettings.Choice], value: String) -> String { choices.first { "

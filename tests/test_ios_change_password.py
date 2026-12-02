@@ -353,7 +353,7 @@ def test_the_page_draws_as_the_spec_says():
                           screen)
         assert found and found.group(1) == kind, field
     assert screen.count(".textInputAutocapitalization(.never)") == 3 and screen.count(".autocorrectionDisabled()") == 3
-    assert ".navigationTitle(OwnPassword.title)" in screen
+    assert ".navigationTitle(OwnPassword.title.titled)" in screen
     # (27 Nov) no way back while it is out: the app's back and its swipe on iOS 26 and later, iOS's own before it and on
     # the Mac (AppBack.swift's appBackHidden - tests/test_ios_flat_bars.py)
     assert ".appBackHidden(flow.changing)" in screen and "navigationBarBackButtonHidden" not in screen

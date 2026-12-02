@@ -114,10 +114,10 @@ struct MacEventLogPage: View {
     }
 
     private var levelsMenu: some View {
-        DWPopUp(words: EventLog.label(level)) {
+        DWPopUp(words: EventLog.label(level).titled) {
             Picker(EventLog.levels, selection: $level) {
                 ForEach(EventLog.Shown.allCases, id: \.self) { (part: EventLog.Shown) in
-                    Text(EventLog.label(part)).tag(part)
+                    Text(EventLog.label(part).titled).tag(part)
                 }
             }
             .pickerStyle(.inline)
@@ -133,7 +133,7 @@ struct MacEventLogPage: View {
 
     /// Copy: the lines selected still shown, else every line shown - as drawn, newest first; said once copied.
     private func copy(_ shown: [EventLog.Line]) -> some View {
-        Button(EventLog.copy) {
+        Button(EventLog.copy.titled) {
             let chosen = shown.contains { (line: EventLog.Line) -> Bool in selected.contains(line.id) }
             guard let text = EventLog.copyShown(selected, of: shown) else { return }
             UIPasteboard.general.string = text
@@ -148,7 +148,7 @@ struct MacEventLogPage: View {
 
     /// Clear this view: this view only - deadwax keeps its lines, and new ones still come.
     private func clear(_ feed: EventStream.Feed) -> some View {
-        Button(EventLog.clearView) {
+        Button(EventLog.clearView.titled) {
             log.clear()
             selected = []
         }
@@ -225,7 +225,7 @@ private struct MacLogHeader: View {
         HStack(spacing: 0) {
             ForEach(EventLog.columns.indices, id: \.self) { (index: Int) in
                 MacLogCell(width: MacLogLook.widths[index]) {
-                    Text(EventLog.columns[index])
+                    Text(EventLog.columns[index].titled)
                         .lineLimit(1)
                 }
                 .frame(maxHeight: .infinity)
@@ -352,7 +352,7 @@ private struct MacLogProblem: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if log.feed.tryAgainShown {
-                Button(EventLog.tryAgain) {
+                Button(EventLog.tryAgain.titled) {
                     log.tryAgain()
                 }
                 .buttonStyle(DWButtonStyle(size: .small))

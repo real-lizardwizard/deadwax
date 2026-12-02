@@ -109,7 +109,7 @@ def test_a_tap_on_the_line_never_gets():
     action = button[button.index("return Button {") + len("return Button {"):button.index("} label: {")]
     assert action.strip() == "missingOpen.toggle()", action
     # the card's Get is the only thing that gets
-    assert code.count("onGet") == 2 and "Button(SourcesWords.get, action: onGet)" in code
+    assert code.count("onGet") == 2 and "Button(SourcesWords.get.titled, action: onGet)" in code
     for part in ("private func missingButton(", "private func missingTracks(", "private func missingRow("):
         assert "onGet" not in body(code, part) and "Get" not in re.sub(r"SourcesWords\.\w+", "", body(code, part)), part
 
@@ -138,7 +138,7 @@ def test_the_open_list_draws_what_core_gives_it():
     code = card()
     tracks = body(code, "private func missingTracks(")
     # a heading per disc only where the list has them, each a header, none above the first
-    assert ("ForEach(list.discs) { (disc: Sources.MissingDisc) in if list.headings { Text(SourcesWords.disc(disc.number)) "
+    assert ("ForEach(list.discs) { (disc: Sources.MissingDisc) in if list.headings { Text(SourcesWords.disc(disc.number).titled) "
             ".font(SourceCardLook.extraSmall) .foregroundStyle(DWPalette.t3)") in tracks
     assert ".padding(.top, disc.id == 0 ? 0 : SourceCardLook.discAbove)" in tracks
     assert tracks.count("SourcesWords.disc(") == 1 and ".accessibilityAddTraits(.isHeader)" in tracks

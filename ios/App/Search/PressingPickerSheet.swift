@@ -47,18 +47,18 @@ struct PressingPickerSheet: View {
                             .foregroundStyle(DWPalette.t2)
                     }
                     if !view.more.isEmpty && !expanded && !filtering {
-                        Button(Pressings.moreWords(view.more.count)) { expanded = true }
+                        Button(Pressings.moreWords(view.more.count).titled) { expanded = true }
                             .buttonStyle(DWButtonStyle())
                     }
                 }
             }
             .listStyle(.plain)
             .accessibilityLabel(Pressings.pressingsLabel)
-            .navigationTitle(Pressings.picker)
+            .navigationTitle(Pressings.picker.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(Pressings.done) { dismiss() }
+                    Button(Pressings.done.titled) { dismiss() }
                         .escapeCloses()
                 }
             }

@@ -54,11 +54,11 @@ private struct SongInfoBar: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationTitle(InfoWords.title)
+            .navigationTitle(InfoWords.title.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(InfoWords.done) { done() }
+                    Button(InfoWords.done.titled) { done() }
                         .escapeCloses()
                 }
             }

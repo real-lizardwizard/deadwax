@@ -134,9 +134,9 @@ def test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone():
     assert "pins.beginEdit(kind, keys:" in part
     assert "pins.moveInEdit(kind, from: from, to: to, rows: rows)" in part
     assert "pins.removeFromEdit(kind, pin.key)" in part
-    assert "Button(editing ? PinWords.done : PinWords.edit)" in part
+    assert "Button((editing ? PinWords.done : PinWords.edit).titled)" in part
     assert ".foregroundStyle(DWPalette.acc)" in part
-    assert "Text(kind == .album ? PinWords.allAlbums : PinWords.allArtists)" in part
+    assert "Text((kind == .album ? PinWords.allAlbums : PinWords.allArtists).titled)" in part
 
 
 def test_one_pins_model_asked_in_turn_and_drawn_only_from_its_newest_answer():
@@ -221,7 +221,7 @@ def test_the_pin_controls_and_the_macs_sidebar():
     controls = flat(code("Shared/PinControls.swift"))
     # the phone's: a bare glyph, pin or pin.fill; the Mac's: Pin or Pinned, lit as a chosen thing
     assert "Image(systemName: state.pinned ? PinWords.pinnedSymbol : PinWords.symbol)" in controls
-    assert "Button(state.pinned ? PinWords.pinned : PinWords.pin)" in controls
+    assert "Button((state.pinned ? PinWords.pinned : PinWords.pin).titled)" in controls
     assert ".buttonStyle(DWButtonStyle(kind: state.pinned ? .on : .normal))" in controls
     # every control's tap is one call, one POST (PinsModel.set)
     assert controls.count("pins.set(") == 1 and controls.count("PinTap.toggle(") == 3
@@ -299,7 +299,7 @@ def test_the_guide_says_where_pins_are_and_what_is_left_to_check():
     docs = (REPO / "docs" / "ios.md").read_text(encoding="utf-8")
     # the guide: the Library's part, the album's and the artist's top rows, Get's page, the Mac's sidebar and toolbars
     library = docs[docs.index("### Pins\n"):docs.index("### Shuffling your library")]
-    for words in ("**Pinned**", "**Edit**", "**All albums**", "**Done**", "Removed from the collection",
+    for words in ("**Pinned**", "**Edit**", "**All Albums**", "**Done**", "Removed from the collection",  # Title Case
                   "Not ready to play yet"):
         assert words in library, words
     # what the review's fixes changed: Find puts the pins away once you type (a departure from pins.md's "while Find is
@@ -328,7 +328,7 @@ def test_the_guide_says_where_pins_are_and_what_is_left_to_check():
     last = checks[checks.index("- **689 Both phones.** **Not done yet.**"):]
     assert "the Mac's sidebar" in last
     flat_checks = flat(checks)
-    assert "(Edit album > **Delete album…** > Delete permanently)" in flat_checks
+    assert "(Edit album > **Delete Album…** > Delete permanently)" in flat_checks
     assert "Albums is Downloaded, with no Pinned part" in flat_checks
     assert "only once the pins it has are more than 30 seconds old" in flat_checks
     # the re-review's A, on a phone and on the Mac

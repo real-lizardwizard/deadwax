@@ -28,7 +28,7 @@ struct TagsListView: View {
                     ForEach(Array(discs.enumerated()), id: \.offset) { (_: Int, disc: (disc: Int?, files: [AlbumFile])) in
                         if let number = disc.disc {
                             // .dw.ph .row.grp: 38 tall, its words at its foot, the heading's 15 semibold
-                            Text(TagEditWords.disc(number))
+                            Text(TagEditWords.disc(number).titled)
                                 .font(Typeface.Phone.text(.strip).weight(.semibold))
                                 .foregroundStyle(DWPalette.head)
                                 .padding(.horizontal, side)
@@ -86,10 +86,10 @@ struct TagsFoot: View {
         .confirmationDialog(EditWords.discardTitle, isPresented: Binding(get: { discarding != nil },
                                                                           set: { if !$0 { discarding = nil } }),
                             titleVisibility: .visible) {
-            Button(EditWords.discard, role: .destructive) {
+            Button(EditWords.discard.titled, role: .destructive) {
                 if let names = discarding { push(names) }
             }
-            Button(EditWords.keepEditing, role: .cancel) {}
+            Button(EditWords.keepEditing.titled, role: .cancel) {}
                 .returnCancels()
         }
     }
@@ -98,7 +98,7 @@ struct TagsFoot: View {
     /// whole words.
     private func selectButton(_ names: [String]) -> some View {
         let all = EditAlbumPage.allTicked(names, tags.selection)
-        return Button(all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll) {
+        return Button((all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll).titled) {
             tags.selection = EditAlbumPage.selectAll(names, tags.selection)
         }
         .buttonStyle(DWButtonStyle(size: .large))
@@ -112,7 +112,7 @@ struct TagsFoot: View {
         Button {
             open(EditAlbumPage.tagTargets(names, ticked: tags.selection))
         } label: {
-            Text(TagEditWords.editTracks(EditAlbumPage.ticked(names, tags.selection)))
+            Text(TagEditWords.editTracks(EditAlbumPage.ticked(names, tags.selection)).titled)
         }
         .buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))
         .disabled(names.isEmpty || model.writing)
@@ -156,7 +156,7 @@ struct TagsReadState: View {
             PhoneCard {
                 VStack(alignment: .leading, spacing: 8) {
                     ErrorNote(text: failure)
-                    Button(EditWords.lookAgain) {
+                    Button(EditWords.lookAgain.titled) {
                         Task {
                             await model.lookUp()
                             await tags.readFiles()
@@ -297,8 +297,8 @@ struct TrackPageView: View {
                 .macSheet()
         }
         .confirmationDialog(EditWords.discardTitle, isPresented: $discarding, titleVisibility: .visible) {
-            Button(EditWords.discard, role: .destructive) { push() }
-            Button(EditWords.keepEditing, role: .cancel) {}
+            Button(EditWords.discard.titled, role: .destructive) { push() }
+            Button(EditWords.keepEditing.titled, role: .cancel) {}
                 .returnCancels()
         }
         .task(id: ObjectIdentifier(tags)) { tags.start() }
@@ -329,7 +329,7 @@ struct TrackPageView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
-                Button(TrackInspector.editThis) {
+                Button(TrackInspector.editThis.titled) {
                     if [filename] != tags.editing && tags.unsaved {
                         discarding = true
                     } else {
@@ -587,12 +587,12 @@ struct EditTagsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(DWPalette.page)
-        .navigationTitle(TagEditWords.title)
+        .navigationTitle(TagEditWords.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button(AlbumInfoWords.done) { focused = nil }
+                Button(AlbumInfoWords.done.titled) { focused = nil }
             }
         }
         .phoneFoot { applyButton }
@@ -601,7 +601,7 @@ struct EditTagsView: View {
     /// What is being edited: one track's title, or the tracks, listed under "Editing these 12 tracks".
     @ViewBuilder private var editingSection: some View {
         let heading = TagEditWords.heading(filenames: tags.editing, files: tags.editingFiles)
-        PhoneGroup(legend: tags.album.album.isEmpty ? tags.album.path : tags.album.album) {
+        PhoneGroup(legend: tags.album.album.isEmpty ? tags.album.path : tags.album.album, asIs: true) {
             PhoneCard {
                 if tags.single {
                     Text(heading.isEmpty ? tags.editing.first ?? "" : heading)
@@ -623,7 +623,7 @@ struct EditTagsView: View {
                         .padding(.top, 8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     } label: {
-                        Text(TagEditWords.editingThese(tags.editing.count))
+                        Text(TagEditWords.editingThese(tags.editing.count).titled)
                             .foregroundStyle(DWPalette.text)
                     }
                     .tint(DWPalette.acc)
@@ -672,7 +672,7 @@ struct EditTagsView: View {
                     }
                     Spacer(minLength: 0)
                     if edited {
-                        Button(TagEditWords.undo) { tags.revert(field.key) }
+                        Button(TagEditWords.undo.titled) { tags.revert(field.key) }
                             .buttonStyle(DWButtonStyle(size: .small))
                             .accessibilityHint(TagEditWords.undoHint)
                     }
@@ -745,7 +745,7 @@ struct EditTagsView: View {
             HStack(spacing: 8) {
                 if tags.flow.applying { ProgressView().controlSize(.small) }
                 // one line: the foot (PhoneFoot) stops its text at xxxLarge, where Apply fills it with room to spare
-                Text(tags.flow.applying ? TagEditWords.saving : TagEditWords.apply)
+                Text((tags.flow.applying ? TagEditWords.saving : TagEditWords.apply).titled)
             }
         }
         .buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))

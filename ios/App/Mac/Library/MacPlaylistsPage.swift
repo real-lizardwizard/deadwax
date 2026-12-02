@@ -126,19 +126,19 @@ struct MacPlaylistsPage: View {
 
     @ViewBuilder private var tools: some View {
         let songs = playable
-        Button(PlaylistWords.newPlaylistRow) { newSheet = PlaylistsPage.NewSheet() }
+        Button(PlaylistWords.newPlaylistRow.titled) { newSheet = PlaylistsPage.NewSheet() }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(!reachability.online)
         MacGroove()
         Button(action: play) {
             HStack(spacing: 6) {
                 SharpSymbol(.play)
-                Text(PlaylistWords.play)
+                Text(PlaylistWords.play.titled)
             }
         }
         .buttonStyle(DWButtonStyle())
         .disabled(songs.isEmpty)
-        Button(ShuffleWords.shuffle, action: shuffle)
+        Button(ShuffleWords.shuffle.titled, action: shuffle)
             .buttonStyle(DWButtonStyle())
             .disabled(songs.isEmpty)
         Spacer(minLength: 0)
@@ -208,7 +208,7 @@ struct MacPlaylistsPage: View {
         return VStack(alignment: .leading, spacing: 8) {
             ErrorNote(text: PlaylistWords.listFailed(line.said), detail: line.detail)
             if retry {
-                Button(PlaylistWords.tryAgain) { Task { await playlists.ask(fresh: true) } }
+                Button(PlaylistWords.tryAgain.titled) { Task { await playlists.ask(fresh: true) } }
                     .buttonStyle(DWButtonStyle())
             }
         }

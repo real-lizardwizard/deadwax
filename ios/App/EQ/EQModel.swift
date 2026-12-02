@@ -235,6 +235,9 @@ final class EQModel {
     /// You's row and Now Playing's subtitle: the output now's name and its short setting.
     var now: (name: String, short: String) { EQScreenRules.now(settings, route: route) }
 
+    /// (Title Case) The output now's short setting as You's row and Now Playing's menu draw it (EQWords.shortShown).
+    var nowShort: String { EQWords.shortShown(settings.setting(for: route), in: settings) }
+
     /// Info's Sound row: "Bass Boost on James's AirPods Pro, preamp -6.4 dB" - none while Off.
     var infoSound: String? {
         EQScreenRules.infoSound(setting(route), in: settings, preamp: drawing(route.key).preamp)

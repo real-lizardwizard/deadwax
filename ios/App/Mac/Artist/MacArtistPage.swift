@@ -265,12 +265,12 @@ struct MacArtistPage: View {
             Button(action: desk.play) {
                 HStack(spacing: 6) {
                     SharpSymbol(.play)
-                    Text(PlaylistWords.play)
+                    Text(PlaylistWords.play.titled)
                 }
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(!desk.playable)
-            Button(ShuffleWords.shuffle, action: desk.shuffle)
+            Button(ShuffleWords.shuffle.titled, action: desk.shuffle)
                 .buttonStyle(DWButtonStyle())
                 .disabled(!desk.playable)
             if let theirs = desk.theirs {
@@ -287,13 +287,13 @@ struct MacArtistPage: View {
             switch fit {
             case .full:
                 if desk.offered.images {
-                    Button(ArtistPageFacts.Words.images) { desk.tool(.images) }
+                    Button(ArtistPageFacts.Words.images.titled) { desk.tool(.images) }
                         .buttonStyle(DWButtonStyle())
                         // their folder known first: the sheet asks by it
                         .disabled(!desk.managing.known)
                 }
                 if desk.offered.move, let current = desk.managing.current {
-                    Button(ArtistPageFacts.Words.moveAlbums) { desk.tool(.move) }
+                    Button(ArtistPageFacts.Words.moveAlbums.titled) { desk.tool(.move) }
                         .buttonStyle(DWButtonStyle())
                         .help(ArtistManageWords.moveItem(current))
                         .accessibilityLabel(ArtistManageWords.moveItem(current))
@@ -330,11 +330,11 @@ struct MacArtistPage: View {
             PinMenuItem(target: pinTarget)
         }
         if desk.offered.images {
-            Button(ArtistManageWords.imagesItem, systemImage: "photo.on.rectangle") { desk.tool(.images) }
+            Button(ArtistManageWords.imagesItem.titled, systemImage: "photo.on.rectangle") { desk.tool(.images) }
                 .disabled(!desk.managing.known)
         }
         if desk.offered.move, let current = desk.managing.current {
-            Button(ArtistManageWords.moveItem(current), systemImage: "folder") { desk.tool(.move) }
+            Button(TitleCase.named(current) { ArtistManageWords.moveItem($0) }, systemImage: "folder") { desk.tool(.move) }
         }
         if desk.offered.who {
             Button(ArtistManageWords.whoItem, systemImage: "person.crop.circle.badge.questionmark") { desk.tool(.who) }
@@ -433,7 +433,7 @@ struct MacArtistPage: View {
         case .failed(let failure):
             VStack(alignment: .leading, spacing: 8) {
                 ErrorNote(failure, gone: ErrorWords.artistGone, retry: true)
-                Button(LibraryWords.tryAgain, action: desk.reload)
+                Button(LibraryWords.tryAgain.titled, action: desk.reload)
                     .buttonStyle(DWButtonStyle())
             }
             .padding(Drawn.side)
@@ -447,7 +447,7 @@ struct MacArtistPage: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if desk.online && model.asks.someMissing {
-                        Button(LibraryWords.tryAgain, action: desk.tryAgain)
+                        Button(LibraryWords.tryAgain.titled, action: desk.tryAgain)
                             .buttonStyle(DWButtonStyle(size: .small))
                     }
                 }
@@ -515,7 +515,7 @@ struct MacArtistPage: View {
     /// goes (`trailing`: A2's albums order at the Albums heading's, Similar Artists' See All). A header to VoiceOver.
     private func sectionHead<Trailing: View>(_ words: String, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(words)
+            Text(words.titled)
                 .font(Typeface.Mac.text(.h3).weight(.semibold))
                 .foregroundStyle(DWPalette.head)
                 .accessibilityAddTraits(.isHeader)
@@ -692,7 +692,7 @@ struct MacArtistPage: View {
     /// order: a pop-up showing the order drawn, the phone's items in it, "Sort albums" to VoiceOver and the pointer.
     private var albumsHead: some View {
         sectionHead(ArtistWords.albumsHeading) {
-            DWPopUp(words: desk.albumOrder.shown.words, size: .small) {
+            DWPopUp(words: desk.albumOrder.shown.words.titled, size: .small) {
                 AlbumOrderItems(choice: desk.albumOrder)
             }
             .help(LastfmWords.sortAlbums)
@@ -712,7 +712,7 @@ struct MacArtistPage: View {
         let side = CGFloat(SimilarArtists.gridMin)
         sectionHead(LastfmWords.similarArtists) {
             if similar.seesAll {
-                Button(LastfmWords.seeAll, action: desk.seeAllSimilar)
+                Button(LastfmWords.seeAll.titled, action: desk.seeAllSimilar)
                     .buttonStyle(DWButtonStyle(size: .small))
             }
         }
@@ -905,13 +905,13 @@ struct MacArtistPage: View {
                 } label: {
                     HStack(spacing: 4) {
                         SharpSymbol(.play)
-                        Text(ArtistPageFacts.Words.play)
+                        Text(ArtistPageFacts.Words.play.titled)
                     }
                 }
                 .buttonStyle(DWButtonStyle(size: .small))
                 .disabled(!desk.playsAlbum(mine.albumId))
                 .accessibilityLabel(ArtistPageFacts.Words.playLabel(mine.title))
-                Button(ArtistPageFacts.Words.open) { open(row) }
+                Button(ArtistPageFacts.Words.open.titled) { open(row) }
                     .buttonStyle(DWButtonStyle(size: .small))
                     .accessibilityLabel(ArtistPageFacts.Words.openLabel(mine.title))
             case .theirs(let other):
@@ -920,11 +920,11 @@ struct MacArtistPage: View {
                         .controlSize(.small)
                         .accessibilityLabel(SearchWords.loading)
                 } else if ArtistPageFacts.offersGet(other, mayGet: desk.mayGet) {
-                    Button(ArtistPageFacts.Words.get) { open(row) }
+                    Button(ArtistPageFacts.Words.get.titled) { open(row) }
                         .buttonStyle(DWButtonStyle(kind: .on, size: .small))
                         .accessibilityLabel(ArtistPageFacts.Words.getLabel(other.title))
                 } else {
-                    Button(ArtistPageFacts.Words.open) { open(row) }
+                    Button(ArtistPageFacts.Words.open.titled) { open(row) }
                         .buttonStyle(DWButtonStyle(size: .small))
                         .accessibilityLabel(ArtistPageFacts.Words.openLabel(other.title))
                 }
@@ -959,7 +959,7 @@ private enum MacSimilarDrawn {
 /// header, so VoiceOver's Headings stop at About as they did at the pages' foot.
 struct MacAboutHeading: View {
     var body: some View {
-        Text(AboutWords.heading)
+        Text(AboutWords.heading.titled)
             .font(Typeface.Mac.text(.label).weight(.semibold))
             .foregroundStyle(DWPalette.label)
             .lineLimit(1)
@@ -1027,7 +1027,7 @@ private struct MacLastfmFoot: View {
                 .font(Typeface.Mac.text(.small))
                 .foregroundStyle(DWPalette.t2)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(LastfmWords.serverSettings) {
+            Button(LastfmWords.serverSettings.titled) {
                 navigation.open(.serverSettingsGroup(ServerSettings.connectionsGroup))
             }
             .buttonStyle(DWButtonStyle(size: .small))

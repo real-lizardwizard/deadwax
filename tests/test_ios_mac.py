@@ -313,9 +313,9 @@ def test_the_menus_are_mac_menus_and_nothing_else():
     assert '"' not in commands, "a string literal in the menus: their words are MacMenu's"
     assert re.findall(r"\b(Button|Toggle|Menu|CommandMenu)\(([^,){]*)", commands) == [
         #? (the Mac's Row Size) View > Row Size, a submenu of MacMenu's words (test_ios_mac_rows)
-        ("Menu", "MacMenu.Words.rowSize"),
-        ("CommandMenu", "MacMenu.Words.controls"), ("Menu", "MacMenu.Words.repeatMenu"),
-        ("Button", "item.words"), ("Toggle", "item.words"),
+        ("Menu", "MacMenu.Words.rowSize.titled"),
+        ("CommandMenu", "MacMenu.Words.controls.titled"), ("Menu", "MacMenu.Words.repeatMenu.titled"),
+        ("Button", "item.words.titled"), ("Toggle", "item.words.titled"),
     ]
     assert commands.count(".keyboardShortcut(Self.shortcut(item.shortcut))") == 2
     assert commands.count(".keyboardShortcut(") == 2 and commands.count(".disabled(!item.enabled)") == 2
@@ -478,7 +478,7 @@ def test_a_right_click_is_the_menus_own_items():
     queue = menu[menu.index("struct QueueMenu<Label: View>: View {"):menu.index("struct QueueMenuItems: View {")]
     assert "QueueMenuItems(request: request)" in queue and "Button(" not in queue, "the ••• draws the items, and only them"
     items = menu[menu.index("struct QueueMenuItems: View {"):]
-    assert "Button(AddToQueue.words, systemImage: AddToQueue.symbol)" in items
+    assert "Button(AddToQueue.words.titled, systemImage: AddToQueue.symbol)" in items
     # no context menu but these, each with the items - and the phone's own two long presses, exactly as they were
     for name, text in app.items():
         code = bare(text)
@@ -499,7 +499,7 @@ def test_a_right_click_is_the_menus_own_items():
             # offer, never a second one (tests/test_ios_requests_look.py holds the three to it)
             assert code.count(".macContextMenu") == 1
             assert (".macContextMenu { ForEach(offered, id: \\.self) { (action: RequestAction) in "
-                    "Button(action.words(row)) { act(action, row) } } }") in re.sub(r"\s+", " ", code)
+                    "Button(action.words(row).titled) { act(action, row) } } }") in re.sub(r"\s+", " ", code)
             continue
         uses = re.findall(r"\.macContextMenu \{ ([^}]*) \}", code)
         assert len(uses) == code.count(".macContextMenu"), name
@@ -621,7 +621,7 @@ def test_escape_presses_close_and_return_never_confirms():
         code = bare(app[name])
         assert code.index(".escapeCloses(") < code.index(".confirmationDialog(EditWords.discardTitle")
     platform = bare(app[PLATFORM]).split("\n#else\n")[0]
-    assert re.search(r"static func dialogCancel\(\) -> some View \{\s*Button\(QueuePickWords\.cancel, role: \.cancel\) \{\}"
+    assert re.search(r"static func dialogCancel\(\) -> some View \{\s*Button\(QueuePickWords\.cancel\.titled, role: \.cancel\) \{\}"
                      r"\s*\.returnCancels\(\)\s*\}", platform), "the app's own Cancel, never retyped"
     # (the review) where Close or Cancel throws typed words away without asking, Escape waits for nothing typed
     for name, guards in GUARDED_ESCAPES.items():
@@ -1216,9 +1216,9 @@ DEVICE_WORDS = {
     "Models/ServerModel.swift": [
         "DeadwaxClient(server: address, session: session, transport: transport, device: Platform.device)",
         "rekey.ended(outcome, device: Platform.device)"],
-    "You/YouView.swift": ["Text(YouWords.thisDevice(Platform.device))"],
-    "You/ThisPhoneSection.swift": [".navigationTitle(YouWords.thisDevice(Platform.device))"],
-    "EQ/EQImport.swift": ["Label(EQWords.Import.fromFiles(Platform.device), systemImage: \"doc\")"],
+    "You/YouView.swift": ["Text(YouWords.thisDevice(Platform.device).titled)"],
+    "You/ThisPhoneSection.swift": [".navigationTitle(YouWords.thisDevice(Platform.device).titled)"],
+    "EQ/EQImport.swift": ["Label(EQWords.Import.fromFiles(Platform.device).titled, systemImage: \"doc\")"],
     "EQ/EQScreen.swift": ["EQOtherOutputRow(output: other.output(Platform.device),"],
     "Models/DebugModel.swift": [
         "InstallExpiry.line(expiration: Self.profile()?.expiration, now: Date(), device: Platform.device)"],
@@ -1566,16 +1566,16 @@ def test_export_saves_through_the_save_panel_and_shares_as_before():
     export = bare(app["EQ/EQExport.swift"])
     menu = _body(export, "struct EQExportMenu: View")
     assert '"' not in re.sub(r'systemImage: "\s*"', "", menu), "no words of its own: Core's, by device"
-    assert 'Label(EQWords.Export.menu, systemImage: "square.and.arrow.up")' in app["EQ/EQExport.swift"]
+    assert 'Label(EQWords.Export.menu.titled, systemImage: "square.and.arrow.up")' in app["EQ/EQExport.swift"]
     assert "let sections = EQWords.Export.items(Platform.device)" in menu
     assert "if index > 0 { Divider() }" in menu
     assert ".disabled(!item.enabled(hasCorrection: setting.correction != nil))" in menu
-    assert "Label(EQWords.Export.menu, systemImage:" in menu
+    assert "Label(EQWords.Export.menu.titled, systemImage:" in menu
     assert re.search(r"\}\s*\.eqSavePanel\(\$saving\)\s*\}", menu), "the Save panel on the menu itself, not inside it"
     entry = _body(menu, "@ViewBuilder private func entry(_ item: EQWords.Export.Item, name: String) -> some View")
     assert re.search(r"case \.share:\s*ShareLink\(item: file\(item\.whole\), preview: SharePreview\(name\)\) \{\s*"
-                     r"Text\(item\.words\)\s*\}", entry)
-    assert re.search(r"case \.save:\s*Button\(item\.words\) \{ saving = file\(item\.whole\) \}", entry)
+                     r"Text\(item\.words\.titled\)\s*\}", entry)
+    assert re.search(r"case \.save:\s*Button\(item\.words\.titled\) \{ saving = file\(item\.whole\) \}", entry)
     assert menu.count("saving = ") == 1, "only a Save item sets it"
     assert re.search(r"private func file\(_ whole: Bool\) -> EQExportFile \{\s*"
                      r"EQExportFile\(setting: setting, settings: settings, whole: whole, rate: rate\)\s*\}", menu)

@@ -435,9 +435,9 @@ def test_the_pages_draw_as_the_spec_says():
     assert "public struct PeoplePerson: Decodable, Sendable, Equatable, Hashable, Identifiable" in PEOPLE_SWIFT
     assert "ForEach(state.knownOnly) { (entry: PeopleKnownOnly) in" in screen
     # Lock and + in the bar; Forget… behind a question
-    assert "Button(People.lock) {" in screen and "Image(systemName: People.addSymbol)" in screen
+    assert "Button(People.lock.titled) {" in screen and "Image(systemName: People.addSymbol)" in screen
     assert ".accessibilityLabel(People.addTitle)" in screen
-    assert "People.forgetQuestion(" in screen and "Button(People.forget, role: .destructive)" in screen
+    assert "People.forgetQuestion(" in screen and "Button(People.forget.titled, role: .destructive)" in screen
     assert "ManageNote(words: People.unlockedLine)" in screen
     assert "People.versionNote(people.navidrome)" in screen
     # Unlock People: the password manager's current password, its words and the plain-http note
@@ -449,7 +449,7 @@ def test_the_pages_draw_as_the_spec_says():
     assert "People.lockedReason(admin: person.admin, refused: person.can.permissions)" in screen
     assert "people.save(person)" in screen and "People.savesPermissions(person)" in screen
     assert "People.actions(person).filter(\\.offered)" in screen and "People.refusals(person)" in screen
-    assert "People.flipWords(" in screen and "Button(People.keepAsItIs, role: .cancel)" in screen
+    assert "People.flipWords(" in screen and "Button(People.keepAsItIs.titled, role: .cancel)" in screen
     assert "now.admin == asked.admin { people.flip(now) }" in screen
     # the sheets: Add, Reset, Remove - none closed while its write is out
     assert sheets.count(".interactiveDismissDisabled(flow.writing != nil)") == 3
@@ -458,7 +458,7 @@ def test_the_pages_draw_as_the_spec_says():
     for words in ("People.userLabel", "People.displayLabel", "People.passwordLabel", "People.againLabel",
                   "People.formProblem(flow.add)", "People.newPasswordLabel", "People.newAgainLabel",
                   "People.resetProblem(flow.resetPasswords, user: user)", "People.removeLines(shown)",
-                  "People.typeTheName", "People.removeButton(user)", "People.lockedNote"):
+                  "People.typeTheName", "TitleCase.named(user) { People.removeButton($0) }", "People.lockedNote"):
         assert words in sheets, words
     assert sheets.count("People.httpNote(at: server.address)") == 2
     assert sheets.count(".textContentType(.newPassword)") == 4

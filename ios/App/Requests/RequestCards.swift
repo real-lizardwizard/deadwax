@@ -71,7 +71,7 @@ private struct ButtonWords: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? CardSizes.titleLines : 1)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: !stacked, vertical: stacked)
@@ -319,7 +319,7 @@ private struct ReasonLine: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } label: {
-                    Text(ErrorWords.forWhoever)
+                    Text(ErrorWords.forWhoever.titled)
                         .font(Typeface.Phone.text(.small))
                         .foregroundStyle(DWPalette.t2)
                 }

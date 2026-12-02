@@ -34,14 +34,14 @@ struct EQPresetsScreen: View {
         let gone = EQScreenRules.goneLine(.pushed(key, route: eq.route.key), name: output.name)
         let yours = eq.settings.presets
         page {
-            EQPageTitle(words: EQWords.Presets.title)
+            EQPageTitle(words: EQWords.Presets.title.titled)
             if let gone {
                 EQPageNote(gone)
                     .eqListRow()
             }
             group(nil) {
                 if let custom {
-                    EQChoiceRow(name: EQWords.Presets.custom, note: EQWords.Presets.customNote,
+                    EQChoiceRow(name: EQWords.Presets.custom.titled, note: EQWords.Presets.customNote,
                                 chosen: Self.isCustom(tone)) {
                         eq.choose(.custom(custom), for: output)
                     }
@@ -66,7 +66,7 @@ struct EQPresetsScreen: View {
                 }
             }
         }
-        .navigationTitle(EQWords.Presets.title)
+        .navigationTitle(EQWords.Presets.title.titled)
         .eqDoneButton()
         .eqDockBack(.presets(key))
         .eqNameAlert($ask)
@@ -129,8 +129,8 @@ private struct YourPresetActions: ViewModifier {
 
     @ViewBuilder func body(content: Content) -> some View {
         let menu = content.contextMenu {
-            Button(EQWords.Presets.rename, systemImage: "pencil", action: rename)
-            Button(EQWords.Presets.delete, systemImage: "trash", role: .destructive, action: delete)
+            Button(EQWords.Presets.rename.titled, systemImage: "pencil", action: rename)
+            Button(EQWords.Presets.delete.titled, systemImage: "trash", role: .destructive, action: delete)
         }
         if Platform.mac {
             menu.accessibilityActions {
@@ -139,8 +139,8 @@ private struct YourPresetActions: ViewModifier {
             }
         } else {
             menu.swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                Button(EQWords.Presets.delete, role: .destructive, action: delete)
-                Button(EQWords.Presets.rename, action: rename)
+                Button(EQWords.Presets.delete.titled, role: .destructive, action: delete)
+                Button(EQWords.Presets.rename.titled, action: rename)
             }
         }
     }

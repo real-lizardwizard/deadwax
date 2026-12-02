@@ -102,11 +102,11 @@ struct MacSettingsRoot: View {
             .truncationMode(.tail)
         Spacer(minLength: 8)
         if settings {
-            Button(ManagingWords.label(.settings)) { navigation.open(.serverSettings) }
+            Button(ManagingWords.label(.settings).titled) { navigation.open(.serverSettings) }
                 .buttonStyle(DWButtonStyle())
         }
         if card.signsOut {
-            Button(row.label) { signOut() }
+            Button(row.label.titled) { signOut() }
                 .buttonStyle(DWButtonStyle())
                 .disabled(row.busy)
         }
@@ -143,9 +143,9 @@ struct MacSettingsRoot: View {
                 }
                 MacSettingsNote(words: YouWords.normalizationNote)
                 MacSettingsNote(words: YouWords.kept(Platform.device))
-                MacSettingsRow(label: EQWords.You.row, note: "\(now.name) \u{00B7} \(now.short)") {
+                MacSettingsRow(label: EQWords.You.row, note: "\(now.name) \u{00B7} \(eq.nowShort)") {
                     EQLink(route: .now) {
-                        Text(SettingsWords.openEQ)
+                        Text(SettingsWords.openEQ.titled)
                     }
                     .buttonStyle(DWButtonStyle())
                 }
@@ -203,13 +203,13 @@ struct MacSettingsRoot: View {
                                           name: @escaping (Choice) -> String,
                                           pick: @escaping (Choice) -> Void) -> some View {
         MacSettingsRow(label: title) {
-            DWPopUp(words: chosen.map(name) ?? "") {
+            DWPopUp(words: (chosen.map(name) ?? "").titled) {
                 Picker(title, selection: Binding<Choice?>(get: { chosen }, set: { (now: Choice?) -> Void in
                     guard live, let now, now != chosen else { return }
                     pick(now)
                 })) {
                     ForEach(choices, id: \.self) { (option: Choice) in
-                        Text(name(option)).tag(Choice?.some(option))
+                        Text(name(option).titled).tag(Choice?.some(option))
                     }
                 }
                 .pickerStyle(.inline)
@@ -238,10 +238,10 @@ struct MacSettingsRoot: View {
                 }
                 // (R9's review) both drawn while the downloads can't be read too, as the phone's page draws them
                 MacSettingsRow(label: DownloadWords.storageLimit, note: DownloadWords.storageFooter) {
-                    DWPopUp(words: downloads.storageLimit.label) {
+                    DWPopUp(words: downloads.storageLimit.label.titled) {
                         Picker(DownloadWords.storageLimit, selection: $downloads.storageLimit) {
                             ForEach(StorageLimit.allCases, id: \.self) { (choice: StorageLimit) in
-                                Text(choice.label).tag(choice)
+                                Text(choice.label.titled).tag(choice)
                             }
                         }
                         .pickerStyle(.inline)
@@ -250,14 +250,14 @@ struct MacSettingsRoot: View {
                     .accessibilityValue(downloads.storageLimit.label)
                 }
                 MacSettingsRow(label: DownloadWords.downloadOver, note: over.note) {
-                    DWPopUp(words: over.name) {
+                    DWPopUp(words: over.name.titled) {
                         Picker(DownloadWords.downloadOver,
                                selection: Binding<DownloadOver>(get: { downloads.downloadOver },
                                                                 set: { (choice: DownloadOver) -> Void in
                                                                     downloads.downloadOver = choice
                                                                 })) {
                             ForEach(DownloadOver.allCases, id: \.self) { (choice: DownloadOver) in
-                                Text(DownloadWords.over(choice, device: Platform.device).name).tag(choice)
+                                Text(DownloadWords.over(choice, device: Platform.device).name.titled).tag(choice)
                             }
                         }
                         .pickerStyle(.inline)
@@ -272,9 +272,9 @@ struct MacSettingsRoot: View {
                 }
                 MacSettingsRow(label: "") {
                     HStack(spacing: 6) {
-                        Button(SettingsWords.showDownloaded) { navigation.open(.downloaded) }
+                        Button(SettingsWords.showDownloaded.titled) { navigation.open(.downloaded) }
                             .buttonStyle(DWButtonStyle())
-                        Button(SettingsWords.downloadsList) { navigation.open(.downloads) }
+                        Button(SettingsWords.downloadsList.titled) { navigation.open(.downloads) }
                             .buttonStyle(DWButtonStyle())
                     }
                 }
@@ -282,10 +282,10 @@ struct MacSettingsRoot: View {
                     .textSelection(.enabled)
                 MacSettingsRow(label: "") {
                     HStack(spacing: 6) {
-                        Button(SettingsWords.changeAddress) { navigation.open(.serverAddress) }
+                        Button(SettingsWords.changeAddress.titled) { navigation.open(.serverAddress) }
                             .buttonStyle(DWButtonStyle())
                         if debug {
-                            Button("\(YouWords.debug)\u{2026}") { navigation.open(.debug) }
+                            Button("\(YouWords.debug)\u{2026}".titled) { navigation.open(.debug) }
                                 .buttonStyle(DWButtonStyle())
                         }
                     }
@@ -326,10 +326,10 @@ struct MacSettingsRoot: View {
                     MacSettingsRow(label: "") {
                         HStack(spacing: 6) {
                             if OwnPassword.changeOffered(server.me) {
-                                Button(SettingsWords.changePassword) { navigation.open(.changePassword) }
+                                Button(SettingsWords.changePassword.titled) { navigation.open(.changePassword) }
                                     .buttonStyle(DWButtonStyle())
                             }
-                            Button(row.label) { signOut() }
+                            Button(row.label.titled) { signOut() }
                                 .buttonStyle(DWButtonStyle())
                                 .disabled(row.busy)
                         }

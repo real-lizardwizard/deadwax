@@ -87,7 +87,7 @@ struct ServerAddressView: View {
     }
 
     private var checkButton: some View {
-        Button(server.checkingAddress ? "Checking\u{2026}" : "Check") { check() }
+        Button((server.checkingAddress ? "Checking\u{2026}" : "Check").titled) { check() }
             .buttonStyle(DWButtonStyle())
             .disabled(server.checkingAddress)
     }

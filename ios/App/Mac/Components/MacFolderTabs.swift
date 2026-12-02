@@ -41,7 +41,7 @@ struct MacFolderTabs<Tab: Hashable>: View {
         return Button {
             chosen = tab
         } label: {
-            Text(words(tab))
+            Text(words(tab).titled)
                 .font(Typeface.Mac.text(.control).weight(on ? .semibold : .regular))
                 .foregroundStyle(on ? MacPalette.chosenTabText : DWPalette.t2)
                 .lineLimit(1)

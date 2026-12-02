@@ -111,7 +111,7 @@ def test_the_sheet_draws_one_tab_under_its_back_link_and_strip():
     bar = member(sheet, "struct SheetTopBar<Trailing: View>: ViewModifier")
     order = [bar.index(part) for part in ("PhoneStrip(options: NowPlayingTabs.strip, words: NowPlayingTabs.Words.tab, shown: top.tab,",
                                           "\n            content\n",
-                                          "PhoneBack(words: NowPlayingTabs.Words.back) { top.close() }")]
+                                          "PhoneBack(words: NowPlayingTabs.Words.back.titled) { top.close() }")]
     assert order == sorted(order)
     #? one tab's page at a time, each once: the tab is the page drawn
     assert body.count("switch tab {") == 1
@@ -302,7 +302,11 @@ def test_the_drag_down_still_closes_now_playing():
 #? it draws; the phone's groups are pinned by digest there). (R17's review) Re-pinned for the review's fixes: the
 #? header's crossfade and trait, Advanced said once (dockAdvanced, EQCheckedGroup), the preset button fitted
 #? (EQAtMost), the root's way back (`.eqDockBack`), and the filter row's numbers (macDetail) and its left-out line.
-EQ_SCREEN_LIST = "38e9d6c6bba2eabd69fe3098d0712768cd85e7ca7271a19976eac838c16e39ca"
+#? (2 Dec - notes/ios.md "Title Case (2 Dec)") Re-pinned on purpose for the words alone: the buttons (Correction's
+#? find among them) and the filter row's type titled (`.titled`), and the two rows that report a choice drawn with its
+#? titled name (EQWords.shortShown, EQWords.Correction.shown) - nothing else in the list moved (its pin before,
+#? 38e9d6c6bba2eabd…).
+EQ_SCREEN_LIST = "2971bdfadc010d785c8421915195a02004577aa5121f28a6ddaec374db5a21d6"
 
 
 def mac_filter_row(text: str) -> str:

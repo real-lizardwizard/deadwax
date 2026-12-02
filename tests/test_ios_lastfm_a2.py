@@ -96,7 +96,7 @@ def test_the_order_is_the_devices_written_where_it_is_read():
     menu = code(MENU)
     assert inner(menu, "struct AlbumOrderItems: View {") == (
         "let choice: AlbumOrderChoice var body: some View { ForEach(AlbumOrder.allCases, id: \\.self) { (order: "
-        "AlbumOrder) in Toggle(order.words, isOn: Binding(get: { choice.shown == order }, set: { (_: Bool) -> Void in "
+        "AlbumOrder) in Toggle(order.words.titled, isOn: Binding(get: { choice.shown == order }, set: { (_: Bool) -> Void in "
         "choice.choose(order) })) } }")
     assert "Picker(" not in menu
     # the menu's choice the order drawn from, only with Last.fm on: else newest first
@@ -141,7 +141,7 @@ def test_most_played_is_offered_only_with_albums_by_plays_and_its_room_held():
     # the Mac's: a pop-up showing the order drawn, the same items, its room the same rule
     mac = code(MAC_PAGE)
     assert inner(mac, "private var albumsHead: some View {") == (
-        "sectionHead(ArtistWords.albumsHeading) { DWPopUp(words: desk.albumOrder.shown.words, size: .small) { "
+        "sectionHead(ArtistWords.albumsHeading) { DWPopUp(words: desk.albumOrder.shown.words.titled, size: .small) { "
         "AlbumOrderItems(choice: desk.albumOrder) } .help(LastfmWords.sortAlbums) "
         ".accessibilityLabel(LastfmWords.sortAlbums) .accessibilityValue(desk.albumOrder.shown.words) "
         ".albumOrderRoom(desk.albumOrder) }")
@@ -350,7 +350,7 @@ def test_a_tile_is_one_element_with_no_right_click():
 def test_see_all_pushes_the_grid_past_four():
     section = code(SECTION)
     head = body(body(section, "struct SimilarArtistsSection: View {"), "ArtistSectionHead(words: LastfmWords.similarArtists) {")
-    assert head == ("ArtistSectionHead(words: LastfmWords.similarArtists) { if shown.seesAll { Button(LastfmWords.seeAll) "
+    assert head == ("ArtistSectionHead(words: LastfmWords.similarArtists) { if shown.seesAll { Button(LastfmWords.seeAll.titled) "
                     "{ navigation.open(.similarArtists(route)) } .buttonStyle(DWButtonStyle(size: .small)) } }")
     assert inner(section, "var seesAll: Bool") == "drawn && SimilarArtists.seesAll(tiles)"
     assert "public static func seesAll(_ tiles: [Tile]) -> Bool { tiles.count > seeAllPast }" in flat(core("SimilarArtists.swift"))
@@ -358,7 +358,7 @@ def test_see_all_pushes_the_grid_past_four():
     view = code(VIEW)
     assert "seeAllSimilar: { navigation.open(.similarArtists(route)) })" in view
     mac = code(MAC_PAGE)
-    assert ("sectionHead(LastfmWords.similarArtists) { if similar.seesAll { Button(LastfmWords.seeAll, action: "
+    assert ("sectionHead(LastfmWords.similarArtists) { if similar.seesAll { Button(LastfmWords.seeAll.titled, action: "
             "desk.seeAllSimilar) .buttonStyle(DWButtonStyle(size: .small)) } }") in mac
     # the route: the grid at the readable width, on both devices
     routes = code("Shared/Routes.swift")
@@ -372,7 +372,7 @@ def test_see_all_pushes_the_grid_past_four():
     assert ("LazyVGrid(columns: [GridItem(.adaptive(minimum: side), spacing: SimilarArtistsDrawn.gap, alignment: .top)], "
             "alignment: .leading, spacing: 18)") in screen
     assert "@ScaledMetric(relativeTo: .footnote) private var scaled = SimilarArtistsDrawn.side" in screen
-    assert ".navigationTitle(LastfmWords.similarArtists)" in screen
+    assert ".navigationTitle(LastfmWords.similarArtists.titled)" in screen
     # the page's own tiles: met with the library's artists - the same id the artist page meets them with
     assert ("let tiles = listed ? SimilarArtists.tiles(model.lastfm?.similar, library: artists.similarLibrary(), page: "
             "route.id, mbid: mbid) : []") in screen

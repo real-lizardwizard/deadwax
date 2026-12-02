@@ -241,11 +241,11 @@ def test_the_managers_buttons_only_as_the_page_offers_them():
     mac = flat(bare(source(MAC_PAGE)))
     tools = body(mac, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
     full = tools[tools.index("case .full:"):tools.index("case .folded:")]
-    assert "if desk.offered.images { Button(ArtistPageFacts.Words.images) { desk.tool(.images) }" in full
+    assert "if desk.offered.images { Button(ArtistPageFacts.Words.images.titled) { desk.tool(.images) }" in full
     # (R6's review) Artist images… dimmed until their folder is known - the sheet asks by it - in the toolbar and the •••
     images = body(full, "if desk.offered.images {")
     assert images.endswith(".buttonStyle(DWButtonStyle()) .disabled(!desk.managing.known) }"), images
-    assert "if desk.offered.move, let current = desk.managing.current { Button(ArtistPageFacts.Words.moveAlbums)" in full
+    assert "if desk.offered.move, let current = desk.managing.current { Button(ArtistPageFacts.Words.moveAlbums.titled)" in full
     assert "if desk.offered.who { Button(ArtistManageWords.whoItem) { desk.tool(.who) }" in full
     assert full.count("desk.tool(") == 3
     # (pins, 27 Nov) and Pin last, for anyone - folded, in the ••• (toolItems' first)
@@ -277,7 +277,9 @@ def test_get_is_only_on_an_album_nobody_holds_and_opens_the_album_you_dont_have(
     assert "theirs?.open(other, client: server.client, online: reachability.online, navigation: navigation)" in listed
     theirs = body(view, "private struct ArtistTheirRow: View {")
     assert theirs.count("if get && !busy {") == 2, "the button and VoiceOver's action"
-    assert theirs.count("Button(ArtistPageFacts.Words.get, action: open)") == 2
+    # (Title Case, 2 Dec) the button drawn titled, VoiceOver's action as it was
+    assert theirs.count("Button(ArtistPageFacts.Words.get.titled, action: open)") == 1
+    assert theirs.count("Button(ArtistPageFacts.Words.get, action: open)") == 1
     # an album of yours has none: its row and its Mac row's buttons draw no Get
     assert "Words.get" not in body(view, "private struct ArtistAlbumRow: View {")
     mac = flat(bare(source(MAC_PAGE)))
@@ -285,9 +287,9 @@ def test_get_is_only_on_an_album_nobody_holds_and_opens_the_album_you_dont_have(
     yours = buttons[buttons.index("case .yours(let mine):"):buttons.index("case .theirs(let other):")]
     assert "Words.get" not in yours
     other = buttons[buttons.index("case .theirs(let other):"):]
-    assert ("} else if ArtistPageFacts.offersGet(other, mayGet: desk.mayGet) { Button(ArtistPageFacts.Words.get) "
+    assert ("} else if ArtistPageFacts.offersGet(other, mayGet: desk.mayGet) { Button(ArtistPageFacts.Words.get.titled) "
             "{ open(row) }") in other
-    assert "} else { Button(ArtistPageFacts.Words.open) { open(row) }" in other
+    assert "} else { Button(ArtistPageFacts.Words.open.titled) { open(row) }" in other
     # (R6's review) only for someone who may get albums - the request permission, as the album you don't have and
     # Requests hide Get without it: on the phone the row's chevron, on the Mac its Open, and the band's "10 more to get"
     # with it; every call of the rule, on both devices, says who is asking
@@ -337,7 +339,7 @@ def test_every_play_is_an_existing_call_in_the_tap():
         assert call in desk, call
     # the Mac's toolbar and its rows call the desk's, nothing between
     mac = flat(bare(source(MAC_PAGE)))
-    assert "Button(action: desk.play) {" in mac and "Button(ShuffleWords.shuffle, action: desk.shuffle)" in mac
+    assert "Button(action: desk.play) {" in mac and "Button(ShuffleWords.shuffle.titled, action: desk.shuffle)" in mac
     assert "Button { desk.playAlbum(mine.albumId) } label:" in mac
     top = body(mac, "private func openTop(_ row: TopSongs.Row) {")
     assert "case .have(let song, _): guard plays(song) else { return } desk.playTop(desk.top, row)" in top
@@ -399,7 +401,7 @@ def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
     assert "if !rows.isEmpty || desk.theirs != nil { albumsHead }" in table
     assert "private var albumsHead: some View { sectionHead(ArtistWords.albumsHeading) { DWPopUp(" in mac
     head = body(mac, "private func sectionHead<")
-    assert "HStack(alignment: .firstTextBaseline, spacing: 8) { Text(words)" in head
+    assert "HStack(alignment: .firstTextBaseline, spacing: 8) { Text(words.titled)" in head
     assert "Spacer(minLength: 0) trailing() }" in head
     assert ".frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))" in body(mac, "private func cell(")
     assert "@Environment(\\.macRowSize) private var rowSize" in source(MAC_PAGE)
@@ -549,9 +551,9 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? (R6's review) MacColumnList's parts every other list draws through, digested as at 31cab12d (R1c, before R6): the
 #? box - the body until R6's review, now `box` - the header, a heading's row, and a row's drawing up to its hit shape.
 #? Identical, so Albums, Artists, Playlists, an album's songs and a playlist's draw as before; a change to one is a
-#? change to every list, said in its commit.
+#? change to every list, said in its commit. (Title Case, 2 Dec: the header titles its column headings.)
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
-COLUMN_LIST_PARTS = {"box": "a82bb791900d4792", "header": "5ea8a1925d09454d", "heading": "0a5ad7e6350d6dee",
+COLUMN_LIST_PARTS = {"box": "a82bb791900d4792", "header": "19fb0259aeba13b3", "heading": "0a5ad7e6350d6dee",
                      "line": "a9d8642816c53a3b"}
 
 

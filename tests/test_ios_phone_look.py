@@ -1000,7 +1000,7 @@ def test_the_phones_pieces_read_and_grow_as_the_plan_says():
     assert ".focusable()" not in phone and ".arrowKeys" not in phone
     # (R1c; R2b's review) a phone segment's words in iOS's Large Content Viewer under a held finger, as the tab bar's
     segment = re.sub(r"\s+", " ", phone[phone.index("private func phoneSegment("):])
-    assert ".accessibilityShowsLargeContentViewer { Text(words(option)) }" in segment
+    assert ".accessibilityShowsLargeContentViewer { Text(words(option).titled) }" in segment
     # the Mac's toggle keeps its dot; the phone's .tog.sm draws none
     assert "if on, Platform.mac {" in files["Look/DWToggleStyle.swift"]
     assert resolved(".tog.sm.on::after")["display"] == "none"
@@ -1390,7 +1390,7 @@ def test_the_phone_is_flat():
     # (R18) an empty library's See All music the look's button on both devices (`.bordered`, the system's grey, gone)
     empty = albums[albums.index("struct EmptyLibraryNote"):albums.index("struct RefreshProblemNote")]
     assert "Platform.mac" not in empty and ".bordered" not in empty
-    assert " StoreAlbumsLink { Text(LibraryWords.seeAllMusic) } .buttonStyle(DWButtonStyle()) " in empty, empty
+    assert " StoreAlbumsLink { Text(LibraryWords.seeAllMusic.titled) } .buttonStyle(DWButtonStyle()) " in empty, empty
     mini = re.sub(r"\s+", " ", bare((APP / "Player" / "MiniPlayerView.swift").read_text(encoding="utf-8")))
     assert (".padding(.vertical, 3) .background(DWPalette.scrubTagFace, in: DWCorners.chipShape) "
             ".overlay(DWCorners.chipShape.strokeBorder(DWPalette.line,") in mini
@@ -1640,7 +1640,7 @@ def test_every_place_you_type_on_the_phone_is_still_a_box():
     assert manual.count("prompt: Text(ManualSearch.") == 2 and manual.count(".foregroundStyle(DWPalette.t3)") == 2
     assert "Text(ManualSearch.footer) .font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2)" in manual
     # (R19) the look's primary, large and across the page
-    assert ("Button(ManualSearch.search, action: search) .buttonStyle(DWButtonStyle(kind: .pri, size: .large, "
+    assert ("Button(ManualSearch.search.titled, action: search) .buttonStyle(DWButtonStyle(kind: .pri, size: .large, "
             "fills: true))") in manual
     # Platform's phone half of searchField is still iOS's own search field in the navigation bar - (R7's review) though
     # Search, its only caller, now draws the look's well of its own (tests/test_ios_search_look.py)

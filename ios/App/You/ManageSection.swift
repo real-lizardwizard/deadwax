@@ -38,7 +38,7 @@ struct ManageSection: View {
                     if tool == .edit {
                         // (Phase 8, slice 1) the app's own: Choose the folder
                         NavigationLink(value: AppRoute.chooseFolder) {
-                            SettingsGo { Text(ManagingWords.label(tool)) }
+                            SettingsGo { Text(ManagingWords.label(tool).titled) }
                         }
                         .buttonStyle(.plain)
                     } else if tool == .queue {
@@ -46,7 +46,7 @@ struct ManageSection: View {
                         // (You.tsx's badge; never on a tab), nothing while nobody knows it or it is none
                         NavigationLink(value: AppRoute.needsALook) {
                             SettingsGo {
-                                Text(ManagingWords.label(tool))
+                                Text(ManagingWords.label(tool).titled)
                             } value: {
                                 Text(queueCount.count.value)
                                     .foregroundStyle(DWPalette.t3)
@@ -59,25 +59,25 @@ struct ManageSection: View {
                     } else if tool == .care {
                         // (Phase 8, slice 7) the app's own: Rescan, the runs and In nobody's library
                         NavigationLink(value: AppRoute.libraryCare) {
-                            SettingsGo { Text(ManagingWords.label(tool)) }
+                            SettingsGo { Text(ManagingWords.label(tool).titled) }
                         }
                         .buttonStyle(.plain)
                     } else if tool == .settings {
                         // (Phase 8, slice 8) the app's own: Connections, the verdict and the server's settings
                         NavigationLink(value: AppRoute.serverSettings) {
-                            SettingsGo { Text(ManagingWords.label(tool)) }
+                            SettingsGo { Text(ManagingWords.label(tool).titled) }
                         }
                         .buttonStyle(.plain)
                     } else if tool == .log {
                         // (Phase 8, slice 9) the app's own: the event log, live
                         NavigationLink(value: AppRoute.eventLog) {
-                            SettingsGo { Text(ManagingWords.label(tool)) }
+                            SettingsGo { Text(ManagingWords.label(tool).titled) }
                         }
                         .buttonStyle(.plain)
                     } else if tool == .people {
                         // (Phase 8, slice 11) the app's own: People, unlocked with your Navidrome password
                         NavigationLink(value: AppRoute.people) {
-                            SettingsGo { Text(ManagingWords.label(tool)) }
+                            SettingsGo { Text(ManagingWords.label(tool).titled) }
                         }
                         .buttonStyle(.plain)
                     }

@@ -293,14 +293,14 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
                                                         "struct ArtistSectionHead<Trailing: View>: View {")
     mac_artist = code(MAC_ARTIST)
     assert body(mac_artist, "struct MacAboutHeading: View {") == (
-        "struct MacAboutHeading: View { var body: some View { Text(AboutWords.heading) "
+        "struct MacAboutHeading: View { var body: some View { Text(AboutWords.heading.titled) "
         ".font(Typeface.Mac.text(.label).weight(.semibold)) .foregroundStyle(DWPalette.label) .lineLimit(1) "
         ".accessibilityAddTraits(.isHeader) } }")
     assert "MacAboutHeading" not in section
     box = code("Mac/Components/MacGroupBox.swift")
     # the heading as a group box's legend draws its own - (Info sorted, 2 Dec) the quiet legend, `loud` being Info's
     # boxes alone and About's heading not one
-    assert ("Text(legend) .font(Typeface.Mac.text(loud ? Typeface.Mac.Loud.title : .label).weight(loud ? .bold : "
+    assert ("Text(asIs ? legend : legend.titled) .font(Typeface.Mac.text(loud ? Typeface.Mac.Loud.title : .label).weight(loud ? .bold : "
             ".semibold)) .foregroundStyle(loud ? DWPalette.text : DWPalette.label) .lineLimit(1)") in box
     # both Mac About views whole: the artist page's heading over its words, 8 under the name's lines, in the band; the
     # album page's 10 under the status words in the hero, or its row - each the place AboutPlace holds
@@ -319,7 +319,7 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
         "-> Void in whole = true }) { (words: AboutWordsElement) in VStack(alignment: .leading, spacing: AboutDrawn.gap) "
         "{ MacAboutHeading() words } .padding(.top, AboutDrawn.macAlbumAbove) } .fixedSize(horizontal: false, vertical: "
         "true) } @ViewBuilder private var row: some View { let drawn = HStack(alignment: .center, spacing: "
-        "AboutDrawn.macRowGap) { MacAboutHeading() Button(AboutWords.moreWords) { whole = true } "
+        "AboutDrawn.macRowGap) { MacAboutHeading() Button(AboutWords.moreWords.titled) { whole = true } "
         ".buttonStyle(DWButtonStyle(size: .small)) Spacer(minLength: 0) } .padding(.top, AboutDrawn.macAlbumAbove) "
         "switch slot { case .words: drawn .transition(.opacity) case .room: drawn .hidden() .accessibilityHidden(true) "
         ".transition(.opacity) case .absent: EmptyView() } } }")
@@ -380,7 +380,7 @@ def test_three_lines_more_or_less_and_the_link_beside_the_app():
         "least = faces.footLeast { footParts(more: more) .frame(minHeight: least) } else if more || "
         "AboutBlock.credited(drawn.paragraph) != nil { footParts(more: more) } }")
     parts = body(words, "@ViewBuilder private func footParts(")
-    assert ("Button(open ? AboutWords.less : AboutWords.more, action: toggle) .buttonStyle(DWButtonStyle(size: .small))"
+    assert ("Button((open ? AboutWords.less : AboutWords.more).titled, action: toggle) .buttonStyle(DWButtonStyle(size: .small))"
             in parts)
     assert "AboutCredit(drawn: drawn, faces: faces)" in parts
     # stacked at the accessibility sizes, beside each other otherwise
@@ -389,7 +389,7 @@ def test_three_lines_more_or_less_and_the_link_beside_the_app():
     # the link: a Link, so the system's browser opens it beside the app (Safari, the Mac's own) - never a web view
     credit = body(words, "struct AboutCredit: View {")
     assert ("let link = AboutBlock.url(drawn.paragraph) if let link, let paragraph = drawn.paragraph { "
-            "Link(AboutWords.source(paragraph.source), destination: link) .font(faces.credit) "
+            "Link(AboutWords.source(paragraph.source).titled, destination: link) .font(faces.credit) "
             ".foregroundStyle(DWPalette.acc) .buttonStyle(.borderless) .lineLimit(typeSize.isAccessibilitySize ? 3 : 1) "
             ".fixedSize(horizontal: false, vertical: true) .frame(minHeight: faces.target) .contentShape(Rectangle()) }"
             ) in credit

@@ -72,7 +72,7 @@ struct LibraryPinnedPart<Shelf: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
             }
-            Text(kind == .album ? PinWords.allAlbums : PinWords.allArtists)
+            Text((kind == .album ? PinWords.allAlbums : PinWords.allArtists).titled)
                 .font(Typeface.subheadline.weight(.semibold))
                 .foregroundStyle(DWPalette.head)
                 .padding(.bottom, PinnedLook.headFoot)
@@ -87,12 +87,12 @@ struct LibraryPinnedPart<Shelf: View>: View {
     /// accent's) at its trailing end.
     private var heading: some View {
         HStack(alignment: .lastTextBaseline, spacing: 8) {
-            Text(PinWords.pinned)
+            Text(PinWords.pinned.titled)
                 .font(Typeface.subheadline.weight(.semibold))
                 .foregroundStyle(DWPalette.head)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
-            Button(editing ? PinWords.done : PinWords.edit) {
+            Button((editing ? PinWords.done : PinWords.edit).titled) {
                 editTapped()
             }
             .font(Typeface.footnote.weight(.medium))

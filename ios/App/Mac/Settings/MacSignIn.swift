@@ -151,7 +151,7 @@ struct MacSignIn: View {
                 Button {
                     submit()
                 } label: {
-                    Text(lines.button)
+                    Text(lines.button.titled)
                         .frame(minWidth: 72)
                 }
                 .buttonStyle(DWButtonStyle(kind: .pri))
@@ -189,7 +189,7 @@ struct MacSignIn: View {
                         .onSubmit { check() }
                         .font(Typeface.Mac.mono(.base))
                         .modifier(MacSignInField(focused: focused == .address))
-                    Button(server.checkingAddress ? SettingsWords.checking : SettingsWords.check) { check() }
+                    Button((server.checkingAddress ? SettingsWords.checking : SettingsWords.check).titled) { check() }
                         .buttonStyle(DWButtonStyle(size: .small))
                         .disabled(server.checkingAddress)
                 }
@@ -218,7 +218,7 @@ struct MacSignIn: View {
     }
 
     private func whoever(_ words: String) -> some View {
-        DisclosureGroup(ErrorWords.forWhoever) {
+        DisclosureGroup(ErrorWords.forWhoever.titled) {
             Text(words)
                 .foregroundStyle(DWPalette.t2)
                 .textSelection(.enabled)

@@ -112,7 +112,7 @@ def test_the_phones_page_is_flat_and_drawn_as_iNeedsALook():
     # Marked fine · N at the top's right: its count the facet's, on while it shows, All again when pressed then
     fine = flat(body(screen, "private func markedFine("))
     assert "model.choose(facet: NeedsLookPage.markedFineTapped(model.pressed))" in fine
-    assert "Text(NeedsLookPage.markedFineWords(fine.count)) .fontWeight(on ? .semibold : .regular)" in fine
+    assert "Text(NeedsLookPage.markedFineWords(fine.count).titled) .fontWeight(on ? .semibold : .regular)" in fine
     assert ".accessibilityAddTraits(on ? .isSelected : [])" in fine
     assert ("if page.allowed, model.state == .list, let fine = NeedsLookPage.markedFine(model.chips) { "
             "ToolbarItem(placement: .topBarTrailing) { markedFine(fine) } }") in page
@@ -328,8 +328,8 @@ def test_stepping_on_the_mac_never_loses_typed_work():
     kept_editing = flat(body(mac, "private func keptEditing() {"))
     assert "case .step: selected = current" in kept_editing
     assert "case .opening: navigation.macEditAnswered(discard: false)" in kept_editing
-    assert ("Button(EditWords.discard, role: .destructive) { discarded() } "
-            "Button(EditWords.keepEditing, role: .cancel) { keptEditing() } .returnCancels()") in page
+    assert ("Button(EditWords.discard.titled, role: .destructive) { discarded() } "
+            "Button(EditWords.keepEditing.titled, role: .cancel) { keptEditing() } .returnCancels()") in page
     # the page's body reads no typed work: holdsWork only in the actions and MacEditHolding
     body_only = flat(body(mac, "    var body: some View {"))
     for word in ("holdsWork", "unsaved", ".fields"):
@@ -554,8 +554,8 @@ def test_the_queue_foot_fits_every_editor():
     # purple and the red semibold) and room (11), Apply's least (72), the line's 12
     whole = flat(footer)
     assert ".padding(.horizontal, 16)" in whole
-    assert "Button { Task { await model.apply() } } label: { Text(RetagWords.apply) .frame(minWidth: 72) }" in whole
-    assert "Text(NeedsLookWords.nextAlbum) .frame(minWidth: 72)" in whole
+    assert "Button { Task { await model.apply() } } label: { Text(RetagWords.apply.titled) .frame(minWidth: 72) }" in whole
+    assert "Text(NeedsLookWords.nextAlbum.titled) .frame(minWidth: 72)" in whole
     assert "buttonPadding: 11," in core("DWLook.swift")
     typeface = source("Shared/Typeface.swift")
     for size in ("case control = 12.5", "case .button: return .control", "case small = 12"):
@@ -676,10 +676,10 @@ def test_the_macs_page_keeps_its_selection_on_the_session():
 def test_the_macs_queue_bar_waits_for_the_step_gate():
     # (M1) the Mac's ‹ and Skip › dimmed by the editor's gate, as the phone's are
     bar = flat(body(bare(source(WINDOW)), "struct MacEditQueueBar: View {"))
-    assert ("Button(NeedsLookPage.back) { queue.take(-1) } .buttonStyle(DWButtonStyle(size: .small)) "
+    assert ("Button(NeedsLookPage.back.titled) { queue.take(-1) } .buttonStyle(DWButtonStyle(size: .small)) "
             ".accessibilityLabel(NeedsLookWords.previous) .help(NeedsLookWords.previous) "
             ".disabled(!nav.back || !model.canStep)") in bar
-    assert ("Button(nav.forward) { queue.take(1) } .buttonStyle(DWButtonStyle(size: .small)) "
+    assert ("Button(nav.forward.titled) { queue.take(1) } .buttonStyle(DWButtonStyle(size: .small)) "
             ".accessibilityLabel(nav.forwardSpoken) .accessibilityHint(nav.nextAlbum ? \"\" : NeedsLookWords.skipHint) "
             ".help(nav.nextAlbum ? nav.forwardSpoken : NeedsLookWords.skipHint) "
             ".disabled(!nav.on || !model.canStep) }") in bar

@@ -24,7 +24,7 @@ struct TopSongsSection: View {
         VStack(alignment: .leading, spacing: 0) {
             ArtistSectionHead(words: LastfmWords.topSongs) {
                 if rows.count > TopSongs.shown {
-                    Button(LastfmWords.seeAll) {
+                    Button(LastfmWords.seeAll.titled) {
                         navigation.open(.topSongs(route))
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
@@ -55,7 +55,7 @@ struct ArtistSectionHead<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(words)
+            Text(words.titled)
                 .font(Typeface.subheadline.weight(.semibold))
                 .foregroundStyle(DWPalette.head)
                 .accessibilityAddTraits(.isHeader)
@@ -93,7 +93,7 @@ struct LastfmCredit: View {
     var body: some View {
         Group {
             if let page = LastfmLink.url(lastfmPage) {
-                Link(LastfmWords.credit, destination: page)
+                Link(LastfmWords.credit.titled, destination: page)
                     .foregroundStyle(DWPalette.acc)
             } else {
                 Text(LastfmWords.credit)

@@ -151,7 +151,7 @@ struct MacLibraryCarePage: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 ErrorNote(text: care.failure ?? LibraryCare.readFailed)
                     .font(Typeface.Mac.text(.base))
-                Button(LibraryCare.tryAgain) {
+                Button(LibraryCare.tryAgain.titled) {
                     care.retry()
                 }
                 .buttonStyle(DWButtonStyle(size: .small))
@@ -216,7 +216,7 @@ private struct MacCareTools: View {
                     if let under = care.runs.under {
                         lit(under.kind, under.run)
                     } else {
-                        DWPopUp(words: LibraryCare.getMenu) {
+                        DWPopUp(words: LibraryCare.getMenu.titled) {
                             ForEach(BulkTargets.kinds, id: \.self) { (kind: BulkTargets.Kind) in
                                 getItem(kind)
                             }
@@ -228,9 +228,9 @@ private struct MacCareTools: View {
             }
             // narrowest: everything the page does, in one pop-up
             HStack(spacing: 6) {
-                DWPopUp(words: LibraryCare.menuLabel) {
+                DWPopUp(words: LibraryCare.menuLabel.titled) {
                     if parts.rescan {
-                        Button(care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary) {
+                        Button((care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary).titled) {
                             care.rescan()
                         }
                         .disabled(!care.rescanOpen(online: online))
@@ -242,7 +242,7 @@ private struct MacCareTools: View {
                         }
                         if let under = care.runs.under {
                             Divider()
-                            Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind))) {
+                            Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)).titled) {
                                 care.stop(under.kind)
                             }
                             .disabled(care.runs.stopping(under.kind))
@@ -255,7 +255,7 @@ private struct MacCareTools: View {
     }
 
     private var rescan: some View {
-        Button(care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary) {
+        Button((care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary).titled) {
             care.rescan()
         }
         .buttonStyle(DWButtonStyle())
@@ -269,7 +269,7 @@ private struct MacCareTools: View {
             lit(kind, under.run)
         } else {
             let targets = snapshot.targets(kind)
-            Button(Self.getWords(kind, targets: targets)) {
+            Button(Self.getWords(kind, targets: targets).titled) {
                 care.start(kind)
             }
             .buttonStyle(DWButtonStyle())
@@ -280,7 +280,7 @@ private struct MacCareTools: View {
 
     /// The running kind's button, lit (`.btn.on`), saying where the run is - it presses nothing: Stop ends the run.
     private func lit(_ kind: BulkTargets.Kind, _ run: BulkTargets.Run) -> some View {
-        Button(LibraryCare.getting(kind, run)) {}
+        Button(LibraryCare.getting(kind, run).titled) {}
             .buttonStyle(DWButtonStyle(kind: .on))
             .allowsHitTesting(false)
             .accessibilityRemoveTraits(.isButton)
@@ -289,7 +289,7 @@ private struct MacCareTools: View {
     /// A kind's Get in a pop-up.
     private func getItem(_ kind: BulkTargets.Kind) -> some View {
         let targets = snapshot.targets(kind)
-        return Button(Self.getWords(kind, targets: targets)) {
+        return Button(Self.getWords(kind, targets: targets).titled) {
             care.start(kind)
         }
         .disabled(targets?.isEmpty != false || !snapshot.startOpen(kind))
@@ -298,7 +298,7 @@ private struct MacCareTools: View {
     /// Stop after this album, while a run goes: the album under way finishes first (Stopping after 4 of 14, once pressed).
     @ViewBuilder private var stop: some View {
         if let under = care.runs.under {
-            Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind))) {
+            Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)).titled) {
                 care.stop(under.kind)
             }
             .buttonStyle(DWButtonStyle())
@@ -368,7 +368,7 @@ private struct MacRereadFailure: View {
                     .foregroundStyle(DWPalette.redChipText)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button(LibraryCare.tryAgain) {
+                Button(LibraryCare.tryAgain.titled) {
                     care.retry()
                 }
                 .buttonStyle(DWButtonStyle(size: .small))
@@ -518,13 +518,13 @@ private struct MacKindRow: View {
     @ViewBuilder private func button(under: CareRuns.Under?, targets: [ScanAlbum]?) -> some View {
         let runs = care.runs
         if let under {
-            Button(LibraryCare.toolbarStop(under.run, stopping: runs.stopping(kind))) {
+            Button(LibraryCare.toolbarStop(under.run, stopping: runs.stopping(kind)).titled) {
                 care.stop(kind)
             }
             .buttonStyle(DWButtonStyle(size: .small))
             .disabled(runs.stopping(kind))
         } else if let targets, !targets.isEmpty {
-            Button(LibraryCare.startLabel(kind, count: targets.count)) {
+            Button(LibraryCare.startLabel(kind, count: targets.count).titled) {
                 care.start(kind)
             }
             .buttonStyle(DWButtonStyle(size: .small))
@@ -560,7 +560,7 @@ private struct MacHeldBoxes: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 8)
                             if let more = Held.showLabel(all: model.all, count: answer.albums.count) {
-                                Button(more) {
+                                Button(more.titled) {
                                     model.all.toggle()
                                 }
                                 .buttonStyle(DWButtonStyle(size: .small))
@@ -571,7 +571,7 @@ private struct MacHeldBoxes: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         ErrorNote(text: problem)
                             .font(Typeface.Mac.text(.small))
-                        Button(LibraryCare.tryAgain) {
+                        Button(LibraryCare.tryAgain.titled) {
                             Task { await model.read() }
                         }
                         .buttonStyle(DWButtonStyle(size: .small))
@@ -752,11 +752,11 @@ private struct MacFlagRow: View {
             MacCareCell(width: MacCareLook.flagButtonsWidth) {
                 HStack(spacing: 6) {
                     Spacer(minLength: 0)
-                    Button(Held.addForThem) {
+                    Button(Held.addForThem.titled) {
                         model.act(flag, .add, online: online)
                     }
                     .buttonStyle(DWButtonStyle(kind: .pri, size: .small))
-                    Button(Held.dismiss) {
+                    Button(Held.dismiss.titled) {
                         model.act(flag, .dismiss, online: online)
                     }
                     .buttonStyle(DWButtonStyle(size: .small))

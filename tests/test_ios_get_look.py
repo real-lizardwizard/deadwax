@@ -96,13 +96,13 @@ def test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header():
             "else if !request.subtitle.isEmpty {") in body
     assert ".toolbar(docked ? .hidden : .automatic, for: .navigationBar)" in body
     # no Close and no bar's Search again in the dock: both only where there is a bar
-    assert "if !pushed && !docked { ToolbarItem(placement: .cancellationAction) { Button(SourcesLook.close) {" in body
+    assert "if !pushed && !docked { ToolbarItem(placement: .cancellationAction) { Button(SourcesLook.close.titled) {" in body
     assert "if foundFolders && !docked { ToolbarItem(placement: .topBarTrailing) { againInBar } }" in body
     assert "private var docked: Bool { kept != nil }" in flat(page)
     assert "closeDock" not in page
     header = flat(member(page, "private var dockHeader: some View"))
     assert header.startswith("private var dockHeader: some View { DockHeader { if !request.subtitle.isEmpty {")
-    assert ("} trailing: { if foundFolders { Button(SourcesWords.searchAgain) { toggleAgain(.top) } "
+    assert ("} trailing: { if foundFolders { Button(SourcesWords.searchAgain.titled) { toggleAgain(.top) } "
             ".buttonStyle(DWButtonStyle(kind: again == .top ? .on : .normal, size: .small)) .fixedSize() "
             ".accessibilityValue(again == .top ? SourcesWords.expanded : SourcesWords.collapsed) } } }") in header
     # one button, one toggle: Search again sent once, and only from here or its own two places
@@ -175,7 +175,7 @@ def test_the_sources_states_and_query_field_are_in_the_looks_type():
     assert "static let fieldInside: CGFloat = 8" in flat(page)
     # Search again under the folders: the look's button
     again = flat(member(page, "@ViewBuilder private var searchAgain: some View"))
-    assert "Button(SourcesWords.searchAgain) { toggleAgain(.bottom) } .buttonStyle(DWButtonStyle())" in again
+    assert "Button(SourcesWords.searchAgain.titled) { toggleAgain(.bottom) } .buttonStyle(DWButtonStyle())" in again
 
 
 # ----------------------------------------------------------------------------- the store line, Manual search
@@ -203,7 +203,7 @@ def test_the_store_line_is_gets_box_on_the_mac_and_flat_on_the_phone():
 
 def test_manual_searchs_search_is_the_looks_primary():
     manual = flat(code(MANUAL))
-    assert ("Button(ManualSearch.search, action: search) .buttonStyle(DWButtonStyle(kind: .pri, size: .large, "
+    assert ("Button(ManualSearch.search.titled, action: search) .buttonStyle(DWButtonStyle(kind: .pri, size: .large, "
             "fills: true)) .disabled(!searchable) .padding(.top, 20)") in manual
     assert "Text(ManualSearch.footer) .font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2)" in manual
 
@@ -296,14 +296,14 @@ def test_a_choice_setting_sends_exactly_what_the_system_picker_sent():
     mac = settings_look.mac_path(control)
     phone = phone_look.phone_path(control)
     # the Mac's: the look's pop-up, the chosen choice its words, its menu the Picker - inline, as the phone's menu holds it
-    assert re.search(r"DWPopUp\(words: Self\.chosen\(choices, value: row\.value\)\) \{ Picker\(selection: value\)",
+    assert re.search(r"DWPopUp\(words: Self\.chosen\(choices, value: row\.value\)\.titled\) \{ Picker\(selection: value\)",
                      flat(mac))
     assert ".pickerStyle(.inline) } .frame(maxWidth: .infinity, alignment: .leading) .accessibilityLabel(setting.key)" in flat(mac)
     assert ".pickerStyle(.menu)" not in mac and ".tint(" not in mac
     # the very Picker the phone's menu holds (and the Mac's system pop-up was): the same binding, choices and tags
     assert picker_block(mac) == picker_block(phone)
     assert picker_block(mac) == ("Picker(selection: value) { ForEach(choices) { (choice: ServerSettings.Choice) in "
-                                 "Text(choice.label).tag(choice.value) } } label: { Text(setting.key) }")
+                                 "Text(choice.label.titled).tag(choice.value) } } label: { Text(setting.key) }")
     # and `value` writes what is chosen through the model's edit, as it did
     assert ("let value = Binding( get: { settings.flow.row(setting).value }, set: { (typed: String) -> Void in "
             "settings.edit(setting.key, typed) } )") in flat(control)
@@ -313,8 +313,8 @@ def test_downloads_choices_are_the_looks_pop_up_on_the_mac_the_same_pickers():
     downloads = code(DOWNLOADS)
     mac = flat(settings_look.mac_path(downloads))
     phone = flat(phone_look.phone_path(downloads))
-    assert "DWPopUp(words: downloads.storageLimit.label) { storageLimitPicker .pickerStyle(.inline) }" in mac
-    assert "DWPopUp(words: chosen.name) { overPicker .pickerStyle(.inline) }" in mac
+    assert "DWPopUp(words: downloads.storageLimit.label.titled) { storageLimitPicker .pickerStyle(.inline) }" in mac
+    assert "DWPopUp(words: chosen.name.titled) { overPicker .pickerStyle(.inline) }" in mac
     assert "storageLimitPicker .pickerStyle(.menu)" in phone
     assert "overPicker .pickerStyle(.menu) .accessibilityHint(chosen.note)" in phone
     assert "DWPopUp" not in phone
@@ -322,11 +322,11 @@ def test_downloads_choices_are_the_looks_pop_up_on_the_mac_the_same_pickers():
     whole = flat(downloads)
     assert ("private var storageLimitPicker: some View { @Bindable var downloads = downloads return "
             "Picker(DownloadWords.storageLimit, selection: $downloads.storageLimit) { ForEach(StorageLimit.allCases, "
-            "id: \\.self) { choice in Text(choice.label).tag(choice) } } }") in whole
+            "id: \\.self) { choice in Text(choice.label.titled).tag(choice) } } }") in whole
     assert ("Picker(DownloadWords.downloadOver, selection: Binding<DownloadOver>(get: { downloads.downloadOver }, "
             "set: { (choice: DownloadOver) -> Void in downloads.downloadOver = choice })) { "
             "ForEach(DownloadOver.allCases, id: \\.self) { (choice: DownloadOver) in "
-            "Text(DownloadWords.over(choice, device: Platform.device).name).tag(choice) } }") in whole
+            "Text(DownloadWords.over(choice, device: Platform.device).name.titled).tag(choice) } }") in whole
     assert whole.count("Picker(DownloadWords.storageLimit") == 1 and whole.count("Picker(DownloadWords.downloadOver") == 1
 
 
@@ -378,25 +378,31 @@ def drawn_words(name: str) -> set[str]:
 
 
 #? As at the tip R19 began from (b51a90a5), read with drawn_words: no word went, none came - Downloads' two pop-ups
-#? say the chosen choice in its own words (chosen.name, the storage limit's label), as the system's pop-up showed it
+#? say the chosen choice in its own words (chosen.name, the storage limit's label), as the system's pop-up showed it.
+#? (Title Case, 2 Dec) the same words, a heading's, a button's and an option's drawn titled: each is now read as
+#? `X.titled`, and where VoiceOver still says X as it is beside it, both are counted - Sources 30 -> 32, a server
+#? settings group 28 -> 30, Downloads 57 -> 62. No word went, none came. (After review) a setting's revert is titled
+#? around its value where it is made (ServerSettings.revertTitled) and drawn as given, so the group's button words are
+#? read as `asIs ? words : words.titled` beside `words.titled` - 30 -> 31, the same words.
 WORDS = {
-    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MANUAL: 6, MB_ARTIST: 12, SOURCES: 30, PLAYLIST: 41, SETTINGS: 28,
-    DOWNLOADS: 57, ROOT: 1, PICKER: 16,
+    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MANUAL: 6, MB_ARTIST: 12, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
+    DOWNLOADS: 62, ROOT: 1, PICKER: 16,
 }
 SAID = {
     STORE: {"status.title", "status.lines[at]", "notes[at]", "words.done", "words.unanswered", "refused",
-            "phase == .busy ? words.busy : words.idle"},
-    ERROR: {"line.said", "detail", "ErrorWords.forWhoever"},
-    MB_ARTIST: {"MBArtistPage.studioOnly", "MBArtistPage.loading", "SearchWords.tryAgain", "ArtistWords.albumsHeading"},
-    SOURCES: {"SourcesWords.searchAgain", "SourcesLook.close", "request.subtitle", "SourcesWords.title",
+            "(phase == .busy ? words.busy : words.idle).titled"},
+    ERROR: {"line.said", "detail", "ErrorWords.forWhoever.titled"},
+    MB_ARTIST: {"MBArtistPage.studioOnly.titled", "MBArtistPage.loading", "SearchWords.tryAgain.titled",
+                "ArtistWords.albumsHeading.titled"},
+    SOURCES: {"SourcesWords.searchAgain", "SourcesLook.close.titled", "request.subtitle", "SourcesWords.title.titled",
               "Sources.searchingLine(search.release", "Sources.searchTakes", "notPicked", "Sources.nothingLosslessNote",
               "Sources.searchedLine(answer", "words"},
-    PLAYLIST: {"PlaylistWords.needsAName", "PlaylistWords.sharedNote", "PlaylistWords.songsHeading", "row.title",
+    PLAYLIST: {"PlaylistWords.needsAName", "PlaylistWords.sharedNote", "PlaylistWords.songsHeading.titled", "row.title",
                "row.artist"},
     PRESSINGS: {"row.label", "row.facts", "row.note", "row.heldLabel"},
-    MANUAL: {"ManualSearch.footer", "ManualSearch.search"},
-    DOWNLOADS: {"DownloadWords.storageLimit", "DownloadWords.downloadOver", "chosen.name", "chosen.note",
-                "downloads.storageLimit.label", "DownloadWords.nothingYetHeadline"},
+    MANUAL: {"ManualSearch.footer", "ManualSearch.search.titled"},
+    DOWNLOADS: {"DownloadWords.storageLimit", "DownloadWords.downloadOver", "chosen.name.titled", "chosen.note",
+                "downloads.storageLimit.label.titled", "DownloadWords.nothingYetHeadline"},
     SETTINGS: {"setting.key", "Self.chosen(choices", "ServerSettings.locked"},
 }
 

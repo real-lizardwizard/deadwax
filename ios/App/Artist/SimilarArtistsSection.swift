@@ -65,7 +65,7 @@ struct SimilarArtistsSection: View {
         VStack(alignment: .leading, spacing: 0) {
             ArtistSectionHead(words: LastfmWords.similarArtists) {
                 if shown.seesAll {
-                    Button(LastfmWords.seeAll) {
+                    Button(LastfmWords.seeAll.titled) {
                         navigation.open(.similarArtists(route))
                     }
                     .buttonStyle(DWButtonStyle(size: .small))

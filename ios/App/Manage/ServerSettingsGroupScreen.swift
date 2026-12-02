@@ -58,7 +58,7 @@ struct ServerSettingsGroupScreen: View {
                 ServerSettingsFirstRead()
             }
         }
-        .navigationTitle(title)
+        .navigationTitle(title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .serverSettingsPage(.group(id))
     }
@@ -164,10 +164,10 @@ struct SettingControl: View {
         case .choices:
             let choices = ServerSettings.pickerChoices(setting, value: row.value)
             if Platform.mac {
-                DWPopUp(words: Self.chosen(choices, value: row.value)) {
+                DWPopUp(words: Self.chosen(choices, value: row.value).titled) {
                     Picker(selection: value) {
                         ForEach(choices) { (choice: ServerSettings.Choice) in
-                            Text(choice.label).tag(choice.value)
+                            Text(choice.label.titled).tag(choice.value)
                         }
                     } label: {
                         Text(setting.key)
@@ -184,7 +184,7 @@ struct SettingControl: View {
                 Menu {
                     Picker(selection: value) {
                         ForEach(choices) { (choice: ServerSettings.Choice) in
-                            Text(choice.label).tag(choice.value)
+                            Text(choice.label.titled).tag(choice.value)
                         }
                     } label: {
                         Text(setting.key)
@@ -192,7 +192,7 @@ struct SettingControl: View {
                     .pickerStyle(.inline)
                 } label: {
                     HStack(spacing: 6) {
-                        Text(Self.chosen(choices, value: row.value))
+                        Text(Self.chosen(choices, value: row.value).titled)
                             .font(Typeface.Look.text(.field))
                             .foregroundStyle(DWPalette.acc)
                             .multilineTextAlignment(.leading)
@@ -347,10 +347,13 @@ struct SettingRevert: View {
 
     var body: some View {
         if let revert = row.revert {
-            ManageWrapButton(size: .small, words: revert, action: {
+            //? (Title Case) titled with the environment's value kept as it is set (ServerSettings.revertTitled), so
+            //? drawn as given
+            let drawn = ServerSettings.revertTitled(revert)
+            ManageWrapButton(size: .small, words: drawn, asIs: true, action: {
                 settings.revert(setting.key)
             }) { (across: Bool) in
-                ManageButtonWords(words: revert, across: across)
+                ManageButtonWords(words: drawn, across: across, asIs: true)
             }
         }
     }
@@ -365,6 +368,8 @@ struct ManageWrapButton<Label: View>: View {
     var size: DWButtonStyle.Size = .standard
     /// The whole words, for the help.
     let words: String
+    /// Already titled, a value kept in them (a revert's): drawn as given.
+    var asIs = false
     let action: () -> Void
     @ViewBuilder let label: (_ across: Bool) -> Label
 
@@ -373,7 +378,7 @@ struct ManageWrapButton<Label: View>: View {
             button(across: false)
             button(across: true)
         }
-        .help(words)
+        .help(asIs ? words : words.titled)
     }
 
     private func button(across: Bool) -> some View {
@@ -390,9 +395,11 @@ struct ManageWrapButton<Label: View>: View {
 struct ManageButtonWords: View {
     let words: String
     let across: Bool
+    /// Already titled, a value kept in them (a revert's): drawn as given.
+    var asIs = false
 
     var body: some View {
-        Text(words)
+        Text(asIs ? words : words.titled)
             .lineLimit(across && !Platform.mac ? nil : 1)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: across && !Platform.mac)
@@ -530,10 +537,10 @@ struct SavedAnswersPart: View {
             }
             .disabled(answers.refused(unsaved: unsaved, online: reachability.online))
             .confirmationDialog(SavedAnswers.clearQuestion, isPresented: $asking, titleVisibility: .visible) {
-                Button(SavedAnswers.clearConfirm, role: .destructive) {
+                Button(SavedAnswers.clearConfirm.titled, role: .destructive) {
                     settings.clearAnswers()
                 }
-                Button(SavedAnswers.cancel, role: .cancel) {}
+                Button(SavedAnswers.cancel.titled, role: .cancel) {}
                     .returnCancels()
             } message: {
                 Text(SavedAnswers.clearHint)
@@ -555,7 +562,7 @@ struct ManageHeading: View {
     let words: String
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .font(ManageLook.small.weight(.semibold))
             .foregroundStyle(DWPalette.t2)
             .fixedSize(horizontal: false, vertical: true)
@@ -617,7 +624,7 @@ struct SetUpNavidromeSheet: View {
             ServerSettingsGroupScreen(id: ServerSettings.connectionsGroup)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(EditWords.close) {
+                        Button(EditWords.close.titled) {
                             dismiss()
                         }
                         .disabled(settings.flow.saving)

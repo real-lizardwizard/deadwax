@@ -148,14 +148,14 @@ struct MacArtistsPage: View {
         Button(action: play) {
             HStack(spacing: 6) {
                 SharpSymbol(.play)
-                Text(PlaylistWords.play)
+                Text(PlaylistWords.play.titled)
             }
         }
         .buttonStyle(DWButtonStyle(kind: .pri))
         .disabled(!playable)
         .help(playable ? "" : LibraryColumnWords.playHelp(list: library.layout == .list, selected: selected != nil,
                                                           artist: true))
-        Button(ShuffleWords.shuffle, action: shuffle)
+        Button(ShuffleWords.shuffle.titled, action: shuffle)
             .buttonStyle(DWButtonStyle())
             .disabled(!shuffleCan.starts)
         MacGroove()
@@ -163,10 +163,10 @@ struct MacArtistsPage: View {
             .font(Typeface.Mac.text(.small))
             .foregroundStyle(DWPalette.t2)
             .accessibilityHidden(true)
-        DWPopUp(words: artists.order.label) {
+        DWPopUp(words: artists.order.label.titled) {
             Picker(ArtistWords.sortLabel, selection: $artists.order) {
                 ForEach(ArtistOrder.allCases, id: \.self) { (order: ArtistOrder) in
-                    Text(order.label).tag(order)
+                    Text(order.label.titled).tag(order)
                 }
             }
             .pickerStyle(.inline)

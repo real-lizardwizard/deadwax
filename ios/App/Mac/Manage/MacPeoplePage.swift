@@ -187,21 +187,21 @@ struct MacPeoplePage: View {
                             isPresented: Binding(get: { forgetting != nil },
                                                  set: { (up: Bool) -> Void in if !up { forgetting = nil } }),
                             titleVisibility: .visible, presenting: forgetting) { (entry: PeopleKnownOnly) in
-            Button(People.forget, role: .destructive) {
+            Button(People.forget.titled, role: .destructive) {
                 people.forget(entry)
             }
-            Button(People.keepIt, role: .cancel) {}
+            Button(People.keepIt.titled, role: .cancel) {}
                 .returnCancels()
         }
         .confirmationDialog(flipping.map { People.flipWords($0).question } ?? "",
                             isPresented: Binding(get: { flipping != nil },
                                                  set: { (up: Bool) -> Void in if !up { flipping = nil } }),
                             titleVisibility: .visible, presenting: flipping) { (asked: PeoplePerson) in
-            Button(People.flipButton(asked)) {
+            Button(People.flipButton(asked).titled) {
                 // only as asked: a list read since that says they changed asks again rather than flipping back
                 if let now = people.flow.person(asked.id), now.admin == asked.admin { people.flip(now) }
             }
-            Button(People.keepAsItIs, role: .cancel) {}
+            Button(People.keepAsItIs.titled, role: .cancel) {}
                 .returnCancels()
         } message: { (asked: PeoplePerson) in
             Text(People.flipWords(asked).body)
@@ -237,13 +237,13 @@ struct MacPeoplePage: View {
 
     @ViewBuilder private func tools(_ flow: PeopleFlow, online: Bool) -> some View {
         if people.allowed && flow.view == .list {
-            Button("\(People.addTitle)\u{2026}") {
+            Button("\(People.addTitle)\u{2026}".titled) {
                 people.open(.add)
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(flow.writing != nil)
             Spacer(minLength: 8)
-            Button(People.lock) {
+            Button(People.lock.titled) {
                 people.lock()
             }
             .buttonStyle(DWButtonStyle())
@@ -358,7 +358,7 @@ struct MacPeoplePage: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                Button(busy ? People.forgetting : People.forgetEllipsis) {
+                Button((busy ? People.forgetting : People.forgetEllipsis).titled) {
                     forgetting = entry
                 }
                 .buttonStyle(DWButtonStyle(size: .small))
@@ -498,7 +498,7 @@ struct MacPeoplePage: View {
                             .controlSize(.small)
                             .accessibilityHidden(true)
                     }
-                    Text(busy ? People.changing : flip.label)
+                    Text((busy ? People.changing : flip.label).titled)
                 }
             }
             .buttonStyle(DWButtonStyle(size: .small))
@@ -568,7 +568,7 @@ struct MacPeoplePage: View {
                 if !changes.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(changes.filter { $0.kind != .remove }, id: \.kind) { (action: People.Action) in
-                            Button(action.label) {
+                            Button(action.label.titled) {
                                 people.open(.reset(person.id))
                             }
                             .buttonStyle(DWButtonStyle(size: .small))
@@ -576,7 +576,7 @@ struct MacPeoplePage: View {
                         }
                         Spacer(minLength: 0)
                         ForEach(changes.filter { $0.kind == .remove }, id: \.kind) { (action: People.Action) in
-                            Button(action.label) {
+                            Button(action.label.titled) {
                                 people.open(.remove(person.id))
                             }
                             .buttonStyle(DWButtonStyle(kind: .danger, size: .small))
@@ -602,7 +602,7 @@ struct MacPeoplePage: View {
         let saving = flow.writing(.permissions, for: person.id)
         return HStack(spacing: 8) {
             Spacer(minLength: 0)
-            Button(PeopleRevert.label) {
+            Button(PeopleRevert.label.titled) {
                 PeopleRevert.revert(person, people: people)
             }
             .buttonStyle(DWButtonStyle())
@@ -616,7 +616,7 @@ struct MacPeoplePage: View {
                             .controlSize(.small)
                             .accessibilityHidden(true)
                     }
-                    Text(saving ? People.saving : People.savePermissions)
+                    Text((saving ? People.saving : People.savePermissions).titled)
                 }
             }
             .buttonStyle(DWButtonStyle(kind: .pri))

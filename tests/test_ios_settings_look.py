@@ -314,7 +314,7 @@ def test_the_account_card_is_on_top():
     # the round avatar, the name, the address in the readout face, the role's chip, Sign out - one VoiceOver element
     for part in ("Avatar(letter: card.letter, points: LibraryLook.rowCover)", "Text(card.name)",
                  ".font(Typeface.Phone.mono(.extraSmall))", "DWChip(words: role, tone: .marked)",
-                 "if card.signsOut { Button { signOut() } label: { Text(row.label)",
+                 "if card.signsOut { Button { signOut() } label: { Text(row.label.titled)",
                  ".accessibilityElement(children: .ignore) .accessibilityLabel(card.spoken) "
                  ".accessibilityAddTraits(.isHeader)"):
         assert part in card, part
@@ -409,8 +409,8 @@ def test_the_macs_settings_are_the_phones_pages_row_for_row():
         assert part in mac, part
     # the toolbar: Server settings by its permission, Sign out with logins on
     assert "let settings = Managing.tools(server.access).contains(.settings)" in mac
-    assert "if settings { Button(ManagingWords.label(.settings)) { navigation.open(.serverSettings) }" in mac
-    assert "if card.signsOut { Button(row.label) { signOut() }" in mac
+    assert "if settings { Button(ManagingWords.label(.settings).titled) { navigation.open(.serverSettings) }" in mac
+    assert "if card.signsOut { Button(row.label.titled) { signOut() }" in mac
     # the status bar: saved as you change them, the app's version
     assert ".macStatus(MacStatusItems.Items(leading: [SettingsWords.macSaved], trailing: [YouView.appVersion]))" in mac
     # two columns only where every row fits its column (test_the_macs_settings_take_two_columns_only_where_they_fit)
@@ -599,7 +599,7 @@ def test_the_account_card_stacks_from_the_largest_sizes():
     assert ("if stacked { VStack(alignment: .leading, spacing: SettingsLook.noteAbove) { trailing(row, stacked: true) } "
             ".padding(.top, SettingsLook.noteAbove) } } .frame(maxWidth: .infinity, alignment: .leading) "
             "if !stacked { trailing(row, stacked: false) } }") in card
-    assert ("Text(row.label) .lineLimit(typeSize.isAccessibilitySize ? 3 : 1) .multilineTextAlignment(.center) } "
+    assert ("Text(row.label.titled) .lineLimit(typeSize.isAccessibilitySize ? 3 : 1) .multilineTextAlignment(.center) } "
             ".buttonStyle(DWButtonStyle(size: .small, fills: stacked)) .disabled(row.busy)") in card
     assert card.count("DWChip(words: role, tone: .marked)") == 1 and card.count("Button {") == 1
 
@@ -610,7 +610,7 @@ def test_a_buttons_words_take_three_lines_at_the_accessibility_sizes():
     # DWButtonStyle's one), the button across its row there so they can wrap
     downloads = flat(code(DOWNLOADS))
     words = flat(struct(code(DOWNLOADS), "ButtonWords"))
-    assert "Text(words) .lineLimit(typeSize.isAccessibilitySize ? 3 : 1) .multilineTextAlignment(.center)" in words
+    assert "Text(words.titled) .lineLimit(typeSize.isAccessibilitySize ? 3 : 1) .multilineTextAlignment(.center)" in words
     assert ("} label: { ButtonWords(words: DownloadWords.removeAll) } .buttonStyle(DWButtonStyle(kind: .danger, fills: "
             "true))") in downloads
     assert ("} label: { ButtonWords(words: DownloadWords.tryAllAgain) } "
@@ -623,10 +623,10 @@ def test_a_buttons_words_take_three_lines_at_the_accessibility_sizes():
     assert ("ButtonWords(words: AutoDownloadWords.remove) } .buttonStyle(DWButtonStyle(kind: .danger, size: .small, "
             "fills: stacked))") in question
     password = flat(code(PASSWORD))
-    assert ("Text(flow.changing ? OwnPassword.changing : OwnPassword.change) .lineLimit(typeSize.isAccessibilitySize ? 3 "
+    assert ("Text((flow.changing ? OwnPassword.changing : OwnPassword.change).titled) .lineLimit(typeSize.isAccessibilitySize ? 3 "
             ": 1) .multilineTextAlignment(.center) } } .buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))") in password
     sign_in = flat(code(SIGN_IN))
-    assert ("Text(lines.button) .lineLimit(typeSize.isAccessibilitySize ? 3 : 1) .multilineTextAlignment(.center) } "
+    assert ("Text(lines.button.titled) .lineLimit(typeSize.isAccessibilitySize ? 3 : 1) .multilineTextAlignment(.center) } "
             ".buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))") in sign_in
     for path in (DOWNLOADS, PASSWORD, SIGN_IN, ROOT, ADDRESS):
         assert "@Environment(\\.dynamicTypeSize) private var typeSize" in code(path), path.name

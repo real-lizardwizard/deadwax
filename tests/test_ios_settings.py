@@ -102,7 +102,7 @@ def test_the_tab_is_settings_with_a_gear():
     # the web's tab is Settings too since its 2.1.35: no second name kept for it
     assert "webTitle" not in you_lines
     # the root's title is the tab's name
-    assert ".navigationTitle(YouWords.title)" in code(ROOT)
+    assert ".navigationTitle(YouWords.title.titled)" in code(ROOT)
 
 
 def test_no_word_the_app_shows_calls_the_tab_you():
@@ -150,10 +150,10 @@ def test_the_root_is_the_account_card_then_rows_that_open_pages():
     # the values at the right: the server's host, the app's version - both the readout face (SettingsGo's readout, on
     # the words' first text baseline)
     this_phone = root[root.index("AppRoute.thisPhone"):root.index("AppRoute.about")]
-    assert "Text(YouWords.thisDevice(Platform.device))" in this_phone
+    assert "Text(YouWords.thisDevice(Platform.device).titled)" in this_phone
     assert "SettingsGo(readout: server.address?.host)" in this_phone
     about = root[root.index("AppRoute.about"):]
-    assert "Text(YouWords.about)" in about and "SettingsGo(readout: Self.appVersion)" in about
+    assert "Text(YouWords.about.titled)" in about and "SettingsGo(readout: Self.appVersion)" in about
     go = body(struct(code(ROOT), "SettingsGo"))
     readout = go[go.index("HStack(alignment: .firstTextBaseline"):go.index("PhoneChevron()")]
     assert "if let readout, !readout.isEmpty {" in readout and ".font(Typeface.Phone.mono(.small))" in readout
@@ -209,7 +209,7 @@ def test_each_page_is_a_route_of_its_own():
         # (R9) flat: a Settings page, never a List
         assert page.lstrip().startswith("let lines") or page.lstrip().startswith("SettingsPage {"), view
         assert "SettingsPage {" in page and "List {" not in page, view
-        assert f".navigationTitle({title})" in page, view
+        assert f".navigationTitle({title}.titled)" in page, view  # (Title Case, 2 Dec) a page title titled
     # Downloads, Change address, Debug and the EQ are pushed as before
     for kept in ("case .downloads: DownloadsScreen()", "case .serverAddress: ServerAddressView()",
                  "case .debug: DebugView()", "case .eq(let page): EQDestination(route: page)"):

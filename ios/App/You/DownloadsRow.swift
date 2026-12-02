@@ -15,7 +15,7 @@ struct DownloadsRow: View {
                 // in the readout face (25 Nov): it grows as songs come, at the row's right, on the words' baseline
                 SettingsGo(readout: downloads.storeProblem == nil && downloads.bytesHere > 0
                                     ? Bytes.words(downloads.bytesHere) : nil) {
-                    Text(DownloadWords.downloads)
+                    Text(DownloadWords.downloads.titled)
                 } value: {
                     if downloads.storeProblem != nil {
                         Text("\u{2026}")

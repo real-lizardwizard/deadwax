@@ -236,7 +236,7 @@ struct MacSidebarView: View {
 
     /// A group's heading's words (.navh): 11.5 semibold in the label's colour.
     private func heading(_ words: String) -> some View {
-        Text(words)
+        Text(words.titled)
             .font(Typeface.Mac.text(.label).weight(.semibold))
             .foregroundStyle(DWPalette.label)
             .accessibilityAddTraits(.isHeader)
@@ -253,7 +253,7 @@ struct MacSidebarView: View {
             savedFolds = MacSidebar.saved(folds.toggled(fold))
         } label: {
             HStack(spacing: 8) {
-                Text(words)
+                Text(words.titled)
                     .font(Typeface.Mac.text(.label).weight(.semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !count.isEmpty { DWCount(count: count) }
@@ -288,7 +288,7 @@ struct MacSidebarView: View {
             navigation.macMove(MacSidebar.move(each, at))
         } label: {
             HStack(spacing: 8) {
-                Text(words ?? MacSidebar.label(each))
+                Text(words ?? MacSidebar.label(each).titled)
                     .font(Typeface.Mac.text(.base).weight(lit ? .semibold : .regular))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)

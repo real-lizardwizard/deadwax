@@ -47,11 +47,11 @@ struct YouView: View {
                 // its footer is under its row
                 PhoneGroup {
                     NavigationLink(value: AppRoute.gettingAlbums) {
-                        SettingsGo { Text(RequestWords.gettingAlbums) }
+                        SettingsGo { Text(RequestWords.gettingAlbums.titled) }
                     }
                     .buttonStyle(.plain)
                     NavigationLink(value: AppRoute.playback) {
-                        SettingsGo { Text(YouWords.playback) }
+                        SettingsGo { Text(YouWords.playback.titled) }
                     }
                     .buttonStyle(.plain)
                     DownloadsRow()
@@ -62,19 +62,19 @@ struct YouView: View {
                 PhoneGroup {
                     if lines.account {
                         NavigationLink(value: AppRoute.account) {
-                            SettingsGo { Text(YouWords.account) }
+                            SettingsGo { Text(YouWords.account.titled) }
                         }
                         .buttonStyle(.plain)
                     }
                     NavigationLink(value: AppRoute.thisPhone) {
                         SettingsGo(readout: server.address?.host) {
-                            Text(YouWords.thisDevice(Platform.device))
+                            Text(YouWords.thisDevice(Platform.device).titled)
                         }
                     }
                     .buttonStyle(.plain)
                     NavigationLink(value: AppRoute.about) {
                         SettingsGo(readout: Self.appVersion) {
-                            Text(YouWords.about)
+                            Text(YouWords.about.titled)
                         }
                     }
                     .buttonStyle(.plain)
@@ -84,7 +84,7 @@ struct YouView: View {
                 withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
             }
         }
-        .navigationTitle(YouWords.title)
+        .navigationTitle(YouWords.title.titled)
         .pullToRefresh {
             // (Phase 8, slice 6) Needs a look's count, on the pull too - asked before /me, so Look after the library
             // given by its answer asks it once, not twice (MainTabs)
@@ -199,7 +199,7 @@ struct AccountCardView: View {
             Button {
                 signOut()
             } label: {
-                Text(row.label)
+                Text(row.label.titled)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .multilineTextAlignment(.center)
             }
@@ -238,7 +238,7 @@ struct AboutPage: View {
                     .padding(.top, SettingsLook.noteAbove)
             }
         }
-        .navigationTitle(YouWords.about)
+        .navigationTitle(YouWords.about.titled)
         .pullToRefresh {
             await server.refreshMe()
         }

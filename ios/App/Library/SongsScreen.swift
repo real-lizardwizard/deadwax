@@ -80,7 +80,7 @@ struct SongsScreen: View {
                 list(page: page)
             } else {
                 list(page: nil)
-                    .navigationTitle(SongWords.title(personal: personal))
+                    .navigationTitle(SongWords.title(personal: personal).titled)
                     // large, as it was: pushed over the Library's root, whose bar (27 Nov) is inline, `.automatic`
                     // would take the root's
                     .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)
@@ -195,7 +195,7 @@ struct SongsScreen: View {
         if let face = ShuffleButtonFace.of(allSongsCan) {
             VStack(alignment: .leading, spacing: 6) {
                 Button(action: shuffleAll) {
-                    Label(face.words, systemImage: "shuffle")
+                    Label(face.words.titled, systemImage: "shuffle")
                 }
                 .buttonStyle(DWButtonStyle())
                 .disabled(!face.enabled)
@@ -245,7 +245,7 @@ struct SongsScreen: View {
         case .failed:
             VStack(alignment: .leading, spacing: 10) {
                 failureNote
-                Button(LibraryWords.tryAgain) {
+                Button(LibraryWords.tryAgain.titled) {
                     if reachability.online { songs.retry() } else { reachability.tryNow() }
                 }
                 .buttonStyle(DWButtonStyle())
@@ -312,7 +312,7 @@ struct SongsScreen: View {
         case .failed:
             VStack(alignment: .leading, spacing: 10) {
                 failureNote
-                Button(LibraryWords.tryAgain) {
+                Button(LibraryWords.tryAgain.titled) {
                     if reachability.online { songs.retry() } else { reachability.tryNow() }
                 }
                 .buttonStyle(DWButtonStyle())

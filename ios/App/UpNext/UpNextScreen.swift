@@ -181,7 +181,7 @@ struct UpNextScreen: View {
                                     if let failure {
                                         VStack(alignment: .leading, spacing: 8) {
                                             ErrorNote(failure, failed: UpNextWords.earlierFailed, retry: true)
-                                            Button(UpNextWords.tryAgain) { history.retry() }
+                                            Button(UpNextWords.tryAgain.titled) { history.retry() }
                                                 .modifier(QueueTryAgain(phone: phone))
                                         }
                                         .modifier(QueuePhoneNote(phone: phone, side: Self.side))
@@ -257,7 +257,7 @@ struct UpNextScreen: View {
                                 if phone {
                                     if let list = split.list {
                                         Section {
-                                            heading(QueuePageWords.heading(list.title))
+                                            heading(Self.titledHeading(list.title))
                                             //? (2.1.3) Playing Next is carried after a list row tapped: what plays next
                                             //? is its head. (The queue's covers) Its rows are every row's, an album's
                                             //? too: cover, title, line - one row for the whole list; the line the
@@ -272,7 +272,7 @@ struct UpNextScreen: View {
                                     }
                                     if !split.autoplay.isEmpty {
                                         Section {
-                                            heading(LastfmWords.autoplay)
+                                            heading(LastfmWords.autoplay.titled)
                                             rows(whole.rows, part: own..<whole.rows.count) { index in
                                                 view.added.first ?? (whole.rows.indices.contains(index + 1) ? whole.rows[index + 1] : nil)
                                             }
@@ -284,7 +284,7 @@ struct UpNextScreen: View {
                                     //? under its own heading), as the phone's - then Autoplay's under theirs
                                     if let list = split.list {
                                         Section {
-                                            macHeading(QueuePageWords.heading(list.title))
+                                            macHeading(Self.titledHeading(list.title))
                                             //? (2.1.3) Playing Next is carried after a list row tapped: what plays next
                                             //? is its head
                                             rows(whole.rows, part: 0..<own, artistAlone: alone) { index in
@@ -403,9 +403,9 @@ struct UpNextScreen: View {
                     macModes
                     Spacer(minLength: 0)
                     if !editing {
-                        Button(UpNextWords.history) { toHistory(proxy) }
+                        Button(UpNextWords.history.titled) { toHistory(proxy) }
                             .disabled(!earlier)
-                        Button(UpNextWords.clear, action: clear)
+                        Button(UpNextWords.clear.titled, action: clear)
                             .disabled(!clearable)
                     }
                 }
@@ -414,9 +414,9 @@ struct UpNextScreen: View {
                     Spacer(minLength: 0)
                     if !editing {
                         Menu {
-                            Button(UpNextWords.history) { toHistory(proxy) }
+                            Button(UpNextWords.history.titled) { toHistory(proxy) }
                                 .disabled(!earlier)
-                            Button(UpNextWords.clear, action: clear)
+                            Button(UpNextWords.clear.titled, action: clear)
                                 .disabled(!clearable)
                         } label: {
                             Image(systemName: "ellipsis")
@@ -429,7 +429,7 @@ struct UpNextScreen: View {
                 }
             }
         } trailing: {
-            Button(editing ? UpNextWords.done : UpNextWords.edit) {
+            Button((editing ? UpNextWords.done : UpNextWords.edit).titled) {
                 if editing {
                     editing = false
                 } else {
@@ -452,16 +452,16 @@ struct UpNextScreen: View {
     private var macModes: some View {
         let mode = player.repeatMode
         return HStack(spacing: DockLook.headerGap) {
-            Button(UpNextWords.shuffle, action: toggleShuffle)
+            Button(UpNextWords.shuffle.titled, action: toggleShuffle)
                 .buttonStyle(DWButtonStyle(kind: player.shuffle ? .on : .normal, size: .small))
                 .disabled(player.paged != nil || player.stationHoldsShuffle)
                 .accessibilityAddTraits(player.shuffle ? .isSelected : [])
                 .accessibilityFocused($focus, equals: .shuffle)
-            Button(repeatLabel(mode), action: cycleRepeat)
+            Button(repeatLabel(mode).titled, action: cycleRepeat)
                 .buttonStyle(DWButtonStyle(kind: mode != .off ? .on : .normal, size: .small))
                 .accessibilityAddTraits(mode != .off ? .isSelected : [])
             if server.access.lastfm == .on {
-                Button(LastfmWords.autoplay, action: toggleAutoplay)
+                Button(LastfmWords.autoplay.titled, action: toggleAutoplay)
                     .buttonStyle(DWButtonStyle(kind: player.autoplay ? .on : .normal, size: .small))
                     .accessibilityAddTraits(player.autoplay ? .isSelected : [])
                     .accessibilityHint(LastfmWords.autoplayHint)
@@ -485,9 +485,9 @@ struct UpNextScreen: View {
         if !editing {
             if Self.folds(dynamicTypeSize) {
                 Menu {
-                    Button(UpNextWords.history) { toHistory(proxy) }
+                    Button(UpNextWords.history.titled) { toHistory(proxy) }
                         .disabled(!earlier)
-                    Button(UpNextWords.clear, action: clear)
+                    Button(UpNextWords.clear.titled, action: clear)
                         .disabled(!clearable)
                 } label: {
                     Image(systemName: "ellipsis")
@@ -496,15 +496,15 @@ struct UpNextScreen: View {
                 .menuStyle(.button)
                 .buttonStyle(DWButtonStyle(size: .small))
             } else {
-                Button(UpNextWords.history) { toHistory(proxy) }
+                Button(UpNextWords.history.titled) { toHistory(proxy) }
                     .buttonStyle(DWButtonStyle(size: .small))
                     .disabled(!earlier)
-                Button(UpNextWords.clear, action: clear)
+                Button(UpNextWords.clear.titled, action: clear)
                     .buttonStyle(DWButtonStyle(size: .small))
                     .disabled(!clearable)
             }
         }
-        Button(editing ? UpNextWords.done : UpNextWords.edit) {
+        Button((editing ? UpNextWords.done : UpNextWords.edit).titled) {
             if editing {
                 editing = false
             } else {
@@ -564,20 +564,20 @@ struct UpNextScreen: View {
     @ViewBuilder private var modeButtons: some View {
         let mode = player.repeatMode
         Button(action: toggleShuffle) {
-            Text(UpNextWords.shuffle)
+            Text(UpNextWords.shuffle.titled)
         }
         .buttonStyle(DWButtonStyle(kind: player.shuffle ? .on : .normal))
         .disabled(player.paged != nil || player.stationHoldsShuffle)
         .accessibilityAddTraits(player.shuffle ? .isSelected : [])
         .accessibilityFocused($focus, equals: .shuffle)
         Button(action: cycleRepeat) {
-            Text(repeatLabel(mode))
+            Text(repeatLabel(mode).titled)
         }
         .buttonStyle(DWButtonStyle(kind: mode != .off ? .on : .normal))
         .accessibilityAddTraits(mode != .off ? .isSelected : [])
         if server.access.lastfm == .on {
             Button(action: toggleAutoplay) {
-                Text(LastfmWords.autoplay)
+                Text(LastfmWords.autoplay.titled)
             }
             .buttonStyle(DWButtonStyle(kind: player.autoplay ? .on : .normal))
             .accessibilityAddTraits(player.autoplay ? .isSelected : [])
@@ -767,6 +767,16 @@ struct UpNextScreen: View {
         .accessibilityAddTraits(.isHeader)
         .modifier(UpNextDownload(songID: playing.id, part: .card))
         .modifier(QueuePhoneRow(phone: true, rule: false))
+    }
+
+    /// (Title Case, 2 Dec - notes/ios.md) The list's heading titled, on both: "Next from …" with the album's name byte
+    /// for byte (QueuePageWords.heading makes "From …" its "Next from …"; ", again" after it the next time round).
+    static func titledHeading(_ title: String) -> String {
+        guard title.hasPrefix("From ") else { return QueuePageWords.heading(title).titled }
+        var name = String(title.dropFirst("From ".count))
+        let again = name.hasSuffix(", again")
+        if again { name = String(name.dropLast(", again".count)) }
+        return TitleCase.named(name) { QueuePageWords.heading("From \($0)" + (again ? ", again" : "")) }
     }
 
     /// (R3b) A group's heading on the phone (iQueue's `.row.grp`): "Next from …", the list's title - 38 tall at least,

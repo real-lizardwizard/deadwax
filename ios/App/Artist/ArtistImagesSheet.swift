@@ -40,11 +40,11 @@ struct ArtistImagesSheet: View {
                     Color.clear
                 }
             }
-            .navigationTitle(ArtistManageWords.imagesTitle)
+            .navigationTitle(ArtistManageWords.imagesTitle.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(EditWords.close, action: close)
+                    Button(EditWords.close.titled, action: close)
                         .disabled(model?.flow.saving == true)
                         // (the Mac app, slice 2) Escape is Close: it closes, or asks first with something chosen - but
                         // not with other words in the search and nothing chosen, which Close throws away without asking
@@ -52,8 +52,8 @@ struct ArtistImagesSheet: View {
                             model.flow.holdsWork || model.query == request.name
                         } ?? true)
                         .confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard, titleVisibility: .visible) {
-                            Button(EditWords.discard, role: .destructive) { dismiss() }
-                            Button(EditWords.keepEditing, role: .cancel) {}
+                            Button(EditWords.discard.titled, role: .destructive) { dismiss() }
+                            Button(EditWords.keepEditing.titled, role: .cancel) {}
                                 .returnCancels()
                         }
                 }
@@ -279,8 +279,9 @@ private struct ArtistImagesRoot: View {
         let chosen = flow.chosen[slot.kind].flatMap { (url: String) -> ArtistImageCandidate? in
             every.first { ArtistManage.sameAddress($0.url, url) }
         }
-        // the slot's name, and what was found for it, as its group's legend
-        HoldoutGroup(legend: line.isEmpty ? slot.label : "\(slot.label) \u{00B7} \(line)") {
+        // the slot's name, and what was found for it, as its group's legend - the name titled, the line as it is
+        // (a file's name, "artist.jpg on disk")
+        HoldoutGroup(legend: line.isEmpty ? slot.label.titled : "\(slot.label.titled) \u{00B7} \(line)", asIs: true) {
             if let chosen {
                 VStack(alignment: .leading, spacing: 6) {
                     RelayedArtistPicture(candidate: chosen, square: slot.kind == "thumb")
@@ -386,7 +387,7 @@ private struct AnotherPictureLink: View {
         } else {
             NavigationLink(value: slot) {
                 HStack(spacing: CGFloat(PhoneLook.goGap)) {
-                    Text(words)
+                    Text(words.titled)
                         .font(Typeface.Phone.text(.row))
                         .foregroundStyle(DWPalette.text)
                         .fixedSize(horizontal: false, vertical: true)
@@ -453,7 +454,7 @@ private struct ArtistPictureGrid: View {
             .padding(16)
         }
         .background(HoldoutLook.ground)
-        .navigationTitle(slot.label)
+        .navigationTitle(slot.label.titled)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

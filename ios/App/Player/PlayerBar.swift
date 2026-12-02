@@ -270,14 +270,14 @@ struct PlayerBar: View {
         let dimmed = Lyrics.dimmed(lyrics.have, on: lyricsOn)
         return HStack(spacing: Self.toolsGap) {
             HStack(spacing: -1) {
-                Button(MacDock.Words.tab(.upNext)) {
+                Button(MacDock.Words.tab(.upNext).titled) {
                     navigation.togglePanel(.upNext)
                 }
                 .buttonStyle(MacStripButtonStyle(place: .first, on: shown == .upNext))
                 .zIndex(shown == .upNext ? 1 : 0)
                 .accessibilityLabel(upNextLabel(shuffle: player.shuffle, repeat: player.repeatMode))
                 .accessibilityAddTraits(shown == .upNext ? .isSelected : [])
-                Button(MacDock.Words.tab(.lyrics)) {
+                Button(MacDock.Words.tab(.lyrics).titled) {
                     navigation.togglePanel(.lyrics)
                 }
                 .buttonStyle(MacStripButtonStyle(place: .middle, on: lyricsOn))
@@ -286,7 +286,7 @@ struct PlayerBar: View {
                 .accessibilityLabel(LyricsWords.label(lyrics.have, device: Platform.device))
                 .accessibilityAddTraits(lyricsOn ? .isSelected : [])
                 .help(LyricsWords.label(lyrics.have, device: Platform.device))
-                Button(MacDock.Words.tab(.info)) {
+                Button(MacDock.Words.tab(.info).titled) {
                     navigation.togglePanel(.info)
                 }
                 .buttonStyle(MacStripButtonStyle(place: .last, on: shown == .info))
@@ -332,7 +332,7 @@ private struct BarEQButton: View {
     @Environment(EQModel.self) private var eq
 
     var body: some View {
-        Button(MacDock.Words.tab(.eq), action: action)
+        Button(MacDock.Words.tab(.eq).titled, action: action)
             .buttonStyle(DWButtonStyle(kind: on ? .on : .normal))
             .accessibilityLabel(NowPlayingTabs.Words.eq(setting: eq.now.short))
             .help(NowPlayingTabs.Words.eq(setting: eq.now.short))

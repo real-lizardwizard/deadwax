@@ -289,7 +289,7 @@ struct PlaylistView<Desk: View>: View {
         if model.editing {
             // Cancel in Back's place - asking first when Edit holds changes
             ToolbarItem(placement: .cancellationAction) {
-                Button(PlaylistWords.cancel) {
+                Button(PlaylistWords.cancel.titled) {
                     guard !model.busy else { return }
                     if model.changed { asksDiscard = true } else { leaveEdit() }
                 }
@@ -298,13 +298,13 @@ struct PlaylistView<Desk: View>: View {
                 // 3's review) only when it is the page's: a field with the cursor, then a side panel's Done, come first
                 .escapeCloses(MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == .page)
                 .confirmationDialog(PlaylistWords.discardQuestion, isPresented: $asksDiscard, titleVisibility: .visible) {
-                    Button(PlaylistWords.discard, role: .destructive) { leaveEdit() }
-                    Button(PlaylistWords.keepEditing, role: .cancel) { refocus(.toggle) }
+                    Button(PlaylistWords.discard.titled, role: .destructive) { leaveEdit() }
+                    Button(PlaylistWords.keepEditing.titled, role: .cancel) { refocus(.toggle) }
                         .returnCancels()
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(model.saving ? PlaylistWords.saving : PlaylistWords.done) { done(proxy) }
+                Button((model.saving ? PlaylistWords.saving : PlaylistWords.done).titled) { done(proxy) }
                     .disabled(model.busy || model.needsName)
                     .accessibilityFocused($focus, equals: .toggle)
             }
@@ -312,7 +312,7 @@ struct PlaylistView<Desk: View>: View {
             // (R5, iPlaylist's top row) Edit, then the ••• - iOS's own menu, holding Download in the control's place
             if model.editable {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(PlaylistWords.edit) { beginEdit() }
+                    Button(PlaylistWords.edit.titled) { beginEdit() }
                         .disabled(!model.canBegin)
                         .accessibilityFocused($focus, equals: .toggle)
                 }
@@ -513,7 +513,7 @@ struct PlaylistView<Desk: View>: View {
                 }
             } header: {
                 Group {
-                    Text(PlaylistWords.songsHeading)
+                    Text(PlaylistWords.songsHeading.titled)
                         .textCase(nil)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -526,14 +526,14 @@ struct PlaylistView<Desk: View>: View {
                     guard !model.busy else { return }
                     asksDelete = true
                 } label: {
-                    Text(model.deleting ? PlaylistWords.deleting : PlaylistWords.deletePlaylist)
+                    Text((model.deleting ? PlaylistWords.deleting : PlaylistWords.deletePlaylist).titled)
                 }
                 .disabled(model.busy)
                 .accessibilityFocused($focus, equals: .delete)
                 .confirmationDialog(PlaylistRules.deleteQuestion(deleteName), isPresented: $asksDelete,
                                     titleVisibility: .visible) {
-                    Button(PlaylistWords.deletePlaylist, role: .destructive) { deletePlaylist() }
-                    Button(PlaylistWords.keepIt, role: .cancel) { refocus(.delete) }
+                    Button(PlaylistWords.deletePlaylist.titled, role: .destructive) { deletePlaylist() }
+                    Button(PlaylistWords.keepIt.titled, role: .cancel) { refocus(.delete) }
                         .returnCancels()
                 }
                 if let failure = model.deleteFailure {
@@ -983,7 +983,7 @@ struct OpenFailedNote: View {
         let line = ErrorWords.of(failure, admin: server.access.seesDetail, retry: true)
         VStack(alignment: .leading, spacing: 8) {
             ErrorNote(text: PlaylistWords.openFailed(line.said), detail: line.detail)
-            Button(PlaylistWords.tryAgain, action: retry)
+            Button(PlaylistWords.tryAgain.titled, action: retry)
         }
         .padding(.vertical, 4)
     }

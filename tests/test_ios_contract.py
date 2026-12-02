@@ -1984,7 +1984,7 @@ def test_search_again_sits_in_the_bar_as_well_as_under_the_cards():
     bar = _block(sheet, sheet.index("{", sheet.index("private var againInBar: some View {")))
     assert "toggleAgain(.top)" in bar
     assert "if typeSize > .large {" in bar and 'Image(systemName: "magnifyingglass")' in bar
-    assert "Text(SourcesWords.searchAgain)" in bar and ".accessibilityLabel(SourcesWords.searchAgain)" in bar
+    assert "Text(SourcesWords.searchAgain.titled)" in bar and ".accessibilityLabel(SourcesWords.searchAgain)" in bar
     assert "again == .top ? SourcesWords.expanded : SourcesWords.collapsed" in bar
 
 

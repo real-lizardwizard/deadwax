@@ -43,7 +43,7 @@ struct MainTabs: View {
         TabView(selection: Binding(get: { navigation.tab }, set: { (tab: AppTab) -> Void in navigation.select(tab) })) {
             ForEach(AppTab.allCases, id: \.self) { (tab: AppTab) in
                 stack(tab)
-                    .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                    .tabItem { Label(tab.title.titled, systemImage: tab.symbol) }
                     .tag(tab)
             }
         }
@@ -267,7 +267,7 @@ private struct AppTabButton: View {
                     .symbolVariant(.fill)
                     .font(Typeface.symbol(.title2))
                     .frame(height: symbolBox)
-                Text(tab.title)
+                Text(tab.title.titled)
                     .font(Typeface.Phone.text(.tabItem).weight(.medium))
                     .lineLimit(1)
             }

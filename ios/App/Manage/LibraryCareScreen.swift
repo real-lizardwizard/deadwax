@@ -41,13 +41,13 @@ struct LibraryCareScreen: View {
         Group {
             if !parts.shown {
                 ContentUnavailableView {
-                    Label(LibraryCare.title, systemImage: "lock")
+                    Label(LibraryCare.title.titled, systemImage: "lock")
                 } description: {
                     Text(EditWords.noPermission)
                 }
             } else if !reachability.online && !care.scan.loaded {
                 ContentUnavailableView {
-                    Label(LibraryCare.title, systemImage: "wifi.slash")
+                    Label(LibraryCare.title.titled, systemImage: "wifi.slash")
                 } description: {
                     Text(EditWords.needsDeadwax)
                 }
@@ -55,7 +55,7 @@ struct LibraryCareScreen: View {
                 page(parts)
             }
         }
-        .navigationTitle(LibraryCare.title)
+        .navigationTitle(LibraryCare.title.titled)
         .onAppear {
             care.shows()
             visible = true
@@ -113,7 +113,7 @@ struct LibraryCareScreen: View {
             case .failed:
                 VStack(alignment: .leading, spacing: CareLook.lines) {
                     ErrorNote(text: care.failure ?? LibraryCare.readFailed)
-                    Button(LibraryCare.tryAgain) {
+                    Button(LibraryCare.tryAgain.titled) {
                         care.retry()
                     }
                     .buttonStyle(DWButtonStyle())
@@ -428,7 +428,7 @@ private struct CollectionRow: View {
 
     var body: some View {
         SettingsGo {
-            Text(title)
+            Text(title.titled)
         } value: {
             if let count, count > 0 {
                 DWCount(count: "\(count)")
@@ -462,7 +462,7 @@ struct CareButtonWords: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? CareLook.buttonLines : 1)
             .multilineTextAlignment(.center)
     }

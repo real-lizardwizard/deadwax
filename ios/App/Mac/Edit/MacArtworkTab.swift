@@ -79,7 +79,7 @@ struct MacArtworkTab: View {
                                       saidFont: Typeface.Mac.text(.small))
                         }
                         if compares {
-                            Button(EditAlbumPage.Words.compareWithPressing, action: compare)
+                            Button(EditAlbumPage.Words.compareWithPressing.titled, action: compare)
                                 .buttonStyle(DWButtonStyle())
                         }
                     }
@@ -182,7 +182,7 @@ struct MacArtworkTab: View {
             .foregroundStyle(DWPalette.t3)
             .fixedSize(horizontal: false, vertical: true)
         if album.releaseMbid.isEmpty {
-            Button(EditAlbumPage.Words.openRelease, action: showRelease)
+            Button(EditAlbumPage.Words.openRelease.titled, action: showRelease)
                 .buttonStyle(DWButtonStyle(size: .small))
                 .disabled(model.retag == nil)
         }

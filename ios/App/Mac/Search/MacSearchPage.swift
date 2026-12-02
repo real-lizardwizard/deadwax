@@ -86,10 +86,10 @@ struct MacSearchPage: View {
                     DWSegmented(options: SearchView.allCases, words: SearchWords.chip, chosen: kind,
                                 spoken: SearchWords.chipsLabel, large: true)
                 } else {
-                    DWPopUp(words: SearchWords.chip(state.view)) {
+                    DWPopUp(words: SearchWords.chip(state.view).titled) {
                         Picker(SearchWords.chipsLabel, selection: kind) {
                             ForEach(SearchView.allCases) { (view: SearchView) in
-                                Text(SearchWords.chip(view)).tag(view)
+                                Text(SearchWords.chip(view).titled).tag(view)
                             }
                         }
                         .pickerStyle(.inline)
@@ -101,7 +101,7 @@ struct MacSearchPage: View {
             Spacer(minLength: 0)
             if server.access.can(.request) {
                 // Requests' toolbar, its Artist field with the cursor - the way it already opens
-                Button(SearchTable.byHand) { navigation.manualSearch() }
+                Button(SearchTable.byHand.titled) { navigation.manualSearch() }
                     .buttonStyle(DWButtonStyle())
                     .fixedSize()
             }
@@ -186,7 +186,7 @@ struct MacSearchPage: View {
     private func header(_ columns: [SearchTable.Column], _ widths: [CGFloat]) -> some View {
         HStack(spacing: 0) {
             ForEach(Array(columns.enumerated()), id: \.element) { (index: Int, column: SearchTable.Column) in
-                Text(SearchTable.title(column))
+                Text(SearchTable.title(column).titled)
                     .font(Typeface.Mac.text(.label).weight(.semibold))
                     .foregroundStyle(DWPalette.label)
                     .lineLimit(1)
@@ -318,7 +318,7 @@ struct MacSearchGroupLine: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(title.titled)
             .font(Typeface.Mac.text(.label).weight(.semibold))
             .foregroundStyle(DWPalette.label)
             .lineLimit(1)
@@ -556,10 +556,10 @@ struct MacSearchRow<Name: View>: View {
                 HStack(spacing: 4) {
                     SharpSymbol(.play)
                         .font(Typeface.symbol(.caption2))
-                    Text(action.words)
+                    Text(action.words.titled)
                 }
             } else {
-                Text(action.words)
+                Text(action.words.titled)
             }
         }
         .buttonStyle(DWButtonStyle(kind: action == .get ? .on : .normal, size: .small))

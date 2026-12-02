@@ -186,6 +186,10 @@ def mac_halves() -> dict[str, str]:
 #? centred on the column About grows - the chips with it - the band laid out from its top (22 above the picture,
 #? `.topLeading`), and VoiceOver's order sorted in it, the name's lines, the chips, then About (its pin before,
 #? 8bab096b2e92f9d9).
+#? (2 Dec - notes/ios.md "Title Case (2 Dec)") Five re-pinned on purpose, each moved by one `.titled` alone and nothing
+#? else: DWSegmented's option `Text(words(option).titled)` (before, a804e4bbec16c8f3), RefreshProblemNote's Try Again
+#? (b1701810fad9be68), LastfmCredit's From Last.fm link (af492e61b5a3bda3), ArtistTheirFoot's Try Again
+#? (f19dafdb6bb6738c) and the empty library's See All Music (856096846aa8fcf2).
 PINNED = {
     "Look/DWButtonStyle.swift": "05ac2b1f28675581",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
@@ -195,16 +199,16 @@ PINNED = {
     "Look/DWMeter.swift": "12f478f7c6fea571",
     "Look/DWPopUp.swift": "cbc9e3a3694aa415",
     "Look/DWRaised.swift": "77fc96aaa37dfee4",
-    "Look/DWSegmented.swift": "a804e4bbec16c8f3",
+    "Look/DWSegmented.swift": "5c127c4ae002beb5",
     "Look/DWToggleStyle.swift": "1d0c62c233c1c4c6",
     "Look/DWWellField.swift": "24c48997e0b50edb",
-    "RefreshProblemNote": "b1701810fad9be68",
+    "RefreshProblemNote": "1dd0d70e9e5d1d10",
     "MacArtistPage.band": "31739c91c3e06752",
     "ArtistHeroPicture": "62b50dcf0400dac1",
-    "LastfmCredit": "af492e61b5a3bda3",
-    "ArtistTheirFoot": "f19dafdb6bb6738c",
+    "LastfmCredit": "676280bc862936aa",
+    "ArtistTheirFoot": "a7f3114dd25adb24",
     "FirstAskCard": "c7e1aaca1d094c1b",
-    "EmptyLibraryNote": "856096846aa8fcf2",
+    "EmptyLibraryNote": "400b858426223513",
 }
 
 

@@ -35,13 +35,13 @@ struct NeedsLookScreen: View {
         ZStack {
             if !page.allowed {
                 ContentUnavailableView {
-                    Label(NeedsLook.title, systemImage: "lock")
+                    Label(NeedsLook.title.titled, systemImage: "lock")
                 } description: {
                     Text(EditWords.noPermission)
                 }
             } else if !reachability.online && !model.scan.loaded {
                 ContentUnavailableView {
-                    Label(NeedsLook.title, systemImage: "wifi.slash")
+                    Label(NeedsLook.title.titled, systemImage: "wifi.slash")
                 } description: {
                     Text(EditWords.needsDeadwax)
                 }
@@ -49,7 +49,7 @@ struct NeedsLookScreen: View {
                 list(page)
             }
         }
-        .navigationTitle(NeedsLook.title)
+        .navigationTitle(NeedsLook.title.titled)
         .toolbar {
             if page.allowed, model.state == .list, let fine = NeedsLookPage.markedFine(model.chips) {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -89,7 +89,7 @@ struct NeedsLookScreen: View {
                 case .failed:
                     VStack(alignment: .leading, spacing: 8) {
                         ErrorNote(text: model.failure ?? NeedsLook.readFailed)
-                        Button(NeedsLook.tryAgain) {
+                        Button(NeedsLook.tryAgain.titled) {
                             model.retry()
                         }
                         .buttonStyle(DWButtonStyle(size: .small))
@@ -174,7 +174,7 @@ struct NeedsLookScreen: View {
                     Text(model.failure ?? NeedsLook.checkFailed)
                         .foregroundStyle(DWPalette.redChipText)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(NeedsLook.tryAgain) {
+                    Button(NeedsLook.tryAgain.titled) {
                         model.retry()
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
@@ -219,7 +219,7 @@ struct NeedsLookScreen: View {
         return Button {
             model.choose(facet: NeedsLookPage.markedFineTapped(model.pressed))
         } label: {
-            Text(NeedsLookPage.markedFineWords(fine.count))
+            Text(NeedsLookPage.markedFineWords(fine.count).titled)
                 .fontWeight(on ? .semibold : .regular)
         }
         .accessibilityLabel(NeedsLookWords.facetSpoken(fine))

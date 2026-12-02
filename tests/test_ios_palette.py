@@ -899,9 +899,9 @@ def test_the_librarys_titles_are_as_they_were():
     # moments keep iOS's bar - no pager under it - and the pages' root hides it (LibraryTop is its row again).
     look = _phone_look()
     kept = "\n                    .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)\n"
-    for name, title in (("AlbumsScreen", ".navigationTitle(title(personal: personal))"),
-                        ("ArtistsScreen", ".navigationTitle(ArtistWords.title(shownScope, personal: personal))"),
-                        ("SongsScreen", ".navigationTitle(SongWords.title(personal: personal))")):
+    for name, title in (("AlbumsScreen", ".navigationTitle(title(personal: personal).titled)"),
+                        ("ArtistsScreen", ".navigationTitle(ArtistWords.title(shownScope, personal: personal).titled)"),
+                        ("SongsScreen", ".navigationTitle(SongWords.title(personal: personal).titled)")):
         code = look.bare((APP / "Library" / f"{name}.swift").read_text(encoding="utf-8"))
         pushed = code[code.index("            } else {\n", code.index("if let page {")):]
         pushed = pushed[:pushed.index(".pullToRefresh {")]

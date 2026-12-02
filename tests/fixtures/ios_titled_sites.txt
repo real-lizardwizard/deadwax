@@ -1,0 +1,923 @@
+# Every place the iPhone and Mac apps title words (Title Case, notes/ios.md): the file under ios/App, the words as
+# written there, and where the was -> now table (ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/words/titlecase.md)
+# holds them. tests/test_ios_title_case.py checks it against the source both ways: a titling that goes missing leaves
+# a line here the source no longer has, and a new one is a site not listed. DEADWAX_TITLED_SITES_WRITE=1 writes it
+# again, keeping the sources given by hand and marking a new site's `?`.
+#
+# A site's source: `table: <name>` (an entry of the table), `words: <words>` (the table's was column), `component` or
+# `helper` (the words are the component's or helper's own, titled for every caller - each caller listed for itself),
+# `as is` (handed to a component told to draw them as given), `left out: <why>` (the table says why it can't hold them).
+
+Album/AlbumInfoView.swift | AddToQueue.words | table: AddToQueue.words
+Album/AlbumInfoView.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Album/AlbumInfoView.swift | AlbumInfoWords.title | table: AlbumInfoWords.title
+Album/AlbumInfoView.swift | PlaylistWords.edit | table: PlaylistWords.edit
+Album/AlbumInfoView.swift | PlaylistWords.play | table: PlaylistWords.play
+Album/AlbumInfoView.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Album/AlbumInfoView.swift | row.label | table: AlbumInfoRow.label (.link)
+Album/AlbumInfoView.swift | row.label | table: AlbumInfoRow.label (.link)
+Album/AlbumInfoView.swift | section.title | table: AlbumInfoWords.qualityTitle, AlbumInfoWords.albumTitle, AlbumInfoWords.deviceTitle, AlbumInfoWords.releaseTitle, AlbumInfoWords.musicBrainzTitle, AlbumInfoWords.serverTitle
+Album/AlbumInfoView.swift | section.title | table: AlbumInfoWords.qualityTitle, AlbumInfoWords.albumTitle, AlbumInfoWords.deviceTitle, AlbumInfoWords.releaseTitle, AlbumInfoWords.musicBrainzTitle, AlbumInfoWords.serverTitle
+Album/AlbumView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Album/AlbumView.swift | PlaylistWords.edit | table: PlaylistWords.edit
+Album/MineBlock.swift | Whose.placeholderButton | table: Whose.placeholderButton
+Album/MineBlock.swift | words | table: Whose.button
+Album/MineBlock.swift | words | table: Whose.button
+Artist/AlbumOrderMenu.swift | order.words | table: AlbumOrder.words
+Artist/ArtistImagesSheet.swift | ArtistManageWords.imagesTitle | table: ArtistManageWords.imagesTitle
+Artist/ArtistImagesSheet.swift | ArtistManageWords.imagesTitle | table: ArtistManageWords.imagesTitle
+Artist/ArtistImagesSheet.swift | ArtistManageWords.inFolder | table: ArtistManageWords.inFolder
+Artist/ArtistImagesSheet.swift | ArtistManageWords.notThem | table: ArtistManageWords.notThem
+Artist/ArtistImagesSheet.swift | ArtistManageWords.search | table: ArtistManageWords.search
+Artist/ArtistImagesSheet.swift | ArtistManageWords.searchLabel | table: ArtistManageWords.searchLabel
+Artist/ArtistImagesSheet.swift | ArtistManageWords.whichArtist | table: ArtistManageWords.whichArtist
+Artist/ArtistImagesSheet.swift | EditWords.close | table: EditWords.close
+Artist/ArtistImagesSheet.swift | EditWords.discard | table: EditWords.discard
+Artist/ArtistImagesSheet.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Artist/ArtistImagesSheet.swift | another | table: ArtistManageWords.useAnother, ArtistManageWords.slotPictures
+Artist/ArtistImagesSheet.swift | flow.saving ? ArtistManageWords.saving : ArtistManageWords.save | table: ArtistManageWords.saving
+Artist/ArtistImagesSheet.swift | line.isEmpty ? slot.label.titled : "\(slot.label.titled) \u{00B7} \(line)" | as is
+Artist/ArtistImagesSheet.swift | slot.label | table: ArtistImageKind.label (the server's)
+Artist/ArtistImagesSheet.swift | slot.label | table: ArtistImageKind.label (the server's)
+Artist/ArtistImagesSheet.swift | slot.label | table: ArtistImageKind.label (the server's)
+Artist/ArtistImagesSheet.swift | words | helper
+Artist/ArtistImagesSheet.swift | words | helper
+Artist/ArtistMoveSheet.swift | ArtistManageWords.albumsThatMove | table: ArtistManageWords.albumsThatMove
+Artist/ArtistMoveSheet.swift | ArtistManageWords.albumsThatStay | table: ArtistManageWords.albumsThatStay
+Artist/ArtistMoveSheet.swift | ArtistManageWords.artistsGoingBy | table: ArtistManageWords.artistsGoingBy
+Artist/ArtistMoveSheet.swift | ArtistManageWords.cancel | table: ArtistManageWords.cancel
+Artist/ArtistMoveSheet.swift | ArtistManageWords.done | table: ArtistManageWords.done
+Artist/ArtistMoveSheet.swift | ArtistManageWords.refileTitle | table: ArtistManageWords.refileTitle
+Artist/ArtistMoveSheet.swift | ArtistManageWords.refileTitle | table: ArtistManageWords.refileTitle
+Artist/ArtistMoveSheet.swift | ArtistManageWords.search | table: ArtistManageWords.search
+Artist/ArtistMoveSheet.swift | ArtistManageWords.searchLabel | table: ArtistManageWords.searchLabel
+Artist/ArtistMoveSheet.swift | ArtistManageWords.whoTitle | table: ArtistManageWords.whoTitle
+Artist/ArtistMoveSheet.swift | EditWords.close | table: EditWords.close
+Artist/ArtistMoveSheet.swift | flow.applying ? ArtistManageWords.moving : ArtistManage.moveButton(flow.view?.moves.count ?? 0) | table: ArtistManageWords.moving
+Artist/ArtistView.swift | ArtistPageFacts.Words.get | table: ArtistPageFacts.Words.get
+Artist/ArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
+Artist/ArtistView.swift | LastfmWords.serverSettings | table: LastfmWords.serverSettings
+Artist/ArtistView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Artist/ArtistView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Artist/ArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
+Artist/SimilarArtistsScreen.swift | LastfmWords.similarArtists | table: LastfmWords.similarArtists
+Artist/SimilarArtistsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Artist/SimilarArtistsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Artist/SimilarArtistsSection.swift | LastfmWords.seeAll | table: LastfmWords.seeAll
+Artist/SimilarArtistsSection.swift | LastfmWords.similarArtists | table: LastfmWords.similarArtists
+Artist/TopSongsScreen.swift | LastfmWords.topSongs | table: LastfmWords.topSongs
+Artist/TopSongsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Artist/TopSongsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Artist/TopSongsSection.swift | LastfmWords.credit | table: LastfmWords.credit
+Artist/TopSongsSection.swift | LastfmWords.seeAll | table: LastfmWords.seeAll
+Artist/TopSongsSection.swift | LastfmWords.topSongs | table: LastfmWords.topSongs
+Artist/TopSongsSection.swift | words | component
+Downloads/DownloadControl.swift | choice.label | table: DownloadChoice.label
+Downloads/DownloadControl.swift | choice.label | table: DownloadChoice.label
+Downloads/DownloadsScreen.swift | AutoDownloadWords.downloadingTitle(scope) | table: AutoDownloadWords.downloadingTitle
+Downloads/DownloadsScreen.swift | AutoDownloadWords.header(scope) | table: AutoDownloadWords.header
+Downloads/DownloadsScreen.swift | AutoDownloadWords.keepThem | table: AutoDownloadWords.keepThem
+Downloads/DownloadsScreen.swift | AutoDownloadWords.offAndRemove | table: AutoDownloadWords.offAndRemove
+Downloads/DownloadsScreen.swift | AutoDownloadWords.remove | table: AutoDownloadWords.remove
+Downloads/DownloadsScreen.swift | DownloadWords.didntDownloadHeader | table: DownloadWords.didntDownloadHeader
+Downloads/DownloadsScreen.swift | DownloadWords.downloadedHeader | table: DownloadWords.downloadedHeader
+Downloads/DownloadsScreen.swift | DownloadWords.downloadedHeader | table: DownloadWords.downloadedHeader
+Downloads/DownloadsScreen.swift | DownloadWords.downloadingHeader | table: DownloadWords.downloadingHeader
+Downloads/DownloadsScreen.swift | DownloadWords.downloads | table: DownloadWords.downloads
+Downloads/DownloadsScreen.swift | DownloadWords.over(choice, device: Platform.device).name | table: DownloadWords.over
+Downloads/DownloadsScreen.swift | DownloadWords.remove | table: DownloadWords.remove
+Downloads/DownloadsScreen.swift | DownloadWords.remove | table: DownloadWords.remove
+Downloads/DownloadsScreen.swift | DownloadWords.remove | table: DownloadWords.remove
+Downloads/DownloadsScreen.swift | DownloadWords.remove | table: DownloadWords.remove
+Downloads/DownloadsScreen.swift | DownloadWords.removeAll | table: DownloadWords.removeAll
+Downloads/DownloadsScreen.swift | DownloadWords.removeAll | table: DownloadWords.removeAll
+Downloads/DownloadsScreen.swift | DownloadWords.removeDownload | table: DownloadWords.removeDownload
+Downloads/DownloadsScreen.swift | DownloadWords.storage | table: DownloadWords.storage
+Downloads/DownloadsScreen.swift | DownloadWords.tryAgain | table: DownloadWords.tryAgain
+Downloads/DownloadsScreen.swift | DownloadWords.tryAllAgain | table: DownloadWords.tryAllAgain
+Downloads/DownloadsScreen.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
+Downloads/DownloadsScreen.swift | choice.label | table: StorageLimit.label
+Downloads/DownloadsScreen.swift | chosen.name | table: DownloadWords.over
+Downloads/DownloadsScreen.swift | downloads.storageLimit.label | table: StorageLimit.label
+Downloads/DownloadsScreen.swift | words | component
+Downloads/DownloadsScreen.swift | words | component
+EQ/EQCorrectionScreen.swift | EQWords.Picker.header | table: EQWords.Picker.header
+EQ/EQCorrectionScreen.swift | EQWords.Picker.header | table: EQWords.Picker.header
+EQ/EQCorrectionScreen.swift | EQWords.Picker.header | table: EQWords.Picker.header
+EQ/EQCorrectionScreen.swift | EQWords.Picker.header | table: EQWords.Picker.header
+EQ/EQCorrectionScreen.swift | EQWords.Picker.none | table: EQWords.Picker.none
+EQ/EQCorrectionScreen.swift | EQWords.Picker.title | table: EQWords.Picker.title
+EQ/EQCorrectionScreen.swift | EQWords.Picker.title | table: EQWords.Picker.title
+EQ/EQCorrectionScreen.swift | EQWords.Picker.tryAgain | table: EQWords.Picker.tryAgain
+EQ/EQCorrectionScreen.swift | TitleCase.named(output.name) { EQWords.Picker.suggested($0) } | table: EQWords.Picker.suggested
+EQ/EQCorrectionScreen.swift | output.name) { EQWords.Picker.suggested($0) } | table: EQWords.Picker.suggested
+EQ/EQExport.swift | EQWords.Export.menu | table: EQWords.Export.menu
+EQ/EQExport.swift | item.words | table: EQWords.Export.Item.words
+EQ/EQExport.swift | item.words | table: EQWords.Export.Item.words
+EQ/EQFilterEditor.swift | EQWords.Advanced.type(f.kind) | table: EQWords.Advanced.type
+EQ/EQFilterEditor.swift | EQWords.Advanced.type(kind) | table: EQWords.Advanced.type
+EQ/EQFilterEditor.swift | EQWords.Advanced.type(kind) | table: EQWords.Advanced.type
+EQ/EQFilterEditor.swift | EQWords.Editor.deleteFilter | table: EQWords.Editor.deleteFilter
+EQ/EQFilterEditor.swift | EQWords.Editor.ear | table: EQWords.Editor.ear
+EQ/EQFilterEditor.swift | EQWords.Editor.useQ | table: EQWords.Editor.useQ
+EQ/EQFilterEditor.swift | title | table: EQWords.Editor.title
+EQ/EQFilterEditor.swift | title | table: EQWords.Editor.title
+EQ/EQImport.swift | EQWords.Import.cancel | table: EQWords.Import.cancel
+EQ/EQImport.swift | EQWords.Import.done | table: EQWords.Import.done
+EQ/EQImport.swift | EQWords.Import.fromFiles(Platform.device) | table: EQWords.Import.fromFiles
+EQ/EQImport.swift | EQWords.Import.importButton | table: EQWords.Import.importButton
+EQ/EQImport.swift | EQWords.Import.skipped | table: EQWords.Import.skipped
+EQ/EQImport.swift | EQWords.Import.title | table: EQWords.Import.title
+EQ/EQNameAlert.swift | asked.cancel | component
+EQ/EQNameAlert.swift | asked.save | component
+EQ/EQNameAlert.swift | asked.title | component
+EQ/EQPagePieces.swift | legend | component
+EQ/EQPagePieces.swift | legend | component
+EQ/EQPagePieces.swift | legend | component
+EQ/EQPagePieces.swift | legend | component
+EQ/EQPagePieces.swift | tone) { String(words.dropLast(tone.count)) + $0 } | table: EQWords.shortSetting
+EQ/EQPagePieces.swift | words | table: EQWords.Correction.value, EQWords.shortSetting
+EQ/EQPagePieces.swift | words | table: EQWords.Correction.value, EQWords.shortSetting
+EQ/EQPresetsScreen.swift | EQWords.Presets.custom | table: EQWords.Presets.custom
+EQ/EQPresetsScreen.swift | EQWords.Presets.delete | table: EQWords.Presets.delete
+EQ/EQPresetsScreen.swift | EQWords.Presets.delete | table: EQWords.Presets.delete
+EQ/EQPresetsScreen.swift | EQWords.Presets.rename | table: EQWords.Presets.rename
+EQ/EQPresetsScreen.swift | EQWords.Presets.rename | table: EQWords.Presets.rename
+EQ/EQPresetsScreen.swift | EQWords.Presets.title | table: EQWords.Presets.title
+EQ/EQPresetsScreen.swift | EQWords.Presets.title | table: EQWords.Presets.title
+EQ/EQPresetsScreen.swift | EQWords.Presets.yours | table: EQWords.Presets.yours
+EQ/EQPresetsScreen.swift | legend | helper
+EQ/EQPresetsScreen.swift | legend | helper
+EQ/EQPresetsScreen.swift | nil | empty
+EQ/EQPresetsScreen.swift | title: EQWords.Presets.renameTitle, placeholder: EQWords.Presets.name, text: preset.name, save: EQWords.Presets.save, cancel: EQWords.Presets.cancel, done: { (name: String) -> String? in model.renamePreset(id, to: name).map(EQWords.Presets.problem) } | table: EQWords.Presets.renameTitle
+EQ/EQProfileScreen.swift | EQWords.Picker.tryAgain | table: EQWords.Picker.tryAgain
+EQ/EQProfileScreen.swift | EQWords.Profile.gitHub | table: EQWords.Profile.gitHub
+EQ/EQProfileScreen.swift | EQWords.Profile.others | table: EQWords.Profile.others
+EQ/EQProfileScreen.swift | output.name) { EQWords.Profile.use($0) } | table: EQWords.Profile.use
+EQ/EQProfileScreen.swift | output.name) { EQWords.Profile.used($0) } | table: EQWords.Profile.used
+EQ/EQRoute.swift | EQWords.Picker.title | table: EQWords.Picker.title
+EQ/EQRoute.swift | EQWords.Presets.title | table: EQWords.Presets.title
+EQ/EQRoute.swift | EQWords.Screen.done | table: EQWords.Screen.done
+EQ/EQRoute.swift | EQWords.Screen.title | table: EQWords.Screen.title
+EQ/EQScreen.swift | EQWords.Advanced.addFilter | table: EQWords.Advanced.addFilter
+EQ/EQScreen.swift | EQWords.Advanced.addFilter | table: EQWords.Advanced.addFilter
+EQ/EQScreen.swift | EQWords.Advanced.delete | table: EQWords.Advanced.delete
+EQ/EQScreen.swift | EQWords.Advanced.delete | table: EQWords.Advanced.delete
+EQ/EQScreen.swift | EQWords.Advanced.title | table: EQWords.Advanced.title
+EQ/EQScreen.swift | EQWords.Advanced.type(f.kind) | table: EQWords.Advanced.type
+EQ/EQScreen.swift | EQWords.Correction.backToAutoEq | table: EQWords.Correction.backToAutoEq
+EQ/EQScreen.swift | EQWords.Correction.backToAutoEq | table: EQWords.Correction.backToAutoEq
+EQ/EQScreen.swift | EQWords.Correction.backToAutoEq | table: EQWords.Correction.backToAutoEq
+EQ/EQScreen.swift | EQWords.Correction.header | table: EQWords.Correction.header
+EQ/EQScreen.swift | EQWords.Correction.header | table: EQWords.Correction.header
+EQ/EQScreen.swift | EQWords.Correction.notNow | table: EQWords.Correction.notNow
+EQ/EQScreen.swift | EQWords.Correction.notNow | table: EQWords.Correction.notNow
+EQ/EQScreen.swift | EQWords.Outputs.cancel | table: EQWords.Outputs.cancel
+EQ/EQScreen.swift | EQWords.Outputs.forget | table: EQWords.Outputs.forget
+EQ/EQScreen.swift | EQWords.Outputs.forget | table: EQWords.Outputs.forget
+EQ/EQScreen.swift | EQWords.Outputs.forgetThis | table: EQWords.Outputs.forgetThis
+EQ/EQScreen.swift | EQWords.Outputs.forgetThis | table: EQWords.Outputs.forgetThis
+EQ/EQScreen.swift | EQWords.Outputs.others | table: EQWords.Outputs.others
+EQ/EQScreen.swift | EQWords.Outputs.rename | table: EQWords.Outputs.rename
+EQ/EQScreen.swift | EQWords.Preamp.header | table: EQWords.Preamp.header
+EQ/EQScreen.swift | EQWords.Preamp.header | table: EQWords.Preamp.header
+EQ/EQScreen.swift | EQWords.Screen.rename | table: EQWords.Screen.rename
+EQ/EQScreen.swift | EQWords.Screen.title | table: EQWords.Screen.title
+EQ/EQScreen.swift | EQWords.Tone.header | table: EQWords.Tone.header
+EQ/EQScreen.swift | EQWords.Tone.header | table: EQWords.Tone.header
+EQ/EQScreen.swift | EQWords.Tone.saveAsPreset | table: EQWords.Tone.saveAsPreset
+EQ/EQScreen.swift | EQWords.Tone.saveAsPreset | table: EQWords.Tone.saveAsPreset
+EQ/EQScreen.swift | find | table: EQWords.Correction.find
+EQ/EQScreen.swift | title: EQWords.Outputs.renameTitle, placeholder: kept?.name ?? model.output(key).name, text: kept?.renamed ?? "", save: EQWords.Outputs.save, cancel: EQWords.Outputs.cancel, done: { (name: String) -> String? in model.rename(key, to: name) return nil } | table: EQWords.Outputs.renameTitle
+EQ/EQScreen.swift | title: EQWords.Presets.saveTitle, placeholder: EQWords.Presets.name, save: EQWords.Presets.save, cancel: EQWords.Presets.cancel, done: { (name: String) -> String? in model.savePreset(name, from: output).map(EQWords.Presets.problem) } | table: EQWords.Presets.saveTitle
+EQ/EQScreen.swift | type | table: EQWords.Advanced.type
+EQ/EQScreen.swift | words | component
+Edit/ArtworkLyricsPages.swift | EditAlbumPage.Words.openRelease | table: EditAlbumPage.Words.openRelease
+Edit/ArtworkLyricsPages.swift | EditWords.compareCovers | table: EditWords.compareCovers
+Edit/ArtworkLyricsPages.swift | GetResults.cover | table: GetResults.cover
+Edit/ArtworkLyricsPages.swift | GetResults.discArt | table: GetResults.discArt
+Edit/ArtworkLyricsPages.swift | GetResults.label(kind, run, trackCount: trackCount) | table: GetResults.label
+Edit/ArtworkLyricsPages.swift | GetResults.lyrics | table: GetResults.lyrics
+Edit/ChooseFolderView.swift | EditWords.chooseFolder | table: EditWords.chooseFolder
+Edit/ChooseFolderView.swift | EditWords.chooseFolder | table: EditWords.chooseFolder
+Edit/ChooseFolderView.swift | EditWords.chooseFolder | table: EditWords.chooseFolder
+Edit/DeletePage.swift | (delete.deleting ? DeleteWords.deleting : DeleteWords.confirm) | table: DeleteWords.deleting
+Edit/DeletePage.swift | DeleteWords.cancel | table: DeleteWords.cancel
+Edit/DeletePage.swift | DeleteWords.delete | table: DeleteWords.delete
+Edit/DeletePage.swift | DeleteWords.title | table: DeleteWords.title
+Edit/DeletePage.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Edit/EditAlbumSheet.swift | EditWords.chooseFolder | table: EditWords.chooseFolder
+Edit/EditAlbumSheet.swift | EditWords.close | table: EditWords.close
+Edit/EditAlbumSheet.swift | EditWords.discard | table: EditWords.discard
+Edit/EditAlbumSheet.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Edit/EditAlbumSheet.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Edit/EditAlbumSheet.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Edit/EditAlbumSheet.swift | EditWords.needsALook | table: EditWords.needsALook
+Edit/EditAlbumSheet.swift | EditWords.pickOne | table: EditWords.pickOne
+Edit/EditAlbumSheet.swift | EditWords.title | table: EditWords.title
+Edit/EditAlbumSheet.swift | EditWords.title | table: EditWords.title
+Edit/EditAlbumSheet.swift | EditWords.whichFolder | table: EditWords.whichFolder
+Edit/EditAlbumSheet.swift | NeedsLookPage.back | table: NeedsLookPage.back
+Edit/EditAlbumSheet.swift | RetagWords.askAgain | table: RetagWords.askAgain
+Edit/EditAlbumSheet.swift | RetagWords.fine | table: RetagWords.fine
+Edit/EditAlbumSheet.swift | RetagWords.markingFine | table: RetagWords.markingFine
+Edit/EditAlbumSheet.swift | nav.forward | table: NeedsLookWords.nextAlbum, NeedsLookWords.skip
+Edit/ReleasePage.swift | (retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(retag.currentPlan, art: album.art)) | table: EditWords.savingCover
+Edit/ReleasePage.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Edit/ReleasePage.swift | EditAlbumPage.Words.compare | table: EditAlbumPage.Words.compare
+Edit/ReleasePage.swift | EditWords.changes | table: EditWords.changes
+Edit/ReleasePage.swift | EditWords.chooseRelease | table: EditWords.chooseRelease
+Edit/ReleasePage.swift | EditWords.close | table: EditWords.close
+Edit/ReleasePage.swift | EditWords.compareCovers.replacingOccurrences(of: "…", with: "") | table: EditWords.compareCovers
+Edit/ReleasePage.swift | EditWords.cover | table: EditWords.cover
+Edit/ReleasePage.swift | EditWords.fields | table: EditWords.fields
+Edit/ReleasePage.swift | EditWords.release | table: EditWords.release
+Edit/ReleasePage.swift | EditWords.whatApplyDoes | table: EditWords.whatApplyDoes
+Edit/ReleasePage.swift | RetagWords.compareCurrent | table: RetagWords.compareCurrent
+Edit/ReleasePage.swift | label | helper
+Edit/ReleasePage.swift | retag.selectedId != nil ? RetagWords.compareFromThis : RetagWords.compareFromTagged | table: RetagWords.compareFromThis
+Edit/ReleasePage.swift | retag.selectedId == nil ? EditWords.chooseRelease : EditAlbumPage.Words.change | table: EditWords.chooseRelease
+Edit/ReleasePage.swift | words | component
+Edit/TagsPages.swift | (all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll) | table: EditAlbumPage.Words.deselectAll
+Edit/TagsPages.swift | (tags.flow.applying ? TagEditWords.saving : TagEditWords.apply) | table: TagEditWords.saving
+Edit/TagsPages.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Edit/TagsPages.swift | EditWords.discard | table: EditWords.discard
+Edit/TagsPages.swift | EditWords.discard | table: EditWords.discard
+Edit/TagsPages.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Edit/TagsPages.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Edit/TagsPages.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Edit/TagsPages.swift | TagEditWords.disc(number) | table: TagEditWords.disc
+Edit/TagsPages.swift | TagEditWords.editTracks(EditAlbumPage.ticked(names, tags.selection)) | table: TagEditWords.editTracks
+Edit/TagsPages.swift | TagEditWords.editingThese(tags.editing.count) | table: TagEditWords.editingThese
+Edit/TagsPages.swift | TagEditWords.title | table: TagEditWords.title
+Edit/TagsPages.swift | TagEditWords.undo | table: TagEditWords.undo
+Edit/TagsPages.swift | TagEditWords.whatWouldChange | table: TagEditWords.whatWouldChange
+Edit/TagsPages.swift | TrackInspector.editThis | table: TrackInspector.editThis
+Edit/TagsPages.swift | TrackInspector.pictures | table: TrackInspector.pictures
+Edit/TagsPages.swift | TrackInspector.rawTitle(file) | table: TrackInspector.rawTitle
+Edit/TagsPages.swift | section.group.rawValue | table: TrackInspector.Group
+Edit/TagsPages.swift | section.title | table: TagEdit.sections
+Edit/TagsPages.swift | tags.album.album.isEmpty ? tags.album.path : tags.album.album | as is
+Get/ManualSearchSheet.swift | ManualSearch.search | table: ManualSearch.search
+Get/ManualSearchSheet.swift | ManualSearch.title | table: ManualSearch.title
+Get/ManualSearchSheet.swift | SourcesWords.cancel | table: SourcesWords.cancel
+Get/SourceCardView.swift | SourcesWords.disc(disc.number) | table: SourcesWords.disc
+Get/SourceCardView.swift | SourcesWords.get | table: SourcesWords.get
+Get/SourceCardView.swift | SourcesWords.reasons(percent) | table: SourcesWords.reasons
+Get/SourcesSheet.swift | SourcesLook.close | table: SourcesLook.close
+Get/SourcesSheet.swift | SourcesLook.sampleRate(minSampleRate).chip | table: SourcesLook.sampleRate
+Get/SourcesSheet.swift | SourcesWords.clearFilters | table: SourcesWords.clearFilters
+Get/SourcesSheet.swift | SourcesWords.search | table: SourcesWords.search
+Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
+Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
+Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
+Get/SourcesSheet.swift | SourcesWords.title | table: SourcesWords.title
+Get/SourcesSheet.swift | SourcesWords.tryAgain | table: SourcesWords.tryAgain
+Get/SourcesSheet.swift | chip.label | table: GetSettings.Chip.label
+Get/SourcesSheet.swift | chip.label | table: GetSettings.Chip.label
+Get/SourcesSheet.swift | floor.label | table: SourcesLook.SampleRate.label
+Get/SourcesSheet.swift | order.label | table: CandidateSort.label
+Get/SourcesSheet.swift | sort.label | table: CandidateSort.label
+Get/StoreLineView.swift | (phase == .busy ? words.busy : words.idle) | component
+Info/CreditsGroup.swift | CreditsWords.production | table: CreditsWords.production
+Info/CreditsGroup.swift | action.words | table: CreditsWords.addThem, CreditsWords.chooseRelease
+Info/CreditsGroup.swift | block.legend | table: CreditsWords.credits, CreditsWords.onThisSong, CreditsWords.onTheAlbum, CreditsWords.bandIn, CreditsWords.bandsMembers
+Info/CreditsGroup.swift | block.legend | table: CreditsWords.credits, CreditsWords.onThisSong, CreditsWords.onTheAlbum, CreditsWords.bandIn, CreditsWords.bandsMembers
+Info/CreditsGroup.swift | head | table: CreditsWords.songsOwn, CreditsWords.albumsOwn, CreditsWords.bandIn, CreditsWords.bandsMembers
+Info/CreditsGroup.swift | line.label | table: CreditsLine.label (the server's written lines)
+Info/CreditsGroup.swift | more | table: CreditsWords.more
+Info/CreditsGroup.swift | words | component
+Info/CreditsGroup.swift | words | component
+Info/InfoView.swift | AboutFactWords.goToAlbum | table: AboutFactWords.goToAlbum
+Info/InfoView.swift | AboutFactWords.goToAlbum | table: AboutFactWords.goToAlbum
+Info/InfoView.swift | AboutFactWords.goToArtist | table: AboutFactWords.goToArtist
+Info/InfoView.swift | AboutFactWords.goToArtist | table: AboutFactWords.goToArtist
+Info/InfoView.swift | AboutFactWords.onTheServer | table: AboutFactWords.onTheServer
+Info/InfoView.swift | AboutFactWords.onTheServer | table: AboutFactWords.onTheServer
+Info/InfoView.swift | AboutFactWords.sound | table: AboutFactWords.sound
+Info/InfoView.swift | AboutFactWords.sound | table: AboutFactWords.sound
+Info/InfoView.swift | AboutFactWords.theAlbum | table: AboutFactWords.theAlbum
+Info/InfoView.swift | AboutFactWords.theAlbum | table: AboutFactWords.theAlbum
+Info/InfoView.swift | AboutFactWords.theSong | table: AboutFactWords.theSong
+Info/InfoView.swift | AboutFactWords.theSong | table: AboutFactWords.theSong
+Info/InfoView.swift | AlbumInfoWords.title | table: AlbumInfoWords.title
+Info/InfoView.swift | AlbumInfoWords.title | table: AlbumInfoWords.title
+Info/InfoView.swift | section.title | table: InfoDebug.sections (titles)
+Info/InfoView.swift | section.title | table: InfoDebug.sections (titles)
+Info/InfoView.swift | words | component
+Info/SongInfo.swift | InfoWords.done | table: InfoWords.done
+Info/SongInfo.swift | InfoWords.title | table: InfoWords.title
+Library/AlbumsScreen.swift | AutoDownloadWords.notNow | table: AutoDownloadWords.notNow
+Library/AlbumsScreen.swift | AutoDownloadWords.turnOn | table: AutoDownloadWords.turnOn
+Library/AlbumsScreen.swift | DownloadWords.downloadedTitle | table: DownloadWords.downloadedTitle
+Library/AlbumsScreen.swift | LibraryWords.seeAllMusic | table: LibraryWords.seeAllMusic
+Library/AlbumsScreen.swift | LibraryWords.sortLabel | table: LibraryWords.sortLabel
+Library/AlbumsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Library/AlbumsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Library/AlbumsScreen.swift | PlaylistDownloadWords.place | table: PlaylistDownloadWords.place
+Library/AlbumsScreen.swift | label | component
+Library/AlbumsScreen.swift | label | table: Shelf.noYear, AlbumTime.dateUnknown, AlbumTime.month
+Library/AlbumsScreen.swift | library.layout.switchLabel | table: LibrarySwitchWords.showAsList, LibrarySwitchWords.showAsGrid
+Library/AlbumsScreen.swift | library.sort.label | table: AlbumSort.label
+Library/AlbumsScreen.swift | sort.label | table: AlbumSort.label
+Library/AlbumsScreen.swift | sort.label | table: AlbumSort.label
+Library/AlbumsScreen.swift | title | component
+Library/AlbumsScreen.swift | title(personal: personal) | table: LibraryWords.title, DownloadWords.downloadedTitle
+Library/ArtistsScreen.swift | ArtistWords.sortLabel | table: ArtistWords.sortLabel
+Library/ArtistsScreen.swift | ArtistWords.title(shownScope, personal: personal) | table: ArtistWords.title
+Library/ArtistsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Library/ArtistsScreen.swift | artists.order.label | table: ArtistOrder.label
+Library/ArtistsScreen.swift | label | table: Shelf.noYear, AlbumTime.dateUnknown, AlbumTime.month
+Library/ArtistsScreen.swift | order.label | table: ArtistOrder.label
+Library/ArtistsScreen.swift | order.label | table: ArtistOrder.label
+Library/LibraryPinned.swift | (editing ? PinWords.done : PinWords.edit) | table: PinWords.done
+Library/LibraryPinned.swift | (kind == .album ? PinWords.allAlbums : PinWords.allArtists) | table: PinWords.allAlbums
+Library/LibraryPinned.swift | PinWords.pinned | table: PinWords.pinned
+Library/LibraryTiles.swift | label | component
+Library/LibraryView.swift | DownloadWords.downloadedTitle | table: DownloadWords.downloadedTitle
+Library/LibraryView.swift | DownloadWords.onThisDevice(Platform.device) | table: DownloadWords.onThisDevice
+Library/LibraryView.swift | LibrarySwitchWords.cancelFind | table: LibrarySwitchWords.cancelFind
+Library/LibraryView.swift | LibrarySwitchWords.done | table: LibrarySwitchWords.done
+Library/LibraryView.swift | LibrarySwitchWords.orderTitle | table: LibrarySwitchWords.orderTitle
+Library/LibraryView.swift | NavidromeGate.setUp | table: NavidromeGate.setUp
+Library/LibraryView.swift | NavidromeGate.tryAgain | table: NavidromeGate.tryAgain
+Library/LibraryView.swift | item.words(personal: personal) | table: LibraryMenuItem.words
+Library/SongsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Library/SongsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Library/SongsScreen.swift | SongWords.title(personal: personal) | table: SongWords.title
+Library/SongsScreen.swift | face.words | table: ShuffleWords.shuffle, ShuffleWords.gettingReady, LibrarySwitchWords.shuffleDownloads
+Look/DWSegmented.swift | words(option) | component
+Look/DWSegmented.swift | words(option) | component
+Look/DWSegmented.swift | words(option) | component
+Look/DWSegmented.swift | words[at] | component
+Mac/Album/MacAlbumPage.swift | AboutWords.moreWords | table: AboutWords.moreWords
+Mac/Album/MacAlbumPage.swift | AddToQueue.words | table: AddToQueue.words
+Mac/Album/MacAlbumPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
+Mac/Album/MacAlbumPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
+Mac/Album/MacAlbumPage.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.length | table: MacAlbumFacts.Words.length
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.more | empty
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.number | table: MacAlbumFacts.Words.number
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.plays | table: MacAlbumFacts.Words.plays
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.properties | table: MacAlbumFacts.Words.properties
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.title | table: MacAlbumFacts.Words.title
+Mac/Album/MacAlbumPage.swift | PlaylistWords.addToAPlaylistRow | table: PlaylistWords.addToAPlaylistRow
+Mac/Album/MacAlbumPage.swift | PlaylistWords.edit | table: PlaylistWords.edit
+Mac/Album/MacAlbumPage.swift | PlaylistWords.play | table: PlaylistWords.play
+Mac/Album/MacAlbumPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Album/MacAlbumPage.swift | Whose.button(action, busy: model.busy) | table: Whose.button
+Mac/Album/MacAlbumPage.swift | choice.label | table: DownloadChoice.label
+Mac/Album/MacPlaylistPage.swift | AddToQueue.words | table: AddToQueue.words
+Mac/Album/MacPlaylistPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
+Mac/Album/MacPlaylistPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
+Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.album | table: MacAlbumFacts.Words.album
+Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.length | table: MacAlbumFacts.Words.length
+Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.number | table: MacAlbumFacts.Words.number
+Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.title | table: MacAlbumFacts.Words.title
+Mac/Album/MacPlaylistPage.swift | PlaylistWords.addToAPlaylistRow | table: PlaylistWords.addToAPlaylistRow
+Mac/Album/MacPlaylistPage.swift | PlaylistWords.edit | table: PlaylistWords.edit
+Mac/Album/MacPlaylistPage.swift | PlaylistWords.play | table: PlaylistWords.play
+Mac/Album/MacPlaylistPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Artist/MacArtistPage.swift | AboutWords.heading | table: AboutWords.heading
+Mac/Artist/MacArtistPage.swift | ArtistManageWords.imagesItem | table: ArtistManageWords.imagesItem
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.actions | empty
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.album | table: ArtistPageFacts.Words.album
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.album | table: ArtistPageFacts.Words.album
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.get | table: ArtistPageFacts.Words.get
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.images | table: ArtistPageFacts.Words.images
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.inYourLibrary | table: ArtistPageFacts.Words.inYourLibrary
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.moveAlbums | table: ArtistPageFacts.Words.moveAlbums
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.open | table: ArtistPageFacts.Words.open
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.open | table: ArtistPageFacts.Words.open
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.play | table: ArtistPageFacts.Words.play
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.songs | table: ArtistPageFacts.Words.songs
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.year | table: ArtistPageFacts.Words.year
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.yourMostPlayed | table: ArtistPageFacts.Words.yourMostPlayed
+Mac/Artist/MacArtistPage.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
+Mac/Artist/MacArtistPage.swift | LastfmWords.seeAll | table: LastfmWords.seeAll
+Mac/Artist/MacArtistPage.swift | LastfmWords.serverSettings | table: LastfmWords.serverSettings
+Mac/Artist/MacArtistPage.swift | LastfmWords.similarArtists | table: LastfmWords.similarArtists
+Mac/Artist/MacArtistPage.swift | LastfmWords.topSongs | table: LastfmWords.topSongs
+Mac/Artist/MacArtistPage.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Mac/Artist/MacArtistPage.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Mac/Artist/MacArtistPage.swift | MacAlbumFacts.Words.number | table: MacAlbumFacts.Words.number
+Mac/Artist/MacArtistPage.swift | MacAlbumFacts.Words.plays | table: MacAlbumFacts.Words.plays
+Mac/Artist/MacArtistPage.swift | MacAlbumFacts.Words.title | table: MacAlbumFacts.Words.title
+Mac/Artist/MacArtistPage.swift | PlaylistWords.play | table: PlaylistWords.play
+Mac/Artist/MacArtistPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Artist/MacArtistPage.swift | current) { ArtistManageWords.moveItem($0) } | table: ArtistManageWords.moveItem
+Mac/Artist/MacArtistPage.swift | desk.albumOrder.shown.words | table: AlbumOrder.words
+Mac/Artist/MacArtistPage.swift | words | component
+Mac/Artist/MacArtistPage.swift | words | helper
+Mac/Components/MacColumnList.swift | columns[index].title | component
+Mac/Components/MacFolderTabs.swift | words(tab) | component
+Mac/Components/MacGroupBox.swift | legend | component
+Mac/Edit/MacAlbumEditor.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Mac/Edit/MacAlbumEditor.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Mac/Edit/MacArtworkTab.swift | EditAlbumPage.Words.compareWithPressing | table: EditAlbumPage.Words.compareWithPressing
+Mac/Edit/MacArtworkTab.swift | EditAlbumPage.Words.openRelease | table: EditAlbumPage.Words.openRelease
+Mac/Edit/MacArtworkTab.swift | GetResults.cover | table: GetResults.cover
+Mac/Edit/MacArtworkTab.swift | GetResults.discArt | table: GetResults.discArt
+Mac/Edit/MacDeleteTab.swift | DeleteWords.title | table: DeleteWords.title
+Mac/Edit/MacDeleteTab.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Mac/Edit/MacEditFooter.swift | (model.marking ? RetagWords.markingFine : RetagWords.fine) | table: RetagWords.markingFine
+Mac/Edit/MacEditFooter.swift | (tags.flow.applying ? TagEditWords.saving : EditAlbumPage.Words.applyTo(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count)) | table: TagEditWords.saving
+Mac/Edit/MacEditFooter.swift | EditAlbumPage.Words.revert | table: EditAlbumPage.Words.revert
+Mac/Edit/MacEditFooter.swift | EditAlbumPage.Words.revert | table: EditAlbumPage.Words.revert
+Mac/Edit/MacEditFooter.swift | NeedsLookWords.nextAlbum | table: NeedsLookWords.nextAlbum
+Mac/Edit/MacEditFooter.swift | RetagWords.apply | table: RetagWords.apply
+Mac/Edit/MacEditHeader.swift | EditAlbumPage.Words.openAlbum | table: EditAlbumPage.Words.openAlbum
+Mac/Edit/MacEditWindow.swift | EditWords.discard | table: EditWords.discard
+Mac/Edit/MacEditWindow.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Mac/Edit/MacEditWindow.swift | NeedsLookPage.back | table: NeedsLookPage.back
+Mac/Edit/MacEditWindow.swift | nav.forward | table: NeedsLookWords.nextAlbum, NeedsLookWords.skip
+Mac/Edit/MacFolderList.swift | "" | empty
+Mac/Edit/MacFolderList.swift | EditWords.album | table: EditWords.album
+Mac/Edit/MacFolderList.swift | EditWords.artist | table: EditWords.artist
+Mac/Edit/MacFolderList.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Mac/Edit/MacFolderList.swift | EditWords.year | table: EditWords.year
+Mac/Edit/MacLyricsTab.swift | GetResults.lyrics | table: GetResults.lyrics
+Mac/Edit/MacReleaseTab.swift | (model.marking ? RetagWords.markingFine : RetagWords.fine) | table: RetagWords.markingFine
+Mac/Edit/MacReleaseTab.swift | (showingChanges ? EditAlbumPage.Words.hideChanges : EditAlbumPage.Words.showChanges) | table: EditAlbumPage.Words.hideChanges
+Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.compareFullSize | table: EditAlbumPage.Words.compareFullSize
+Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.findReleases | table: EditAlbumPage.Words.findReleases
+Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.pressing | table: EditAlbumPage.Words.pressing
+Mac/Edit/MacReleaseTab.swift | EditWords.cover | table: EditWords.cover
+Mac/Edit/MacReleaseTab.swift | EditWords.fields | table: EditWords.fields
+Mac/Edit/MacReleaseTab.swift | EditWords.needsALook | table: EditWords.needsALook
+Mac/Edit/MacReleaseTab.swift | EditWords.whatApplyDoes | table: EditWords.whatApplyDoes
+Mac/Edit/MacReleaseTab.swift | RetagWords.askAgain | table: RetagWords.askAgain
+Mac/Edit/MacTagsTab.swift | "" | empty
+Mac/Edit/MacTagsTab.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Mac/Edit/MacTagsTab.swift | EditAlbumPage.Words.editLegend(ticked) | table: EditAlbumPage.Words.editLegend
+Mac/Edit/MacTagsTab.swift | EditAlbumPage.Words.length | table: EditAlbumPage.Words.length
+Mac/Edit/MacTagsTab.swift | EditAlbumPage.Words.number | table: EditAlbumPage.Words.number
+Mac/Edit/MacTagsTab.swift | EditAlbumPage.Words.seeEveryTag | table: EditAlbumPage.Words.seeEveryTag
+Mac/Edit/MacTagsTab.swift | EditAlbumPage.Words.title | table: EditAlbumPage.Words.title
+Mac/Edit/MacTagsTab.swift | EditWords.discard | table: EditWords.discard
+Mac/Edit/MacTagsTab.swift | EditWords.discard | table: EditWords.discard
+Mac/Edit/MacTagsTab.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Mac/Edit/MacTagsTab.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Mac/Edit/MacTagsTab.swift | TagEditWords.undo | table: TagEditWords.undo
+Mac/Edit/MacTagsTab.swift | TrackInspector.editThis | table: TrackInspector.editThis
+Mac/Edit/MacTagsTab.swift | TrackInspector.pictures | table: TrackInspector.pictures
+Mac/Edit/MacTagsTab.swift | TrackInspector.rawTitle(file) | table: TrackInspector.rawTitle
+Mac/Edit/MacTagsTab.swift | section.group.rawValue | table: TrackInspector.Group
+Mac/Frame/MacPage.swift | MacSidebar.label(.playlists) | table: MacSidebar.label
+Mac/Frame/MacPage.swift | MacSidebar.label(row) | table: MacSidebar.label
+Mac/Frame/MacPage.swift | tab.title | table: App: AppTab.title
+Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.album | table: LibraryColumnWords.album
+Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.artist | table: LibraryColumnWords.artist
+Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.songs | table: LibraryColumnWords.songs
+Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.year | table: LibraryColumnWords.year
+Mac/Library/MacAlbumsPage.swift | PlaylistWords.play | table: PlaylistWords.play
+Mac/Library/MacAlbumsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Library/MacAlbumsPage.swift | library.sort.label | table: AlbumSort.label
+Mac/Library/MacAlbumsPage.swift | sort.label | table: AlbumSort.label
+Mac/Library/MacArtistsPage.swift | LibraryColumnWords.albums | table: LibraryColumnWords.albums
+Mac/Library/MacArtistsPage.swift | LibraryColumnWords.artist | table: LibraryColumnWords.artist
+Mac/Library/MacArtistsPage.swift | LibraryColumnWords.lastPlayed | table: LibraryColumnWords.lastPlayed
+Mac/Library/MacArtistsPage.swift | LibraryColumnWords.plays | table: LibraryColumnWords.plays
+Mac/Library/MacArtistsPage.swift | LibraryColumnWords.songs | table: LibraryColumnWords.songs
+Mac/Library/MacArtistsPage.swift | PlaylistWords.play | table: PlaylistWords.play
+Mac/Library/MacArtistsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Library/MacArtistsPage.swift | artists.order.label | table: ArtistOrder.label
+Mac/Library/MacArtistsPage.swift | order.label | table: ArtistOrder.label
+Mac/Library/MacPlaylistsPage.swift | MacAlbumFacts.playlistTitle(column, device: Platform.device) | table: MacAlbumFacts.playlistTitle
+Mac/Library/MacPlaylistsPage.swift | PlaylistWords.newPlaylistRow | table: PlaylistWords.newPlaylistRow
+Mac/Library/MacPlaylistsPage.swift | PlaylistWords.play | table: PlaylistWords.play
+Mac/Library/MacPlaylistsPage.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
+Mac/Library/MacPlaylistsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Manage/MacEventLogPage.swift | EventLog.clearView | table: EventLog.clearView
+Mac/Manage/MacEventLogPage.swift | EventLog.columns[index] | table: EventLog.columns
+Mac/Manage/MacEventLogPage.swift | EventLog.copy | table: EventLog.copy
+Mac/Manage/MacEventLogPage.swift | EventLog.label(level) | table: EventLog.label
+Mac/Manage/MacEventLogPage.swift | EventLog.label(part) | table: EventLog.label
+Mac/Manage/MacEventLogPage.swift | EventLog.tryAgain | table: EventLog.tryAgain
+Mac/Manage/MacLibraryCarePage.swift | (care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary) | table: LibraryCare.rescanning
+Mac/Manage/MacLibraryCarePage.swift | (care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary) | table: LibraryCare.rescanning
+Mac/Manage/MacLibraryCarePage.swift | Held.addForThem | table: Held.addForThem
+Mac/Manage/MacLibraryCarePage.swift | Held.dismiss | table: Held.dismiss
+Mac/Manage/MacLibraryCarePage.swift | Held.flagged | table: Held.flagged
+Mac/Manage/MacLibraryCarePage.swift | Held.title | table: Held.title
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.getMenu | table: LibraryCare.getMenu
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.getting(kind, run) | table: LibraryCare.getting
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.menuLabel | table: LibraryCare.menuLabel
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.rescanTitle | table: LibraryCare.rescanTitle
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.runsTitle | table: LibraryCare.runsTitle
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.startLabel(kind, count: targets.count) | table: LibraryCare.startLabel
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)) | table: LibraryCare.toolbarStop
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)) | table: LibraryCare.toolbarStop
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.toolbarStop(under.run, stopping: runs.stopping(kind)) | table: LibraryCare.toolbarStop
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Mac/Manage/MacLibraryCarePage.swift | Self.getWords(kind, targets: targets) | table: LibraryCare.label, LibraryCare.startLabel
+Mac/Manage/MacLibraryCarePage.swift | Self.getWords(kind, targets: targets) | table: LibraryCare.label, LibraryCare.startLabel
+Mac/Manage/MacLibraryCarePage.swift | more | table: Held.showLabel
+Mac/Manage/MacNeedsALook.swift | EditWords.album | table: EditWords.album
+Mac/Manage/MacNeedsALook.swift | EditWords.artist | table: EditWords.artist
+Mac/Manage/MacNeedsALook.swift | EditWords.discard | table: EditWords.discard
+Mac/Manage/MacNeedsALook.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Mac/Manage/MacNeedsALook.swift | NeedsLook.show | table: NeedsLook.show
+Mac/Manage/MacNeedsALook.swift | NeedsLook.tryAgain | table: NeedsLook.tryAgain
+Mac/Manage/MacNeedsALook.swift | NeedsLookPage.issuesColumn | table: NeedsLookPage.issuesColumn
+Mac/Manage/MacNeedsALook.swift | NeedsLookPage.markedFineWords(fine.count) | table: NeedsLookPage.markedFineWords
+Mac/Manage/MacNeedsALook.swift | NeedsLookPage.popUp(chip) | table: NeedsLookPage.popUp
+Mac/Manage/MacNeedsALook.swift | shownWords | table: NeedsLookPage.popUp, NeedsLook.show
+Mac/Manage/MacNeedsALook.swift | shownWords | table: NeedsLookPage.popUp, NeedsLook.show
+Mac/Manage/MacNeedsALook.swift | shownWords | table: NeedsLookPage.popUp, NeedsLook.show
+Mac/Manage/MacNeedsALook.swift | words | helper
+Mac/Manage/MacPeoplePage.swift | "\(People.addTitle)\u{2026}" | table: People.addTitle
+Mac/Manage/MacPeoplePage.swift | (busy ? People.changing : flip.label) | table: People.changing
+Mac/Manage/MacPeoplePage.swift | (busy ? People.forgetting : People.forgetEllipsis) | table: People.forgetting
+Mac/Manage/MacPeoplePage.swift | (saving ? People.saving : People.savePermissions) | table: People.saving
+Mac/Manage/MacPeoplePage.swift | MacPeopleWords.lastSignedIn | words: Last signed in
+Mac/Manage/MacPeoplePage.swift | MacPeopleWords.person | words: Person
+Mac/Manage/MacPeoplePage.swift | MacPeopleWords.role | words: Role
+Mac/Manage/MacPeoplePage.swift | People.flipButton(asked) | table: People.flipButton
+Mac/Manage/MacPeoplePage.swift | People.forget | table: People.forget
+Mac/Manage/MacPeoplePage.swift | People.keepAsItIs | table: People.keepAsItIs
+Mac/Manage/MacPeoplePage.swift | People.keepIt | table: People.keepIt
+Mac/Manage/MacPeoplePage.swift | People.knownOnlyTitle | table: People.knownOnlyTitle
+Mac/Manage/MacPeoplePage.swift | People.lock | table: People.lock
+Mac/Manage/MacPeoplePage.swift | People.permissionsTitle | table: People.permissionsTitle
+Mac/Manage/MacPeoplePage.swift | PeopleRevert.label | words: Revert
+Mac/Manage/MacPeoplePage.swift | YouWords.account | table: YouWords.account
+Mac/Manage/MacPeoplePage.swift | action.label | table: People.Action.label
+Mac/Manage/MacPeoplePage.swift | action.label | table: People.Action.label
+Mac/Manage/MacServerSettingsPage.swift | Connections.checkAgain | table: Connections.checkAgain
+Mac/Manage/MacServerSettingsPage.swift | Connections.title | table: Connections.title
+Mac/Manage/MacServerSettingsPage.swift | RetimeRun.button | table: RetimeRun.button
+Mac/Manage/MacServerSettingsPage.swift | ServerSettings.title | table: ServerSettings.title
+Mac/Manage/MacServerSettingsPage.swift | ServerSettings.title | table: ServerSettings.title
+Mac/Manage/MacServerSettingsPage.swift | group.label | left out: server settings' choices and group names
+Mac/Manage/MacServerSettingsPage.swift | group.label | left out: server settings' choices and group names
+Mac/Requests/MacRequestsPage.swift | ManualSearch.search | table: ManualSearch.search
+Mac/Requests/MacRequestsPage.swift | RequestColumns.title(column) | table: RequestColumns.title
+Mac/Requests/MacRequestsPage.swift | RequestWords.clearDone | table: RequestWords.clearDone
+Mac/Requests/MacRequestsPage.swift | RequestWords.clearDone | table: RequestWords.clearDone
+Mac/Requests/MacRequestsPage.swift | RequestWords.keepIt | table: RequestWords.keepIt
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | filter.label | table: RequestFilter.label
+Mac/Requests/MacRequestsPage.swift | option.label | table: RequestFilter.label
+Mac/Requests/MacRequestsPage.swift | row.cancelWords.action | table: CancelWords.action
+Mac/Requests/MacRequestsPage.swift | title | helper
+Mac/Requests/MacRequestsPage.swift | title | table: RequestWords.title
+Mac/Search/MacGetPage.swift | GetPageWords.openArtist | table: GetPageWords.openArtist
+Mac/Search/MacGetPage.swift | Pressings.notOnThisPressing | table: Pressings.notOnThisPressing
+Mac/Search/MacGetPage.swift | SourcesWords.getTheAlbum | table: SourcesWords.getTheAlbum
+Mac/Search/MacGetPage.swift | title | table: GetPageWords.number, GetPageWords.title, GetPageWords.againstUsual, GetPageWords.length
+Mac/Search/MacSearchPage.swift | SearchTable.byHand | table: SearchTable.byHand
+Mac/Search/MacSearchPage.swift | SearchTable.title(column) | table: SearchTable.title
+Mac/Search/MacSearchPage.swift | SearchWords.chip(state.view) | table: SearchWords.chip
+Mac/Search/MacSearchPage.swift | SearchWords.chip(view) | table: SearchWords.chip
+Mac/Search/MacSearchPage.swift | action.words | table: SearchTable.Action.words
+Mac/Search/MacSearchPage.swift | action.words | table: SearchTable.Action.words
+Mac/Search/MacSearchPage.swift | title | component
+Mac/Search/MacSearchPage.swift | title | table: SearchWords.topResults, SearchWords.section
+Mac/Settings/MacDownloadedPage.swift | DownloadWords.removeAll | table: DownloadWords.removeAll
+Mac/Settings/MacDownloadedPage.swift | MacDownloaded.removeAll | table: MacDownloaded.removeAll
+Mac/Settings/MacDownloadedPage.swift | MacDownloaded.title(column, tab: tab, device: Platform.device) | table: MacDownloaded.title
+Mac/Settings/MacSettingsRoot.swift | "\(YouWords.debug)\u{2026}" | table: YouWords.debug
+Mac/Settings/MacSettingsRoot.swift | (chosen.map(name) ?? "") | table: GetMode.label, QualityFloor.label, FormatPreference.label
+Mac/Settings/MacSettingsRoot.swift | DownloadWords.over(choice, device: Platform.device).name | table: DownloadWords.over
+Mac/Settings/MacSettingsRoot.swift | ManagingWords.label(.settings) | table: ManagingWords.label
+Mac/Settings/MacSettingsRoot.swift | RequestWords.gettingAlbums | table: RequestWords.gettingAlbums
+Mac/Settings/MacSettingsRoot.swift | SettingsWords.changeAddress | table: SettingsWords.changeAddress
+Mac/Settings/MacSettingsRoot.swift | SettingsWords.changePassword | table: SettingsWords.changePassword
+Mac/Settings/MacSettingsRoot.swift | SettingsWords.downloadsList | table: SettingsWords.downloadsList
+Mac/Settings/MacSettingsRoot.swift | SettingsWords.openEQ | table: SettingsWords.openEQ
+Mac/Settings/MacSettingsRoot.swift | SettingsWords.showDownloaded | table: SettingsWords.showDownloaded
+Mac/Settings/MacSettingsRoot.swift | YouWords.about | table: YouWords.about
+Mac/Settings/MacSettingsRoot.swift | YouWords.account | table: YouWords.account
+Mac/Settings/MacSettingsRoot.swift | YouWords.playback | table: YouWords.playback
+Mac/Settings/MacSettingsRoot.swift | YouWords.thisDevice(Platform.device) | table: YouWords.thisDevice
+Mac/Settings/MacSettingsRoot.swift | choice.label | table: StorageLimit.label
+Mac/Settings/MacSettingsRoot.swift | downloads.storageLimit.label | table: StorageLimit.label
+Mac/Settings/MacSettingsRoot.swift | name(option) | table: GetMode.label, QualityFloor.label, FormatPreference.label
+Mac/Settings/MacSettingsRoot.swift | over.name | table: DownloadWords.over
+Mac/Settings/MacSettingsRoot.swift | row.label | table: SignOutRow.label
+Mac/Settings/MacSettingsRoot.swift | row.label | table: SignOutRow.label
+Mac/Settings/MacSignIn.swift | (server.checkingAddress ? SettingsWords.checking : SettingsWords.check) | table: SettingsWords.checking
+Mac/Settings/MacSignIn.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
+Mac/Settings/MacSignIn.swift | SettingsWords.whereTitle | table: SettingsWords.whereTitle
+Mac/Settings/MacSignIn.swift | SettingsWords.whoTitle | table: SettingsWords.whoTitle
+Mac/Settings/MacSignIn.swift | lines.button | table: SignInWords.signIn, SignInWords.signingIn
+Manage/EventLogScreen.swift | EventLog.clear | table: EventLog.clear
+Manage/EventLogScreen.swift | EventLog.copy | table: EventLog.copy
+Manage/EventLogScreen.swift | EventLog.copy | table: EventLog.copy
+Manage/EventLogScreen.swift | EventLog.title | table: EventLog.title
+Manage/EventLogScreen.swift | EventLog.title | table: EventLog.title
+Manage/EventLogScreen.swift | EventLog.title | table: EventLog.title
+Manage/EventLogScreen.swift | EventLog.tryAgain | table: EventLog.tryAgain
+Manage/HeldByNobodyScreen.swift | Held.addForThem | table: Held.addForThem
+Manage/HeldByNobodyScreen.swift | Held.dismiss | table: Held.dismiss
+Manage/HeldByNobodyScreen.swift | Held.flagged | table: Held.flagged
+Manage/HeldByNobodyScreen.swift | Held.title | table: Held.title
+Manage/HeldByNobodyScreen.swift | Held.title | table: Held.title
+Manage/HeldByNobodyScreen.swift | Held.title | table: Held.title
+Manage/HeldByNobodyScreen.swift | Held.title | table: Held.title
+Manage/HeldByNobodyScreen.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Manage/HeldByNobodyScreen.swift | more | table: Held.showLabel
+Manage/LibraryCareScreen.swift | Held.flagged | table: Held.flagged
+Manage/LibraryCareScreen.swift | Held.title | table: Held.title
+Manage/LibraryCareScreen.swift | LibraryCare.collection | table: LibraryCare.collection
+Manage/LibraryCareScreen.swift | LibraryCare.getShort(count: targets.count) | table: LibraryCare.getShort
+Manage/LibraryCareScreen.swift | LibraryCare.rescanTitle | table: LibraryCare.rescanTitle
+Manage/LibraryCareScreen.swift | LibraryCare.runsTitle | table: LibraryCare.runsTitle
+Manage/LibraryCareScreen.swift | LibraryCare.stopShort(stopping: runs.stopping(kind)) | table: LibraryCare.stopShort
+Manage/LibraryCareScreen.swift | LibraryCare.title | table: LibraryCare.title
+Manage/LibraryCareScreen.swift | LibraryCare.title | table: LibraryCare.title
+Manage/LibraryCareScreen.swift | LibraryCare.title | table: LibraryCare.title
+Manage/LibraryCareScreen.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Manage/LibraryCareScreen.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Manage/LibraryCareScreen.swift | care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary | table: LibraryCare.rescanning
+Manage/LibraryCareScreen.swift | title | component
+Manage/LibraryCareScreen.swift | words | component
+Manage/NeedsLookScreen.swift | NeedsLook.title | table: NeedsLook.title
+Manage/NeedsLookScreen.swift | NeedsLook.title | table: NeedsLook.title
+Manage/NeedsLookScreen.swift | NeedsLook.title | table: NeedsLook.title
+Manage/NeedsLookScreen.swift | NeedsLook.tryAgain | table: NeedsLook.tryAgain
+Manage/NeedsLookScreen.swift | NeedsLook.tryAgain | table: NeedsLook.tryAgain
+Manage/NeedsLookScreen.swift | NeedsLookPage.markedFineWords(fine.count) | table: NeedsLookPage.markedFineWords
+Manage/PeopleScreen.swift | (busy ? People.changing : action.label) | table: People.changing
+Manage/PeopleScreen.swift | (busy ? People.forgetting : People.forgetEllipsis) | table: People.forgetting
+Manage/PeopleScreen.swift | (busy ? People.unlocking : People.unlock) | table: People.unlocking
+Manage/PeopleScreen.swift | (saving ? People.saving : People.savePermissions) | table: People.saving
+Manage/PeopleScreen.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Manage/PeopleScreen.swift | People.everyone | table: People.everyone
+Manage/PeopleScreen.swift | People.flipButton(asked) | table: People.flipButton
+Manage/PeopleScreen.swift | People.forget | table: People.forget
+Manage/PeopleScreen.swift | People.keepAsItIs | table: People.keepAsItIs
+Manage/PeopleScreen.swift | People.keepIt | table: People.keepIt
+Manage/PeopleScreen.swift | People.knownOnlyTitle | table: People.knownOnlyTitle
+Manage/PeopleScreen.swift | People.lock | table: People.lock
+Manage/PeopleScreen.swift | People.permissionsTitle | table: People.permissionsTitle
+Manage/PeopleScreen.swift | People.sharing | table: People.sharing
+Manage/PeopleScreen.swift | People.title | table: People.title
+Manage/PeopleScreen.swift | People.title | table: People.title
+Manage/PeopleScreen.swift | People.unlockTitle | table: People.unlockTitle
+Manage/PeopleScreen.swift | PeopleRevert.label | words: Revert
+Manage/PeopleScreen.swift | YouWords.account | table: YouWords.account
+Manage/PeopleSheets.swift | (made ? People.done : People.close) | table: People.done
+Manage/PeopleSheets.swift | (writing ? People.making : People.make) | table: People.making
+Manage/PeopleSheets.swift | (writing ? People.resetting : People.resetButton) | table: People.resetting
+Manage/PeopleSheets.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Manage/PeopleSheets.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Manage/PeopleSheets.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+Manage/PeopleSheets.swift | People.addTitle | table: People.addTitle
+Manage/PeopleSheets.swift | People.cancel | table: People.cancel
+Manage/PeopleSheets.swift | People.cancel | table: People.cancel
+Manage/PeopleSheets.swift | People.removing | table: People.removing
+Manage/PeopleSheets.swift | user) { People.removeButton($0) } | table: People.removeButton
+Manage/PeopleSheets.swift | user) { People.resetTitle($0) } | table: People.resetTitle
+Manage/ServerSettingsGroupScreen.swift | EditWords.close | table: EditWords.close
+Manage/ServerSettingsGroupScreen.swift | RetimeRun.button | table: RetimeRun.button
+Manage/ServerSettingsGroupScreen.swift | RetimeRun.button | table: RetimeRun.button
+Manage/ServerSettingsGroupScreen.swift | RetimeRun.button | table: RetimeRun.button
+Manage/ServerSettingsGroupScreen.swift | SavedAnswers.cancel | table: SavedAnswers.cancel
+Manage/ServerSettingsGroupScreen.swift | SavedAnswers.clearConfirm | table: SavedAnswers.clearConfirm
+Manage/ServerSettingsGroupScreen.swift | Self.chosen(choices, value: row.value) | left out: server settings' choices and group names
+Manage/ServerSettingsGroupScreen.swift | Self.chosen(choices, value: row.value) | left out: server settings' choices and group names
+Manage/ServerSettingsGroupScreen.swift | answers.label | table: SavedAnswers.clear, SavedAnswers.clearingLabel
+Manage/ServerSettingsGroupScreen.swift | answers.label | table: SavedAnswers.clear, SavedAnswers.clearingLabel
+Manage/ServerSettingsGroupScreen.swift | choice.label | left out: server settings' choices and group names
+Manage/ServerSettingsGroupScreen.swift | choice.label | left out: server settings' choices and group names
+Manage/ServerSettingsGroupScreen.swift | drawn | as is
+Manage/ServerSettingsGroupScreen.swift | drawn | as is
+Manage/ServerSettingsGroupScreen.swift | revert | table: ServerSettings.revertLabel
+Manage/ServerSettingsGroupScreen.swift | run.runningLabel | table: RetimeRun.runningLabel
+Manage/ServerSettingsGroupScreen.swift | run.runningLabel | table: RetimeRun.runningLabel
+Manage/ServerSettingsGroupScreen.swift | title | left out: server settings' choices and group names
+Manage/ServerSettingsGroupScreen.swift | words | component
+Manage/ServerSettingsGroupScreen.swift | words | component
+Manage/ServerSettingsGroupScreen.swift | words | component
+Manage/ServerSettingsScreen.swift | Connections.checkAgain | table: Connections.checkAgain
+Manage/ServerSettingsScreen.swift | Connections.title | table: Connections.title
+Manage/ServerSettingsScreen.swift | ServerSettings.discard | table: ServerSettings.discard
+Manage/ServerSettingsScreen.swift | ServerSettings.title | table: ServerSettings.title
+Manage/ServerSettingsScreen.swift | ServerSettings.title | table: ServerSettings.title
+Manage/ServerSettingsScreen.swift | ServerSettings.title | table: ServerSettings.title
+Manage/ServerSettingsScreen.swift | ServerSettings.tryAgain | table: ServerSettings.tryAgain
+Manage/ServerSettingsScreen.swift | ServerSettings.tryAgain | table: ServerSettings.tryAgain
+Manage/ServerSettingsScreen.swift | ServerSettings.tryAgain | table: ServerSettings.tryAgain
+Manage/ServerSettingsScreen.swift | flow.saving ? ServerSettings.saving : ServerSettings.save | table: ServerSettings.saving
+Manage/ServerSettingsScreen.swift | group.label | left out: server settings' choices and group names
+Manage/ServerSettingsScreen.swift | label | component
+Phone/PhoneCard.swift | legend | component
+Phone/PhoneMeta.swift | words | component
+Phone/PhoneStrip.swift | words(option) | component
+Phone/PhoneTabItem.swift | words | component
+Phone/PhoneTabItem.swift | words | component
+Player/AddToQueueSwipe.swift | AddToQueue.words | table: AddToQueue.words
+Player/MacPanels.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Player/MacPanels.swift | MacDock.Words.goToArtist | table: MacDock.Words.goToArtist
+Player/MacPanels.swift | heading | table: MacDock.Words.heading
+Player/MacPanels.swift | legend | component
+Player/NowPlayingMenu.swift | DownloadWords.downloadUpNext | table: DownloadWords.downloadUpNext
+Player/NowPlayingMenu.swift | EQWords.nowPlaying | table: EQWords.nowPlaying
+Player/NowPlayingMenu.swift | LastfmWords.startRadio | table: LastfmWords.startRadio
+Player/NowPlayingMenu.swift | NowPlayingWords.goToAlbum | table: NowPlayingWords.goToAlbum
+Player/NowPlayingMenu.swift | NowPlayingWords.info | table: NowPlayingWords.info
+Player/NowPlayingMenu.swift | PlaylistWords.addToAPlaylistRow | table: PlaylistWords.addToAPlaylistRow
+Player/NowPlayingMenu.swift | TurntableWords.menuBackToNormal(player.speed) | table: TurntableWords.menuBackToNormal
+Player/NowPlayingSheet.swift | NowPlayingTabs.Words.back | table: NowPlayingTabs.Words.back
+Player/NowPlayingView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Player/NowPlayingView.swift | NowPlayingTabs.Words.button(.eq) ?? "" | table: NowPlayingTabs.Words.button
+Player/NowPlayingView.swift | NowPlayingTabs.Words.button(.lyrics) ?? LyricsWords.lyrics | table: NowPlayingTabs.Words.button
+Player/NowPlayingView.swift | NowPlayingWords.close | table: NowPlayingWords.close
+Player/NowPlayingView.swift | NowPlayingWords.close | table: NowPlayingWords.close
+Player/NowPlayingView.swift | words | table: TurntableWords.lookCover, TurntableWords.lookTurntable, NowPlayingTabs.Words.button
+Player/NowPlayingView.swift | words | table: TurntableWords.lookCover, TurntableWords.lookTurntable, NowPlayingTabs.Words.button
+Player/NowPlayingView.swift | words | table: TurntableWords.lookCover, TurntableWords.lookTurntable, NowPlayingTabs.Words.button
+Player/PlayerBar.swift | MacDock.Words.tab(.eq) | table: MacDock.Words.tab
+Player/PlayerBar.swift | MacDock.Words.tab(.info) | table: MacDock.Words.tab
+Player/PlayerBar.swift | MacDock.Words.tab(.lyrics) | table: MacDock.Words.tab
+Player/PlayerBar.swift | MacDock.Words.tab(.upNext) | table: MacDock.Words.tab
+Player/QueueMenu.swift | AddToQueue.words | table: AddToQueue.words
+Player/QueueMenu.swift | AlbumInfoWords.title | table: AlbumInfoWords.title
+Player/QueueMenu.swift | EditWords.menuItem | table: EditWords.menuItem
+Player/QueueMenu.swift | LastfmWords.startRadio | table: LastfmWords.startRadio
+Player/QueueMenu.swift | LibrarySwitchWords.refresh | table: LibrarySwitchWords.refresh
+Player/QueueMenu.swift | PlaylistWords.addToAPlaylistRow | table: PlaylistWords.addToAPlaylistRow
+Player/QueueMenu.swift | SongInfoWords.songInfo | table: SongInfoWords.songInfo
+Playlists/PlaylistPicker.swift | PlaylistWords.addToAPlaylist | table: PlaylistWords.addToAPlaylist
+Playlists/PlaylistPicker.swift | PlaylistWords.cancel | table: PlaylistWords.cancel
+Playlists/PlaylistPicker.swift | PlaylistWords.newPlaylistTitle | table: PlaylistWords.newPlaylistTitle
+Playlists/PlaylistPicker.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
+Playlists/PlaylistPicker.swift | adding != nil && adding == asked.no.mode ? PlaylistWords.adding : asked.no.label | table: PlaylistWords.adding
+Playlists/PlaylistPicker.swift | adding != nil && adding == asked.yes.mode ? PlaylistWords.adding : asked.yes.label | table: PlaylistWords.adding
+Playlists/PlaylistView.swift | (model.deleting ? PlaylistWords.deleting : PlaylistWords.deletePlaylist) | table: PlaylistWords.deleting
+Playlists/PlaylistView.swift | (model.saving ? PlaylistWords.saving : PlaylistWords.done) | table: PlaylistWords.saving
+Playlists/PlaylistView.swift | PlaylistWords.cancel | table: PlaylistWords.cancel
+Playlists/PlaylistView.swift | PlaylistWords.deletePlaylist | table: PlaylistWords.deletePlaylist
+Playlists/PlaylistView.swift | PlaylistWords.discard | table: PlaylistWords.discard
+Playlists/PlaylistView.swift | PlaylistWords.edit | table: PlaylistWords.edit
+Playlists/PlaylistView.swift | PlaylistWords.keepEditing | table: PlaylistWords.keepEditing
+Playlists/PlaylistView.swift | PlaylistWords.keepIt | table: PlaylistWords.keepIt
+Playlists/PlaylistView.swift | PlaylistWords.songsHeading | table: PlaylistWords.songsHeading
+Playlists/PlaylistView.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
+Playlists/PlaylistsScreen.swift | PlaylistDownloadWords.place | table: PlaylistDownloadWords.place
+Playlists/PlaylistsScreen.swift | PlaylistWords.files(groups.files.count) | table: PlaylistWords.files
+Playlists/PlaylistsScreen.swift | PlaylistWords.newPlaylist | table: PlaylistWords.newPlaylist
+Playlists/PlaylistsScreen.swift | PlaylistWords.newPlaylistRow | table: PlaylistWords.newPlaylistRow
+Playlists/PlaylistsScreen.swift | PlaylistWords.shared | table: PlaylistWords.shared
+Playlists/PlaylistsScreen.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
+Playlists/PlaylistsScreen.swift | PlaylistWords.yours | table: PlaylistWords.yours
+Requests/RequestCards.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
+Requests/RequestCards.swift | RequestWords.keepIt | table: RequestWords.keepIt
+Requests/RequestCards.swift | again.label | table: RequestWords.sameSource, RequestWords.tryingSame
+Requests/RequestCards.swift | next.label | table: RequestWords.anotherSource, RequestWords.tryingAnother
+Requests/RequestCards.swift | row.cancelWords.action | table: CancelWords.action
+Requests/RequestCards.swift | words | component
+Requests/RequestsScreen.swift | ManualSearch.row | table: ManualSearch.row
+Requests/RequestsScreen.swift | RequestWords.clearDone | table: RequestWords.clearDone
+Requests/RequestsScreen.swift | RequestWords.tab | table: RequestWords.tab
+Requests/RequestsScreen.swift | RequestWords.title(section) | table: RequestWords.title
+Root/MacSidebarView.swift | MacSidebar.Words.library | table: MacSidebar.Words.library
+Root/MacSidebarView.swift | MacSidebar.Words.manage | table: MacSidebar.Words.manage
+Root/MacSidebarView.swift | MacSidebar.Words.playlists | table: MacSidebar.Words.playlists
+Root/MacSidebarView.swift | MacSidebar.label(each) | table: MacSidebar.label
+Root/MacSidebarView.swift | PinWords.pinned | table: PinWords.pinned
+Root/MacSidebarView.swift | words | component
+Root/MacSidebarView.swift | words | component
+Root/MainTabs.swift | tab.title | table: App: AppTab.title
+Root/MainTabs.swift | tab.title | table: App: AppTab.title
+Root/OfflineBanner.swift | (reachability.probing ? DownloadWords.trying : DownloadWords.tryAgain) | table: DownloadWords.trying
+Root/ServerAddressView.swift | "deadwax's address" | words: deadwax's address
+Root/ServerAddressView.swift | (server.checkingAddress ? "Checking\u{2026}" : "Check") | words: Checking…
+Root/SignInView.swift | (server.checkingAddress ? SettingsWords.checking : SettingsWords.check) | table: SettingsWords.checking
+Root/SignInView.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
+Root/SignInView.swift | SettingsWords.whereTitle | table: SettingsWords.whereTitle
+Root/SignInView.swift | SettingsWords.whoTitle | table: SettingsWords.whoTitle
+Root/SignInView.swift | lines.button | table: SignInWords.signIn, SignInWords.signingIn
+Root/UnreachableView.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
+Root/UnreachableView.swift | UnreachedLines.changeAddress | table: UnreachedLines.changeAddress
+Root/UnreachableView.swift | UnreachedLines.tryAgain | table: UnreachedLines.tryAgain
+Search/GroupView.swift | Pressings.notOnThisPressing | table: Pressings.notOnThisPressing
+Search/GroupView.swift | Pressings.picker | table: Pressings.picker
+Search/GroupView.swift | Pressings.tracklist | table: Pressings.tracklist
+Search/GroupView.swift | Pressings.tryAgain | table: Pressings.tryAgain
+Search/GroupView.swift | SourcesWords.getTheAlbum | table: SourcesWords.getTheAlbum
+Search/GroupView.swift | words | component
+Search/MBArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
+Search/MBArtistView.swift | MBArtistPage.studioOnly | table: MBArtistPage.studioOnly
+Search/MBArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
+Search/PressingPickerSheet.swift | Pressings.done | table: Pressings.done
+Search/PressingPickerSheet.swift | Pressings.moreWords(view.more.count) | table: Pressings.moreWords
+Search/PressingPickerSheet.swift | Pressings.picker | table: Pressings.picker
+Search/SearchScreen.swift | (SearchWords.libraryLate([.artists: count], personal: personal, text: text).button ?? "") | table: SearchWords.libraryLate
+Search/SearchScreen.swift | NavidromeGate.tryAgain | table: NavidromeGate.tryAgain
+Search/SearchScreen.swift | SearchWords.fold(kind, rows.count).button | table: SearchWords.fold
+Search/SearchScreen.swift | SearchWords.loading | table: SearchWords.loading
+Search/SearchScreen.swift | SearchWords.moreFromLibrary(personal: personal) | table: SearchWords.moreFromLibrary
+Search/SearchScreen.swift | SearchWords.section(kind) | table: SearchWords.section
+Search/SearchScreen.swift | SearchWords.section(kind) | table: SearchWords.section
+Search/SearchScreen.swift | SearchWords.seeAll | table: SearchWords.seeAll
+Search/SearchScreen.swift | SearchWords.title | table: SearchWords.title
+Search/SearchScreen.swift | SearchWords.topResults | table: SearchWords.topResults
+Search/SearchScreen.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
+Search/SearchScreen.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
+Search/SearchScreen.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
+Search/SearchScreen.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
+Search/SearchScreen.swift | SongSearch.foldLabel(bands.folded) | table: SongSearch.foldLabel
+Search/SearchScreen.swift | more.label | table: SearchMore.button, SearchWords.loading, SearchWords.tryAgain
+Search/SearchScreen.swift | title | component
+Shared/AboutSection.swift | (open ? AboutWords.less : AboutWords.more) | table: AboutWords.less
+Shared/AboutSection.swift | AboutWords.heading | table: AboutWords.heading
+Shared/AboutSection.swift | AboutWords.source(paragraph.source) | table: AboutWords.source
+Shared/ErrorNote.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
+Shared/MacCommands.swift | MacMenu.Words.controls | table: MacMenu.Words.controls
+Shared/MacCommands.swift | MacMenu.Words.repeatMenu | table: MacMenu.Words.repeatMenu
+Shared/MacCommands.swift | MacMenu.Words.rowSize | table: MacMenu.Words.rowSize
+Shared/MacCommands.swift | item.words | table: MacMenu.words
+Shared/MacCommands.swift | item.words | table: MacMenu.words
+Shared/PinControls.swift | (state.pinned ? PinWords.pinned : PinWords.pin) | table: PinWords.pinned
+Shared/PinControls.swift | (state.pinned ? PinWords.unpin : PinWords.pin) | table: PinWords.unpin
+Shared/PinControls.swift | PinWords.unpin | table: PinWords.unpin
+Shared/Platform.swift | QueuePickWords.cancel | table: QueuePickWords.cancel
+Shared/SheetLook.swift | text | component
+UpNext/UpNextScreen.swift | (editing ? UpNextWords.done : UpNextWords.edit) | table: UpNextWords.done
+UpNext/UpNextScreen.swift | (editing ? UpNextWords.done : UpNextWords.edit) | table: UpNextWords.done
+UpNext/UpNextScreen.swift | LastfmWords.autoplay | table: LastfmWords.autoplay
+UpNext/UpNextScreen.swift | LastfmWords.autoplay | table: LastfmWords.autoplay
+UpNext/UpNextScreen.swift | LastfmWords.autoplay | table: LastfmWords.autoplay
+UpNext/UpNextScreen.swift | QueuePageWords.heading(title) | table: QueuePageWords.heading
+UpNext/UpNextScreen.swift | UpNextWords.clear | table: UpNextWords.clear
+UpNext/UpNextScreen.swift | UpNextWords.clear | table: UpNextWords.clear
+UpNext/UpNextScreen.swift | UpNextWords.clear | table: UpNextWords.clear
+UpNext/UpNextScreen.swift | UpNextWords.clear | table: UpNextWords.clear
+UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
+UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
+UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
+UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
+UpNext/UpNextScreen.swift | UpNextWords.shuffle | table: UpNextWords.shuffle
+UpNext/UpNextScreen.swift | UpNextWords.shuffle | table: UpNextWords.shuffle
+UpNext/UpNextScreen.swift | UpNextWords.tryAgain | table: UpNextWords.tryAgain
+UpNext/UpNextScreen.swift | list.title | table: QueuePageWords.heading
+UpNext/UpNextScreen.swift | list.title | table: QueuePageWords.heading
+UpNext/UpNextScreen.swift | name) { QueuePageWords.heading("From \($0)" + (again ? ", again" : "")) } | table: QueuePageWords.heading
+UpNext/UpNextScreen.swift | repeatLabel(mode) | table: repeatLabel
+UpNext/UpNextScreen.swift | repeatLabel(mode) | table: repeatLabel
+You/AccountSection.swift | OwnPassword.title | table: OwnPassword.title
+You/AccountSection.swift | YouWords.account | table: YouWords.account
+You/AccountSection.swift | row.label | table: SignOutRow.label
+You/ChangePasswordScreen.swift | (flow.changing ? OwnPassword.changing : OwnPassword.change) | table: OwnPassword.changing
+You/ChangePasswordScreen.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
+You/ChangePasswordScreen.swift | OwnPassword.title | table: OwnPassword.title
+You/DebugView.swift | "Downloads" | words: Downloads
+You/DebugView.swift | "Engine log" | words: Engine log
+You/DebugView.swift | "Hi-res" | words: Hi-res
+You/DebugView.swift | "Library" | words: Library
+You/DebugView.swift | "Playing" | words: Playing
+You/DebugView.swift | "Remove the downloads" | words: Remove the downloads
+You/DebugView.swift | "Test sounds" | words: Test sounds
+You/DebugView.swift | "Turntable" | words: Turntable
+You/DebugView.swift | "deadwax" | words: deadwax
+You/DebugView.swift | EQWords.Debug.header | table: EQWords.Debug.header
+You/DebugView.swift | LibraryFollowWords.checkNow | table: LibraryFollowWords.checkNow
+You/DebugView.swift | LibraryFollowWords.section | table: LibraryFollowWords.section
+You/DebugView.swift | TurntableDebugRows.trialButton(running: model.running) | table: TurntableDebugRows.trialButton
+You/DebugView.swift | action | table: TurntableDebugRows.recordingRow
+You/DebugView.swift | action | table: TurntableDebugRows.recordingRow
+You/DebugView.swift | again | table: TurntableDebugRows.recordAgain
+You/DebugView.swift | copied ? "Copied" : "Copy" | words: Copied
+You/DebugView.swift | legend | component
+You/DebugView.swift | legend | component
+You/DebugView.swift | missing.isEmpty ? "All downloaded" : "Download all \(model.testSongs.count)" | words: All downloaded
+You/DebugView.swift | model.checking ? "Checking\u{2026}" : "Check" | words: Checking…
+You/DebugView.swift | model.findingHiRes ? "Looking\u{2026}" : (model.hiRes == nil ? "Find a 24/192 FLAC" : "Look again") | words: Looking…
+You/DebugView.swift | title | component
+You/DebugView.swift | words | component
+You/DownloadsRow.swift | DownloadWords.downloads | table: DownloadWords.downloads
+You/GettingAlbumsSection.swift | RequestWords.gettingAlbums | table: RequestWords.gettingAlbums
+You/GettingAlbumsSection.swift | name(option) | table: GetMode.label, QualityFloor.label, FormatPreference.label
+You/ManageSection.swift | ManagingWords.label(tool) | table: ManagingWords.label
+You/ManageSection.swift | ManagingWords.label(tool) | table: ManagingWords.label
+You/ManageSection.swift | ManagingWords.label(tool) | table: ManagingWords.label
+You/ManageSection.swift | ManagingWords.label(tool) | table: ManagingWords.label
+You/ManageSection.swift | ManagingWords.label(tool) | table: ManagingWords.label
+You/ManageSection.swift | ManagingWords.label(tool) | table: ManagingWords.label
+You/ManageSection.swift | ManagingWords.title | table: ManagingWords.title
+You/PlaybackSection.swift | EQWords.You.row | table: EQWords.You.row
+You/PlaybackSection.swift | Self.name(look) | table: TurntableWords.lookCover, TurntableWords.lookTurntable
+You/PlaybackSection.swift | YouWords.playback | table: YouWords.playback
+You/PlaybackSection.swift | choice.label | table: Normalization.label
+You/ThisPhoneSection.swift | YouWords.changeAddress | table: YouWords.changeAddress
+You/ThisPhoneSection.swift | YouWords.debug | table: YouWords.debug
+You/ThisPhoneSection.swift | YouWords.thisDevice(Platform.device) | table: YouWords.thisDevice
+You/YouView.swift | RequestWords.gettingAlbums | table: RequestWords.gettingAlbums
+You/YouView.swift | YouWords.about | table: YouWords.about
+You/YouView.swift | YouWords.about | table: YouWords.about
+You/YouView.swift | YouWords.account | table: YouWords.account
+You/YouView.swift | YouWords.playback | table: YouWords.playback
+You/YouView.swift | YouWords.thisDevice(Platform.device) | table: YouWords.thisDevice
+You/YouView.swift | YouWords.title | table: YouWords.title
+You/YouView.swift | row.label | table: SignOutRow.label

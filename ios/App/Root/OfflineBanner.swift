@@ -72,7 +72,7 @@ struct OfflineBanner: View {
                     .transition(.opacity)
                 if reachability.reach == .unreachable {
                     // (R18) the look's button - flat accent words on the phone, the Mac's `.btn` - not the system's
-                    Button(reachability.probing ? DownloadWords.trying : DownloadWords.tryAgain) {
+                    Button((reachability.probing ? DownloadWords.trying : DownloadWords.tryAgain).titled) {
                         reachability.tryNow()
                     }
                     .buttonStyle(DWButtonStyle())

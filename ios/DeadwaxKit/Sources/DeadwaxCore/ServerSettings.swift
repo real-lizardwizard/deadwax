@@ -746,6 +746,14 @@ public enum ServerSettings {
     public static let needsAttention = "Needs attention"
     public static let locked = "Locked"
     public static let revertLabel = "Revert to the environment"
+    /// (Title Case, 2 Dec - notes/ios.md "Title Case (2 Dec)") A row's revert as the apps draw it, a button: titled, the
+    /// environment's value in its brackets kept exactly as it is set ("Revert to the Environment
+    /// (http://navidrome:4533)") - it is the setting's value, not a word.
+    public static func revertTitled(_ revert: String) -> String {
+        let lead = revertLabel + " ("
+        guard revert.hasPrefix(lead), revert.hasSuffix(")") else { return revert.titled }
+        return TitleCase.named(String(revert.dropFirst(lead.count).dropLast())) { revertLabel + " (\($0))" }
+    }
     public static let willRevert = "Will revert to the environment on save."
     public static let secretSet = "•••••••• (set)"
     public static let notSet = "not set"

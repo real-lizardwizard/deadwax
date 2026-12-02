@@ -80,7 +80,7 @@ struct DeletePage: View {
                 }
                 if let failure = delete.readFailure {
                     ErrorNote(text: failure)
-                    Button(EditWords.lookAgain) {
+                    Button(EditWords.lookAgain.titled) {
                         Task { await model.readDeletion() }
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
@@ -126,7 +126,7 @@ struct DeleteButton: View {
         } label: {
             HStack(spacing: 8) {
                 if delete.deleting { ProgressView().controlSize(.small) }
-                Text(delete.deleting ? DeleteWords.deleting : DeleteWords.confirm)
+                Text((delete.deleting ? DeleteWords.deleting : DeleteWords.confirm).titled)
             }
         }
         .disabled(!model.canDelete)
@@ -135,10 +135,10 @@ struct DeleteButton: View {
                             isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
                             titleVisibility: .visible, presenting: asking) { asked in
             // the question's own folder and summary, handed in as it was raised - not read back after it has gone
-            Button(DeleteWords.delete, role: .destructive) {
+            Button(DeleteWords.delete.titled, role: .destructive) {
                 Task { await model.delete(path: asked.path, summary: asked.summary) }
             }
-            Button(DeleteWords.cancel, role: .cancel) {}
+            Button(DeleteWords.cancel.titled, role: .cancel) {}
                 .returnCancels()
         } message: { _ in
             Text(DeleteWords.noUndo)

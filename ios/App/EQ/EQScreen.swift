@@ -105,8 +105,8 @@ struct EQScreen: View {
         .confirmationDialog(forgetTitle, isPresented: Binding<Bool>(get: { forgetting != nil }, set: { (up: Bool) -> Void in
             if !up { forgetting = nil }
         }), titleVisibility: .visible, presenting: forgetting) { (asked: Forgetting) in
-            Button(EQWords.Outputs.forget, role: .destructive) { forget(asked) }
-            Button(EQWords.Outputs.cancel, role: .cancel) {}
+            Button(EQWords.Outputs.forget.titled, role: .destructive) { forget(asked) }
+            Button(EQWords.Outputs.cancel.titled, role: .cancel) {}
                 .returnCancels()
         }
         .eqImportPreview(page: pageID)
@@ -152,7 +152,7 @@ struct EQScreen: View {
                 .eqDockBack(opened)
         } else {
             content
-                .navigationTitle(EQWords.Screen.title)
+                .navigationTitle(EQWords.Screen.title.titled)
                 .navigationBarTitleDisplayMode(done == nil && !inSidePanel ? .large : .inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -169,9 +169,9 @@ struct EQScreen: View {
         let key = output.key
         let small = sheet != nil || inSidePanel
         return Menu {
-            Button(EQWords.Screen.rename, systemImage: "pencil") { askRename(key) }
+            Button(EQWords.Screen.rename.titled, systemImage: "pencil") { askRename(key) }
             if advanced && EQAdvancedRules.goesBack(setting.correction) {
-                Button(EQWords.Correction.backToAutoEq, systemImage: "arrow.uturn.backward") {
+                Button(EQWords.Correction.backToAutoEq.titled, systemImage: "arrow.uturn.backward") {
                     eq.backToAutoEq(for: output)
                 }
             }
@@ -257,7 +257,7 @@ struct EQScreen: View {
                                 push(.output(other.key))
                             } label: {
                                 Text(other.output(Platform.device).name)
-                                Text(EQWords.shortSetting(other, in: eq.settings))
+                                Text(EQWords.shortShown(other, in: eq.settings))
                             }
                         }
                     } label: {
@@ -309,7 +309,7 @@ struct EQScreen: View {
                 Button(role: .destructive) {
                     askForget(key, isPage: true)
                 } label: {
-                    Text(EQWords.Outputs.forgetThis)
+                    Text(EQWords.Outputs.forgetThis.titled)
                         .lineLimit(1)
                 }
                 .buttonStyle(DWButtonStyle(kind: .danger, size: .small))
@@ -357,7 +357,7 @@ struct EQScreen: View {
         let key = output.key
         let suggestion = eq.suggestion(key)
         let shows = EQSuggestionRules.shows(output, setting, suggestion, online: reachability.online)
-        let value = EQWords.Correction.value(setting.correction)
+        let value = EQWords.Correction.shown(setting.correction)
         let source = setting.correction.map(EQWords.Correction.source)
         let find = EQWords.Correction.find(output)
         return EQPageGroup(legend: EQWords.Correction.header, note: EQWords.Correction.footer(output)) {
@@ -377,13 +377,13 @@ struct EQScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Button(find) { push(.correction(key)) }
+                Button(find.titled) { push(.correction(key)) }
                     .buttonStyle(DWButtonStyle(size: .small))
             }
             .contentShape(Rectangle())
             .contextMenu {
                 if advanced && EQAdvancedRules.goesBack(setting.correction) {
-                    Button(EQWords.Correction.backToAutoEq, systemImage: "arrow.uturn.backward") {
+                    Button(EQWords.Correction.backToAutoEq.titled, systemImage: "arrow.uturn.backward") {
                         eq.backToAutoEq(for: output)
                     }
                 }
@@ -427,7 +427,7 @@ struct EQScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Button(EQWords.Correction.notNow) { eq.mark(.notNow, for: output) }
+            Button(EQWords.Correction.notNow.titled) { eq.mark(.notNow, for: output) }
                 .buttonStyle(DWButtonStyle(size: .small))
         }
         .padding(.top, DockLook.factRows)
@@ -475,7 +475,7 @@ struct EQScreen: View {
                 .accessibilityValue(value)
                 Spacer(minLength: 0)
                 if Self.isCustom(tone) {
-                    Button(EQWords.Tone.saveAsPreset) { askSave(output) }
+                    Button(EQWords.Tone.saveAsPreset.titled) { askSave(output) }
                         .buttonStyle(DWButtonStyle(size: .small))
                 }
             }
@@ -537,7 +537,7 @@ struct EQScreen: View {
             .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
         }
         HStack(spacing: DockLook.headerGap) {
-            Button(EQWords.Advanced.addFilter) {
+            Button(EQWords.Advanced.addFilter.titled) {
                 if let id = eq.addFilter(for: output) { push(.filter(EQFilterPage(output: key, id: id))) }
             }
             .disabled(!canAdd)
@@ -730,7 +730,7 @@ struct EQScreen: View {
     private func correctionCard(_ output: EQOutput, setting: EQOutputSetting, advanced: Bool) -> some View {
         let suggestion = eq.suggestion(output.key)
         let shows = EQSuggestionRules.shows(output, setting, suggestion, online: reachability.online)
-        let value = EQWords.Correction.value(setting.correction)
+        let value = EQWords.Correction.shown(setting.correction)
         let source = setting.correction.map(EQWords.Correction.source)
         PhoneGroup(legend: EQWords.Correction.header) {
             EQLink(route: .correction(output.key)) {
@@ -755,7 +755,7 @@ struct EQScreen: View {
             //? (R3b's review) the List's long press on the Correction row: Back to AutoEq's (also the •••'s)
             .contextMenu {
                 if advanced && EQAdvancedRules.goesBack(setting.correction) {
-                    Button(EQWords.Correction.backToAutoEq, systemImage: "arrow.uturn.backward") {
+                    Button(EQWords.Correction.backToAutoEq.titled, systemImage: "arrow.uturn.backward") {
                         eq.backToAutoEq(for: output)
                     }
                 }
@@ -837,7 +837,7 @@ struct EQScreen: View {
             if let id = eq.addFilter(for: output) { push(.filter(EQFilterPage(output: key, id: id))) }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Label(EQWords.Advanced.addFilter, systemImage: "plus")
+                Label(EQWords.Advanced.addFilter.titled, systemImage: "plus")
                 if !canAdd {
                     Text(EQWords.Advanced.mostFilters)
                         .font(Typeface.Phone.text(.extraSmall))
@@ -886,7 +886,7 @@ struct EQScreen: View {
                     .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
             }
             if Self.isCustom(tone) {
-                Button(EQWords.Tone.saveAsPreset) { askSave(output) }
+                Button(EQWords.Tone.saveAsPreset.titled) { askSave(output) }
                     .buttonStyle(EQCardRowStyle())
             }
         }
@@ -950,14 +950,14 @@ struct EQScreen: View {
         PhoneGroup(legend: EQWords.Outputs.others) {
             ForEach(EQScreenRules.others(eq.settings, shown: key, device: Platform.device), id: \.key) { other in
                 EQLink(route: .output(other.key)) {
-                    EQOtherOutputRow(output: other.output(Platform.device), short: EQWords.shortSetting(other, in: eq.settings))
+                    EQOtherOutputRow(output: other.output(Platform.device), short: EQWords.shortShown(other, in: eq.settings))
                 }
                 .buttonStyle(.plain)
                 //? (R3b's review) the List's swipe, as a long press: the group isn't a List
                 .contextMenu {
-                    Button(EQWords.Outputs.rename, systemImage: "pencil") { askRename(other.key) }
+                    Button(EQWords.Outputs.rename.titled, systemImage: "pencil") { askRename(other.key) }
                     if EQScreenRules.forgets(other.key) {
-                        Button(EQWords.Outputs.forget, systemImage: "trash", role: .destructive) {
+                        Button(EQWords.Outputs.forget.titled, systemImage: "trash", role: .destructive) {
                             askForget(other.key, isPage: false)
                         }
                     }
@@ -1097,7 +1097,7 @@ struct EQDockFilterRow: View {
                            showsWords: false)
                 Button(action: open) {
                     HStack(spacing: DockLook.factGap) {
-                        Text(type)
+                        Text(type.titled)
                             .font(DockType.words)
                             .foregroundStyle(DWPalette.head)
                             .lineLimit(1)
@@ -1129,7 +1129,7 @@ struct EQDockFilterRow: View {
         }
         .help(whole)
         .contextMenu {
-            Button(EQWords.Advanced.delete, systemImage: "trash", role: .destructive, action: delete)
+            Button(EQWords.Advanced.delete.titled, systemImage: "trash", role: .destructive, action: delete)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -1157,7 +1157,7 @@ struct EQPhoneFilterRow: View {
         HStack(spacing: CGFloat(PhoneLook.goGap)) {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: CGFloat(PhoneLook.groupEnds)) {
-                    Text(EQWords.Advanced.type(f.kind))
+                    Text(EQWords.Advanced.type(f.kind).titled)
                         .font(Typeface.Phone.text(.row))
                         .foregroundStyle(DWPalette.text)
                     Text(EQWords.Advanced.detail(f))
@@ -1194,7 +1194,7 @@ struct EQPhoneFilterRow: View {
         .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
         .contentShape(Rectangle())
         .contextMenu {
-            Button(EQWords.Advanced.delete, systemImage: "trash", role: .destructive, action: delete)
+            Button(EQWords.Advanced.delete.titled, systemImage: "trash", role: .destructive, action: delete)
         }
     }
 }
@@ -1253,7 +1253,7 @@ private struct EQButtonWords: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .multilineTextAlignment(.center)
     }

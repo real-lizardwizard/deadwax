@@ -281,7 +281,7 @@ struct AlbumView<Desk: View>: View {
                     .listRowSeparator(.hidden)
                 if retry {
                     // a row of its own, so the note's disclosure (whoever runs deadwax's) keeps its own tap
-                    Button(LibraryWords.tryAgain, action: refresh)
+                    Button(LibraryWords.tryAgain.titled, action: refresh)
                         .listRowSeparator(.hidden)
                 }
             } else if model.album == nil, let note {
@@ -393,7 +393,7 @@ struct AlbumView<Desk: View>: View {
         if desk == nil || !Platform.mac {
             if Managing.albumEdit(server.access.permissions).shown {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(PlaylistWords.edit) { editAction?() }
+                    Button(PlaylistWords.edit.titled) { editAction?() }
                         .disabled(editAction == nil)
                         .accessibilityLabel(EditWords.menuItem)
                 }

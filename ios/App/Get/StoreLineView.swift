@@ -144,7 +144,7 @@ private struct StoreActionButton: View {
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 // (R19) the look's button on both: the phone's flat accent words, the Mac's `.btn`
-                Button(phase == .busy ? words.busy : words.idle, action: tap)
+                Button((phase == .busy ? words.busy : words.idle).titled, action: tap)
                     .buttonStyle(DWButtonStyle())
                     // waiting, it stays where it is and keeps VoiceOver's focus: faded, a second tap nothing
                     .opacity(phase == .busy ? DWPalette.off : 1)

@@ -64,10 +64,10 @@ struct RequestsScreen: View {
                 withAnimation { proxy.scrollTo(topRow(board), anchor: .top) }
             }
         }
-        .navigationTitle(RequestWords.tab)
+        .navigationTitle(RequestWords.tab.titled)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(RequestWords.clearDone) {
+                Button(RequestWords.clearDone.titled) {
                     asking = nil
                     requests.clear()
                 }
@@ -153,7 +153,7 @@ struct RequestsScreen: View {
     /// A heading (.row.grp on the phone): 38 tall at least, its words at its foot in the head's colour, 15 and
     /// semibold - a header for VoiceOver.
     private func heading(_ section: RequestSection) -> some View {
-        Text(RequestWords.title(section))
+        Text(RequestWords.title(section).titled)
             .font(Typeface.subheadline.weight(.semibold))
             .foregroundStyle(DWPalette.head)
             .padding(.bottom, Sizes.headingFoot)
@@ -168,7 +168,7 @@ struct RequestsScreen: View {
             asking = nil
             searching = true
         } label: {
-            Label(ManualSearch.row, systemImage: "plus.magnifyingglass")
+            Label(ManualSearch.row.titled, systemImage: "plus.magnifyingglass")
                 .font(Typeface.Phone.text(.row))
                 .foregroundStyle(DWPalette.acc)
                 .frame(maxWidth: .infinity, alignment: .leading)

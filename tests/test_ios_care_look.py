@@ -191,7 +191,7 @@ def test_the_level_strip_counts_what_it_shows():
     shown = words[words.index("public static func shown("):]
     assert "shows(shown, line) && finds(line, typed: typed)" in shown[:300]
     # and the bar's Copy takes the lines shown - never the ones a level hides
-    assert "Button(EventLog.copy) { copy(shown) } .disabled(shown.isEmpty)" in log
+    assert "Button(EventLog.copy.titled) { copy(shown) } .disabled(shown.isEmpty)" in log
     assert "guard let text = EventLog.copyShown([], of: shown) else { return }" in log
 
 
@@ -275,13 +275,13 @@ def test_stop_waits_for_the_album_under_way_everywhere():
             "runs.stopping(kind))) } .buttonStyle(DWButtonStyle(size: .small, fills: across)) "
             ".disabled(runs.stopping(kind))") in phone
     row = flat(struct(code(MAC_CARE), "MacKindRow"))
-    assert ("Button(LibraryCare.toolbarStop(under.run, stopping: runs.stopping(kind))) { care.stop(kind) } "
+    assert ("Button(LibraryCare.toolbarStop(under.run, stopping: runs.stopping(kind)).titled) { care.stop(kind) } "
             ".buttonStyle(DWButtonStyle(size: .small)) .disabled(runs.stopping(kind))") in row
     tools = flat(struct(code(MAC_CARE), "MacCareTools"))
     assert tools.count(".disabled(care.runs.stopping(under.kind))") == 2
-    assert ("Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind))) { care.stop(under.kind) "
+    assert ("Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)).titled) { care.stop(under.kind) "
             "} .buttonStyle(DWButtonStyle()) .disabled(care.runs.stopping(under.kind))") in tools
-    assert ("Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind))) { care.stop(under.kind) "
+    assert ("Button(LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)).titled) { care.stop(under.kind) "
             "} .disabled(care.runs.stopping(under.kind))") in tools
 
 
@@ -306,8 +306,8 @@ def test_clear_empties_this_view_only_on_both():
     # Clear is EventLogModel.clear on both - the view emptied, deadwax's lines kept, nothing cleared coming back under
     # any level (EventStream's emptied/joining, CarePagesTests' clearedLinesNeverComeBackUnderAnyLevel)
     phone, mac = flat(code(LOG)), flat(code(MAC_LOG))
-    assert "Button(EventLog.clear) { log.clear() }" in phone
-    assert "Button(EventLog.clearView) { log.clear() selected = [] }" in mac
+    assert "Button(EventLog.clear.titled) { log.clear() }" in phone
+    assert "Button(EventLog.clearView.titled) { log.clear() selected = [] }" in mac
     for source in (phone, mac):
         assert ".accessibilityHint(EventLog.clearHint)" in source
         assert source.count("log.clear()") == 1
@@ -322,9 +322,9 @@ def test_clear_empties_this_view_only_on_both():
     assert "guard let text = EventLog.copyShown(selected, of: shown) else { return }" in mac
     # (R13's review) the narrower toolbars' levels pop-up chooses the level - bound, never a copy of it
     menu = flat(body(code(MAC_LOG), "private var levelsMenu: some View {"))
-    assert ("DWPopUp(words: EventLog.label(level)) { Picker(EventLog.levels, selection: $level) { "
+    assert ("DWPopUp(words: EventLog.label(level).titled) { Picker(EventLog.levels, selection: $level) { "
             "ForEach(EventLog.Shown.allCases, id: \\.self) { (part: EventLog.Shown) in "
-            "Text(EventLog.label(part)).tag(part) } } .pickerStyle(.inline) }") in menu
+            "Text(EventLog.label(part).titled).tag(part) } } .pickerStyle(.inline) }") in menu
     assert flat(body(code(MAC_LOG), "@ViewBuilder private func tools(")).count("levelsMenu") == 2
 
 
@@ -516,7 +516,7 @@ def test_the_chip_in_the_bar_stops_growing_at_xxxlarge():
 
 def test_at_the_accessibility_sizes_rows_stack_and_buttons_take_three_lines():
     words = flat(struct(code(CARE), "CareButtonWords"))
-    assert "Text(words) .lineLimit(typeSize.isAccessibilitySize ? CareLook.buttonLines : 1) .multilineTextAlignment(.center)" in words
+    assert "Text(words.titled) .lineLimit(typeSize.isAccessibilitySize ? CareLook.buttonLines : 1) .multilineTextAlignment(.center)" in words
     assert "static let buttonLines = 3" in flat(code(CARE))
     for path, view in ((CARE, "RescanRow"), (CARE, "KindRow"), (HELD, "HeldFlagRow"), (LOG, "LogRow"),
                        (CARE, "RereadFailure"), (LOG, "Problem")):

@@ -114,7 +114,7 @@ struct AlbumsScreen: View {
                 shelf(personal: personal, page: page)
             } else {
                 shelf(personal: personal, page: nil)
-                    .navigationTitle(title(personal: personal))
+                    .navigationTitle(title(personal: personal).titled)
                     // large, as it was: pushed over the Library's root, whose bar (27 Nov) is inline, `.automatic`
                     // would take the root's
                     .navigationBarTitleDisplayMode(Platform.mac ? .automatic : .large)
@@ -249,7 +249,7 @@ struct AlbumsScreen: View {
             Menu {
                 Picker(LibraryWords.sortLabel, selection: $library.sort) {
                     ForEach(AlbumSort.allCases, id: \.self) { (sort: AlbumSort) in
-                        Text(sort.label).tag(sort)
+                        Text(sort.label.titled).tag(sort)
                     }
                 }
                 .pickerStyle(.inline)
@@ -299,7 +299,7 @@ struct AlbumsScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             if page != nil {
                 // the Albums page while deadwax can't be reached is Downloaded: named here, the switch holding the bar
-                Text(DownloadWords.downloadedTitle)
+                Text(DownloadWords.downloadedTitle.titled)
                     .font(Typeface.title2.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                     .padding(.bottom, 6)
@@ -368,7 +368,7 @@ struct AlbumsScreen: View {
         case .failed:
             VStack(alignment: .leading, spacing: 10) {
                 if let failure { ErrorNote(failure, retry: true) }
-                Button(LibraryWords.tryAgain) {
+                Button(LibraryWords.tryAgain.titled) {
                     if online, let scope { Task { await library.load(scope) } } else { reachability.tryNow() }
                 }
                 .disabled(reachability.probing)
@@ -527,12 +527,12 @@ struct LibrarySortMenu: View {
         Menu {
             Picker(LibraryWords.sortLabel, selection: $library.sort) {
                 ForEach(AlbumSort.allCases, id: \.self) { sort in
-                    Text(sort.label).tag(sort)
+                    Text(sort.label.titled).tag(sort)
                 }
             }
             .pickerStyle(.inline)
         } label: {
-            Label(LibraryWords.sortLabel, systemImage: "arrow.up.arrow.down")
+            Label(LibraryWords.sortLabel.titled, systemImage: "arrow.up.arrow.down")
         }
         .accessibilityLabel(LibraryWords.sortLabel)
         .accessibilityValue(library.sort.label)
@@ -547,7 +547,7 @@ struct LibraryLayoutSwitch: View {
         Button {
             library.layout = library.layout == .grid ? .list : .grid
         } label: {
-            Label(library.layout.switchLabel, systemImage: library.layout.switchSymbol)
+            Label(library.layout.switchLabel.titled, systemImage: library.layout.switchSymbol)
         }
     }
 }
@@ -638,7 +638,7 @@ struct PlaceGroup<Rows: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            Text(title.titled)
                 .font(SheetLook.legend)
                 .foregroundStyle(SheetLook.legendColour)
                 .accessibilityAddTraits(.isHeader)
@@ -666,7 +666,7 @@ struct PlaceRow: View {
                 Image(systemName: symbol)
                     .foregroundStyle(DWPalette.acc)
                     .accessibilityHidden(true)
-                Text(label)
+                Text(label.titled)
                     .foregroundStyle(DWPalette.text)
                 Spacer(minLength: 8)
                 if let count {
@@ -735,7 +735,7 @@ struct EmptyLibraryNote: View {
                 .font(SheetLook.small)
                 .foregroundStyle(DWPalette.t2)
             StoreAlbumsLink {
-                Text(LibraryWords.seeAllMusic)
+                Text(LibraryWords.seeAllMusic.titled)
             }
             .buttonStyle(DWButtonStyle())
         }
@@ -770,7 +770,7 @@ struct RefreshProblemNote: View {
                 .font(Typeface.callout.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
             ErrorNote(failure, retry: true)
-            Button(LibraryWords.tryAgain, action: retry)
+            Button(LibraryWords.tryAgain.titled, action: retry)
         }
     }
 }

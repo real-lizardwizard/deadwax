@@ -93,7 +93,7 @@ struct MacDeleteTab: View {
                 }
                 if let failure = delete.readFailure {
                     ErrorNote(text: failure)
-                    Button(EditWords.lookAgain) {
+                    Button(EditWords.lookAgain.titled) {
                         Task { await model.readDeletion() }
                     }
                     .buttonStyle(DWButtonStyle(size: .small))

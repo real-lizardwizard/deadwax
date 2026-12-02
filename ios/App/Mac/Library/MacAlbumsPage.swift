@@ -124,14 +124,14 @@ struct MacAlbumsPage: View {
         Button(action: play) {
             HStack(spacing: 6) {
                 SharpSymbol(.play)
-                Text(PlaylistWords.play)
+                Text(PlaylistWords.play.titled)
             }
         }
         .buttonStyle(DWButtonStyle(kind: .pri))
         .disabled(songs.isEmpty)
         .help(songs.isEmpty ? LibraryColumnWords.playHelp(list: library.layout == .list, selected: selected != nil,
                                                            artist: false) : "")
-        Button(ShuffleWords.shuffle, action: shuffle)
+        Button(ShuffleWords.shuffle.titled, action: shuffle)
             .buttonStyle(DWButtonStyle())
             .disabled(!shuffleCan.starts)
         MacGroove()
@@ -139,10 +139,10 @@ struct MacAlbumsPage: View {
             .font(Typeface.Mac.text(.small))
             .foregroundStyle(DWPalette.t2)
             .accessibilityHidden(true)
-        DWPopUp(words: library.sort.label) {
+        DWPopUp(words: library.sort.label.titled) {
             Picker(LibraryWords.sortLabel, selection: $library.sort) {
                 ForEach(AlbumSort.allCases, id: \.self) { (sort: AlbumSort) in
-                    Text(sort.label).tag(sort)
+                    Text(sort.label.titled).tag(sort)
                 }
             }
             .pickerStyle(.inline)

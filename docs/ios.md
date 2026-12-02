@@ -38,31 +38,31 @@ from its row (see [Requests](#requests)). Then **Get**, still app 0.11: an album
 what deadwax already has of the pressing said under Get the album, the sources Soulseek has for it in a sheet, each
 with why it scored what it did, and the one you pick on its way in Requests from your tap (see [Getting an
 album](#getting-an-album)). **App 0.12** finishes getting albums on the phone: a download somebody else asked for
-**joined**, a pressing in the collection **added to your library**, **Pick the best source for me**, and **When I tap
+**joined**, a pressing in the collection **added to your library**, **Pick the Best Source for Me**, and **When I tap
 Get**, **Quality floor** and **Format** chosen on the phone (see [Settings](#settings)). **App 0.13** is Phase 7, the
 last of the plan: **Manage** lists the tools for looking after deadwax that you may use - editing an album, Needs a
 look, Library care, People, Server settings and the event log - each of which at first opened in the web app, in
-Safari, as **Change password** did (see [Manage](#manage)). Still 0.13, the tab that was called You is **Settings**
+Safari, as **Change Password** did (see [Manage](#manage)). Still 0.13, the tab that was called You is **Settings**
 now: a short list of groups, each opening a page of its own, and every choice on them one row with a menu rather than
 a list of ticks (see [Settings](#settings)). The web app's tab is called Settings too, since deadwax 2.1.35. Still
-0.13, **Phase 8** begins bringing those tools into the app itself, one build at a time: first **Edit album** - an
+0.13, **Phase 8** begins bringing those tools into the app itself, one build at a time: first **Edit Album** - an
 album's folder, what's wrong with it, and the release it's matched to, chosen and applied on the phone, from the
-album's ••• or Settings > Manage > Edit an album (see [Edit album](#edit-album)). Then its **Tags**: each track's
+album's ••• or Settings > Manage > Edit an Album (see [Edit album](#edit-album)). Then its **Tags**: each track's
 file, everything in it, and its tags edited on one track or many at once. Then its **Artwork** and **Lyrics**: the
 cover and CD art, each full screen, and Get cover, Get CD art and Get lyrics on the phone. Then its **Delete**: what
 deleting the folder takes, read as it is now, and whose libraries it's in, asked once more before it goes - and with
 it nothing in Edit album opens the web app any more. Then **the artist tools**, from an artist's page: **Artist
-images…**, every picture of them found, chosen and saved into their folder; **Which artist is this?**; and **Move
+Images…**, every picture of them found, chosen and saved into their folder; **Which artist is this?**; and **Move
 albums to …**, their albums filed under an old name moved under the one they have now (see [Managing an
-artist](#managing-an-artist)). Then **Needs a look**: the albums that need fixing and the new downloads nobody has
-looked at, how many beside it in Settings > Manage, each worked through in Edit album with **Skip** and **Next album**
-(see [Needs a look](#needs-a-look)). Then **Library care**: Rescan, and covers, CD art and lyrics fetched for every
+artist](#managing-an-artist)). Then **Needs a Look**: the albums that need fixing and the new downloads nobody has
+looked at, how many beside it in Settings > Manage, each worked through in Edit album with **Skip** and **Next Album**
+(see [Needs a look](#needs-a-look)). Then **Library Care**: Rescan, and covers, CD art and lyrics fetched for every
 album without, one album at a time - with In nobody's library for an admin (see [Library care](#library-care)). Then
-**Server settings**: whether deadwax reaches MusicBrainz, slskd and Navidrome, and every setting of the server's, each
+**Server Settings**: whether deadwax reaches MusicBrainz, slskd and Navidrome, and every setting of the server's, each
 group a page of its own, saved together - with Re-time saved lyrics and MusicBrainz's saved answers - and the
-Library's **Set up Navidrome** opening it over the Library (see [Server settings](#server-settings)). Then the **Event
-log**: what deadwax has said since it started, newest first, each new line as it's logged, with Copy on a long press
-and Clear for the phone's view (see [Event log](#event-log)). Then **Change password**: your Navidrome password
+Library's **Set Up Navidrome** opening it over the Library (see [Server settings](#server-settings)). Then the **Event
+Log**: what deadwax has said since it started, newest first, each new line as it's logged, with Copy on a long press
+and Clear for the phone's view (see [Event log](#event-log)). Then **Change Password**: your Navidrome password
 changed on the phone, which stays signed in while every other sign-in of yours is signed out (see [Change
 password](#change-password)). Then **People**, for an admin: unlocked with your own Navidrome password, every
 Navidrome account with its permissions, a password reset, the admin role and Remove, Add a person, and the names
@@ -114,17 +114,17 @@ keeps each cover it fetched, up to 128 MB, in a folder of its own beside the pla
 space), so a cover it has kept is answered without asking the Archive (and fetched again behind it
 once it's a month old). When the Archive has no cover, or can't be reached, deadwax says so within
 seconds rather than keeping the app waiting, and the app can draw the empty cover. Like **Get
-cover**, it needs deadwax's container to reach `coverartarchive.org` and `archive.org`. Nothing
+Cover**, it needs deadwax's container to reach `coverartarchive.org` and `archive.org`. Nothing
 changes for the web app, which loads those covers from the Archive itself.
 
-deadwax 2.1.32 adds the route the app's [**Artist images…**](#managing-an-artist) draws its pictures from. The pictures
+deadwax 2.1.32 adds the route the app's [**Artist Images…**](#managing-an-artist) draws its pictures from. The pictures
 it offers are on other sites (Wikimedia Commons, TheAudioDB and fanart.tv), so deadwax fetches each
 one when the app asks for it and passes it on, keeping nothing. It fetches only from those sites'
 picture addresses, over HTTPS: `commons.wikimedia.org`, plus `thumb.wikimedia.org` and
 `upload.wikimedia.org`, where Commons sends it; `r2.theaudiodb.com`; and `assets.fanart.tv`. It
 never fetches from anywhere else, and only for someone who can **Edit albums**. When a picture can't
 be had, deadwax says so within seven seconds rather than keeping the app waiting. Like **Artist
-images…** in the web app, it needs deadwax's container to reach those sites. Nothing changes for the
+Images…** in the web app, it needs deadwax's container to reach those sites. Nothing changes for the
 web app, which loads those pictures from the sites itself.
 
 deadwax also adds the route the app's **Info** will draw a song's **credits** from: who played what on it
@@ -134,14 +134,14 @@ produced, engineered, mixed and mastered it. An instrument is named as the album
 [MusicBrainz](https://musicbrainz.org), and how much MusicBrainz knows differs from album to album, so the app
 always says which of these it is showing:
 
-- **On this song**: MusicBrainz credits this recording itself.
-- **On the album**: MusicBrainz credits the album as a whole, not song by song.
-- **The band in 1980** (the album's year: when it first came out, not the pressing's or a single's date):
+- **On This Song**: MusicBrainz credits this recording itself.
+- **On the Album**: MusicBrainz credits the album as a whole, not song by song.
+- **The Band in 1980** (the album's year: when it first came out, not the pressing's or a single's date):
   MusicBrainz has no credits for the album, but its artist is a band, so it shows the members on the album's date,
   with what each played. Everyone is shown whom MusicBrainz's dates don't rule out, so others may be there who
   didn't play: where a member joined or left during the album's year and MusicBrainz can't say whether before or
   after it came out, they're shown with "joined 1980" or "left 1980". When MusicBrainz has no dates for any member,
-  it's **The band's members**: everyone who was ever in the band. A compilation never shows the band, since its songs
+  it's **The Band's Members**: everyone who was ever in the band. A compilation never shows the band, since its songs
   come from other years.
 - **No credits yet**: MusicBrainz has none for the album, with a link to add them there. When other songs on the
   album do have credits, the answer says so too. Or the album isn't matched to a MusicBrainz release, so there's
@@ -157,9 +157,21 @@ the credits can't be asked for just now
 see them, and no setting is needed. The web app doesn't show them yet.
 
 deadwax 2.1.64 sends every track a source on Soulseek is missing, where it sent only the first five, so the app's
-**Choose a source** can list them all under a card's "Missing …" line. Nothing changes for the web app, whose cards
+**Choose a Source** can list them all under a card's "Missing …" line. Nothing changes for the web app, whose cards
 still name three and count the rest ('Missing “Mysterons”, “Sour Times”, “Strangers” and 7 more'), and an app built
 before it says exactly what it said before.
+
+<a id="the-words-in-title-case"></a>**The words, in title case.** Both apps, the iPhone's and the Mac's, write their
+headings, buttons and menu items in title case, as Apple's own apps do: **Add to My Library**, **Go to Album**,
+**Repeat Off**, **Needs a Look**, the
+Library's **Year, Newest First** - and an option's name wherever it names the option, so a settings row's value too
+(**Download over** says **Wi-Fi Only**). Everything else is in sentence case: a row's label ("Download over", "Plays
+from"), a mark on a row or a cover ("In your library"), a value in Info's facts ("Album volume matching, 3.6 dB
+quieter"), a placeholder, a note, an error, and anything that asks a question ("Which artist is this?", "Delete this
+album?"). A name is never changed: an album's, song's, artist's,
+playlist's or person's is drawn exactly as it's tagged or typed, even inside a heading ("Next from Wilco (The Album)",
+"Use for Sennheiser HD 600"). This guide writes the apps' words as they draw them. The web app's words are as they
+were, in sentence case, and so are this guide's quotes of them.
 
 ## What you need
 
@@ -171,7 +183,7 @@ before it says exactly what it said before.
 - **An iPhone on iOS 17 or later** and its cable, for the first install.
 - **A free Apple account.** Its catch: **each install runs for 7 days**, and then the app won't open
   until you install it again. Installing it again is one command, below, and keeps everything on
-  the phone. For an admin (with logins off, everyone), **Settings > This phone > Debug** says when the install runs
+  the phone. For an admin (with logins off, everyone), **Settings > This Phone > Debug** says when the install runs
   out; anyone else just finds the app won't open after the 7 days.
 - **The test album.** "Start test (2026)" by "deadwax test" is ten short FLAC songs: eight of three
   beeps each, with the first beep at a known time, and two that are one steady tone cut in two. It's
@@ -335,7 +347,7 @@ menus and keys, and these differences.
   over the albums or artists as covers, as many in a row as fit and none under 150 points across, or as a list in
   columns: Albums' **Album** (a small cover and its title, then **New** for an album new in your library and a purple
   **▶** for the one playing), **Artist** (with the album's download mark at its end), **Year** and **Songs**; Artists'
-  **Artist**, **Albums** (Navidrome's count), **Songs**, **Plays** and **Last played** ("today", "yesterday", "3 days
+  **Artist**, **Albums** (Navidrome's count), **Songs**, **Plays** and **Last Played** ("today", "yesterday", "3 days
   ago", "last week", then the day - moving on at midnight with the list left open) added up from that artist's albums
   there. A split album or a compilation counts in the Albums of each artist on it, but its songs and plays only under
   the album's own artist. Every other row is faintly striped; click a row to light it, ↑ and ↓ move it, ⌘↑ and ⌘↓ go to
@@ -346,16 +358,16 @@ menus and keys, and these differences.
   List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or albums - each counted
   once) are listed, and "1 selected", are in the status bar along the foot. **Playlists** is a list in columns too:
   **Playlist**, **Songs**, **Length**, **Whose** ("Yours", the owner's name, or "From a file"), **Changed** (Last
-  played's words) and **On this Mac** (a chip once it's downloaded, else how far its download has got) - yours first,
+  played's words) and **On This Mac** (a chip once it's downloaded, else how far its download has got) - yours first,
   then those shared with you, then those from files. On a page too narrow for them all, Whose and Changed are left
-  out, so the name always has room. Its toolbar has **New playlist…**, **Play** and **Shuffle** for the lit playlist
+  out, so the name always has room. Its toolbar has **New Playlist…**, **Play** and **Shuffle** for the lit playlist
   (dimmed until its songs have come - offline, only its songs on this Mac - and only while it's listed: a playlist
   **Find** hides is let go) and **Find in playlists**; right-click a row for its menu; the status bar counts those
   listed ("9 playlists · 7 yours · 2 shared with you" - only what Find finds while you type, nothing while there are
   none). Songs is still the phone's page, under the phone's top: the magnifying glass, the switch of the pages and
   the •••.
   **An album's page** is the Mac's own since the new look, across the window: a toolbar of **Play**, **Shuffle**, **Add
-  to Queue**, **Add to a playlist…**, **Download** (once asked for, a menu headed with how far it has got) and **Edit**
+  to Queue**, **Add to a Playlist…**, **Download** (once asked for, a menu headed with how far it has got) and **Edit**
   (for someone who may edit albums), then **Pin** - **Pinned**, lit as a chosen thing is, once the album is pinned
   (click it again to unpin; see [Pins](#pins)). It fits the page at every window size, the side panel open or not;
   should it ever not fit (a download's long words), all but Play and Shuffle fold into a **•••** (the right-click's
@@ -381,7 +393,7 @@ menus and keys, and these differences.
   There's no Play Next or Play Last (the queue's one item is Add to Queue, as on the phone and in the right-click), and
   no list of the album's other pressings.
   **An artist's page** is the Mac's own too: a toolbar of **Play**, **Shuffle** and - once their albums on MusicBrainz
-  are asked - **Studio only | Everything**, with **Artist images…**, **Move albums…** and **Which artist is this?** at
+  are asked - **Studio Only | Everything**, with **Artist Images…**, **Move Albums…** and **Which artist is this?** at
   its end for someone who may ([Managing an artist](#managing-an-artist)), then **Pin** (**Pinned**, lit, once they're
   pinned), folded into a **•••** in a narrow window (Pin or Unpin in it). On the Library's Artists, right-click an
   artist's row or picture for **Pin** or **Unpin** - the one thing it offers.
@@ -392,12 +404,12 @@ menus and keys, and these differences.
   picture, name and chips stay where they are as About comes in; **More** opens the rest where they are. VoiceOver
   reads their name and its lines, then the chips, then About. Then **Top Songs** (all ten, with **From Last.fm**
   under them - after the albums when Last.fm answered late), **Albums** - at its heading's end the order, a pop-up of
-  **Newest first** and **Most
-  played** ([from Last.fm](#artists): in Most played order an album's plays end its In your library, "4.1M plays") -
-  the discography in columns: **Album**, **Year**, **Songs**, **In your library** (a chip, then the album's format once
+  **Newest First** and **Most
+  Played** ([from Last.fm](#artists): in Most played order an album's plays end its In your library, "4.1M plays") -
+  the discography in columns: **Album**, **Year**, **Songs**, **In Your Library** (a chip, then the album's format once
   its songs have come, "2 pressings", or "not in your library") and the buttons: **Play** and **Open** for an album of yours, **Get** for one nobody has (it opens the album you don't have;
   for someone who can't get albums - with logins on, an admin gives **Get albums** - it's **Open**), **Open** for one of
-  theirs the library holds - then **Your most played**: the songs of theirs you've played most, each once however many
+  theirs the library holds - then **Your Most Played**: the songs of theirs you've played most, each once however many
   pressings it's on, with its plays (no section at all until you've played one of them) - and at the page's foot
   **Similar Artists** ([from Last.fm](#artists)), a row of round pictures that two fingers on a trackpad scroll
   sideways, with **See All** for a grid of them all.
@@ -405,23 +417,23 @@ menus and keys, and these differences.
   double-click on a row's buttons is the buttons', not the row's; right-click one of yours for its menu. The tables are part of the page, which scrolls as one; ↑ and ↓ move through the table you last
   clicked, bringing its row into view. VoiceOver reads an album's row as one - "Low, 1977, in your library, FLAC" - its
   Play, Open and Get as its actions. The status bar: "16 albums", "6 in your library", "59 songs".
-  **Downloaded** is the Mac's own since the new look: **Albums | Playlists**, **Remove all…** (which asks first) and
+  **Downloaded** is the Mac's own since the new look: **Albums | Playlists**, **Remove All…** (which asks first) and
   **Find** in its toolbar, the phone's **Download your library?** question over the albums until it's answered, then
   the columns **Album** (or **Playlist**), **Artist**, **Songs** ("7 of 13" while only some are
-  here), **Size** and **On this Mac** - a meter while it downloads, amber words if some of it didn't, else the day its
+  here), **Size** and **On This Mac** - a meter while it downloads, amber words if some of it didn't, else the day its
   last song came (today, yesterday, 4 days ago, 21 Nov). Double-click or Return opens it, right-click for its page's
   ••• items; the status bar says how many albums, songs and how much are on this Mac, how many are downloading, and
   the free space. The full Downloads page - Download your library, other accounts' downloads, what didn't download -
-  is Settings' **Downloading and downloaded…**. The Downloaded list has no sort, grid or index down the edge: it's a
+  is Settings' **Downloading and Downloaded…**. The Downloaded list has no sort, grid or index down the edge: it's a
   table, the albums still coming first.
   **Settings** is one page of boxes since the new look, the phone's pages row for row: **Playback** (Gapless, a fact;
-  Normalization; **Open the EQ**, the side panel's), **Getting albums** (the three, and Confirm before cancelling),
+  Normalization; **Open the EQ**, the side panel's), **Getting Albums** (the three, and Confirm before cancelling),
   **This Mac** (what's downloaded, the free space, Storage limit, Download over, **Show Downloaded**, **Downloading and
-  downloaded…**, the address and **Change address…**, **Debug…** for an admin), **Account** and **About** - each
+  Downloaded…**, the address and **Change Address…**, **Debug…** for an admin), **Account** and **About** - each
   note under its control; two columns only in a very wide window (from about 1300 points), one in the window's
-  first size and beside a side panel; **Server settings** (if it's yours) and **Sign out** in its
+  first size and beside a side panel; **Server Settings** (if it's yours) and **Sign Out** in its
   toolbar; the status bar says "Saved as you change them". Manage is the sidebar's.
-  **Sign in** is one dialog - Where deadwax is, then Who you are - over the same calls as the phone's; Return in the
+  **Sign In** is one dialog - Where deadwax Is, then Who You Are - over the same calls as the phone's; Return in the
   password does what the button that's on would (Check until deadwax has answered, then Sign in).
   The album you don't have sits in the middle of the page at a readable width (760 points); it scrolls with the pointer
   anywhere across the page, their scroll bar at its right edge. Pages you've opened stay as you left them as you move
@@ -454,7 +466,7 @@ menus and keys, and these differences.
   output playing now, every control working there, drawn the Mac's way (see [EQ](#eq)); its Import… opens its preview over the window, and a shared
   or opened EQ file (File > Import EQ File…, Open With, a file dropped on the window) shows the EQ tab with its preview
   over it - the Mac has one EQ. **Info** is about what you've selected - an album's row selected in a list shows its
-  Album info, an artist's their name and Go to artist, headed **Selected album** or **Selected artist** - and with
+  Album info, an artist's their name and Go to artist, headed **Selected Album** or **Selected Artist** - and with
   nothing selected about the song playing, headed **Playing**. When the queue ends the Queue closes, and Info unless
   something is selected; Lyrics stays, saying Nothing playing. With nothing playing, the Queue tab - and Info, with
   nothing selected either - says **Nothing playing** too. Settings' **Open the EQ** (Playback) opens the EQ tab. Going to an album from
@@ -468,15 +480,15 @@ and adds deadwax's:
 | menu | what deadwax adds |
 | --- | --- |
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
-| **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save changes** ⌘S: Server settings' Save changes, while one of its pages is in front (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
+| **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
 | **Edit** | **Find** ⌘F: the cursor in the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
 | **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
 Format has nothing of deadwax's in it (there's nothing to format), and there's no deadwax Help (no Mac help book:
 this guide is the help). Every Controls item is dimmed while nothing is queued. Shuffle is named as Now Playing's
-Shuffle button is: during the Library's Shuffle it reads **Shuffle - shuffling your whole library** (**Shuffle -
-shuffling all music** for all of deadwax's), ticked and dimmed, as Now Playing's is - that order is the shuffle - and
+Shuffle button is: during the Library's Shuffle it reads **Shuffle - Shuffling Your Whole Library** (**Shuffle -
+Shuffling All Music** for all of deadwax's), ticked and dimmed, as Now Playing's is - that order is the shuffle - and
 while the queue has a radio or songs Autoplay added it's dimmed unless it's on (it can still be turned off). The
 Repeat submenu's three items are the words the Queue says to VoiceOver as Repeat changes: Repeat off, Repeat all, Repeat
 one. Queue is dimmed with nothing queued (unless its tab is showing: then it closes the panel), and Info too unless a
@@ -559,26 +571,26 @@ The rest of the differences:
   and **Share the Correction Alone** hand it to the Mac's Share menu - AirDrop, Mail. The correction alone needs a
   correction, as on the phone (dimmed otherwise). A file saved or shared imports again.
 - **Managing on a big screen.**
-  - **Edit album** is a page, not a sheet: Settings' **Edit an album**, every album folder down its left (**Find**,
-    and **All | Needs a look**) and the folder you pick at its right - its header, **Release | Tags | Artwork | Lyrics
+  - **Edit Album** is a page, not a sheet: Settings' **Edit an Album**, every album folder down its left (**Find**,
+    and **All | Needs a Look**) and the folder you pick at its right - its header, **Release | Tags | Artwork | Lyrics
     | Delete** as tabs, and Release's boxes, with **Revert** and **Apply** at its foot. An album page's **Edit** and a
     Needs a look row open this page on that folder. **Tags** is the folder's tracks with a checkbox each beside the
-    fields for the ones ticked (**Edit 3 tracks**, or all of them with none ticked), **Apply to 3 tracks** at the foot,
-    and **See a file's every tag…** (or a row's double-click) for everything in one file; **Artwork** the Cover box
-    (**Get cover**, **Compare with this pressing…**) and the CD art box (**Get CD art**); **Lyrics** the count and **Get
-    lyrics**; **Delete** what goes, with **Delete permanently** at the foot and the same question as on the phone.
+    fields for the ones ticked (**Edit 3 Tracks**, or all of them with none ticked), **Apply to 3 Tracks** at the foot,
+    and **See a File's Every Tag…** (or a row's double-click) for everything in one file; **Artwork** the Cover box
+    (**Get Cover**, **Compare with This Pressing…**) and the CD art box (**Get CD Art**); **Lyrics** the count and **Get
+    Lyrics**; **Delete** what goes, with **Delete Permanently** at the foot and the same question as on the phone.
     While it has changes, or an Apply runs, there's no Back, and another folder, another album's Edit or a tick that
     changes which tracks Tags edits asks **Discard changes?** first.
   - **Manage's pages** - Needs a look, Server settings and each of its groups,
     People and a person's page - sit in the middle of the page at the same readable width as an album's, scrolling
-    with the pointer anywhere across the page. **Library care** (In nobody's library with it) and the **event log** are
+    with the pointer anywhere across the page. **Library Care** (In nobody's library with it) and the **event log** are
     the Mac's own pages, across the whole page: their buttons in the toolbar, their counts in the status bar.
   - **Tab** goes to the next field, and **Shift-Tab** back, in the order they're drawn: Edit album's Release and Edit
     tags, People's Add a person and Reset password. Past the last field (or before the first) Tab is the Mac's own.
   - **Return in a field never applies, saves or deletes** there: Apply, Save changes and Delete permanently are clicks.
     In Add a person and Reset password, Return goes to the next field; in People's Unlock, it unlocks; in Choose a
     release, it searches. Change password is as on the phone: Return in its last field changes it.
-  - **File > Save changes** ⌘S is Server settings' **Save changes**, the same as clicking it: on while a Server settings
+  - **File > Save changes** ⌘S is Server settings' **Save Changes**, the same as clicking it: on while a Server settings
     page is in front with something unsaved; dimmed while nothing is, while a save is on its way, with deadwax out of
     reach, and with another page or sheet in front.
   - **The event log's lines** are selected as a Mac list's rows are: click a line, ⌘-click to add another, ⇧-click for
@@ -599,7 +611,7 @@ The rest of the differences:
   and the phone's notice says "Picked up from your Mac".
 - **The Mac's own words.** Where the phone says this phone, the Mac says this Mac: Settings' **This Mac** (the
   phone's This phone), Downloads and Download your library ("Waiting for space on this Mac", "Downloads stay on this
-  Mac when you sign out."), an album's and a playlist's download lines, Album info's **On this Mac**, the offline
+  Mac when you sign out."), an album's and a playlist's download lines, Album info's **On This Mac**, the offline
   banner ("Offline - showing what's on this Mac", then "Join a network to play what isn't on this Mac." - a Mac has no
   Airplane Mode), Pull to shuffle's "songs on this Mac", Lyrics' "not on this Mac", Change password's and
   Normalization's lines. Where the phone says to close deadwax from the app switcher and open it again (downloads it
@@ -616,7 +628,7 @@ The rest of the differences:
   doesn't sleep, so it plays on.
 - **Headphones out.** Unplugging headphones, AirPods or a Bluetooth speaker disconnecting, a USB DAC pulled out: the
   music pauses, as on the phone. Choosing another output yourself (the menu bar's Sound, say) doesn't pause.
-- **Download over** (Settings > This Mac, and Settings > Downloads) is **Wi-Fi or Ethernet only** (the default) or **Any connection** - "Downloads
+- **Download over** (Settings > This Mac, and Settings > Downloads) is **Wi-Fi or Ethernet Only** (the default) or **Any Connection** - "Downloads
   use Wi-Fi or a cable alone - never a hotspot or Low Data Mode." and "Downloads use a hotspot too, when this Mac is on
   one." Under it the Mac says "On Wi-Fi or Ethernet now." (a cable counts as Wi-Fi), and on a phone's hotspot -
   over Wi-Fi, a cable or Bluetooth - "On a hotspot now - downloads wait until you're off it." A download waiting for
@@ -633,7 +645,7 @@ The rest of the differences:
   as on the phone: running it again carries on. A download still lets the Mac sleep when it's left alone, as it would anyway (a MacBook downloading a whole library
   on battery isn't kept awake for hours); a run or an apply keeps it awake until it ends.
 - **Clicks, not taps**: where the phone's words say tap, the Mac's say click - "Couldn't open it - click to try
-  again." in Requests, "Click the cover to see it full size." in Edit album, Settings > Getting albums' **When I click
+  again." in Requests, "Click the cover to see it full size." in Edit album, Settings > Getting Albums' **When I click
   Get**, the Library's downloaded playlists, Debug's test sounds. After People's permissions are saved: "Saved - Sam
   has them from the next thing they do in deadwax." The note after a force quit says "force quit", not the app
   switcher.
@@ -714,7 +726,7 @@ own folder:
 
 one file for each deadwax address you've signed in at, named after the address, that only your account on the Mac
 can read or change (`-rw-------`, in a folder only you can open). It holds the session and nothing else: **your
-password is never kept**, on the Mac as on the phone. **Sign out** (Settings > Account) deletes that address's file
+password is never kept**, on the Mac as on the phone. **Sign Out** (Settings > Account) deletes that address's file
 once deadwax has answered it, as the phone's Sign out clears the Keychain. When your sign-in ends some other way - it
 ran out, or an admin reset your password - the session ends on deadwax, so the file left behind opens nothing, and
 signing in again replaces it. Deleting the file yourself, with deadwax quit, signs the Mac out.
@@ -731,11 +743,11 @@ macOS keeping one app's data from another, not a missing file.
 ## The first time you open it
 
 The sign-in is one screen (one dialog on the Mac) since the build after the phone went flat (still 0.13): **Where
-deadwax is** - the address and **Check** - then **Who you are** - your name, password and **Sign in**. Sign in stays
+deadwax Is** - the address and **Check** - then **Who You Are** - your name, password and **Sign In**. Sign in stays
 dim until Check has found deadwax at the address in the box; change the address and it's dim again until you Check
 it. With logins off, Check alone opens the app.
 
-1. **deadwax's address**: the address you open deadwax at, by IP (`192.168.1.20:8090`) or by name.
+1. **deadwax's Address**: the address you open deadwax at, by IP (`192.168.1.20:8090`) or by name.
    `http://` is assumed when you don't type it, and a pasted web-app link (`.../player/`) works too.
    **Check** asks deadwax whether it's there, and the address is kept only once it answers. The first
    time, iOS asks to let deadwax **find devices on your local network**: say yes. Give the address deadwax
@@ -743,7 +755,7 @@ it. With logins off, Check alone opens the app.
    and port - since every request carries your sign-in (and a sign-in or Change password your password). A proxy
    that sends `http://` on to `https://`, or one name on to another, is refused, so Check fails at that address;
    type the `https://` address (or the other name) instead.
-2. **Sign in**, when logins are on: your Navidrome user name and password, as on the web app (a
+2. **Sign In**, when logins are on: your Navidrome user name and password, as on the web app (a
    password manager can fill them in). The password isn't kept on the phone. Only the session
    deadwax gives back is kept, in the Keychain, for that address (on a Mac, in a file of the app's own - see [Where
    the Mac keeps your sign-in](#where-the-mac-keeps-your-sign-in)). With logins off there's no sign-in,
@@ -754,7 +766,7 @@ opens at once and asks deadwax behind it: if your sign-in has ended, the sign-in
 app, and if deadwax doesn't answer, the app stays open (Settings > About says it couldn't check). Only a phone that
 has never been let in at that address waits for deadwax; if it doesn't answer, that one says "Can't
 reach deadwax. Check you're on the right network (or your VPN is on) and try again.", with **Try
-again** and **Change address**, and tries again by itself whenever you come back to the app.
+Again** and **Change Address**, and tries again by itself whenever you come back to the app.
 
 A play made while deadwax can't be reached isn't lost: it's kept on the phone with the time you played
 it, and sent - oldest first - as soon as deadwax answers again, so Navidrome (and Last.fm or
@@ -784,7 +796,7 @@ the avatar stay round.
 
 **The phone is flat** since the build after the Library's one-row top (still 0.13): it is drawn as Now Playing is,
 words and glyphs straight on the page with thin lines between things, and nothing grey laid on top. Four kinds of
-thing keep a face: the purple button (and the red ones, **Cancel download** and **Forget This Output**), a sunken
+thing keep a face: the purple button (and the red ones, **Cancel Download** and **Forget This Output**), a sunken
 track (the EQ's sliders, a download's meter), a picture, and anywhere you type - every field is still a box. Any
 other button is its words or its glyph in purple, as tall as before, fading while your finger is on it. A card (a
 download on Requests) has no panel, a thin line under it; a group (the EQ's Correction) is a grey heading over its
@@ -832,19 +844,19 @@ glyphs with room between their words (four pages - logins off - on most phones a
 narrow phone, Yours' three at the two largest standard sizes and All's at the largest), the switch moves onto a row of
 its own under them, rather than cut a word short; the two glyphs stay on the top row. The row is the Library's own,
 on the page's black just under the status bar and the Dynamic Island: the app reads from the screen how much of the top
-they take and brings the row down below them (an admin can see the numbers in Settings > This phone > Debug's Library
+they take and brings the row down below them (an admin can see the numbers in Settings > This Phone > Debug's Library
 **Row** line). iOS's own bar isn't over the Library's pages; the pages you open from them - an album, an artist,
 Downloaded, All songs - have it, with their title and the way back. The Library opens on the first page each time the
 app starts, and when someone else signs in; after that it stays on the page you left it on. Tap the Library tab while
 you're on it, and the page goes back to its top.
 
 Under the top each page has its own quiet line, all words, nothing boxed: how many there are ("3012 albums"), then -
-on Albums and Artists - its order, in purple (tap it to choose another), or on Playlists **New playlist…**. At the
+on Albums and Artists - its order, in purple (tap it to choose another), or on Playlists **New Playlist…**. At the
 end of Albums' line are its **grid** and **list** marks, and - with a library of your own - every page's line ends
 with **Yours** and **All** (below). Each of those is grey until it's the one chosen: the layout showing and the side
 you're on are white over a short purple line, the same line the switch above marks its page with (and VoiceOver says
 "selected"). Purple words on the line are only ever something to tap that opens or goes somewhere: the order, with
-its little arrow, and **New playlist…**. Where a line is too long for the phone's width
+its little arrow, and **New Playlist…**. Where a line is too long for the phone's width
 (a long order, a big count, Find's "12 of 140", a larger text size), the count gives way first - "140 · Recently
 added", the number without its word (VoiceOver still says "140 albums") - and only where even that is too long does
 the line's end move onto a line of its own under the words, at the right, the count saying its word again. The
@@ -857,7 +869,7 @@ puts Find away and clears the words of every page, so no page is ever left filte
 Search key puts the keyboard away and leaves the words. At the larger text sizes, holding a finger on the
 magnifying glass or the ••• shows it large.
 
-With logins on, **Albums** is **Your albums**: the albums in your library, as the web app's Library has them
+With logins on, **Albums** is **Your Albums**: the albums in your library, as the web app's Library has them
 ([sharing deadwax](sharing.md) says how an album gets there), and **All**, at the end of the page's line, shows the
 whole collection's instead: its Albums, Artists and Songs as the pages, and **Yours** your own again. Yours | All shows
 while the Library is on your albums and deadwax can be reached - and stays while you're on **All** when deadwax drops
@@ -872,12 +884,12 @@ albums.
 **The •••** at the top's right (VoiceOver reads it "More for the Library"):
 
 - **Shuffle**: your whole library, shuffled - see [Shuffling your library](#shuffling-your-library). Until
-  it's ready it reads "Getting ready…", dimmed.
+  it's ready it reads "Getting Ready…", dimmed.
 - **Downloaded**: what's on this phone (below), opened over the Library. While deadwax can't be reached the
-  Albums page is Downloaded itself, so this is **Your albums** (or **Albums**) instead, the way back to the list.
+  Albums page is Downloaded itself, so this is **Your Albums** (or **Albums**) instead, the way back to the list.
 - **Refresh**: your albums, your playlists and the artists asked for again now - and the Songs page, once
   you've opened it, from its top.
-- **Edit order**: the pages as rows - drag them by their handles into the order you want, and **Done**. The
+- **Edit Order**: the pages as rows - drag them by their handles into the order you want, and **Done**. The
   Library opens on the first, and this phone remembers the order. A page that's new since you last
   arranged them (Artists and Songs, for an order arranged before they came) joins at the end. With logins
   on, Songs isn't a page, so it isn't listed, and keeps its place for a sign-in without a library.
@@ -891,10 +903,10 @@ On the Albums page:
 
 - **Grid or list**: the list mark at the end of the page's line switches to rows, the grid mark back to
   covers. It starts as a grid, and this phone remembers your choice - apart from a Mac's.
-- **The order** (on the page's line): **Artist** (the first time), **Title**, **Recently added**,
-  **Year, newest first** or **Year, oldest first**, under headers: the first letter (names that don't
-  start with a letter come last, under #), the month it was added ("Date unknown" when deadwax
-  doesn't know), or the year ("No year"). In Your albums, Recently added means when the album came
+- **The order** (on the page's line): **Artist** (the first time), **Title**, **Recently Added**,
+  **Year, Newest First** or **Year, Oldest First**, under headers: the first letter (names that don't
+  start with a letter come last, under #), the month it was added ("Date Unknown" when deadwax
+  doesn't know), or the year ("No Year"). In Your albums, Recently added means when the album came
   into your library; in All albums, when the collection got it. This phone remembers the order.
 - **Find** (the magnifying glass) keeps the albums whose title or artist holds every word you type, in any
   order and anywhere in a word ("eat" finds the Beatles). The count above the albums then says "12 of
@@ -913,7 +925,7 @@ If deadwax can't be asked, the list stays as it was, under "Couldn't update this
 was." deadwax lists at most 10,000 albums; past that, the Library says "Showing the first 10000 albums -
 deadwax reads at most that many."
 
-An empty Your albums says "Nothing in your library yet.", with **See All music** to add some from
+An empty Your albums says "Nothing in your library yet.", with **See All Music** to add some from
 the collection. (Its words mention Search and Get: those are the web app's, for now.)
 
 ### Pins
@@ -930,7 +942,7 @@ the Mac's sidebar, so one pinned on any of them is pinned on them all.
   …"). The pin is dimmed while the page is still loading, and for an album or artist gone from the collection.
 - **On Albums and Artists**, with something of that kind pinned, the page starts under its line with **Pinned** and
   **Edit** in purple at its end, then the pins drawn as the page is - covers in Grid, rows in List, artists as rows -
-  then **All albums** (or **All artists**) over the whole list in its own order. With nothing of that kind pinned the
+  then **All Albums** (or **All Artists**) over the whole list in its own order. With nothing of that kind pinned the
   page is just as it was. Pins show on **Yours** and on **All** - over an empty list too - and the line's count is
   still the list's. Once you type in Find the pins are put away, so Find looks only in the list (tapping the
   magnifying glass alone leaves them where they are); clear what you typed and they're back. The pins come with the
@@ -989,7 +1001,7 @@ more than 200,000 songs, "Your library is too big to shuffle here" - and tries a
 Library comes into view, or with ••• > Refresh. With no songs at all, there's no Shuffle in the ••• and
 nothing to pull.
 
-While deadwax can't be reached, it shuffles the songs on this phone instead: ••• > **Shuffle downloads**,
+While deadwax can't be reached, it shuffles the songs on this phone instead: ••• > **Shuffle Downloads**,
 or the pull's "Pull to shuffle your downloads". With nothing downloaded there's no Shuffle in the •••, and
 the pull says "Nothing on this phone to shuffle".
 
@@ -1000,9 +1012,9 @@ On **iOS 17** there's no pull, only ••• > Shuffle.
 **Downloaded** (in the Library's •••) is every album with a song on this phone, whoever's library it's in, drawn as
 the other lists are: the same orders, Find, headers and index. An album your library is downloading by
 itself shows there once a song of it is here or downloading, never while it only waits its turn.
-Its **Recently added** means downloaded to this phone, newest first. Each album there has a third
+Its **Recently Added** means downloaded to this phone, newest first. Each album there has a third
 line: "12 songs", "3 of 12 songs", "Downloading", "Waiting", or, in amber, "Didn't download". With
-nothing on the phone it says "Nothing downloaded yet." At its top, **Downloaded playlists** when you've
+nothing on the phone it says "Nothing downloaded yet." At its top, **Downloaded Playlists** when you've
 [downloaded a playlist](#downloading-a-playlist).
 
 **Keep your library on this phone?** The first time you open Downloaded while your library has albums, a
@@ -1021,7 +1033,7 @@ reach Navidrome, or hasn't been told where it is, the Library says so in place o
 [When something goes wrong](#when-something-goes-wrong)) - with **On this phone > Downloaded** under
 it when anything is downloaded, since those play from the phone. It checks again each time you come
 back to the Library tab or the app, and when you pull down. When deadwax hasn't been told where Navidrome is, an
-admin sees **Set up Navidrome**: it opens [Server settings](#server-settings)' Connections page in a sheet over the
+admin sees **Set Up Navidrome**: it opens [Server settings](#server-settings)' Connections page in a sheet over the
 Library - see [Set up Navidrome](#set-up-navidrome).
 
 ## An album's page
@@ -1044,7 +1056,7 @@ Library - see [Set up Navidrome](#set-up-navidrome).
   songs on this phone"), or "Nothing on this phone to shuffle" with none. While the album is still loading, or
   couldn't be loaded, the pull shows nothing and plays nothing. A pull doesn't refresh the page any more: ••• >
   **Refresh** does (while deadwax can't be reached, it checks whether it's back), and an album that couldn't be
-  loaded has **Try again** under why.
+  loaded has **Try Again** under why.
 - **About**, under Play and Shuffle (and under Add to my library, and the notes under it, where it has them), above
   the songs: what deadwax says of the album, as on [an artist's page](#artists) but short, so the songs start on the
   first screen - no "About" heading, two lines of the words, then **More** and the link; Wikidata's line shows once
@@ -1058,17 +1070,17 @@ Library - see [Set up Navidrome](#set-up-navidrome).
   ("Disc 2", or "Disc 2 · Live" with its title). The song playing has moving bars instead of its
   number. **Tap a song** to play the album from it. **Swipe a song right** to add it to the queue (see [Adding
   to the queue](#adding-to-the-queue)). Under the songs: how many and how long ("10 songs, 42 min").
-- **•••** at the end of a song's row has **Add to Queue** and **Add to a playlist…** for that song; the
+- **•••** at the end of a song's row has **Add to Queue** and **Add to a Playlist…** for that song; the
   **•••** at the top has them for the whole album (see [the Queue](#queue) and [Add to a
   playlist](#add-to-a-playlist)). Each menu opens from the ••• you tapped, and a tap anywhere else
   closes it.
 - **Edit**, at the top right before the •••, for someone who may edit albums (Edit albums or Look after the library -
   an admin, or everyone with logins off): the album's editor - Settings' Edit an album page, on this album's folder -
   see [Edit album](#edit-album). It's dimmed while deadwax can't be reached, and for an album gone from the collection. (A
-  right-click on the album elsewhere on the Mac still has **Edit album** in its menu.)
-- **Album info**, in the last part of the top •••'s menu, for everyone: everything known about the album, on a sheet
+  right-click on the album elsewhere on the Mac still has **Edit Album** in its menu.)
+- **Album Info**, in the last part of the top •••'s menu, for everyone: everything known about the album, on a sheet
   of its own with **Done**. See [Album info](#album-info). **Refresh** ends that part: the album asked for again now.
-- **Add to my library** and **Remove from my library**, with logins on. Removing takes the album out
+- **Add to My Library** and **Remove from My Library**, with logins on. Removing takes the album out
   of your library only: "it's still in the collection, and nothing was deleted."
 - **The artist's name**, in purple, opens [their page](#artists). An album that names no artist to go to
   shows the name in grey, and it opens nothing. While the album is still loading, and the list you came
@@ -1103,7 +1115,7 @@ With [Download your library](#your-library-on-this-phone) on:
   removed to make room.
 - A song your library downloaded has no Remove Download of its own (it would only come back): remove
   its album instead.
-- **Remove from my library**, when your library downloaded the album and you downloaded none of it
+- **Remove from My Library**, when your library downloaded the album and you downloaded none of it
   yourself, says "Its download goes from this phone too." - and it does, as soon as deadwax's list
   agrees, usually at once.
 
@@ -1112,7 +1124,7 @@ yet, so its first song is less likely to wait when you play it.
 
 ### Album info
 
-**Album info** (the album page's top **•••**, or under the album in [Info](#info)) is everything known about an
+**Album Info** (the album page's top **•••**, or under the album in [Info](#info)) is everything known about an
 album as a whole, grouped. A line with nothing to say is left out, never shown as "Unknown".
 
 - **Quality**: **Format** - "FLAC · 24-bit / 96 kHz · all 10 songs", or one line for each kind when the songs
@@ -1125,20 +1137,20 @@ album as a whole, grouped. A line with nothing to say is left out, never shown a
   every song has the same, otherwise "1,350 kbps on average" (each song's bitrate weighed by its length). An album
   that mixes lossless and lossy files has no Bitrate line - each kind says its own. **Channels**: Mono, Stereo, 5.1
   surround, 7.1 surround.
-- **The album**: how many **Songs**; **Discs** when there's more than one, with each disc's title and songs ("Disc
+- **The Album**: how many **Songs**; **Discs** when there's more than one, with each disc's title and songs ("Disc
   2 · Live at Wembley · 3 songs"), or the **Disc title** of a single disc that has one; its **Length** and **Size**.
-- **On this phone**: **Downloaded** - "All 10 songs · 412 MB", "3 of 12 songs · 92 MB" or "Not downloaded", with
+- **On This Phone**: **Downloaded** - "All 10 songs · 412 MB", "3 of 12 songs · 92 MB" or "Not downloaded", with
   what's under way ("Downloading - 4 of 12 songs", "Waiting for Wi-Fi") under it.
-- **The release**: **Media** ("CD", "2×CD + DVD-Video", 12" Vinyl, "Digital Media"), **Label**, **Catalogue
+- **The Release**: **Media** ("CD", "2×CD + DVD-Video", 12" Vinyl, "Digital Media"), **Label**, **Catalogue
   number**, **Barcode**, **Country** ("United Kingdom", "Worldwide", "Europe", and the countries MusicBrainz still
   lists that have gone: "Soviet Union", "East Germany", "Czechoslovakia", "Yugoslavia", "Serbia and Montenegro";
   MusicBrainz's "unknown country" is left out), **Released** and **First released** (when it isn't the same: "26
   September 2011", "1 March 1973"), **Type** ("Album · Live", "Compilation", "DJ mix", "Mixtape/Street"),
   **Status** ("Official", "Promotion"), **Edition**, **Genres**, and **Added** - when deadwax first saw the album,
   with "downloaded by deadwax" when that first copy is one deadwax downloaded and filed itself.
-- **MusicBrainz**: the **Release** and **Release group** ids, each with a **Copy** button, and **This pressing on
-  MusicBrainz** and **Every pressing on MusicBrainz**, which open those pages in Safari.
-- **On the server**, for an admin: the album's **Folder** (one per disc for a set kept that way), with **Copy**.
+- **MusicBrainz**: the **Release** and **Release group** ids, each with a **Copy** button, and **This Pressing on
+  MusicBrainz** and **Every Pressing on MusicBrainz**, which open those pages in Safari.
+- **On the Server**, for an admin: the album's **Folder** (one per disc for a set kept that way), with **Copy**.
 
 The media, catalogue number, barcode, country and status come from the album's files themselves, read as the sheet
 opens - so they show only for an album whose files carry them. MusicBrainz Picard writes all five. When deadwax files
@@ -1165,11 +1177,11 @@ page (turned off in Screen Time), the sheet says so under the link.
 
 ### Edit album
 
-**Edit album** is the web app's album editor, on the phone: which release the album on disk really is, and its tags
-and folder put right to match. It opens from an album page's top **•••** (**Edit album**, between Album info and
-Refresh), from Settings > Manage > **Edit an album**, or from a row of [Needs a look](#needs-a-look) - with ‹, Skip and
+**Edit Album** is the web app's album editor, on the phone: which release the album on disk really is, and its tags
+and folder put right to match. It opens from an album page's top **•••** (**Edit Album**, between Album info and
+Refresh), from Settings > Manage > **Edit an Album**, or from a row of [Needs a look](#needs-a-look) - with ‹, Skip and
 Next album at its foot to work through the list - for someone who may edit albums - Edit albums or Look after the
-library: an admin, or everyone with logins off. It's a sheet over the tabs, titled Edit album, drawn flat on the
+library: an admin, or everyone with logins off. It's a sheet over the tabs, titled Edit Album, drawn flat on the
 page's black: a header, a strip of the editor's parts, then the part chosen - Release first, with **Revert** and
 **Apply** at its foot.
 **Close** is at its top left, and at its top right **Matched** (green) when the folder is tagged with a MusicBrainz
@@ -1179,11 +1191,11 @@ release, **Not matched** when it isn't. (On the Mac, Edit album is a page of its
 app does: the folder deadwax knows the album by, else the folder tagged with the album's release, else an untagged one
 with its name and artist. "Finding the album's folder…" shows while deadwax reads the library (the first time on a big
 library, a minute or more). When it can't find one it says why ("deadwax can't find this album's folder: …") with
-**Look again** and **Choose the folder**. Several folders with the album's name and nothing to tell them apart:
+**Look Again** and **Choose the Folder**. Several folders with the album's name and nothing to tell them apart:
 "Which folder is this album?" over a **Folder** menu of their paths - pick the right one. An album kept as one folder
 per disc opens on the first, with the Folder menu to move between them.
 
-**Choose the folder** (Settings > Manage > Edit an album, or the editor's own when it can't find the folder) is every
+**Choose the Folder** (Settings > Manage > Edit an Album, or the editor's own when it can't find the folder) is every
 album folder deadwax's library has, with a search at the top ("Folder, artist or album"): type any words of its
 artist, album or path, accents and capitals aside. The first 50 matches show, and the line over them says how many
 there are ("The first 50 of 1060 folders - type more of the folder's name to narrow them."). Each row is the folder's
@@ -1198,10 +1210,10 @@ doesn't list. Pull down to read the library again.
 - **The strip**: **Release**, **Tags**, **Artwork** and **Lyrics** with Edit albums, **Delete** with Look after the
   library. Each is drawn on this page, under the strip, its button at the page's foot where it has one - Release's
   Revert and Apply, Tags' Select all and Edit tracks…, Delete's Delete permanently (all below).
-- **Needs a look**, with Edit albums, when something's wrong with the album: each issue, with what it means ("Not
+- **Needs a Look**, with Edit albums, when something's wrong with the album: each issue, with what it means ("Not
   matched to MusicBrainz", "No cover art"...), as Needs a look in the web app says them. With **Look after the
-  library** too, **It's fine as it is** under them takes the album out of Needs a look for those issues; after it,
-  "Marked fine: …" says which, with **Ask about it again** to put it back. A mark deadwax refuses says why under them;
+  library** too, **It's Fine as It Is** under them takes the album out of Needs a look for those issues; after it,
+  "Marked fine: …" says which, with **Ask About It Again** to put it back. A mark deadwax refuses says why under them;
   one it doesn't answer (or answers with a server error) may still have been kept, so the album is read again and shows
   what deadwax now holds - as an apply that got no answer is. Someone with Edit albums alone sees the
   issues, but not the two buttons - marking an album fine is the library's keeper's call - and someone with Look after
@@ -1212,7 +1224,7 @@ bottom - with **Revert** and **Apply** at the foot of the page, staying there un
 
 - **Release**: the pressing chosen - its title, **Current** when the folder is already tagged with it, its year and
   what tells it apart ("2011 · CD · GB · SHVL 804") with its track count (in amber when it isn't the folder's).
-  **Change…** opens **Choose a release** - **Choose a release**, with none chosen yet.
+  **Change…** opens **Choose a Release** - **Choose a Release**, with none chosen yet.
 - **Fields**: **Artist**, **Album**, **Year**, **Original year** and **Edition**, as the web app's editor has them -
   the years with the number pad, **Done** above the keyboard. Choosing a release fills them in from it (Edition left
   blank, worked out from the release). "Blank fields are left alone rather than cleared. The folder is named after the
@@ -1234,7 +1246,7 @@ bottom - with **Revert** and **Apply** at the foot of the page, staying there un
   opens them side by side, larger (Compare covers, below). On
   the Mac the two covers' captions say "Your cover now" and "Would replace it" once the folder has a cover file ("In the
   folder" and "This pressing" without, and "This pressing" while no pressing's cover is shown).
-- **What Apply does**, worked out by deadwax as you go: "Working out the changes…" (or "Fetching the tracklist…" while
+- **What Apply Does**, worked out by deadwax as you go: "Working out the changes…" (or "Fetching the tracklist…" while
   a release you chose loads), then anything worth reading first - a track count that differs, files the tracklist
   didn't reach - in amber; when the folder will be renamed, **Folder** with its path now and → its new path (**Merge**
   when the discs of one release join one folder, and what moves where); when the rename waits, why ("Writes the tags
@@ -1257,28 +1269,28 @@ bottom - with **Revert** and **Apply** at the foot of the page, staying there un
   it's tagged with - writing nothing. It's on only once you've changed something, and not while anything is being
   written or the folder is being read again after an Apply.
 
-**Choose a release** is MusicBrainz's pressings of the album, best first, as the web app's editor lists them: it
+**Choose a Release** is MusicBrainz's pressings of the album, best first, as the web app's editor lists them: it
 searches for the fields' artist and album (or for words you type at the top), takes the three albums that match best
 and lists every pressing of them, the closest first - the one the folder is tagged with marked Current. Each row is as
 on Release. Tap one: its tracklist loads (a spinner on the row), the fields fill in, and you're back on Release. While
 MusicBrainz is away: "MusicBrainz is unreachable right now, so there's nothing to match against. You can still correct
 the fields by hand." - and the fields still apply.
 
-**Compare covers** shows the folder's cover ("Current", or "No cover on disk") beside the release's ("From this
-release", through deadwax). Tap either for it full screen. **Replace your cover with this one** - "Deletes your
+**Compare Covers** shows the folder's cover ("Current", or "No cover on disk") beside the release's ("From This
+Release", through deadwax). Tap either for it full screen. **Replace Your Cover with This One** - "Deletes your
 current cover and saves this one. Nothing else changes. It can't be undone." - saves the release's cover into the
 folder in place of the one there: "Replaced your cover (cover.png) with this pressing's." - once the old file is gone.
-Its line follows What Apply does' reading of the folder, and where nothing is replaced the button is **Save this
-cover**: over an image Apply keeps, "This folder already has an image (cdart.png). This one will be saved beside it and
+Its line follows What Apply does' reading of the folder, and where nothing is replaced the button is **Save This
+Cover**: over an image Apply keeps, "This folder already has an image (cdart.png). This one will be saved beside it and
 shown instead. The image already there stays."; over a link, "Your cover (folder.jpg) is a link to somewhere else, so
 it stays. Nothing else changes."; and when another cover would still be shown first, it says so after. When the old
 file is gone but another cover is still shown first, what it did says both: "Replaced your cover (Cover.jpg) with this
 pressing's. cover.jpeg will still be the cover you see. It isn't removed." - each file named as it is on disk, capitals
 and all, as everywhere the cover's words name one. When the old one was left where it was, it
 says that instead ("Saved cover.jpg, but the old folder.jpg is a link to somewhere else, which deadwax won't
-remove."). With no cover file in the folder it's **Save this cover** too: "Save this cover into the album folder, and
+remove."). With no cover file in the folder it's **Save This Cover** too: "Save this cover into the album folder, and
 change nothing else.", then "Saved this pressing's cover (cover.jpg)." When the album's cover is only inside its music
-files, it's **Save this cover**, its line "This album's cover is stored inside its music files. This one will be saved
+files, it's **Save This Cover**, its line "This album's cover is stored inside its music files. This one will be saved
 beside them and shown instead. The files keep theirs, so nothing is lost.", and after it "Saved cover.jpg. This album's cover is stored inside its music files. This one is shown instead; the
 files keep theirs." It's off until the release's cover has shown, so you never save one you haven't seen - and while
 an Apply runs, or the folder is still being read again after one. If its answer never comes, it's said as an Apply's
@@ -1288,33 +1300,33 @@ is (below).
 order - a heading for each disc on a set ("Disc 1", "Disc 2"). Each row is a tick, the track's number (its disc first
 on a set: "2-04"), its title - with its artist under it when it isn't the album's - its length, and a ›. Tap the row to
 tick it; its › opens the track's page. VoiceOver reads each row as one ("Track 3, Shoot to Thrill", its length, and
-whether it's ticked): double-tap to tick it, and **See a file's every tag…** is among its actions. At the foot,
-**Select all** (**Deselect all** once every track is ticked) and **Edit 3 tracks…** - **Edit all tracks…** with none
+whether it's ticked): double-tap to tick it, and **See a File's Every Tag…** is among its actions. At the foot,
+**Select All** (**Deselect All** once every track is ticked) and **Edit 3 Tracks…** - **Edit All Tracks…** with none
 ticked - which opens Edit tags for them, off while something is being written; at the largest text sizes the two sit
 one over the other. Choosing other tracks while Edit tags holds changes you haven't applied asks "Discard changes?"
 first.
 
 **A track's page** is everything in its file, as the web app's track view shows it: its title (or its file's name, with
-"No title tag - this is the file's name."), where it sits ("Track 3, disc 2 of 2 · 4:07 · FLAC"), **Edit this
-track…**, then what the file holds under **Tags**, **Audio**, **MusicBrainz** and **File** - only the fields it has,
-a default dimmed with why under it ("No disc number on the file - it reads as disc 1"). **Pictures in this file** is
+"No title tag - this is the file's name."), where it sits ("Track 3, disc 2 of 2 · 4:07 · FLAC"), **Edit This
+Track…**, then what the file holds under **Tags**, **Audio**, **MusicBrainz** and **File** - only the fields it has,
+a default dimmed with why under it ("No disc number on the file - it reads as disc 1"). **Pictures in This File** is
 each picture inside it - its kind ("Front cover"), its size once it has loaded ("500 × 500 · 61 KB · JPEG"); tap one
 to see it full screen - or "None - a player shows the album's cover for this song, or its CD art if the song has a disc
-number." Last, **All tags in this file (24)**: every tag under its own name, and the file's name; you can select them.
+number." Last, **All Tags in This File (24)**: every tag under its own name, and the file's name; you can select them.
 
-**Edit tags** is the web app's tag editor: **Title**, **Artist** and **Track**; **Album**, **Album artist**, **Disc**
+**Edit Tags** is the web app's tag editor: **Title**, **Artist** and **Track**; **Album**, **Album artist**, **Disc**
 and **Disc title**; **Year** and **Original year**; **Genre** and **Composer** - each showing what the tracks say, or
 "Several values" where they disagree ("Differs between tracks - left alone, each keeps its own"); tapping into one
 and out again changes nothing - only typing does. Type over a field and only that field is written, to every track
 chosen; **Undo** under it puts back what the files say, and emptying a
 field removes the tag ("Will be removed"). A track or disc number has to be a number ("3" or "3/12"), a year a year
 or a date ("2022" or "2022-07-29"): anything else is said under the field in amber, and nothing is asked until it's
-put right. **What would change** is worked out by deadwax a moment after you stop typing: each file that would change,
+put right. **What Would Change** is worked out by deadwax a moment after you stop typing: each file that would change,
 each tag with what it says now and what it would say ("removed" for a tag taken away) - or "Nothing to change - every
 track already says that." **Apply** writes them, as the web app's does: "Saved 12 files." No file is renamed and the
 folder stays where it is - Release moves an album's folder to where its tags say it belongs. Then the files are read
 again - until they have been, Edit tags shows "Saved 12 files." and "Reading the files…" rather than the fields, which
-would still say what the files said before (if they can't be read, it says why, with **Look again**) - and the album
+would still say what the files said before (if they can't be read, it says why, with **Look Again**) - and the album
 page under the sheet shows the album as it is now. A big album takes longer to write - a file is sometimes written out
 whole - so the phone waits two minutes and more by how much the files hold. An Apply whose answer never comes is said
 as Release's is (below), and the files read again before Apply comes back on.
@@ -1322,29 +1334,29 @@ as Release's is (below), and the files read again before Apply comes back on.
 **Artwork** is the web app's Artwork tab, its Gets on the page rather than at its foot. **Cover**: the folder's
 cover - tap it to see it full screen - and where it is ("A cover is saved beside the tracks.", "The cover is inside
 the files, with none beside them.", or "No cover is saved with the album."). With none, and the album matched to a
-release, **Get cover** saves the release's front from the Cover Art Archive beside the tracks - "Getting the cover…"
+release, **Get Cover** saves the release's front from the Cover Art Archive beside the tracks - "Getting the Cover…"
 while it does - and once the folder has been read again the cover shows, here and on the album page. When the Archive
 has none for that release it says so ("The Cover Art Archive has no front cover for that release.") and the button
-becomes **Look again**. With a cover and a release's cover to compare it with, **Compare covers…** opens them side by
+becomes **Look Again**. With a cover and a release's cover to compare it with, **Compare Covers…** opens them side by
 side (Compare covers, below). With no release, "To get a cover, first match the album to a release in the Release
-tab." with **Go to Release**, which shows the Release tab. **CD art**: the pictures of the disc beside the tracks,
+tab." with **Go to Release**, which shows the Release tab. **CD Art**: the pictures of the disc beside the tracks,
 each round, with its name, and "What players show for a song with a disc number." under them - tap one to see it full
 screen - or an empty disc and "No picture of the disc beside the tracks." With the album matched to a release and no
-CD art deadwax saved itself (a `disc` picture), **Get CD art** saves a picture of each disc - the Cover Art Archive's,
+CD art deadwax saved itself (a `disc` picture), **Get CD Art** saves a picture of each disc - the Cover Art Archive's,
 else fanart.tv's when deadwax has its key - and after it "deadwax never replaces CD art it saved.": a second Get is
 never offered.
 
 **Lyrics** is the web app's Lyrics tab: "8 of 12 tracks have lyrics saved beside them, as a .lrc.", then **Get
-lyrics** while any track has none, beside "Nothing saved is replaced." It asks LRCLIB for each track without a .lrc -
-never replacing one that's there - "Getting lyrics…" while it does, and then says what it came to ("Saved lyrics for 3
+Lyrics** while any track has none, beside "Nothing saved is replaced." It asks LRCLIB for each track without a .lrc -
+never replacing one that's there - "Getting Lyrics…" while it does, and then says what it came to ("Saved lyrics for 3
 tracks (2 synced), 8 already had them, 1 not on LRCLIB."), the button now "Lyrics · 11 of 12" to ask again. With every
 track done, "Every track has lyrics." Lyrics saved show on Now Playing once Navidrome has scanned the folder. Under
-it, where to re-time synced lyrics - Lyrics in [Server settings](#server-settings), whose **Re-time saved lyrics**
+it, where to re-time synced lyrics - Lyrics in [Server settings](#server-settings), whose **Re-Time Saved Lyrics**
 moves them to a new lead.
 
 **The Gets are writes**, like Apply: one at a time, never while Release or Edit tags applies (and those are dimmed
 while a Get runs), and off until the folder has been read again after any of them. Each says what went wrong under
-its button, with **Try again**. A Get can take minutes when LRCLIB or the Cover Art Archive is slow, and the phone
+its button, with **Try Again**. A Get can take minutes when LRCLIB or the Cover Art Archive is slow, and the phone
 waits as long as that album could take at worst: for lyrics at least ten minutes, more for each track without them
 (23 for twelve), and for CD art at least seven, more for each disc. If its answer never comes, it's said as an
 Apply's is (below): the folder is read again, so whatever deadwax saved meanwhile shows.
@@ -1358,9 +1370,9 @@ only", "Nobody's", "Yours, ana's and bo's"); and **Folder**, its path. Under the
 whose libraries it's in, in amber: "In ana and bo's libraries: deleting it takes it out, and they'll see it was
 removed by an admin.", "In your library: deleting it takes it out.", or "Nobody has it in their library." When deadwax
 couldn't read who has it, it says so - never "nobody". If the folder can't be read, "Couldn't read that folder." and
-why, with **Look again**. Then, in red, "This deletes the folder and everything in it, permanently. There is no
-undo.", and **Delete permanently** red at the page's foot, off until all that has been read - and, when the library
-couldn't be read again after a write, says so ("Couldn't read the library.", with **Look again**) rather than staying
+why, with **Look Again**. Then, in red, "This deletes the folder and everything in it, permanently. There is no
+undo.", and **Delete Permanently** red at the page's foot, off until all that has been read - and, when the library
+couldn't be read again after a write, says so ("Couldn't read the library.", with **Look Again**) rather than staying
 dimmed with no reason. Tap it and the phone asks once more - "Delete Dummy?", "There is no undo." - **Delete** in red,
 or **Cancel**, the one a stray tap lands on. The question is about that folder as it was just read: if the page moves
 to another folder while it's up (the library read again found the album moved), it goes away, and if what's in the
@@ -1376,7 +1388,7 @@ delete it." under the button, and what's in it read again. A refusal says why, a
 there any more.").
 
 **Typed work isn't lost by a swipe.** With something typed or chosen and not applied, the sheet can't be swiped away,
-and Close asks "Discard changes?" - **Discard**, or **Keep editing**.
+and Close asks "Discard changes?" - **Discard**, or **Keep Editing**.
 
 **An Apply that waits can take minutes** - up to five on the timer in deadwax's settings, or until Navidrome has
 scanned - and the phone waits up to eight. Locked, it keeps waiting only as long as iOS lets an app run in the
@@ -1385,7 +1397,7 @@ long, WireGuard dropped) - or comes as a server error, from deadwax or from a re
 the wait - the sheet says "deadwax may have finished this - looking again", reads the folder again and works What Apply
 does out afresh: never the same Apply again on the old answer. Only a refusal (deadwax saying no before it wrote
 anything) keeps What Apply does as it was. If the library can't be read then, the sheet says "Couldn't read the
-library." with **Look again** - on every page waiting for it, Delete's too - and nothing can be applied until it
+library." with **Look Again** - on every page waiting for it, Delete's too - and nothing can be applied until it
 has been read. Only one write runs at a time: while
 Release applies or saves a cover, Edit tags' Apply, the Gets and Delete permanently are dimmed, and the other way round
 - and after any of them, the others' previews are worked out again once the folder has been read.
@@ -1419,9 +1431,9 @@ the Navidrome account deadwax uses:
 
 - **Yours**: the playlists you made, each with how many songs and how long ("12 songs · 48 min"), and
   "· Shared" at the end when it's shared with everyone.
-- **Shared with you**: other people's playlists they've shared, with whose they are ("Sam · 12 songs ·
+- **Shared with You**: other people's playlists they've shared, with whose they are ("Sam · 12 songs ·
   48 min").
-- **From files (3)**, folded: playlists Navidrome made from files in the music folders ("From a file ·
+- **From Files (3)**, folded: playlists Navidrome made from files in the music folders ("From a file ·
   12 songs"). Tap the row to open it out; it stays open until the app is closed, or deadwax goes out of reach and comes back.
 
 Each group is in Navidrome's order, by name, and shows only when it has playlists. The list is asked
@@ -1429,14 +1441,14 @@ for each time the page comes into view, and when you come back to the app on it;
 (a pull down [shuffles your library](#shuffling-your-library), as on Albums). **Find** (the magnifying glass)
 keeps the playlists whose name holds every word you type, in any order, From files opened while it
 finds; with none, "No playlists match “…”." If deadwax can't be asked, it says "Couldn't list your
-playlists." and why - over the list as it was, or with **Try again** when there's no list to show.
-With none at all: "No playlists yet.", how to make one, and **New playlist**. **Tap a playlist** to
+playlists." and why - over the list as it was, or with **Try Again** when there's no list to show.
+With none at all: "No playlists yet.", how to make one, and **New Playlist**. **Tap a playlist** to
 open its page. Nothing plays from the list itself.
 
-**New playlist…** is at the end of the Playlists page's line, under the Library's buttons (it was the **+** at
+**New Playlist…** is at the end of the Playlists page's line, under the Library's buttons (it was the **+** at
 the top, then the Library's •••'s), offered while deadwax can be reached: type its name (up
 to 200 letters) and **Create**. It's made in Navidrome, as you, empty, and its page opens - add songs to it
-with **Add to a playlist…**. If it can't be made, the sheet stays open and says why. **Create** and **Cancel** sit
+with **Add to a Playlist…**. If it can't be made, the sheet stays open and says why. **Create** and **Cancel** sit
 side by side - one over the other at the largest text sizes.
 
 **A playlist's page** is laid out as an album's:
@@ -1456,7 +1468,7 @@ side by side - one over the other at the largest text sizes.
   playing has its title in purple, with moving bars before it. A song that's in the playlist twice is there twice. **Swipe a
   song right** to add it to the queue (see [Adding to the queue](#adding-to-the-queue)). Under the songs: how
   many and how long.
-- **•••** at the end of a song's row has **Add to Queue** and **Add to a playlist…** for that song, and
+- **•••** at the end of a song's row has **Add to Queue** and **Add to a Playlist…** for that song, and
   **Download** (or **Remove Download**, or **Download Again**) for it alone; the **•••** at the top has Add
   to Queue and Add to a playlist… for the whole playlist, and **Download** for the playlist as one (see
   [Downloading a playlist](#downloading-a-playlist)), headed with how far it has got. **Edit** sits before the
@@ -1469,18 +1481,18 @@ side by side - one over the other at the largest text sizes.
   still has **Remove Download** while a download of it is on the phone.
 - The page shows at once when you go back to it, or open one of the last few again, and is asked for
   again as it shows, and when you come back to the app with it open. If that fails it stays as it was, under "Couldn't update this playlist - showing it
-  as it was."; with nothing to show: "Couldn't open this playlist." and why, with **Try again**.
+  as it was."; with nothing to show: "Couldn't open this playlist." and why, with **Try Again**.
 
 **Playing a playlist**, each song plays as itself, with its own album: the mini player, Now Playing and
-the lock screen show its album's cover, **Go to album** opens its own album, and Info > About names its
+the lock screen show its album's cover, **Go to Album** opens its own album, and Info > About names its
 album and year and gives its number alone - "Track 5", not "Track 5 of 12", since the app has only the
 playlist's songs of that album. With Normalization on **Automatic**, each song is levelled on its own,
 as the web app levels a playlist (Info says "Song volume matching, ..."): a playlist isn't an album.
-**By song**, **By album** and **Off** do what they always do.
+**By Song**, **By Album** and **Off** do what they always do.
 
 ### Add to a playlist
 
-**Add to a playlist…** is in every song's and every album's **•••** - an album's page, a playlist's
+**Add to a Playlist…** is in every song's and every album's **•••** - an album's page, a playlist's
 page, and each of their songs - and in Now Playing's **•••** for the song playing. It opens your
 playlists under what you're adding ("Dummy · 11 songs", "Roads · Portishead"), the one changed last
 at the top - only the ones you can change: never one shared with you, or one Navidrome made from a
@@ -1488,12 +1500,12 @@ file. **Tap one**: it closes, and the app says what happened ("Added 11 songs to
 
 When some of them are in it already, nothing is added yet, and it asks:
 
-- "These 11 songs are all in Late night already." - **Add them again**, or **Cancel**.
-- "3 of these 11 songs are in Late night already." - **Add them all**, or **Skip those 3** (which adds
+- "These 11 songs are all in Late night already." - **Add Them Again**, or **Cancel**.
+- "3 of these 11 songs are in Late night already." - **Add Them All**, or **Skip those 3** (which adds
   the other 8: "Added 8 songs to Late night - 3 were in it already").
-- "Roads is in Late night already." - **Add it again**, or **Cancel**.
+- "Roads is in Late night already." - **Add It Again**, or **Cancel**.
 
-**Cancel** goes back to your playlists. **New playlist…** at the top makes one with them: a name, then
+**Cancel** goes back to your playlists. **New Playlist…** at the top makes one with them: a name, then
 **Create** ("Made Late night with Roads"). One tap adds once: the playlists wait ("Adding…") until
 Navidrome has answered. Close it while an add is on its way and the add carries on, and the app still
 says how it went - open it again meanwhile, from anywhere, and it's still "Adding…", the playlists
@@ -1525,9 +1537,9 @@ once the page has been brought up to date. In Edit:
 - When Navidrome counts songs it isn't listing just now: "2 songs that aren't in the library just now
   will be dropped if you change the songs."
 
-**Delete playlist** is at the bottom of Edit. It asks first: "Delete "Late night"? It goes from
+**Delete Playlist** is at the bottom of Edit. It asks first: "Delete "Late night"? It goes from
 Navidrome for good - from Amperfy and every other app too, and for everyone it's shared with. The
-songs stay in the library." - **Delete playlist**, or **Keep it**. There's no undo. Deleted, the page
+songs stay in the library." - **Delete Playlist**, or **Keep It**. There's no undo. Deleted, the page
 closes and the app says "Deleted Late night". If it had gone already - deleted in another app - the
 page closes all the same, saying so.
 
@@ -1556,7 +1568,7 @@ Again** for songs that didn't come.
   While a downloaded playlist keeps a song, the song's **•••** has no Remove Download - it says
   "Downloaded with Late night" instead; remove the playlist's download. Your library never removes a
   playlist's songs.
-- **Where.** The Library's **Downloaded** (under On this phone) has **Downloaded playlists**, with how
+- **Where.** The Library's **Downloaded** (under On this phone) has **Downloaded Playlists**, with how
   many - a list of them that opens with no connection too. In Settings > Downloads, **Downloading** has a
   row for each one with songs to come ("3 of 12 songs to go", or what they wait for), and
   **Downloaded** lists each one first, with its songs here and their size. Tap one to open it; swipe it
@@ -1588,7 +1600,7 @@ changed from any app, and a change sent later could land on one that has changed
 
 ## Artists
 
-**The Artists page** is a page of the Library. With logins on it's **Your artists**: the artists of
+**The Artists page** is a page of the Library. With logins on it's **Your Artists**: the artists of
 the albums in your library, each with how many of your albums are theirs ("2 albums"), as the web app's
 Library > Artists has them - and how many songs, once your albums have come ("2 albums · 21 songs"). **All**, at
 the Library's top, makes it every artist in the collection, each with how many albums the collection has of theirs
@@ -1597,7 +1609,7 @@ for the break-glass `deadwax` sign-in, the page is **Artists**, the whole collec
 
 - **A row** is the artist's round picture (Navidrome's, as the web app shows it), their name and their
   count, with an arrow at its end. **Tap it** to open their page. Nothing plays from the list but the pull.
-- **The order** (on the page's line): **Name** (the first time) or **Most albums**. Name sorts by
+- **The order** (on the page's line): **Name** (the first time) or **Most Albums**. Name sorts by
   deadwax's own spelling of a name - "The" at the start, accents and case set aside - under letter headers,
   with names that don't start with a letter under # at the end. Most albums has no headers. This phone
   remembers the order.
@@ -1608,11 +1620,11 @@ for the break-glass `deadwax` sign-in, the page is **Artists**, the whole collec
 The list is asked for each time the page comes into view, and with ••• > Refresh; until it comes, what was
 last listed shows. If deadwax can't be asked, the list stays as it was, under "Couldn't update this list -
 showing it as it was." An empty Your artists says "No artists in your library yet.", with **See All
-music**. A pull shuffles, as on the other pages.
+Music**. A pull shuffles, as on the other pages.
 
 **An artist's page**: their round picture beside their name, with who they are on MusicBrainz under it ("Group ·
 Sydney · since 1973") once deadwax has asked - its place kept, blank until it comes, so Play doesn't move as it lands;
-**Play** and **Shuffle** side by side; a strip of **Studio only** and **Everything** (below); and **Albums**, its count
+**Play** and **Shuffle** side by side; a strip of **Studio Only** and **Everything** (below); and **Albums**, its count
 at the heading's end ("16 · 6 yours") - their albums in the
 collection, newest first (undated ones last), each on a thin line with its cover, its title, and a line like "1994 ·
 in your library" ("in the collection" for the rest; with logins off every one says "in your library"). **Tap an
@@ -1625,19 +1637,19 @@ album** to open its page.
   you tap. Until they're in, the line under the buttons says "Getting the songs of the 3 albums you have…"
   ("in the collection" with a library of your own), and Play and Shuffle are dimmed. Then "Plays the 3
   albums you have". An album that wouldn't come is left out - "Plays 2 of the 3 albums you have - the rest
-  didn't load" - with **Try again** under it.
+  didn't load" - with **Try Again** under it.
 - **Their albums you don't have** come in among yours a moment later, from MusicBrainz, as the web app's
   artist page lists them: newest first, each once, with its cover, its title and a line like "2008 · Live
   album · not in your library", and **Get** at its end - tap it, or the row: the album you don't have's page, as
   from Search. (Get is only for someone who can get albums - with logins on, an admin gives **Get albums**; anyone
   else's row has the arrow, and opens the same page.) One the library holds that Navidrome lists under another artist
-  says "in your library", has no Get, and opens your album. **Studio only**, on the strip over the albums (under Play,
+  says "in your library", has no Get, and opens your album. **Studio Only**, on the strip over the albums (under Play,
   or under Top Songs when they're there), is chosen until you tap **Everything**; then their
   live albums, compilations and the rest join the list. It's kept for each artist, and shared with that
   artist's page in Search. Your own albums don't change: the same rows, ticks and lines, and **Play** and
   **Shuffle** still play only what you have. Under the list: "Loading their albums…" while they come,
   "Showing their first 500 albums." for an artist with more, or - if MusicBrainz couldn't list them -
-  "Their other albums can't be shown right now - try again in a few minutes." and **Try again**.
+  "Their other albums can't be shown right now - try again in a few minutes." and **Try Again**.
 - deadwax finds the artist on MusicBrainz by Navidrome's MusicBrainz id for them, or else by the
   MusicBrainz tags in their albums' folders. For an artist it can't find, or while deadwax can't be
   reached, the page lists only your albums and says nothing about the rest.
@@ -1664,7 +1676,7 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
   the song marked in its tracklist. If none is found the row says "Couldn't find its album on MusicBrainz." - and
   "MusicBrainz isn't answering - try again in a few minutes." while MusicBrainz is away - until you leave the page.
 - **A song that may be on an album whose songs didn't load** (the line under Play says "the rest didn't load") is
-  never called "Not in your library": it's dimmed, with no line under its title, and does nothing until Try again
+  never called "Not in your library": it's dimmed, with no line under its title, and does nothing until Try Again
   brings that album's songs.
 - Last.fm's "Let It Happen - 2015 Remaster" and "Lost in Yesterday (feat. X)" are your "Let It Happen" and "Lost in
   Yesterday"; a remix, an edit, a demo or a live take Last.fm names as one is a song of its own.
@@ -1679,7 +1691,7 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
 - With no key on deadwax, or a key Last.fm refuses, the page has none of it. Whoever runs deadwax sees a line at the
   page's foot saying so - "Top songs, similar artists and radio come from Last.fm - add a Last.fm API key in Server
   settings to see them." or "Last.fm refused deadwax's API key - check LASTFM_API_KEY in Server settings. It's the API
-  key, not the shared secret." - with **Server settings**, which opens its Connections, where `LASTFM_API_KEY` is.
+  key, not the shared secret." - with **Server Settings**, which opens its Connections, where `LASTFM_API_KEY` is.
   Nobody else sees a line.
 - **Offline**, an artist whose Last.fm answer the app has from this time it's been open keeps their Top Songs, a song
   not on this phone dimmed (it plays nothing, and one you don't have opens nothing). A song that may be on one of
@@ -1708,7 +1720,7 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
 - VoiceOver reads a picture as one button - "Pond", "GUM, Not in your library". There's no **•••** on one, and on the
   Mac no right-click.
 - **The albums' order**: at the Albums heading's end, **Sort albums** - on the phone a ↑↓ button, on the Mac a pop-up
-  showing the order - with **Newest first** (the page's order, as before) and **Most played**: the albums Last.fm has
+  showing the order - with **Newest First** (the page's order, as before) and **Most Played**: the albums Last.fm has
   plays for first, most first, each line led by them ("4.1M plays · 2015 · in your library" - at the
   accessibility text sizes (Larger Accessibility Sizes) the line takes two lines, so the plays are never the part cut off; on the Mac at the end of
   In your library, kept whole), then the ties and the rest newest first. Studio only and Everything still decide which albums
@@ -1778,16 +1790,16 @@ downloaded albums play until deadwax is back.").
 For someone who can **Edit albums** or **Look after the library** (everyone while logins are off; with
 them on, Navidrome's admins and whoever an admin gave those), an artist's page offers what the web app's
 artist page offers them - only while deadwax can be reached, and only what that person may do. On the phone
-**Artist images…** and **Move albums…** are on the strip over the albums, after Studio only and Everything, and
+**Artist Images…** and **Move Albums…** are on the strip over the albums, after Studio only and Everything, and
 **Which artist is this?** is in the **•••** at the top right (a bare •••, no circle round it); on the Mac all
 three are at the end of the page's
 toolbar (in its **•••** in a narrow window):
 
-- **Artist images…** (Edit albums), once the library files albums under their name. It's dimmed for a
+- **Artist Images…** (Edit albums), once the library files albums under their name. It's dimmed for a
   moment as the page opens, while deadwax says which folder is theirs.
 - **Which artist is this?** (Edit albums), while nothing says who they are on MusicBrainz - neither
   Navidrome nor their albums' MusicBrainz tags - and after you've chosen, to choose again.
-- **Move albums to Ye…** (Look after the library), when the library files some of their albums under a
+- **Move Albums to Ye…** (Look after the library), when the library files some of their albums under a
   name that isn't the one MusicBrainz has for them now ("Kanye West", with MusicBrainz calling them Ye).
 
 They act on the names the library's folders go by, as the web app's do, which may not be the name the
@@ -1797,29 +1809,29 @@ away while one is open, what it shows stays under "deadwax is out of reach - thi
 nothing here can change until it's back.", with Save or Move dimmed until it's back and has been asked
 again.
 
-**Artist images** looks for pictures ("Looking for pictures of Ye…"), then says whose they are -
+**Artist Images** looks for pictures ("Looking for pictures of Ye…"), then says whose they are -
 "Showing Ye (rapper)" - with **Not them?**, which searches MusicBrainz for another artist ("as Kanye
 West" beside one an old name of theirs matched); tap one for their pictures instead. When MusicBrainz
 can't say who they are, the search is open from the start, under what went wrong. Next come the
 sources it couldn't ask - with no fanart.tv or TheAudioDB key in deadwax's [Server settings](#server-settings) (under
 Connections), "Banners, logos and backgrounds come from fanart.tv and TheAudioDB, and both need a
-key…" - and then a section for each slot: **Square image**, **Banner**, **Background**, **Logo**,
-**Wide image** and **Clear art**, each with the file already in their folder ("artist.jpg on disk") or
+key…" - and then a section for each slot: **Square Image**, **Banner**, **Background**, **Logo**,
+**Wide Image** and **Clear Art**, each with the file already in their folder ("artist.jpg on disk") or
 "none found for this" beside its name.
 
 - The best picture of each slot is chosen to start with, and shown large with its name and its source,
   as the web app names them ("fanart.tv Thumb (3) · fanarttv", the 3 its likes on fanart.tv); a slot
   with nothing chosen shows what's in their folder ("Banner on disk").
-- **Use another picture (7)** - the 7 counting the pictures found for the other slots, as the web app
+- **Use Another Picture (7)** - the 7 counting the pictures found for the other slots, as the web app
   counts them - opens every picture the slot can take, its own first, then the rest, so a photo can be
   the background, as a grid. Tap one to choose it; tap the chosen one again to leave that slot alone, so
-  it isn't written. A slot with pictures of its own but none of another kind shows **Pictures for this
-  slot (2)** instead.
+  it isn't written. A slot with pictures of its own but none of another kind shows **Pictures for This
+  Slot (2)** instead.
 - If deadwax goes away and comes back, or you look again, your choices are kept - except one it no
   longer finds, which is dropped and said ("The picture you chose for the banner isn't offered any
   more, so it won't be saved - choose another.").
 - **Replace pictures that are already there** (off to start) says whether a slot with a file in it is
-  written over. **In their folder now** shows the pictures already there, with their file names.
+  written over. **In Their Folder Now** shows the pictures already there, with their file names.
 - **Save** writes the chosen pictures into their folder, then says what it wrote ("Saved artist.jpg,
   banner.jpg."), or why nothing needed writing. Saving a square image makes it the page's picture.
 - Every picture is passed on by deadwax (2.1.32 or later), which fetches it from Wikimedia Commons,
@@ -1837,12 +1849,12 @@ for this visit - their albums you don't have, and their pictures in Artist image
 who this is, for this visit." under their name. Nothing is written; applying an album's release in
 [Edit album](#edit-album) writes who it's by into its files, for good.
 
-**Move albums to Ye** works out the moves for every name that isn't theirs now ("Working out the
+**Move Albums to Ye** works out the moves for every name that isn't theirs now ("Working out the
 moves…"), then says what happens - "Each album moves into **Ye/** keeping its own folder name, and its
-album artist tag becomes Ye…" - and lists **Albums that move**, each with its folder, where it goes
+album artist tag becomes Ye…" - and lists **Albums That Move**, each with its folder, where it goes
 ("→ Ye/Donda (2021)") and how many tracks and how many are retagged ("12 tracks, 12 retagged"), and
-**Albums that stay**, each with why (a collaboration, a folder of that name already there, a track
-deadwax can't read). **Move 2 albums** moves them ("Moving…"), then says what happened - "Moved 2
+**Albums That Stay**, each with why (a collaboration, a folder of that name already there, a track
+deadwax can't read). **Move 2 Albums** moves them ("Moving…"), then says what happened - "Moved 2
 albums into Ye/. Their pictures came too: artist.jpg. Kanye West/ was left empty and removed." - with
 anything that didn't move in amber, and **Done**. The page asks deadwax and Navidrome again at once, and
 again once Navidrome has had time to scan. The page of an old name every album of which moved then
@@ -1885,13 +1897,13 @@ a page among your own albums and artists.
 - **All songs' Shuffle**, at its top: every song of the collection once, in an order deadwax makes, played
   as the Library's Shuffle plays your library (see [Shuffling your library](#shuffling-your-library)) -
   its first songs fetched as All songs opens, so it plays the moment you tap. Until then it reads "Getting
-  ready…", dimmed; if deadwax couldn't get them ready, it stays dimmed with why under it ("Couldn't get your
+  Ready…", dimmed; if deadwax couldn't get them ready, it stays dimmed with why under it ("Couldn't get your
   songs ready to shuffle"), and tries again the next time All songs opens. The Library's own Shuffle still
   shuffles only your library. On the Songs page (logins off) the ••• Shuffle and the pull shuffle the
   collection, as on the other pages.
 - The songs are fetched the first time Songs opens, and kept while the app runs, with your place in them.
   ••• > Refresh (the Songs page) or a pull (All songs) fetches them again from the top. If the next 100
-  can't be fetched, the songs so far stay, with why and **Try again** under them; if a refresh can't be,
+  can't be fetched, the songs so far stay, with why and **Try Again** under them; if a refresh can't be,
   "Couldn't update this list - showing it as it was." With no songs at all: "No songs yet."
 - **Offline**, the songs already fetched stay, the ones not on this phone dimmed (they open nothing), and no
   more are fetched until deadwax is back - then the next 100 come, if you had got near the end. With none
@@ -1909,10 +1921,10 @@ MusicBrainz - and an album you don't have is got from its page (see [Getting an 
 A fifth of a second after you stop typing - or at once when you press **Search** on the keyboard - it
 asks Navidrome, and shows **one list**, the web app's:
 
-- **Top results**: the three best matches of any kind, as the web app picks them - the album or artist
+- **Top Results**: the three best matches of any kind, as the web app picks them - the album or artist
   your words name first ("dummy portishead" and "portishead dummy" both lead with Dummy), then what fits
   best, an album you don't have among them when it fits best.
-- Then **Artists** (the first 2), **Albums** and **Songs** (3 each), each with **See all**. With a library
+- Then **Artists** (the first 2), **Albums** and **Songs** (3 each), each with **See All**. With a library
   of your own, the rows of your library come first in each, and each row says whose it is: "in your
   library", or "in the collection" for one of an album you haven't added.
 - **Albums you don't have** come after yours in Albums: up to 3 of them, each with its cover, its kind
@@ -1929,23 +1941,23 @@ asks Navidrome, and shows **one list**, the web app's:
   that are an artist's name alone find no songs you don't have: the Songs chip then says "Type a song's
   title with the artist (“roads portishead”) to find songs you don't have yet."
 - Words that name an artist you have, alone ("portishead"), find **their studio albums and EPs**, with
-  "Studio albums and EPs - See all for everything they made." under them; **See all** finds everything.
+  "Studio albums and EPs - See all for everything they made." under them; **See All** finds everything.
 - Under three letters, "Type a little more, or press Search, to find albums you don't have yet." - press
   Search to ask anyway.
 - **The chips** under the field - **All**, **Artists**, **Albums**, **Songs** - show one kind in full: up
-  to 50 artists or albums, or 100 songs, with **More from your library** ("More from the collection")
+  to 50 artists or albums, or 100 songs, with **More from Your Library** ("More from the Collection")
   when there are more. **Albums** lists the albums you don't have after yours. **All** puts the list
   back as it was. A chip asks again for that kind (it doesn't hide rows of the list you had), and the one in
   use is always shown.
 
 **How it looks.** On the phone the list is flat on the black page, as the Library is: the chips are words on a thin
-line, the one in use white over a short purple line; **Top results** and each section's name is a heading, its **See
-all** in purple at its end; each row is 60 points tall with a thin line under it - its cover (round for an artist),
+line, the one in use white over a short purple line; **Top Results** and each section's name is a heading, its **See
+All** in purple at its end; each row is 60 points tall with a thin line under it - its cover (round for an artist),
 its title and line - and ends in what a tap on it does: a small grey **▶** for a song that plays, **Get** in purple
 for an album you don't have, and **›** for a page. On the Mac (see [The Mac app](#the-mac-app)) it is one table under
 a toolbar: "Results for “portishead”", the four kinds (folded into one pop-up named for the kind in use where the
-toolbar is narrow), and **Search Soulseek by hand…** (with Get albums), which opens Requests with the cursor in its
-toolbar's Artist field. The table's columns are **Name**, **Kind**, **Artist**, **Year** and **In your library**, then
+toolbar is narrow), and **Search Soulseek by Hand…** (with Get albums), which opens Requests with the cursor in its
+toolbar's Artist field. The table's columns are **Name**, **Kind**, **Artist**, **Year** and **In Your Library**, then
 each row's buttons - **Play** (a song whose album is in), **Open** (one of yours) or **Get** (an album you don't have:
 its page, where Get the album is); Top results and each section are a heading row. In a narrow window, or beside the side panel, the year, then the kind,
 then the artist make room, so nothing scrolls sideways. Click a row to select it, double-click it (or press Return)
@@ -1957,10 +1969,10 @@ fraction of a second and MusicBrainz in a second or more, so the list comes in s
 does: Top results first (with a place kept for a pick still to come), "Searching…" where the sections will
 go, then the sections once the albums are in - or a second and a half on, with "Searching…" in Albums'
 place, the albums landing there when they come (or, if something you could tap is already under them,
-behind **Show 2 more albums**). If your library is slow, the list is drawn without it after a second and a
-half, "Searching your library…" at its top, then **Show 5 from your library** to draw it in. Each of those
+behind **Show 2 More Albums**). If your library is slow, the list is drawn without it after a second and a
+half, "Searching your library…" at its top, then **Show 5 from Your Library** to draw it in. Each of those
 places is one line of one height whatever it holds - "Searching…", a Show button, why there's nothing, or
-what went wrong with **Try again** at its end - so nothing below it moves when it changes, at any text size.
+what went wrong with **Try Again** at its end - so nothing below it moves when it changes, at any text size.
 Typing on keeps the list where it is until the new words' list is in. Clearing the field brings the hint
 back.
 
@@ -1974,7 +1986,7 @@ starts can take a while on a sleeping disk), saved albums wait - saved artists a
 MusicBrainz's albums come as ever. MusicBrainz's answer adds only what isn't there already, and nothing drawn moves; VoiceOver says "Found earlier: 1 album." as
 the list is drawn, then "More found: 2 albums." (or "Nothing more found."). If MusicBrainz can't be asked, what's
 saved stays, and where MusicBrainz's rows would be: "Showing earlier results - searching for more isn't working
-right now." (or "…try again in a moment for more."), with **Try again**.
+right now." (or "…try again in a moment for more."), with **Try Again**.
 
 **Words searched before.** The phone keeps the last 24 answers MusicBrainz gave it, each for an hour from when it
 came (as long as deadwax keeps one in memory), and words searched again - typed again, gone back to, or a chip
@@ -1982,9 +1994,9 @@ chosen - are drawn from them whole as your library answers, nothing asked of Mus
 are asked again. They're kept for whoever signs in next, as MusicBrainz's data is nobody's.
 
 **More from MusicBrainz.** A chip's view - Artists, Albums or Songs - ends, once MusicBrainz has answered and
-has more, with **More artists**, **More albums** or **More songs**: the next page of the same search, added below
-the rows already there, nothing above them moving. It says "Loading…" while it asks, and "Try again" if it
-couldn't, with why above it. Each chip's More is its own: asking More songs leaves More albums asking. Typing new
+has more, with **More Artists**, **More Albums** or **More Songs**: the next page of the same search, added below
+the rows already there, nothing above them moving. It says "Loading…" while it asks, and "Try Again" if it
+couldn't, with why above it. Each chip's More is its own: asking More Songs leaves More Albums asking. Typing new
 words lets any More still asking go - its page never lands under them. A page that brings nothing new says so - "The next 3 albums found are all in your
 library already." ("…in the collection already." with a library of your own), "No new songs - 2 more albums
 for the songs above.", or "No more results." - and VoiceOver says what came ("11 more albums found"). A thousand
@@ -2001,7 +2013,7 @@ go.
   (MusicBrainz's) has no ••• and no swipe.
 - **An album** opens its page; **an artist**, theirs. Back takes you to the list as you left it.
 - **An album you don't have** opens its page: its cover, its title and artist, "2008 · Album · not in your
-  library", then **Get the album** (the purple button) and **Pressing** with the chosen pressing's name and a ▾ - tap
+  library", then **Get the Album** (the purple button) and **Pressing** with the chosen pressing's name and a ▾ - tap
   it for every pressing MusicBrainz knows, the usual one ticked, each
   with its format, year, country and label, how it compares with the usual tracklist ("+1 bonus track: …"), and
   "In your library" for one you have; an album of more than 30 pressings has a filter ("JP, CD, a label or
@@ -2009,38 +2021,38 @@ go.
   how many pressings there are ("7 pressings"), then its
   **Tracklist**, headed with how many songs and how long ("11 songs · 49 min"): what it is against the usual one ("The
   usual tracklist, shared by 9 of 10 pressings", or "This pressing adds 3 tracks"), each track marked where it differs
-  (**Bonus**, **Other version**, **Renamed**), and **Not on this pressing** for what it leaves out. The artist is a
-  link when one artist of your library is theirs. **Get the album** gets the pressing chosen - see
+  (**Bonus**, **Other version**, **Renamed**), and **Not on This Pressing** for what it leaves out. The artist is a
+  link when one artist of your library is theirs. **Get the Album** gets the pressing chosen - see
   [Getting an album](#getting-an-album). The **pin** at the top right pins the album by the pressing chosen
   ([Pins](#pins)), as the web app does: until deadwax has that pressing its pin reads "Not ready to play yet", and
-  once it's in the collection the pin opens it. On the Mac the page has a toolbar - **Get the album**, **Pressing**
-  and its pop-up, "7 pressings", **Open artist**, **Pin** - the cover and facts beside each other, and the tracklist
-  a table: **#**, **Title**, **Against the usual tracklist** ("the same", or what's different) and **Length**; the status bar says
+  once it's in the collection the pin opens it. On the Mac the page has a toolbar - **Get the Album**, **Pressing**
+  and its pop-up, "7 pressings", **Open Artist**, **Pin** - the cover and facts beside each other, and the tracklist
+  a table: **#**, **Title**, **Against the Usual Tracklist** ("the same", or what's different) and **Length**; the status bar says
   "11 songs · 49 min" and the pressing.
 - **A song you don't have** opens under itself the albums it's on, the studio album first, each with its
   kind and year ("Live album · Bootleg · 2008") and "in your library" for one you have it on; compilations,
-  live albums and soundtracks are folded behind **On 4 compilations and live albums** - tap it to show them.
+  live albums and soundtracks are folded behind **On 4 Compilations and Live Albums** - tap it to show them.
   Tap an album: its page opens with a pressing that has the song chosen, the song's track tinted, and
   brought into view if it's further down (only if you haven't scrolled the page yourself). One of yours
   opens your album's page. In Top results a song you don't have opens the album its line names.
 - **An artist you don't have** opens their page: their name, who they are ("Group · Bristol · since
   1991"), and **Albums** - their albums from MusicBrainz, newest first, each with its cover and "1994 · in
   your library · 2 pressings" or "2008 · Live album · not in your library", the one you have ticked.
-  **Studio only** (on until you turn it off, kept for each artist) leaves out live albums, compilations and
+  **Studio Only** (on until you turn it off, kept for each artist) leaves out live albums, compilations and
   the like; off, it lists everything. Tap an album: the album you don't have's page, or yours. An artist with
   over 500 says "Showing their first 500 albums."; if MusicBrainz couldn't list them, "Their other albums
-  can't be shown right now - try again in a few minutes." and **Try again**. Their description and links
+  can't be shown right now - try again in a few minutes." and **Try Again**. Their description and links
   come later. On an album you don't have's page the artist is a link to theirs when they aren't in your
   library.
 - **An album of yours MusicBrainz finds** that Navidrome's search didn't list is drawn among yours, "in
   your library", and opens your album's page. Finding that page can take a moment (the row shows it's
   working); open something else, or go to another tab, meanwhile and it doesn't open over what you went to.
 - Nothing found says "No results for “…”." and "Check the spelling or try a new search." (a chip's:
-  "No albums for “…”."). If Navidrome couldn't be asked, why, and **Try again**. If MusicBrainz couldn't be,
+  "No albums for “…”."). If Navidrome couldn't be asked, why, and **Try Again**. If MusicBrainz couldn't be,
   "Searching for more isn't working right now - try again in a few minutes." (or "Too many searches just now -
-  try again in a moment.") and **Try again**, your library's rows still there. If deadwax can't reach
+  try again in a moment.") and **Try Again**, your library's rows still there. If deadwax can't reach
   Navidrome at all, the Library's words for it ("Can't reach Navidrome", or "Your music isn't available right
-  now") stand above the list, with Try again once Navidrome is set up; albums you don't have are still found.
+  now") stand above the list, with Try Again once Navidrome is set up; albums you don't have are still found.
 - **Covers** of albums you don't have come from the Cover Art Archive, through deadwax: they need deadwax
   2.1.24 or later (`:experimental` for now), and show as an empty square on an older one - see
   [the troubleshooting page](troubleshooting.md#the-iphone-app-shows-no-cover-for-an-album-you-dont-have).
@@ -2063,7 +2075,7 @@ go.
 
 ## Getting an album
 
-On an album you don't have's page (see [Search](#search)), once its pressings are in, **Get the album** stands under
+On an album you don't have's page (see [Search](#search)), once its pressings are in, **Get the Album** stands under
 the album's line, above **Pressing**: the page's one purple button, for the pressing chosen under it (the Mac's is at
 the start of its toolbar). To get another pressing, choose it first. Without **Get albums** (with logins on, an admin gives it) there's no button, and in its place
 "Getting albums is off for you - ask an admin."
@@ -2089,7 +2101,7 @@ the one chosen.
 
 When deadwax has none of it, there's no line.
 
-**Join this download**, under "Already downloading for someone else" (with Get albums): one download, everyone who
+**Join This Download**, under "Already downloading for someone else" (with Get albums): one download, everyone who
 asked waiting for it, rather than a second copy fetched. Tap it: "Joining…", then "Joined - it's in your Requests.",
 and the line asks deadwax again and says it's yours ("Already downloading"); the download is in your Requests. If it
 has finished, stopped or been cleared since the line was drawn, deadwax says so under the button ("That download
@@ -2100,7 +2112,7 @@ line asks deadwax again, and Requests looks again. If you're on it, the line say
 answer in time, so you may have joined it anyway. If it isn't in your Requests soon, join it again." Joining twice
 does no harm.
 
-**Add to my library**, under "In the collection, not in your library" (with logins on): the pressing someone else
+**Add to My Library**, under "In the collection, not in your library" (with logins on): the pressing someone else
 has, put in your library rather than downloaded again. Tap it: "Adding…", then "Added to your library.", and the
 line asks deadwax again: "Already in your library". Your albums in the Library show it the next time you look, and
 Search marks it as yours. A refusal is said under the button, as for Join. deadwax puts it in your library, then
@@ -2108,12 +2120,12 @@ stars it in Navidrome for you before it answers, which takes longer while Navidr
 a minute. If no answer comes, the line asks again, and if it isn't yours yet: "deadwax didn't answer in time, so it
 may have been added anyway. If it isn't in your library soon, add it again." Adding twice does no harm.
 
-**Choose a source.** Tap Get the album and a sheet opens, **Choose a source**, the album and pressing under its title
+**Choose a Source.** Tap Get the album and a sheet opens, **Choose a Source**, the album and pressing under its title
 ("Dummy · CD · 1994 · GB · Go! Beat"), **Close** at its left. On the Mac it opens in the side panel instead, as its
 **Sources** tab, beside the album's page: the page stays where it is while you choose, the chips and sort as you left
 them if you look at another tab and back, and the tab goes - its search stopped - when you leave the album's page
 (back, another page or another sidebar row), as the sheet does when it closes. The tab has no bar: the album and
-pressing are at the panel's top left, **Search again** at its right (lit while its words are open), and there's no
+pressing are at the panel's top left, **Search Again** at its right (lit while its words are open), and there's no
 Close - Escape, or a click on the open **Sources** tab, puts the panel away, which stops the search and ends the Get as
 Close did (with the cursor in the words, Escape is the field's and the panel stays; with words changed and not yet
 searched, neither does anything, so they aren't thrown away). deadwax searches Soulseek for that pressing - "Looking for “Dummy” by
@@ -2133,21 +2145,21 @@ sheet (see [Downloading](downloading.md#choosing-a-source)):
   its number, in the album's order, its title on one line. When any of them is on a disc after the first, they're
   under **Disc 1**, **Disc 2** and so on. The number is the track's place on its own disc, as the album page shows it
   once you have it, so a second disc's tracks start again at 1. Tap the line again to close it. The card grows to hold
-  the list, and the sources scroll as ever. It opens apart from **Why it's a 92% match** - both can be open at once -
+  the list, and the sources scroll as ever. It opens apart from **Why It's a 92% Match** - both can be open at once -
   and a new search starts every card closed. A line that names every
   missing track (one to three) has no arrow: there's nothing more to show. Tapping the line never gets anything;
   only **Get** does. On the Mac, click it. Every track is listed with **deadwax 2.1.64 or later**; an older deadwax
   names only the first five, so the list shows those five, then "and 5 more" in grey.
-- **Tap the score** for **Why it's a 92% match**: the edition words in the folder's name (DELUXE, REMASTER…), then
+- **Tap the score** for **Why It's a 92% Match**: the edition words in the folder's name (DELUXE, REMASTER…), then
   the score's six parts, each with its percentage and what it measures - **Track names**, **Track count**, **Track
   lengths**, **Edition**, **Format** and **Availability**. Tap the score again to fold it away.
-- **The chips** - **Lossless**, **24-bit**, **Starts now** and **Complete albums only** (and **320 kbps** with that
+- **The chips** - **Lossless**, **24-bit**, **Starts Now** and **Complete Albums Only** (and **320 kbps** with that
   quality floor), on the phone words on a thin line, the ones on white over a purple line - narrow the list, and
-  **Sort** (its pop-up, with how many folders were found at the right: "14 found") orders it: **Best match**, **Highest quality**, **Largest first**
-  or **Smallest first**. The chips start as your **quality floor**, the sort at Best match, and the search is scored
-  by your **Format**, both chosen in [Settings](#settings) > Getting albums (or the web app's Settings) and kept for
+  **Sort** (its pop-up, with how many folders were found at the right: "14 found") orders it: **Best Match**, **Highest Quality**, **Largest First**
+  or **Smallest First**. The chips start as your **quality floor**, the sort at Best match, and the search is scored
+  by your **Format**, both chosen in [Settings](#settings) > Getting Albums (or the web app's Settings) and kept for
   you on deadwax.
-- **Search again** - at the right of "Choose a source" at the top, and under the cards - opens the words searched in
+- **Search Again** - at the right of "Choose a Source" at the top, and under the cards - opens the words searched in
   a field: the top one's above the chips, the other's just under it. Change them and tap **Search**. Changed words
   are searched exactly as typed; unchanged, it searches as Get did. At larger text sizes the top one is a magnifying
   glass, so the title isn't cut short.
@@ -2155,34 +2167,34 @@ sheet (see [Downloading](downloading.md#choosing-a-source)):
 Under the cards, what was searched: 'Searched for “Portishead Dummy” · 41 sources, 4 match your filters'. Otherwise:
 
 - **Nothing found**: 'Nothing found for “Portishead Dummy”.', the words there to change, with Search.
-- With your Format **Lossless only** and no lossless copy found: 'Nothing lossless found for “Portishead Dummy”.'
+- With your Format **Lossless Only** and no lossless copy found: 'Nothing lossless found for “Portishead Dummy”.'
   and why - your Format leaves the rest out, and "You can change it in Settings, under Getting albums."
-- **None through the chips**: "41 sources found - none match your filters." and **Clear filters**.
+- **None through the chips**: "41 sources found - none match your filters." and **Clear Filters**.
 - **Already in your library**, or **already downloading**: the line from the page, in the cards' place. deadwax
   searched nothing.
 - **Soulseek couldn't be searched**: why - slskd's own sentence where it gave one ("slskd is not connected to the
-  Soulseek network, so it cannot search"), otherwise "Downloads aren't working right now." - with **Try again**.
+  Soulseek network, so it cannot search"), otherwise "Downloads aren't working right now." - with **Try Again**.
 
-**Pick the best source for me** (Settings > Getting albums' When I tap Get): Get the album opens the sheet and searches
+**Pick the Best Source for Me** (Settings > Getting Albums' When I tap Get): Get the album opens the sheet and searches
 as ever, and as the answer comes, the best match through the chips as they are then (your quality floor's, unless
 you've tapped one) at 75% or more is got for you, as a card's Get would be: the sheet closes onto Requests, the
 download there. Never for a pressing you have or that's on its way, nor one deadwax can't judge (a pressing
 MusicBrainz lists no tracks for: there's nothing to check the sources against). When nothing qualifies, the sources
 show, with why above them: "No close match that passes your filters - choose a source yourself.", or "You already
-have part of it - choose a source yourself." (VoiceOver says it with the outcome). **Try again** picks too;
+have part of it - choose a source yourself." (VoiceOver says it with the outcome). **Try Again** picks too;
 **Search** never does. If deadwax goes out of reach just as the sources come in, nothing is got for you: the
 sources show, with "deadwax went out of reach as the sources came in - choose a source yourself once it's back.",
 and nothing is picked later by itself.
 
-**In the sheet**, the line's **Join this download** joins and closes the sheet onto Requests, as a Get does. **Add
-to my library** adds the pressing, and the box says "Already in your library" with "Added to your library." under
+**In the sheet**, the line's **Join This Download** joins and closes the sheet onto Requests, as a Get does. **Add
+to My Library** adds the pressing, and the box says "Already in your library" with "Added to your library." under
 it. If deadwax doesn't answer either in time, the sheet asks deadwax whether it went through: a join that did
 closes the sheet onto Requests, and an add that did says it's in your library, as if the answer had come.
 
 **A card's Get** closes the sheet and shows Requests, the download already there from your tap, under Waiting,
 "starting…", until deadwax and slskd take it. If deadwax refuses it (someone got it meanwhile, say), it moves to
 Needs attention, "didn't start", with why ("It's already downloading.", "It's already in your library."). The Get
-also hands deadwax the next sources in the list as you had it, for **Another source** if this one fails. **Close**,
+also hands deadwax the next sources in the list as you had it, for **Another Source** if this one fails. **Close**,
 or the sheet swiped down, stops the search, in slskd too, as soon as you let go of the swipe: a pick whose sources
 come in while the sheet slides away isn't got. A swipe pulled back leaves the search running. Get the album again
 searches afresh.
@@ -2191,11 +2203,11 @@ deadwax waits as long as it takes for the person sharing the album to be reached
 minutes for its answer. If none comes, the row isn't marked as failed - the download may well have started. It
 stays "starting…" while Requests looks for it, and is replaced by the download as soon as it shows. Only after ten
 minutes with nothing found does it move to Needs attention, "no answer", with "deadwax didn't answer in time, so
-this may have started anyway. If it doesn't appear here soon, get it again." **Clear done** takes it away.
+this may have started anyway. If it doesn't appear here soon, get it again." **Clear Done** takes it away.
 
 **Offline**, there's no Get the album, and "Getting albums works once deadwax is back." stands in the line's place
 (with Get albums). In a sheet already open, the same words stand at its top (VoiceOver says them as it happens).
-What it found stays, dimmed, and its **Get**, **Join this download**, **Add to my library**, **Try again** and
+What it found stays, dimmed, and its **Get**, **Join This Download**, **Add to My Library**, **Try Again** and
 **Search** are off until deadwax is back - a Get then would close onto a Requests that can't show it. Once deadwax is
 back they're on again, and Search again is at the top and under the cards if you want a fresh search. A search still under way when
 deadwax went out of reach carries on waiting for its answer. If the phone gives up on it first, the sheet says why,
@@ -2225,12 +2237,12 @@ it: **Search Soulseek**, with **Artist** (the cursor in it) and **Album**. Retur
 in Album searches, as **Search** under them does once both have words. Offline, the form says "Getting albums works
 once deadwax is back." and Search is off.
 
-Search opens **Choose a source** - the page an album's Get the album opens (see [Getting an
+Search opens **Choose a Source** - the page an album's Get the album opens (see [Getting an
 album](#getting-an-album)) - for "Your own search · filed by its own tags": "Looking for “OK Computer” by
 Radiohead…", then the folders people share, ranked first by how closely each folder's name is the artist and album
 you typed, then by format and availability. A card's score shows **Folder name** first and no track parts - there's
-no tracklist to check against, so its tracks read "12 files". There's no **Complete albums only**, and **Pick the
-best source for me** picks nothing here: you choose. **Search again** works as it does there; **Back** returns to
+no tracklist to check against, so its tracks read "12 files". There's no **Complete Albums Only**, and **Pick the
+Best Source for Me** picks nothing here: you choose. **Search Again** works as it does there; **Back** returns to
 your two fields as you left them. **Get** on a card closes it all, and the download is in Requests at once as "OK
 Computer · manual search". It's filed by the files' own tags, never into a pressing you've matched (see
 [Organizing](organizing.md#filed-by-its-own-tags)), and its Done row says so: "Filed by its own tags. Edit album >
@@ -2248,10 +2260,10 @@ the two fields, and Escape closes the form while both are empty.
   average since the start. While it's being filed: "adding to your library…".
 - **Waiting**: its place in the peer's queue ("4th in their queue"), or "starting" - in amber with "2 failed" when
   the peer has already refused some of its files.
-- **Needs attention**: why it stopped, in red ("Tell whoever runs deadwax." after it where only they can put it
+- **Needs Attention**: why it stopped, in red ("Tell whoever runs deadwax." after it where only they can put it
   right; whoever runs deadwax reads the error's own words, folded under it, instead), and the two ways on:
-  **Another source · 2 left** (solid on the first such card only) and **Same source again**. While one runs
-  both wait, the one you tapped saying "Trying another source…" or "Trying again…"; if it couldn't start, why, in
+  **Another Source · 2 Left** (solid on the first such card only) and **Same Source Again**. While one runs
+  both wait, the one you tapped saying "Trying Another Source…" or "Trying Again…"; if it couldn't start, why, in
   red under the reason ("No other source would send it."). Without **Get albums** (with logins on, an admin
   gives it) neither is there, and the card says "Getting albums is off for you - ask an admin."
 - **Done**: how it ended and how long ago ("In your library · 12 minutes ago", "You already had it", or in amber
@@ -2269,14 +2281,14 @@ With logins on, a row says who else is waiting for it: "Someone else asked for i
 
 **The ✕** on a downloading or waiting card cancels it. With **Confirm before cancelling** on (Settings > Getting
 albums - on unless you turn it off, and kept on this phone, not your account) it asks first, in the card: "Cancel
-this download? You'll lose your place in their queue." with **Keep it** and **Cancel download**. A second tap on
+this download? You'll lose your place in their queue." with **Keep It** and **Cancel Download**. A second tap on
 the ✕ closes the question, and one card asks at a time. With logins on, a download someone else is waiting for
-too asks "Leave this download? Someone else asked for it too, so it carries on for them." with **Leave it**: only
+too asks "Leave this download? Someone else asked for it too, so it carries on for them." with **Leave It**: only
 your request goes, and its ✕ reads "Leave …" to VoiceOver. An admin cancelling one that ethan asked for as well is
-asked "Cancel this download for everyone? ethan asked for it too." with **Cancel for everyone**. The card dims at once,
+asked "Cancel this download for everyone? ethan asked for it too." with **Cancel for Everyone**. The card dims at once,
 "cancelling…", until deadwax agrees. Nothing can be cancelled once it's being filed.
 
-**Clear done**, at the top, takes every finished, failed and cancelled download off your list at once (with logins
+**Clear Done**, at the top, takes every finished, failed and cancelled download off your list at once (with logins
 off, deadwax forgets them). It's dimmed with nothing to clear.
 
 **The badge** on the tab counts what's on its way - downloading, waiting, and anything being tried again - with
@@ -2339,7 +2351,7 @@ that names no album has it in grey, and it goes nowhere), with the whole width t
   44.1 kHz".
 - **Shuffle, previous, play/pause, next, Repeat.** Previous goes back to the song before in a song's
   first 3 seconds; after that, or on the first song, it starts the song again. Repeat goes from off to
-  **Repeat all** to **Repeat one** and back to off, and this phone remembers it.
+  **Repeat All** to **Repeat One** and back to off, and this phone remembers it.
 - **Five buttons along the bottom**, each an icon over its name: **Queue**, **Lyrics**, the output, **Info** and
   **EQ**. **Lyrics** (the speech bubble) shows the song's lyrics in the cover's place, and again puts the cover back
   (see [Lyrics](#lyrics)). The output is AirPlay's button - a tap anywhere on it, its name too, opens AirPlay's list -
@@ -2349,8 +2361,8 @@ that names no album has it in grey, and it goes nowhere), with the whole width t
   **EQ** - moves between its three pages without closing it. There is no Lyrics in the sheet: they take the cover's
   place. VoiceOver reads the EQ button with the output's setting ("EQ, Bass Boost"), and the Queue with what's on
   ("Queue - Shuffle on").
-- **•••**, at the top right beside **Turntable**, has **Info**, **Add to a playlist…** for the song playing (while
-  deadwax can be reached), **Go to album**, **Start Radio** (with a Last.fm key on deadwax, while it can be reached -
+- **•••**, at the top right beside **Turntable**, has **Info**, **Add to a Playlist…** for the song playing (while
+  deadwax can be reached), **Go to Album**, **Start Radio** (with a Last.fm key on deadwax, while it can be reached -
   see [Radio and Autoplay](#radio-and-autoplay)), **Download** (or Remove Download) for the song playing and **Download the
   Queue** - every song still to play that isn't on the phone, when that's two or more. Go to album closes Now Playing
   and opens the album's page on the tab you're on. What a download item did is said for a moment at the top of Now
@@ -2359,7 +2371,7 @@ that names no album has it in grey, and it goes nowhere), with the whole width t
   just under them, over the top of the cover.
 - **The speed**, when it isn't 1x: a purple `1.25x` just above the bottom row, over the gap between the output and
   Info, clear of every button - tap it to go back to 1x. At the largest text sizes it isn't drawn; the **•••** menu's first line says it instead ("Speed
-  1.25x - back to normal speed"), and does the same. The speed is set on [the turntable](#the-speed).
+  1.25x - Back to Normal Speed"), and does the same. The speed is set on [the turntable](#the-speed).
 - **Turntable**, at the top right beside the •••, shows Now Playing as [a turntable](#the-turntable) instead; there
   it says **Cover**, and puts the cover back.
 - **Close** at the top left, or a swipe down from the top of Now Playing, closes it. The top stops growing at the
@@ -2557,7 +2569,7 @@ Playing** puts it away). The web app calls it Up Next:
   like any other. As you scroll near the top the next older songs come, a spinner over the top of the
   list while they do (VoiceOver: "Loading earlier songs") - and nothing you're looking at moves when
   they land. If they can't come, the top of the list says "Couldn't load the songs you played before.",
-  with **Try again**. **Tap any of them to go back to it** (as the web app does since deadwax 2.1.18):
+  with **Try Again**. **Tap any of them to go back to it** (as the web app does since deadwax 2.1.18):
   it plays now, from its start, and everything played after it moves back down into the Queue, in the
   order you see it - the songs between, the song that was playing (from its start, when it comes round),
   then Playing Next and the rest of the album or list, as they were. The song you tapped is where your
@@ -2584,7 +2596,7 @@ Playing** puts it away). The web app calls it Up Next:
   out (on the phone Clear is at the top). It's there only when you've added some.
 - **The rest of the album or list this time round**, headed "From Mezzanine" for one album's songs - on the
   phone "Next from Mezzanine" - each row with its cover, its title and its artist, as the heading has said the
-  album - or "Still to play" for several albums', up to 100 of them, then "And 380 more songs." Under it, what
+  album - or "Still to Play" for several albums', up to 100 of them, then "And 380 more songs." Under it, what
   comes after: "Then Mezzanine again from the top." with Repeat All ("Then Mezzanine again, in a new
   order." with Shuffle on too), or "Nothing after this song." at the last song with Repeat off.
 - **Tap a song** to play it now, even from a pause. Nothing is taken out: tap a song further down the
@@ -2688,7 +2700,7 @@ and each time you open Now Playing, until you tap **Lyrics** again or quit the a
 - **A song with none** (an instrumental, or none found yet): **Lyrics** is dimmed and does nothing.
   With lyrics on, a song with none shows its cover, **Lyrics** still lit, and the next song with
   lyrics shows them again.
-- **"Couldn't load the lyrics."**, with **Try again**, when deadwax couldn't get them just then
+- **"Couldn't load the lyrics."**, with **Try Again**, when deadwax couldn't get them just then
   ("Can't connect to deadwax." when the phone can't reach it). "This song isn't here any more - it
   may have been moved or deleted." means Navidrome no longer has the song the queue names: play it
   again from its album.
@@ -2701,7 +2713,7 @@ guide](library.md#lyrics) has how), read through Navidrome, as the web app shows
 
 **Downloaded songs keep their lyrics**, so they show offline too. A song downloaded before app 0.4
 gets its lyrics the next time the app opens with deadwax in reach. Lyrics changed on deadwax (**Get
-lyrics**, or re-timed) reach a downloaded song the next time it plays with deadwax in reach. Offline,
+Lyrics**, or re-timed) reach a downloaded song the next time it plays with deadwax in reach. Offline,
 for a song with none kept, **Lyrics** is dimmed: "Lyrics - not on this phone". Removing a download
 removes its lyrics.
 
@@ -2722,52 +2734,52 @@ phone:
 
 - **The song's row** at the top: its cover, title and artist, and its album and year ("Wilco (The Album) · 2009").
   An admin's **About** and **Debug** under it.
-- **Go to album** and **Go to artist**: each puts Now Playing away and opens the page.
-- **Credits**: who played on the song, from MusicBrainz. The heading says whose they are: "Credits · on this song"
-  when MusicBrainz credits the song itself, "Credits · on the album" when it only credits the whole album, and "The
-  band in 1980" when it credits nobody but knows who was in the band the year the album came out ("The band's
-  members" when it doesn't say when each of them was in it). Each person is a row - their name, and what they did
+- **Go to Album** and **Go to Artist**: each puts Now Playing away and opens the page.
+- **Credits**: who played on the song, from MusicBrainz. The heading says whose they are: "Credits · On This Song"
+  when MusicBrainz credits the song itself, "Credits · On the Album" when it only credits the whole album, and "The
+  Band in 1980" when it credits nobody but knows who was in the band the year the album came out ("The Band's
+  Members" when it doesn't say when each of them was in it). Each person is a row - their name, and what they did
   ("lead vocals", "bass guitar", "drums · left 1978") - and tapping one opens their MusicBrainz artist page. Then
   **Written by** (or **Music by** and **Words by**) and **Produced by**, a line each. Under them a line saying where
   they're from - "From MusicBrainz", or "MusicBrainz lists these for the whole album, not song by song.", or for the
   band "... These were the band's members that year; others may have played." ("MusicBrainz has no credits for this
   album, and doesn't say when each member was in the band. Everyone listed has been a member at some time; not all of
-  them will have played on this." under "The band's members") - and **N more credits** ("4 more credits"), which shows
+  them will have played on this." under "The Band's Members") - and **N More Credits** ("4 more credits"), which shows
   the rest of the production where it is: engineers, mix, mastering. When MusicBrainz has none: "MusicBrainz has no
-  credits for this album yet." and **Add them on MusicBrainz**, which opens the release's page on musicbrainz.org in
+  credits for this album yet." and **Add Them on MusicBrainz**, which opens the release's page on musicbrainz.org in
   Safari, beside the app. For an album that isn't matched to a release: "This album isn't matched to a release, so its
   credits can't be looked up." - and, for someone who may edit albums (**Edit albums**; **Look after the library**
-  alone isn't enough), **Choose a release in Edit album**, which opens Edit album; once a release is chosen and
+  alone isn't enough), **Choose a Release in Edit Album**, which opens Edit album; once a release is chosen and
   Navidrome has scanned the album, Info looks its credits up afresh. While they're on their way the group says
   "Loading credits", and the rest of Info is already there; if MusicBrainz didn't answer in time, "Credits couldn't be
   looked up just now." and they're asked again the next time Info opens. Credits once shown are kept until the app is
   closed, so going back to a song shows them at once - also while deadwax can't be reached. Out of reach, a song whose
   credits weren't seen has no Credits group at all - not even "Loading credits" for a moment. A long list of what
   someone did takes at most a little over half the row, wrapping onto more lines, so the name beside it always shows.
-- **The song**: **Track** ("4 of 10"), **Disc**, **Length**, **Played** - "19 times · today", the day ("yesterday",
+- **The Song**: **Track** ("4 of 10"), **Disc**, **Length**, **Played** - "19 times · today", the day ("yesterday",
   "3 days ago", "12 Nov") only when Navidrome says when it last played, and no Played row for a song never played -
   and **Written by**, from the song's composer tag, only when Credits doesn't name the writers itself: once
   MusicBrainz's answer has a Written by (or Music by and Words by) line, the writers are said there alone. While the
   credits are loading, couldn't be looked up, or can't be reached, Written by stays here.
-- **The album**: **Released**, **Label**, **Songs**, with logins on **This pressing** - which pressing it is - and
-  then **Album info**, which opens [everything known about the album](#album-info) inside Info - its Back goes back to
+- **The Album**: **Released**, **Label**, **Songs**, with logins on **This pressing** - which pressing it is - and
+  then **Album Info**, which opens [everything known about the album](#album-info) inside Info - its Back goes back to
   Info. From a playlist, it's the whole album's, not only the playlist's songs of it.
 - **Sound** (below): **Format**, **Size** - the file's size and bit rate, "24 MB · 921 kbps", when Navidrome gives
   them - **Plays from**, **Normalization**, **Gapless**, and the **EQ** while it's on.
-- **On the server**, for an admin: **Folder**, the album's folder on the server (it was The album's last row until 2
+- **On the Server**, for an admin: **Folder**, the album's folder on the server (it was The album's last row until 2
   Dec).
 
 On the Mac, the same groups in the same order, each a box:
 
 - **The song's row** at the top: its cover, title and artist, and its album and year. (Until 2 Dec a line of its
   format and size sat under them; those are Sound's rows now.) An admin's **About** and **Debug** under it.
-- **Go to album** and **Go to artist**, a row of buttons.
-- **Credits**, with nothing folded away: who played on it under **On this song** (or **On the album**, or **The band
-  in 1980**) - click a name for their MusicBrainz artist page - then **Written by**, then **Production**: each job
+- **Go to Album** and **Go to Artist**, a row of buttons.
+- **Credits**, with nothing folded away: who played on it under **On This Song** (or **On the Album**, or **The Band
+  in 1980**) - click a name for their MusicBrainz artist page - then **Written By**, then **Production**: each job
   (Producer, Engineer, Mix, Mastering and the rest) with its people, and **Recorded** ("April to May 1980") when
   MusicBrainz dates the players' credits. The same lines under it, and the same ways on, as the phone's.
-- **The song**, **The album** - with **Album info** a small button under its rows (it was beside Go to artist until 2
-  Dec) - **Sound** and, for an admin, **On the server**, with the phone's rows.
+- **The Song**, **The Album** - with **Album Info** a small button under its rows (it was beside Go to artist until 2
+  Dec) - **Sound** and, for an admin, **On the Server**, with the phone's rows.
 
 Info's headings stand out on the Mac: each box's title is white and bold, larger than the grey titles of the Mac's
 other boxes (an album page's Properties, Edit album's), and inside Credits each head - On this song, Written by,
@@ -2778,10 +2790,10 @@ values that softer shade. An artist selected in a list has no box titles to make
 picture, name, Go to artist and About, as before. An album page's own Album info (its **•••**, or a right-click) keeps
 the grey titles.
 
-**Info for any song**: on an album page, a song's **•••** has **Song info** (VoiceOver has it among the row's actions),
+**Info for any song**: on an album page, a song's **•••** has **Song Info** (VoiceOver has it among the row's actions),
 which opens Info for that song rather than the one playing - on the phone in a sheet of its own (**Done** closes it),
 on the Mac in the side panel, with the song's row selected. On the Mac, the side panel's Info follows the song row
-selected on an album page ("Selected song" at its top) and goes back to the song playing when no row is. It's that
+selected on an album page ("Selected Song" at its top) and goes back to the song playing when no row is. It's that
 song's About and Credits; its Sound is its **Format**, **Size** where Navidrome gives it, and **Plays from** - Gapless,
 Normalization and the EQ are how a song is played once it's queued - and it has no Go to album (the album is the page
 you're on) and no Debug tab. Selecting the song
@@ -2805,7 +2817,7 @@ On both:
   player bar, a track list's lengths and plays, the Queue's lengths, the Mac's status bar and the event log.
 
 An admin also has a **Debug** tab, its groups headed as About's are: the file, what was sent to the phone and how
-it's being played (**Sent as**, **On this phone** - the downloaded copy's check, and for a FLAC its fingerprint, bits,
+it's being played (**Sent as**, **On This Phone** - the downloaded copy's check, and for a FLAC its fingerprint, bits,
 rate and channels -, **Normalization** in numbers like "Album, -3.60 dB · the album at -14.4 LUFS",
 **Gapless**, **Output**, **Conversion**, **Lane**, **Buffered ahead**, **Last start** and **EQ** -
 "Filtering: 4 filters at 48 kHz, preamp -6.1 dB", "Off: every sample passed through untouched" or
@@ -2821,16 +2833,16 @@ Settings is: each row opens a page of its own, and **Back**, or a swipe in from 
 to the top.
 
 - **At the top**, a card: your initial in a circle, who you're signed in as - or "No sign-in needed" with logins off -
-  the address deadwax is at, **Admin** for an admin and **Sign out** (with logins on; it is Account's). Under it, in
+  the address deadwax is at, **Admin** for an admin and **Sign Out** (with logins on; it is Account's). Under it, in
   amber, "Some things an admin let you do are off for now - sign out and in again to get them back." when deadwax
   says so. VoiceOver reads the card as one heading, Sign out among its actions.
-- **Getting albums**, **Playback** and **Downloads**, each opening its page - Downloads with what's on this phone at its
+- **Getting Albums**, **Playback** and **Downloads**, each opening its page - Downloads with what's on this phone at its
   right ("2.1 GB"). Under the three, only while something is happening: "Downloading - 6 songs to go", what it's
   waiting for, or, in amber, "2 songs didn't download".
 - **Manage**, for someone who may look after deadwax - an admin, everyone with logins off, or someone an admin gave
   a permission to: the tools you may use, each a page of the app's own (see [Manage](#manage)).
 - **Account**, with logins on.
-- **This phone**, with the name or IP deadwax is at on its right ("192.168.1.20", "bearded-dragon").
+- **This Phone**, with the name or IP deadwax is at on its right ("192.168.1.20", "bearded-dragon").
 - **About**, with the app's own version on its right, **0.13 (13)**.
 
 The first screen asks deadwax who you are the first time it shows, and again when you pull it down: Manage, Account
@@ -2851,9 +2863,9 @@ app](#the-mac-app).
 
 The web app's three, each a menu:
 
-- **When I tap Get**: **Show me the sources** (the default) or **Pick the best source for me**.
+- **When I tap Get**: **Show Me the Sources** (the default) or **Pick the Best Source for Me**.
 - **Quality floor**: **Any** (the default), **320 kbps**, **Lossless** or **24-bit**.
-- **Format**: **Any**, **Prefer lossless** (the default) or **Lossless only**.
+- **Format**: **Any**, **Prefer Lossless** (the default) or **Lossless Only**.
 
 Under them, the web app's note: "“Show me the sources” lets you choose each download yourself. “Pick the best
 source for me” downloads the best match that meets your quality floor, and shows you the sources instead when
@@ -2890,8 +2902,8 @@ on a download in Requests asks first, and so does Leave. Kept on this Mac."
   | choice | what it does |
   | --- | --- |
   | **Automatic** (the default) | An album you play keeps one level for the whole album, so its quiet songs stay quiet beside its loud ones. Anything else - a playlist, a shuffle, a song you add with Add to Queue - is levelled song by song. |
-  | **By song** | Every song brought to the same loudness, even the quiet and loud songs of one album. |
-  | **By album** | Every song at its album's level, even when it plays on its own or in a playlist. |
+  | **By Song** | Every song brought to the same loudness, even the quiet and loud songs of one album. |
+  | **By Album** | Every song at its album's level, even when it plays on its own or in a playlist. |
   | **Off** | No levelling: every song plays exactly as the file is, bit for bit. |
 
   Only FLAC songs are levelled; other files play as they are. The level is held under each song's
@@ -2908,12 +2920,12 @@ on a download in Requests asks first, and so does Leave. Kept on this Mac."
 ### Downloads, Account, This phone and About
 
 - **Downloads** is [Settings > Downloads](#settings--downloads).
-- **Account**, with logins on: **Change password**, then **Sign out**. Change password opens a page of its own
+- **Account**, with logins on: **Change Password**, then **Sign Out**. Change password opens a page of its own
   ([Change password](#change-password)) - your Navidrome password changed from the phone. It isn't there for the
-  emergency `deadwax` sign-in, which has no Navidrome password to change. **Sign out** ends this phone's session and
+  emergency `deadwax` sign-in, which has no Navidrome password to change. **Sign Out** ends this phone's session and
   stops what's playing. With anything downloaded, it adds that your downloads stay on this phone for when you sign in
   again. If deadwax can't be reached, it says "Couldn't reach deadwax, so you're still signed in - try again."
-- **This phone**: deadwax's address, **Change address**, and **Debug**, for an admin (with logins
+- **This Phone**: deadwax's address, **Change Address**, and **Debug**, for an admin (with logins
   off, everyone is one).
 - **About**: deadwax's version, whether logins are on (for an admin), and the app's own version,
   **0.13 (13)**. If deadwax didn't answer when it was last asked who you are, why is said under them, and deadwax's
@@ -2929,12 +2941,12 @@ for someone who may use it:
 
 | row | who has it | opens |
 | --- | --- | --- |
-| **Edit an album** | Edit albums or Look after the library | **Choose the folder**, in the app: every album folder deadwax's library has, with a search at the top - tap one and [Edit album](#edit-album) opens for it. It's the way to a folder Navidrome doesn't list. An album's top **•••** has **Edit album** too ([An album's page](#an-albums-page)). |
-| **Needs a look** | Look after the library | [**Needs a look**](#needs-a-look), in the app: the albums that need fixing and the new downloads nobody has looked at, worked through one after another in Edit album. How many albums it lists is at the row's right. |
-| **Library care** | Look after the library or Edit albums | [**Library care**](#library-care), in the app: Rescan (Look after the library's), and covers, CD art and lyrics fetched for every album without (Edit albums') - and, with logins on, In nobody's library. |
+| **Edit an Album** | Edit albums or Look after the library | **Choose the Folder**, in the app: every album folder deadwax's library has, with a search at the top - tap one and [Edit album](#edit-album) opens for it. It's the way to a folder Navidrome doesn't list. An album's top **•••** has **Edit Album** too ([An album's page](#an-albums-page)). |
+| **Needs a Look** | Look after the library | [**Needs a Look**](#needs-a-look), in the app: the albums that need fixing and the new downloads nobody has looked at, worked through one after another in Edit album. How many albums it lists is at the row's right. |
+| **Library Care** | Look after the library or Edit albums | [**Library Care**](#library-care), in the app: Rescan (Look after the library's), and covers, CD art and lyrics fetched for every album without (Edit albums') - and, with logins on, In nobody's library. |
 | **People** | an admin, with logins on | [**People**](#people), in the app: unlocked with your own Navidrome password, every Navidrome account - each with its permissions, Reset password…, Make admin and Remove… - Add a person, and the names deadwax keeps things for with no account. |
-| **Server settings** | Settings and the log | [**Server settings**](#server-settings), in the app: whether deadwax reaches MusicBrainz, slskd and Navidrome, and every setting of the server's, a group to a page, saved together. |
-| **Event log** | Settings and the log | [**Event log**](#event-log), in the app: what deadwax has said since it started - the last 500 lines - newest first, each new line as deadwax logs it. |
+| **Server Settings** | Settings and the log | [**Server Settings**](#server-settings), in the app: whether deadwax reaches MusicBrainz, slskd and Navidrome, and every setting of the server's, a group to a page, saved together. |
+| **Event Log** | Settings and the log | [**Event Log**](#event-log), in the app: what deadwax has said since it started - the last 500 lines - newest first, each new line as deadwax logs it. |
 
 An admin has every row. With logins off everyone does, but People: there's nobody to manage. Someone with none of
 these permissions has no Manage at all ([Sharing deadwax](sharing.md#admins-permissions-and-everyone-else) has what each
@@ -2952,15 +2964,15 @@ grow with the text size.
 An artist's pictures and names are managed from [the artist's page](#managing-an-artist), as in the web app. The web
 app's **Connections**, in its Settings, is at the top of [Server settings](#server-settings) on the phone.
 
-**Nothing in the app takes you to the web app.** Every managing tool - Manage's rows, an album's **Edit album**, an
-artist's **Artist images…**, **Which artist is this?** and **Move albums to …**, Account's **Change password** and the
-Library's **Set up Navidrome** - is a page or a sheet of the app's own. (Until the build after People, the app still
+**Nothing in the app takes you to the web app.** Every managing tool - Manage's rows, an album's **Edit Album**, an
+artist's **Artist Images…**, **Which artist is this?** and **Move albums to …**, Account's **Change Password** and the
+Library's **Set Up Navidrome** - is a page or a sheet of the app's own. (Until the build after People, the app still
 had the pieces of its old way out to the web app in Safari, unused; that build took them out, and deadwax's own tests
 now refuse a new one.) The app has three links out, and none of them is to deadwax:
 
 | link | where | opens |
 | --- | --- | --- |
-| **This pressing on MusicBrainz**, **Every pressing on MusicBrainz** | [Album info](#album-info) | the release's and the release group's pages on musicbrainz.org |
+| **This Pressing on MusicBrainz**, **Every Pressing on MusicBrainz** | [Album info](#album-info) | the release's and the release group's pages on musicbrainz.org |
 | **AutoEq on GitHub** | the foot of a correction's page in the [EQ](#autoeq-a-correction-for-your-headphones) | AutoEq's project on GitHub |
 | **Sharing deadwax** | [People](#people), only if logins are turned off on deadwax while the app is open (People isn't in Manage with them off) | the [Sharing deadwax](sharing.md) guide, on GitHub - deadwax's tests keep it to that page |
 
@@ -2968,7 +2980,7 @@ Each opens in your browser (Safari unless you've changed it), beside the app; th
 
 ### Needs a look
 
-**Needs a look** (Settings > Manage > Needs a look, for someone with **Look after the library** - an admin, or
+**Needs a Look** (Settings > Manage > Needs a Look, for someone with **Look after the library** - an admin, or
 everyone while logins are off) is the web app's review queue on the phone: the albums whose tags, folder or cover need
 fixing, the albums Navidrome doesn't list, and the new downloads nobody has looked at yet. It's a page pushed on
 Settings, and each album on it opens [Edit album](#edit-album). On the Mac it's a page of its own, the list beside the
@@ -2985,12 +2997,12 @@ Someone without Look after the library has no row, so no count.
 **At the top**, the page's large title, and at its right **Marked fine · N** while any album has every issue marked
 fine ([below](#the-strip-and-marked-fine)). Without Edit albums, "Fixing it needs Edit albums, which an admin hasn't
 given you." is said over the list. When deadwax can't save to its database, an amber line warns that an album you mark
-"It's fine as it is" will come back (check `DB_PATH`).
+"It's Fine as It Is" will come back (check `DB_PATH`).
 
 **The list.** "Reading the library" while deadwax reads the library (the first time on a big library, a minute or
-more); if that fails, "Couldn't read the library." with **Try again**. Then the strip (below), and a line under it,
+more); if that fails, "Couldn't read the library." with **Try Again**. Then the strip (below), and a line under it,
 there even when empty so nothing jumps: "Checking the library…" while it's read again, "Couldn't check the library
-just now." with **Try again** when that failed, or why some albums may not have been checked against Navidrome
+just now." with **Try Again** when that failed, or why some albums may not have been checked against Navidrome
 ("Navidrome isn't set up, so no album is checked against what it lists. …"). Each album is a card on a thin line: its
 cover, its name, its artist and edition, its folder in the typewriter face, a ›, and under them what's wrong, each a
 dot and its words - **New** in purple for a download nobody has looked at, then each issue in amber as Edit album
@@ -3002,7 +3014,7 @@ and when deadwax comes back into reach. These words are the page's own: a read E
 "Couldn't read the library." in Edit album, and "Couldn't check the library just now." here.
 
 <a id="the-strip-and-marked-fine"></a>**The strip** under the title picks what the list shows, as the web app's chips
-do, each with how many: **All** - the number Settings' row says - **Newly added** (when there are any), and one per
+do, each with how many: **All** - the number Settings' row says - **Newly Added** (when there are any), and one per
 kind of issue (the most albums first); the one showing is white over a short purple line, and the strip scrolls
 sideways when they don't all fit. **Marked fine · N**, at the top right, shows the albums whose every issue you marked
 fine - the one way back to such an album's Edit album when Navidrome doesn't list it - each with "Marked fine" on its
@@ -3012,13 +3024,13 @@ card; it's bold while they show, and tapping it again goes back to All. A choice
 typewriter face) and **Skip ›** in a row over its foot - over Revert and Apply, over Tags' and Delete's buttons, and at
 the foot alone on Artwork and Lyrics - purple words, staying put under the keyboard with the foot. Do whatever the
 album needs - apply a release, edit its tags, get its cover, mark it fine, delete it - and **Skip** becomes **Next
-album ›**; once a release has been applied, **Apply** itself becomes **Next album** (on the last album it stays Apply),
+Album ›**; once a release has been applied, **Apply** itself becomes **Next Album** (on the last album it stays Apply),
 and changing a field brings Apply back. ‹ goes back one. Each step opens that album in the same Edit album.
 Underneath, the list holds still while you work: an album you fixed, marked fine or deleted keeps its card, saying
 **Fixed** in green, **Marked fine** or **Deleted**, faded, followed through a rename. Stepping away from an
 album - ‹, Skip, Next album, or closing Edit album - notes it as looked at, which is what stops a new download being
 New (its issues stay), and the count follows. Deleting an album leaves Edit album up, saying "Deleted …", with **Next
-album** to go on. If the album you step to has gone from the library since the list was read (deleted or moved
+Album** to go on. If the album you step to has gone from the library since the list was read (deleted or moved
 elsewhere), the run ends and Edit album closes. Once it ends, the list stays as it was until deadwax has read the
 library again, then it's worked out afresh - albums put right leave it. The steps are dimmed until everything done to
 the album on screen has settled: while something is being written or marked and until the library has been read again
@@ -3044,7 +3056,7 @@ Rush". With Reduce Motion on, cards don't slide as the list changes. Every line 
 
 <a id="needs-a-look-on-the-mac"></a>**On the Mac**, the sidebar's Needs a look is one page: the list at the left and
 the album's editor at the right - the very editor Edit an album has, its tabs and its foot. Over the list, **Show** and
-its pop-up ("Every issue · 3 albums", and each kind of issue with how many albums), then **Marked fine · 2**, lit while
+its pop-up ("Every Issue · 3 Albums", and each kind of issue with how many albums), then **Marked Fine · 2**, lit while
 it shows; in a narrow window Show's word goes first, then Marked fine moves into the pop-up, then the pop-up says just
 Show. The list: Album with its cover and its issues - the first one and "+2" when they don't all fit, every one under
 the pointer with the folder - then Artist and Issues, how many each still has. Under it: "The count in the sidebar and
@@ -3053,16 +3065,16 @@ the arrow keys and let it rest a moment): its editor opens beside the list in th
 of 3" and **Skip ›** under its chip. Clicking another album while the run lasts steps to it, as Skip does; with
 something typed it asks **Discard changes?** first (Keep editing leaves the album open selected), and so does a choice
 in Show or Marked fine, which ends the run - never while an apply is still going or the folder is being read again
-after it. The foot has **It's fine as it is** at its left on every tab - it marks fine this album's issues, no other's
+after it. The foot has **It's Fine as It Is** at its left on every tab - it marks fine this album's issues, no other's
 - and under Release says "After Apply, Next album takes its place." while an album follows; once a release is
-applied, the purple **Apply** is **Next album**. The status bar says how many albums need a look - the number beside
+applied, the purple **Apply** is **Next Album**. The status bar says how many albums need a look - the number beside
 Needs a look in the sidebar - and how many are marked fine, then Navidrome's note. ⌘R reads the library again. While
 the editor holds something typed, the window can't be closed and the page stays under anything opened over it, as
 Edit an album's does.
 
 ### Library care
 
-**Library care** (Settings > Manage > Library care) is the web app's Library care on the phone: **Rescan**, for
+**Library Care** (Settings > Manage > Library Care) is the web app's Library care on the phone: **Rescan**, for
 someone with **Look after the library**, and the runs that fetch **covers, CD art and lyrics** for every album
 without, for someone with **Edit albums** - an admin, or everyone while logins are off, has both. It's a page pushed
 on Settings. Each part shows only for whoever has it, and the line at the top names only those: "Rescan the library
@@ -3072,21 +3084,21 @@ file of the library again - use it after changing tags in another program."; wit
 covers, CD art and lyrics across many albums at once - one album at a time, and Stop ends a run after the album it's
 on."
 
-"Reading the library" while deadwax reads it; if that fails, "Couldn't read the library." with **Try again**; when
+"Reading the library" while deadwax reads it; if that fails, "Couldn't read the library." with **Try Again**; when
 deadwax has no library to read (`LIBRARY_PATH` unset or missing), it says so instead. Then:
 
-- **Rescan**: the **Rescan the library** button, with how many albums the library holds and how old the scan is
+- **Rescan**: the **Rescan the Library** button, with how many albums the library holds and how old the scan is
   beside it ("7 albums · 3 min ago"; VoiceOver hears the whole line, "7 albums · 87 tracks · 425 MB · Scanned 3 min
   ago in 2s", which is the Mac's Last read), and over it why it's there: "Use Rescan after editing tags in another program:
   deadwax spots a changed album by its folder's date, and editing tags in place doesn't change it. Albums added from a
   download show up without it." Rescan reads every file again - "Rescanning…" on the button, "Rescanning - reading
   every file again…" in the line above, a minute or more on a big library - and the count beside Needs a look follows
   once it's done. If it gets no answer in five minutes, it says "deadwax may have finished this - looking again" and
-  reads the library to see. If reading it again fails, "Couldn't read the library just now." with **Try again** (under the words, across
+  reads the library to see. If reading it again fails, "Couldn't read the library just now." with **Try Again** (under the words, across
   the page, at the largest text sizes).
-- **Covers, CD art and lyrics**: **Narrow to** (Artist, album or folder) and what the runs act on ("The runs act on
+- **Covers, CD Art and Lyrics**: **Narrow to** (Artist, album or folder) and what the runs act on ("The runs act on
   the whole library: 8 album folders.", or "The runs act on 3 of 8 album folders: those matching "portishead"."),
-  then a row each for **Covers**, **CD art** and **Lyrics**: what its run would take, short ("14 albums without a
+  then a row each for **Covers**, **CD Art** and **Lyrics**: what its run would take, short ("14 albums without a
   cover", or "Every matched album has its cover"), and **Get · N** - N the album folders it would take, and no button
   when there are none. VoiceOver hears the whole of it: "Get covers · 14", and what it will do as the web app says it
   ("14 album folders matched to a release with no cover in the whole library. Each cover comes from the Cover Art
@@ -3116,11 +3128,11 @@ Start it again and it takes only the albums still without, since it asks again w
 ends, nothing is read under the sign-in; sign in again and Library care reads the library again. Signing out stops a
 run before its next album, and the next person's Library care starts afresh.
 
-**In nobody's library** (with logins on, for someone with Look after the library) is a row under the runs, in **The
-collection** with **Flagged downloads** - each with its count, and both opening the same page of its own: how many albums nobody has in their library ("3 albums nobody has in their library", or "Every album
-in the collection is in somebody's library."), the first 20 of them with their folders, then **Show all 37** (and
-**Show fewer**). Under **Flagged downloads**, each download nobody was given because every file was already in a
-folder that holds another pressing or an untagged copy - who asked for it and why - with **Add for them** (it goes
+**In Nobody's Library** (with logins on, for someone with Look after the library) is a row under the runs, in **The
+Collection** with **Flagged Downloads** - each with its count, and both opening the same page of its own: how many albums nobody has in their library ("3 albums nobody has in their library", or "Every album
+in the collection is in somebody's library."), the first 20 of them with their folders, then **Show All 37** (and
+**Show Fewer**). Under **Flagged Downloads**, each download nobody was given because every file was already in a
+folder that holds another pressing or an untagged copy - who asked for it and why - with **Add for Them** (it goes
 into the libraries of those who asked) and **Dismiss**. One at a time: the buttons are dimmed while one is being done,
 and while the list is read again after it. VoiceOver reads what was done ("Third · Portishead: given to ethan, sam"); if deadwax
 refuses, its own words are said under the list ("That has been dealt with already."). Pull it down to read it again.
@@ -3134,7 +3146,7 @@ with the text size.
 
 ### Server settings
 
-**Server settings** (Settings > Manage > Server settings, for someone with **Settings and the log** - an admin, or
+**Server Settings** (Settings > Manage > Server Settings, for someone with **Settings and the log** - an admin, or
 everyone while logins are off) is the web app's Server settings on the phone, with the web app's **Connections** at its
 top. It's a page pushed on Settings, and a list, top to bottom:
 
@@ -3144,7 +3156,7 @@ top. It's a page pushed on Settings, and a list, top to bottom:
 - **Connections**: MusicBrainz, slskd and Navidrome, each "Checking…" until it answers, then **Connected** (Navidrome's
   own name and version, when it gives one) in green or what is wrong in red, in a word - "Can't reach it", "Not set
   up", "Key refused", "Not running", "Not on Soulseek", "Couldn't check" - with the sentence saying why under it (the
-  web app's, which you can select and copy). **Check again** asks all three again; it's dimmed until they've been asked
+  web app's, which you can select and copy). **Check Again** asks all three again; it's dimmed until they've been asked
   once and while deadwax can't be reached. They're asked the first time the page shows - MusicBrainz's is a real
   request to a service that limits how often it's asked, so never more - and again on Check again, after a save that
   changed one of the Connections settings, once deadwax is back after being out of reach, and once you've signed in
@@ -3154,7 +3166,7 @@ top. It's a page pushed on Settings, and a list, top to bottom:
   SLSKD_DOWNLOAD_PATH is not set").
 - **Library** (Paths, Organizing, Cover art, Lyrics), **Downloads** (Soulseek searches, When a download fails) and
   **Connections** (Connections, MusicBrainz's saved answers, Logins) - the web app's three tabs - each group a row that
-  opens its own page, marked **Needs attention** (amber: one of its settings is wrong, or Organizing while it's
+  opens its own page, marked **Needs Attention** (amber: one of its settings is wrong, or Organizing while it's
   blocked) or **Unsaved** (a change of yours not saved yet). Under each section what it holds ("Paths, organizing,
   covers and lyrics").
 
@@ -3163,22 +3175,22 @@ for one that takes certain values, a field for the rest, with no capitals or cor
 an address (`NAVIDROME_URL`). A secret - a password or an API key - is a secure field that never shows what's saved:
 "•••••••• (set)" in it when there is one, "not set" when not; type a new one to replace it. One deadwax won't let you
 change here (`DB_PATH`, say) says **Locked**, and why. Under each: where its value came from ("Set here", "From the
-container environment", "From .env"), **Unsaved** or **Needs attention**, what it does, and what is wrong with it.
-Once a setting has been set here, **Revert to the environment (…)** brings back the compose file's value (shown in the
+container environment", "From .env"), **Unsaved** or **Needs Attention**, what it does, and what is wrong with it.
+Once a setting has been set here, **Revert to the Environment (…)** brings back the compose file's value (shown in the
 brackets) on the next save - "Will revert to the environment on save." until then. Change `NAVIDROME_URL` or
 `SLSKD_URL` and the password or API key under it says "Type the password again to go with the new address - deadwax
 won't send the saved one to an address it wasn't entered for." until you do.
 
 **Saving is one press for every change, on every page.** Changes are kept as you go from group to group, and back to
 Settings and other tabs - they stay until saved or discarded, as long as the app runs. While there are any, every
-Server settings page has a bar at its foot: "2 unsaved changes", **Discard** and **Save changes**. Save changes sends
+Server settings page has a bar at its foot: "2 unsaved changes", **Discard** and **Save Changes**. Save changes sends
 them all at once: **Saving…** on the button, then "Saved." (VoiceOver reads it), each row's Unsaved gone, its new
 value in force. If deadwax refuses, nothing at all is saved: "Not saved: SLSKD_SEARCH_TIMEOUT: expected whole seconds,
 3 to 60 - 8 is the default" in red, as deadwax said it, every change still there to put right. If the save gets no
 answer - the network dropped, or deadwax answered with an error of its own - the bar says "deadwax may have finished
 this - looking again" while the settings are read again; what was saved is no longer Unsaved, and only what still
 differs is left to save. "Saved." comes only when everything that save sent is what the settings now hold. If reading
-them fails, the bar says so ("Couldn't read the settings again just now.") with **Try again**. **Discard** while it
+them fails, the bar says so ("Couldn't read the settings again just now.") with **Try Again**. **Discard** while it
 looks ends the look - nothing is said of how the save came out, and the settings are read again to show what's
 there. Save changes is dimmed while a save is going, while one that got no answer is being looked at, and from the
 moment deadwax goes out of reach until the settings have been read again after it's back. The fields can be typed in
@@ -3186,8 +3198,8 @@ while a save goes, as in the web app.
 
 Two groups do more than their settings:
 
-- **Lyrics** has **Re-time saved lyrics** under `LYRICS_LEAD_MS`: it moves the timings of synced lyrics already
-  saved to the lead in force, one album at a time - "Re-timing 4 of 60 albums · Stop after this album" while it goes
+- **Lyrics** has **Re-Time Saved Lyrics** under `LYRICS_LEAD_MS`: it moves the timings of synced lyrics already
+  saved to the lead in force, one album at a time - "Re-Timing 4 of 60 Albums · Stop After This Album" while it goes
   (tap it to stop after that album), then what it did ("Re-timed 212 tracks, 40 already at this lead."). Change the
   lead and it says "Save the new lead first." until it's saved. As with Library care's runs, **the screen stays on**
   while it runs and the page shows ("The screen stays on while it runs and this page shows."), and it stops after the
@@ -3196,7 +3208,7 @@ Two groups do more than their settings:
   again is safe, an album already at the lead is left as it is. It needs **Edit albums** too: without it, "Re-timing
   needs Edit albums, which an admin hasn't given you."
 - **MusicBrainz's saved answers** says what deadwax keeps of MusicBrainz's answers ("1,234 answers in 3.2 MB saved,
-  of 200 MB.", read each time the page shows), and **Clear MusicBrainz's saved answers** asks first ("Clear
+  of 200 MB.", read each time the page shows), and **Clear MusicBrainz's Saved Answers** asks first ("Clear
   MusicBrainz's saved answers?" - **Clear** or **Cancel**), then clears them: "Cleared. The next answers are asked of
   MusicBrainz again." Only speed is lost. It's dimmed with nothing saved, and while a new path is unsaved ("Save the
   new path first.").
@@ -3204,7 +3216,7 @@ Two groups do more than their settings:
 **While deadwax can't be reached**, a page that hasn't read the settings yet says "Managing needs deadwax. This opens
 once it's back."; one that has keeps what it showed under the amber line Edit album shows - your changes can still be
 typed, but not saved - and reads them again once deadwax is back. If the first read fails, "Couldn't read the
-settings." with **Try again**; a later one, "Couldn't read the settings again just now." over what was there. Without
+settings." with **Try Again**; a later one, "Couldn't read the settings again just now." over what was there. Without
 Settings and the log - an admin took it away - it says "This page needs a permission an admin hasn't given you - ask
 one if you need it." and asks nothing. When your session ends, nothing is asked under the sign-in; sign in again and
 the settings are read again. Signing out drops any unsaved change, and the next person's Server settings starts
@@ -3213,17 +3225,17 @@ Motion on, nothing slides; every line grows with the text size.
 
 #### Set up Navidrome
 
-When deadwax hasn't been told where Navidrome is, the Library shows "Connect Navidrome", and an admin **Set up
+When deadwax hasn't been told where Navidrome is, the Library shows "Connect Navidrome", and an admin **Set Up
 Navidrome**. It opens Server settings' **Connections** page as a sheet over the Library, Connections' three rows at its
-top: fill in `NAVIDROME_URL`, `NAVIDROME_USER` and `NAVIDROME_PASSWORD` and **Save changes**. The Library asks
+top: fill in `NAVIDROME_URL`, `NAVIDROME_USER` and `NAVIDROME_PASSWORD` and **Save Changes**. The Library asks
 Navidrome again as the save lands; once Navidrome answers, the sheet goes and the Library fills. If it doesn't, the
 Navidrome row says why. Losing deadwax doesn't close it: the sheet stays up with the amber line, your typing kept, and
 Save changes comes back once deadwax does. **Close** puts the sheet away - unsaved changes stay, for the next time it
-opens or for Settings > Manage > Server settings - and it can't be closed, or swiped away, while a save goes.
+opens or for Settings > Manage > Server Settings - and it can't be closed, or swiped away, while a save goes.
 
 ### Event log
 
-**Event log** (Settings > Manage > Event log, for someone with **Settings and the log** - an admin, or everyone while
+**Event Log** (Settings > Manage > Event Log, for someone with **Settings and the log** - an admin, or everyone while
 logins are off) is the web app's event log on the phone: what deadwax has said since it started - the last 500 lines it
 keeps - newest first, and each new line as deadwax logs it. It's a page pushed on Settings:
 
@@ -3269,9 +3281,9 @@ lost within 45 seconds. When deadwax has restarted, its new lines come in above 
 it's back."; one that has keeps its lines under the amber line Edit album shows, with "Reconnecting…" in the bar's
 chip, and picks up once deadwax is back. If the kept lines can't be read, it says so in red -
 "Couldn't load the lines deadwax kept - what happens from now still shows.", or why ("Can't connect to deadwax. Check
-your connection.") - with **Try again**, and the feed opens all the same: new lines still come in, and the next read
+your connection.") - with **Try Again**, and the feed opens all the same: new lines still come in, and the next read
 fills in the rest. If deadwax refuses the feed, the chip says "Not live", why is said in red ("Couldn't open the live
-feed." when deadwax gave no words of its own) with Try again, and it isn't asked for again until you tap it - or until
+feed." when deadwax gave no words of its own) with Try Again, and it isn't asked for again until you tap it - or until
 the page is shown again, the app comes back from the background, deadwax comes back in reach, or Now Playing is put
 away. Without Settings and the log - an admin took it away - it says "This page needs a permission an admin
 hasn't given you - ask one if you need it." and asks nothing. When your session ends, nothing is asked under the
@@ -3280,7 +3292,7 @@ line once - its words, then its level, time and part - and says when the feed is
 the same breath: "Not live. Couldn't open the live feed."), and when it's live again after either, and when the kept
 lines couldn't be read; when deadwax goes out of reach, the app's own banner line and its "Back online" say it instead.
 With Reduce Motion on, new lines don't slide in; at the largest text sizes a line's time, level and part stack over
-its words, the part wrapping rather than cut short, and **Try again** goes under what went wrong, across the page.
+its words, the part wrapping rather than cut short, and **Try Again** goes under what went wrong, across the page.
 
 ### People
 
@@ -3308,26 +3320,26 @@ use Navidrome's own Users page if something doesn't work. Then:
   ago", "Never signed in to deadwax"), how many albums are in their library - and, in amber, "Navidrome gives them no
   library - they'll see nothing. Choose one for them in Navidrome's Users page." for someone Navidrome gives none.
   VoiceOver reads each row once. Tap one for their page.
-- **Known only to deadwax**, when there are any: names deadwax still keeps things for that have no Navidrome account -
+- **Known Only to deadwax**, when there are any: names deadwax still keeps things for that have no Navidrome account -
   deleted in Navidrome's own Users page, or a removal deadwax couldn't finish - each with what's kept ("deadwax keeps 1
   sign-in, a kept login, 3 pins.") and **Forget…**, which asks first: "Forget what deadwax keeps for *them*? Their
-  library list, pins, settings and permissions go - the albums stay in the collection." **Forget** or **Keep it**.
+  library list, pins, settings and permissions go - the albums stay in the collection." **Forget** or **Keep It**.
 
 **A person's page**: who they are, as their row has it, then **Permissions** - Get albums, Edit albums, Look after the
 library, Everyone's downloads and Settings and the log, each a switch with what it opens under it, and its warning in
 amber ("This includes deleting albums from disk, which can't be undone." with Look after the library on, "They can still
 play, look through and add what the collection has." with Get albums off). An admin's are all on and can't be changed
 ("Admins can do everything."), and yours, deadwax's own account's and a reserved name's are locked with deadwax's reason
-under them. **Save permissions** sends all five - on only once one differs from what's saved - and "Saved - *they*
+under them. **Save Permissions** sends all five - on only once one differs from what's saved - and "Saved - *they*
 have them from their next tap." Under them, the changes deadwax offers for this person:
 
-- **Reset password…** opens a sheet: **New password** and **New password again** (the password manager's new-password
-  fields), what's wrong as you type (the same rules as Change password's), the plain-http note, and **Reset password**.
+- **Reset Password…** opens a sheet: **New password** and **New password again** (the password manager's new-password
+  fields), what's wrong as you type (the same rules as Change password's), the plain-http note, and **Reset Password**.
   Done, the sheet goes and their page says "Done. *They're* signed out of deadwax on 2 devices and sign in with the new
   password - their other music apps need it too."
-- **Make admin** (or **No longer admin**) asks first, saying what it gives - "In deadwax they'll edit and delete
-  albums, … In Navidrome they become an admin too …" - or what they keep. **Make admin** / **No longer admin**, or
-  **Keep as it is**. After it the app asks deadwax who you are again, so your own Manage follows.
+- **Make Admin** (or **No Longer Admin**) asks first, saying what it gives - "In deadwax they'll edit and delete
+  albums, … In Navidrome they become an admin too …" - or what they keep. **Make Admin** / **No Longer Admin**, or
+  **Keep as It Is**. After it the app asks deadwax who you are again, so your own Manage follows.
 - **Remove…** opens a sheet saying what goes - in Navidrome, for good, and in deadwax - what stays, and "There's no
   undo. If they might come back, reset their password instead." in red. Type their user name exactly in **Type their
   user name to remove them** (Return only puts the keyboard away): **Remove *them*** is on only once it matches. Done,
@@ -3337,10 +3349,10 @@ What deadwax won't do for someone is said under their changes, in its words: you
 ("That's you - change your own password in Settings → Account → Change password."), remove yourself or take your own
 admin role away, nor change deadwax's own account or Navidrome's last admin.
 
-**Add a person** (the **+**) opens a sheet: "Makes a Navidrome account for an ordinary listener. You can make them an
+**Add a Person** (the **+**) opens a sheet: "Makes a Navidrome account for an ordinary listener. You can make them an
 admin afterwards." **User name**, **Display name (optional)**, **Password** and **Password again**, what's wrong as you
 type (lowercase letters, digits, dots, underscores and hyphens; at most 32; not `local` or `deadwax`; the password
-rules), the plain-http note, and **Make account**. Made: "Made *them*. Tell them their user name, the password you
+rules), the plain-http note, and **Make Account**. Made: "Made *them*. Tell them their user name, the password you
 chose and deadwax's address (http://…/player/) - their other music apps sign in with the same user name and password."
 with deadwax's warning in amber when it gives one, the form emptied, and **Done** to close it. (The web app's Add a
 person sits on the page and has a Show passwords box; the phone's is a sheet, and has none.)
@@ -3372,7 +3384,7 @@ everything wraps.
 
 ### Change password
 
-**Change password** (Settings > Account > Change password, with logins on - for anyone who signed in with their own
+**Change Password** (Settings > Account > Change password, with logins on - for anyone who signed in with their own
 Navidrome account; not the emergency `deadwax` sign-in, which has no Navidrome password) changes your Navidrome
 password from the phone, as the web app's Settings > Account does. It's a page pushed on Account:
 
@@ -3432,12 +3444,12 @@ Saving where you are in the queue, and the event log's live feed, carry on under
 
 ### Debug
 
-Debug, under Settings > This phone for an admin, is where Phase 0's test screen lives now:
+Debug, under Settings > This Phone for an admin, is where Phase 0's test screen lives now:
 
 - **deadwax**: **Check** (it runs as Debug opens) says deadwax's version and whether logins are on.
-- **Test sounds**, once Check is OK: the test album's songs. Tap one to play the album from it.
-  Each song's row has a download button, **Download all 10** downloads the lot, and **Remove the
-  downloads** deletes them - through the app's own downloads, so they go on in the background, wait for
+- **Test Sounds**, once Check is OK: the test album's songs. Tap one to play the album from it.
+  Each song's row has a download button, **Download All 10** downloads the lot, and **Remove the
+  Downloads** deletes them - through the app's own downloads, so they go on in the background, wait for
   Wi-Fi unless you've said otherwise, and are checked once here. A song on the phone plays from there,
   as every downloaded song does; **Stream even when downloaded** (under Downloads, below) streams it
   instead, to hear the two side by side.
@@ -3452,7 +3464,7 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
   - **Messages dropped**: shown only if any were.
 
   It stops when you leave Debug. These rows are for [the checks](#the-turntables-first-checks).
-- **Hi-res**: **Find a 24/192 FLAC** looks through the library (up to 10,000 songs) for a 24-bit
+- **Hi-Res**: **Find a 24/192 FLAC** looks through the library (up to 10,000 songs) for a 24-bit
   192 kHz FLAC, or the highest rate there is, to play. This needs a Navidrome that says each song's
   sample rate (OpenSubsonic's `samplingRate`).
 - **Playing**: the song, how far in, previous, play/pause and next, and a line like
@@ -3491,7 +3503,7 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
     sheet (AirDrop it to the Mac, or Save to Files). A file is 15-30 MB: it carries the sound as it
     was made and the part of the song the record played, so the Mac can play it again exactly. The
     20 seconds count from the first sound, rests included: a recording whose 20 seconds end while the
-    record is still finishes then. **Record 20 s again**, under the save button, starts another (the
+    record is still finishes then. **Record 20 s Again**, under the save button, starts another (the
     saved file is deleted; the app keeps only the newest). Until the turntable has shown, the row
     says "Shows the turntable first: the recording is of its sound".
     On the Mac, `swift run --package-path ios/DeadwaxKit replay-deck-recording <file>` plays it again
@@ -3526,7 +3538,7 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
   shelf at 2 kHz) through the real unit, so whatever plays sounds muffled at once, and plain again
   when you turn it off, the output's own EQ again. It turns itself off when you leave Debug (locking
   the phone doesn't), and it's off each time the app opens.
-- **Engine log**: the app's audio engine says what it does, line by line - each song's lane starting,
+- **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so
   that's about four minutes of playing. **Copy** puts the whole log on the clipboard and **Share** sends
@@ -3545,7 +3557,7 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
   deadwax; plays waiting to be sent, and songs started that deadwax hasn't taken into your play history
   yet (**Starts waiting to be sent**); how long the sound checks took; and the last 50 download events
   (a backlog of starts sent, or one deadwax refused or couldn't take, is one of them).
-- **Your library**: what [Download your library](#your-library-on-this-phone) follows - it's turned
+- **Your Library**: what [Download your library](#your-library-on-this-phone) follows - it's turned
   on and off in Settings > Downloads (this section had its own switch while that was being built). On, it
   asks deadwax for your library - the albums you've added, or with logins off every album deadwax
   holds - and reads each album's songs, four at a time, in the order they come onto the phone: the
@@ -3555,7 +3567,7 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
     ("reading 4" while it reads).
   - **Missing**: albums the last list didn't have. One goes only when a second check, ten minutes or
     more after the first that missed it, agrees - "1 (the first 3 min ago)". An album you remove with
-    **Remove from my library** goes at once.
+    **Remove from My Library** goes at once.
   - **Held back**: "No", or why the last list's missing albums weren't believed: deadwax listed none,
     more than half went at once, or the list stopped at 10,000 albums. Nothing goes then. "believing
     (Remove)" after you answered Remove to Settings > Downloads' question, "kept them" after Keep Them.
@@ -3569,7 +3581,7 @@ Debug, under Settings > This phone for an admin, is where Phase 0's test screen 
     downloaded yourself, and under it what those take and why the rest wait (over the limit, no room
     on the phone, not read yet, removed by you). When the phone is under its 2 GB, in amber, by how much:
     "500 MB under the reserve · confirming" for the first few minutes, then "· giving way".
-  - **Check now** checks at once. It also checks by itself: as it's turned on, as the app opens, when
+  - **Check Now** checks at once. It also checks by itself: as it's turned on, as the app opens, when
     you come back to the app (if the last check was a minute or more ago), every 15 minutes while the
     app is open or playing, when deadwax answers again after it couldn't be reached, and straight after
     Add to or Remove from my library - and when iOS runs the app in the background for it. Each check
@@ -3632,7 +3644,7 @@ moves to the Queue or Info). Either way it opens on the output playing now. On t
   jumps to your finger), and the sound follows as you drag. There's a small tick under your thumb as
   it reaches 0. Double-tap a column to put it back to 0. Moving a slider makes the tone **Custom**,
   and then **Save as Preset…** keeps it under a name of yours.
-- **Other outputs**: every other output the phone has met, the most recent first, with the iPhone
+- **Other Outputs**: every other output the phone has met, the most recent first, with the iPhone
   speaker always there, and each one's setting ("Off", "Bass Boost"). Tap one to open its own EQ
   page, which stays on that output. Touch and hold one for **Rename** and **Forget** (not the speaker); they're
   also the output's own page's (its **•••** > **Rename…**, and **Forget This Output**), and VoiceOver's actions on
@@ -3652,9 +3664,9 @@ that can't be used says why under the box.
 on the page of the output that's playing, a pop-up of the other outputs the Mac has met, each with its setting, that
 opens that output's own page (**‹ EQ** at its top goes back) - then **EQ on**, a checkbox, and the **•••**. Under
 them: the curve in a sunken box, its line under it in M PLUS 1 Code; then the groups, each a box with its name set
-into its top edge: **Correction** - the correction's name and where it's from, and **Find your headphones…**
-(**Choose a correction…** for an output that isn't headphones), which opens the picker, with AutoEq's suggestion and
-its **Not now** under them - and **Tone** - **Preset**, the tone's button to the presets (as wide as the tone's name,
+into its top edge: **Correction** - the correction's name and where it's from, and **Find Your Headphones…**
+(**Choose a Correction…** for an output that isn't headphones), which opens the picker, with AutoEq's suggestion and
+its **Not Now** under them - and **Tone** - **Preset**, the tone's button to the presets (as wide as the tone's name,
 a long one cut short), **Save as Preset…** while it's Custom, and the sliders, shorter than the phone's: each a sunken
 track with a small grey cap. **Advanced** is a checkbox under them; ticked, it becomes the name set into the top edge
 of a box holding the filters (untick it there), and **Preamp** follows. **Forget This Output** is at the foot of an
@@ -3690,7 +3702,7 @@ stays for as long as the page is open, so you can try a few presets and go back 
 | Small Speakers | For small speakers that can't play deep bass: the upper bass lifted instead. |
 | Spoken Word | For podcasts and audiobooks: rumble cut, voices clearer. |
 
-Your own presets are listed under **Your presets**: swipe one left, or touch and hold it (on the Mac, right-click
+Your own presets are listed under **Your Presets**: swipe one left, or touch and hold it (on the Mac, right-click
 it), for **Rename** or **Delete**, which are VoiceOver's actions on it too. A name
 can be up to 40 characters, and can't be one already used, a built-in's included, whatever its
 capitals or accents ("There's already a preset called "Bass Boost"."). Deleting a preset an output
@@ -3743,7 +3755,7 @@ under the Correction row:
   is a choice even when it's the only one AutoEq has.
 - **Nothing** (a speaker, a car, a name AutoEq doesn't have): no row.
 
-It's only ever a suggestion - nothing changes until you tap **Use**. Tap **Not now** beside it (or use
+It's only ever a suggestion - nothing changes until you tap **Use**. Tap **Not Now** beside it (or use
 VoiceOver's action) and it doesn't come back for those headphones. It isn't shown offline, or
 once the headphones have a correction.
 
@@ -3761,7 +3773,7 @@ headphones that have had a second generation under one name.
 - **None** (ticked when there's no correction) takes the correction away and goes back. The
   correction there is, ticked, goes back keeping it.
 - **Suggested for …**, when there's a suggestion.
-- **Find your headphones**: type a name or a model - "hd650" and "hd 650" both find the Sennheiser HD
+- **Find Your Headphones**: type a name or a model - "hd650" and "hd 650" both find the Sennheiser HD
   650. It searches as you stop typing. Each result is one headphone, with who measured it, its form
   ("crinacle · in-ear") and how many more measurements there are ("3 more measurements"). No match
   says "AutoEq has no headphones called "xyz"." - try the model alone.
@@ -3770,7 +3782,7 @@ headphones that have had a second generation under one name.
 by crinacle, on a 711 rig (in-ear)."), its filters and the preamp AutoEq gave it ("10 filters,
 preamp -6.0 dB"), then **Use for James's AirPods Pro**. Use makes it that output's correction,
 turns the EQ on if it was off, and takes you back to the EQ page. Once used, the button says "Used
-for James's AirPods Pro". **Other measurements** are the same headphones measured by other sources,
+for James's AirPods Pro". **Other Measurements** are the same headphones measured by other sources,
 each with its own page. At the foot, **AutoEq on GitHub** opens AutoEq's page in Safari (the music
 keeps playing).
 
@@ -3779,7 +3791,7 @@ the AirPods out while reading and **Use for James's AirPods Pro** still puts it 
 for when they're back - never on the speaker, and the top of the page says they aren't connected.
 
 **When it can't.** Offline: "Can't connect to deadwax." and "Check your connection." with **Try
-again**; the correction you have plays on. deadwax unable to reach GitHub: "deadwax can't reach
+Again**; the correction you have plays on. deadwax unable to reach GitHub: "deadwax can't reach
 AutoEq just now." (see [AutoEq can't be reached](troubleshooting.md#autoeq-cant-be-reached)). A
 correction AutoEq no longer has: "AutoEq doesn't have that measurement any more." A deadwax older
 than 2.1.7, which has no AutoEq: "Something went wrong." (an admin sees why, folded under it). If
@@ -3817,8 +3829,8 @@ ten hertz above), up and down for its gain (a tenth of a decibel), and pinch for
 sound follows as you go. A touch on the curve away from the handles scrolls the page as usual.
 
 **Correction** lists the filters under the Correction row, low notes first, as the handles run left
-to right. Each says its type - "Peak", "Low shelf", "High shelf", "Low pass", "High pass", "Band
-pass", "Notch", "All pass" - and under it its numbers: "105 Hz · +2.6 dB · Q 0.70" ("BW 1.0 oct" for a
+to right. Each says its type - "Peak", "Low Shelf", "High Shelf", "Low Pass", "High Pass", "Band
+Pass", "Notch", "All Pass" - and under it its numbers: "105 Hz · +2.6 dB · Q 0.70" ("BW 1.0 oct" for a
 width in octaves, "12 dB/oct" for a shelf's slope, "Left" or "Right" after it for one ear's filter).
 Each has its own switch. A filter above the highest note an output plays says "Above what this
 output plays, so it's left out." Tap a filter to edit it; touch and hold it for **Delete** (on the Mac,
@@ -3832,7 +3844,7 @@ and "Above what this output plays…" under a row left out. Leaving the editor w
   for each ear; past that it says "64 filters is the most you can add". (A file can bring up to 74 -
   see Exporting, below - and every one of them can be changed, switched, deleted and moved between
   the ears; no change takes an ear past 64, or past as many as it had.) Adding a filter with no
-  correction yet starts "Your own filters"; deleting the last of them leaves the output with no
+  correction yet starts "Your Own Filters"; deleting the last of them leaves the output with no
   correction.
 - **Import from Files…**, **Paste** and **Export…** (below).
 
@@ -3851,7 +3863,7 @@ in its comment; to have the file's back, import it again.
   centred at 131 Hz."
 - **Gain** (peaks and shelves), in dB, with - and + of a tenth of a decibel.
 - **Q** - or **Width** in octaves, or **Slope** in dB an octave, as the filter was written - with - and +;
-  a width or a slope has **Use Q instead**, which turns it into the Q that plays the same. A filter
+  a width or a slope has **Use Q Instead**, which turns it into the Q that plays the same. A filter
   with no width shows its type's own ("0.71") greyed in the field. A shelf written `LS` or `HS` with
   no width keeps its place when you give it one, and is exported as `LSC` or `HSC` - by its centre,
   as it plays - since Equalizer APO reads an `LS` with a Q by its corner.
@@ -4060,9 +4072,9 @@ normalization as a stream.
   room, and it says so in amber. (Albums [your library](#your-library-on-this-phone) downloaded by
   itself make way, from the bottom.) The 2 GB of songs kept from streaming are apart from it. With other accounts' downloads on
   the phone, **Other accounts on this phone** has their size and **Remove** (it asks first).
-- **Your library** ("The collection" with logins off): **Download your library**, what it's doing,
+- **Your Library** ("The Collection" with logins off): **Download your library**, what it's doing,
   and **Only while charging** - see [Your library on this phone](#your-library-on-this-phone).
-- **Download over**, a menu, as Storage limit is: **Wi-Fi only** (the default) or **Wi-Fi and cellular**. Under it,
+- **Download over**, a menu, as Storage limit is: **Wi-Fi Only** (the default) or **Wi-Fi and Cellular**. Under it,
   what the chosen one does ("Downloads use Wi-Fi alone - never mobile data, a hotspot or Low Data Mode.", or
   "Downloads use mobile data too, whenever there's no Wi-Fi."), then what the phone is on now ("On mobile data now -
   downloads wait for Wi-Fi."), in amber while a download waits for it. Changing it applies at once. Both settings
@@ -4072,7 +4084,7 @@ normalization as a stream.
   412 albums to go · 12.4 GB", or what it waits for, with a bar; a tap opens the Library's Downloaded.
   Each [downloaded playlist](#downloading-a-playlist) with songs to come has one row too: "Late night -
   3 of 12 songs to go", or what they wait for; a tap opens it.
-  **Didn't download**: each album with songs that didn't, why, and **Try again** (**Try all again** when
+  **Didn't Download**: each album with songs that didn't, why, and **Try Again** (**Try All Again** when
   there's more than one); swipe a row to **Remove** them - for an album your library downloaded, that
   leaves the album off the phone, as its Remove Download does, though songs of it you downloaded
   yourself stay. When songs of it are already here, it asks first - "Leave Dummy off this phone?",
@@ -4179,7 +4191,7 @@ whoever is signed in. This is app 0.9's, on the `ios` branch - not yet in a rele
 When the phone has no network, or deadwax doesn't answer (WireGuard off, away from home), the app
 says so in an amber strip at the top of each page - "Offline - showing what's on this phone", or
 "Can't reach deadwax - showing what's on this phone". Tap it for more, and, when deadwax isn't
-answering, **Try again**. It goes by itself once deadwax answers.
+answering, **Try Again**. It goes by itself once deadwax answers.
 
 - **The Library's Albums page is Downloaded**, under the same buttons (Downloaded's own goes, the Albums page being
   it, and Yours | All is put away until deadwax is back - on **All**, All stays as it was, showing what's in hand,
@@ -4187,9 +4199,9 @@ answering, **Try again**. It goes by itself once deadwax answers.
   Downloaded playlists and "Only downloaded albums play until deadwax is back." at its top. It changes
   only when you're not looking at it (another tab, an album open over it, the app in the background), so
   it never moves under your finger; until then the list you were on stays, with every album not on the
-  phone dimmed. ••• > **Your albums** (or **Albums**, without a library of your own) takes you to the full
+  phone dimmed. ••• > **Your Albums** (or **Albums**, without a library of your own) takes you to the full
   list, dimmed but for what's here; ••• > Refresh checks whether deadwax is back; ••• > **Shuffle
-  downloads**, or a pull, shuffles the songs on the phone (see [Shuffling your
+  Downloads**, or a pull, shuffles the songs on the phone (see [Shuffling your
   library](#shuffling-your-library)).
 - **The Queue** dims the songs that aren't on the phone; a tap on one does nothing (see [the Queue](#queue)).
 - **An album's page** shows what's on the phone, dims the rest, and Play, Shuffle and a pull down play only
@@ -4222,7 +4234,7 @@ answering, **Try again**. It goes by itself once deadwax answers.
 ## The checks
 
 **Written while the tab was called You.** Where the checks below send you to it, they name the tab and its pages as
-Settings has them now - Settings > Getting albums, Playback, Downloads, Account and About, and Debug under Settings >
+Settings has them now - Settings > Getting Albums, Playback, Downloads, Account and About, and Debug under Settings >
 This phone - and the web app's managing pages as its desktop sidebar has them, under Manage. Read a list of ticks as a
 row with a menu ([Settings](#settings)). Checks 310-319 are the new layout's own.
 
@@ -4230,7 +4242,7 @@ Phase 1 exists to answer these on the phone. Note what you see for each.
 
 1. **Sign in and count.** Sign in with your Navidrome account. The Library shows your albums: does
    the count above them match the web app's Library? And All albums against the web app's All music?
-   If you're an admin, Settings > This phone > Debug > Library says how many each list had and how long it took to
+   If you're an admin, Settings > This Phone > Debug > Library says how many each list had and how long it took to
    come: note the times.
 2. **The joins.** Find the test album under All music > All albums ("start test" in Find), tap song 9
    and let it run into song 10: one unbroken tone, with no gap, click or blip. Then a live or
@@ -4295,7 +4307,7 @@ The tests can't reach these either. Note what happens.
    filled arrow, "Downloaded · ... MB" in its menu, and Settings > Downloads lists it with **Checked** (or
    Checking… for a moment). Does a 24-bit 192 kHz album check in reasonable time (Debug > Downloads)?
 2. **Locked.** Ask for a big album, lock the phone and leave it for ten minutes: is it all here?
-3. **Wi-Fi only.** On mobile data, ask for an album: "Waiting for Wi-Fi", and Settings > Downloads' line
+3. **Wi-Fi Only.** On mobile data, ask for an album: "Waiting for Wi-Fi", and Settings > Downloads' line
    in amber. Back on Wi-Fi, does it start by itself? Then Wi-Fi and cellular: does it download on
    mobile data?
 4. **Airplane Mode.** Turn it on with an album downloaded: the amber strip, and the Library on
@@ -4307,7 +4319,7 @@ The tests can't reach these either. Note what happens.
    onto the strip and Downloaded, with no wait.
 7. **Back.** Turn Airplane Mode off: the strip goes ("Back online" with VoiceOver), the plays made
    offline turn up in Navidrome, and the Library is your albums the next time you come to it.
-8. **WireGuard off, away from home.** The strip says "Can't reach deadwax"; **Try again** while it's
+8. **WireGuard off, away from home.** The strip says "Can't reach deadwax"; **Try Again** while it's
    off, and the strip goes by itself once it's on.
 9. **Force quit mid-download.** Ask for an album, close the app from the app switcher, open it again:
    Settings > Downloads says downloads stopped, and they carry on.
@@ -4394,7 +4406,7 @@ hand: several of these ask how it compares.
 ### The EQ's first checks
 
 These came with the build that put the EQ's audio unit in, before it had anything to set but Debug's
-test (Settings > This phone > Debug > EQ); they still hold. Install the usual way, not with `--debug`: a Debug build's
+test (Settings > This Phone > Debug > EQ); they still hold. Install the usual way, not with `--debug`: a Debug build's
 EQ runs far slower than the one that ships. AirPods:
 
 - **E0a Muffle.** Play test sound 1. Debug's EQ says "Unit: In the graph: passing every sample
@@ -4418,20 +4430,20 @@ The EQ's own page, with AirPods unless it says. Install the usual way, not with 
 - **E2 The speaker, off.** Open it with the speaker playing: "iPhone speaker", "Connected now", the EQ
   switch off, a flat curve in grey, "Off: nothing changes the sound."
 - **E3 It follows the output.** Connect the AirPods and play: the page changes to "James's AirPods
-  Pro" by itself (if your finger isn't on a slider). The speaker is now under **Other outputs**, Off.
+  Pro" by itself (if your finger isn't on a slider). The speaker is now under **Other Outputs**, Off.
 - **E4 Bass Boost.** Preset > **Bass Boost**: the switch turns on; back on the EQ page the sliders
   show it, the curve shows the bass lifted, and the line says "Preamp -6.1 dB, so loud songs don't
   clip." You hear more bass - and everything a little quieter, which the volume buttons give back.
 - **E5 A slider.** Drag the 125 slider up and down while a song plays: the sound follows your finger,
   smoothly, never clicking; a small tick under your thumb at 0. Touch its column away from the knob:
   the knob doesn't jump. Double-tap it: back to 0. "Preset" now says "Custom".
-- **E6 Your preset.** **Save as Preset…**, call it "Mine": it's under "Your presets" in Preset. Try to
+- **E6 Your preset.** **Save as Preset…**, call it "Mine": it's under "Your Presets" in Preset. Try to
   save another as "bass boost": "There's already a preset called "Bass Boost"." Rename "Mine", then
   delete it - the sliders stay where they were.
 - **E7 On and off.** Flip the EQ switch on and off while a song plays, a dozen times: a clean A/B, no
   click.
 - **E8 Out and back in.** Take the AirPods out mid-song: it pauses, as before. Play: the speaker plays
-  Off - flat. Put them back in and play: Bass Boost again from the first sound. Then Settings > This phone > Debug > EQ:
+  Off - flat. Put them back in and play: Bass Boost again from the first sound. Then Settings > This Phone > Debug > EQ:
   what does **Start took** say?
 - **E9 Tune the presets.** Try each of the nine on two albums you know. Tell me any that sound wrong,
   and which way (too much, too little, the wrong place) - the numbers move to what you settle.
@@ -4470,10 +4482,10 @@ Needs deadwax 2.1.7 or later (`:experimental` for now). AirPods with no correcti
   Tell me how the curve changes when you choose the correction - does it fade across or jump?
 - **E19 Searching.** In the picker, search "hd650", "hd 650" and "airpods": each finds what you'd
   expect. Search "zzz": "AutoEq has no headphones called "zzz"." Then None: the correction goes, and
-  back on the EQ page the suggestion is back. Swipe it for **Not now**: it goes, and doesn't come back
+  back on the EQ page the suggestion is back. Swipe it for **Not Now**: it goes, and doesn't come back
   after closing the app and opening it again.
 - **E20 Offline.** Airplane mode (or WireGuard off away from home), then search: "Can't connect to
-  deadwax." with Try again - and the correction still plays. The suggestion isn't shown while
+  deadwax." with Try Again - and the correction still plays. The suggestion isn't shown while
   offline.
 - **E21 Headphone Accommodations.** If you use Headphone Accommodations (the iPhone's Settings > Accessibility >
   Audio & Visual), turn it off with a correction on: the two stack otherwise.
@@ -4485,7 +4497,7 @@ deadwax.
 
 - **E22 Advanced on.** At the bottom of the EQ page, turn **Advanced** on: the curve grows, with a
   handle for each filter; Correction lists the filters, lowest first; **Preamp** after Tone says
-  "Automatic". Then Settings > This phone > Debug's EQ section, **Render**: tell me both numbers.
+  "Automatic". Then Settings > This Phone > Debug's EQ section, **Render**: tell me both numbers.
 - **E23 The handles.** Drag a handle sideways, then up and down, then pinch it: the sound follows,
   its numbers show above the curve, its row changes too, and the Correction row says "- changed".
   Tell me whether a drag on the curve away from the handles still scrolls the page, and whether the
@@ -4525,7 +4537,7 @@ deadwax.
 ### The turntable's first checks
 
 These come with the build that adds the turntable's sound engine, before it has a screen. They use
-Settings > This phone > Debug > Test sounds > **The record's engine beside the song**. Install the usual way, not with
+Settings > This Phone > Debug > Test Sounds > **The record's engine beside the song**. Install the usual way, not with
 `--debug`.
 
 - **0a Both at once.** Play test sound 1, then tap **Start** on the record's engine. You hear both
@@ -4656,7 +4668,7 @@ check says; the numbers carry on from the turntable's.
   back to normal speed".
 - **38 The largest text.** At an accessibility text size: the readout's words stay inside its corner,
   and a long press on it shows `1.25x` large. On the cover, off 1x, there's no chip: the **•••**
-  menu's first line is "Speed 1.25x - back to normal speed", and it goes back to 1x.
+  menu's first line is "Speed 1.25x - Back to Normal Speed", and it goes back to 1x.
 
 ### Play history's checks (app 0.8)
 
@@ -4678,7 +4690,7 @@ the Mac, signed in as you.
   and Up Next goes on after it as it was. With VoiceOver: the row says "…, play again", a double tap
   says "Playing …", and the focus stays on the row.
 - **43 Not new songs.** Up Next draws a song started again straight after itself as one row, so this
-  one is counted in Debug. Turn on Airplane Mode and play a downloaded album, with Settings > This phone > Debug >
+  one is counted in Debug. Turn on Airplane Mode and play a downloaded album, with Settings > This Phone > Debug >
   Downloads' **Starts waiting to be sent** a look away: it goes up by one as each song starts. While
   one plays: pause and play, drag the arm on the turntable, take hold of the record and let go, move
   the speed fader off 1x and back, and lock the phone for a minute - the count doesn't move. Next: up
@@ -4688,14 +4700,14 @@ the Mac, signed in as you.
   sent**, press play, look again: the same - the song carries on its play rather than starting a new
   one. Next: up by one. Airplane Mode off afterwards.
 - **45 Offline.** Turn on Airplane Mode and play three downloaded songs: each shows in Up Next as it
-  starts, and Settings > This phone > Debug > Downloads counts them under **Starts waiting to be sent**. Close the app
+  starts, and Settings > This Phone > Debug > Downloads counts them under **Starts waiting to be sent**. Close the app
   (swipe it away), open it again still offline: Up Next still has them, and what you played before
   (the newest 100). Turn Airplane Mode off: the count goes to 0, and the web app's Up Next has the
   three, in order, before the plays they made counted in Navidrome.
 - **46 A long time away.** Days offline with the phone, playing as you do: back in reach, every song
   arrives in the web app's Up Next (Debug's events say "starts sent" with how many).
 - **47 Can't load.** Scroll up to the top with WireGuard off on mobile data (and nothing much kept):
-  "Couldn't load the songs you played before." at the top, with **Try again**; WireGuard on, Try again:
+  "Couldn't load the songs you played before." at the top, with **Try Again**; WireGuard on, Try Again:
   the older songs come, and the line goes.
 - **48 Someone else.** With logins on, sign out and sign in as someone else: none of the first
   person's songs in Up Next, nor sent as theirs.
@@ -4707,7 +4719,7 @@ the Mac, signed in as you.
 ### Your library's first checks (L0a-L0g)
 
 These came with the build that added [Debug's Your library](#debug), the first part of downloading
-your library by itself, when nothing downloaded yet. Settings > This phone > Debug > **Your library**, with **Follow
+your library by itself, when nothing downloaded yet. Settings > This Phone > Debug > **Your Library**, with **Follow
 your library** on - in the build after it, that switch is Settings > Downloads' **Download your library**,
 which downloads too (see [the next checks](#your-librarys-checks-50-63)). The web app is
 deadwax's own page (`/player/`) in Safari or on the Mac, signed in as you.
@@ -4724,12 +4736,12 @@ deadwax's own page (`/player/`) in Safari or on the Mac, signed in as you.
   Debug's last check, go to the Home Screen and back to the app: within seconds **Albums** is one more,
   and **Songs read** catches up.
 - **L0c Removed elsewhere.** Remove an album from your library in the web app. Back in the app a
-  minute later, or with **Check now**: **Missing** says 1. Ten minutes or more later, **Check now**:
+  minute later, or with **Check Now**: **Missing** says 1. Ten minutes or more later, **Check Now**:
   Albums is one fewer, Missing is None, and the Downloads events have "library byHand: ... 1 removed".
-- **L0d Unchanged.** **Check now** twice, with nothing played in between: the second's **Last check**
+- **L0d Unchanged.** **Check Now** twice, with nothing played in between: the second's **Last check**
   says "unchanged (304)". (A song played in between makes it a 200: the list carries when you last
   played each album.)
-- **L0e Removed here.** **Remove from my library** on an album's page in the app, then back to Debug:
+- **L0e Removed here.** **Remove from My Library** on an album's page in the app, then back to Debug:
   Albums is already one fewer - no ten minutes.
 - **L0f Would fit.** Note the "… fit in 20 GB" line; set Settings > Downloads' **Storage limit** to 5 GB:
   the line says fewer fit in 5 GB. Back to 20 GB: as before.
@@ -4745,7 +4757,7 @@ phone > Debug have a "library" line for everything it asks for and lets go, and 
 
 - **50 Overnight.** At home on Wi-Fi, turn on Download your library with the phone on charge, open the app, then lock
   the phone: in the morning your library is downloaded - or as much as fits, said in numbers in Settings > Downloads.
-  Note the time it took, and the size, and what Settings > This phone > Debug > Your library > In the background
+  Note the time it took, and the size, and what Settings > This Phone > Debug > Your Library > In the background
   lists. (If little came, try once more with the app open and Auto-Lock off: that tells iOS's background apart from
   the app's.)
 - **51 A star elsewhere.** Add an album in the web app (or star one in Amperfy): within 15 minutes of
@@ -4754,8 +4766,8 @@ phone > Debug have a "library" line for everything it asks for and lets go, and 
   first check that misses it, and goes at the next check ten minutes or more later (pull down on Settings >
   Downloads to check now). Try it once more with an album you'd also downloaded a song of yourself:
   that song stays.
-- **53 Add and Remove here.** **Add to my library** on an album's page: it starts downloading within
-  seconds (if it fits). **Remove from my library** on one it downloaded: the line under the button says
+- **53 Add and Remove here.** **Add to My Library** on an album's page: it starts downloading within
+  seconds (if it fits). **Remove from My Library** on one it downloaded: the line under the button says
   "Its download goes from this phone too.", and it goes within seconds.
 - **54 Only while charging.** Turn it on (Settings > Downloads, under the line of what fits) and unplug the
   phone while your library is downloading: what was downloading stops, and your library's albums say
@@ -4781,7 +4793,7 @@ phone > Debug have a "library" line for everything it asks for and lets go, and 
 
 - **61 In the background.** Add an album in the web app on the Mac, and leave the phone locked and not
   playing for an hour (the app not swiped away): note whether it came down without opening the app.
-  iOS decides when, and may not at all - Settings > This phone > Debug > Your library > In the background says whether
+  iOS decides when, and may not at all - Settings > This Phone > Debug > Your Library > In the background says whether
   iOS ran the app, when, and what came of it. Please send me those lines either way.
 - **62 Unplugged overnight.** With Only while charging on, start a big library downloading on the
   charger, note how many albums are on the phone (Settings > Downloads > Downloaded), then unplug the phone
@@ -4829,9 +4841,9 @@ one.
 - **70 Make one.** Library > Playlists > **+**: a name, **Create** - its page opens, empty, saying how
   to add songs. Then it's in the web app's Playlists, and Amperfy's, under the same name.
 - **71 Add to a playlist.** From an album's •••, a song's on an album page, a song's and the top one
-  on a playlist's page, and Now Playing's •••: **Add to a playlist…** opens your playlists - does it
+  on a playlist's page, and Now Playing's •••: **Add to a Playlist…** opens your playlists - does it
   say what you're adding, with the one changed last at the top? Tap one: it closes and says "Added 11
-  songs to …". Then **New playlist…** in it: a name, Create - "Made … with …". In the web app, the songs
+  songs to …". Then **New Playlist…** in it: a name, Create - "Made … with …". In the web app, the songs
   are there, in that order. Then, ideally with the server slow: tap a playlist, close the picker while
   it says Adding…, open it again (or Now Playing's) and tap the same one - is it still Adding…, and
   are the songs in the playlist only once?
@@ -4866,7 +4878,7 @@ songs from a few albums, on Wi-Fi, with the web app open beside the phone.
   becomes a ring, the page says "Downloading - 4 of 12 songs" as they come, and Settings > Downloads has its
   row ("3 of 12 songs to go") with a bar. Once all are here: "This playlist is downloaded - it plays with
   no connection." Then Airplane Mode, force-quit the app and open it again: in the Library (it may open
-  on Downloaded), Downloaded has **Downloaded playlists** with its count; the playlist opens, every song
+  on Downloaded), Downloaded has **Downloaded Playlists** with its count; the playlist opens, every song
   is bright, and Play, Shuffle and a song's tap play it - across albums, each with its own cover. Library
   > Playlists, still in Airplane Mode: it's listed, bright.
 - **78 Kept in step.** Add a song to it in the web app, then open it on the phone: the song comes (the
@@ -4879,7 +4891,7 @@ songs from a few albums, on Wi-Fi, with the web app open beside the phone.
   with …" and has no Remove Download. **Remove Download** on the playlist (the mark, or its •••): the song
   you downloaded yourself and the album's songs stay; the rest go. With Download your library on and an
   album of your library in the playlist, turn the switch off: the playlist's songs stay.
-- **80 Where it is.** Library > Downloaded > **Downloaded playlists**: the playlist, by name. Settings >
+- **80 Where it is.** Library > Downloaded > **Downloaded Playlists**: the playlist, by name. Settings >
   Downloads > Downloaded: the playlist first, "12 songs · 412 MB", its songs not under an album row of
   their own; tap it for its page; swipe it to Remove. **Remove All Downloads**: does the question say the
   downloaded playlists go too and stay in your playlists? Afterwards, Downloaded playlists is empty and
@@ -4972,7 +4984,7 @@ button (still app 0.9). Earlier checks' "Library > Playlists" is now the switch'
   triangle and word plainly readable; Shuffle beside it the web app's grey, the same height and corners.
   Pressed, Play darkens, its word staying white, and Shuffle's shading turns over, as the web app's do. The
   other purple buttons - Add to my library, the EQ's Use for, Create in the
-  picker, Sign in, Try again - the same purple. Does it look like the web app's Play on your screen?
+  picker, Sign In, Try Again - the same purple. Does it look like the web app's Play on your screen?
 - **100 Find on Playlists.** On Playlists, type part of a playlist's name: only the playlists that hold
   it; nonsense: "No playlists match “…”." Back on Albums, Find holds the albums' own words.
 - **101 VoiceOver and Reduce Motion.** VoiceOver reads the switch as the Library's pages, Albums and
@@ -5020,7 +5032,7 @@ order and Grid or list are in the Library's •••, and All music is a submen
   "Plays…": "Only downloaded albums play until deadwax is back.", the albums not on the phone dimmed.
   Airplane Mode off: in a moment, "Plays the 5 albums you have" - the albums that didn't come are asked
   for again by themselves. (Should one still not come, the line says "Plays 4 of the 5 albums you have -
-  the rest didn't load", with Try again under it.)
+  the rest didn't load", with Try Again under it.)
 - **110 Offline.** Airplane Mode: the Artists page lists as before, an artist with nothing downloaded
   dimmed. Force-quit and open in Airplane Mode: the artists of your downloaded albums, under "Only the
   artists of downloaded albums show until deadwax is back." Open one: their downloaded albums, Play and
@@ -5050,7 +5062,7 @@ break-glass `deadwax` sign-in.
   songs further down the list than you've scrolled among them. Type a word quickly: one list, not one a
   letter. Clear Find: every song again, from the top - a spinner first, never "No songs yet.". Nonsense:
   "No songs match “…”."; type on from it: the line keeps naming what was searched until the new words are.
-- **116 All songs' Shuffle.** Open All songs: Shuffle at its top ("Getting ready…" for a moment the first
+- **116 All songs' Shuffle.** Open All songs: Shuffle at its top ("Getting Ready…" for a moment the first
   time). Tap it: the collection shuffled - songs of albums not in your library among them - starting the
   moment you tap. Press Next 160 times or so: it keeps going past 200. Then ••• > Shuffle on the Library:
   only your library's songs. Pull down on All songs: it refreshes, no shuffle - the spinner staying until
@@ -5065,7 +5077,7 @@ break-glass `deadwax` sign-in.
   each page keeps its own words, and Songs' list is still the found one.
 - **119 Offline.** With All songs scrolled some way, turn on Airplane Mode: the songs stay, those not
   downloaded dimmed (a tap does nothing); scrolling to the end fetches no more and shows no spinner.
-  Shuffle reads "Shuffle downloads" and plays only songs on the phone. The Library's ••• has no All
+  Shuffle reads "Shuffle Downloads" and plays only songs on the phone. The Library's ••• has no All
   music offline, so for the empty page use logins off (117's): force-quit, open in Airplane Mode and
   swipe to Songs - "Songs show here once deadwax is back." And at the very end of what All songs has
   fetched, turn on Airplane Mode, wait, and turn it off without scrolling: more songs come.
@@ -5119,7 +5131,7 @@ rest work on either. As with 121-129, the web app's Search is the one to compare
   and the tracklist. Back: the list as you left it.
 - **132 Pressings.** On that page tap **Pressing**: every pressing, the usual one ticked, each with its format,
   year, country and label and how it compares ("+1 bonus track: …"). Pick another: its facts and tracklist
-  under Pressing, a track it adds marked **Bonus**, one it leaves out under "Not on this pressing", the line
+  under Pressing, a track it adds marked **Bonus**, one it leaves out under "Not on This Pressing", the line
   above the tracklist saying what it is ("This pressing adds 1 track"). An album of more than 30 pressings
   (a famous one): the filter; type "JP" and it says how many match.
 - **133 Held, and maybe.** An album of yours with no MusicBrainz ids (a folder never matched to a release):
@@ -5144,11 +5156,11 @@ rest work on either. As with 121-129, the web app's Search is the one to compare
   reads the pressing chosen; in the picker, the one ticked reads as selected.
 - **140 Typing offline.** Airplane Mode on, type new words ("portishead", then "ab"), and wait a few seconds:
   "Search works once deadwax is back." stays - never an empty list. Airplane Mode off: the words are searched,
-  your library's rows drawn in the list, never left behind "Show 3 from your library".
+  your library's rows drawn in the list, never left behind "Show 3 from Your Library".
 - **141 The places hold their height.** Words whose albums are slow to come (a busy evening for MusicBrainz,
-  or the Wi-Fi throttled): watch the "Searching…" line in Albums become the albums, **Show 2 more albums**, or
-  the failure with **Try again** at its end - the sections below never move. The same at the largest text size
-  (Settings, Accessibility, Larger Text): one line, the words cut short with "…", Try again still on it.
+  or the Wi-Fi throttled): watch the "Searching…" line in Albums become the albums, **Show 2 More Albums**, or
+  the failure with **Try Again** at its end - the sections below never move. The same at the largest text size
+  (Settings, Accessibility, Larger Text): one line, the words cut short with "…", Try Again still on it.
 - **142 A held album, left.** Tap an album of yours that MusicBrainz found (the row spins), and before it opens
   tap the Library tab: Library stays as it was, and back in Search nothing has opened. Tap one again and,
   while it spins, open another row: only that row's page opens.
@@ -5165,7 +5177,7 @@ artist you don't have's page (still app 0.10). Compare with the web app's Search
 
 - **144 An artist you don't have.** Type an artist none of whose albums you have: Artists lists them after
   yours, their line saying who they are ("Bristol trip hop group · Group · GB"). Tap them: their page - their
-  name, "Group · Bristol · since 1988" under it, then Albums with **Studio only** on, their studio albums
+  name, "Group · Bristol · since 1988" under it, then Albums with **Studio Only** on, their studio albums
   newest first, each with its cover and "1998 · not in your library". The same artist in the web app: the
   same albums in the same order. Tap one: the album you don't have's page. With the largest text size (Settings >
   Accessibility > Display & Text Size > Larger Text), open another artist's page: Albums doesn't move down as
@@ -5173,7 +5185,7 @@ artist you don't have's page (still app 0.10). Compare with the web app's Search
 - **145 An artist you have, once.** Type an artist you have ("portishead"): Artists shows yours once, with
   its albums in your library - never a second row for them from MusicBrainz - and other artists of that name
   below it. Type "dummy portishead": no artists you don't have.
-- **146 Studio only.** On that page turn **Studio only** off: their live albums and compilations join the list
+- **146 Studio only.** On that page turn **Studio Only** off: their live albums and compilations join the list
   ("2008 · Live album · not in your library"), the list on screen until they're in. Go back and open the page
   again: Studio only as you left it, and the albums there at once. An artist with only live albums, Studio only
   on: "No studio albums found - turn off Studio only to see them all."
@@ -5182,7 +5194,7 @@ artist you don't have's page (still app 0.10). Compare with the web app's Search
   pressings" if you have two); tap it: the row spins, then your album's page.
 - **148 A song you don't have.** Type a song you don't have with its artist ("teardrop massive attack"): Songs
   lists it after yours, "Massive Attack · Mezzanine". Tap it: the albums it's on open under it, the studio
-  album first ("Album · 1998"), compilations and live albums behind **On 4 compilations and live albums**;
+  album first ("Album · 1998"), compilations and live albums behind **On 4 Compilations and Live Albums**;
   tap that and they show. Tap the song again: they fold away. The same words in the web app: the same song,
   the same albums in the same order.
 - **149 The song on its album.** Tap one of those albums: its page opens with a pressing that has the song
@@ -5227,19 +5239,19 @@ artist you don't have's page (still app 0.10). Compare with the web app's Search
   rows in the same order.
 - **159 MusicBrainz away under what's saved.** With deadwax unable to reach MusicBrainz (or past its rate
   limit), type saved words: what's saved drawn, and under it "Showing earlier results - searching for more isn't
-  working right now." with **Try again**; tap it once MusicBrainz is back: its rows added below.
+  working right now." with **Try Again**; tap it once MusicBrainz is back: its rows added below.
 - **160 A chip's rows stay put.** Type an album's words and tap **Albums** at once, then watch while MusicBrainz
   answers: what's saved first, MusicBrainz's albums below it, and a row once drawn never moves - at the largest
   text size too. Tap **All** and **Albums** again: the same rows, in the same places.
-- **161 More albums.** In the Albums view of words with many albums ("live"): at the foot, **More albums**; tap it:
+- **161 More Albums.** In the Albums view of words with many albums ("live"): at the foot, **More Albums**; tap it:
   "Loading…", then up to 12 more below, nothing above them moving, VoiceOver saying "12 more albums found" (fewer
   when some are yours; a page all of yours says "The next 3 albums found are all in your library already."). Keep tapping: the list grows a page
   at a time; at the end "No more results." or "That's all for this search - add a word to narrow it." The same
-  in Artists (**More artists**) and Songs (**More songs**).
-- **162 More, left behind.** Tap **More albums** and type a letter before it comes: the page doesn't land under
-  the new words, and nothing is said of it; delete the letter: **More albums** again, not "Loading…". On a slow
-  connection, tap **More albums**, then the **Songs** chip and **More songs**, then **Albums** again: More albums
-  still asking, then its page - never stuck on "Loading…". On a slow connection, tap **More albums** and, with
+  in Artists (**More Artists**) and Songs (**More Songs**).
+- **162 More, left behind.** Tap **More Albums** and type a letter before it comes: the page doesn't land under
+  the new words, and nothing is said of it; delete the letter: **More Albums** again, not "Loading…". On a slow
+  connection, tap **More Albums**, then the **Songs** chip and **More Songs**, then **Albums** again: More Albums
+  still asking, then its page - never stuck on "Loading…". On a slow connection, tap **More Albums** and, with
   "Loading…" showing, Airplane Mode on: the button and MusicBrainz's rows go; off: they're back, More with Try
   again or the page.
 - **163 Words searched before.** Search some words, then others, then the first again: the first list is drawn
@@ -5249,7 +5261,7 @@ artist you don't have's page (still app 0.10). Compare with the web app's Search
   back." - nothing drawn from the answers kept; off: searched, your library's rows with the rest.
 - **165 VoiceOver in a chip's view.** Tap **Albums** with words typed: "Showing albums.", then "In your library: 2
   albums.", then what MusicBrainz and what's saved brought ("Found earlier: 1 album. More found: 3 albums."), each
-  once. More's button reads its words ("More albums", "Loading…", "Try again").
+  once. More's button reads its words ("More Albums", "Loading…", "Try Again").
 
 ### Requests' checks, slice 1 (166-179)
 
@@ -5279,19 +5291,19 @@ one on the phone is checked from 180.
 - **171 Opening, left behind.** On a slow connection, tap a Done row below the first five, then tap Library before
   the page opens: nothing opens over the Library, and nothing opens by itself back on Requests. The same with Now
   Playing opened meanwhile. A row that can't open says why under it.
-- **172 Cancel, asked first.** Tap ✕ on a waiting download: the question in the card, **Keep it** and **Cancel
-  download**; tap ✕ again: it closes. Tap ✕ on another card while one asks: only the new one asks. Tap **Cancel
-  download**: the card dims, "cancelling…", then goes to Needs attention as Cancelled. In Settings > Getting albums turn
+- **172 Cancel, asked first.** Tap ✕ on a waiting download: the question in the card, **Keep It** and **Cancel
+  Download**; tap ✕ again: it closes. Tap ✕ on another card while one asks: only the new one asks. Tap **Cancel
+  Download**: the card dims, "cancelling…", then goes to Needs attention as Cancelled. In Settings > Getting Albums turn
   **Confirm before cancelling** off: ✕ cancels at once. Turn it back on.
 - **173 Another source and Same source again.** A download under Needs attention with sources left: **Another
-  source · 2 left**; tap it: both buttons wait, "Trying another source…", then the row moves to Waiting, a try on.
-  **Same source again** on one a peer stopped: "Trying again…" - and if it's refused, why in red under the reason.
-- **174 Clear done.** Tap **Clear done**: the Done rows and the finished ones under Needs attention go at once and
+  Source · 2 Left**; tap it: both buttons wait, "Trying Another Source…", then the row moves to Waiting, a try on.
+  **Same Source Again** on one a peer stopped: "Trying Again…" - and if it's refused, why in red under the reason.
+- **174 Clear done.** Tap **Clear Done**: the Done rows and the finished ones under Needs attention go at once and
   stay gone; the web app's Requests agrees after its next look.
 - **175 Logins on.** As a user, a download someone else asked for too: "Someone else asked for it too", its ✕
-  read as "Leave …", the question "Leave this download? …" with **Leave it** - it goes from your list and carries
+  read as "Leave …", the question "Leave this download? …" with **Leave It** - it goes from your list and carries
   on in theirs, and VoiceOver says "…: left - it carries on for whoever else asked". As an admin: "Asked by you
-  and ethan", and **Cancel for everyone**. As someone without Get albums: no buttons under Needs attention, and
+  and ethan", and **Cancel for Everyone**. As someone without Get albums: no buttons under Needs attention, and
   "Getting albums is off for you - ask an admin."
 - **176 Offline and the background.** Airplane Mode on with Requests showing: the offline banner and "Requests
   show once deadwax is back." - no rows, no badge, Clear done dimmed. Off: the rows back at once, then current.
@@ -5306,8 +5318,8 @@ one on the phone is checked from 180.
   and goes once it's filed. The same with Now Playing opened from Search, and opened twice in a row.
 - **179 The largest text** (the iPhone's Settings > Accessibility > Display & Text Size > Larger Text, all the way up). On
   Requests the covers stay small and each title reads, on up to three lines; the ✕ and ▶ stay small. A
-  card's question puts **Keep it** over **Cancel download**, and Needs attention puts **Another source · 2 left**
-  over **Same source again**, each read whole. Nothing overlaps, and the last card clears the whole bar at the
+  card's question puts **Keep It** over **Cancel Download**, and Needs attention puts **Another Source · 2 Left**
+  over **Same Source Again**, each read whole. Nothing overlaps, and the last card clears the whole bar at the
   foot, the mini player included; the badge sits clear of the mini player above it. Tap a Done row below the first
   five: its album opens; go Back and tap its ▶: it plays at once.
 
@@ -5318,7 +5330,7 @@ Compare with the web app on the Mac, the same album and pressing open in both: t
 same words. Check 187 wants logins on; the rest work either way. Use an album you're happy to have in your library.
 
 - **180 Get an album, end to end.** In Search, find an album you don't have and open it. Under the pressing's facts:
-  **Get the album**. Tap it: **Choose a source** slides up, the album and pressing under its title, "Looking for …"
+  **Get the Album**. Tap it: **Choose a Source** slides up, the album and pressing under its title, "Looking for …"
   and "This takes a few seconds.", then the cards. Tap the best match's **Get** (the solid one): the sheet closes and
   Requests shows at its top, the album already there under Waiting, "starting…", before deadwax has answered. Let it
   download and be filed, then tap its **▶** under Done: it plays. Go back to Search: you're on the album's page as you
@@ -5331,14 +5343,14 @@ same words. Check 187 wants logins on; the rest work either way. Use an album yo
   app's page for the same pressing says the same. Cancel it in Requests and go back to the page: the line goes within
   a moment. Put the app in the background for a minute and bring it back: the line is asked again, and nothing on the
   page jumps when it lands.
-- **183 Why it scored that.** In the sheet, tap a card's score: **Why it's a 92% match**, the edition words in the
+- **183 Why it scored that.** In the sheet, tap a card's score: **Why It's a 92% Match**, the edition words in the
   folder's name, and the six parts with their percentages and what each measures. The same card in the web app's
   sheet has the same score, parts and words. Tap the score again: it folds, and nothing above it moved.
 - **184 The chips and the sort.** Tap **Lossless**: the list narrows, and the purple edge and solid Get move to the
-  best match left. Sort by **Highest quality**: the best match keeps its edge wherever it lands. Press chips until
-  none match: "41 sources found - none match your filters." and **Clear filters**, which brings them all back. Under
+  best match left. Sort by **Highest Quality**: the best match keeps its edge wherever it lands. Press chips until
+  none match: "41 sources found - none match your filters." and **Clear Filters**, which brings them all back. Under
   the cards, "Searched for “…” · 41 sources, 4 match your filters" agrees with what's shown.
-- **185 Search again, and Cancel.** Tap **Search again**: a field opens with the words searched, the keyboard up.
+- **185 Search again, and Cancel.** Tap **Search Again**: a field opens with the words searched, the keyboard up.
   Change them (drop the artist, say) and tap **Search**: "Looking for …" again, then cards, the line under them naming
   your words. Words that find nothing: "Nothing found for “…”." with the field there to try again. Tap **Cancel**
   while it searches: the sheet goes, and Get the album searches afresh.
@@ -5381,11 +5393,11 @@ meanwhile. Compare with the web app on the Mac, the same album open in both. 196
 two accounts (one can be an admin); the rest work either way.
 
 - **193 The version, and Getting albums' three.** install.sh says "Installed deadwax 0.12 (12), runs until …", and
-  Settings > About reads 0.12 (12). Settings > Getting albums: **When I tap Get** (Show me the sources, Pick the best
+  Settings > About reads 0.12 (12). Settings > Getting Albums: **When I tap Get** (Show me the sources, Pick the best
   source for me), **Quality floor** (Any, 320 kbps, Lossless, 24-bit) and **Format** (Any, Prefer lossless, Lossless
   only), each with a tick on what the web app's Settings shows, the web app's note under them, then Confirm before
   cancelling.
-- **194 Chosen on the phone, kept on deadwax.** On the phone choose **Lossless** and **Lossless only**: the ticks move
+- **194 Chosen on the phone, kept on deadwax.** On the phone choose **Lossless** and **Lossless Only**: the ticks move
   at once. In the web app's Settings (reload it), the same two are chosen. Choose **Any** there, then open Settings >
   Getting albums on the phone (or pull down): Any is ticked. Get an album: the sheet's chips start at the floor you
   chose.
@@ -5393,28 +5405,28 @@ two accounts (one can be an admin); the rest work either way.
   says it's looking, then closes onto Requests, the download under Waiting or Downloading, its source the one the
   web app would mark as the best match. Then Get an obscure album, or one whose sources are all MP3 with the floor
   at Lossless: the sources show, and above them "No close match that passes your filters - choose a source
-  yourself." With VoiceOver, it's said after how many sources there are. Tap **Search again** and **Search**:
+  yourself." With VoiceOver, it's said after how many sources there are. Tap **Search Again** and **Search**:
   nothing is picked. Choose Show me the sources again afterwards.
 - **196 Join from the album's page.** Logins on: as one person, Get an album and leave it downloading. As the
   other, on the phone, open the same album and pressing: "Already downloading for someone else", "Join it to have
-  it in your Requests too - …" and **Join this download**. Tap it: "Joining…", then "Joined - it's in your
+  it in your Requests too - …" and **Join This Download**. Tap it: "Joining…", then "Joined - it's in your
   Requests.", and the line becomes "Already downloading". Requests lists the download, as "Someone else asked for it
   too". Without Get albums (an admin takes it in the web app's People, then open Settings), the line has no Join and
   says nothing of joining.
 - **197 Add to my library.** Logins on: as one person, have an album filed. As the other, open it on the phone:
   "In the collection, not in your library", "It's already here - add it to your library to keep it with your
-  music." and **Add to my library**. Tap it: "Adding…", then "Added to your library.", and the line becomes
+  music." and **Add to My Library**. Tap it: "Adding…", then "Added to your library.", and the line becomes
   "Already in your library". The Library's Your albums show it, and Search marks it as yours. In the web app, it's
   in that person's library too.
-- **198 Join and Add in the sheet.** With **Pick the best source for me** on, Get a pressing that's downloading
-  for someone else: nothing is picked - the sheet shows the line, with **Join this download**; tap it: the sheet
-  closes onto Requests, the download there. Get one that's in the collection but not yours: **Add to my library**
+- **198 Join and Add in the sheet.** With **Pick the Best Source for Me** on, Get a pressing that's downloading
+  for someone else: nothing is picked - the sheet shows the line, with **Join This Download**; tap it: the sheet
+  closes onto Requests, the download there. Get one that's in the collection but not yours: **Add to My Library**
   in the sheet's box; tap it: the box says "Already in your library", with "Added to your library." under it.
 - **199 A Join refused.** Open a page with Join on the phone, then in the web app (as whoever asked for it)
   cancel the download and Clear done. Tap Join on the phone: under the button, which stays, why it can't be
   joined now ("That download has been cleared from the list since - get it again.", or that it has been
   cancelled). Go back and open the album again: the line says nothing's on its way.
-- **229 Offline.** With Settings > Getting albums showing, Airplane Mode on: "Getting albums works once deadwax is
+- **229 Offline.** With Settings > Getting Albums showing, Airplane Mode on: "Getting albums works once deadwax is
   back." under the three, which can't be chosen. Back, they can, and a choice made in the web app meanwhile shows.
 - **230 Not saved.** (Only if you can make deadwax's database read-only for a minute, or you see it anyway.) A
   choice goes back to what it was, with "Not saved." and why under the three; VoiceOver says it. "deadwax can't
@@ -5429,19 +5441,19 @@ two accounts (one can be an admin); the rest work either way.
 
 After review, four more, for what the review changed:
 
-- **233 Swiped away while it looks.** With **Pick the best source for me** on, Get a well-shared album and, while
+- **233 Swiped away while it looks.** With **Pick the Best Source for Me** on, Get a well-shared album and, while
   it says it's looking, swipe the sheet down and let go: the sheet goes, and nothing is got - Requests has no new
   download, then or a minute later. Get it again, swipe halfway and pull the sheet back up: it carries on, and
   picks as it would have.
 - **234 Back after a Search of your own.** With Pick the best source for me on, Get an album, tap **Search
-  again**, change the words and tap a chip off. Tap **Search** and, while it's looking, turn Airplane Mode on;
+  Again**, change the words and tap a chip off. Tap **Search** and, while it's looking, turn Airplane Mode on;
   wait for the sheet to say why (up to five minutes, if iOS keeps the search open). Airplane Mode off: the sheet
   searches your words again, the chips as you left them, and shows the sources - nothing is picked, and the sheet
   stays.
-- **235 Join and Add out of reach.** With the sheet showing **Join this download** or **Add to my library**,
+- **235 Join and Add out of reach.** With the sheet showing **Join This Download** or **Add to My Library**,
   Airplane Mode on: the box dims and the button can't be tapped. Off again: it can.
-- **236 No answer in time.** (Hard to make happen - skip it if it won't.) In the sheet, tap **Join this
-  download** (or **Add to my library**) and at once turn WireGuard off. After about a minute the box says "deadwax
+- **236 No answer in time.** (Hard to make happen - skip it if it won't.) In the sheet, tap **Join This
+  Download** (or **Add to My Library**) and at once turn WireGuard off. After about a minute the box says "deadwax
   didn't answer in time, so you may have joined it anyway. …" (or "… it may have been added anyway. …"), never that
   it was refused; if it says deadwax couldn't be reached instead, iOS dropped the connection at once, which is fine
   too. WireGuard back on: Requests (or Your albums) shows whether it went through, and a second tap does no harm.
@@ -5463,7 +5475,7 @@ not 166: Phase 6's checks are being written at the same time and take the number
   up on it - and over the mini player with it (until the build after Noto Sans the mini player sat on the
   keyboard). Scroll the results to the end: the last row clears the keyboard, with no gap the bar's height above
   it. Put the keyboard away: the bar and the mini player are back where they were. The same with the Library's
-  Find and Settings > This phone > Change address.
+  Find and Settings > This Phone > Change Address.
 - **203 The Library's top.** On Albums: the magnifying glass, the switch, the •••, evenly spaced - the switch
   filling the room - and no Find field. Swipe to Playlists and Artists: the same top, no **+**. The switch's
   purple line moves to the page as you swipe and as you tap. Does the top look complete?
@@ -5471,11 +5483,11 @@ not 166: Phase 6's checks are being written at the same time and take the number
   the albums found. Swipe to Playlists: the field empty, "Find in playlists"; type there; swipe back: the albums'
   words again. **Cancel**: the field goes, and every page shows everything (look at Playlists too). Open it again
   and press the keyboard's Search: the keyboard goes, the words stay; tap the magnifying glass: the keyboard back.
-- **205 New playlist.** On Playlists, ••• > **New playlist**: the sheet the **+** opened, and Create opens the new
+- **205 New playlist.** On Playlists, ••• > **New Playlist**: the sheet the **+** opened, and Create opens the new
   playlist's page. In Airplane Mode it's dimmed.
 - **206 Square corners.** The album page's cover, Now Playing's, the tiles and rows, Up Next's and Info's covers,
   Search's rows: the smallest of corners. The line over the mini player, the first ask on Downloaded, the
-  sign-in's fields, the "In your library" badge, Up Next's Shuffle and Repeat, the EQ's held value, the Try again
+  sign-in's fields, the "In your library" badge, Up Next's Shuffle and Repeat, the EQ's held value, the Try Again
   buttons: small square corners, no round ends. Still round: artists' pictures, your initial on Settings, the download
   rings, the EQ's knobs, the two buttons at the Library's top. The turntable as it was.
 - **207 VoiceOver.** The bar reads as a tab bar, each tab its name, the one you're on selected. The switch reads
@@ -5570,7 +5582,7 @@ follow Noto Sans's.
 in Safari. Use deadwax's plain `http://` address, as the app has it - once on the home Wi-Fi, once over WireGuard
 with Wi-Fi off. 237-243 want logins on, and 241 two accounts (one an admin); 244-246 work either way. Since the build
 with [Edit album](#edit-album), Edit an album opens Choose the folder in the app (no line under it, no arrow) and an
-album's ••• has **Edit album** where Edit in the web app was: those parts of 237, 238, 241 and 242 are 320 and 321's
+album's ••• has **Edit Album** where Edit in the web app was: those parts of 237, 238, 241 and 242 are 320 and 321's
 now, and the footer says "Edit an album is the app's own; the others open in the web app, in Safari." Since the
 build with [Server settings](#server-settings), Server settings opens in the app, and the Library's Set up Navidrome
 opens its Connections page over the Library: 244 is 369's now. Since the build with the [Event log](#event-log), it
@@ -5583,9 +5595,9 @@ the Mac's People (or the phone's), and look at the app alone. Since the build th
 nothing of 237-246's Safari is left in the app at all: 388-391 check that.
 
 - **237 The version, and Manage.** install.sh says "Installed deadwax 0.13 (13), runs until …", and Settings > About
-  reads 0.13 (13). As an admin, Settings has **Manage** between Downloads and Account: **Edit an album** (with "Opens the
+  reads 0.13 (13). As an admin, Settings has **Manage** between Downloads and Account: **Edit an Album** (with "Opens the
   web app's Library: open an album there, then Edit. An album's ••• here has Edit in the web app too." under it),
-  **Needs a look**, **Library care**, **People**, **Server settings** and **Event log**, each with an arrow at its
+  **Needs a Look**, **Library Care**, **People**, **Server Settings** and **Event Log**, each with an arrow at its
   right, and under them "These open in the web app, in Safari." and the line about Safari's own sign-in.
 - **238 Each row opens its page.** Tap each row in turn, coming back to the app between them: Edit an album opens the
   web app's Library; Needs a look, Library care, People, Server settings and Event log each open that very page in
@@ -5611,12 +5623,12 @@ nothing of 237-246's Safari is left in the app at all: 388-391 check that.
 - **242 An album's Edit in the web app.** As an admin, open an album and tap the top •••: after the download items,
   **Edit in the web app**, with Safari's compass. Tap it: the same album's page in the web app, with **Edit** at
   its top. Try an album whose name has an accent or a slash in it. A song's ••• has no such item.
-- **243 Change password.** Settings > Account has **Change password** above Sign out, with "Opens the web app's You:
+- **243 Change password.** Settings > Account has **Change Password** above Sign out, with "Opens the web app's You:
   Change password is under Account there. It changes the password of whoever is signed in in Safari." under it. Tap
   it: the web app's You (its Settings now), with Safari's signed-in name at its top and Change password under Account.
   (Don't change it unless you mean to.) Signed in as `deadwax` (the emergency admin), Account has Sign out alone.
 - **244 Set up Navidrome.** Only if you can take Navidrome's address away for a moment (in the web app's Server
-  settings > Connections, on a test setup): the Library shows "Connect Navidrome" with **Set up Navidrome**. Tap it:
+  settings > Connections, on a test setup): the Library shows "Connect Navidrome" with **Set Up Navidrome**. Tap it:
   Safari opens the web app's Server settings, at its first tab; Connections is the third. Put the address back.
 - **245 Offline, and Safari turned off.** Turn off Wi-Fi and WireGuard: Manage's rows dim and do nothing when
   tapped, the footer says "These open once deadwax is back.", Change password dims, and the album's ••• has no Edit
@@ -5634,7 +5646,7 @@ nothing of 237-246's Safari is left in the app at all: 388-391 check that.
 0.13 (13)).
 
 - **247 Search again, at the top.** Get an album that many peers share, so the cards run past the screen. At the
-  top, **Cancel** at the left, "Choose a source" whole in the middle (not cut short) and **Search again** at the
+  top, **Cancel** at the left, "Choose a Source" whole in the middle (not cut short) and **Search Again** at the
   right - there only once sources are shown, not while it's looking. Scroll down a little and tap it: the field opens
   above the chips with the words searched, the keyboard up, the list still where you left it; change them and tap
   **Search** - "Looking for …", then the cards. Tap the top one, then scroll to the end and tap the one under the
@@ -5706,7 +5718,7 @@ Do 652 instead.
   order), and close each: the row is where it was, with no jump as each goes. Push an album and swipe back: the row
   doesn't move. If any of the row still touches the island, or sits lower than it did, a screenshot of it says where
   it stands - and then,
-  without opening anything else first, Settings > This phone > Debug's **Library** section: its **Top** line
+  without opening anything else first, Settings > This Phone > Debug's **Library** section: its **Top** line
   ("row … · window … · down … · …") is the row's last measure; send it as it reads. "held, row settled above the
   window" in it means the row stood above the screen's edge and was brought down from there.
 
@@ -5753,11 +5765,11 @@ and the Library's icon sharp (still app 0.13 (13)).
 change is needed: it works with the deadwax you already run.
 
 - **260 From an album's •••.** Open an album of FLACs (a 24-bit one if there is one) and tap the top •••: the last part
-  of the menu has **Album info** with an ⓘ - above Edit album (Edit in the web app before Phase 8), as an admin. Tap
+  of the menu has **Album Info** with an ⓘ - above Edit album (Edit in the web app before Phase 8), as an admin. Tap
   it: a sheet with the cover, title and artist, then **Quality** ("FLAC · 24-bit / 96 kHz · all 10 songs", Bitrate,
   Channels "Stereo"), **The
-  album** (Songs, Length, Size) and **On this phone**, at once. Then, after a moment of "Reading the album's
-  files…", **The release** and **MusicBrainz**. Does the reading line show for long? **Done** closes it. A song's
+  Album** (Songs, Length, Size) and **On This Phone**, at once. Then, after a moment of "Reading the album's
+  files…", **The Release** and **MusicBrainz**. Does the reading line show for long? **Done** closes it. A song's
   ••• has no Album info.
 - **261 The format, against the files.** For the same album, compare Format and Bitrate with the web app's Debug or
   the files on the server: the depth and rate are the files' own, and the bitrate is about what Navidrome says
@@ -5768,7 +5780,7 @@ change is needed: it works with the deadwax you already run.
 - **262 A mix.** An album whose songs differ - some 16-bit and some 24-bit, or FLAC and MP3 - says the commonest
   first ("FLAC · 16-bit / 44.1 kHz · 8 of 10 songs") with the others under it, each "N of 10 songs".
 - **263 The release, from Picard's tags.** Open an album tagged by MusicBrainz Picard and compare The release with
-  its page on MusicBrainz (This pressing on MusicBrainz): Media ("CD", "2×CD", 12" Vinyl), Label, Catalogue
+  its page on MusicBrainz (This Pressing on MusicBrainz): Media ("CD", "2×CD", 12" Vinyl), Label, Catalogue
   number, Barcode, Country, Released, First released (only when it differs), Type, Status, Genres. Say any line that is
   missing or reads oddly - and whether anything shows as "Unknown" or empty (nothing should). Then an album deadwax
   downloaded and filed: Media (a 2-CD set "2×CD", never "2×CD + CD"), Country and Catalogue number, and Added "…,
@@ -5777,16 +5789,16 @@ change is needed: it works with the deadwax you already run.
   when it has a title), Media "2×CD" or "CD + DVD-Video". One kept as a folder per disc: as an admin, On the server
   says **Folders**, each on its own line.
 - **265 Copy and MusicBrainz.** Tap Copy beside Release: the button is a tick for a moment; paste in Notes - the id
-  whole, nothing else. The same for Barcode and (as an admin) the Folder. Tap **This pressing on MusicBrainz**:
+  whole, nothing else. The same for Barcode and (as an admin) the Folder. Tap **This Pressing on MusicBrainz**:
   Safari opens musicbrainz.org's page for that release, beside the app; back in the app the sheet is still open.
-  **Every pressing on MusicBrainz** opens the release group's page, its other pressings listed.
+  **Every Pressing on MusicBrainz** opens the release group's page, its other pressings listed.
 - **266 Offline.** Turn off Wi-Fi and WireGuard, open a downloaded album and its Album info: Quality, The album, and
   On this phone "All 10 songs · 412 MB" (or "3 of 12 songs · …"); The release with only what the album says itself
   (the label, the year, the genre), and "The rest shows once deadwax is back." Turn the network back on with the sheet
   open: the rest arrives without closing it. Open it online, and turn the network off while "Reading the album's
   files…" shows: the reading line goes, and "The rest shows once deadwax is back." takes its place - never a spinner
   left turning.
-- **267 From Info.** Play an album, open Now Playing's ••• > Info: under the album's card, **Album info**. Tap it: the
+- **267 From Info.** Play an album, open Now Playing's ••• > Info: under the album's card, **Album Info**. Tap it: the
   same lines, pushed inside Info; its Back returns to Info. Leave it open until the song changes to another album's
   (or skip to one): the page stays on the album you opened it for, and Back shows Info for the song now playing. Then
   play a playlist and do the same for a song of it: Songs and Size are the whole album's, not the playlist's songs
@@ -5800,7 +5812,7 @@ change is needed: it works with the deadwax you already run.
 - **270 The largest text, and VoiceOver.** At the largest text sizes every line wraps, nothing cut off, the Copy
   buttons beside their ids and the arrows beside the links growing with them. With VoiceOver: each line reads as one
   ("Format, FLAC · 24-bit / 96 kHz · all 10 songs"); a Copy button reads "Copy release, button" and says "Copied";
-  a link reads "This pressing on MusicBrainz, button, Opens in Safari."
+  a link reads "This Pressing on MusicBrainz, button, Opens in Safari."
 
 ### The cover full screen's checks (271-278)
 
@@ -5852,9 +5864,9 @@ change is needed: it works with the deadwax you already run.
   moving, touch a letter on the index at the right: the list stops dead and is at that letter at once, with one tick.
   Slide on along the index: it follows letter by letter, a tick each. Try it a few times, early in the glide and near
   its end, and at the bottom of the list as it bounces. Does the first touch ever miss - a tick but no jump, or no tick
-  at all? The same in the grid and as a list (••• > **Show as list**). The index needs 50 albums or more.
-- **280 Artists, and the years.** The same in Library > Artists, ordered by Name. Then Albums ordered **Year, newest
-  first** and **Year, oldest first**: flick it and touch a decade: it stops and jumps there.
+  at all? The same in the grid and as a list (••• > **Show as List**). The index needs 50 albums or more.
+- **280 Artists, and the years.** The same in Library > Artists, ordered by Name. Then Albums ordered **Year, Newest
+  First** and **Year, Oldest First**: flick it and touch a decade: it stops and jumps there.
 - **281 At rest, and the rest.** With the list still, the index jumps as before. Pull down at the top: the pull to
   shuffle still shuffles. Flick the list and touch the list itself (not the index): it stops where it is, as it always
   has. Swipe back across the Library's pages: nothing changed. With VoiceOver, flick the list with three fingers and
@@ -5878,7 +5890,7 @@ and 284-288 are not done yet.
   Done (or Cancel), and it pulls again.
 - **284 Nothing to play.** Open an album and pull at once, while it's still loading (WireGuard over mobile data
   helps): nothing shows, nothing plays. An empty playlist: the same. An album that couldn't be loaded says why, with
-  **Try again** under it: tap it and the album comes (or says why again); the pull shows nothing meanwhile.
+  **Try Again** under it: tap it and the album comes (or says why again); the pull shows nothing meanwhile.
 - **285 Offline.** Turn on Airplane Mode. Open an album with only some of its songs on the phone and pull: "Pull to
   shuffle the songs on this phone", and only those play, shuffled. An album you had open before going offline with
   none of it downloaded: the ring fills but never turns purple, "Nothing on this phone to shuffle", and nothing plays.
@@ -5907,7 +5919,7 @@ Library (still app 0.13 (13)). Compare each with the same artist's page in the w
 - **301 Yours as they were.** Your albums keep their lines and ticks; tap one: its page. **Play** and **Shuffle**
   play only your albums, and the line under them counts only yours ("Plays the 3 albums you have"). Tap one of
   theirs: the album you don't have's page, with its pressings.
-- **302 Studio only.** At the end of the Albums heading, **Studio only** is on. Turn it off: their live albums,
+- **302 Studio only.** At the end of the Albums heading, **Studio Only** is on. Turn it off: their live albums,
   compilations and the like join the list ("1998 · Live album · not in your library"), the list on screen until
   they're in. Search for the same artist and open their page from Search's MusicBrainz artists: Studio only is off
   there too. Turn it back on.
@@ -5921,7 +5933,7 @@ Library (still app 0.13 (13)). Compare each with the same artist's page in the w
 - **305 An artist MusicBrainz doesn't know.** An artist with no MusicBrainz tags in their files (and none in
   Navidrome): the page is as before - your albums, no Studio only, nothing said about the rest.
 - **306 When MusicBrainz is away.** If MusicBrainz can't answer (it goes away for minutes at a time): under your
-  albums, once, "Their other albums can't be shown right now - try again in a few minutes." and **Try again**; your
+  albums, once, "Their other albums can't be shown right now - try again in a few minutes." and **Try Again**; your
   albums still open and play. Pull down to refresh: it asks again.
 - **307 Offline.** With the page open, turn on Airplane Mode: their albums leave the page, and Studio only and the
   line under the list go too; your albums stay as before (dimmed if nothing of them is on the phone). Turn it off:
@@ -5942,8 +5954,8 @@ choice (still app 0.13 (13)). No server change is needed. Compare the choices wi
   and Choose a source with Lossless only and nothing lossless says "You can change it in Settings, under Getting
   albums."
 - **311 The first screen.** Top to bottom: you (the avatar and your name, or "No sign-in needed"); **Getting
-  albums**, **Playback** and **Downloads** (its size at the right); Manage's rows, if you may look after deadwax;
-  then **Account** (with logins on only), **This phone** - at its right the name or IP of deadwax's address: is it
+  Albums**, **Playback** and **Downloads** (its size at the right); Manage's rows, if you may look after deadwax;
+  then **Account** (with logins on only), **This Phone** - at its right the name or IP of deadwax's address: is it
   the address's? - and **About**, "0.13 (13)" at its right. Each opens its page, with **Back** and the
   edge swipe home again; Manage's rows have their arrow, each opening the app's own page (Safari, before Phase 8).
   Pull the first screen down: it asks deadwax again (no spinner left behind).
@@ -5959,17 +5971,17 @@ choice (still app 0.13 (13)). No server change is needed. Compare the choices wi
   until deadwax answers - never a default?
 - **314 Playback's menus.** Open Playback: **Gapless** On; **Now Playing opens as** a menu of Cover and Turntable;
   **Pause winds the record down** a switch; **Normalization** a menu of four; **EQ**. Choose Turntable, then open Now
-  Playing: it opens on the turntable. Choose **By album**: the first line under it says "Every song at its album's
+  Playing: it opens on the turntable. Choose **By Album**: the first line under it says "Every song at its album's
   level, even when it plays on its own or in a playlist.", then the FLAC note and "This is kept on this phone.
   Normalization changes from the next thing you play." Play an album: Info's Normalization says "Album volume
   matching". **EQ** opens the EQ for the output playing, and Back comes back to Playback.
-- **315 Download over.** Settings > Downloads: **Download over** is one row now, "Wi-Fi only" at its right, a menu
+- **315 Download over.** Settings > Downloads: **Download over** is one row now, "Wi-Fi Only" at its right, a menu
   like Storage limit above it. Under it: "Downloads use Wi-Fi alone - never mobile data, a hotspot or Low Data
   Mode.", then what the phone is on now. On mobile data with a download waiting for Wi-Fi, choose **Wi-Fi and
-  cellular**: the line under it changes, and the download starts.
-- **316 Account, This phone and About.** With logins on, Account: **Change password**, then **Sign out** with your
+  Cellular**: the line under it changes, and the download starts.
+- **316 Account, This phone and About.** With logins on, Account: **Change Password**, then **Sign Out** with your
   name; Sign out from the page signs you out - every page goes and the sign-in shows. This phone: the whole address,
-  **Change address**, and **Debug** for an admin alone (signed in as someone who isn't one: no Debug). About:
+  **Change Address**, and **Debug** for an admin alone (signed in as someone who isn't one: no Debug). About:
   deadwax's version, Logins for an admin, App 0.13 (13). With logins off there's no Account row.
 - **317 About, when deadwax didn't answer.** Stop deadwax (or turn on Airplane Mode) and pull the first screen down,
   then open About: deadwax's version stays the one it last gave, with why it didn't answer under it. Start deadwax
@@ -5991,16 +6003,16 @@ an older one sends whole - slower, the same. Use deadwax's plain
 `http://` address, on the home Wi-Fi and over WireGuard with Wi-Fi off, as an admin unless said. Compare each with the
 same album's Edit in the web app.
 
-- **320 Edit album is the app's.** An album's top ••• ends with Album info, **Edit album**, Refresh - nothing opens
-  Safari. It opens a sheet titled Edit album: the cover, name, artist, the folder's path, then Release, Tags, Artwork,
+- **320 Edit album is the app's.** An album's top ••• ends with Album info, **Edit Album**, Refresh - nothing opens
+  Safari. It opens a sheet titled Edit Album: the cover, name, artist, the folder's path, then Release, Tags, Artwork,
   Lyrics and Delete album…. Artwork, Lyrics and Delete album… still open the album in the web app (the line under
   them says so); Release opens a page in the sheet, and so does Tags since the build after it (330), and Artwork and
   Lyrics since the one after that (335).
 - **321 The folder.** An album kept as one folder per disc shows a **Folder** menu with each disc's folder; choosing
-  another opens the editor on it. Settings > Manage > **Edit an album** opens Choose the folder: type part of a name,
+  another opens the editor on it. Settings > Manage > **Edit an Album** opens Choose the folder: type part of a name,
   the list narrows (the line over it says how many), pick one - Edit album opens for that folder.
-- **322 What's wrong.** An album in Needs a look shows its issues with their hints under Needs a look. **It's fine as
-  it is**: "Marked fine: …" with **Ask about it again**; the web app's Needs a look no longer lists it. Ask about it
+- **322 What's wrong.** An album in Needs a look shows its issues with their hints under Needs a look. **It's Fine as
+  It Is**: "Marked fine: …" with **Ask About It Again**; the web app's Needs a look no longer lists it. Ask about it
   again: it's back, in both.
 - **323 Choose a release.** Release > the release row: a list of pressings, the album's own among the first and marked
   Current. Pick another: a spinner on its row, then back on Release with the fields filled in. Within a second of
@@ -6012,8 +6024,8 @@ same album's Edit in the web app.
 - **325 Locked mid-apply.** Start an apply that waits and lock the phone at once. Unlock after a minute: does it say
   what it did, or "deadwax may have finished this - looking again" - and never offer the same Apply again? Does the web
   app show the album as applied?
-- **326 Covers.** Release > **Compare covers…**: the folder's and the release's side by side; a tap opens one full
-  screen. **Replace your cover with this one** (since 649; **Replace cover only** before): "Replaced your cover (…)
+- **326 Covers.** Release > **Compare Covers…**: the folder's and the release's side by side; a tap opens one full
+  screen. **Replace Your Cover with This One** (since 649; **Replace cover only** before): "Replaced your cover (…)
   with this pressing's.", the header's cover changes, and so does the album page's after a moment.
 - **327 Typed work.** Type in a field, then swipe the sheet down: it stays. **Close**: "Discard changes?" - Keep editing
   keeps what you typed; Discard closes it. During an Apply, Close is dimmed.
@@ -6035,11 +6047,11 @@ the same album's Tags in the web app.
 
 - **330 Tags.** Edit album > **Tags**: "Reading the files…", then every track in running order - on a set a section
   for each disc and numbers like "2-04"; a guest artist's track shows them under its title. **Select**, tick three:
-  "3 of 12 selected", and **Edit 3 tracks…** at the bottom opens Edit tags with the fields they share filled in and
+  "3 of 12 selected", and **Edit 3 Tracks…** at the bottom opens Edit tags with the fields they share filled in and
   those that differ saying "Several values" ("Differs between tracks - left alone, each keeps its own"); tap into one
   and out again without typing: it still says "Several values", never "Will be removed", and nothing is worked out.
   **Select every track**, then **Deselect every track**; **Done** clears the ticks, and with none ticked the button is
-  **Edit all tracks…**.
+  **Edit All Tracks…**.
 - **331 A genre for all.** Edit all tracks…, type a genre: within a second What would change lists each file's change,
   its genre now struck through and the new one under it; a field left at "Several values" changes no file's own.
   **Apply**: "Saved 12 files." with "Reading the files…" under it - not the old genre in the field - then the fields
@@ -6054,9 +6066,9 @@ the same album's Tags in the web app.
   nothing is worked out and Apply is dimmed; "2022-07" puts it right. ("2024-13" is taken, by deadwax too: neither
   checks the month.)
 - **334 A track's page.** Tap a track: where it sits ("Track 3, disc 2 of 2 · 4:07 · FLAC"), its tags, its audio, its
-  MusicBrainz ids, its file and **All tags in this file** - the same as the web app's track view - and a track with a
-  picture inside it lists it ("Front cover", its size once it has loaded), a tap showing it full screen. **Edit this
-  track…** opens Edit tags for that track alone. With the largest text and VoiceOver: each track row read as one
+  MusicBrainz ids, its file and **All Tags in This File** - the same as the web app's track view - and a track with a
+  picture inside it lists it ("Front cover", its size once it has loaded), a tap showing it full screen. **Edit This
+  Track…** opens Edit tags for that track alone. With the largest text and VoiceOver: each track row read as one
   ("Track 3, Title, Artist"), each picture row as "Front cover - see it full size", Undo with its hint, every word
   whole.
 
@@ -6070,18 +6082,18 @@ Lyrics as pages of its own, and only Delete album… opening the web app, "Delet
 in Safari, until the app has it." under it.
 
 - **335 A missing cover.** An album matched to a release with no cover (Needs a look's "No cover art"): Edit album >
-  **Artwork** says "No cover is saved with the album." over **Get cover**. Tap it: "Getting the cover…", then the
+  **Artwork** says "No cover is saved with the album." over **Get Cover**. Tap it: "Getting the Cover…", then the
   cover shows here, on the root's header and - after a moment - on the album page, and the button has gone. An album
   whose release has none on the Cover Art Archive: "The Cover Art Archive has no front cover for that release." and
-  **Look again**. An album with a cover: tap it for full screen; "To replace it, … (Compare covers…)" opens Compare
+  **Look Again**. An album with a cover: tap it for full screen; "To replace it, … (Compare covers…)" opens Compare
   covers. An album with no release: "To get a cover, first match the album to a release on the Release page." opens
   Release.
 - **336 CD art.** An album matched to a release with CD art on the Cover Art Archive (or with a fanart.tv key set):
-  **Get CD art**: "Getting CD art…", then the pictures in the grid with their names - "disc.jpg", or one a disc - each
+  **Get CD Art**: "Getting CD Art…", then the pictures in the grid with their names - "disc.jpg", or one a disc - each
   opening full screen on a tap, and "deadwax never replaces CD art it saved." where the button was: there is no second
   Get. Does the web app's Artwork show the same pictures?
 - **337 Lyrics.** An album with tracks missing lyrics: **Lyrics** says "8 of 12 tracks have lyrics saved beside them,
-  as a .lrc." **Get lyrics**: "Getting lyrics…", then how many it saved ("Saved lyrics for 3 tracks (2 synced), 1 not
+  as a .lrc." **Get Lyrics**: "Getting Lyrics…", then how many it saved ("Saved lyrics for 3 tracks (2 synced), 1 not
   on LRCLIB."), the line over it counting them and the root's row with it; the button says "Lyrics · 11 of 12". Play a
   track it saved them for, once Navidrome has scanned: Now Playing shows them. With every track done: "Every track
   has lyrics." Then, as 325: lock the phone the moment you tap Get lyrics on a long album - unlocked, does it say what
@@ -6099,14 +6111,14 @@ same album's Delete tab in the web app. **There is no undo**: delete only folder
 Release, Tags, Artwork, Lyrics and Delete album… are all pages of its own.
 
 - **338 Edit albums alone.** Signed in as someone an admin gave Edit albums but not Look after the library: Edit album
-  has Release, Tags, Artwork and Lyrics, and Needs a look's issues - but no **Delete album…** and no **It's fine as it
-  is**.
+  has Release, Tags, Artwork and Lyrics, and Needs a look's issues - but no **Delete Album…** and no **It's Fine as It
+  Is**.
 - **339 What it deletes.** As an admin, a test album with a rip log or a cue sheet beside its tracks: **Delete
-  album…** says "Checking what's in there…", then its tracks and size ("12 tracks · 412 MB", as the web app's Delete
+  Album…** says "Checking what's in there…", then its tracks and size ("12 tracks · 412 MB", as the web app's Delete
   tab says), "and 1 other file:" in amber over "rip.log", and - with logins on - who has it ("In your library and
-  ana's: …", "Nobody has it in their library."). **Delete permanently** is dimmed until all of that has shown. Open it
+  ana's: …", "Nobody has it in their library."). **Delete Permanently** is dimmed until all of that has shown. Open it
   with Wi-Fi and WireGuard off: the amber line, Delete permanently dimmed; back on, it's read again.
-- **340 Delete.** **Delete permanently**: "Delete Dummy?" and "There is no undo.", Delete in red and Cancel in bold -
+- **340 Delete.** **Delete Permanently**: "Delete Dummy?" and "There is no undo.", Delete in red and Cancel in bold -
   **Cancel** deletes nothing. Again, and **Delete**: "Deleting…", then the sheet closes, the album page goes back, and
   the Library no longer lists the album (pull down if it still does once Navidrome has scanned); nor does the web app's,
   and the folder has gone from the disk. An album kept as one folder per disc: deleting one disc's folder keeps the
@@ -6115,7 +6127,7 @@ Release, Tags, Artwork, Lyrics and Delete album… are all pages of its own.
   phone (find it under the Library's Downloaded), and its page says "This album isn't in the collection any more - the
   songs on this phone still play.", with only Remove Download.
 - **342 Look after the library alone.** Signed in as someone with Look after the library but not Edit albums: Edit
-  album has the header and **Delete album…** only - no Release, Tags, Artwork, Lyrics or Needs a look. With the
+  album has the header and **Delete Album…** only - no Release, Tags, Artwork, Lyrics or Needs a look. With the
   largest text and VoiceOver on the Delete page: every line whole, Delete permanently read as a button, and the
   question's Delete and Cancel.
 
@@ -6128,15 +6140,15 @@ address, on the home Wi-Fi and over WireGuard with Wi-Fi off; compare each with 
 Artist images and Move albums write into the library: use an artist whose pictures and folders you don't mind changing
 (a test album filed under an old name, or copied in).
 
-- **343 The artist's •••.** As an admin: an artist with albums has **•••** at the top right with **Artist images…**;
+- **343 The artist's •••.** As an admin: an artist with albums has **•••** at the top right with **Artist Images…**;
   one the page can't say who is on MusicBrainz (no MusicBrainz tags in their albums, and none in Navidrome) has **Which
   artist is this?** too; one the library files under an old name as well as their name now (a test album tagged
-  "Kanye West", with Ye's MusicBrainz id) has **Move albums to Ye…**. Does each match what the web app's artist page
+  "Kanye West", with Ye's MusicBrainz id) has **Move Albums to Ye…**. Does each match what the web app's artist page
   offers? With Wi-Fi and WireGuard off, the ••• has gone; back, it's back.
-- **344 Pictures.** **Artist images…**: "Looking for pictures of …", then "Showing … (…)" and a section per slot, the
+- **344 Pictures.** **Artist Images…**: "Looking for pictures of …", then "Showing … (…)" and a section per slot, the
   best picture of each large. Does each picture appear, scrolling smoothly - none left blank? **Use another picture
   (N)**: the grid; tap one (it's ringed, with a tick), tap it again (not chosen). Choose a square image, **Save**:
-  "Saved artist.jpg." (or the names it wrote), and the page's round picture is the new one; **In their folder now**
+  "Saved artist.jpg." (or the names it wrote), and the page's round picture is the new one; **In Their Folder Now**
   lists it. Do the same pictures show in the web app's Artist images? With no fanart.tv or TheAudioDB key set: the note
   about the keys, and only Wikimedia Commons' pictures. Choose another picture for a slot, then turn Wi-Fi and
   WireGuard off and on: once deadwax is back and has looked again, is your choice still chosen? Lock the phone the
@@ -6149,11 +6161,11 @@ Artist images and Move albums write into the library: use an artist whose pictur
 - **346 Which artist.** On an artist the page can't place, **Which artist is this?**: its note, then every artist going
   by the name, each with what tells them apart. Search other words: only the newest list shows. Pick one: the sheet
   closes, "You chose who this is, for this visit." under their name, their albums you don't have join the list, and
-  **Artist images…** shows that artist's pictures. Leave the page and open it again from the Artists page: still
+  **Artist Images…** shows that artist's pictures. Leave the page and open it again from the Artists page: still
   chosen until the app is closed (or you sign out).
-- **347 Move albums.** On the test artist, **Move albums to Ye…**: "Working out the moves…", then the note with
-  **Ye/** in bold, **Albums that move** - each folder, "→ Ye/…" and "12 tracks, 12 retagged" - and **Albums that stay**
-  with why. Does it list what the web app's Move albums lists? **Move 1 album**: "Moving…" (Cancel dimmed, a swipe
+- **347 Move albums.** On the test artist, **Move Albums to Ye…**: "Working out the moves…", then the note with
+  **Ye/** in bold, **Albums That Move** - each folder, "→ Ye/…" and "12 tracks, 12 retagged" - and **Albums That Stay**
+  with why. Does it list what the web app's Move albums lists? **Move 1 Album**: "Moving…" (Cancel dimmed, a swipe
   doesn't close it), then "Moved 1 album into Ye/." with what came with it, and **Done**. Once Navidrome has scanned,
   does it list the album under Ye alone, and the web app's page agree? The old name's page, if every album moved,
   says the artist isn't here any more. Then as 344, lock the phone the moment you tap Move: unlocked, does it say
@@ -6174,7 +6186,7 @@ deadwax's plain `http://` address, on the home Wi-Fi and over WireGuard with Wi-
 compare each with the web app's Needs a look (the desktop sidebar's Manage → Needs a look). Fixing and deleting write
 into the library: use albums put in it for these checks (a test album filed from a download, or copied in).
 
-- **349 The count.** Settings > Manage > **Needs a look** has a number at its right: is it the web app's count beside
+- **349 The count.** Settings > Manage > **Needs a Look** has a number at its right: is it the web app's count beside
   Needs a look? With VoiceOver: "Needs a look, 3 albums" (the number it shows). Open an album from it, mark it fine,
   close Edit album and go back: is the number one less, without a pull? On Settings, lock and unlock the phone after
   marking one fine in the web app: does the number follow? Leave the app on the Library tab, mark another fine in the
@@ -6188,7 +6200,7 @@ into the library: use albums put in it for these checks (a test album filed from
   comes and goes.
 - **351 Working through.** Tap the first album: Edit album, with ‹ (dimmed), "1 of N" and **Skip ›** at its foot.
   Skip: "2 of N", the second album, and ‹ is on; ‹ goes back to the first. Mark one fine (or apply a release): Skip
-  becomes **Next album ›**. On "2 of N", open a picture full size - Release > Compare covers, Artwork's cover, or a
+  becomes **Next Album ›**. On "2 of N", open a picture full size - Release > Compare covers, Artwork's cover, or a
   track's picture in Tags - and close it: ‹, "2 of N" and Skip are still at the foot, and Skip goes on to the third.
   Close: its row says **Marked fine** (or **Fixed**) in green and stays where it was; once the library has been read
   again, is it gone from the list - and from the web app's?
@@ -6203,7 +6215,7 @@ into the library: use albums put in it for these checks (a test album filed from
 - **354 Edits, reach, and who.** Type in a Release field, go back to Edit album's first page and tap Skip: "Discard
   changes?" - Keep editing keeps it, Discard steps on. On an album that needs a release, tap Apply on its Release
   page, then go straight back to the first page: ‹ and Skip are dimmed until the apply is done and the library has
-  been read again - Skip then says Next album. Tap "It's fine as it is": the same, until the album has been read
+  been read again - Skip then says Next album. Tap "It's Fine as It Is": the same, until the album has been read
   again. Wi-Fi and WireGuard off: the steps dimmed; on Needs a look the amber line at the top, the rows can't be
   tapped, and a pull asks nothing - back on, "Checking the library…" and the list read again. Open Needs a look from
   Settings while off: "Managing needs deadwax. This opens once it's back.", then the list once it's back. As a second
@@ -6225,16 +6237,16 @@ WireGuard with Wi-Fi off, as an admin unless said; compare each with the web app
 Manage → Library care). The runs write covers, CD art and lyrics into album folders: narrow them to albums put in the
 library for these checks.
 
-- **355 Rescan.** Settings > Manage > **Library care**: the line at the top, then Rescan with the web app's totals
+- **355 Rescan.** Settings > Manage > **Library Care**: the line at the top, then Rescan with the web app's totals
   ("7 albums · 87 tracks · 425 MB") and "Scanned … ago in …s". Tap **Rescan**: "Rescanning…" on the button and
   "Rescanning - reading every file again…" above it, then "Scanned just now", and the same totals as the web app's.
   Leave the page up a few minutes: does the age move on ("Scanned 2 min ago")? Change a tag of a test album in another
   program, Rescan: does Edit album show the new tag?
 - **356 Fill in covers.** Narrow to a test album without a cover (its Get cover in Edit album not pressed). **Get
-  covers · 1**: the button says "Stop after this album · 1 of 1" with a spinner, and "The screen stays on while a run
+  Covers · 1**: the button says "Stop After This Album · 1 of 1" with a spinner, and "The screen stays on while a run
   is under way and this page shows." under it; then "Got 1 cover." (VoiceOver reads it), "Checking the library…" for a
   moment, and no Get covers button for it after. Does the album show its cover in the Library? With a run of several
-  albums (Narrow to an artist with a few), tap Stop: "Stopping after 2 of 5", then "Got … Stopped at 2 of 5." Leave the
+  albums (Narrow to an artist with a few), tap Stop: "Stopping After 2 of 5", then "Got … Stopped at 2 of 5." Leave the
   phone untouched through a long run on the page: does the screen stay on? On another page, does it dim and lock as it
   usually does? Do the same with CD art and lyrics.
 - **357 Narrow to.** Type an artist's name: "The runs act on 3 of 8 album folders: those matching "…"." and each
@@ -6253,9 +6265,9 @@ library for these checks.
   - sign in again, and Get covers carries on.", the library read again with no "Couldn't read the library just now."
   left over, and Start offered again. The same on In nobody's library: no "Couldn't read who has which albums." left
   once signed in again.
-- **359 In nobody's library** (logins on). Under the runs, **In nobody's library**: tap it - the same count and the
+- **359 In nobody's library** (logins on). Under the runs, **In Nobody's Library**: tap it - the same count and the
   same first 20 albums as the web app's, Show all and Show fewer. With a flagged download (a download of a pressing
-  whose folder already held another): its name, who asked and why, **Add for them** and **Dismiss**. Add for them: the
+  whose folder already held another): its name, who asked and why, **Add for Them** and **Dismiss**. Add for them: the
   flag goes, and the people who asked have the album in their library (the web app's Your library, as them). Dismiss
   another: it goes. Press Dismiss on one already dealt with in the web app: "That has been dealt with already." With
   logins off there's no such row.
@@ -6279,20 +6291,20 @@ compare each with the web app's Server settings (the desktop sidebar's Manage �
 section of the web app's Settings). These
 change how the server runs: change only what you'll put back, and note each setting's value before you start.
 
-- **361 The root.** Settings > Manage > **Server settings**: the line about the compose file, then **Connections** -
+- **361 The root.** Settings > Manage > **Server Settings**: the line about the compose file, then **Connections** -
   MusicBrainz, slskd and Navidrome, "Checking…", then each as the web app's Settings says it (Connected, Navidrome
   with its version). Then the organizing verdict, the web app's, and **Library**, **Downloads** and **Connections**,
-  each group the web app shows under that tab, in its order. Is any group marked **Needs attention** where the web
-  app's tab has its dot? Tap **Check again**: "Checking…", then the same. Stop slskd for a moment (only if you can):
+  each group the web app shows under that tab, in its order. Is any group marked **Needs Attention** where the web
+  app's tab has its dot? Tap **Check Again**: "Checking…", then the same. Stop slskd for a moment (only if you can):
   Check again says "Can't reach it" or "Not on Soulseek" under slskd, with the web app's sentence - press and hold it
   to select it. Start it, Check again: Connected. With VoiceOver: each row read once ("slskd, Connected").
 - **362 A menu.** Open **Cover art** (or When a download fails): a setting with choices is a menu, its value the web
   app's. Pick another: the group's row and the setting say **Unsaved**, and the bar at the foot "1 unsaved change".
-  **Save changes**: "Saving…" on the button, then "Saved." (VoiceOver reads it), and "Set here" under it. Does the
+  **Save Changes**: "Saving…" on the button, then "Saved." (VoiceOver reads it), and "Set here" under it. Does the
   web app's page, read again, show the new value? Put it back the same way.
 - **363 Changes across pages.** Change a setting in Cover art, go back, change one in Soulseek searches, go back to
   Settings, to the Library tab, then back to Server settings: both rows say Unsaved, the bar "2 unsaved changes" on
-  every Server settings page. **Discard**: both gone. Make them again, and one **Save changes** saves both. Type
+  every Server settings page. **Discard**: both gone. Make them again, and one **Save Changes** saves both. Type
   `abc` in `SLSKD_SEARCH_TIMEOUT` and save: "Not saved: SLSKD_SEARCH_TIMEOUT: expected whole seconds, 3 to 60 - 8 is
   the default" in red, nothing saved - the other change still Unsaved. Put the timeout right and save.
 - **364 A secret.** Connections' `SLSKD_APIKEY` (or `FANARTTV_KEY`): "•••••••• (set)" in the field, never the key,
@@ -6304,16 +6316,16 @@ change how the server runs: change only what you'll put back, and note each sett
   password again with the new address - deadwax won't send the saved one to an address it wasn't entered for", and
   nothing saved. Discard.
 - **366 Revert to the environment.** A setting saved here (362's, before you put it back): "Set here", and **Revert
-  to the environment (…)** with the compose file's value. Tap it: "Will revert to the environment on save.", Unsaved,
+  to the Environment (…)** with the compose file's value. Tap it: "Will revert to the environment on save.", Unsaved,
   the bar "1 unsaved change". Save: "From the container environment" (or "From .env"), the compose file's value, and
   no Revert. Does the web app agree?
 - **367 MusicBrainz's saved answers.** Open **MusicBrainz's saved answers**: the line is the web app's ("… answers in
-  … MB saved, of 200 MB."). Tap **Clear MusicBrainz's saved answers**: "Clear MusicBrainz's saved answers?" with
+  … MB saved, of 200 MB."). Tap **Clear MusicBrainz's Saved Answers**: "Clear MusicBrainz's saved answers?" with
   Clear and Cancel. Cancel: nothing changes. Clear: "Cleared. The next answers are asked of MusicBrainz again.", and
   the button dimmed with nothing to clear. Search for an artist in the app, come back: the line counts again. Change
   `MUSICBRAINZ_CACHE_PATH` without saving: "Save the new path first.", Clear dimmed. Discard.
-- **368 Re-time saved lyrics.** Open **Lyrics**: **Re-time saved lyrics** under the lead. Tap it: "Reading the
-  library…", then "Re-timing 1 of N albums · Stop after this album" and "The screen stays on while it runs and this
+- **368 Re-time saved lyrics.** Open **Lyrics**: **Re-Time Saved Lyrics** under the lead. Tap it: "Reading the
+  Library…", then "Re-Timing 1 of N Albums · Stop After This Album" and "The screen stays on while it runs and this
   page shows."; it ends saying what it did, as the web app's would ("Re-timed … tracks, … already at this lead.").
   Change `LYRICS_LEAD_MS` without saving: "Save the new lead first.", the button dimmed - Discard. Start it again and
   tap the button: it stops after the album it's on ("… Stopped at 3 of N albums."). Start it and lock the phone:
@@ -6322,10 +6334,10 @@ change how the server runs: change only what you'll put back, and note each sett
   the button dimmed.
 - **369 Set up Navidrome.** Only if you can take Navidrome's address away for a moment (on a test setup, with logins
   off - with them on, signing in needs Navidrome too): in Server settings > Connections, note `NAVIDROME_URL`, clear
-  it and save. On the Library tab (pull down if it still shows albums): "Connect Navidrome" with **Set up
+  it and save. On the Library tab (pull down if it still shows albums): "Connect Navidrome" with **Set Up
   Navidrome**. Tap it: the Connections page as a sheet, Navidrome "Not set up". Type the address back, and the
-  password again (the note under it asks for it), and **Save changes**: does the sheet go and the Library fill,
-  without a pull? Again, but tap **Close** after typing: the sheet goes, and Settings > Manage > Server settings has
+  password again (the note under it asks for it), and **Save Changes**: does the sheet go and the Library fill,
+  without a pull? Again, but tap **Close** after typing: the sheet goes, and Settings > Manage > Server Settings has
   the changes Unsaved, ready to save. While a save goes, Close is dimmed and the sheet can't be swiped away. With the
   sheet up and something typed, turn Wi-Fi and WireGuard off: the sheet stays (it doesn't close as the Library's gate
   gives way), with the amber line, Save changes dimmed - your typing kept; back on, the settings read again and Save
@@ -6341,7 +6353,7 @@ part (still app 0.13 (13)). No server change is needed: any deadwax the first pa
 deadwax's plain `http://` address, on the home Wi-Fi and over WireGuard with Wi-Fi off, as an admin unless said;
 compare each with the web app's event log (the desktop sidebar's Manage → Event log) open on the Mac beside it.
 
-- **370 Live.** Settings > Manage > **Event log**: "Connecting…" under the bar, then "Live" with a green dot, the
+- **370 Live.** Settings > Manage > **Event Log**: "Connecting…" under the bar, then "Live" with a green dot, the
   line about the page, and the lines newest first - the same lines as the web app's, in its order. Search for an
   album in the app (or tap Find on a request): do its lines arrive at the top as the search runs, at the same moment
   as on the Mac, without a pull? Leave the page open and quiet for two minutes: does it stay "Live"? With VoiceOver,
@@ -6371,7 +6383,7 @@ plain `http://` address, on the home Wi-Fi, signed in as yourself (not the emerg
 app open on the Mac as you too. You'll change your Navidrome password twice - to a new one, and back - so have both to
 hand, and Amperfy's settings open to put it in there after.
 
-- **374 The form.** Settings > Account > **Change password**: the line with your name at the top, **Current
+- **374 The form.** Settings > Account > **Change Password**: the line with your name at the top, **Current
   password**, **New password** and **New password again**, then the plain-http note in amber and "Amperfy and any
   other app you use with Navidrome need the new password too." under them, and **Change**, dimmed. Type a new password
   of 4 characters in both new fields: "A password is at least 8 characters." under them. Make the two differ: "The two
@@ -6414,19 +6426,19 @@ the Mac beside it. You'll make a throwaway account and remove it again: pick a n
   do everything." and "That's you - change your own password in Settings → Account → Change password." under the
   changes, with no Reset password… or Remove….
 - **381 Add a person.** **+**: the sheet. Type "Phone Test" as the user name: "A user name is lowercase letters, …"
-  under the fields, **Make account** dimmed. Type "phonetest", a display name, and a password of 4 characters twice:
-  "A password is at least 8 characters." Fix it: **Make account** - "Making…", then "Made phonetest. Tell them their
+  under the fields, **Make Account** dimmed. Type "phonetest", a display name, and a password of 4 characters twice:
+  "A password is at least 8 characters." Fix it: **Make Account** - "Making…", then "Made phonetest. Tell them their
   user name, …" with deadwax's address, the form emptied and **Done**. Close it: phonetest is in the list, and in the
   Mac's People when it's read again.
-- **382 Permissions.** Open phonetest: turn **Edit albums** on - **Save permissions** comes on - and **Save
-  permissions**: "Saved - phonetest has them from their next tap." Reload the Mac's People: Edit albums ticked there.
+- **382 Permissions.** Open phonetest: turn **Edit albums** on - **Save Permissions** comes on - and **Save
+  Permissions**: "Saved - phonetest has them from their next tap." Reload the Mac's People: Edit albums ticked there.
   Turn **Look after the library** on: its amber line about deleting albums. Go back without saving and open phonetest
   again: the switch is as you left it, still unsaved.
-- **383 Reset and the admin role.** On phonetest's page, **Reset password…**: two new-password fields, the plain-http
-  note; a good password twice, **Reset password**: the sheet goes and "Done. phonetest is signed out of deadwax on 0
-  devices …" on their page. **Make admin**: the question, saying what it gives - **Make admin**: "phonetest is an admin
-  now.", the switches all on and dimmed. **No longer admin**: the question says they keep every library and what they
-  had ticked - **No longer admin**, and the switches are back as they were.
+- **383 Reset and the admin role.** On phonetest's page, **Reset Password…**: two new-password fields, the plain-http
+  note; a good password twice, **Reset Password**: the sheet goes and "Done. phonetest is signed out of deadwax on 0
+  devices …" on their page. **Make Admin**: the question, saying what it gives - **Make Admin**: "phonetest is an admin
+  now.", the switches all on and dimmed. **No Longer Admin**: the question says they keep every library and what they
+  had ticked - **No Longer Admin**, and the switches are back as they were.
 - **384 Remove.** **Remove…**: what goes, what stays, "There's no undo. …" in red. Type "Phonetest": **Remove
   phonetest** stays dimmed; press Return: only the keyboard goes. Type "phonetest": **Remove phonetest** - "Removing…",
   then the sheet and the page go, and "Removed phonetest from Navidrome and deadwax." over the list, without them. The
@@ -6435,7 +6447,7 @@ the Mac beside it. You'll make a throwaway account and remove it again: pick a n
   page, Unlock People is there, not the list. Unlock again, and tap **Lock** in the web app on the Mac: that ends the
   Mac's unlock, not the phone's - the phone's list stays. Tap **Lock** on the phone: Unlock People at once.
 - **386 Busy, and out of reach.** Unlock, open **+** and type a user name and two passwords, then turn on Airplane
-  Mode: the amber line at the top, **Make account** dimmed. Turn it off, close the sheet, pull down on People, open **+**
+  Mode: the amber line at the top, **Make Account** dimmed. Turn it off, close the sheet, pull down on People, open **+**
   again: the names are still there, the passwords not. Type them and make the account: while "Making…" shows, Close is
   dimmed and a swipe down doesn't close the sheet. Remove it again (384). Then **Lock**, type your password into Unlock
   People without tapping Unlock, open Now Playing from the mini player and put it away: the field is empty.
@@ -6451,15 +6463,15 @@ last part (still app 0.13 (13)). No server change is needed. Sign in as an admin
 `http://` address; 390 wants Wi-Fi and WireGuard off for a while. Nothing in these should open Safari unless it says
 so - if Safari comes up anywhere else, say where.
 
-- **388 Nothing opens Safari to deadwax.** Settings > Manage: tap **Edit an album**, **Needs a look**, **Library
-  care**, **People**, **Server settings** and **Event log** in turn - each pushes a page of the app's own, with Back,
+- **388 Nothing opens Safari to deadwax.** Settings > Manage: tap **Edit an Album**, **Needs a Look**, **Library
+  Care**, **People**, **Server Settings** and **Event Log** in turn - each pushes a page of the app's own, with Back,
   and no row has an arrow out at its right or a line under it about the web app; nothing is said under the rows. An
-  album's top **•••**: **Edit album** opens its sheet over the tabs, **Album info** its own. An artist's top **•••**:
-  **Artist images…**, **Which artist is this?** and **Move albums to …** (where they show) each open in the app.
-  Settings > Account: **Change password** pushes its page, with no line under it. And, only if you can take
-  Navidrome's address away for a moment on a test setup, the Library's **Set up Navidrome** opens Server settings'
+  album's top **•••**: **Edit Album** opens its sheet over the tabs, **Album Info** its own. An artist's top **•••**:
+  **Artist Images…**, **Which artist is this?** and **Move albums to …** (where they show) each open in the app.
+  Settings > Account: **Change Password** pushes its page, with no line under it. And, only if you can take
+  Navidrome's address away for a moment on a test setup, the Library's **Set Up Navidrome** opens Server settings'
   Connections over the Library. Safari opens for none of them.
-- **389 What still opens outside.** Album info's **This pressing on MusicBrainz** and **Every pressing on
+- **389 What still opens outside.** Album info's **This Pressing on MusicBrainz** and **Every Pressing on
   MusicBrainz** open musicbrainz.org's pages in your browser (Safari unless you've changed it); the foot of an EQ
   correction's page, **AutoEq on GitHub**, AutoEq's page there. Each time the music keeps playing, and coming back to
   the app finds the page you left. Is there anywhere else something opens outside the app? (The third link out,
@@ -6611,7 +6623,7 @@ Say "pass", or what you saw.
   Previous, Forward 10 Seconds, Back 10 Seconds, Shuffle, Repeat (a submenu: Repeat off, Repeat all, Repeat one) and Go
   to Current Song - every one dimmed with nothing queued. Play an album: Play becomes **Pause** while it plays, without
   opening the menu twice? Repeat's tick follows Up Next's button, and Shuffle's tick its Shuffle; during the Library's
-  Shuffle, the item reads **Shuffle - shuffling your whole library** (**Shuffle - shuffling all music** in All), ticked
+  Shuffle, the item reads **Shuffle - Shuffling Your Whole Library** (**Shuffle - Shuffling All Music** in All), ticked
   and dimmed. **Edit** has **Find** ⌘F: are Spelling and Grammar, Substitutions and the rest gone from it - and are
   Undo to Select All still there? **View** has **Refresh** ⌘R. File has no New Window, there's no Help menu - and is
   there a Format menu at all, or an empty one? Open Up Next, or Edit album: Settings…, Find, Refresh and Go to Current
@@ -6626,14 +6638,14 @@ Say "pass", or what you saw.
   field - type at once (on macOS 14, the field needs a click). ⌘F with Now Playing open: it closes, and the same. ⌘R on
   the Library: it's asked again, as its ••• > Refresh does; on an album's page and a playlist's; on Settings (its pull
   on the phone). Is ⌘R dimmed on Search, on Requests, and with Now Playing open? ⌘,: Settings, from any tab, Now Playing
-  closed. ⌘L: the album of the song playing, on the tab you're on. Open Edit album from Settings > Needs a look and
+  closed. ⌘L: the album of the song playing, on the tab you're on. Open Edit album from Settings > Needs a Look and
   press ⌘R: nothing happens under it (Refresh is dimmed) - and on its release page, ⌘R asks that page again. Close
   Edit album: ⌘R asks Needs a look again. Closing a sheet never leaves Refresh dimmed.
 - **420 Right-click.** Each the same as its •••, the page's Refresh left out. A song on an album's page: **Add to
-  Queue**, **Add to a playlist…**, and its download item (**Download**, or **Remove Download**) - the same with a song
+  Queue**, **Add to a Playlist…**, and its download item (**Download**, or **Remove Download**) - the same with a song
   on a playlist's page, in All songs and in Search. An album's tile in the Library (rest the pointer on it a moment
-  first): Add to Queue, Add to a playlist…, the album's download items, **Album info** - which opens its sheet - and
-  **Edit album**; the same on an album's row (the Library's list), in Search and on an artist's page. Right-click a tile
+  first): Add to Queue, Add to a playlist…, the album's download items, **Album Info** - which opens its sheet - and
+  **Edit Album**; the same on an album's row (the Library's list), in Search and on an artist's page. Right-click a tile
   the instant the pointer reaches it: it says Loading - and again: the menu. A downloaded album's tile: its menu at
   once, even offline. Retag an album in Edit album, then right-click its tile: Loading (or the downloaded one's menu)
   until deadwax answers, then Add to Queue queues its songs as they are now. A playlist's row: Add to Queue, Add to a
@@ -6648,7 +6660,7 @@ Say "pass", or what you saw.
   Show Tab Bar then its +, System Settings > Desktop & Dock > Prefer tabs when opening documents set to Always, the Dock
   icon's own menu? Say what each did. Typing in Search after the window came back, does Space type a space (not
   pause), and with the cursor out of the field, pause?
-- **422 Escape and Return.** Edit album (Settings' **Edit an album** page since the redesign, no longer a sheet):
+- **422 Escape and Return.** Edit album (Settings' **Edit an Album** page since the redesign, no longer a sheet):
   type in a field, then click another folder in its list - it asks to discard, and Return there keeps editing, it
   doesn't discard. A part's page it opens over itself (Tags…, say): Escape closes it, as Done does. Escape closes Up Next, Info, Album info, the Sources
   sheet, Add to a playlist, a cover full size and Now Playing. A playlist's Edit: Escape leaves it, asking first after
@@ -6729,7 +6741,7 @@ you saw - and anywhere on the Mac that still says "phone" or "iPhone", which pag
   under Normalization: "This is kept on this Mac."
 - **435 Downloads.** Settings > Downloads: the foot says "Downloads stay on this Mac when you sign out.", and the line
   for what's downloaded says this Mac. Download your library's note, an album's download line and Album info's **On
-  this Mac** say this Mac; so does the card at the top of the Library's Downloaded, while it asks ("Keep your library
+  This Mac** say this Mac; so does the card at the top of the Library's Downloaded, while it asks ("Keep your library
   on this Mac?"). Turn the Mac's Wi-Fi off: the banner says "Offline - showing what's on this Mac", and under it
   "Join a network to play what isn't on this Mac." Offline, a song with no
   lyrics kept on this Mac has Lyrics dimmed, and the Lyrics panel says "Lyrics - not on this Mac" - if you come across
@@ -6744,7 +6756,7 @@ you saw - and anywhere on the Mac that still says "phone" or "iPhone", which pag
   words under "Couldn't reach deadwax at …" say "Is the Mac on your home network, or on WireGuard? On macOS 15 or
   later, if you said no when asked about the local network, turn deadwax on in System Settings > Privacy & Security >
   Local Network." - as does the address screen's Check. Turn it on there, quit and open deadwax: it connects.
-- **438 The phones' words.** Both iPhones on the same build: Settings' **This phone**, Settings > Downloads' foot
+- **438 The phones' words.** Both iPhones on the same build: Settings' **This Phone**, Settings > Downloads' foot
   ("Closing deadwax from the app switcher stops downloads…"), the EQ's **iPhone speaker** and **Import from Files…**,
   Debug's install line ("This install runs until …") and "deadwax for iPhone" - every word as before.
 
@@ -6803,7 +6815,7 @@ deadwax quits as it opens, say so before anything else**: macOS throws out an ap
 only a Mac can say whether its File menu has a ⌘S of its own (none was found in macOS's own menus). Say "pass", or what
 you saw.
 
-- **452 Edit album.** An album's ••• > Edit album: Settings' **Edit an album** page opens on that folder (a page since
+- **452 Edit album.** An album's ••• > Edit album: Settings' **Edit an Album** page opens on that folder (a page since
   the redesign, never a sheet - [580-582](#edit-album-the-folder-list-and-release-580-584) are its own checks);
   Release, Tags, Artwork, Lyrics and Delete each open. Narrow and shorten the window as far as it goes with the page
   up: does it still fit, the list narrowing and the editor stacking? Tags, Artwork, Lyrics and Delete open over it in
@@ -6861,7 +6873,7 @@ have matched. Say "pass", or what you saw.
   "… [unmatched]", not into your folder. Does Navidrome show it as a second album, or join them?
 - **468 Two discs.** A two-disc set shared as CD1/CD2 with the same file names: every track arrives, as "1-01…" and
   "2-01…".
-- **469 Pick the best source for me** on (Settings > Getting albums): a manual search shows the cards, picks nothing,
+- **469 Pick the best source for me** on (Settings > Getting Albums): a manual search shows the cards, picks nothing,
   and says nothing about why.
 - **470 Offline** (Wi-Fi and WireGuard off): the Search Soulseek… row is dimmed. With the form open, "Getting albums
   works once deadwax is back." and Search off; on the results, dimmed cards with Gets off. Back on: all live.
@@ -7055,7 +7067,7 @@ Grid | List and Find - with their counts in the status bar. On the phone the Lib
 magnifying glass at the left, the ••• at the right - bare white glyphs (612) - and between them the switch of the
 pages, in the order you keep (Edit order), the page you're on white over a purple line - no "Library" title and no
 row of buttons under it. Under the row each
-page has one quiet line of words: how many, its order (tap it to change it) or Playlists' **New playlist…**, and at its
+page has one quiet line of words: how many, its order (tap it to change it) or Playlists' **New Playlist…**, and at its
 end Albums' grid and list marks, then **Yours | All** with a library of your own - white where you are, purple what a
 tap goes to (since 654, grey until chosen and the chosen one underlined). **All** shows the whole collection's albums,
 artists and songs as the pages, where the •••'s All music
@@ -7088,7 +7100,7 @@ used to push them. The ••• is Shuffle, **Downloaded**, Refresh and Edit or
   a line too long for one first drops its count's word ("140 · Recently added"), then goes on to a second.
 - **530 The pages.** **Not done yet.** Tap each page in the switch: the page moves to it and it lights. Swipe between
   the pages: the lit page follows. **••• > Downloaded** opens Downloaded; turn WireGuard off on Yours and the ••• has
-  **Your albums** in its place instead. The order on a page's line changes the order, the grid and list marks at the
+  **Your Albums** in its place instead. The order on a page's line changes the order, the grid and list marks at the
   end of Albums' line switch it (the one showing white, the other purple - grey since 654), and pulling a page down
   still shuffles. With a library of your own, **All** at the end of a page's line shows the whole collection's Albums,
   Artists and Songs, and **Yours** your own again - Songs never beside your own albums; the side you're on is white,
@@ -7096,11 +7108,11 @@ used to push them. The ••• is Shuffle, **Downloaded**, Refresh and Edit or
   Yours | All goes until deadwax is back. The magnifying glass opens Find under the top; Cancel closes it.
 - **531 Both phones.** **Not done yet.** On Green Anole, the rest - the other tabs, the player, Now Playing, an album,
   Edit album and the EQ - are as before. On Ethan's phone, 529 and 530, or "not done yet". At the standard text size,
-  Albums' line on Green Anole drops its count's word with a count in the thousands and **Year, newest first**, or
+  Albums' line on Green Anole drops its count's word with a count in the thousands and **Year, Newest First**, or
   while Find finds under a longer order ("12 of 140 · Recently added") - say whether the bare number reads well. Should
   either be 375 points wide (an SE or a mini), the line keeps to one line for a library's count under any order;
-  Find's count still sends grid, list and Yours | All on to a second line as you type under **Year, newest first**,
-  or under **Recently added** or **Year, oldest first** in a library in the thousands ("12 of 2318") - say whether
+  Find's count still sends grid, list and Yours | All on to a second line as you type under **Year, Newest First**,
+  or under **Recently Added** or **Year, Oldest First** in a library in the thousands ("12 of 2318") - say whether
   that reads well.
 
 #### The side panel's tabs, and the Now Playing sheet (532-538)
@@ -7121,8 +7133,8 @@ and the Mac (the web app keeps Up Next). Each tab's page is still the one it was
 - **534 Info's subject.** **Not done yet.** With nothing selected, Info's heading says **Playing** and the song playing's
   Info is under it. With Lyrics showing and nothing selected, let the last song play out (Repeat off), then click the
   **Info** and **Queue** folder tabs: each says **Nothing playing** under its name, never a blank page. Once the
-  Library's lists select a row on a click (the next slice), select an album: the heading says **Selected album**, with
-  the album's Album info under it - and an artist: **Selected artist**, their name and **Go to artist**. Until then,
+  Library's lists select a row on a click (the next slice), select an album: the heading says **Selected Album**, with
+  the album's Album info under it - and an artist: **Selected Artist**, their name and **Go to Artist**. Until then,
   "not done yet".
 - **535 The EQ in the panel.** **Not done yet.** On the EQ tab, every control works as on the EQ page: the switch,
   Preset, the sliders, Correction, Other outputs, Advanced. Settings > Playback's **EQ** row opens the tab. **Import…**
@@ -7168,7 +7180,7 @@ time left and Played. Play an album with songs still to come, and add a song or 
   left of its foot, in the status bar's type.
 - **540 Info.** **Not done yet.** On the phone, open **Info**: the song at the top, then **This song** - Format,
   Track, Length, Size ("24 MB · 921 kbps"), Played ("19 times · today", or the day it last played) and the rest - and
-  **The album**, then **Go to album** and **Go to artist**, each opening its page with Now Playing put away. A song
+  **The Album**, then **Go to Album** and **Go to Artist**, each opening its page with Now Playing put away. A song
   never played has no Played row. Leave Info up past midnight (or set the phone's clock past it): "today" becomes
   "yesterday". As an admin, choose **Debug**, move to the Queue and back: Debug is still chosen. On the Mac, the
   panel's Info tab has Played among the song's rows.
@@ -7181,7 +7193,7 @@ time left and Played. Play an album with songs still to come, and add a song or 
   the page, with no well; Correction, Tone and Advanced are groups, each a grey heading over its rows with no panel;
   the output's name and its caret are purple, with no face; the sliders' tracks are sunken and their knobs round.
   Every control does what it did, and the sound is as before: the switch, Preset, the sliders, Correction, AutoEq's
-  suggestion and its **Not now**, Other outputs, Advanced and its filters. Connect other headphones with the EQ up:
+  suggestion and its **Not Now**, Other outputs, Advanced and its filters. Connect other headphones with the EQ up:
   the page follows the output - but not with Preset's list or a filter's page open over it, and it catches up when
   you come back. In Advanced, open a filter, type a frequency and go **Back** without tapping elsewhere: the new
   frequency is kept. Again with the strip, and with the sheet swiped away. From Settings > Playback > EQ the page is
@@ -7258,7 +7270,7 @@ FLAC if you have one, and open Now Playing.
   Album" are as they were - centred, "Artist — Album" grey - with no number or format beside them. Set a speed off 1x: the readout on the turntable, the
   chip above the bottom row on the cover. Tap **Lyrics**: they take the cover's place, the top, the title and the
   buttons stay put, and scrolling them never closes Now Playing; tap Lyrics again: the cover. A song whose lyrics
-  can't be fetched shows **Try again** as a purple word, with no box.)
+  can't be fetched shows **Try Again** as a purple word, with no box.)
 - **552 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 550-551, or "not done yet".
 
 #### An album, Playlists, a playlist (553-558)
@@ -7269,7 +7281,7 @@ redrawn: square, the cover at the top, **Play** and **Shuffle** side by side, an
 where the download button was. Nothing is played, added or downloaded any differently.
 
 - **553 An album.** **Not done yet.** On the Mac every toolbar action works. Plays match Navidrome's; Properties matches
-  the folder. (The toolbar: **Play**, **Shuffle**, **Add to Queue**, **Add to a playlist…**, **Download** and, if you
+  the folder. (The toolbar: **Play**, **Shuffle**, **Add to Queue**, **Add to a Playlist…**, **Download** and, if you
   may edit the album, **Edit** at its end; it fits a window of 880 and one of 1280 with the side panel open - should it
   ever not, it folds to Play, Shuffle and a **•••** with the rest. Download downloads at once with nothing of the
   album on this Mac, otherwise it is a menu saying how far it has got. A song played no times shows no number under
@@ -7281,10 +7293,10 @@ where the download button was. Nothing is played, added or downloaded any differ
 - **554 Playlists.** **Not done yet.** The columns are right. On a playlist, Play, Edit order, Rename and Delete work.
   (Playlists' columns: Playlist, Songs, Length, Whose - Yours, the owner's name, or From a file - Changed and On this
   Mac, the name keeping room in a window of 880 and one of 1280 with the side panel open. Yours come first, then
-  those shared with you, then those from files. **New playlist…** makes one and opens it; Play and Shuffle play the
+  those shared with you, then those from files. **New Playlist…** makes one and opens it; Play and Shuffle play the
   playlist selected once its songs have come - type in Find until it's hidden and they dim. Offline with nothing
   downloaded, the status bar says nothing, never "0 playlists". A playlist's **Edit** opens the form - drag the songs
-  into order, change the name, **Delete playlist** at its foot - and **Done** saves it.)
+  into order, change the name, **Delete Playlist** at its foot - and **Done** saves it.)
 - **555 Played.** **Not done yet.** Albums' Info and the album page agree on when and how often it was played. (Leave
   the page open past midnight: "today" becomes "yesterday" on both.)
 - **556 An album on the phone.** **Not done yet.** As drawn. The ••• adds to the queue, to a playlist, and downloads,
@@ -7297,7 +7309,7 @@ where the download button was. Nothing is played, added or downloaded any differ
   **Add to Queue** once.)
 - **557 A playlist on the phone.** **Not done yet.** Edit, Play, Shuffle and Download work. (The •••'s Download items
   are headed with the playlist's line; each song's album shows under its title. A playlist that has gone, or has no
-  songs, still offers **Remove Download** in the ••• while a download of it is here. **New playlist…**'s Create and
+  songs, still offers **Remove Download** in the ••• while a download of it is here. **New Playlist…**'s Create and
   Cancel stand one over the other at the largest text sizes.)
 - **558 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 556-557, or "not done yet".
 
@@ -7313,7 +7325,7 @@ with Last.fm on.
   picture, their name, who they are on MusicBrainz - "Group · Sydney · since 1973" - under it, then "2.3M listeners"
   once Last.fm answers, and at the band's right the chips: "6 in your library" in green, "2 in the collection", "10
   more to get". The toolbar: **Play**, **Shuffle**, then Studio only | Everything once their albums on MusicBrainz are
-  asked, and - only for someone who may - **Artist images…**, **Move albums…** and **Which artist is this?** at its end;
+  asked, and - only for someone who may - **Artist Images…**, **Move Albums…** and **Which artist is this?** at its end;
   in a window of 880 those three fold into a **•••**. The status bar: "16 albums", "6 in your library", "59 songs".)
 - **560 Top Songs and Your most played.** **Not done yet.** Each plays from the tap; Your most played matches the
   albums' plays. (On the Mac a double-click or Return plays from a song, as an album's songs do; a top song you don't
@@ -7331,9 +7343,9 @@ with Last.fm on.
 - **562 An artist on the phone.** **Not done yet.** As drawn. Top Songs plays; Get opens the album you don't have; the
   managers' two open their sheets. (Under the round picture and the name, who they are on MusicBrainz and the
   listeners; **Play** the purple button and **Shuffle** its word in purple, side by side - one over the other at the
-  largest text sizes; Top Songs' five on thin lines with **See All**; then the strip: **Studio only** and
-  **Everything**, the chosen one white over a short purple line, then - only for someone who may - **Artist images…**
-  and **Move albums…**, which open their sheets and are never shown chosen; then **Albums** with its count at its end,
+  largest text sizes; Top Songs' five on thin lines with **See All**; then the strip: **Studio Only** and
+  **Everything**, the chosen one white over a short purple line, then - only for someone who may - **Artist Images…**
+  and **Move Albums…**, which open their sheets and are never shown chosen; then **Albums** with its count at its end,
   "16 · 6 yours", and each album on a thin line: yours and theirs the library holds with the chevron, one nobody has
   with **Get** in purple words. The bar's **•••** holds Which artist is this?. With VoiceOver an album is one item -
   "Low, 1977 · not in your library" - its actions holding Get; a top song you have is one item whose actions hold Add
@@ -7348,7 +7360,7 @@ you don't have's page and Choose a source are redrawn flat. Nothing is searched,
 a search in mind that finds your music and albums you don't have ("portishead" does), and a pressing you could get.
 
 - **564 Search.** **Not done yet.** On the Mac the groups and the kinds are right; Play, Open and Get work on the rows.
-  (Under "Results for “…”" in the toolbar: All, Artists, Albums and Songs, and **Search Soulseek by hand…** at the
+  (Under "Results for “…”" in the toolbar: All, Artists, Albums and Songs, and **Search Soulseek by Hand…** at the
   end. The table: Top results, then Artists, Albums and Songs as heading rows, each row its cover and name, its kind,
   artist, year and where it is in your library - "in your library" a small green chip - and its button: **Play**
   plays the song from its album, **Open** opens your album or artist, **Get** opens an album you don't have's page. A
@@ -7360,10 +7372,10 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   give way, nothing scrolls sideways, and the toolbar's kinds fold into one pop-up where they don't fit. View > Row Size
   changes the rows. The status bar counts what's shown.)
 - **565 Get.** **Not done yet.** Sources opens beside the page; its chips, Sort and Get work; leaving the page closes
-  the tab. (An album you don't have's page: **Get the album**, **Pressing** and its pop-up, "7 pressings", **Open
-  artist** in the toolbar; the cover, title, artist and the pressing's facts; the tracklist's #, Title, Against the usual
+  the tab. (An album you don't have's page: **Get the Album**, **Pressing** and its pop-up, "7 pressings", **Open
+  Artist** in the toolbar; the cover, title, artist and the pressing's facts; the tracklist's #, Title, Against the usual
   tracklist and Length, a song you searched for in purple and selected. Get the album opens **Sources** first among the
-  side panel's tabs - the page stays put. Beside Sort is **Sample rate** ▾ (any, or at least 44.1, 48, 88.2 or 96 kHz:
+  side panel's tabs - the page stays put. Beside Sort is **Sample Rate** ▾ (any, or at least 44.1, 48, 88.2 or 96 kHz:
   a folder whose worst file is under it, or that says no rate, is hidden), and at the right how many were found - "14
   found", or "3 of 14" while the filters hide some. Under the cards, "Speeds are each peer's own average." (or, where a
   card shows what you got from that peer before, that it's that, else their own average). Switch to the Queue and
@@ -7371,13 +7383,13 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   album searches for the one chosen. Go back to Search, or to another page or sidebar row: the Sources tab is gone, and
   Get the album again searches afresh. A card's Get closes the tab and shows Requests with the download in it. With
   VoiceOver, a Search row reads as one, its buttons as its actions, and its own action is its first button's.)
-- **566 By hand.** **Not done yet.** On the Mac, Search's **Search Soulseek by hand…** opens Requests with the cursor
+- **566 By hand.** **Not done yet.** On the Mac, Search's **Search Soulseek by Hand…** opens Requests with the cursor
   in its toolbar's Artist field; type an artist and album and Search: Choose a source opens as it does from Requests.
   (Without Get albums, the button isn't there.)
 - **567 Search on the phone.** **Not done yet.** As drawn: each kind narrows the search; a song plays from its ▶. (The
   chips are words on a thin line, the chosen one white over a short purple line, and choosing one asks for that kind
   - Albums lists up to 50, with the albums you don't have after yours. Top results and each section have a heading,
-  **See all** in purple at its end. Each row is flat on the black page with a thin line under it, ending in a small grey
+  **See All** in purple at its end. Each row is flat on the black page with a thin line under it, ending in a small grey
   ▶ for a song that plays, **Get** in purple for an album you don't have, › for a page. Tap a song with ▶: it plays at
   once from its album. A song's swipe right adds it to the queue; its ••• is as before. The field at the top is a square,
   sunken box with a magnifying glass, its edge purple while you type - not iOS's rounded one - and stays put as the
@@ -7387,12 +7399,12 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   opening Now Playing and coming back. At the largest text sizes a title takes up to three lines.)
 - **568 Get and Sources on the phone.** **Not done yet.** As drawn. Get, the pressing, the filters, Sort and a card's
   Get work. (An album you don't have's page: the square cover, its title and artist, its line ("1997 · Album · not in
-  your library") in small grey type - only a "maybe in your library" in a dashed box - **Get the album** the purple
+  your library") in small grey type - only a "maybe in your library" in a dashed box - **Get the Album** the purple
   button across the page, then **Pressing** and the chosen pressing in purple with a ▾ - tap it for the picker - then
   the facts in small grey type ("Cat. no. … · 7 pressings", at the largest sizes on as many lines as they take), what
   deadwax already has as words on the page with no box, and **Tracklist** with "11 songs · 49 min" beside it, a song
   you searched for in purple with a purple bar. Choose a source: **Close** at the top left, the filters as words on a
-  thin line, **Sort** and its pop-up, then **Sample rate** ▾, with "14 found" at the right ("3 of 14" while the filters
+  thin line, **Sort** and its pop-up, then **Sample Rate** ▾, with "14 found" at the right ("3 of 14" while the filters
   hide some - under the pop-ups where the text is large), and each source a card with no grey face and a thin line
   under it; the best match's **Get** the purple one. Close, or a swipe down, stops the search as before.)
 - **569 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 567-568, or "not done yet".
@@ -7405,8 +7417,8 @@ so something is downloading, waiting and done.
 
 - **570 The table.** **Not done yet.** On the Mac the groups, the progress and the speeds match slskd. Cancel and Next
   peer work. (The groups are Downloading, Waiting, Needs attention and Done, each only with rows; All | Active | Done
-  narrows them; the status bar counts each and sums the speed. Next peer is the row's **Another source**; **Same source
-  again** is in its **•••** and its right-click. ↑ and ↓ move between rows. A word cut short in Progress shows whole
+  narrows them; the status bar counts each and sums the speed. Next peer is the row's **Another Source**; **Same Source
+  Again** is in its **•••** and its right-click. ↑ and ↓ move between rows. A word cut short in Progress shows whole
   when you hold the pointer over it. In a narrow window the toolbar's fields narrow, and beside a side panel All,
   Active, Done and Clear done fold into one pop-up.)
 - **571 Manual search.** **Not done yet.** Search from the toolbar; a Done row opens its album. (Artist, Album and
@@ -7415,7 +7427,7 @@ so something is downloading, waiting and done.
 - **572 Requests on the phone.** **Not done yet.** As drawn. Meters and speeds match slskd; Cancel, Next peer and the
   manual search work; a Done row's ▶ plays. (A card has no grey face, a thin line under it, the cards one under
   the other; the ✕ and the ▶ are bare purple glyphs; everything is square; the line under a meter reads like "3 of 11
-  files · 244 KB/s". Next peer is **Another source**; Search Soulseek… is the first row.
+  files · 244 KB/s". Next peer is **Another Source**; Search Soulseek… is the first row.
   At the largest text sizes a card's two buttons stand one over the other, their words on more than one line.)
 - **573 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 572, or "not done yet".
 
@@ -7426,7 +7438,7 @@ today, drawn flat on the phone, as boxes on the Mac - nothing new to set, and no
 first, and start one more so something is coming.
 
 - **574 Downloaded.** **Not done yet.** On the Mac the counts, the sizes and the free space agree with Finder. (The
-  sidebar's **Downloaded** is a list: **Albums | Playlists** at the top left, **Remove all…**, which asks first, and
+  sidebar's **Downloaded** is a list: **Albums | Playlists** at the top left, **Remove All…**, which asks first, and
   **Find** at the right - type part of an album's name or its artist. Until you've answered it, the phone's **Download
   your library?** question sits over the albums. The columns are Album, Artist, Songs ("7 of 13" when only some are
   here), Size and On this Mac - a meter while it downloads, amber words if some of it didn't, otherwise the day its
@@ -7440,70 +7452,70 @@ first, and start one more so something is coming.
   checkbox), Normalization's four, **Open the EQ** opening the side panel's EQ; Getting albums - When I click Get,
   Quality floor and Format (empty and dimmed until deadwax answers), **Confirm before cancelling**, its note naming
   Requests' **Cancel** and **Leave**; This Mac - what's downloaded, the free space, Storage limit, Download over,
-  **Show Downloaded**, **Downloading and downloaded…** (the full Downloads page - its two switches the Mac's own and
+  **Show Downloaded**, **Downloading and Downloaded…** (the full Downloads page - its two switches the Mac's own and
   clickable, its rows not squashed), the address with **Change
-  address…**, and **Debug…** for an admin; Account - who you are, **Admin** for an admin, that your sign-in is kept in
-  a file on this Mac, **Change password…** and **Sign out**; About. **Server settings** and **Sign out** are in the
+  Address…**, and **Debug…** for an admin; Account - who you are, **Admin** for an admin, that your sign-in is kept in
+  a file on this Mac, **Change Password…** and **Sign Out**; About. **Server Settings** and **Sign Out** are in the
   toolbar too. Change a choice here and see it on the phone - Getting albums' three follow you; Normalization, the
   storage limit and Download over are this Mac's own.)
 - **576 Sign in.** **Not done yet.** On the Mac: Sign out, then back in through one dialog; a wrong address says so at
-  Check. (The dialog has Where deadwax is - the address and **Check** - and Who you are - Name and Password - and
-  **Sign in** stays dim until Check has found deadwax at that address. Type a wrong address and Check: the dialog
+  Check. (The dialog has Where deadwax Is - the address and **Check** - and Who You Are - Name and Password - and
+  **Sign In** stays dim until Check has found deadwax at that address. Type a wrong address and Check: the dialog
   says what went wrong, in the words the server address screen used. Return in the password checks until Check has
   answered, then signs in. With logins off, Check opens the app.)
 - **577 Settings on the phone.** **Not done yet.** Every page and every row is there, flat; the switches work with
   VoiceOver. (Settings opens on a card with your initial in a circle, your name, the address in the typewriter face,
-  **Admin** for an admin and **Sign out**; then Getting albums, Playback and Downloads; Manage; Account, This phone and
+  **Admin** for an admin and **Sign Out**; then Getting albums, Playback and Downloads; Manage; Account, This phone and
   About - each a row with a › that opens its page, none of them a grey box. Each page is the same: its rows on thin
   lines, its notes under them in grey. The switches - Confirm before cancelling, Pause winds the record down, Download
   your library and Only while charging - are the purple ones; with VoiceOver each reads as a switch, on or off, and a
   double tap turns it. Settings > Downloads keeps its storage bar, Storage limit and Download over, and its albums and
   playlists are rows like the Library's Artists: a cover, the name, a line under it. Change password's three
-  boxes and its purple **Change password**.)
-- **578 Sign in on the phone.** **Not done yet.** Sign out, then back in on one screen: Where deadwax is, **Check**,
-  then Who you are and **Sign in** - which stays dim until Check has answered for the address in the box. (A wrong
+  boxes and its purple **Change Password**.)
+- **578 Sign in on the phone.** **Not done yet.** Sign out, then back in on one screen: Where deadwax Is, **Check**,
+  then Who You Are and **Sign In** - which stays dim until Check has answered for the address in the box. (A wrong
   address says what went wrong under the box. The cursor starts in the first empty box, and at the largest text
-  sizes Check goes under the address. This phone > Change address is the old screen, in a box now.)
+  sizes Check goes under the address. This phone > Change Address is the old screen, in a box now.)
 - **579 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 577-578, or "not done yet".
 
 #### Edit album, the folder list and Release (580-584)
 
-**Not done yet.** Edit album in the new look: on the Mac one page, Settings' **Edit an album** - every album folder at
+**Not done yet.** Edit album in the new look: on the Mac one page, Settings' **Edit an Album** - every album folder at
 the left, the one you pick at the right; on the phone the sheet's first page drawn flat, with a strip across it and
 **Revert** and **Apply** at its foot. Tags, Artwork, Lyrics and Delete are tabs beside Release - 585-589 go
 through them. Have an album whose tags you don't mind changing and changing back, and one or two in Needs a look.
 
 - **580 Edit an album.** **Not done yet.** On the Mac pick a folder: the header and Release fit one screen, with Apply
-  in view. (Settings' **Edit an album** opens the page: the folders down its left in the Library's order - by artist,
-  "AC/DC" after "Abba", "dEUS" among the D's - **Find folders** to narrow them, **All | Needs a look** to show only
+  in view. (Settings' **Edit an Album** opens the page: the folders down its left in the Library's order - by artist,
+  "AC/DC" after "Abba", "dEUS" among the D's - **Find folders** to narrow them, **All | Needs a Look** to show only
   what Needs a look lists, an amber count on each with something to look at and **New** on one just added, and the
   status bar saying how many folders show and how many need a look - the same number as the sidebar's **Needs a
-  look**. Click one and, a moment later, the right shows it: its
+  Look**. Click one and, a moment later, the right shows it: its
   cover, the album, the artist, the formats and size, its path in the typewriter face, **Matched to MusicBrainz** or
-  **Not matched**, and **Open album**; then **Release | Tags | Artwork | Lyrics | Delete** as tabs, and Release's
+  **Not matched**, and **Open Album**; then **Release | Tags | Artwork | Lyrics | Delete** as tabs, and Release's
   boxes - Pressing (search and Find releases, the pressings to click), Fields, Cover and What Apply does - two columns
   in a wide window, one in a narrow one. **Revert** and **Apply** are at the foot whatever the window's size. Tab goes
   through the search and the five fields in order. Tags, Artwork, Lyrics and Delete: 585-587.)
 - **581 Apply.** **Not done yet.** What Apply does shows the change; after Apply, the album and Navidrome show it;
-  Revert undoes it. (Change the edition, say: What Apply does says what will change - **Show every change** lists
+  Revert undoes it. (Change the edition, say: What Apply does says what will change - **Show Every Change** lists
   each file's. **Apply** says what it's waiting for while it runs; while it does, the window can't be closed, there's
   no Back, and clicking another folder does nothing. Then the album's page and Navidrome show the change. Type
   something else and **Revert** puts the fields back as the folder has them - nothing is written. With something
-  typed, clicking another folder, or another album page's **Edit**, asks **Discard changes?** first; **Keep editing**
+  typed, clicking another folder, or another album page's **Edit**, asks **Discard changes?** first; **Keep Editing**
   is Return's.)
 - **582 From an album.** **Not done yet.** An album page's **Edit** opens this page on that folder. (The Edit album
-  page comes to the front with the album's folder picked in the list. **Open album** goes back to the album's page,
+  page comes to the front with the album's folder picked in the list. **Open Album** goes back to the album's page,
   with the Edit page under it. (A Needs a look row opens the editor on Needs a look's own page, beside the list - 590.)
   Open it from
   an album and, while it's still finding the folder, click another tab and come back: it finds it - it never stays
-  finding it for good. An album you don't mind losing: its **Delete** tab, **Delete permanently**, delete it - is its
+  finding it for good. An album you don't mind losing: its **Delete** tab, **Delete Permanently**, delete it - is its
   album page gone from the Library too, not left behind?)
 - **583 Edit album on the phone.** **Not done yet.** As drawn; Release is the strip's first tab (the rest: 588);
   Apply at the foot works; Close with typed work asks first. (The top has **Close**, Edit album and a green
   **Matched** - or **Not matched**. Under the header - its byline and its path, in the typewriter face, a line each,
   cut short with … when long - is the strip: **Release** is this page; Tags, Artwork, Lyrics and Delete are
   tabs of it too (588). Release is four groups with a heading each and no grey boxes: Release (**Choose a
-  release** or **Change…**), Fields (Artist, Album, Year and Original on one line - the years in the typewriter face -
+  Release** or **Change…**), Fields (Artist, Album, Year and Original on one line - the years in the typewriter face -
   Edition, each a box you type in), Cover (the two covers, the purple switch, **Compare**) and What Apply does, its
   line to every change an easy tap. **Revert** and **Apply** sit at the foot and stay there under the keyboard -
   none of the fields is hidden behind them. Type, then Close: it asks **Discard changes?**; a swipe down doesn't close
@@ -7518,46 +7530,46 @@ its button in the foot under it; on the phone each is a tab of the sheet's strip
 each writes is what it wrote before. Have an album whose tags you don't mind changing and changing back, one matched
 to a release with no cover, no CD art and some tracks without lyrics, and one you don't mind losing.
 
-- **585 Tags.** **Not done yet.** On the Mac tick three tracks, change a field, and **Apply to 3 tracks** writes
+- **585 Tags.** **Not done yet.** On the Mac tick three tracks, change a field, and **Apply to 3 Tracks** writes
   those three alone. (Tags is the folder's tracks in a list - a checkbox, #, Title, Length, a heading per disc on a
   set - with "Select tracks to edit only those." under it. The box beside it - under it in a narrow window - is
-  headed **Edit all tracks**, then **Edit 3 tracks** once three are ticked; its fields start at what those tracks
+  headed **Edit All Tracks**, then **Edit 3 Tracks** once three are ticked; its fields start at what those tracks
   share, Tab goes through them in order (Title, Artist, Album, Album artist, Track, Disc, Disc title, Year, Original,
   Genre, Composer), each changed one says so with **Undo**, and what Apply would write shows under them. The foot
-  says "A field left as it is isn't written." beside **Revert** and **Apply to 3 tracks** - **Apply to all 10
-  tracks** with none ticked. With something typed, tick another track: it asks **Discard changes?** first, **Keep
-  editing** Return's. Click a row and **See a file's every tag…** - or double-click the row - shows everything in
+  says "A field left as it is isn't written." beside **Revert** and **Apply to 3 Tracks** - **Apply to All 10
+  Tracks** with none ticked. With something typed, tick another track: it asks **Discard changes?** first, **Keep
+  Editing** Return's. Click a row and **See a File's Every Tag…** - or double-click the row - shows everything in
   that file, the pictures inside it too; Done or Escape closes it. With something typed for other tracks, its **Edit
-  this track…** closes the sheet and then asks **Discard changes?**. After Apply the album shows the new tags and no
+  This Track…** closes the sheet and then asks **Discard changes?**. After Apply the album shows the new tags and no
   file is renamed. With VoiceOver a row is one item - "Track 3, Shoot to Thrill, 5:17, checked" when ticked - its
   actions Select or Deselect and See a file's every tag….)
-- **586 Artwork.** **Not done yet.** On the album with no cover or CD art: **Get cover**, then **Get CD art** - each
+- **586 Artwork.** **Not done yet.** On the album with no cover or CD art: **Get Cover**, then **Get CD Art** - each
   box shows what came. (The Cover box: the folder's cover - click it to see it full size - and where it is; **Get
-  cover** while there is none; **Compare with this pressing…** opens the folder's cover beside the pressing's - until
+  Cover** while there is none; **Compare with This Pressing…** opens the folder's cover beside the pressing's - until
   the pressing's cover has been found, "To replace it, compare it with the release's in the Release tab." instead. The
   CD art box: each picture round (an empty disc, with its hole, while it loads), or an empty disc and "No picture of
   the disc beside the tracks.";
-  **Get CD art** beside "deadwax never replaces CD art it saved." The two boxes sit side by side in a wide window.
+  **Get CD Art** beside "deadwax never replaces CD art it saved." The two boxes sit side by side in a wide window.
   The foot says "Pictures are saved into the album folder." Getting a cover changes no tag and picks no release. On
   an album matched to no release, each box says so and **Go to Release** shows the Release tab. Lyrics: "8 of 12
-  tracks have lyrics saved beside them, as a .lrc." with **Get lyrics** - after it, the line says the new count.)
+  tracks have lyrics saved beside them, as a .lrc." with **Get Lyrics** - after it, the line says the new count.)
 - **587 Delete.** **Not done yet.** The Delete tab: the question and its guards are as they were; Cancel it.
   (The box says what goes - the cover, the album, its folder, then "10 tracks · 290 MB" and, in amber, "and 3 other
   files:" over their names - who has the album in their library, the whole sentence in amber, and "This deletes the
   folder and everything in it, permanently. There is no undo." in red. The foot says who has it short ("In a
-  library: Yours only") and **Delete permanently**, red, which stays off until the folder has been read. Click it:
+  library: Yours only") and **Delete Permanently**, red, which stays off until the folder has been read. Click it:
   **Delete <album>?** / "There is no undo.", **Cancel** the default - Return cancels. Cancel: nothing is deleted,
   and the tab still says what would go. Deleting a folder picked in Edit an album's list closes the album's page
   wherever it was open, as deleting from the album's own Edit does.)
 - **588 The four on the phone.** **Not done yet.** 585-587 on the phone, and Get lyrics. (Tags is a row per track
   run to the screen's edges: a tap on the row ticks it, its › shows everything in that track's file; VoiceOver reads
-  the row as one, a double-tap ticking it, See a file's every tag… among its actions. The foot has **Select all** -
-  **Deselect all** once every track is ticked - and **Edit 3 tracks…** (every track with none ticked), which opens
+  the row as one, a double-tap ticking it, See a file's every tag… among its actions. The foot has **Select All** -
+  **Deselect All** once every track is ticked - and **Edit 3 Tracks…** (every track with none ticked), which opens
   Edit tags: each field a box you type in, **Apply** at its foot, staying under the keyboard; at the largest text
-  size the foot's two sit one over the other, nothing cut off. Artwork: the cover beside what it is, **Get cover**,
-  **Compare covers…**, CD art round, each 112 across. Lyrics: the line and **Get lyrics** beside "Nothing saved is
+  size the foot's two sit one over the other, nothing cut off. Artwork: the cover beside what it is, **Get Cover**,
+  **Compare Covers…**, CD art round, each 112 across. Lyrics: the line and **Get Lyrics** beside "Nothing saved is
   replaced." - after it runs, the line says the new count. Delete: Tracks, then "and 3 other files:" in amber over
-  their names, In a library and Folder, the warning in red, **Delete permanently** red at the foot - its question
+  their names, In a library and Folder, the warning in red, **Delete Permanently** red at the foot - its question
   the phone's action sheet; Cancel it. No grey boxes on any of the four, and the ticks grow with the text.)
 - **589 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 588, or "not done yet".
 
@@ -7568,14 +7580,14 @@ its right; on the phone a flat page of cards, the steps over Edit album's foot. 
 each step does are as they were (349-354). Have three or four albums in Needs a look you don't mind fixing - one
 needing a release, one you can mark fine - and a test album filed from a download.
 
-- **590 The queue.** **Not done yet.** On the Mac, step through it; Apply moves on. (The sidebar's **Needs a look**: the
-  list at the left - Show and its pop-up, "Every issue · 4 albums", **Marked fine · N** when any are; Album with its
+- **590 The queue.** **Not done yet.** On the Mac, step through it; Apply moves on. (The sidebar's **Needs a Look**: the
+  list at the left - Show and its pop-up, "Every Issue · 4 Albums", **Marked Fine · N** when any are; Album with its
   cover and its issues in amber, Artist, Issues - and "Choose an album at the left to look at it here." at the right.
   Click the first album: its editor opens beside the list with ‹ (dimmed), "1 of 4" and **Skip ›** under its chip,
   and the row stays selected. Skip: "2 of 4" and the second row selected; ‹ goes back. Click the fourth row: "4 of 4".
   Type in a Release field and click another row: **Discard changes?** - Keep editing keeps the field and the row you
   were on; Discard steps. On the album needing a release, pick one and **Apply**: once it's written and the folder read
-  again, the purple button says **Next album** and the foot's line says "After Apply, Next album takes its place.";
+  again, the purple button says **Next Album** and the foot's line says "After Apply, Next album takes its place.";
   click it - the next album, Apply back. On the last album, Apply stays Apply. Pick another kind in Show with
   something typed: it asks first, and Discard ends the run - the editor gone, the list read again. The status bar
   says "4 need a look" - the sidebar's number - and "N marked fine". Press ⌘R with an album open, as it opens and
@@ -7583,19 +7595,19 @@ needing a release, one you can mark fine - and a test album filed from a downloa
   narrow as it goes, then open the side panel: the foot's line, It's fine and the buttons are all whole - the line over
   the buttons, or each on a line of its own - on every tab.)
 - **591 It's fine.** **Not done yet.** The album leaves the queue; Marked fine counts it. (On the Mac, with an album
-  open, the foot's **It's fine as it is** - on any tab - marks that album's issues fine, and no other album's: its row
+  open, the foot's **It's Fine as It Is** - on any tab - marks that album's issues fine, and no other album's: its row
   says **Marked fine**, the rows round it keep theirs. At once **Marked fine · N** is one more, the pop-up's numbers
   and the status bar say the same, and the sidebar's number is one less. Step on, or end the run: once the library has
   been read again the album is gone from the list. Click Marked fine · N: it lights, and the list is the albums marked
   fine; click it again, every issue. Signed in as someone who can look after the library but not edit albums, there is
-  no It's fine, as on the phone. On the phone the same: Release's **It's fine as it is**, then back on the page.)
+  no It's fine, as on the phone. On the phone the same: Release's **It's Fine as It Is**, then back on the page.)
 - **592 Needs a look on the phone.** **Not done yet.** The strip filters the cards; stepping and Apply work in the
-  sheet. (Settings > Manage > **Needs a look**: the large title, **Marked fine · N** at the top right when any are,
+  sheet. (Settings > Manage > **Needs a Look**: the large title, **Marked fine · N** at the top right when any are,
   then **All 4 | No cover art 1 | …** - All's number the one at Settings' row - and the cards: cover, album, artist,
   folder in the typewriter face, a ›, and the issues under them as amber dots and words, running onto a second line
   when long; no grey boxes. Tap a kind in the strip: only those cards. Tap a card: Edit album, with ‹, "1 of N" and
   **Skip ›** in purple over Revert and Apply - on Artwork and Lyrics, alone at the foot. Skip and ‹ step; with
-  something typed, **Discard changes?** first. Apply a release: **Apply** becomes **Next album**, which steps. Delete
+  something typed, **Discard changes?** first. Apply a release: **Apply** becomes **Next Album**, which steps. Delete
   a test album from its Delete tab: the sheet stays, saying so, the steps still in reach. At the largest text sizes
   each issue is a line of its own and nothing is cut off; with VoiceOver a card is read once, the strip as tabs.)
 - **593 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 592, or "not done yet".
@@ -7608,35 +7620,35 @@ the album under way finish. Have a few albums without a cover (or CD art, or lyr
 log.
 
 - **594 Library care.** **Not done yet.** On the Mac, run Get covers, then Stop after this album. (The sidebar's
-  **Library care**: the toolbar has **Rescan the library**, then **Get covers · N**, **Get CD art · N** and **Get
+  **Library Care**: the toolbar has **Rescan the Library**, then **Get covers · N**, **Get CD art · N** and **Get
   lyrics · N** - dimmed with nothing to get - and the page has boxes: Rescan, with when the library was last read;
   Covers, CD art and lyrics, with Narrow to and a row for each; and, with logins on, In nobody's library and Flagged
   downloads - at the right in the window as it opens, under the rest in a narrower one. Click Get covers: it lights
-  up - "Getting covers · 1 of 14" - the row's meter moves album by album with the album being fetched under it, and
-  **Stop after this album** shows at the toolbar's right. Click it: it says "Stopping after 4 of 14", the album under
+  up - "Getting Covers · 1 of 14" - the row's meter moves album by album with the album being fetched under it, and
+  **Stop After This Album** shows at the toolbar's right. Click it: it says "Stopping After 4 of 14", the album under
   way finishes, the run stops there and its result shows under the row. Get covers again carries on with the albums
   still without. The status bar says how many album folders there are and what each Get would take, and the run at its
   right. Hold the pointer over anything cut short - the album being fetched, an album or its artist in In nobody's
   library, a flag's name or who asked - and its whole words show, an album's folder too; an album without tags reads
   "Unknown album", its artist only in the Artist column.)
-- **595 The log.** **Not done yet.** Live, the filters, Copy and Clear work. (On the Mac, the sidebar's **Event log**:
+- **595 The log.** **Not done yet.** Live, the filters, Copy and Clear work. (On the Mac, the sidebar's **Event Log**:
   the chip says **Live** once deadwax is sending, and new lines come in at the top. **Everything | Warnings | Errors**
   narrows the lines - Warnings shows the errors too - and **Find in the log** narrows them to the lines holding every
   word you type. Click a line, ⇧- or ⌘-click more, and **Copy** (or ⌘C) puts those on the clipboard - with none
-  selected, every line shown: paste into a note to see. **Clear this view** empties it; nothing is cleared on deadwax,
+  selected, every line shown: paste into a note to see. **Clear This View** empties it; nothing is cleared on deadwax,
   the cleared lines don't come back under any level, and new ones still come. Select an INFO line and pick
   **Errors**: it's let go of, so Copy and ⌘C take the errors shown, and it isn't selected when you go back to
   Everything. The stripes stay with their lines as new ones come in at the top, and a From cut short shows the whole
   part under the pointer. The status bar counts the lines kept, the warnings and the errors.)
-- **596 Both on the phone.** **Not done yet.** 594-595 on the phone. (Settings > Manage > **Library care** is flat:
-  **Rescan the library** with the scan's short facts beside it, "7 albums · 3 min ago" - VoiceOver reads the whole
+- **596 Both on the phone.** **Not done yet.** 594-595 on the phone. (Settings > Manage > **Library Care** is flat:
+  **Rescan the Library** with the scan's short facts beside it, "7 albums · 3 min ago" - VoiceOver reads the whole
   line; Narrow to in its box; a row each for Covers, CD art and
   Lyrics with what it would take and **Get · N** - tap one and its row has a meter, "4 of 14 · Post · Björk" and
-  **Stop**, which turns to **Stopping…** and lets that album finish. The collection's two rows, In nobody's library and
-  Flagged downloads, both open In nobody's library. The **Event log** has the chip, **Copy** and **Clear** in its bar
+  **Stop**, which turns to **Stopping…** and lets that album finish. The Collection's two rows, In Nobody's Library and
+  Flagged Downloads, both open In Nobody's Library. The **Event Log** has the chip, **Copy** and **Clear** in its bar
   and **Everything | Warnings 2 | Errors 1** under it - the counts the lines each shows; a line's long press still has
   Copy. At the two largest Text Size steps and the accessibility sizes, the chip is under the bar instead, over the
-  levels, with Back, Copy and Clear all in reach; Try again, on either page, goes under its words. Show all in In
+  levels, with Back, Copy and Clear all in reach; Try Again, on either page, goes under its words. Show all in In
   nobody's library scrolls smoothly with a few hundred albums.)
 - **597 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 596, or "not done yet".
 
@@ -7644,48 +7656,48 @@ log.
 
 **Not done yet.** People and Server settings in the new look: on the Mac one page each, on the phone flat. What they
 do hasn't changed - People still opens with your own Navidrome password, Save permissions still sends the boxes as
-they show, and a setting is still changed in drafts that one **Save changes** sends. Have a second Navidrome account
+they show, and a setting is still changed in drafts that one **Save Changes** sends. Have a second Navidrome account
 that isn't an admin, and a setting you can safely change and put back (the lyrics lead, say).
 
 - **598 People.** **Not done yet.** On the Mac: unlock, change a permission and save; the person's next sign-in has it.
   (Manage > People shows **Unlock People** until you type your Navidrome password. Unlocked, the list is at the left -
-  each person's round initial, their name and user name, **Role** (Admin or Person) and **Last signed in** (now,
+  each person's round initial, their name and user name, **Role** (Admin or Person) and **Last Signed In** (now,
   2 hours ago, never) - and the person you click is at the right: their initial, name, user name, sign-ins and library,
-  their chips, and **Make admin** or **No longer admin**, which asks first. In a small window or beside a side panel
+  their chips, and **Make Admin** or **No Longer Admin**, which asks first. In a small window or beside a side panel
   the list leaves out Last signed in, then Role, so a name always has room, and the chips and Make admin go under the
   name; hover over a name for all of it - display name, user name, role and sign-ins. Under that **Permissions** - a
   box per permission, hover for what it lets them do, every box ticked and dim for an admin - and **Account**: their
-  user name, **Reset password…** and **Remove…** (red), each opening its sheet, whose boxes are the Mac's own small
+  user name, **Reset Password…** and **Remove…** (red), each opening its sheet, whose boxes are the Mac's own small
   fields. Side by side in the window's first size; one over the other in a small window or beside a side panel. Tick or
-  untick a box: **Revert** puts the boxes back as saved, **Save permissions** sends them. If People locks again while
+  untick a box: **Revert** puts the boxes back as saved, **Save Permissions** sends them. If People locks again while
   you're on someone, unlocking brings you back to them. Sign in as that person on the phone and check the page the
-  permission opens. **Add a person…** and **Lock** are in the toolbar; the status bar counts the people and admins and
+  permission opens. **Add a Person…** and **Lock** are in the toolbar; the status bar counts the people and admins and
   says Navidrome's version.)
 - **599 Server settings.** **Not done yet.** On the Mac: override a setting and see its chip, then Revert it. (Manage >
   Server settings has the three tabs - Library, Downloads, Connections - a tab with something to look at saying so after
   its name. Each setting is a box with its name in the typewriter face set into its top edge; under it the value, its
   chips (**Set here** in purple for one you've overridden, **From the container environment** for the rest, **Unsaved**,
-  **Needs attention**) and, for one set here, **Revert to …** (under the chips when it doesn't fit beside them, and cut
+  **Needs Attention**) and, for one set here, **Revert to …** (under the chips when it doesn't fit beside them, and cut
   short if it's longer than the box - hover for all of it). Two columns of boxes in the window's first size, one in a
   small window or beside a side panel. Change a value: **Unsaved** shows and the bar at the foot offers **Discard** and
-  **Save changes** (⌘S too). Save, and the chip is **Set here**; Revert, then Save, and it's back to the environment's.
+  **Save Changes** (⌘S too). Save, and the chip is **Set here**; Revert, then Save, and it's back to the environment's.
   The status bar counts the settings and those set here, and says deadwax's version.)
 - **600 People on the phone.** **Not done yet.** (People is flat now - no grey rows: Unlock People's password in a box
   and the purple **Unlock**; then Everyone in Navidrome as rows like the Library's Artists - a round initial, the name,
   the user name and chips under it, a ›. A person's page has their initial, name and sign-ins at the top with **Make
-  admin**, **Permissions** as purple switches with no lines under them (VoiceOver reads each line as the switch's hint),
+  Admin**, **Permissions** as purple switches with no lines under them (VoiceOver reads each line as the switch's hint),
   **Account**'s rows (**Remove…** in red; with nothing to change, only why, there's no Account heading), and **Revert**
-  and **Save permissions** fixed at the foot. Make someone an admin from far down their page: the foot goes and the
+  and **Save Permissions** fixed at the foot. Make someone an admin from far down their page: the foot goes and the
   page stays where it was. Add a person, Reset password and Remove are sheets on black, each field a box, the button
-  across the sheet - **Make account** and **Reset password** purple, **Remove** red.)
+  across the sheet - **Make Account** and **Reset Password** purple, **Remove** red.)
 - **601 Server settings on the phone.** **Not done yet.** (The three tabs are a strip of words over the chosen tab's
   groups, each a row with a ›. A group's page has each setting on a thin line: its name in the typewriter face, its
   value in a dark box (its edge purple while it's set here) or, for one with choices, its choice in purple with a
   small ▾ - a tap anywhere along that line opens them - its chips as a dot and words, **Revert to …** in purple
-  words, and its note. The save bar at the foot is black under a thin line, **Save changes** the purple one. At the
-  largest text sizes a button too long for the screen - **Revert to …**, **Re-time saved lyrics** and its running
-  words, **Clear MusicBrainz's saved answers**, the save bar's - goes across it and wraps instead of running off the
-  edge. **Set up Navidrome** on the Library, when Navidrome isn't set up, is on black too.)
+  words, and its note. The save bar at the foot is black under a thin line, **Save Changes** the purple one. At the
+  largest text sizes a button too long for the screen - **Revert to …**, **Re-Time Saved Lyrics** and its running
+  words, **Clear MusicBrainz's Saved Answers**, the save bar's - goes across it and wraps instead of running off the
+  edge. **Set Up Navidrome** on the Library, when Navidrome isn't set up, is on black too.)
 - **602 Both phones.** **Not done yet.** Green Anole: the rest as before. Ethan's: 600-601, or "not done yet".
 
 #### Row Size (608-609)
@@ -7737,8 +7749,8 @@ opens since 645-648.)
   aren't flat yet: is
   anything still a grey box laid on top? Is every button still plainly a button, and
   does a tap show? (Any button that isn't purple is its words or its glyph in purple, as tall as before, faded while
-  your finger is on it - an album's Shuffle, **Same source again**, a card's ✕, the EQ's output, Downloaded's **Not
-  Now**, an empty library's **See All music**. A group - Info's This song, the EQ's Correction - is a grey heading
+  your finger is on it - an album's Shuffle, **Same Source Again**, a card's ✕, the EQ's output, Downloaded's **Not
+  Now**, an empty library's **See All Music**. A group - Info's This song, the EQ's Correction - is a grey heading
   over its rows, with no panel; a download's card, and Downloaded's question about downloading your library, are words
   on the page with a thin line under them. The Library's magnifying glass and ••• are bare white glyphs; its switch,
   and the sheet's Queue, Info and EQ, are words over a thin line, the chosen one white over a short purple line as
@@ -7821,21 +7833,21 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
   - At the top: its cover, square; the title, large and bold; the artist in purple; the album and year under them;
     and a line of the file's facts in M PLUS 1 Code (format, size, rate).
   - Under that, **About** and **Debug** are the app's own switch, not the system's.
-  - About has **Go to album** (purple), **Go to artist** and **Album info**.
+  - About has **Go to Album** (purple), **Go to Artist** and **Album Info**.
   - Below those, a **Properties** group: labels on the left, values beside them, numbers in M PLUS 1 Code, with Plays
-    from and the EQ among the rows. **The album** group follows.
+    from and the EQ among the rows. **The Album** group follows.
   - Nothing is rounded or in a grey box, and Debug's groups read the same way.
-  - **Album info** opens the album's info in the panel, with **‹ Info** in purple at its top. Click it to go back.
+  - **Album Info** opens the album's info in the panel, with **‹ Info** in purple at its top. Click it to go back.
 - **619 Info, an album.** **Not done yet.** Select an album in the Library with Info open.
   - At the top: the album's cover, title, artist (purple) and year.
   - Then **Play** (purple), **Shuffle**, **Add to Queue** and, if you can edit albums, **Edit**. Each one plays or
     queues at once, and Edit opens Edit album.
   - Under them: the tracks in a thin-lined box (number, title, length), then the album's groups on thin lines. A
     purple link opens beside the app, and a copy button copies.
-  - Right-click an album > **Album info…**: its sheet shows the same groups, keeps its **Done**, and has no buttons or
+  - Right-click an album > **Album Info…**: its sheet shows the same groups, keeps its **Done**, and has no buttons or
     tracks.
 - **620 Info, an artist.** **Not done yet.** Select an artist.
-  - You see their round picture, their name large and bold, a line counting their albums, and **Go to artist**.
+  - You see their round picture, their name large and bold, a line counting their albums, and **Go to Artist**.
   - Under those is the same About as on the artist's own page: the description and its source.
   - There's no Play or Shuffle here yet, because the panel doesn't have the artist's songs to hand.
 - **621 The Queue.** **Not done yet.**
@@ -7855,8 +7867,8 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
     button.
   - Click a line to play from there, as before.
   - A song with plain lyrics shows its lines with no times and no chip.
-  - If the lyrics fail to load, **Try again** is the app's own button.
-- **623 Album info on the phone.** **Not done yet.** On the phone, open an album's ••• > **Album info**, or Info >
+  - If the lyrics fail to load, **Try Again** is the app's own button.
+- **623 Album info on the phone.** **Not done yet.** On the phone, open an album's ••• > **Album Info**, or Info >
   Album info. The cover, title and artist are at the top. Each group is a grey heading over rows on thin lines, with
   no grey cells. A link row opens and a copy button copies, as before.
 - **624 Both phones.** **Not done yet.** On Green Anole, check 623. The Queue, Info and Lyrics should look exactly as
@@ -7882,9 +7894,9 @@ Have something playing on headphones, with a correction from AutoEq and a preset
   from the other tabs.
 - **626 The Mac's EQ, its page.** **Not done yet.** Under the top row: the curve in a sunken box, its line under it
   in M PLUS 1 Code ("Preamp -6.1 dB, …"). Then the groups, each a thin-lined box with its name set into its top edge:
-  - **Correction**: the correction's name (bold) and where it's from, and **Find your headphones…** (for headphones;
-    **Choose a correction…** for anything else), which opens the picker. AutoEq's suggestion, when there is one,
-    sits under it with **Not now** beside it.
+  - **Correction**: the correction's name (bold) and where it's from, and **Find Your Headphones…** (for headphones;
+    **Choose a Correction…** for anything else), which opens the picker. AutoEq's suggestion, when there is one,
+    sits under it with **Not Now** beside it.
   - **Tone**: **Preset** and the tone's button, which opens the presets - as wide as the tone's name, its words at
     its left; **Save as Preset…** while the tone is Custom; then the ten sliders, shorter than the phone's: each a
     sunken track with a small grey cap, the scale and the held value in M PLUS 1 Code. A preset of yours with a long
@@ -7900,7 +7912,7 @@ Have something playing on headphones, with a correction from AutoEq and a preset
   - On an output's own page (from the pop-up), **Forget This Output** is red at the foot, and asks first.
   Nothing on the page needs scrolling sideways, and everything works as before.
 - **627 The Mac's EQ pages.** **Not done yet.** Open each from the EQ page: the presets (**Preset**), the picker
-  (**Find your headphones…**), a correction's page (a result of the picker's), and a filter's editor (in Advanced).
+  (**Find Your Headphones…**), a correction's page (a result of the picker's), and a filter's editor (in Advanced).
   Each has **‹** and the page it came from at its top in purple - **‹ EQ**, and on a correction's page opened from
   the picker **‹ Correction** - and its name under it, large and bold, and its parts in the same boxes. The page's
   edge lines up under the EQ page's **Output**.
@@ -7936,35 +7948,35 @@ Have something playing on headphones, with a correction from AutoEq and a preset
 #### Sheets, faces and banners (631-638)
 
 - **631 Add to a playlist and New playlist.** **Not done yet.** From an album's or a song's •••, **Add to a
-  playlist…**: the sheet is black, with no grey rows - **New playlist…** and your playlists down it, each a cover, its
+  Playlist…**: the sheet is black, with no grey rows - **New Playlist…** and your playlists down it, each a cover, its
   name and its count over a thin line, as the Library's rows are. Only playlists you can change are there, as before.
-  Tap **New playlist…**: the name goes in a dark sunken box, its edge purple while you type, with **Create** purple
+  Tap **New Playlist…**: the name goes in a dark sunken box, its edge purple while you type, with **Create** purple
   beside **Cancel** in purple words; a tap on the box puts the cursor in it. Add to a playlist that already has some of
-  the songs: the question's two answers are the purple button and purple words. Library > Playlists' **New playlist**
+  the songs: the question's two answers are the purple button and purple words. Library > Playlists' **New Playlist**
   opens the same black sheet. On the Mac, the playlists sit in one bordered box, a row each, and the name in the Mac's
   own sunken field, Create and Cancel the Mac's glossy buttons; Escape still cancels until you've typed a name.
 - **632 Downloaded playlists and Edit order.** **Not done yet.** Library > Downloaded > Playlists: the playlists down
-  the black page on thin lines, no grey list. The Library's ••• > **Edit order**: the pages on black over thin lines,
+  the black page on thin lines, no grey list. The Library's ••• > **Edit Order**: the pages on black over thin lines,
   their handles to drag as before, the note under them in grey words.
-- **633 Choose the folder.** **Not done yet.** Settings > Manage > Edit an album: the folders down the black page,
+- **633 Choose the folder.** **Not done yet.** Settings > Manage > Edit an Album: the folders down the black page,
   each its cover, album, artist and path (in the typewriter face) over a thin line, the count above them in grey
   words; the search field at the top is iOS's own, as before. Opened while deadwax can't be reached, it says so in
   the app's own words and greys, not iOS's.
 - **634 The Navidrome gate and Can't reach deadwax.** **Not done yet.** If the Library shows **Can't reach Navidrome**
-  (or **Connect Navidrome**), its heading and lines are the app's words and greys and **Try again** (or **Set up
-  Navidrome**) is the purple button. With deadwax out of reach as the app starts (WireGuard off): **Try again** is
-  the large purple button, **Change address** large purple words under it, the address in the typewriter face, on
+  (or **Connect Navidrome**), its heading and lines are the app's words and greys and **Try Again** (or **Set Up
+  Navidrome**) is the purple button. With deadwax out of reach as the app starts (WireGuard off): **Try Again** is
+  the large purple button, **Change Address** large purple words under it, the address in the typewriter face, on
   black.
 - **635 The old buttons.** **Not done yet.** Each is now the purple button or purple words, never the old grey
   rounded one: Downloaded's question about downloading your library (**Turn On** purple, **Not Now** words), an empty
-  library's **See All music**, Library > Songs' **Shuffle** (its line under it in grey words when it can't), and an
-  album's **Add to my library** (purple) and **Remove from my library** (words). At the accessibility sizes, two
+  library's **See All Music**, Library > Songs' **Shuffle** (its line under it in grey words when it can't), and an
+  album's **Add to My Library** (purple) and **Remove from My Library** (words). At the accessibility sizes, two
   buttons side by side go one over the other, each across the page.
 - **636 The notice and the strips.** **Not done yet.** Play Next on a song: the notice over the mini player is black
   inside a thin line - no frosted glass - and the list under it doesn't show through. It sits a little above the mini
   player at every text size, and a tap where it lies still reaches what's under it. With WireGuard off, the offline
   strip at the top of each page is solid black with its amber words over a thin amber line (on the Mac, the window's
-  ground with an amber tint); tap it, then **Try again** (purple words). Open Edit album and go out of reach: its
+  ground with an amber tint); tap it, then **Try Again** (purple words). Open Edit album and go out of reach: its
   amber line at the top is drawn the same way. Neither covers anything on the page.
 - **637 The cover's ✕.** **Not done yet.** Tap Now Playing's cover for it full screen: the ✕ is a bare white glyph,
   no grey box, and a tap near it still closes. On the Mac it is a round glossy key.
@@ -7979,7 +7991,7 @@ rows, the lines that say what went wrong, and the Mac's Server settings. Nothing
 is the same.
 
 - **639 Sources on the Mac.** **Not done yet.** Get an album you don't have: the **Sources** tab has no bar across its
-  top - the album and pressing at the left, and once folders are found **Search again** at the right, a small button
+  top - the album and pressing at the left, and once folders are found **Search Again** at the right, a small button
   lit while its words are open above the chips (click it again to close them). There's no Close: Escape puts the
   panel away and ends the Get, as Close did - open the album's page again and Get the album searches afresh. Get it
   again and click the open **Sources** tab: the panel goes away and the Get ends the same way. Click in the search
@@ -7988,25 +8000,25 @@ is the same.
   it.
 - **640 The box for an album you have.** **Not done yet.** Get a pressing that's already in the store (or already
   downloading): on the Mac its box is the cards' box - the dark card, a thin edge and square corners (since 1 Dec) - with its
-  title in white (green when it's yours), the lines under it in grey, and **Add to my library** or **Join this
-  download** the Mac's own button. On the phone the same words and button sit flat on the black, with no box. Both
+  title in white (green when it's yours), the lines under it in grey, and **Add to My Library** or **Join This
+  Download** the Mac's own button. On the phone the same words and button sit flat on the black, with no box. Both
   still do what they did.
 - **641 Sources' words.** **Not done yet.** On both devices: "Looking for “…”…" while it searches, "Nothing found for
   “…”.", "41 sources found - none match your filters." and Soulseek's refusal are in the app's own type, white with the
-  smaller lines under them in grey; "Searched for “…”" under the cards too. Tap **Search again**: the words are in a
+  smaller lines under them in grey; "Searched for “…”" under the cards too. Tap **Search Again**: the words are in a
   dark sunken box, square on both (the Mac's since 1 Dec), its edge purple while you type; a
-  tap anywhere on the box puts the cursor in it. **Search again** under the cards is the app's own button.
+  tap anywhere on the box puts the cursor in it. **Search Again** under the cards is the app's own button.
 - **642 Manual search and the Mac's pop-ups.** **Not done yet.** Search > Search Soulseek by hand: **Search** is the
   large purple button across the page, dimmed until both fields are filled. On the Mac, Settings > Manage > Server
   settings: a setting with choices is the Mac's own pop-up, its value at the left with a small triangle; choose
-  another and the setting is drafted exactly as before. On the Mac, Settings > **Downloading and downloaded…**:
+  another and the setting is drafted exactly as before. On the Mac, Settings > **Downloading and Downloaded…**:
   **Storage limit** and **Download over** are the same pop-ups, and choosing does what it did.
 - **643 The old type left.** **Not done yet.** In the app's own type and greys, with no iOS grey or red: an artist
-  found on MusicBrainz (its albums' rows over thin lines, **Studio only** a small button lit while on, no shadow
+  found on MusicBrainz (its albums' rows over thin lines, **Studio Only** a small button lit while on, no shadow
   under the picture); Downloaded (the rows' names, a failed download's detail in small grey words); an album's
   download line under its badge (amber when it didn't); a playlist's **Edit** (the notes and songs heading small and
   grey, "Needs a name" red, the songs' (-) a red circle); a pressing's rows in Choose a pressing; what went wrong
-  (the line, and "For whoever runs deadwax" with its detail in small grey words); and the black behind Sign in
+  (the line, and "For Whoever Runs deadwax" with its detail in small grey words); and the black behind Sign in
   after a sign-out. On the Mac, the shadow down the side panel where it lies over the page, and the line beside it,
   look as before. Add to a playlist's rows follow View > Row Size.
 - **644 Both phones.** **Not done yet.** On Green Anole, 640-643. On Ethan's phone, 640-643, or "not done yet". On
@@ -8015,7 +8027,7 @@ is the same.
 #### The known holdouts (645-648)
 
 **Not done yet.** The last pages that kept iOS's grey grouped lists are flat now: Settings' Debug, an artist's
-**Artist images**, **Move albums to …** and **Which artist is this?**, and the pages Edit album's Release opens.
+**Artist Images**, **Move albums to …** and **Which artist is this?**, and the pages Edit album's Release opens.
 Nothing on them works any differently. The EQ's Correction search and a filter's editor followed in 625-630.
 
 - **645 Debug.** **Not done yet.** Settings > Debug is black, with grey headings over rows on thin lines and no
@@ -8029,18 +8041,18 @@ Nothing on them works any differently. The EQ's Correction search and a filter's
   across the page. On the Mac (Settings > Debug), each
   section is a box with its name set into its top edge, each label right-aligned at the left: say if anything reads
   cramped.
-- **646 An artist's sheets.** **Not done yet.** From an artist's •••: **Artist images**, **Move albums to …** and
+- **646 An artist's sheets.** **Not done yet.** From an artist's •••: **Artist Images**, **Move albums to …** and
   **Which artist is this?** are each black with no grey rows. Each search field is a dark sunken box, its edge purple
-  while you type. In Artist images, **Use another picture** opens the grid, the chosen picture has a square purple
+  while you type. In Artist images, **Use Another Picture** opens the grid, the chosen picture has a square purple
   outline, **Replace pictures that are already there** is a switch (on the Mac a checkbox), and **Save** is the purple button. In Move albums,
   where every album goes is still shown first, **Move N albums** is the purple button under it, and nothing moves until
   you tap it. On the Mac the same, in boxes.
-- **647 Release's pages.** **Not done yet.** Edit album > Release, then each page it opens. **Choose a release** is a
+- **647 Release's pages.** **Not done yet.** Edit album > Release, then each page it opens. **Choose a Release** is a
   black list on thin lines, with the search field at the top as before; the chosen pressing has a purple tick, and a
   tap only chooses (the fields fill, and nothing is written until **Apply**). Each pressing's row looks exactly as it
-  did. **Changes** shows each file's name in the typewriter face over its changes. **Compare covers** shows the two
-  covers on black: a missing one is a thin square with words in it, and **Replace your cover with this one** (**Save
-  this cover** with no cover file there - its words since 650) is purple and as wide as the page. Tap a cover: it opens
+  did. **Changes** shows each file's name in the typewriter face over its changes. **Compare Covers** shows the two
+  covers on black: a missing one is a thin square with words in it, and **Replace Your Cover with This One** (**Save
+  This Cover** with no cover file there - its words since 650) is purple and as wide as the page. Tap a cover: it opens
   full screen on black with **Close** in purple words (on the Mac, from Artwork or Tags, a button).
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
@@ -8057,11 +8069,11 @@ differently, and an album with no cover reads as it did. The web app's editor sa
   1200. It can't be undone." (the size is Server settings' cover size). Change a field: under "1 of 12 files would
   change" (its own numbers) is a line of its own, "Your cover is kept." Turn the switch on: it says "Your cover will be
   replaced with this pressing's.", the summary no longer says "the cover would be replaced", and on the phone Changes
-  says it at the top. Don't Apply - turn the switch off, or Revert. **Compare covers** (on the Mac, Compare full size…)
-  has **Replace your cover with this one**, with "Deletes your current cover and saves this one. Nothing else changes.
+  says it at the top. Don't Apply - turn the switch off, or Revert. **Compare Covers** (on the Mac, Compare full size…)
+  has **Replace Your Cover with This One**, with "Deletes your current cover and saves this one. Nothing else changes.
   It can't be undone." under it. On the Mac the two covers' captions read "Your cover now" and "Would
   replace it". Then an album with no cover: "Save this pressing's cover", "From the Cover Art Archive, saved into the
-  album folder", the summary's "the cover would be downloaded" with no line of its own, **Save this cover** - and on the Mac
+  album folder", the summary's "the cover would be downloaded" with no line of its own, **Save This Cover** - and on the Mac
   "In the folder" and "This pressing", as before. Then an album whose only cover is inside its music files (tagged
   with its picture, no image file beside the tracks): the switch's line and Compare covers' both read "This album's
   cover is stored inside its music files. This one will be saved beside them … and shown instead. The files keep
@@ -8071,7 +8083,7 @@ differently, and an album with no cover reads as it did. The web app's editor sa
 - **650 What a replace really removes.** **Not done yet.** Needs a server that removes the cover it replaces (the
   server's own commits); with one from before, every word reads as in 649. In an album folder whose only image is
   cdart.png, open Edit album > Release: the switch reads **Save this pressing's cover** (no "Replace"), and Compare
-  covers' button **Save this cover**. With the switch off and then on, its line reads "This folder already has an
+  covers' button **Save This Cover**. With the switch off and then on, its line reads "This folder already has an
   image (cdart.png). This pressing's cover will be saved beside it, at 1200 × 1200, and shown instead. The image
   already there stays." (no "deletes it", no "It can't be undone"), and, on, What Apply does "This pressing's cover
   will be shown instead. The image already there (cdart.png) stays." Compare covers' line there reads "This folder
@@ -8079,11 +8091,11 @@ differently, and an album with no cover reads as it did. The web app's editor sa
   stays." Then an album whose only cover file is folder.jpg, a link to a file elsewhere: the switch's line, What Apply
   does and Compare covers' line each say "Your cover (folder.jpg) is a link to somewhere else, so it stays." (Compare
   covers' adds "Nothing else changes."), none says it deletes, and the labels read **Save this pressing's cover** and
-  **Save this cover** again. Then a folder with two cover files (Cover.jpg and cover.jpeg on a disk that tells case
+  **Save This Cover** again. Then a folder with two cover files (Cover.jpg and cover.jpeg on a disk that tells case
   apart, say) where the one left would still outrank the new one: the labels say "Replace" there; on, What Apply does
   reads "Your cover will be replaced with this pressing's." and then "cover.jpeg will still be the cover you see. It
   isn't removed." (at full size, "… may still be the cover you see."), and Compare covers' line ends with it too.
-  **Replace your cover with this one** there says "Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg
+  **Replace Your Cover with This One** there says "Replaced your cover (Cover.jpg) with this pressing's. cover.jpeg
   will still be the cover you see. It isn't removed." - cover.jpeg in lower case, as it is on disk. On both phones and
   the Mac.
 
@@ -8093,7 +8105,7 @@ Some songs came to deadwax from Soulseek damaged: extra bytes after the end of t
 caught each one, deleted it and downloaded it again - every time it opened, about 40 times a song in a week. Now a song
 whose copy fails the check three times (a sound that doesn't match the file's fingerprint, or one that stops short of
 its end) stays as it is, saying so, and the app downloads it again only when the file on deadwax changes, or when you
-ask for it: **Try again**, **Download Again**, or a playlist's **Download**. A song that failed for any other reason (no
+ask for it: **Try Again**, **Download Again**, or a playlist's **Download**. A song that failed for any other reason (no
 connection, the wrong size, a copy the phone couldn't open) is tried again each time the app opens, as before. The app
 never trims or repairs a file.
 
@@ -8113,12 +8125,12 @@ downloaded again (Remove Download, then Download).
   disc 1 among them - and those come down and stay: Info's **Plays from** says "This phone - checked". Disc 2,
   removed and downloaded again, says "checked" too, not "checked by size". A song whose copy really is damaged fails
   three checks, then says, under Settings > Downloads > **Didn't
-  download** and in the album's download menu, **"Can't keep this song: the copy on the server is damaged."** (an
-  admin is told to replace the file on the server, then Try again). Close the app from the app switcher and open it
+  Download** and in the album's download menu, **"Can't keep this song: the copy on the server is damaged."** (an
+  admin is told to replace the file on the server, then Try Again). Close the app from the app switcher and open it
   again: it isn't downloaded again (the log says "launch: N damaged, kept given up on", with no new "here" line for
   it). Replace its file on deadwax, then open the app: if the new file's size is different it comes down once, by
   itself (the log says "1 damaged, changed on the server since, asked again"), and stays; a replacement of exactly the
-  same size isn't seen, so **Try again** for it. **Try again** downloads a damaged song at once. A song of disc 1
+  same size isn't seen, so **Try Again** for it. **Try Again** downloads a damaged song at once. A song of disc 1
   downloaded (or played twice, the second time from what streaming kept) plays to its very end - its last seconds
   heard, no "Skipped" notice, and the next song joining with no gap - and the turntable plays its last second. Stream
   a song of disc 1 the first time (not downloaded, nothing kept yet) into the next: on the Mac's own test it loses its
@@ -8137,7 +8149,7 @@ title and the way back. This time nothing measures the row itself: the app reads
 the status bar and the Dynamic Island take, and where the Library's page starts, and brings the row down by the
 difference. It reads them again only when the screen says something changed, never while anything is open over the
 Library (Now Playing, a sheet), and nothing the row does can change what it reads, so it can't chase itself. If the
-row is ever wrong, Settings > This phone > Debug's Library **Row** line has the three numbers - write them down. This
+row is ever wrong, Settings > This Phone > Debug's Library **Row** line has the three numbers - write them down. This
 replaces the 27 Nov 652 (the top in iOS's bar), and still replaces 249 and 615. On the Mac nothing has changed.
 
 - **652a Ten opens.** **Partly done** (Green Anole, 1 Dec, 22f2e130: it opened every time, swiped away between, and opened offline; the open after an hour closed not yet). Open the app ten times, swiping it away in the app switcher between each: it
@@ -8157,7 +8169,7 @@ replaces the 27 Nov 652 (the top in iOS's bar), and still replaces 249 and 615. 
   all still answer.
 - **652d Away and back.** **Done on Green Anole** (1 Dec, 22f2e130). Leave the app for some minutes (another app, or the phone locked) and come
   back: the row is where it was, clear of the island, and Find works as in 652c.
-- **652e What comes and goes.** **Not done yet.** Open Now Playing and close it; open the •••'s **Edit order** and
+- **652e What comes and goes.** **Not done yet.** Open Now Playing and close it; open the •••'s **Edit Order** and
   close it with **Done**; open an album and go back, once with **‹ Library** and once with a swipe from the screen's
   left edge. Each time the row is clear of the island the whole while, and it doesn't jump down or up as the page,
   the sheet or Now Playing goes. The album's top has iOS's bar, its title and **‹ Library**, as before.
@@ -8210,14 +8222,14 @@ You said it wasn't clear which of Yours and All was chosen on the Library's line
 marks (27 Nov), and chose the underline. Each of the four is grey now until it's the chosen one, which is white over
 a short purple line, the same line the switch above it marks its page with; a chosen word is bold too. There's no
 thin line between Yours and All any more: the two words sit side by side. Purple words on the line are only what
-opens something or takes you somewhere, the order with its little arrow and **New playlist…**. The grid and list
+opens something or takes you somewhere, the order with its little arrow and **New Playlist…**. The grid and list
 marks are a little smaller than before, the size the design draws them, and grow with the text size; otherwise
 nothing on the line has moved and nothing works any differently.
 
 - **654 Which one is chosen.** **Not done yet.** On each Library page - Albums, Artists, Playlists, and on All the
   Songs page - say at a glance which of the grid and list marks (Albums only) and which of **Yours** and **All** is
   chosen: the chosen one white over a short purple line, the other grey. Tap the other one: the white and the line
-  move to it. The order (Albums' and Artists', with its little arrow) and Playlists' **New playlist…** are still
+  move to it. The order (Albums' and Artists', with its little arrow) and Playlists' **New Playlist…** are still
   purple, and still open their menu and their sheet. With VoiceOver on, the chosen one is read as "selected". Then
   at the largest text size (the iPhone's Settings > Accessibility > Display & Text Size > Larger Text, at its end): the
   same, nothing cut short, and where a line is too long it still drops its count's word first, then puts the marks
@@ -8252,31 +8264,31 @@ between the scrubber's two times. The Mac's player bar keeps its own, as it was.
 
 Info now shows who played on a song, from MusicBrainz (see [Info](#info)): on the phone a **Credits** group between
 This song and The album, on the Mac a Credits box above the song's facts. And Info can be opened for any song of an
-album page, not only the one playing: its **•••** has **Song info**. None of this needs a setting.
+album page, not only the one playing: its **•••** has **Song Info**. None of this needs a setting.
 
 - **656 A song's own credits.** **Not done yet.** Play Back in Black (AC/DC's album of 1980) and open Info: under This
-  song, "Credits · on this song", then the five of them - lead vocals first - each with what they did at the right,
+  song, "Credits · On This Song", then the five of them - lead vocals first - each with what they did at the right,
   then **Written by** and **Produced by** a line each, and "From MusicBrainz" with
-  **N more credits** beside it. The rest of Info was there before the credits came ("Loading credits" while they do).
+  **N More Credits** beside it. The rest of Info was there before the credits came ("Loading credits" while they do).
   Someone with a long list of instruments has it on two or more lines at the right, never more than a little over half
   the row, and their name beside it shows at least its first word. Say if a long list wraps badly, or a name is cut
   short.
-- **657 More credits, and a person's page.** **Not done yet.** Tap **N more credits**: the engineers, mix and
+- **657 More credits, and a person's page.** **Not done yet.** Tap **N More Credits**: the engineers, mix and
   mastering appear under Produced by, where they are, and the button goes. Tap Brian Johnson: Now Playing goes down and
   his MusicBrainz artist page opens. Come back and open Info on the next song: its credits are its own, folded again.
 - **658 The album's credits, and the band.** **Not done yet.** Find a song MusicBrainz credits only on its album
-  ("Credits · on the album", "MusicBrainz lists these for the whole album, not song by song."), and one with no credits
-  but a band ("The band in 1978" or the album's year, never "on this song"; "These were the band's members that year;
-  others may have played."). Where MusicBrainz doesn't say when each was in the band: "The band's members", and
+  ("Credits · On the Album", "MusicBrainz lists these for the whole album, not song by song."), and one with no credits
+  but a band ("The Band in 1978" or the album's year, never "on this song"; "These were the band's members that year;
+  others may have played."). Where MusicBrainz doesn't say when each was in the band: "The Band's Members", and
   "MusicBrainz has no credits for this album, and doesn't say when each member was in the band. Everyone listed has
   been a member at some time; not all of them will have played on this." Say what you found, and whether the words
   read right.
 - **659 Nothing, and the way on.** **Not done yet.** A song of an album MusicBrainz knows but credits nothing on:
-  "MusicBrainz has no credits for this album yet." and **Add them on MusicBrainz**. Tap it: the release's page opens in
+  "MusicBrainz has no credits for this album yet." and **Add Them on MusicBrainz**. Tap it: the release's page opens in
   Safari, beside the app, and the music doesn't stop; come back and Info is where you left it.
 - **660 An album with no release.** **Not done yet.** A song of an album not matched to a release: "This album isn't
   matched to a release, so its credits can't be looked up." As an admin (or someone with **Edit albums**), **Choose a
-  release in Edit album** under it opens Edit album for that album; signed in as someone who may not - **Look after
+  Release in Edit Album** under it opens Edit album for that album; signed in as someone who may not - **Look after
   the library** alone included - there is no button. Choose a release in Edit album, then wait for Navidrome's scan (a
   few seconds) and open Info on that song again: its credits are looked up afresh, and the note and the button are
   gone.
@@ -8285,18 +8297,18 @@ album page, not only the one playing: its **•••** has **Song info**. None 
   credits" for a moment as Info opens - and nothing else in Info is missing. Turn WireGuard back on: the third song's
   credits come.
 - **662 Song info on the phone.** **Not done yet.** On an album page, a song's **•••** (not the one playing) >
-  **Song info**: a sheet titled Info with **Done**, that song's cover and facts, its Credits, and The album - no Go to
+  **Song Info**: a sheet titled Info with **Done**, that song's cover and facts, its Credits, and The album - no Go to
   album, no Debug tab, and the music playing doesn't change. The sheet is one grey all over, its bar too - the grey Now
-  Playing's Info has. **Go to artist** puts the sheet down and opens the artist.
-  With VoiceOver, the song's row has **Song info** among its actions.
+  Playing's Info has. **Go to Artist** puts the sheet down and opens the artist.
+  With VoiceOver, the song's row has **Song Info** among its actions.
 - **663 The Mac's Credits box.** **Not done yet.** On the Mac, play Back in Black and open the side panel's Info: a
-  **Credits** box between the buttons and the song's facts, with **On this song** and the five of them (click a name:
-  their MusicBrainz page), **Written by**, **Production** with every job and **Recorded** "April to May 1980" last, and
+  **Credits** box between the buttons and the song's facts, with **On This Song** and the five of them (click a name:
+  their MusicBrainz page), **Written By**, **Production** with every job and **Recorded** "April to May 1980" last, and
   "From MusicBrainz". Nothing is folded away. Each person's row is at least as tall as a fact's, and a long list of
   instruments wraps at the right with the name still showing.
 - **664 The Mac's Info follows the song selected.** **Not done yet.** On an album page, click a song that isn't
-  playing: Info says "Selected song" and is about it, its credits a moment later. Move with ↑ and ↓ through a few
-  songs quickly: Info follows, and the credits are of the song you stop on. Right-click a song > **Song info**: the row
+  playing: Info says "Selected Song" and is about it, its credits a moment later. Move with ↑ and ↓ through a few
+  songs quickly: Info follows, and the credits are of the song you stop on. Right-click a song > **Song Info**: the row
   is selected and Info opens. Click away so no song is selected (another page): Info is the song playing again. Click
   the song that's playing: Info says "Playing", with its Debug tab (as an admin), Gapless and Normalization. Then
   double-click a song (or select one and press Return): it plays, no row stays selected, and Info says "Playing" about
@@ -8304,7 +8316,7 @@ album page, not only the one playing: its **•••** has **Song info**. None 
   Info says "Playing". An album or an artist selected on their pages still shows theirs, as before.
 - **665 Both phones.** **Not done yet.** On Green Anole, 656-662 and at the largest text size (the iPhone's Settings >
   Accessibility > Display & Text Size > Larger Text, at its end): the credits' rows put what each person did under
-  their name, **N more credits** goes under its line, and nothing is cut short. On Ethan's phone, 656, 657 and 662, or
+  their name, **N More Credits** goes under its line, and nothing is cut short. On Ethan's phone, 656, 657 and 662, or
   "not done yet". On the Mac, 663 and 664.
 
 #### Faster (670-676)
@@ -8329,7 +8341,7 @@ differently.
   line, then open its artist: the album's "in your library" mark follows. Sign out and in as someone else: nothing of
   the first person's albums shows before deadwax answers.
 - **672 Edit album after a restart.** **Not done yet.** Quit the app, open it, and open Edit album on an album (or
-  Settings > Manage > Edit an album): the folder is found sooner than it was on the first try after a restart. Change
+  Settings > Manage > Edit an Album): the folder is found sooner than it was on the first try after a restart. Change
   something in it, quit, open it again and edit it: it shows the change.
 - **673 Artists, switching back and forth.** **Not done yet.** In the Library, switch between Albums, Artists and Songs
   a few times within a minute: Artists doesn't flicker or redraw each time you come back to it (the server's log shows
@@ -8355,7 +8367,7 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
 - **680 Pin an album.** **Partly done** (Green Anole and the Mac, 2 Dec, 735589c4: "pins work on both, sidebar shows
   them on mac" - pinning works; the Pinned part at once on reopening, and nothing moving or redrawing, not yet). Open an
   album of yours and tap the **pin** at the right of the top row: it fills. Go to the Library's Albums: under the line,
-  **Pinned** with **Edit** in purple at its end, the album as a tile, then **All albums** over the whole list - and the
+  **Pinned** with **Edit** in purple at its end, the album as a tile, then **All Albums** over the whole list - and the
   count on the line is what it was. Switch to List: the pin is a row, as the list's are. Open the web app's Home: the
   album is pinned there too. Quit the app (swipe it away) and open it again: on Albums the Pinned part is there with the
   list, not dropped in above it a moment later. Back on the album's page, tap the pin again: it empties, and Albums is
@@ -8364,7 +8376,7 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
 - **681 The •••, and an artist.** **Not done yet.** On another album's **•••**, tap **Pin**: the menu closes and the
   notice says "Pinned" and its name; the ••• now says **Unpin**. Open an artist: the ••• has **Pin** too, and the pin
   glyph is beside it. Pin them with the glyph, then go to the Library's Artists: **Pinned**, the artist as a row like
-  the list's, then **All artists**. Tap the row: their page.
+  the list's, then **All Artists**. Tap the row: their page.
 - **682 Your order, whatever the sort.** **Not done yet.** Pin three albums, one after another: the last pinned is
   first. Change Albums' order (Title, Recently added, Year): the three never move, only the list under All albums
   does. Tap **All**, then **Yours**: the same three, in the same order, on both. Tap the magnifying glass: the pins
@@ -8389,7 +8401,7 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
   notice says so, and nothing opens. Get the album, and once it's filed and Navidrome has scanned it, go back to
   Albums: the pin is lit and opens the album - the pressing you chose.
 - **685 A pinned album that's gone.** **Not done yet.** Pin an album you can spare, then delete it (Edit album >
-  **Delete album…** > Delete permanently): under Pinned it stays, dimmed, "Removed from the collection" under its name; tap it and the notice says
+  **Delete Album…** > Delete permanently): under Pinned it stays, dimmed, "Removed from the collection" under its name; tap it and the notice says
   "…: Removed from the collection." and nothing opens. Edit, **−**, Done: it's gone from the pins, here and on the
   web app.
 - **686 Out of reach.** **Not done yet.** Away from home's Wi-Fi, on the Library's Albums, turn WireGuard off and
@@ -8460,7 +8472,7 @@ square them". The Mac now has the phone's corners. Only the Mac changed: nothing
   - Search (an album, a song, an artist) and an album you don't have (Get);
   - Requests, and Downloaded (albums and playlists);
   - the side panel: the Queue's song playing, Lyrics, Info (a song's and Album info) and the EQ;
-  - Add to a playlist (its **New playlist…** square and each playlist's cover);
+  - Add to a playlist (its **New Playlist…** square and each playlist's cover);
   - Edit album: its header, Release (both covers), Tags (a song file's picture), Artwork, Lyrics and Delete, and the
     folder list beside it;
   - the sidebar's Manage: Edit an album, Needs a look, Library care, Server settings, the event log and People;
@@ -8523,14 +8535,14 @@ click or tap on that to see exactly what's missing" (see [Getting an album](#get
 Every track is listed with **deadwax 2.1.64 or later** on the server; on an older one the list stops after five, with
 "and N more" under them. None of this needs a setting.
 
-- **710 The arrow.** **Not done yet.** Get an album (**Get the album** on an album you don't have) and find a source
+- **710 The arrow.** **Not done yet.** Get an album (**Get the Album** on an album you don't have) and find a source
   missing more than three tracks: its amber line ends "and N more", with a small amber arrow at its right. A source
   missing one to three has no arrow (713).
 - **711 Every track.** **Not done yet.** Tap anywhere on that line: it reads "Missing 10 tracks" (however many), the
   arrow points up, and under it every missing track is listed with its number on the left, in the album's order, each
   title on one line - nothing named "track 7" unless MusicBrainz has no title for it. Tap the line again: the list
   closes and the line is as it was. Open the list and tap the score too: **Why it's a …% match** opens under the list,
-  and both stay open; close either and the other stays. Then **Search again**: every card comes back closed. Say if the
+  and both stay open; close either and the other stays. Then **Search Again**: every card comes back closed. Say if the
   list is hard to read, or if anything above it on the card moves as it opens.
 - **712 Two discs.** **Not done yet.** On a two-disc album (The Wall, say) find a source missing tracks from both
   discs: the list is split under **Disc 1** and **Disc 2**, and Disc 2's numbers start again at 1, as on the album
@@ -8610,13 +8622,13 @@ fonts?" (see [Info](#info)). Still app 0.13 (13), any deadwax; none of this need
 played before, with a song whose credits MusicBrainz has (an AC/DC or Wilco album, say), and open Info.
 
 - **730 The order, on the phone.** **Not done yet.** Top to bottom: the song's row; (an admin) **About** and
-  **Debug**; **Go to album** and **Go to artist**, just under them; **Credits**; **The song** (Track, Disc, Length,
-  Played); **The album** (Released, Label, Songs, This pressing, then **Album info**); **Sound** (Format, Size, Plays
-  from, Normalization, Gapless, and EQ while it's on); and, for an admin, **On the server** with the Folder. Nothing
+  **Debug**; **Go to Album** and **Go to Artist**, just under them; **Credits**; **The Song** (Track, Disc, Length,
+  Played); **The Album** (Released, Label, Songs, This pressing, then **Album Info**); **Sound** (Format, Size, Plays
+  from, Normalization, Gapless, and EQ while it's on); and, for an admin, **On the Server** with the Folder. Nothing
   is missing that was there before, and nothing is in two places. Say if anything is hard to find.
 - **731 The headings.** **Not done yet.** On the phone each group's heading is white and larger than its rows - not
-  grey - with more room above it than before; Credits' heading still says whose the credits are ("Credits · on this
-  song"). Switch to **Debug**: its groups are headed the same way.
+  grey - with more room above it than before; Credits' heading still says whose the credits are ("Credits · On This
+  Song"). Switch to **Debug**: its groups are headed the same way.
 - **732 Written by, once.** **Not done yet.** On a song whose Credits has a **Written by** (or Music by and Words by)
   line, The song has no Written by row. Turn on Airplane Mode, or open a song whose credits weren't looked up: while
   Credits says "Loading credits" or "Credits couldn't be looked up just now.", or isn't there at all, The song keeps
@@ -8627,19 +8639,19 @@ played before, with a song whose credits MusicBrainz has (an AC/DC or Wilco albu
   Folder row either.
 - **734 One typeface.** **Not done yet.** In Info's rows every value - Track's "4 of 10", Length, Played, Released,
   Songs, Format, Size - is in the same face as Label's and Gapless's words, not the fixed-width one, and sits on its
-  row as before. Only the Folder is fixed-width. The same in **Album info** (its ids and barcodes too, a Folder alone
+  row as before. Only the Folder is fixed-width. The same in **Album Info** (its ids and barcodes too, a Folder alone
   fixed-width) and, on the Mac, an album page's **Properties** (Released, Added, Format and Size in the words' face,
   the Folder fixed-width; each row as tall as before). The clocks under the scrubber, a track list's lengths, and the
   Queue's lengths are still fixed-width.
 - **735 The Mac's order.** **Not done yet.** On the Mac, open the side panel's Info for the song playing: no line of
-  format and size under the album and year; **Go to album** and **Go to artist** a row of buttons (no Album info
-  among them); then the boxes **Credits**, **The song**, **The album** - **Album info** a small button under its rows,
-  opening the album's info in the panel with **‹ Info** to come back - **Sound** and (an admin) **On the server**.
+  format and size under the album and year; **Go to Album** and **Go to Artist** a row of buttons (no Album info
+  among them); then the boxes **Credits**, **The Song**, **The Album** - **Album Info** a small button under its rows,
+  opening the album's info in the panel with **‹ Info** to come back - **Sound** and (an admin) **On the Server**.
   Select a song on an album page: its Info has no Go to album, and Sound is its Format, Size and Plays from.
 - **736 The Mac's headings.** **Not done yet.** Each of Info's box titles is white and bold, larger than before, and
-  reads at a glance against the rows. Inside Credits, **On this song**, **Written by** and **Production** are white
+  reads at a glance against the rows. Inside Credits, **On This Song**, **Written By** and **Production** are white
   and bold, each but the first over a thin line, with room between the line and the head. The names and values are a
-  shade softer than the headings. **Album info** in the side panel looks the same - opened from The album's button,
+  shade softer than the headings. **Album Info** in the side panel looks the same - opened from The album's button,
   and for an album selected in a list: its box titles white and bold, its values that softer shade. An artist selected
   in a list looks as before (it has no box titles). An album page's **Properties** box, Edit album's boxes, an album
   page's own Album info (its **•••**, or a right-click) and Settings keep their small grey titles. Say whether the
@@ -8700,6 +8712,71 @@ the Queue.
 - **747 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 740 to
   745. On the Mac: 746.
 
+#### Title Case (750-758)
+
+App Design, 2 Dec: both apps' headings, buttons and menu items in title case, the rest in sentence case (see [the
+words, in title case](#the-words-in-title-case)). Still app 0.13 (13), any deadwax; none of this needs a setting, and the web app's words haven't changed. Only the
+letters' case moves - no word is added, dropped or reworded - but a capital is wider than its small letter, so look
+for anything that now cuts off or wraps where it didn't.
+
+- **750 Headings, on the phone.** **Not done yet.** Each page's title: **Settings**, **Getting Albums**, **This
+  Phone**, **Needs a Look**, **Library Care**, **Server Settings**, **Event Log**. Each group's heading: Info's **The
+  Song**, **The Album**, **Sound** and (an admin) **On the Server**; Credits' "Credits · On This Song" (or "Credits · On
+  the Album", "The Band in 1980"); an album's **Album Info** and its **The Release** and **On This Phone**; the EQ's
+  **Your Presets** and **Other Outputs**; Search's **Top Results**. The Queue's heading over an album is "Next from" and
+  the album's name exactly as it's tagged ("Next from Wilco (The Album)"); over anything else "Still to Play" - and
+  under an album's heading each row's grey line is still the artist alone, where every row is that album's.
+- **751 Buttons, on the phone.** **Not done yet.** **Add to My Library**, **Try Again**, **Choose a Source**, **Get the
+  Album**, **Join This Download**, **Search Again**, **Pick the Best Source for Me**, **Delete Playlist**, **Save
+  Changes**, **Make Admin**; a dialog's buttons (cancel a download: **Cancel Download** and **Keep It**); and a button's
+  words while it works ("Saving…", "Marking It Fine…"). A button with a name in it keeps the name as typed: People's
+  **Remove alex** and "Reset alex's Password", the EQ's **Use for** and your headphones' name exactly as the output
+  has it. Album info's links are buttons too: **This Pressing on MusicBrainz**, **Every Pressing on MusicBrainz** -
+  on the Mac as well. Server settings' **Revert to the Environment** keeps the value it brings back as it's set
+  ("Revert to the Environment (http://navidrome:4533)", never "(Http://…)").
+- **752 Menus and choices, on the phone.** **Not done yet.** A song's or album's **•••**: **Play Next**, **Add to a
+  Playlist…**, **Go to Album**, **Go to Artist**. The Library's **•••**: **Show as List** (or Show as Grid) and its
+  sorts (**Year, Newest First**, **Most Played**). The Queue's **Repeat** button: **Repeat**, **Repeat All**, **Repeat
+  One**. A strip or a switch: **Studio Only | Everything** on an artist's page. And a row that reports a choice says the
+  choice's name the same way: Settings > Downloads' **Download over** is **Wi-Fi Only** (or **Wi-Fi and Cellular**),
+  Settings > Playback's Normalization **By Album** and an EQ filter's type.
+- **753 What stays as it was.** **Not done yet.** A row's label ("Download over", "Plays from", "Now Playing opens
+  as", "Written by" on the phone's Credits); a value in Info's facts, which says what happened to this song
+  (Normalization's "Album volume matching, 3.6 dB quieter" or "Not this time - the album hasn't been measured yet",
+  Gapless's "On"); a mark ("In your library", "Already in your library", "Other version");
+  a search field's placeholder; a note, an error or an empty page ("Can't reach Navidrome"); a question ("Which artist
+  is this?", "Delete this album?", "Discard changes?"); the download menu's line ("Downloaded with your library");
+  Edit album > Release's "3 of 10 files would change…" link; and in Artist Images, a slot's heading titles its name
+  but not the file beside it ("Square Image · artist.jpg on disk"), and In Their Folder Now's rows name their slot
+  as a row's label ("Square image"). With VoiceOver on, every label and announcement is said
+  as before - the Repeat menu reads "Repeat Off", VoiceOver still says "Repeat off" - nothing spelled out letter by
+  letter.
+- **754 The Mac.** **Not done yet.** The sidebar's rows (**All Albums**, **All Artists**, **Needs a Look**,
+  **Library Care**, **Server Settings**, **Event Log**); every table's column headings (**Last Played**, **On This
+  Mac**, **In Your Library**, **Against the Usual Tracklist**, People's **Last Signed In**); each box's title; the
+  side panel's headings (**Selected Album**, **Selected Artist**) and tabs; Edit album's tabs (**Release | Tags |
+  Artwork | Lyrics | Delete**) and the folder list's **All | Needs a Look**; Needs a look's **Marked Fine · 2** and its
+  pop-up ("Every Issue · 3 Albums"); the EQ's **Find Your Headphones…** (or **Choose a Correction…**), which still
+  leaves room for the correction's name beside it. Right-click a row: every item titled, as its **•••** has them.
+- **755 What macOS and iOS draw themselves.** **Not done yet.** The Mac's menu bar: deadwax's own items titled -
+  Controls > **Repeat Off**, **Repeat All**, **Repeat One**; View > **Row Size** > **Small**, **Medium**, **Large**;
+  **Save Changes** on Server settings - beside Apple's own (the deadwax menu, Edit, Window, Help), which are title
+  case already. On the phone, what iOS draws from the app's words: a page's title in the bar (**Getting Albums**,
+  **Server Settings**), a toolbar's buttons (Requests' **Clear Done**, a playlist's **Edit** and **Done**), and a Back
+  button that names the page before it ("‹ Getting Albums"); and iOS's own words - Cancel in a search field, Copy in
+  a long press's menu, a share sheet - as they were. Say if anything of deadwax's beside them still reads in sentence
+  case.
+- **756 Nothing cut off.** **Not done yet.** At the standard text size and at the largest (Settings > Accessibility >
+  Display & Text Size > Larger Text): the Library's top, Requests' filters, a card's buttons, Sources' chips, the
+  EQ's pages, Settings' rows and their values, and Edit album's buttons - every word whole, nothing cut where it
+  wasn't before, a button that wraps still easy to tap. On the Mac, make the window as narrow as it goes (880): the
+  toolbars, the folder tabs, the pop-ups' faces and the columns' headings show their words or fold as before.
+- **757 A name, as it was.** **Not done yet.** An album, a playlist, an artist or a person whose name is all small
+  letters, or oddly capitalized ("dEUS", "alex", "late night"): every page title, heading and button that names them
+  shows the name exactly as tagged or typed.
+- **758 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 750
+  to 753, 755's phone part, 756 and 757. On the Mac: 753 to 757.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
@@ -8718,72 +8795,72 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | what you see | what to do |
 | --- | --- |
 | **"Couldn't reach deadwax at ..."** on the address screen | Check the address, and that the phone is on your home Wi-Fi or WireGuard. If you said no to the local network question, turn deadwax on in the iPhone's Settings > Privacy & Security > Local Network. |
-| **"Can't reach deadwax. Check you're on the right network (or your VPN is on) and try again."** as the app opens | The same: the phone's network, or deadwax itself. **Try again**, or **Change address** if deadwax has moved. What failed, for whoever runs deadwax, is folded away under it. |
-| **"Something went wrong on the server - try again in a moment."** as the app opens | deadwax answered, with an error. **Try again**; if it lasts, deadwax's log says why. |
+| **"Can't reach deadwax. Check you're on the right network (or your VPN is on) and try again."** as the app opens | The same: the phone's network, or deadwax itself. **Try Again**, or **Change Address** if deadwax has moved. What failed, for whoever runs deadwax, is folded away under it. |
+| **"Something went wrong on the server - try again in a moment."** as the app opens | deadwax answered, with an error. **Try Again**; if it lasts, deadwax's log says why. |
 | Sign in: **"That user name and password didn't work."** | Your Navidrome user name and password, as on the web app. |
 | Sign in: **"Too many tries for ... - wait ... seconds and try again."** | deadwax holds off so Navidrome doesn't lock the account. Wait, then try again. |
 | Sign in: **"Navidrome isn't answering, so deadwax can't check your password right now - try again in a moment."** | deadwax signs people in through Navidrome, and Navidrome is down, or deadwax can't reach it. Check that Navidrome is running, then sign in again. |
-| Sign in: **"deadwax can't reach the music server, so nobody can sign in just now. Tell whoever runs deadwax."** | deadwax hasn't been told where Navidrome is, or the address it has can't be used. Whoever runs deadwax sets it in [Navidrome settings](configuration.md#navidrome-settings--connections); what's wrong is folded under "For whoever runs deadwax". (A deadwax older than 2.0.4 says "Something went wrong on the server - try again in a moment." here instead.) |
+| Sign in: **"deadwax can't reach the music server, so nobody can sign in just now. Tell whoever runs deadwax."** | deadwax hasn't been told where Navidrome is, or the address it has can't be used. Whoever runs deadwax sets it in [Navidrome settings](configuration.md#navidrome-settings--connections); what's wrong is folded under "For Whoever Runs deadwax". (A deadwax older than 2.0.4 says "Something went wrong on the server - try again in a moment." here instead.) |
 | The sign-in comes up over the app, with a reason ("Your sign-in ran out after 30 days without use - sign in again.") | Sign in again. The music plays on underneath. |
-| Library: **"Your music isn't available right now"** (an admin sees **"Can't reach Navidrome"**) | deadwax can't reach Navidrome. Check Navidrome is running, then **Try again**. |
-| Library: **"Your music isn't available yet"** (an admin sees **"Connect Navidrome"**) | deadwax hasn't been told where Navidrome is. An admin's **Set up Navidrome** opens Server settings' Connections page over the Library: fill in Navidrome's address, user and password, **Save changes**, and the Library fills once Navidrome answers ([Set up Navidrome](#set-up-navidrome)). |
-| Server settings: **"Not saved: …"** | deadwax refused the whole save, naming each setting and what's wrong with it - nothing was saved. Every change is still there to put right; then **Save changes** again. "Type the password again to go with the new address" (or the API key) means an address changed without its secret: type it on the same page. |
-| Server settings: **"deadwax may have finished this - looking again"** | The save's answer never reached the phone (it locked, or the network dropped). The settings are read again: what was saved is no longer marked Unsaved, and only what still differs stays to save. If they can't be read, the bar says so with **Try again**; **Discard** gives up on the save's outcome and shows the settings as they are. |
+| Library: **"Your music isn't available right now"** (an admin sees **"Can't reach Navidrome"**) | deadwax can't reach Navidrome. Check Navidrome is running, then **Try Again**. |
+| Library: **"Your music isn't available yet"** (an admin sees **"Connect Navidrome"**) | deadwax hasn't been told where Navidrome is. An admin's **Set Up Navidrome** opens Server settings' Connections page over the Library: fill in Navidrome's address, user and password, **Save Changes**, and the Library fills once Navidrome answers ([Set up Navidrome](#set-up-navidrome)). |
+| Server settings: **"Not saved: …"** | deadwax refused the whole save, naming each setting and what's wrong with it - nothing was saved. Every change is still there to put right; then **Save Changes** again. "Type the password again to go with the new address" (or the API key) means an address changed without its secret: type it on the same page. |
+| Server settings: **"deadwax may have finished this - looking again"** | The save's answer never reached the phone (it locked, or the network dropped). The settings are read again: what was saved is no longer marked Unsaved, and only what still differs stays to save. If they can't be read, the bar says so with **Try Again**; **Discard** gives up on the save's outcome and shows the settings as they are. |
 | A row of Settings > Manage opens a page saying **"This page needs a permission an admin hasn't given you"** (People: **"Only an admin can open People - it comes with being a Navidrome admin."**) | An admin took that permission away since deadwax last told the app (or, for People, Navidrome no longer has you as one of its admins). Pull down on Settings: the row goes. Ask an admin if you need it. |
 | People: **Unlock People** again, after it was unlocked | deadwax forgets an unlock 15 minutes after it was last used, and when you tap Lock - this is that. Type your Navidrome password and **Unlock** again. See [People](#people). |
 | People: **"That isn't the password you signed in to deadwax with - if you've changed it since, sign out and in again."** | Unlock wants the Navidrome password this phone signed in with. If you changed it elsewhere since, sign out of the app and in again with the new one, then unlock. |
 | People: **"That's a lot of changes in a minute - wait … seconds and try again."** | deadwax takes ten changes a minute from each admin, so a slip can't run away with Navidrome's accounts. Wait as long as it says. |
 | People: **"deadwax may have finished this - looking again"** | The change's answer never reached the phone. People is read again: the list says whether it went through - check before trying again. Nothing is sent again by itself. |
-| People: **Make account**, **Reset password** or **Remove** stays dimmed | What's typed breaks a rule (said under the fields), Remove's name isn't typed exactly, another change is out, People is being read again after one, or deadwax can't be reached. |
-| Edit album: **"deadwax can't find this album's folder: …"** | No folder in deadwax's library is matched to the album, or none has its name. **Choose the folder** and pick it yourself - or, if it was only just filed, **Look again** in a moment. See [Edit album](#edit-album). |
+| People: **Make Account**, **Reset Password** or **Remove** stays dimmed | What's typed breaks a rule (said under the fields), Remove's name isn't typed exactly, another change is out, People is being read again after one, or deadwax can't be reached. |
+| Edit album: **"deadwax can't find this album's folder: …"** | No folder in deadwax's library is matched to the album, or none has its name. **Choose the Folder** and pick it yourself - or, if it was only just filed, **Look Again** in a moment. See [Edit album](#edit-album). |
 | Edit album: **"deadwax may have finished this - looking again"** | The Apply's answer didn't reach the phone (locked too long, or the connection dropped); deadwax carried on regardless. The sheet reads the folder again: check What Apply does - often "Nothing to change." - before applying again. |
 | Edit album's **Apply** stays dimmed | What Apply does is still being worked out (or a release's tracklist is loading), there's nothing to change, or deadwax can't be reached. |
 | Edit tags' **Apply** stays dimmed | A field says in amber what's wrong with it, What would change says "Nothing to change", it's still being worked out - or Release is applying or saving a cover, and Edit tags waits for it. |
-| Edit album's **Delete permanently** stays dimmed | deadwax is still reading what's in the folder ("Checking what's in there…"), or couldn't ("Couldn't read that folder." - **Look again**); another write is running, or the folder is still being read again after one; or deadwax can't be reached. |
-| Delete album: **"Couldn't delete it."** after "deadwax may have finished this - looking again" | The delete's answer never reached the phone, and the library read again still has the folder: it wasn't deleted. What's in it has been read again - **Delete permanently** to try again. |
-| Edit album's **Get cover**, **Get CD art** or **Get lyrics** stays dimmed | Another write is running (an Apply, a cover, another Get), the folder is still being read again after one, or deadwax can't be reached. Wait for it; after "Couldn't read the library.", **Look again**. |
-| Get CD art: **"No CD art on the Cover Art Archive for this release - a fanart.tv key in Server settings adds another source."** | Nobody has uploaded a picture of this pressing's disc. A fanart.tv key ([Server settings](#server-settings) > Connections) lets deadwax look there too; then **Look again**. |
+| Edit album's **Delete Permanently** stays dimmed | deadwax is still reading what's in the folder ("Checking what's in there…"), or couldn't ("Couldn't read that folder." - **Look Again**); another write is running, or the folder is still being read again after one; or deadwax can't be reached. |
+| Delete album: **"Couldn't delete it."** after "deadwax may have finished this - looking again" | The delete's answer never reached the phone, and the library read again still has the folder: it wasn't deleted. What's in it has been read again - **Delete Permanently** to try again. |
+| Edit album's **Get Cover**, **Get CD Art** or **Get Lyrics** stays dimmed | Another write is running (an Apply, a cover, another Get), the folder is still being read again after one, or deadwax can't be reached. Wait for it; after "Couldn't read the library.", **Look Again**. |
+| Get CD art: **"No CD art on the Cover Art Archive for this release - a fanart.tv key in Server settings adds another source."** | Nobody has uploaded a picture of this pressing's disc. A fanart.tv key ([Server settings](#server-settings) > Connections) lets deadwax look there too; then **Look Again**. |
 | Get lyrics: **"… 2 failed - try again."** | LRCLIB didn't answer for those tracks just then (it's busy at times). Tap **Lyrics · …** to ask again: only the tracks still without lyrics are asked. "Not on LRCLIB" is LRCLIB having none - asking again won't change it. |
-| Edit album's Tags: **"Couldn't read the files."**, with **Look again** | deadwax couldn't read the folder's files just then - the disk asleep, or the folder moved. **Look again**; if the album was just applied with a new release, its files were renamed, so go back to Tags and choose them again. |
+| Edit album's Tags: **"Couldn't read the files."**, with **Look Again** | deadwax couldn't read the folder's files just then - the disk asleep, or the folder moved. **Look Again**; if the album was just applied with a new release, its files were renamed, so go back to Tags and choose them again. |
 | Library: **"Couldn't update this list - showing it as it was."** | deadwax didn't answer just then. ••• > Refresh to try again (pull down, on a list opened from the •••). |
 | An album's page: **"This album isn't here any more - it may have been moved or deleted."** | Go back, and ••• > Refresh in the Library to bring it up to date. |
 | An artist's page: **"This artist isn't here any more - their albums may have been moved or deleted."** | The same: go back, and ••• > Refresh. |
-| An artist's page: **"Plays 2 of the 5 albums you have - the rest didn't load"**, or **"Couldn't load their songs."** | deadwax didn't send those albums' songs just then. **Try again** under it; Play and Shuffle meanwhile play the albums that came. |
+| An artist's page: **"Plays 2 of the 5 albums you have - the rest didn't load"**, or **"Couldn't load their songs."** | deadwax didn't send those albums' songs just then. **Try Again** under it; Play and Shuffle meanwhile play the albums that came. |
 | A song's line says **"The connection dropped while this song was loading"**, or the next song's says **"Skipped "..." - it wouldn't play"** | The app asks for a song once more after a moment, then goes on past it. Check the phone's network. |
-| **"This device couldn't play this song's audio"**, or **"Skipped "..." - this device couldn't play its audio"** | The file is damaged, or in a form iPhones can't play. Try it on the web app; an admin finds the details in Settings > This phone > Debug > Playing. |
+| **"This device couldn't play this song's audio"**, or **"Skipped "..." - this device couldn't play its audio"** | The file is damaged, or in a form iPhones can't play. Try it on the web app; an admin finds the details in Settings > This Phone > Debug > Playing. |
 | Info's Normalization: **"Not this time - the album's volume couldn't be checked"** ("the song's" for a song levelled on its own) | deadwax is older than 2.1.1, or didn't answer in time. The song plays as it is; with 2.1.1 or later, the album's next play is levelled. |
-| Lyrics: **"Couldn't load the lyrics."** | deadwax, or Navidrome behind it, couldn't give them just then: **Try again**. If it's every song, deadwax may be older than 2.1.5, which has no lyrics for the app (an admin sees why, folded under it). |
+| Lyrics: **"Couldn't load the lyrics."** | deadwax, or Navidrome behind it, couldn't give them just then: **Try Again**. If it's every song, deadwax may be older than 2.1.5, which has no lyrics for the app (an admin sees why, folded under it). |
 | Lyrics: **"This song isn't here any more - it may have been moved or deleted."** | Navidrome no longer has the song the queue names (a rescan moved it). Play it again from its album. |
 | A playlist has no **Edit**: "Only Sam can change this playlist." | It's Sam's: only they can change it. A playlist from a file, or one of more than 2,000 songs, says why there's no Edit too - change those in Amperfy or Navidrome. |
 | Edit: **"This playlist changed in another app while you were editing it - here it is now. Your changes weren't saved."** | It was changed elsewhere after you tapped Edit, so nothing was saved. Tap Edit and make your changes again on the playlist as it is now. |
 | Edit: **"The songs were saved, but Navidrome didn't take the name, description or sharing."** | Edit stays open: **Done** again saves the rest. |
 | Edit: **"Saved - but Navidrome didn't answer when deadwax asked for the playlist again."** | It's saved. **Done** again, or **Cancel**, and the page asks for it again. |
 | The app's notice: **"Couldn't add to Late night."** and why | An add you'd closed Add to a playlist on was refused, or its answer didn't come back. Try again: if the songs did get in, it asks before adding them twice. |
-| **Lyrics** is dimmed | The song has none - none on LRCLIB, or none fetched yet (**Get lyrics** in the album's [Edit album](#edit-album) > Lyrics, or Library care's lyrics, for someone who can edit albums). Offline, "Lyrics - not on this phone": none were kept for it, which happens to a song downloaded with app 0.3 until the app has been opened with deadwax in reach. |
-| The EQ's correction picker: **"Something went wrong."**, with **Try again** | deadwax answered with an error. If it's every search, deadwax may be older than 2.1.7, which has no AutoEq for the app (an admin sees why, folded under it). |
-| Search: **"Searching for more isn't working right now - try again in a few minutes."** (or **"Too many searches just now - try again in a moment."**), or an album you don't have says **"This album's details can't be loaded right now - try again in a few minutes."** | MusicBrainz is away, or turning searches away, for a while - it does, for minutes at a time. Your library's rows are still there; **Try again** in a minute. **"That took too long."** is the same, MusicBrainz slow enough that the phone stopped waiting. [The troubleshooting page](troubleshooting.md#the-apps-search-says-it-cant-search-for-more-or-keeps-searching) has the rest. |
+| **Lyrics** is dimmed | The song has none - none on LRCLIB, or none fetched yet (**Get Lyrics** in the album's [Edit album](#edit-album) > Lyrics, or Library care's lyrics, for someone who can edit albums). Offline, "Lyrics - not on this phone": none were kept for it, which happens to a song downloaded with app 0.3 until the app has been opened with deadwax in reach. |
+| The EQ's correction picker: **"Something went wrong."**, with **Try Again** | deadwax answered with an error. If it's every search, deadwax may be older than 2.1.7, which has no AutoEq for the app (an admin sees why, folded under it). |
+| Search: **"Searching for more isn't working right now - try again in a few minutes."** (or **"Too many searches just now - try again in a moment."**), or an album you don't have says **"This album's details can't be loaded right now - try again in a few minutes."** | MusicBrainz is away, or turning searches away, for a while - it does, for minutes at a time. Your library's rows are still there; **Try Again** in a minute. **"That took too long."** is the same, MusicBrainz slow enough that the phone stopped waiting. [The troubleshooting page](troubleshooting.md#the-apps-search-says-it-cant-search-for-more-or-keeps-searching) has the rest. |
 | Search: an album you don't have shows an **empty square** for its cover | Its cover comes from the Cover Art Archive through deadwax, which needs deadwax 2.1.24 or later - see [the troubleshooting page](troubleshooting.md#the-iphone-app-shows-no-cover-for-an-album-you-dont-have). |
-| Choose a source: **"slskd is not connected to the Soulseek network, so it cannot search"** (or **"Downloads aren't working right now."**), with **Try again** | slskd isn't logged in to Soulseek, or deadwax can't reach slskd. Whoever runs deadwax checks Connections, at the top of Settings > Manage > [Server settings](#server-settings) - [troubleshooting](troubleshooting.md#a-search-fails-with-not-logged-in-or-slskd-refused-it) has the rest - then **Try again**. |
-| Choose a source: **'Nothing lossless found for “…”.'** | Your Format is Lossless only, which leaves out every copy that isn't. Change it in Settings > Getting albums, or **Search again** with other words. |
-| Choose a source, with **Pick the best source for me** on: **"No close match that passes your filters - choose a source yourself."** (or **"You already have part of it - …"**, **"Part of it is already downloading - …"**) | Nothing through the chips scored 75% or more, or the pressing is partly here or on its way, so nothing was picked: choose one yourself. Clearing a chip, or a lower quality floor in Settings > Getting albums, lets more through. [The troubleshooting page](troubleshooting.md#get-shows-downloads-arent-working-right-now-or-nothing-to-choose-from) has the rest. |
-| **Join this download** says **"That download has been cleared from the list since - get it again."** (or that it has finished, failed or been cancelled) | The download moved on after the line was drawn. Get the album again: the line then says what's true now. [The troubleshooting page](troubleshooting.md#join-this-download-says-the-download-has-finished-failed-or-been-cancelled) has the rest. |
-| **Join this download** says **"deadwax didn't answer in time, so you may have joined it anyway. …"** (or **Add to my library**, **"… it may have been added anyway. …"**) | The phone waited a minute with no answer - a join waits for any other Get of the album to reach its source, and an add stars the album in Navidrome before it answers, so a slow slskd or Navidrome (or the connection dropping) does this. It may well have gone through: look in Requests (or Your albums) in a moment, and if it isn't there, tap it again - a second Join or Add does no harm. |
-| Choose a source, with **Pick the best source for me** on: **"deadwax went out of reach as the sources came in - choose a source yourself once it's back."** | The phone lost deadwax just as the answer came, so nothing was got for you - a Get then would close onto a Requests that can't show it - and nothing is got later by itself. Once deadwax is back, tap a source's **Get**. |
-| Settings > Getting albums: **"deadwax can't keep these: its database isn't writable."**, or a choice going back with **"Not saved. …"** | deadwax keeps the three in its database. Whoever runs deadwax checks `DB_PATH`, and that its folder can be written as `PUID`/`PGID`, then restarts the deadwax container - the choices in hand still apply to a Get meanwhile. |
-| A Get's row under Needs attention says **"didn't start"** and **"It's already downloading."** (or **"…already in your library."**) | It was got - by you elsewhere, or by someone else - after the sheet searched. It's already in Requests, or already yours; **Clear done** takes the refused row away. |
-| A Get's row under Needs attention says **"no answer"** and **"deadwax didn't answer in time, so this may have started anyway."** | The person sharing it took more than ten minutes to be reached, or deadwax was stuck. Look under Waiting and Downloading - it may be there - and if it isn't, get it again. **Clear done** takes the row away. |
+| Choose a source: **"slskd is not connected to the Soulseek network, so it cannot search"** (or **"Downloads aren't working right now."**), with **Try Again** | slskd isn't logged in to Soulseek, or deadwax can't reach slskd. Whoever runs deadwax checks Connections, at the top of Settings > Manage > [Server settings](#server-settings) - [troubleshooting](troubleshooting.md#a-search-fails-with-not-logged-in-or-slskd-refused-it) has the rest - then **Try Again**. |
+| Choose a source: **'Nothing lossless found for “…”.'** | Your Format is Lossless only, which leaves out every copy that isn't. Change it in Settings > Getting Albums, or **Search Again** with other words. |
+| Choose a source, with **Pick the Best Source for Me** on: **"No close match that passes your filters - choose a source yourself."** (or **"You already have part of it - …"**, **"Part of it is already downloading - …"**) | Nothing through the chips scored 75% or more, or the pressing is partly here or on its way, so nothing was picked: choose one yourself. Clearing a chip, or a lower quality floor in Settings > Getting Albums, lets more through. [The troubleshooting page](troubleshooting.md#get-shows-downloads-arent-working-right-now-or-nothing-to-choose-from) has the rest. |
+| **Join This Download** says **"That download has been cleared from the list since - get it again."** (or that it has finished, failed or been cancelled) | The download moved on after the line was drawn. Get the album again: the line then says what's true now. [The troubleshooting page](troubleshooting.md#join-this-download-says-the-download-has-finished-failed-or-been-cancelled) has the rest. |
+| **Join This Download** says **"deadwax didn't answer in time, so you may have joined it anyway. …"** (or **Add to My Library**, **"… it may have been added anyway. …"**) | The phone waited a minute with no answer - a join waits for any other Get of the album to reach its source, and an add stars the album in Navidrome before it answers, so a slow slskd or Navidrome (or the connection dropping) does this. It may well have gone through: look in Requests (or Your albums) in a moment, and if it isn't there, tap it again - a second Join or Add does no harm. |
+| Choose a source, with **Pick the Best Source for Me** on: **"deadwax went out of reach as the sources came in - choose a source yourself once it's back."** | The phone lost deadwax just as the answer came, so nothing was got for you - a Get then would close onto a Requests that can't show it - and nothing is got later by itself. Once deadwax is back, tap a source's **Get**. |
+| Settings > Getting Albums: **"deadwax can't keep these: its database isn't writable."**, or a choice going back with **"Not saved. …"** | deadwax keeps the three in its database. Whoever runs deadwax checks `DB_PATH`, and that its folder can be written as `PUID`/`PGID`, then restarts the deadwax container - the choices in hand still apply to a Get meanwhile. |
+| A Get's row under Needs attention says **"didn't start"** and **"It's already downloading."** (or **"…already in your library."**) | It was got - by you elsewhere, or by someone else - after the sheet searched. It's already in Requests, or already yours; **Clear Done** takes the refused row away. |
+| A Get's row under Needs attention says **"no answer"** and **"deadwax didn't answer in time, so this may have started anyway."** | The person sharing it took more than ten minutes to be reached, or deadwax was stuck. Look under Waiting and Downloading - it may be there - and if it isn't, get it again. **Clear Done** takes the row away. |
 | An album you don't have says **"Getting albums is off for you - ask an admin."** where Get the album goes | With logins on, an admin gives **Get albums** in [People](#people) (on their phone, or the web app's). Open Settings afterwards, so the phone asks deadwax again. |
-| An album stays on **"Waiting for Wi-Fi"** (on the Mac, **"Waiting for Wi-Fi or Ethernet"**) | Download over is Wi-Fi only (Settings > Downloads): join a Wi-Fi network that isn't a phone's hotspot, with Low Data Mode off - or choose Wi-Fi and cellular. On the Mac it's **Wi-Fi or Ethernet only**: join a Wi-Fi network or plug in a cable, not a phone's hotspot - or choose **Any connection**. |
+| An album stays on **"Waiting for Wi-Fi"** (on the Mac, **"Waiting for Wi-Fi or Ethernet"**) | Download over is Wi-Fi only (Settings > Downloads): join a Wi-Fi network that isn't a phone's hotspot, with Low Data Mode off - or choose Wi-Fi and cellular. On the Mac it's **Wi-Fi or Ethernet Only**: join a Wi-Fi network or plug in a cable, not a phone's hotspot - or choose **Any Connection**. |
 | **"Waiting for room - the storage limit is reached"** | Raise the Storage limit in Settings > Downloads, or remove something there (largest first). |
 | Your library's albums stay on **"Waiting for the phone to charge"** (on the Mac, **"…the Mac to charge"**) | Only while charging is on (Settings > Downloads, under Download your library): plug the phone in, or turn it off. Albums you download yourself don't wait for it. On a Mac it waits only while the Mac is on battery: plug it in. A Mac with no battery (a Mac mini, an iMac, a Studio) counts as always plugged in, so it never waits there. |
-| Your library didn't download with the app closed | iOS decides when the app runs in the background, and may not for hours; Background App Refresh off (the iPhone's Settings > General) or Low Power Mode stops it, and so does swiping deadwax away in the app switcher. Opening the app checks and downloads at once. Settings > This phone > Debug > Your library > In the background (an admin's) says whether iOS ran it. |
+| Your library didn't download with the app closed | iOS decides when the app runs in the background, and may not for hours; Background App Refresh off (the iPhone's Settings > General) or Low Power Mode stops it, and so does swiping deadwax away in the app switcher. Opening the app checks and downloads at once. Settings > This Phone > Debug > Your Library > In the background (an admin's) says whether iOS ran it. |
 | **"Waiting for space on this phone"** (on the Mac, **"…on this Mac"**) | The phone itself is full: make room in the iPhone's Settings > General > iPhone Storage. On the Mac, its disk is: make room (System Settings > General > Storage). |
-| **"2 songs didn't download"**, with why ("The copy kept arriving the wrong size.", "This song isn't on deadwax any more.") | **Try again** in Settings > Downloads. If it keeps failing, the file on the server may be damaged: play it on the web app. |
-| **"Can't keep this song: the copy on the server is damaged."** | Three copies of its file on deadwax failed the sound check (bytes after the end of the music, or damage inside), so the app has stopped downloading it. Whoever runs deadwax replaces the file (get the album again from another source); the next time the app opens with deadwax in reach, it sees the new file and downloads it by itself, if its size changed; otherwise **Try again**. **Try again** in Settings > Downloads downloads the same file afresh, up to three more times. Tags in a good file (a big cover, ID3v1 or APEv2 after the music) are not damage. |
-| **"The copy didn't pass its sound check."** | Its last copy failed the sound check, but not three times, so the app tries again the next time it opens - or **Try again** in Settings > Downloads now. A file that fails three times says "Can't keep this song: the copy on the server is damaged." instead. |
+| **"2 songs didn't download"**, with why ("The copy kept arriving the wrong size.", "This song isn't on deadwax any more.") | **Try Again** in Settings > Downloads. If it keeps failing, the file on the server may be damaged: play it on the web app. |
+| **"Can't keep this song: the copy on the server is damaged."** | Three copies of its file on deadwax failed the sound check (bytes after the end of the music, or damage inside), so the app has stopped downloading it. Whoever runs deadwax replaces the file (get the album again from another source); the next time the app opens with deadwax in reach, it sees the new file and downloads it by itself, if its size changed; otherwise **Try Again**. **Try Again** in Settings > Downloads downloads the same file afresh, up to three more times. Tags in a good file (a big cover, ID3v1 or APEv2 after the music) are not damage. |
+| **"The copy didn't pass its sound check."** | Its last copy failed the sound check, but not three times, so the app tries again the next time it opens - or **Try Again** in Settings > Downloads now. A file that fails three times says "Can't keep this song: the copy on the server is damaged." instead. |
 | Settings > Downloads: **"This phone couldn't read its downloads - close deadwax from the app switcher and open it again."** (on the Mac, **"This Mac couldn't read its downloads - quit deadwax and open it again."**) | Downloads are off until the app opens again; nothing is deleted, and downloaded songs stream meanwhile. If it lasts, the phone (or the Mac) may be nearly full. |
 | **"Not on this phone - it plays once deadwax is back."** | The song isn't downloaded and deadwax can't be reached. Download what you want offline before you go. |
-| The beep album isn't found | Make it with `make-test-album.py` into your music library (see "What you need"), let Navidrome scan it, then Check again in Settings > This phone > Debug (an admin's). |
+| The beep album isn't found | Make it with `make-test-album.py` into your music library (see "What you need"), let Navidrome scan it, then Check again in Settings > This Phone > Debug (an admin's). |
 | **"Untrusted Developer"** when opening the app | The iPhone's Settings > General > VPN & Device Management > your Apple ID > Trust. |
 | The app won't open at all after a week | The free install ran out. Run `install.sh` again: nothing on the phone is lost. |
 | install.sh: **"No paired iPhone the Mac can reach now"** | Connect the cable and unlock the phone (or turn on Connect via network in Xcode, with the Mac and the phone on the same Wi-Fi), then run it again. |
@@ -8798,7 +8875,7 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | The Mac app: Export…'s **Save the Whole Curve…** (or the Correction Alone) puts no file where you saved it | The Mac app is meant to be allowed to write the file you save in the Save panel - say so. Meanwhile **Share the Whole Curve** hands the same file to AirDrop or Mail. |
 | The Mac app **quits the moment it opens**, after a new build | macOS throws out an app whose menus have one key twice. Say so, with the build - deadwax's menus were checked against macOS's own, but only a Mac can show it. Meanwhile install the build before it. |
 | The Mac app: **Edit > Copy** stays dimmed in the event log with lines selected | Copy answers for the lines once the list has the keyboard: click another line (clicking the same one again changes nothing). If a text field has the cursor (the sidebar's search, say), Copy is that field's - press Tab or click away from the field, and Copy is the lines' again. Meanwhile right-click a line for its own Copy. |
-| The Mac app: **File > Save changes** (⌘S) stays dimmed on Server settings | It's on only with something changed and not yet saved, deadwax in reach, no save on its way, and Server settings' page in front - not with another sheet over it. The bar's **Save changes** says the same: if that's on and ⌘S isn't, say so. |
+| The Mac app: **File > Save changes** (⌘S) stays dimmed on Server settings | It's on only with something changed and not yet saved, deadwax in reach, no save on its way, and Server settings' page in front - not with another sheet over it. The bar's **Save Changes** says the same: if that's on and ⌘S isn't, say so. |
 | The Mac app: closing its window **stopped the music** | Closing the window is meant to leave the music playing (check 421) - say so, and whether it happens every time. Meanwhile keep the window open, or minimised (⌘M), while you listen. |
 | install-mac.sh: **"There's no ios/Config/Local.xcconfig"** or **"has no team id in it"** | Run `ios/scripts/install.sh` once - it offers to write the file from the teams Xcode knows - or copy `Local.xcconfig.example` beside it and put your team id in it (step 4 of [Once](#once)). |
 | install-mac.sh: **"Only … free. A build of the Mac app needs about 4 GB free"** | Free some space - emptying the Trash, or deleting `~/Library/Caches/deadwax-build-mac`, which only makes the next build start afresh - and run it again. |

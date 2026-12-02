@@ -88,16 +88,16 @@ private struct EQNameSheet: View {
                 }
                 .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
             }
-            .navigationTitle(asked.title)
+            .navigationTitle(asked.title.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(asked.cancel, action: close)
+                    Button(asked.cancel.titled, action: close)
                         .escapeCloses()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action: save) {
-                        Text(asked.save).bold()
+                        Text(asked.save.titled).bold()
                     }
                 }
             }

@@ -108,7 +108,7 @@ struct PhoneStrip<Part: Hashable>: View {
         return Button {
             shown = option
         } label: {
-            Text(words(option))
+            Text(words(option).titled)
                 // .chips > button: 500 in the second colour; .chips > .on 600, white
                 .font(Typeface.Phone.text(.strip).weight(on ? .semibold : .medium))
                 .foregroundStyle(on ? DWPalette.text : DWPalette.t2)

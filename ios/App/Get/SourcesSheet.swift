@@ -207,14 +207,14 @@ struct SourcesPage: View {
         .background(Platform.mac ? DWPalette.panel : DWPalette.page)
         // the sheet going for good - a swipe let go, not one pulled back: the search goes with it, there and then
         .background(SheetGoing { model.close() })
-        .navigationTitle(SourcesWords.title)
+        .navigationTitle(SourcesWords.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // (manual search) pushed from Search Soulseek's form, Back is there in its place - (R19) and in the Mac's
             // dock no bar at all: its Close is the dock's own, Search again in its header
             if !pushed && !docked {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(SourcesLook.close) {
+                    Button(SourcesLook.close.titled) {
                         // the search let go in the tap, then the sheet closes
                         model.close()
                         dismiss()
@@ -370,12 +370,12 @@ struct SourcesPage: View {
             .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
             .foregroundStyle(DWPalette.t2)
             .accessibilityHidden(true)
-        DWPopUp(words: sort.label, size: .small) {
+        DWPopUp(words: sort.label.titled, size: .small) {
             Picker(SourcesWords.sortLabel, selection: Binding(get: { sort }, set: { (order: CandidateSort) in
                 sort = order
             })) {
                 ForEach(CandidateSort.allCases) { (order: CandidateSort) in
-                    Text(order.label).tag(order)
+                    Text(order.label.titled).tag(order)
                 }
             }
             .pickerStyle(.inline)
@@ -383,12 +383,12 @@ struct SourcesPage: View {
         .fixedSize()
         .accessibilityLabel(SourcesWords.sortLabel)
         .accessibilityValue(sort.label)
-        DWPopUp(words: SourcesLook.sampleRate(minSampleRate).chip, size: .small) {
+        DWPopUp(words: SourcesLook.sampleRate(minSampleRate).chip.titled, size: .small) {
             Picker(SourcesLook.sampleRateLabel, selection: Binding(get: { minSampleRate }, set: { (rate: Double) in
                 minSampleRate = rate
             })) {
                 ForEach(SourcesLook.sampleRates) { (floor: SourcesLook.SampleRate) in
-                    Text(floor.label).tag(floor.value)
+                    Text(floor.label.titled).tag(floor.value)
                 }
             }
             .pickerStyle(.inline)
@@ -460,7 +460,7 @@ struct SourcesPage: View {
             } else if let error = search.error {
                 VStack(spacing: 12) {
                     ErrorNote(error, service: .downloads, failed: ErrorWords.down[.downloads], retry: true)
-                    Button(SourcesWords.tryAgain) { begin(search.release) }
+                    Button(SourcesWords.tryAgain.titled) { begin(search.release) }
                         .buttonStyle(DWButtonStyle())
                         .disabled(!online)
                 }
@@ -517,7 +517,7 @@ struct SourcesPage: View {
                 VStack(spacing: 12) {
                     stateText(Sources.noneMatchLine(answer.candidates.count))
                     if SourcesLook.pressed(filters, minSampleRate: minSampleRate) > 0 {
-                        Button(SourcesWords.clearFilters) {
+                        Button(SourcesWords.clearFilters.titled) {
                             touched = true
                             filters = .none
                             minSampleRate = 0
@@ -644,7 +644,7 @@ struct SourcesPage: View {
             if typeSize > .large {
                 Image(systemName: "magnifyingglass")
             } else {
-                Text(SourcesWords.searchAgain)
+                Text(SourcesWords.searchAgain.titled)
             }
         }
         .accessibilityLabel(SourcesWords.searchAgain)
@@ -665,7 +665,7 @@ struct SourcesPage: View {
             }
         } trailing: {
             if foundFolders {
-                Button(SourcesWords.searchAgain) { toggleAgain(.top) }
+                Button(SourcesWords.searchAgain.titled) { toggleAgain(.top) }
                     .buttonStyle(DWButtonStyle(kind: again == .top ? .on : .normal, size: .small))
                     .fixedSize()
                     .accessibilityValue(again == .top ? SourcesWords.expanded : SourcesWords.collapsed)
@@ -676,7 +676,7 @@ struct SourcesPage: View {
     /// "Search again" under folders found: a disclosure - the query to edit opens under it, focused; a second tap closes
     /// it, and the bar's moves it up there.
     @ViewBuilder private var searchAgain: some View {
-        Button(SourcesWords.searchAgain) { toggleAgain(.bottom) }
+        Button(SourcesWords.searchAgain.titled) { toggleAgain(.bottom) }
             .buttonStyle(DWButtonStyle())
             .frame(maxWidth: .infinity)
             .accessibilityValue(again == .bottom ? SourcesWords.expanded : SourcesWords.collapsed)
@@ -725,7 +725,7 @@ struct SourcesPage: View {
                         if focus { againFocused = true }
                     }
             }
-            Button(SourcesWords.search, action: requery)
+            Button(SourcesWords.search.titled, action: requery)
                 .buttonStyle(DWButtonStyle())
                 .disabled(!online)
         }
@@ -810,7 +810,7 @@ private struct FilterStrip: View {
         if Platform.mac {
             HStack(spacing: 6) {
                 ForEach(chips) { (chip: GetSettings.Chip) in
-                    Button(chip.label) { toggle(chip.key) }
+                    Button(chip.label.titled) { toggle(chip.key) }
                         .buttonStyle(DWButtonStyle(kind: chip.on ? .on : .normal, size: .small))
                         .fixedSize()
                         .accessibilityAddTraits(chip.on ? .isSelected : [])
@@ -842,7 +842,7 @@ private struct FilterStrip: View {
         Button {
             toggle(chip.key)
         } label: {
-            Text(chip.label)
+            Text(chip.label.titled)
                 .font(Typeface.Phone.text(.strip).weight(chip.on ? .semibold : .medium))
                 .foregroundStyle(chip.on ? DWPalette.text : DWPalette.t2)
                 .lineLimit(1)

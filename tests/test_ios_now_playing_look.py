@@ -113,16 +113,18 @@ def test_the_top_is_close_the_look_button_named_and_the_more():
     assert order == sorted(order), order
     # Close: a flat small button in the accent's words, where the chevron was - Escape's on the Mac, as the chevron's
     close = flat(member(now, "var closeButton: some View"))
-    assert close == ("{ Button(NowPlayingWords.close, action: close) .buttonStyle(DWButtonStyle(size: .small)) "
-                     ".accessibilityShowsLargeContentViewer { Text(NowPlayingWords.close) } .escapeCloses() }"), close
+    # (Title Case, 2 Dec) its words titled, and the large words a long press shows the same as it draws
+    assert close == ("{ Button(NowPlayingWords.close.titled, action: close) .buttonStyle(DWButtonStyle(size: .small)) "
+                     ".accessibilityShowsLargeContentViewer { Text(NowPlayingWords.close.titled) } .escapeCloses() }"), close
     assert re.search(r'public static let close = "Close"', code(CORE / "Info.swift"))
     # the look button, named: the look a tap shows - Turntable while the cover shows, Cover on the turntable - and to
     # VoiceOver what a tap does, as before
     look = flat(member(now, "struct NamedLookButton: View"))
     assert look == ("{ let showingTurntable: Bool let action: () -> Void var body: some View { let words = "
-                    "showingTurntable ? TurntableWords.lookCover : TurntableWords.lookTurntable Button(words, action: "
-                    "action) .buttonStyle(DWButtonStyle(size: .small)) .accessibilityLabel(TurntableWords.lookButton("
-                    "showingTurntable: showingTurntable)) .accessibilityShowsLargeContentViewer { Text(words) } } }"), look
+                    "showingTurntable ? TurntableWords.lookCover : TurntableWords.lookTurntable Button(words.titled, "
+                    "action: action) .buttonStyle(DWButtonStyle(size: .small)) .accessibilityLabel("
+                    "TurntableWords.lookButton(showingTurntable: showingTurntable)) "
+                    ".accessibilityShowsLargeContentViewer { Text(words.titled) } } }"), look
     words = code(CORE / "TurntableWords.swift")
     assert 'lookCover = "Cover"' in words and 'lookTurntable = "Turntable"' in words
     assert 'showingTurntable ? "Show the cover" : "Show as a turntable"' in words
