@@ -15,7 +15,8 @@ import SwiftUI
 /// - Manage (Phase 7; Phase 8 made each row the app's own page): the managing tools this person may use
 ///   (ManageSection) - drawn only with a row to draw;
 /// - Account (logins on), This phone - the server's name or IP at its right - and About - the app's own version at its
-///   right - each pushing its page (AccountPage, ThisPhonePage, AboutPage).
+///   right - each pushing its page (AccountPage, ThisPhonePage, AboutPage). (One typeface, the rest - 2 Dec) The name
+///   or IP is read letter by letter, so it keeps the readout face (SettingsGo's `path`); the version is in the words'.
 ///
 /// Core's YouLines decides every line of it from what /me last said (ServerModel.me, its failure, whether it is being
 /// asked again, Access), AccountCard the card's; this only draws. /me is asked the first time Settings shows, as the web
@@ -67,13 +68,13 @@ struct YouView: View {
                         .buttonStyle(.plain)
                     }
                     NavigationLink(value: AppRoute.thisPhone) {
-                        SettingsGo(readout: server.address?.host) {
+                        SettingsGo(fact: server.address?.host, path: true) {
                             Text(YouWords.thisDevice(Platform.device).titled)
                         }
                     }
                     .buttonStyle(.plain)
                     NavigationLink(value: AppRoute.about) {
-                        SettingsGo(readout: Self.appVersion) {
+                        SettingsGo(fact: Self.appVersion) {
                             Text(YouWords.about.titled)
                         }
                     }
@@ -218,7 +219,8 @@ struct AccountCardView: View {
 /// Settings > About (16 Nov, its own page; About's section on You before): deadwax's version, and for an admin whether
 /// logins are on, then the app's own version and build - with /me's failure said under them, in a listener's words.
 /// A pull asks /me again, as the root's does: the failure's own way to try again, here where it's said. (R9) Flat: the
-/// facts on their hairlines, each its value in the readout face.
+/// facts on their hairlines. (One typeface, the rest - 2 Dec) Every value in the words' face, the versions as Logins'
+/// On is - they were the readout face's (PhoneKV).
 struct AboutPage: View {
     @Environment(ServerModel.self) private var server
 
@@ -226,11 +228,11 @@ struct AboutPage: View {
         let lines = YouLines(me: server.me, failure: server.meFailure, asking: server.askingMe, access: server.access)
         SettingsPage {
             PhoneGroup {
-                PhoneKV(label: YouWords.version, value: lines.version, mono: true)
+                PhoneKV(label: YouWords.version, value: lines.version)
                 if let logins = lines.logins {
                     PhoneKV(label: YouWords.logins, value: logins)
                 }
-                PhoneKV(label: YouWords.app, value: YouView.appVersion, mono: true)
+                PhoneKV(label: YouWords.app, value: YouView.appVersion)
             }
             if lines.failed, let failure = server.meFailure {
                 ErrorNote(failure)
@@ -289,12 +291,16 @@ struct SettingsPage<Content: View>: View {
 }
 
 /// (R9) A row that opens a page (`.dw.ph .go`): its words, what it holds at its right, the chevron - PhoneGo's, one
-/// element for VoiceOver (the NavigationLink around it is the button). A `readout` - the server's host, the app's
-/// version, what's downloaded, the EQ's preset - is in the readout face and the third colour (iSettings' `.mono.xs.q3`),
-/// on the words' first text baseline: M PLUS 1 Code at 12 centred beside M PLUS 1 at 16 sits higher (notes/ios.md
-/// "The app's fonts"). A `value` of other words, or a badge, is PhoneGo's, centred.
+/// element for VoiceOver (the NavigationLink around it is the button). A `fact` - the app's version, what's downloaded,
+/// the server's host - is in the third colour (iSettings' `.q3`), on the words' first text baseline. (One typeface, the
+/// rest - 2 Dec: mac-redesign.md "a fact row has one typeface", and "Kept in the readout face") It is in the words'
+/// face at the row's 16, as the EQ's preset and Needs a look's count beside it are - the version and the downloads'
+/// size were the readout face's - but a `path`, read letter by letter (the server's host), keeps the readout face,
+/// M PLUS 1 Code at 13: centred beside M PLUS 1 at 16 it would sit higher (notes/ios.md "The app's fonts"). A `value`
+/// of other words, or a badge, is PhoneGo's, centred.
 struct SettingsGo<Label: View, Value: View>: View {
-    var readout: String? = nil
+    var fact: String? = nil
+    var path = false
     @ViewBuilder let label: Label
     @ViewBuilder let value: Value
 
@@ -303,9 +309,9 @@ struct SettingsGo<Label: View, Value: View>: View {
             HStack(alignment: .firstTextBaseline, spacing: CGFloat(PhoneLook.goGap)) {
                 label
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let readout, !readout.isEmpty {
-                    Text(readout)
-                        .font(Typeface.Phone.mono(.small))
+                if let fact, !fact.isEmpty {
+                    Text(fact)
+                        .font(path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.row))
                         .foregroundStyle(DWPalette.t3)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -318,8 +324,8 @@ struct SettingsGo<Label: View, Value: View>: View {
 }
 
 extension SettingsGo where Value == EmptyView {
-    init(readout: String? = nil, @ViewBuilder label: () -> Label) {
-        self.init(readout: readout, label: label, value: { EmptyView() })
+    init(fact: String? = nil, path: Bool = false, @ViewBuilder label: () -> Label) {
+        self.init(fact: fact, path: path, label: label, value: { EmptyView() })
     }
 }
 

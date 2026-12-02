@@ -387,13 +387,16 @@ struct DockGroup<Content: View>: View {
 /// (R16) A fact in a dock tab's group (`.kv`, Albums.dc.html's Properties): its label in the second colour, 76 wide
 /// (wrapping inside that), its value beside it on the label's baseline - in M PLUS 1 Code where `mono` asks (Info
 /// sorted, 2 Dec: "a fact row has one typeface" - Info's and Album info's ask it for a path alone), selectable, to copy -
-/// and an optional note under the value, in the words' face. Every line wraps: nothing is cut short. (Info sorted)
-/// `loud`: Info's, its value in `--head` under the loud titles (`.dw.loud .kv > span:last-child`). One element for
-/// VoiceOver: the label, the value, the note.
+/// and an optional note under the value, in the words' face. Every line wraps: nothing is cut short. (One typeface,
+/// the rest - 2 Dec) Or where `ticks` asks: a number standing alone that changes as you watch it, the EQ's preamp as a
+/// band is dragged - the readout face kept (mac-redesign.md "Kept in the readout face"). (Info sorted) `loud`: Info's,
+/// its value in `--head` under the loud titles (`.dw.loud .kv > span:last-child`). One element for VoiceOver: the
+/// label, the value, the note.
 struct DockFact: View {
     let label: String
     let value: String
     var mono = false
+    var ticks = false
     var note: String? = nil
     var loud = false
 
@@ -406,7 +409,7 @@ struct DockFact: View {
                 .frame(width: DockLook.factLabel, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(value)
-                    .font(mono ? DockType.readout : DockType.small)
+                    .font(mono || ticks ? DockType.readout : DockType.small)
                     .foregroundStyle(loud ? DWPalette.head : DWPalette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)

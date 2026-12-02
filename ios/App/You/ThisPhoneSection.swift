@@ -19,8 +19,8 @@ struct ThisPhonePage: View {
 /// This phone (screens.md 8, the phone's own): the deadwax this phone finds at its address, Change address (the Server
 /// address screen, pushed - another server signs out of this one, whose Keychain session stays keyed to it), and, for
 /// an admin, Debug (D1: Phase 0's test screen). The app's own version is About's App row. (16 Nov) No header: the
-/// page's title says This phone. (R9) One flat group: the address a fact in the readout face (selectable), the two
-/// `.go` rows under it.
+/// page's title says This phone. (R9) One flat group: the address a fact in the readout face (selectable) - (One
+/// typeface, the rest - 2 Dec) read letter by letter, PhoneKV's `path` - the two `.go` rows under it.
 struct ThisPhoneSection: View {
     /// Debug is offered (YouLines.debug: an admin).
     let debug: Bool
@@ -29,7 +29,7 @@ struct ThisPhoneSection: View {
 
     var body: some View {
         PhoneGroup {
-            PhoneKV(label: YouWords.server, value: server.address?.description ?? "", mono: true)
+            PhoneKV(label: YouWords.server, value: server.address?.description ?? "", path: true)
                 .textSelection(.enabled)
             NavigationLink(value: AppRoute.serverAddress) {
                 SettingsGo { Text(YouWords.changeAddress.titled) }

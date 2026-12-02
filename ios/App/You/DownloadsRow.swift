@@ -5,16 +5,18 @@ import SwiftUI
 /// albums and Playback: "Downloads", its value what's on this phone ("2.1 GB" - nothing at all when nothing is),
 /// pushing Settings > Downloads. When this phone's downloads couldn't be read, its value is "…". (16 Nov) Its footer is
 /// DownloadsFooter, drawn under the group by the root - the row is no longer a section of its own. (R9) A flat `.go`
-/// row, as the root's others: the value in the readout face at its right, then the chevron.
+/// row, as the root's others: the value at its right, then the chevron. (One typeface, the rest - 2 Dec) The value in
+/// the words' face, as About's version and Playback's EQ preset are; it was the readout face's (25 Nov).
 struct DownloadsRow: View {
     @Environment(DownloadModel.self) private var downloads
 
     var body: some View {
         Group {
             NavigationLink(value: AppRoute.downloads) {
-                // in the readout face (25 Nov): it grows as songs come, at the row's right, on the words' baseline
-                SettingsGo(readout: downloads.storeProblem == nil && downloads.bytesHere > 0
-                                    ? Bytes.words(downloads.bytesHere) : nil) {
+                // at the row's right, on the words' baseline - in the words' face (One typeface, the rest), though it
+                // grows as songs come
+                SettingsGo(fact: downloads.storeProblem == nil && downloads.bytesHere > 0
+                                 ? Bytes.words(downloads.bytesHere) : nil) {
                     Text(DownloadWords.downloads.titled)
                 } value: {
                     if downloads.storeProblem != nil {

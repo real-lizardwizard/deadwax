@@ -424,8 +424,11 @@ struct InspectorSection: View {
     }
 }
 
-/// One field (`.kv`): its label in white, its value at its end in the second colour (in the readout face for a number
-/// or an id), the third when it is a default - 42 tall at least on the group's hairline, its value selectable.
+/// One field (`.kv`): its label in white, its value at its end in the second colour, the third when it is a default - 42
+/// tall at least on the group's hairline, its value selectable. (One typeface, the rest - 2 Dec: mac-redesign.md "a fact
+/// row has one typeface") The value in the words' face at the row's 16, a number as much as a word - the numbers were
+/// the readout face's at 13 - but a `path`, read letter by letter (a MusicBrainz id, the file's name), in the readout
+/// face, as the Mac's Tags inspector draws them.
 struct InspectorRow: View {
     let field: TrackInspector.Field
 
@@ -437,7 +440,7 @@ struct InspectorRow: View {
                 .frame(minWidth: CGFloat(PhoneLook.kvLabelWidth), alignment: .leading)
             Spacer(minLength: 0)
             Text(field.value)
-                .font(field.mono ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.row))
+                .font(field.path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.row))
                 .foregroundStyle(field.inferred == nil ? DWPalette.t2 : DWPalette.t3)
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)

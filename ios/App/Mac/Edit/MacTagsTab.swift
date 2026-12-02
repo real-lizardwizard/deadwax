@@ -635,7 +635,8 @@ struct MacTrackTags: View {
     }
 
     /// One group (Tags, Audio, MusicBrainz, File): the fields the file has, the label at the left as Fields' are, the
-    /// value selectable - in the readout face for a number or an id, the third colour for a default, its reason under.
+    /// value selectable - in the words' face, the readout face for what is read letter by letter (value(_:)), the third
+    /// colour for a default, its reason under.
     @ViewBuilder private func group(_ section: TrackInspector.Section) -> some View {
         let shown = section.fields.filter { (field: TrackInspector.Field) -> Bool in !field.value.isEmpty }
         if !shown.isEmpty {
@@ -667,9 +668,11 @@ struct MacTrackTags: View {
         }
     }
 
-    /// A field's value: in the readout face for a number or an id, the Mac's words otherwise.
+    /// A field's value (One typeface, the rest - 2 Dec: mac-redesign.md "a fact row has one typeface", and "Kept in the
+    /// readout face"): in the Mac's words at the window's 13, a number as much as a word - the numbers were the readout
+    /// face's at 11.5 - but a `path`, read letter by letter (a MusicBrainz id, the file's name), in the readout face.
     @ViewBuilder private func value(_ field: TrackInspector.Field) -> some View {
-        if field.mono {
+        if field.path {
             Text(field.value).font(Typeface.Mac.mono(.label))
         } else {
             Text(field.value).font(Typeface.Mac.text(.base))

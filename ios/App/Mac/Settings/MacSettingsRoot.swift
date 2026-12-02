@@ -231,10 +231,9 @@ struct MacSettingsRoot: View {
             VStack(alignment: .leading, spacing: 4) {
                 MacSettingsFact(label: SettingsWords.downloadsBox,
                                 value: SettingsWords.downloadsFact(albums: shelf.albumsHere, songs: shelf.songsHere,
-                                                                   bytes: downloads.bytesHere),
-                                mono: true)
+                                                                   bytes: downloads.bytesHere))
                 if let free {
-                    MacSettingsFact(label: SettingsWords.freeSpace, value: Bytes.words(free), mono: true)
+                    MacSettingsFact(label: SettingsWords.freeSpace, value: Bytes.words(free))
                 }
                 // (R9's review) both drawn while the downloads can't be read too, as the phone's page draws them
                 MacSettingsRow(label: DownloadWords.storageLimit, note: DownloadWords.storageFooter) {
@@ -278,7 +277,7 @@ struct MacSettingsRoot: View {
                             .buttonStyle(DWButtonStyle())
                     }
                 }
-                MacSettingsFact(label: YouWords.server, value: server.address?.description ?? "", mono: true)
+                MacSettingsFact(label: YouWords.server, value: server.address?.description ?? "", path: true)
                     .textSelection(.enabled)
                 MacSettingsRow(label: "") {
                     HStack(spacing: 6) {
@@ -353,11 +352,11 @@ struct MacSettingsRoot: View {
     private func about(_ lines: YouLines) -> some View {
         MacGroupBox(legend: YouWords.about, ground: DWPalette.bg) {
             VStack(alignment: .leading, spacing: 4) {
-                MacSettingsFact(label: YouWords.version, value: lines.version, mono: true)
+                MacSettingsFact(label: YouWords.version, value: lines.version)
                 if let logins = lines.logins {
                     MacSettingsFact(label: YouWords.logins, value: logins)
                 }
-                MacSettingsFact(label: YouWords.app, value: YouView.appVersion, mono: true)
+                MacSettingsFact(label: YouWords.app, value: YouView.appVersion)
                 if lines.failed, let failure = server.meFailure {
                     ErrorNote(failure)
                         .font(Typeface.Mac.text(.small))
@@ -410,13 +409,16 @@ private struct MacSettingsRow<Control: View>: View {
     }
 }
 
-/// A fact of a box (the drawing's `.kv`): its label, as a row's, and its value - in the readout face when the drawing sets
-/// it so - and (R9's review) its line under it, lined up with the value. One element for VoiceOver: the label, then the
-/// value, then the line.
+/// A fact of a box (the drawing's `.kv`): its label, as a row's, and its value - and (R9's review) its line under it,
+/// lined up with the value. (One typeface, the rest - 2 Dec: mac-redesign.md "a fact row has one typeface", and "Kept in
+/// the readout face") The value is in the words' face at the window's 13, a number as much as a word - the versions,
+/// what's downloaded and the free space were in the readout face at 12, so a box held two faces at two sizes - but a
+/// `path`, read letter by letter (the server's address), keeps the readout face. One element for VoiceOver: the label,
+/// then the value, then the line.
 private struct MacSettingsFact: View {
     let label: String
     let value: String
-    var mono = false
+    var path = false
     var note: String? = nil
 
     var body: some View {
@@ -429,7 +431,7 @@ private struct MacSettingsFact: View {
                     .multilineTextAlignment(.trailing)
                     .frame(width: MacSettingsLook.label, alignment: .trailing)
                 Group {
-                    if mono {
+                    if path {
                         Text(value).font(Typeface.Mac.mono(.small))
                     } else {
                         Text(value).font(Typeface.Mac.text(.base))

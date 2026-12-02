@@ -151,7 +151,8 @@ struct SignInView: View {
     /// Where deadwax is: the address and Check (the Server address screen's), what Check found, the local network's note.
     @ViewBuilder private var whereCard: some View {
         if over {
-            PhoneKV(label: SettingsWords.address, value: server.address?.description ?? "", mono: true)
+            // read letter by letter: the readout face kept (One typeface, the rest - 2 Dec)
+            PhoneKV(label: SettingsWords.address, value: server.address?.description ?? "", path: true)
         } else {
             VStack(alignment: .leading, spacing: SettingsLook.fieldGap) {
                 // (R9's review) Check - flat words, no box of its own - on the address's first text baseline; at the

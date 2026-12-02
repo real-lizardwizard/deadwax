@@ -569,7 +569,8 @@ def test_a_fact_rows_value_is_in_the_words_face_but_a_paths():
     assert ".font(Typeface.Phone.text(.extraSmall))" in debug and "mono(.extraSmall)" not in debug
     #? the Mac's fact: the readout face only where asked, its note in the words' face
     fact = flat(member(code(PANELS), "struct DockFact: View"))
-    assert ".font(mono ? DockType.readout : DockType.small)" in fact and "Text(note) .font(DockType.label)" in fact
+    #? (One typeface, the rest - 2 Dec) or where `ticks` asks, the EQ's preamp alone (test_ios_onetype_rest)
+    assert ".font(mono || ticks ? DockType.readout : DockType.small)" in fact and "Text(note) .font(DockType.label)" in fact
     #? Album info: its copyable rows (ids, barcodes) in the words' face, a path in the readout face
     album = code(ALBUM_INFO)
     assert "DockFact(label: row.label, value: row.value, mono: row.path, note: note, loud: loud)" in album
@@ -597,6 +598,14 @@ def test_only_a_folder_is_a_path():
             server = flat(member(text, "public static func server"))
             assert ('AlbumInfoRow(label: present.count > 1 ? "Folders" : InfoWords.folder, value: folder, style: '
                     '.copyable, copy: folder, path: true)') in server
+        elif path == CORE / "TrackInspector.swift":
+            #? (One typeface, the rest - 2 Dec) the Tags inspector's own `path` (its `mono` was the web's): what is read
+            #? letter by letter - the five MusicBrainz ids and the file's name, and (left as they were, for App Design)
+            #? Catalog #, Barcode and ISRC - no number (test_ios_onetype_rest, OneTypeRestTests)
+            assert count == 9
+            assert re.findall(r'Entry\("(\w+)", "[^"]*", \.\w+, path: true', text) == [
+                "catalognumber", "barcode", "isrc", "musicbrainz_trackid", "musicbrainz_releasetrackid",
+                "musicbrainz_albumid", "musicbrainz_releasegroupid", "musicbrainz_artistid", "filename"]
         else:
             assert count == 0, path
     assert "facts.append(Fact(label: folder.label, value: folder.value, path: folder.path))" in code(MAC_FACTS)
@@ -614,6 +623,10 @@ KEPT = {
     APP / "Mac" / "Components" / "MacStatusBar.swift": {".font(Typeface.Mac.mono(.label))": 1},
     APP / "Manage" / "EventLogScreen.swift": {".font(Typeface.Phone.mono(.extraSmall))": 3},
     APP / "Mac" / "Manage" / "MacEventLogPage.swift": {".font(Typeface.Mac.mono(.small))": 1},
+    #? (One typeface, the rest - 2 Dec) the EQ's numbers, standing alone: the hand preamp's stepper value on each device
+    #? and the dock's other readouts (deadwax's own preamp is a fact that `ticks`: test_ios_onetype_rest)
+    APP / "EQ" / "EQScreen.swift": {".font(DockType.readout)": 4, ".font(Typeface.Phone.mono(.small))": 1,
+                                    "ticks: true)": 2},
 }
 
 

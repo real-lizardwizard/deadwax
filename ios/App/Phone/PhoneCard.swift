@@ -80,12 +80,16 @@ extension PhoneLegend {
 
 /// A fact's row (.kv): its label at the left, white, 116 wide at least, and its value at the right in the second colour -
 /// 42 tall at least at the row's 16, on its hairline - the value on the label's first baseline, as `.kv` is (25 Nov).
-/// `mono`, a value the drawings set in the readout face (`.mono.s`: M PLUS 1 Code at the small 13). One element for
-/// VoiceOver: its label, then its value.
+/// (One typeface, the rest - 2 Dec: mac-redesign.md "a fact row has one typeface", and "Kept in the readout face") The
+/// value is in the words' face at the row's 16, a number as much as a word, but for two kinds, which keep the readout
+/// face (M PLUS 1 Code at the small 13, `.mono.s`): `path`, a value read letter by letter as a path is - Delete's
+/// Folder, the server's address; and `ticks`, a number standing alone that changes as you watch it - the EQ's preamp,
+/// as a band is dragged. One element for VoiceOver: its label, then its value.
 struct PhoneKV: View {
     let label: String
     let value: String
-    var mono = false
+    var path = false
+    var ticks = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: CGFloat(PhoneLook.kvGap)) {
@@ -93,7 +97,7 @@ struct PhoneKV: View {
                 .foregroundStyle(DWPalette.kvLabel)
                 .frame(minWidth: CGFloat(PhoneLook.kvLabelWidth), alignment: .leading)
             Spacer(minLength: 0)
-            if mono {
+            if path || ticks {
                 Text(value)
                     .font(Typeface.Phone.mono(.small))
                     .foregroundStyle(DWPalette.t2)

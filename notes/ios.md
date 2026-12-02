@@ -28823,3 +28823,162 @@ titled again (the review's `[AboutFactWords.normalization, AboutFactWords.gaples
 Confirmed by App Design as they are: "Written By", "Music By", "Words By" titled as the Mac's loud credit heads
 (MacCreditHead) and untitled as the phone's row label; "Stopping After 3 of 12"; the names kept in "Reset alex's
 Password", "Move Albums to Wilco…" and "Your Filters + Late night"; "Speed 1.50x - Back to Normal Speed".
+
+## One typeface, the rest (2 Dec)
+
+James, 1 Dec: "why is the body text two different fonts?" - "Yes, one typeface". Info sorted (above) took Info, Album
+info and the Mac album page's Properties; App Design left "any other label-and-value list" for a slice of its own -
+mac-redesign.md's "The rest of the fact lists, 2 Dec" (Settings' About, this device's Downloads and Free space,
+Delete's Tracks, the Mac's Tags inspector's numbers) and its "Kept in the readout face" (the server address in
+Settings and on the sign-in screen, a MusicBrainz id in the Tags inspector, Delete's Folder, the EQ's preamp). The brief
+~/Desktop/Code/deadwax-plans/onetype-rest-build.md. One commit on ios, from 7c0e14c1. The app is still 0.13 (13),
+`__version__` untouched, no project change (DeadwaxKit's new test file is picked up by SwiftPM), no engine file, none
+of the queue's covers' files.
+
+### The mechanism: each face choice says why
+
+As Info sorted's: a Bool named for the reason a value keeps the readout face, and everything else in the words' face at
+the row's own value size. Two reasons, from "Kept in the readout face":
+
+- **`path`** - a string read letter by letter, as a path is: a file or folder path, deadwax's address, a MusicBrainz id,
+  a file's name.
+- **`ticks`** - a number standing alone that changes as you watch it: the EQ's preamp as a band is dragged.
+
+`mono` - the word that said how a value looked, not why - is gone from every list this slice touches. Info sorted's
+DockFact `mono:` stays (its callers pass `mono: row.path`; renaming it was Info sorted's reviewed code, so DockFact
+gained `ticks` beside it rather than lose `mono`).
+
+| component | before | after |
+| --- | --- | --- |
+| PhoneKV (Phone/PhoneCard.swift:91-109) | `if mono {` `Phone.mono(.small)` `} else {` the HStack's `text(.row)` `}` | `path`, `ticks`; `if path \|\| ticks {` the same two branches - an if/else, as App/Phone's `.font(` arguments must be the type layer's own (test_ios_phone_look) |
+| SettingsGo (You/YouView.swift:~300-330) | `readout:` always `Typeface.Phone.mono(.small)` | `fact:` + `path`; `.font(path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.row))` (:314), the 16 of the row's other values (EQ's preset, Needs a look's count) |
+| MacSettingsFact (Mac/Settings/MacSettingsRoot.swift:421-440) | `mono` -> `Mac.mono(.small)` 12, else `Mac.text(.base)` 13 | `path` -> `Mac.mono(.small)`, else `Mac.text(.base)` |
+| DockFact (Player/MacPanels.swift:399, :412) | `mono ? DockType.readout : DockType.small` | `ticks` added: `mono \|\| ticks ? ...` |
+| TrackInspector (Core) `Field`/`Entry` | `mono: Bool` | `path: Bool` - the Mac's Tags inspector (Mac/Edit/MacTagsTab.swift:675, if/else: `Mac.mono(.label)` / `Mac.text(.base)`) and the phone's track page (Edit/TagsPages.swift:443, `field.path ? Phone.mono(.small) : Phone.text(.row)`) read it |
+
+In App/Mac and App/Phone an if/else with two Texts (test_ios_mac_look's and test_ios_phone_look's rule: a `.font(`
+argument there begins with the type layer's name); elsewhere on the phone a ternary, as InfoKV's.
+
+### Moved to the words' face
+
+- **Settings' About.** Phone: the root's About row, `SettingsGo(fact: Self.appVersion)` (You/YouView.swift:77); the
+  About page's Version and App, `PhoneKV(label: YouWords.version, ...)` and `PhoneKV(label: YouWords.app, ...)`
+  (YouView.swift:231, :235) - were `mono: true`. Mac: `MacSettingsFact` Version and App (Mac/Settings/
+  MacSettingsRoot.swift:355, :359) - were `mono: true`, 12 in the readout face beside Logins' 13 in the words': two
+  faces at two sizes, now one face at 13.
+- **This device's Downloads and Free space.** Phone: the root's Downloads row, `SettingsGo(fact: ...)`
+  (You/DownloadsRow.swift:18) - was `readout:`. Mac: the This Mac box's Downloads and Free space (MacSettingsRoot.swift:
+  232, :236) - were `mono: true`. docs/ios.md's fonts part listed the size as a readout: it's in the words' face now
+  (and still holds still as it counts - M PLUS 1's figures are tabular). test_ios_palette's departure "You's Downloads
+  value" (R9: the drawings have no figure there, the app drew it in the readout face) is gone with it: three departures
+  left.
+- **Delete's Tracks**, the phone (Edit/DeletePage.swift:52) - was `mono: true`.
+- **A track's numbers** in the Tags inspector, Core (DeadwaxCore/TrackInspector.swift:75-139): #, Disc, Date, Original
+  date, BPM, Length, Bitrate, Sample rate, Bit depth, Size - were `mono: true`. On the Mac's sheet and the phone's
+  track page both (the phone reads the same Core field; the rule is both apps').
+
+### Kept in the readout face
+
+- deadwax's address: Settings' root This Phone row `SettingsGo(fact: server.address?.host, path: true)` (YouView.swift:
+  71), This Phone's `PhoneKV(... path: true)` (You/ThisPhoneSection.swift:32), the Mac's This Mac box
+  `MacSettingsFact(... path: true)` (MacSettingsRoot.swift:280), the sign-in shown over the app - the phone's
+  `PhoneKV(label: SettingsWords.address, ..., path: true)` (Root/SignInView.swift:155) and the Mac's own Text
+  (Mac/Settings/MacSignIn.swift:175, untouched) - and the account card's (YouView.swift:155, untouched).
+- Delete's Folder, `PhoneKV(label: EditWords.folder, value: album.path, path: true)` (DeletePage.swift:73).
+- The Tags inspector's MusicBrainz ids (Recording, Track, Release, Release group, Artist ID) and File name, `path:
+  true` (TrackInspector.swift:126-131, :139).
+- The EQ's preamp, deadwax's own: the phone's `PhoneKV(..., ticks: true)` (EQ/EQScreen.swift:937-939) and the Mac's
+  `DockFact(..., ticks: true)` (EQScreen.swift:599-601). The hand preamp's stepper values (EQScreen.swift:926 and
+  :591) were already their own readouts on the words' baseline and are untouched; test_ios_info_sorted's KEPT now
+  counts the file's.
+
+### Fits neither side - left exactly as it was, for App Design
+
+- **The Mac's Delete tab** (Mac/Edit/MacDeleteTab.swift:79): there is no Tracks row. The count heads a `.well.mono.s`
+  - the count, "and 40 other files:" and the names, one block in the readout face (the canvas's `.kv .mono` rule
+  doesn't reach a well). Moving the count alone would put two faces in one well; moving all of it moves file names.
+- **Delete's other files on the phone** (DeletePage.swift:59): the names under "and 2 other files:" are file names
+  (read letter by letter - kept?), but on the canvas they are a `.kv .mono.s` that the rule would draw in words.
+- **Catalog #, Barcode, ISRC** in the Tags inspector (TrackInspector.swift:99-101): codes read letter by letter, like
+  an id - but Album info's barcode and ids have been in the words' face since Info sorted (its "only a path"). Left
+  `path: true` with a `//?` comment. And with them the wider question: the Tags inspector keeps a MusicBrainz id in
+  the readout face (App Design's "Kept"), where Album info draws ids in the words' face - one of the two should give.
+- **The raw tags' wells** ("All tags in this file") and the pictures' facts, both apps; Debug's holdout facts: not
+  label-and-value rows of the kind the rule names.
+
+### Row heights
+
+- The Mac's Tags inspector: a number's row is about 0.675 pt taller (13 in M PLUS 1 vs 11.5 in M PLUS 1 Code beside a
+  12.5 label - the held line 17.55 against 16.875), as tall as a row of words already was.
+- PhoneKV, SettingsGo, the phone's InspectorRow and MacSettingsFact: unchanged at the standard sizes - their minimum
+  heights (42, 46, 42; the Mac's row 28) exceed a line at 16 or 13. The Mac's This Mac and About values grow 12 -> 13.
+- The phone at the largest text sizes: a value at 16 (not 13) wraps sooner, so a long Delete's Tracks, a version or a
+  track's Bitrate may take a second line where it didn't. Not measured - 775.
+
+### Tests
+
+New: tests/test_ios_onetype_rest.py (7) and DeadwaxKit's OneTypeRestTests (3).
+- test_each_fact_component_chooses_its_face_by_why: PhoneKV, SettingsGo, MacSettingsFact, DockFact, MacTagsTab's
+  value(_:), InspectorRow - each choice by `path`/`ticks` and nothing else, no `mono` in a choice of theirs.
+- test_no_face_is_chosen_without_saying_why: every face argument passed anywhere in App/ (`path:`, `ticks:`, DockFact's
+  `mono:`) is one of a listed set, each with its files - a new `mono: true` or `ticks: true` fails it.
+- test_settings_about_and_downloads_are_in_the_words_face, test_deletes_tracks_are_in_the_words_face (with the Mac's
+  well and the phone's names pinned as left), test_a_tracks_numbers_are_in_the_words_face_in_the_tags_inspector (the
+  registry's 37 entries), test_what_is_read_letter_by_letter_keeps_the_readout_face (every address site, the Folder,
+  the ids, File name), test_the_eqs_preamp_keeps_the_readout_face.
+- OneTypeRestTests: the ten numbers `path == false`; `registry.filter(\.path)` is exactly the nine kept (Catalog #,
+  Barcode, ISRC, the five ids, File name); an AlbumFile's sections carry each Entry's `path`.
+
+Existing tests that followed, and why:
+- test_ios_info_sorted.py: DockFact's pin reads `mono || ticks`; "the readouts that stand alone or line up keep their
+  face" (KEPT) extended - not loosened - with EQScreen.swift: its four `DockType.readout`s, the phone's hand preamp
+  `Phone.mono(.small)` and the two `ticks: true` facts, counted; test_only_a_folder_is_a_path (Core's only `path:
+  true`s were About's and Album info's Folder) gains TrackInspector's nine, by id, in order - every other Core file
+  still none.
+- test_ios_eq_look.py: the phone's `preampCard` re-pinned by digest (a02c732f9d917e6e), and folded back (`ticks:
+  true)` -> `mono: true)`, PHONE_FOLDS) it is R3b's 8fa031624fd4c5e0 to the digit.
+- test_ios_panels_look.py: the Mac's EQ page list re-pinned (5cea4068…), the one `ticks: true)` counted, and folded
+  back it is Title Case's 2971bdfa… (EQ_SCREEN_LIST_AT_TITLE_CASE).
+- test_ios_settings.py: the root's This Phone and About rows (`SettingsGo(fact: ..., path: true)`, `SettingsGo(fact:
+  Self.appVersion)`) and SettingsGo's choice.
+- test_ios_settings_look.py: DownloadsRow hands SettingsGo its `fact:`; SettingsGo's line on the baseline with the
+  choice.
+- test_ios_edit_parts.py: Delete's Tracks without `mono: true`.
+- test_ios_palette.py: "You's Downloads value" out of the ticking numbers and the departures (three now); the preamp
+  entries `ticks: true)`; READOUT_FONT knows `ticks: true`; PhoneKV's pin.
+- EditPartsVectorTests.swift: the web's `mono` (every number in the readout face) no longer matches the app's
+  `path`; the flag now holds only that what the app keeps is one of the web's readouts.
+
+Mutations, each made by hand, seen failing, and put back byte for byte (checked by digest):
+each in a copy of the tree (so five ran at once), against every tests/test_ios_*.py (1279), and the Core one against
+OneTypeRestTests and EditPartsVectorTests in the worktree itself.
+- The app version back in the readout face (`SettingsGo(fact: Self.appVersion, path: true)`): test_no_face_is_chosen_
+  without_saying_why, test_settings_about_and_downloads_are_in_the_words_face, and test_ios_settings' root test.
+- The address in the words' face (This Phone's `PhoneKV` without `path: true`): test_no_face_is_chosen_without_saying_
+  why and test_what_is_read_letter_by_letter_keeps_the_readout_face.
+- Delete's Folder in the words' face (`path: true` dropped): test_no_face_is_chosen_without_saying_why and
+  test_deletes_tracks_are_in_the_words_face.
+- A Tags inspector number back in the readout face (Core's Length `path: true`): test_a_tracks_numbers_are_in_the_
+  words_face_in_the_tags_inspector and test_ios_info_sorted's test_only_a_folder_is_a_path; in Swift, three of
+  OneTypeRestTests (aTracksNumbersAreInTheWordsFace, whatIsReadLetterByLetterKeepsTheReadoutFace,
+  theFieldsCarryTheirEntrysFace). EditPartsVectorTests passes it, as it should: the web draws Length in its readout.
+- The preamp in the words' face (the phone's `ticks: true` dropped): test_no_face_is_chosen_without_saying_why,
+  test_the_eqs_preamp_keeps_the_readout_face, test_ios_info_sorted's KEPT test, test_ios_palette's ticking numbers and
+  test_ios_eq_look's R3b digest.
+
+### Checks
+
+- swift test (build-locked.sh, scratch ~/Library/Caches/deadwax-swift-ot): 2854 tests (12 + 2674 + 168) passed, with
+  the 6 known issues of DamagedCopyTests (streamingATaggedCopyAsItArrivesLosesItsLastPacket, as before).
+- Both unsigned builds through build-locked.sh (CODE_SIGNING_ALLOWED=NO): iOS Debug generic/platform=iOS
+  (dd-ot-ios) and Mac Catalyst Release arm64 (dd-ot-mac) - BUILD SUCCEEDED, the one warning AppIntents' metadata line.
+- check_project: ok. pyflakes over src and tests: clean.
+- pytest, whole (TMPDIR the user temp dir): 6813 passed, 1 skipped; the 34 files that read YouView.swift again after
+  its last comment edit: 507 passed, 1 skipped.
+- Every sim on Node 22.23.4, TMPDIR resolved: 100 run, 0 failed.
+
+### Not verified
+
+On a device: every check 770-776. The faces' sizes beside each other are read from the code (Typeface's sizes), not
+seen; the Mac inspector's 0.675 pt is arithmetic from the line heights; the largest text sizes not measured; the
+sign-in over the app (a session that ended) is hard to bring about on purpose.

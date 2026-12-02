@@ -91,7 +91,10 @@ PHONE_PARTS = {
         "private func suggestionRow": "6a7b0d6b6551d0c9",
         "private func cardAdvancedRows": "596ef03636d7ff6a",
         "private func toneCard": "8b9a11b56089b112",
-        "private func preampCard": "8fa031624fd4c5e0",
+        #? (One typeface, the rest - 2 Dec) re-pinned: deadwax's own preamp asks PhoneKV for the readout face as
+        #? `ticks: true` (a number standing alone that ticks), not `mono: true` - the same face; PHONE_FOLDS folds it
+        #? back to R3b's 8fa031624fd4c5e0
+        "private func preampCard": "a02c732f9d917e6e",
         #? (R17's review) re-pinned: EQOtherOutputRow's constant `phone: true` dropped (the Mac's list, its other
         #? caller, went in R17) - PHONE_FOLDS folds it back to R3b's 6ed158d7b3a708bf
         "private func othersCard": "310e5c771c362822",
@@ -152,6 +155,7 @@ PHONE_FOLDS = {
         ("short: EQWords.shortShown(other, in: eq.settings)) }",
          "short: EQWords.shortSetting(other, in: eq.settings), phone: true) }"),
     ],
+    "private func preampCard": [("ticks: true)", "mono: true)")],
 }
 #? the page's top in Now Playing's sheet, and pushed on You's stack: as R3b left them
 PHONE_TOPS = {"if let sheet {": "cdfd36b409040fdb", "} else {": "c330ba3c6e491bd2"}
@@ -180,6 +184,8 @@ def test_the_phones_eq_page_is_as_r3b_drew_it():
         assert digest(fold(flat(code(source(name))), PHONE_FOLDS[name])) == then, name
     others = flat(member(code(source(SCREEN)), "private func othersCard"))
     assert digest(fold(others, PHONE_FOLDS["private func othersCard"])) == "a27be60560ca0bc7"
+    preamp = flat(member(code(source(SCREEN)), "private func preampCard"))
+    assert digest(fold(preamp, PHONE_FOLDS["private func preampCard"])) == "8fa031624fd4c5e0"
     #? each Mac half where it stands: the well, the cap and the chip's face in their `else`s; the phone's as they were
     sliders = code(source("EQ/EQSliders.swift"))
     for part, mac, phone in (("@ViewBuilder private var trackFace", "DWWell()", "DWCorners.boxShape"),

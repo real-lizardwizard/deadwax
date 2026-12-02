@@ -191,7 +191,9 @@ import Testing
                 for (field, cell) in zip(group.fields, web["fields"].list) {
                     diffs.text("track \(at) \(field.id) label", field.label, cell["label"])
                     diffs.text("track \(at) \(field.id) value", field.value, cell["value"])
-                    diffs.flag("track \(at) \(field.id) mono", field.mono, cell["mono"])
+                    //? (One typeface, the rest - 2 Dec) the web draws every number in its readout face; the app only
+                    //? what is read letter by letter - each of those one of the web's readouts
+                    if field.path { diffs.flag("track \(at) \(field.id) path, a web readout", true, cell["mono"]) }
                     diffs.text("track \(at) \(field.id) inferred", field.inferred, cell["inferred"])
                 }
             }

@@ -1277,10 +1277,8 @@ TICKING = [
      "the Mac status bar's speed"),
     ("Requests/RequestCards.swift", "Text(row.data ?? \" \")\n                                .font(Typeface.Phone.mono(.extraSmall))",
      None),
-    # what this device holds, growing as songs come: You's Downloads row (the drawings have no figure there) - (R9)
-    # SettingsGo's readout, which DownloadsRow hands it (test_ios_settings_look holds the hand-over)
-    ("You/YouView.swift", "Text(readout)\n                        .font(Typeface.Phone.mono(.small))",
-     "You's Downloads value"),
+    #? (One typeface, the rest - 2 Dec) what this device holds, growing as songs come - Settings' Downloads row, the
+    #? Mac's This Mac box - is in the words' face now: a fact row's value (test_ios_onetype_rest)
     # Library care's facts: the scan's age - (R13) iLibraryCare's `.mono.xs.q3` beside Rescan the library (its short
     # words since R13's review, "140 albums · 2 min ago"), and the Mac's Last read (LibraryCare.dc.html's `.kv`, `.mono.xs`)
     ("Manage/LibraryCareScreen.swift",
@@ -1306,12 +1304,13 @@ TICKING = [
     ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                                .font(DockType.readout)", None),
     ("EQ/EQScreen.swift", "Text(EQWords.Preamp.value(hand))\n                            .font(Typeface.Phone.mono(.small))",
      None),
+    #? (One typeface, the rest - 2 Dec) in a fact row, a number standing alone that ticks: `ticks` keeps it so
     ("EQ/EQScreen.swift",
      "value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),\n"
-     "                             mono: true)", None),
+     "                             ticks: true)", None),
     ("EQ/EQScreen.swift",
      "value: EQWords.Preamp.value(setting.on ? drawing.preamp : automaticPreamp(output, setting)),\n"
-     "                        mono: true)", None),
+     "                        ticks: true)", None),
     #? (R17's review) the Mac's filter row in a VStack now, its left-out line under it
     ("EQ/EQScreen.swift", "Text(detail)\n                            .font(DockType.readout)", None),
     ("EQ/EQScreen.swift", "Text(EQWords.Advanced.detail(f))\n                        .font(Typeface.Phone.mono(.extraSmall))",
@@ -1321,11 +1320,13 @@ TICKING = [
                             ": Typeface.Phone.mono(.small))", "Debug's measurements"),
 ]
 #? (a readout face, or what chooses one: a status bar fact named a readout, a fact's row set in mono - and (R17) the
-#? dock's readout, R16's DockType.readout: Typeface.Mac.mono(.label), named for a file both devices share)
-READOUT_FONT = re.compile(r"Typeface\.readout\(|Typeface\.(Mac|Phone|Look)\.mono\(|readouts: |mono: true|"
+#? dock's readout, R16's DockType.readout: Typeface.Mac.mono(.label), named for a file both devices share - and (One
+#? typeface, the rest) a fact whose number ticks)
+READOUT_FONT = re.compile(r"Typeface\.readout\(|Typeface\.(Mac|Phone|Look)\.mono\(|readouts: |mono: true|ticks: true|"
                           r"DockType\.(?:readout|smallReadout)\b")
-#? the four departures from the drawings, for James
-DEPARTURES = {"the Mac status bar's speed", "You's Downloads value", "the EQ stepper's value", "Debug's measurements"}
+#? the departures from the drawings, for James - four until One typeface, the rest (2 Dec) put You's Downloads value in
+#? the words' face
+DEPARTURES = {"the Mac status bar's speed", "the EQ stepper's value", "Debug's measurements"}
 #? what went back to the words, as drawn, after review (25 Nov): none of it is in the readout face again
 BACK_IN_WORDS = [
     ("UpNext/UpNextScreen.swift", "Typeface.Look.mono(.chip)"),
@@ -1345,12 +1346,13 @@ def test_every_number_that_ticks_is_in_the_readout_face():
     # the narrowed rule: a step count in a sentence, the Mac's time left and an album's footer stay in the words
     for name, face in BACK_IN_WORDS:
         assert face not in "\n".join(code for file, _, code in app_code() if file == name), f"{name}: {face}"
-    # PhoneKV's `mono` is the readout face at the small 13, as `.mono.s` is
+    # PhoneKV's readout face at the small 13, as `.mono.s` is - (One typeface, the rest, 2 Dec) for a `path` (read
+    # letter by letter) or a number that `ticks` alone, every other value in the words' face (test_ios_onetype_rest)
     kv = (APP / "Phone" / "PhoneCard.swift").read_text(encoding="utf-8")
     kv = kv[kv.index("struct PhoneKV: View {"):]
     kv = kv[:kv.index("\n}\n")]
-    assert "var mono = false" in kv
-    assert "if mono {\n                Text(value)\n                    .font(Typeface.Phone.mono(.small))" in kv
+    assert "var path = false\n    var ticks = false" in kv
+    assert "if path || ticks {\n                Text(value)\n                    .font(Typeface.Phone.mono(.small))" in kv
     # Debug's measurements, every one (`.monospacedDigit()` held them still in Noto Sans)
     # - (R20) the 18 that were Typeface.readout(.footnote) and the three Typeface.mono(.footnote) facts: 19 facts in
     # HoldoutFact's readout (none `words:`) - 18 since the Library's Top went with its measuring (27 Nov), 19 again

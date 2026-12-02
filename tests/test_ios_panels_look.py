@@ -305,8 +305,11 @@ def test_the_drag_down_still_closes_now_playing():
 #? (2 Dec - notes/ios.md "Title Case (2 Dec)") Re-pinned on purpose for the words alone: the buttons (Correction's
 #? find among them) and the filter row's type titled (`.titled`), and the two rows that report a choice drawn with its
 #? titled name (EQWords.shortShown, EQWords.Correction.shown) - nothing else in the list moved (its pin before,
-#? 38e9d6c6bba2eabd…).
-EQ_SCREEN_LIST = "2971bdfadc010d785c8421915195a02004577aa5121f28a6ddaec374db5a21d6"
+#? 38e9d6c6bba2eabd…). (One typeface, the rest - 2 Dec) Re-pinned for one argument: deadwax's own preamp asks DockFact
+#? for the readout face as `ticks: true` (a number standing alone that ticks), not `mono: true` - the same face; folded
+#? back, the list is Title Case's (EQ_SCREEN_LIST_AT_TITLE_CASE).
+EQ_SCREEN_LIST = "5cea4068ff198e8edb291d92fd6186e04f753c5141f7d39dc31c94024c20ca77"
+EQ_SCREEN_LIST_AT_TITLE_CASE = "2971bdfadc010d785c8421915195a02004577aa5121f28a6ddaec374db5a21d6"
 
 
 def mac_filter_row(text: str) -> str:
@@ -326,6 +329,9 @@ def the_list(text: str) -> str:
 def test_eq_screens_mac_page_is_as_r17_drew_it():
     text = EQ_SCREEN.read_text(encoding="utf-8")
     assert hashlib.sha256(the_list(text).encode()).hexdigest() == EQ_SCREEN_LIST
+    assert the_list(text).count("ticks: true)") == 1
+    assert hashlib.sha256(the_list(text).replace("ticks: true)", "mono: true)").encode()).hexdigest() == \
+        EQ_SCREEN_LIST_AT_TITLE_CASE
     #? the Mac's filter row is the Mac's alone: no phone path - the phone's row is a struct of its own - and no tint
     row = mac_filter_row(text)
     for phone in (".font(nil", ".tint(", "phone", "Phone", "PhoneLook", "toggleStyle", "Platform."):

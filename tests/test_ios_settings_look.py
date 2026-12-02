@@ -290,17 +290,19 @@ def test_download_over_and_the_storage_limit_stay():
 
 
 def test_a_rows_readout_is_settingsgos_on_the_words_baseline():
-    # what a row holds at its right in the readout face - Downloads' size as songs come (test_ios_palette's ticking
-    # numbers name SettingsGo's readout for it), the server's host, the app's version - is handed to SettingsGo, which
-    # sets it beside the row's words on their first text baseline (test_ios_readout_rows holds the baseline)
+    # what a row holds at its right - Downloads' size as songs come, the server's host, the app's version - is handed
+    # to SettingsGo as its fact, which sets it beside the row's words on their first text baseline
+    # (test_ios_readout_rows holds the baseline). (One typeface, the rest - 2 Dec) In the words' face at the row's 16,
+    # Downloads' size and the version with them - they were the readout face's - but the host, read letter by letter,
+    # a `path` in the readout face (test_ios_onetype_rest)
     row = flat(struct(code(YOU / "DownloadsRow.swift"), "DownloadsRow"))
-    assert ("SettingsGo(readout: downloads.storeProblem == nil && downloads.bytesHere > 0 ? "
+    assert ("SettingsGo(fact: downloads.storeProblem == nil && downloads.bytesHere > 0 ? "
             "Bytes.words(downloads.bytesHere) : nil) {") in row
     assert "Typeface.readout(" not in row and "Typeface.Phone.mono(" not in row
     go = flat(struct(code(ROOT), "SettingsGo"))
     assert ("PhoneGo { HStack(alignment: .firstTextBaseline, spacing: CGFloat(PhoneLook.goGap)) { label "
-            ".frame(maxWidth: .infinity, alignment: .leading) if let readout, !readout.isEmpty { Text(readout) "
-            ".font(Typeface.Phone.mono(.small))") in go
+            ".frame(maxWidth: .infinity, alignment: .leading) if let fact, !fact.isEmpty { Text(fact) "
+            ".font(path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.row))") in go
     # every other value is words in the row's face: Needs a look's count, the EQ's preset
     assert "Typeface.Phone.mono(" not in code(YOU / "ManageSection.swift")
     assert "Typeface.Phone.mono(" not in code(PLAYBACK) and "Typeface.readout(" not in code(PLAYBACK)

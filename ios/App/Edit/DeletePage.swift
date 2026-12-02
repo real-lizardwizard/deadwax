@@ -13,7 +13,8 @@ import SwiftUI
 /// iEditDelete.dc.html draws it, flat: the "Delete this album?" group - Tracks; what else is in there in deadwax's words
 /// ("and 40 other files:" over their names - R11's review: the drawing's "Also in there" row lost the count); In a
 /// library and Folder, each a row - who holds it in their words, and the warning in the red words; Delete permanently is
-/// the root's foot (DeleteButton, the red one), through the same question with every guard it had.
+/// the root's foot (DeleteButton, the red one), through the same question with every guard it had. (One typeface, the
+/// rest - 2 Dec) Tracks' value in the words' face, as In a library's is; the Folder, a path, keeps the readout face.
 struct DeletePage: View {
     let model: EditAlbumModel
     let album: ScanAlbum
@@ -48,7 +49,7 @@ struct DeletePage: View {
                     .accessibilityElement(children: .combine)
                 }
                 if let summary = delete.summary {
-                    PhoneKV(label: EditAlbumPage.Words.tracks, value: EditAlbumPage.deleteTracks(summary), mono: true)
+                    PhoneKV(label: EditAlbumPage.Words.tracks, value: EditAlbumPage.deleteTracks(summary))
                     // (R11's review) what else goes, in deadwax's words: "and 40 other files:" in the caution's colour
                     // over the names - the summary names twelve at most, and counts every one
                     if let others = DeleteWords.others(summary) {
@@ -69,7 +70,7 @@ struct DeletePage: View {
                         PhoneKV(label: EditAlbumPage.Words.inALibrary, value: held)
                     }
                 }
-                PhoneKV(label: EditWords.folder, value: album.path, mono: true)
+                PhoneKV(label: EditWords.folder, value: album.path, path: true)
             }
             VStack(alignment: .leading, spacing: 10) {
                 // who holds it, and what deleting does to them - in the caution's words
