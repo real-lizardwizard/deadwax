@@ -200,8 +200,9 @@ def test_the_queues_rows_and_foot_on_the_phone():
     assert len(re.findall(r"(?<![\w.])heading\(", body)) == 2, "the list's, and Autoplay's"
     assert "heading(QueuePageWords.heading(list.title))" in body and "heading(LastfmWords.autoplay)" in body
     #? (the queue's covers, 2 Dec) one row for the whole list: an album's rows under its heading have their line too
-    #? (QueuePageWords.showsLines drew them as their titles alone), and every row is 64, the song playing's too - its
-    #? cover and the rest are test_ios_queue_covers.py's
+    #? (QueuePageWords.showsLines drew them as their titles alone) - the artist alone there, App Design's rule
+    #? (QueuePageWords.artistAlone) - and every row is 64, the song playing's too - its cover and the rest are
+    #? test_ios_queue_covers.py's
     assert "showsLines" not in body
     playing = member(queue, "private func playingRow")
     for part in (".foregroundStyle(DWPalette.selt)", ".lookHeight(Self.row)", ".background(DWPalette.selbg)",

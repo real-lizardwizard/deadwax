@@ -13,13 +13,19 @@ This holds:
     colour, then its length in the readout face.
   - On the Mac a Queue row is 40 tall with a 28 cover - Album.dc.html's - and View > Row Size's Large (52, 40) where
     that is larger; its title over its line, its length; no number column; the song playing's row as it was.
-  - Every cover is CoverImage's - the app's one cover cache (CoverCache), as the song playing's always was: nothing of
-    the queue's own fetches, keeps or decodes a picture; one fetch however many rows show the same cover.
+  - (After review - App Design's rule, both apps) A row's line is "Artist · Album", but its artist alone under the
+    album's own "Next from …" heading: QueuePageWords.artistAlone (Core, QueueTimeLeftTests) knows where, once for
+    both apps; the song playing's rows and what VoiceOver reads in Edit as they were.
+  - Every cover is the app's one cover cache's (CoverCache, through CoverImage), as the song playing's always was:
+    nothing of the queue's own fetches, keeps or decodes a picture; one fetch however many rows show the same cover;
+    (after review) the phone's asked at a list row's 128 (LibraryCover, CoverSize.row), as the Library's and Songs'
+    rows ask theirs - not the 400 a 44-point CoverImage asks on a 3x phone.
   - A cover is hidden from VoiceOver, and every row says what it said before.
 """
 
 import hashlib
 import importlib.util
+import math
 import re
 from pathlib import Path
 
@@ -34,6 +40,10 @@ ROW_SIZE = CORE / "MacRowSize.swift"
 MAC_LOOK = CORE / "MacLook.swift"
 DWLOOK = CORE / "DWLook.swift"
 PALETTE = APP / "Look" / "DWPalette.swift"
+TIME_LEFT = CORE / "QueueTimeLeft.swift"
+TIME_LEFT_TESTS = IOS / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "QueueTimeLeftTests.swift"
+TILES = APP / "Library" / "LibraryTiles.swift"
+ROUTES = CORE / "Routes.swift"
 
 
 def _load(name: str):
@@ -132,35 +142,70 @@ def test_the_phones_rows_are_iqueuecovers_numbers():
 
 def test_every_row_on_the_phone_has_its_songs_cover():
     queue = code(QUEUE)
-    #? one cover for every row: the song's, through CoverImage, 44 square in a frame of its own, square, unheard
+    #? one cover for every row: the song's, asked at a list row's size (below), 44 square in a frame of its own,
+    #? square, unheard
     assert flat(member(queue, "private func cover")) == (
-        "CoverImage(id: id, size: Self.rowCover) .frame(width: Self.rowCover, height: Self.rowCover) "
+        "LibraryCover(id: id, pixels: CoverSize.row) .frame(width: Self.rowCover, height: Self.rowCover) "
         ".clipShape(Corners.artShape) .accessibilityHidden(true)")
     #? the song playing's
     assert "return HStack(spacing: Self.coverGap) { cover(playing.coverArt) VStack(alignment: .leading, spacing: 2) {" in flat(
         member(queue, "private func playingRow"))
     #? every row to come, History's and the older songs' (each drawn by rowLabel), 12 from its words
     assert ("HStack(spacing: Self.coverGap) { cover(track.coverArt) HStack(alignment: oneLine ? .firstTextBaseline : "
-            ".center, spacing: Self.footGap) { text(track) .frame(maxWidth: .infinity, alignment: .leading)") in phone_half(
-        queue, "private func rowLabel")
+            ".center, spacing: Self.footGap) { text(track, artistAlone: artistAlone) .frame(maxWidth: .infinity, "
+            "alignment: .leading)") in phone_half(queue, "private func rowLabel")
     for row in ("private func playRow", "private func historyRow", "private func pastRow"):
-        assert flat(member(queue, row)).count("rowLabel(row.track)") == 1, row
+        assert flat(member(queue, row)).count("rowLabel(row.track") == 1, row
     #? and in Edit, dimmed with its words offline (the minus and the handle stay whole)
-    assert ("HStack(spacing: Self.coverGap) { cover(row.track.coverArt) text(row.track) .frame(maxWidth: .infinity, "
-            "alignment: .leading) } .modifier(UpNextDownload(songID: row.track.id, part: .look))") in phone_half(
-        queue, "private func editRow")
+    assert ("HStack(spacing: Self.coverGap) { cover(row.track.coverArt) text(row.track, artistAlone: artistAlone) "
+            ".frame(maxWidth: .infinity, alignment: .leading) } .modifier(UpNextDownload(songID: row.track.id, "
+            "part: .look))") in phone_half(queue, "private func editRow")
     assert queue.count("cover(") - queue.count("private func cover(") == 3, "the song playing's, a row's, an Edit row's"
     #? one row for the whole list: no group draws its rows without their line (an album's had its title alone)
     assert not re.search(r"\blines\b", bare(QUEUE)) and "showsLines" not in queue
     page = re.search(r"\bvar body: some View \{", queue)
     body = flat(block(queue, page.end() - 1))
     assert body.count("rows(view.added) {") == 2
-    assert body.count("rows(whole.rows, part: 0..<own) {") == 2
+    assert body.count("rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 2
     assert body.count("rows(whole.rows, part: own..<whole.rows.count) {") == 2
-    assert "editRow(row, index: index, rows: rows)" in queue and "playRow(row, next: next(index))" in queue
-    #? and the CoverImages here are the phone's one row cover and the dock's song playing (the dock's rows are
-    #? DockQueueRow's)
-    assert queue.count("CoverImage(") == 2
+    assert ("editRow(row, index: index, rows: rows, artistAlone: artistAlone)" in queue
+            and "playRow(row, next: next(index), artistAlone: artistAlone)" in queue)
+    #? and the only CoverImage here is the dock's song playing's (the phone's rows ask through LibraryCover, the dock's
+    #? rows are DockQueueRow's)
+    assert queue.count("CoverImage(") == 1 and "CoverImage(" in member(queue, "private func macPlaying")
+    assert queue.count("LibraryCover(") == 1
+
+
+#? (After review) the phone's queue covers ask a list row's 128, as every other 44-or-48-point list row of the app does
+#? (LibraryLook.rowCover's rows, Songs'): a 44-point CoverImage asks 44 x 3 = 132 on a 3x phone, which CoverSize.step
+#? makes 400 - a tile's 640 KB decoded where a row's is 64 KB, crowding the Library's tiles out of CoverCache's 96 MB,
+#? and missing the 128s the Library, Songs and Search already hold
+def test_the_phones_queue_covers_ask_a_list_rows_size():
+    routes = flat(bare(ROUTES))
+    assert "public static let row = 128" in routes and "public static let tile = 400" in routes
+    assert "public static let steps = [row, tile, hero]" in routes
+    #? LibraryCover hands CoverImage the points that come to just under `pixels` at the screen's scale, so the step is
+    #? `pixels`' own, whatever the scale
+    tiles = code(TILES)
+    assert flat(member(tiles, "struct LibraryCover: View")) == (
+        "let id: String? let pixels: Int @Environment(\\.displayScale) private var scale var body: some View { "
+        "CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1)) }")
+    #? CoverImage asks the step for its points times the scale, rounded up - so on a 3x phone 44 points would be 400,
+    #? and LibraryCover's 128 is 128 at either scale
+    assert "private var step: Int { CoverSize.step(for: Int((size * scale).rounded(.up))) }" in flat(code(COVER))
+
+    def step(points: float, scale: int) -> int:
+        return min(size for size in (128, 400, 1024) if size >= math.ceil(points * scale))
+
+    assert step(44, 3) == 400 and step(44, 2) == 128
+    for scale in (2, 3):
+        assert step((128 - 0.5) / scale, scale) == 128, scale
+    #? the Library's rows ask so - the queue's the same
+    assert "LibraryCover(id: album.coverArt, pixels: CoverSize.row)" in tiles
+    assert "LibraryCover(id: id, pixels: CoverSize.row)" in flat(member(code(QUEUE), "private func cover"))
+    #? the Mac's rows (28, 30 or 40 points at 2x: 56, 60, 80) are under 128 already: CoverImage at their points
+    row = flat(member(code(PANELS), "struct DockQueueRow<Mark: View>: View"))
+    assert "CoverImage(id: cover, size: side)" in row and max(28, 30, 40) * 2 <= 128
 
 
 def test_the_phones_two_lines_and_length():
@@ -169,10 +214,10 @@ def test_the_phones_two_lines_and_length():
     assert flat(member(queue, "private func title")) == (
         "Text(words) .font(Typeface.Phone.text(.row)) .foregroundStyle(DWPalette.text) .lineLimit(1)")
     assert "static let text = hex(0xffffff)" in PALETTE.read_text(encoding="utf-8"), "iQueueCovers' #fff"
-    #? under it "Artist · Album" - the words the app had (UpNextWords.songLine) - small in the second colour (`.s.q`)
+    #? under it its line (`rowLine`: "Artist · Album", the words the app had, UpNextWords.songLine - the artist alone
+    #? under the album's own heading, below) small in the second colour (`.s.q`)
     text = flat(member(queue, "private func text"))
-    assert text.startswith("VStack(alignment: .leading, spacing: 2) { let line = UpNextWords.songLine(artist: "
-                           "track.artist, album: track.album)")
+    assert text.startswith("VStack(alignment: .leading, spacing: 2) { let line = rowLine(track, artistAlone: artistAlone)")
     assert ("title(track.title) HStack(alignment: .firstTextBaseline, spacing: 4) { Text(line) "
             ".font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2) .lineLimit(1) "
             "UpNextSongMark(songID: track.id) }") in text
@@ -180,7 +225,53 @@ def test_the_phones_two_lines_and_length():
     row = phone_half(queue, "private func rowLabel")
     assert ("Text(AboutCard.trackTime(track.duration)) .font(Typeface.Phone.mono(.small)) "
             ".foregroundStyle(DWPalette.t2)") in row
-    assert "let oneLine = UpNextWords.songLine(artist: track.artist, album: track.album).isEmpty" in row
+    assert "let oneLine = rowLine(track, artistAlone: artistAlone).isEmpty" in row
+
+
+# ----------------------------------------------------------------------------- the line, both apps
+
+def test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps():
+    #? (After review - App Design's rule, iphone-redesign.md's queue section and mac-redesign.md "the Mac's queue has
+    #? covers too") the second line is "Artist · Album", except under a "Next from <album>" heading, where it is the
+    #? artist alone: the heading names the album. Core knows where (QueuePageWords.artistAlone - it was showsLines): under
+    #? "From …" when every row is that album's, a compilation's rows by several artists too
+    core = flat(member(code(TIME_LEFT), "public static func artistAlone(_ rows: [UpNextRow], title: String) -> Bool"))
+    assert core == ('guard title.hasPrefix("From "), let first = rows.first?.track else { return false } '
+                    "return rows.allSatisfy { $0.track.album == first.album }"), core
+    assert "showsLines" not in code(TIME_LEFT)
+    swift = flat(member(code(TIME_LEFT_TESTS), "func rowsSayTheirAlbumOnlyWhereTheHeadingHasnt"))
+    for expected in ('#expect(QueuePageWords.artistAlone(one, title: "From Wilco (The Album)"))',
+                     '#expect(!QueuePageWords.artistAlone(one, title: "Still to play"))',
+                     "#expect(!QueuePageWords.artistAlone(one, title: UpNextWords.playingNext))",
+                     '#expect(QueuePageWords.artistAlone(compilation, title: "From Wilco (The Album)"))',
+                     '#expect(!QueuePageWords.artistAlone(many, title: "From Wilco (The Album)"))'):
+        assert expected in swift, expected
+    queue = code(QUEUE)
+    #? the rule asked once, for both apps, of the list's own rows under their heading
+    page = re.search(r"\bvar body: some View \{", queue)
+    body = flat(block(queue, page.end() - 1))
+    assert body.count("QueuePageWords.artistAlone(") == 1
+    assert ("let own = split.list?.rows.count ?? 0 let alone = split.list.map { QueuePageWords.artistAlone($0.rows, "
+            "title: $0.title) } ?? false if phone {") in body
+    #? the phone's and the Mac's list rows each pass it; Playing Next's and Autoplay's rows don't (their default, false)
+    assert body.count("heading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 1
+    assert body.count("macHeading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 1
+    assert body.count("artistAlone:") == 2
+    assert "artistAlone: Bool = false," in flat(re.search(r"private func rows\([^{]*\{", queue).group(0))
+    #? History's and the older songs' rows are never under an album's heading: their rowLabel's default
+    for row in ("private func historyRow", "private func pastRow"):
+        assert "rowLabel(row.track) }" in flat(member(queue, row)), row
+    assert "private func rowLabel(_ track: QueueTrack, artistAlone: Bool = false)" in queue
+    #? one line for both apps: the artist alone there, "Artist · Album" everywhere else - data, no words of its own
+    assert flat(member(queue, "private func rowLine")) == (
+        "artistAlone ? track.artist : UpNextWords.songLine(artist: track.artist, album: track.album)")
+    #? the phone's row (out of Edit and in it, through `text`) and the Mac's (DockQueueRow, through macWords) both draw it
+    assert flat(member(queue, "private func text")).count("rowLine(track, artistAlone: artistAlone)") == 1
+    assert "line: rowLine(track, artistAlone: artistAlone)," in flat(member(queue, "private func macWords"))
+    assert queue.count("rowLine(") - queue.count("private func rowLine(") == 3, "text's, the phone row's oneLine, macWords'"
+    #? the song playing's rows as they were: "Artist · Album" (the phone's by digest in test_ios_dock_look.py)
+    assert "UpNextWords.songLine(artist: playing.artist, album: playing.album)" in flat(member(queue, "private func macPlaying"))
+    assert "rowLine" not in member(queue, "private func playingRow") and "rowLine" not in member(queue, "private func macPlaying")
 
 
 # ----------------------------------------------------------------------------- the Mac
@@ -232,10 +323,11 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
         "Text(title) .font(DockType.words) .foregroundStyle(DWPalette.head)")
     assert flat(member(panels, "private var lineText: some View")).startswith(
         "Text(line) .font(DockType.small) .foregroundStyle(DWPalette.t2)")
-    #? each Queue row drawn by it, out of Edit and in it, its line every row's
+    #? each Queue row drawn by it, out of Edit and in it, its line every row's (`rowLine`: the artist alone under the
+    #? album's own heading - App Design's rule, test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps)
     assert flat(member(code(QUEUE), "private func macWords")) == (
-        "DockQueueRow(cover: track.coverArt, title: track.title, line: UpNextWords.songLine(artist: track.artist, "
-        "album: track.album), length: AboutCard.trackTime(track.duration)) { UpNextSongMark(songID: track.id) }")
+        "DockQueueRow(cover: track.coverArt, title: track.title, line: rowLine(track, artistAlone: artistAlone), "
+        "length: AboutCard.trackTime(track.duration)) { UpNextSongMark(songID: track.id) }")
 
 
 def test_the_macs_queue_rows_have_no_number_column():
@@ -299,12 +391,16 @@ def test_the_rows_covers_come_from_the_one_cover_cache():
     queue = code(QUEUE)
     panels = code(PANELS)
     drawn_covers = (flat(member(queue, "private func cover")), flat(member(panels, "struct DockQueueRow<Mark: View>: View")))
-    #? CoverImage, and nothing of the queue's own: no fetch, no store, no decode, no task of its own
+    #? CoverImage - the phone's through LibraryCover, which is CoverImage alone at a list row's size - and nothing of
+    #? the queue's own: no fetch, no store, no decode, no task of its own
+    assert drawn_covers[0].startswith("LibraryCover(id: id, pixels: CoverSize.row)")
+    assert flat(member(code(APP / "Library" / "LibraryTiles.swift"), "struct LibraryCover: View")).endswith(
+        "var body: some View { CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1)) }")
+    assert drawn_covers[1].count("CoverImage(id: cover, size: side)") == 1
     for drawn_cover in drawn_covers:
-        assert "CoverImage(id:" in drawn_cover
         for own in ("NSCache", "URLSession", "URLCache", "CoverCache", "KeptCovers", "UIImage", "Image(", ".task",
                     "Task", "await", "client", "coverRequest", "Data("):
-            assert own not in drawn_cover.replace("CoverImage(", ""), own
+            assert own not in drawn_cover.replace("CoverImage(", "").replace("LibraryCover(", ""), own
     for text in (queue, panels):
         for own in ("NSCache", "URLCache", "CoverCache", "KeptCovers", "UIImage", "byPreparingForDisplay"):
             assert own not in text, own

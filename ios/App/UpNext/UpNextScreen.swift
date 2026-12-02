@@ -66,11 +66,13 @@ import SwiftUI
 /// THE QUEUE'S COVERS (2 Dec - iphone-redesign.md "Changed 1 Dec: the queue's rows have covers and more room",
 /// iQueueCovers.dc.html; mac-redesign.md "Decided 1 Dec: the Mac's queue has covers too"; notes/ios.md "The queue's
 /// covers"): every row is one row - the older songs, History's, the song playing's and the songs to come - its song's
-/// cover at its left, its title over "Artist · Album", its length: 64 tall on the phone, the cover 44 and 12 from the
-/// words. Each cover is CoverImage's, the app's one cover cache's, as the song playing's always was: asked as its row
-/// comes into view and called off as it leaves, one fetch for every row showing the same cover, drawn at once when the
-/// cache holds it, and in a frame of its own size, so a cover landing moves nothing. Hidden from VoiceOver: every row
-/// says what it said before.
+/// cover at its left, its title over "Artist · Album" - the artist alone under its album's own "Next from …" (App
+/// Design's rule, both apps: QueuePageWords.artistAlone) - its length: 64 tall on the phone, the cover 44 and 12 from
+/// the words. Each cover is the app's one cover cache's (CoverCache, through CoverImage), asked at a list row's size
+/// (CoverSize.row, 128 - LibraryCover, as the Library's and Songs' rows ask theirs): asked as its row comes into view
+/// and called off as it leaves, one fetch for every row showing the same cover, drawn at once when the cache holds it,
+/// and in a frame of its own size, so a cover landing moves nothing. Hidden from VoiceOver: every row says what it
+/// said before.
 struct UpNextScreen: View {
     /// (R3b) In the sheet over Now Playing (iQueue): `‹ Now Playing` and the strip at its top, History, Clear and Edit at
     /// the top's right, the song playing as the selected row first - (R3b's review) no heading over it, nor over
@@ -249,14 +251,18 @@ struct UpNextScreen: View {
                                 //? one group of rows, drawn in two parts (`part`), so a move or a removal is the list's
                                 let split = player.stationSplit(whole)
                                 let own = split.list?.rows.count ?? 0
+                                //? (the queue's covers, App Design's rule, both apps) under the album's own "Next from
+                                //? …" each row's line is its artist alone: the heading has said the album
+                                let alone = split.list.map { QueuePageWords.artistAlone($0.rows, title: $0.title) } ?? false
                                 if phone {
                                     if let list = split.list {
                                         Section {
                                             heading(QueuePageWords.heading(list.title))
                                             //? (2.1.3) Playing Next is carried after a list row tapped: what plays next
                                             //? is its head. (The queue's covers) Its rows are every row's, an album's
-                                            //? too: cover, title, "Artist · Album" - one row for the whole list.
-                                            rows(whole.rows, part: 0..<own) { index in
+                                            //? too: cover, title, line - one row for the whole list; the line the
+                                            //? artist alone under the album's own heading.
+                                            rows(whole.rows, part: 0..<own, artistAlone: alone) { index in
                                                 view.added.first ?? (whole.rows.indices.contains(index + 1) ? whole.rows[index + 1] : nil)
                                             }
                                             if list.more > 0 {
@@ -274,14 +280,14 @@ struct UpNextScreen: View {
                                     }
                                 } else {
                                     //? (R16) Album.dc.html's: "Next from …" a `.navh` over the list's rows - (the queue's
-                                    //? covers) each its cover, its title over its line, an album's too, as the phone's -
-                                    //? then Autoplay's under theirs
+                                    //? covers) each its cover, its title over its line, an album's too (its artist alone
+                                    //? under its own heading), as the phone's - then Autoplay's under theirs
                                     if let list = split.list {
                                         Section {
                                             macHeading(QueuePageWords.heading(list.title))
                                             //? (2.1.3) Playing Next is carried after a list row tapped: what plays next
                                             //? is its head
-                                            rows(whole.rows, part: 0..<own) { index in
+                                            rows(whole.rows, part: 0..<own, artistAlone: alone) { index in
                                                 view.added.first ?? (whole.rows.indices.contains(index + 1) ? whole.rows[index + 1] : nil)
                                             }
                                             if list.more > 0 {
@@ -804,16 +810,17 @@ struct UpNextScreen: View {
     /// out of it, it would be a swipe that loses a song; in it, the system's two-step (-). (Last.fm, A3) `part`: the rows
     /// of the group drawn here - the list's own, or Autoplay's under their heading - every index the group's, so a move
     /// or a removal is made in the whole group. (The queue's covers) Every group's rows are one row: an album's under its
-    /// heading draw their line too, as Playing Next's, History's and the older songs' do.
-    private func rows(_ rows: [UpNextRow], part: Range<Int>? = nil,
+    /// heading draw their line too, as Playing Next's, History's and the older songs' do - `artistAlone` where that
+    /// line is the artist alone (QueuePageWords.artistAlone: under the album's own heading).
+    private func rows(_ rows: [UpNextRow], part: Range<Int>? = nil, artistAlone: Bool = false,
                       next: @escaping (Int) -> UpNextRow?) -> some View {
         let drawn = part.map { $0.clamped(to: rows.indices) } ?? rows.indices
         return ForEach(Array(Array(rows.enumerated())[drawn]), id: \.element.key) { index, row in
             Group {
                 if editing {
-                    editRow(row, index: index, rows: rows)
+                    editRow(row, index: index, rows: rows, artistAlone: artistAlone)
                 } else {
-                    playRow(row, next: next(index))
+                    playRow(row, next: next(index), artistAlone: artistAlone)
                 }
             }
             .modifier(QueuePhoneRow(phone: phone))
@@ -835,14 +842,14 @@ struct UpNextScreen: View {
         }
     }
 
-    private func playRow(_ row: UpNextRow, next: UpNextRow?) -> some View {
+    private func playRow(_ row: UpNextRow, next: UpNextRow?, artistAlone: Bool) -> some View {
         Button {
             //? it plays now, so it leaves the list: focus to what plays next - once the jump took, and only after the
             //? card is back at the top (the song playing's change scrolls there, onChange of playingKey), what plays
             //? next under it in view. A jump that took always changes the entry playing, so the change comes
             if player.jump(to: row.key) { focusAtCard = next.map { .row($0.key) } ?? .done }
         } label: {
-            rowLabel(row.track)
+            rowLabel(row.track, artistAlone: artistAlone)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(UpNextWords.playNow(row.track.title))
@@ -904,17 +911,17 @@ struct UpNextScreen: View {
     }
 
     /// A row's look: on the Mac DockQueueRow's; (R3b) on the phone iQueue's - (the queue's covers, iQueueCovers) its
-    /// cover, 12 from its words, its title over "Artist · Album", its length at the right in mono, 64 tall at least.
+    /// cover, 12 from its words, its title over its line (`rowLine`), its length at the right in mono, 64 tall at least.
     @ViewBuilder
-    private func rowLabel(_ track: QueueTrack) -> some View {
+    private func rowLabel(_ track: QueueTrack, artistAlone: Bool = false) -> some View {
         if phone {
             // (25 Nov) beside one line, the length sits on the title's baseline: M PLUS 1 Code's line is shorter than
             // M PLUS 1's, so centred it would sit higher. Beside two it is centred on them, as iQueue draws it.
-            let oneLine = UpNextWords.songLine(artist: track.artist, album: track.album).isEmpty
+            let oneLine = rowLine(track, artistAlone: artistAlone).isEmpty
             HStack(spacing: Self.coverGap) {
                 cover(track.coverArt)
                 HStack(alignment: oneLine ? .firstTextBaseline : .center, spacing: Self.footGap) {
-                    text(track)
+                    text(track, artistAlone: artistAlone)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(AboutCard.trackTime(track.duration))
                         .font(Typeface.Phone.mono(.small))
@@ -925,29 +932,39 @@ struct UpNextScreen: View {
             .lookHeight(Self.row)
             .contentShape(Rectangle())
         } else {
-            macWords(track)
+            macWords(track, artistAlone: artistAlone)
         }
     }
 
+    /// (The queue's covers, App Design's rule of 2 Dec - both apps, every row to come, in Edit and out) A row's line
+    /// under its title: "Artist · Album", but the artist alone under the album's own "Next from …" (`artistAlone`,
+    /// QueuePageWords.artistAlone) - the heading has said the album. Data alone, no words of its own; "" for none. What
+    /// VoiceOver reads in Edit stays "Artist · Album", as it was.
+    private func rowLine(_ track: QueueTrack, artistAlone: Bool) -> String {
+        artistAlone ? track.artist : UpNextWords.songLine(artist: track.artist, album: track.album)
+    }
+
     /// (The queue's covers, 2 Dec) A row's cover on the phone - every row's, the song playing's too: the song's own (its
-    /// cover id, as Now Playing, the mini player and the lock screen ask it), through CoverImage and so the app's one
-    /// cover cache (CoverCache): drawn at once when the cache holds it, else asked as the row comes into view - one
-    /// fetch however many rows show it, called off as the last of them leaves - and a downloaded album's from the phone
+    /// cover id, as Now Playing, the mini player and the lock screen ask it), asked at a list row's size (CoverSize.row,
+    /// 128 px, through LibraryCover as the Library's and Songs' rows ask theirs - so a cover they have shown is here at
+    /// once, and the queue's covers take a row's memory, not a tile's) from the app's one cover cache (CoverCache,
+    /// through CoverImage): drawn at once when the cache holds it, else asked as the row comes into view - one fetch
+    /// however many rows show it, called off as the last of them leaves - and a downloaded album's from the phone
     /// (KeptCovers), the covers kept on disk while deadwax can't be reached, else the empty square, as everywhere. 44
     /// square in a frame of its own, so a cover landing moves nothing; square-cornered; hidden from VoiceOver - the row
     /// says what it is, as it did before.
     private func cover(_ id: String?) -> some View {
-        CoverImage(id: id, size: Self.rowCover)
+        LibraryCover(id: id, pixels: CoverSize.row)
             .frame(width: Self.rowCover, height: Self.rowCover)
             .clipShape(Corners.artShape)
             .accessibilityHidden(true)
     }
 
-    /// (R16) A row in the dock (DockQueueRow): (the queue's covers) its cover, its title over its line, its mark and its
-    /// length - 40 tall, Row Size's Large's 52 where it's that.
-    private func macWords(_ track: QueueTrack) -> some View {
+    /// (R16) A row in the dock (DockQueueRow): (the queue's covers) its cover, its title over its line (`rowLine`), its
+    /// mark and its length - 40 tall, Row Size's Large's 52 where it's that.
+    private func macWords(_ track: QueueTrack, artistAlone: Bool) -> some View {
         DockQueueRow(cover: track.coverArt, title: track.title,
-                     line: UpNextWords.songLine(artist: track.artist, album: track.album),
+                     line: rowLine(track, artistAlone: artistAlone),
                      length: AboutCard.trackTime(track.duration)) {
             UpNextSongMark(songID: track.id)
         }
@@ -956,8 +973,9 @@ struct UpNextScreen: View {
     /// A row in Edit: its red (-), which takes it out at once, and (the queue's covers) its cover and its words; the
     /// List draws the drag handle. One VoiceOver element, its words read as they were and its (-) and cover left out of
     /// it - Remove is among its actions, and a double tap on the row does nothing, so VoiceOver can't take a song out by
-    /// landing on it.
-    private func editRow(_ row: UpNextRow, index: Int, rows: [UpNextRow]) -> some View {
+    /// landing on it. (App Design's rule) Its line drawn as out of Edit (`rowLine`); what VoiceOver reads is "Artist ·
+    /// Album" wherever it is, as it was.
+    private func editRow(_ row: UpNextRow, index: Int, rows: [UpNextRow], artistAlone: Bool) -> some View {
         let title = row.track.title
         let line = UpNextWords.songLine(artist: row.track.artist, album: row.track.album)
         return HStack(spacing: 8) {
@@ -977,7 +995,7 @@ struct UpNextScreen: View {
                 //? offline, only the cover, the words and the mark dim: the minus and the handle stay whole, and work
                 HStack(spacing: Self.coverGap) {
                     cover(row.track.coverArt)
-                    text(row.track)
+                    text(row.track, artistAlone: artistAlone)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .modifier(UpNextDownload(songID: row.track.id, part: .look))
@@ -995,7 +1013,7 @@ struct UpNextScreen: View {
                 .buttonStyle(.plain)
                 .padding(.leading, DockLook.rowSide)
                 .accessibilityHidden(true)
-                macWords(row.track)
+                macWords(row.track, artistAlone: artistAlone)
                     .modifier(UpNextDownload(songID: row.track.id, part: .look))
             }
         }
@@ -1019,10 +1037,11 @@ struct UpNextScreen: View {
     /// The row's title and line, the song's download mark at the line's end - outside its words, so a long line wraps
     /// before it - or, with no line, after the title (4.3.1). (R3b) On the phone iQueue's: the title at the row's 16,
     /// the line small in the second colour, each on one line - (the queue's covers) on every row, an album's under its
-    /// heading too (it had its title alone); no line only for a song with neither an artist nor an album.
-    private func text(_ track: QueueTrack) -> some View {
+    /// heading too (it had its title alone), there its artist alone (`rowLine`); no line only for a song with no artist
+    /// there, or neither an artist nor an album elsewhere.
+    private func text(_ track: QueueTrack, artistAlone: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            let line = UpNextWords.songLine(artist: track.artist, album: track.album)
+            let line = rowLine(track, artistAlone: artistAlone)
             if line.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     title(track.title)

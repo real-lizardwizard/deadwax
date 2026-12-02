@@ -303,8 +303,8 @@ def test_the_docks_rows_follow_row_size():
     #? and the Queue draws its rows, out of Edit and in it, as DockQueueRow on the Mac
     queue = code(source(QUEUE))
     assert flat(member(queue, "private func macWords")).count("DockQueueRow(") == 1
-    assert "macWords(track)" in flat(member(queue, "private func rowLabel"))
-    assert "macWords(row.track)" in flat(member(queue, "private func editRow"))
+    assert "macWords(track, artistAlone: artistAlone)" in flat(member(queue, "private func rowLabel"))
+    assert "macWords(row.track, artistAlone: artistAlone)" in flat(member(queue, "private func editRow"))
 
 def test_every_play_is_an_existing_call_made_in_the_click():
     tools = flat(member(code(source(ALBUM_INFO)), "private func macTools"))
@@ -360,7 +360,9 @@ def test_the_lit_line_follows_the_song_in_the_dock_with_no_follow_button():
 #? InfoGroups, and every value in the words' face but a path's - test_ios_info_sorted.py holds each of those.
 #? (The queue's covers, 2 Dec) playingRow re-pinned: 64 tall (it was 60), its cover drawn by the one row cover; playRow,
 #? historyRow and pastRow re-pinned for `rowLabel(row.track)` alone (no `lines`: one row for the whole list) - each
-#? row's play and spoken words as they were - test_ios_queue_covers.py holds each of those.
+#? row's play and spoken words as they were - test_ios_queue_covers.py holds each of those. (After review) playRow
+#? re-pinned again for `artistAlone` (App Design's rule: the artist alone under the album's own heading), its play and
+#? words as they were.
 PHONE_PARTS = {
     QUEUE: ("private func phoneTop", "static func folds", "private func toHistory", "private func phoneFoot",
             "private var modeButtons", "private func playingRow", "private func heading", "struct QueueTimeLeftLine: View",
@@ -380,7 +382,7 @@ PHONE_DIGESTS = {
     "UpNext/UpNextScreen.swift: private func playingRow": "b14e1b11bf3cc391",
     "UpNext/UpNextScreen.swift: private func heading": "aae93a2e92b250f7",
     "UpNext/UpNextScreen.swift: struct QueueTimeLeftLine: View": "6142a5aa35cb8482",
-    "UpNext/UpNextScreen.swift: private func playRow": "0f126a4aaa3df536",
+    "UpNext/UpNextScreen.swift: private func playRow": "5410a9c036161ba1",
     "UpNext/UpNextScreen.swift: private func historyRow": "79188f430f6582c5",
     "UpNext/UpNextScreen.swift: private func pastRow": "ba470911e8a50aa3",
     "Info/InfoView.swift: private func phonePage": "6715eb0a8712bb26",
@@ -433,17 +435,19 @@ def test_the_phones_queue_and_info_are_as_r3b_drew_them():
 #? branch taken out from around it (the same views on the phone), Try again's is R3b's `.borderless` moved into a
 #? modifier, and the loading ground is R16's: the sheet's own ground on the phone, where the material was. (The queue's
 #? covers, 2 Dec) rowLabel's, QueueRowHeight's, the Edit row's and `text`'s re-pinned: every row its cover and 64 tall,
-#? an album's rows with their line too - test_ios_queue_covers.py holds each of those.
+#? an album's rows with their line too - test_ios_queue_covers.py holds each of those. (After review) rowLabel's, the
+#? Edit row's and `text`'s again: the line is `rowLine`, the artist alone under the album's own heading (App Design's
+#? rule), and the cover asked at a list row's 128 (LibraryCover) - test_ios_queue_covers.py holds both.
 PHONE_HALVES = {
-    (QUEUE, "private func rowLabel", "if phone {"): "cdce2c767ca5a71c",
+    (QUEUE, "private func rowLabel", "if phone {"): "7c107e633e877784",
     (QUEUE, "private func note", "if phone {"): "c2c07a1b73937cd3",
     (QUEUE, "struct QueuePhoneRow: ViewModifier", "if phone {"): "666ff3379fe720d1",
     (QUEUE, "struct QueueListLook: ViewModifier", "if phone {"): "4e722f5e2e2f58d0",
     (QUEUE, "struct QueueRowHeight: ViewModifier", "if phone {"): "2c7f990ac647ae66",
     (QUEUE, "struct QueuePhoneNote: ViewModifier", "if phone {"): "f1258c07a61f1811",
     (INFO, "private func page", "if let sheet {"): "ef2c72332217b0c8",
-    (QUEUE, "private func editRow", "if phone {"): "f7f26a1ff223249d",
-    (QUEUE, "private func text", None): "22e5da983fd680a4",
+    (QUEUE, "private func editRow", "if phone {"): "291e6e42d576a162",
+    (QUEUE, "private func text", None): "e0e9cf5b886dd027",
     (QUEUE, "private func title", None): "09a98fc0372dc6ab",
     (QUEUE, "struct QueueTryAgain: ViewModifier", "if phone {"): "89ab05c8aa9764b3",
     (QUEUE, "struct QueueLoadingGround: ViewModifier", "if phone {"): "dd74244dae4f96e7",

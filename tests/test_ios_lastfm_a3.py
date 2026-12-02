@@ -239,8 +239,9 @@ def test_autoplays_rows_are_drawn_under_their_own_heading():
     assert "if let whole = view.list { let split = player.stationSplit(whole) let own = split.list?.rows.count ?? 0" in queue
     # the phone's: the list's title over its own rows, "Autoplay" over the rest - one group, drawn in two parts
     assert queue.count("heading(LastfmWords.autoplay)") == 1
-    # (the queue's covers, 2 Dec) every group's rows one row, their line drawn - no `lines` to pass
-    assert "heading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own)" in queue
+    # (the queue's covers, 2 Dec) every group's rows one row, their line drawn - the list's own the artist alone under
+    # the album's own heading (App Design's rule, `alone`), Autoplay's "Artist · Album"
+    assert "heading(QueuePageWords.heading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone)" in queue
     assert "heading(LastfmWords.autoplay) rows(whole.rows, part: own..<whole.rows.count)" in queue
     # the Mac's: (R16) a `.navh` of the dock's over them, as the list's title is
     assert queue.count("macHeading(LastfmWords.autoplay) rows(whole.rows, part: own..<whole.rows.count)") == 1
