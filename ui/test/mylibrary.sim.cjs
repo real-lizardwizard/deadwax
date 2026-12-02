@@ -31,7 +31,7 @@ const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path')
 
 const UI = path.resolve(__dirname, '..')
-const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-mylibrary-'))
+const OUT = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-mylibrary-')))
 
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
   'src/lib/myLibrary.ts', 'src/app/useMyLibrary.ts', 'src/app/YourLibrary.tsx', 'src/app/HeldByNobody.tsx',

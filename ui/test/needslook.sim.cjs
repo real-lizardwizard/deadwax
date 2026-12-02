@@ -71,7 +71,7 @@ const settle = () => new Promise((resolve) => setImmediate(() => setImmediate(re
 
 /* ===== the pure rules ===== */
 
-const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-needslook-'))
+const OUT = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-needslook-')))
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
   'src/lib/needsLook.ts', '--outDir', OUT, '--module', 'commonjs', '--target', 'es2022',
   '--skipLibCheck', '--moduleResolution', 'node',
