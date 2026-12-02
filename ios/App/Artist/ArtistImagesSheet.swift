@@ -279,8 +279,9 @@ private struct ArtistImagesRoot: View {
         let chosen = flow.chosen[slot.kind].flatMap { (url: String) -> ArtistImageCandidate? in
             every.first { ArtistManage.sameAddress($0.url, url) }
         }
-        // the slot's name, and what was found for it, as its group's legend
-        HoldoutGroup(legend: line.isEmpty ? slot.label : "\(slot.label) \u{00B7} \(line)") {
+        // the slot's name, and what was found for it, as its group's legend - the name titled, the line as it is
+        // (a file's name, "artist.jpg on disk")
+        HoldoutGroup(legend: line.isEmpty ? slot.label.titled : "\(slot.label.titled) \u{00B7} \(line)", asIs: true) {
             if let chosen {
                 VStack(alignment: .leading, spacing: 6) {
                     RelayedArtistPicture(candidate: chosen, square: slot.kind == "thumb")
@@ -335,7 +336,7 @@ private struct ArtistImagesRoot: View {
                             .frame(width: slot.kind == "thumb" ? 48 : 86)
                             .clipped()
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(slot.label.titled)
+                            Text(slot.label)
                                 .font(HoldoutLook.words)
                                 .foregroundStyle(DWPalette.text)
                             Text(preview.art[slot.kind] ?? "")

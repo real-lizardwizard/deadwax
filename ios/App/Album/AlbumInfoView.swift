@@ -322,7 +322,9 @@ struct AlbumInfoList: View {
                     open(row)
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(row.label)
+                        //? (Title Case, 2 Dec - App Design's ruled table) a row that only goes somewhere is a button:
+                        //? "This Pressing on MusicBrainz"; a fact's label stays as it is
+                        Text(row.label.titled)
                             .fixedSize(horizontal: false, vertical: true)
                         Image(systemName: AlbumInfoWords.outSymbol)
                             .accessibilityHidden(true)
@@ -364,7 +366,8 @@ struct AlbumInfoList: View {
                     open(row)
                 } label: {
                     PhoneGo {
-                        Text(row.label)
+                        //? (Title Case) a link row is a button: titled, as the Mac's
+                        Text(row.label.titled)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: AlbumInfoWords.outSymbol)

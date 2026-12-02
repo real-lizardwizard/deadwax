@@ -139,6 +139,13 @@ struct TitleCaseTests {
         ("Which artist is this?", "Which artist is this?"), ("Not them?", "Not them?"),
         ("Delete this album?", "Delete this album?"), ("Which folder is this album? ", "Which folder is this album? "),
         ("Remove \u{201C}alex\u{201D}?", "Remove \u{201C}alex\u{201D}?"), ("What's this? in brief", "What's This? in Brief"),
+        // (after review) a question before a bracketed part at its end is still one; a bracket alone isn't a question
+        ("Delete this album? (no undo)", "Delete this album? (no undo)"),
+        ("Keep them? [3 albums] ", "Keep them? [3 albums] "),
+        ("All tags in this file (24)", "All Tags in This File (24)"), ("Use another picture (3)", "Use Another Picture (3)"),
+        // (after review) a kept word is kept in each part of a hyphenated word
+        ("deadwax-made", "deadwax-Made"), ("A deadwax-made copy", "A deadwax-Made Copy"),
+        ("slskd-ready", "slskd-Ready"), ("Off-convention", "Off-Convention"),
     ])
     func theEdgeCases(was: String, now: String) {
         #expect(TitleCase.title(was) == now)

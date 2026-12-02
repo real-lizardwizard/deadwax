@@ -499,8 +499,9 @@ struct InfoView: View {
         let rows = LevelWords.soundRows(song: songShown(entry), level: track.level, key: entry.key,
                                         decisions: player.levelDecisions,
                                         live: track.albumId.flatMap { player.loudness(albumID: $0) })
-            // (Title Case, 2 Dec - notes/ios.md) Normalization's and Gapless's values report the choice: titled
-            .map { InfoRow(label: $0.label, value: [AboutFactWords.normalization, AboutFactWords.gapless].contains($0.label) ? $0.value.titled : $0.value) }
+            //? (Title Case, App Design's correction - notes/ios.md) a fact row's value is never titled: Normalization's
+            //? says what happened to this song, a statement, so it is drawn as Core holds it, as every fact's is
+            .map { InfoRow(label: $0.label, value: $0.value) }
         return about == nil ? rows : Array(rows.prefix(1))
     }
 

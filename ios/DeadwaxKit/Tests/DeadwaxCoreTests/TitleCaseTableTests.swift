@@ -422,6 +422,12 @@ struct TitleCaseTableTests {
         ("YouWords.playback", [YouWords.playback]),
         ("YouWords.thisDevice", Device.allCases.map(YouWords.thisDevice)),
         ("YouWords.title", [YouWords.title]),
+    ]
+
+    /// Listed by hand: words the apps title that reach the drawing through an instance or a local (an enum's label, a
+    /// row's words, a flow's state, a component's argument), which tests/test_ios_title_case.py can't follow from the
+    /// source - each by the Core name that makes it, with samples of what it makes. A new one is added here by hand.
+    static let byHand: [(String, [String])] = [
         ("AlbumEdit.Part.label", AlbumEdit.Part.allCases.map(\.label)),
         ("AlbumOrder.words", AlbumOrder.allCases.map(\.words)),
         ("AlbumSort.label", AlbumSort.allCases.map(\.label)),
@@ -444,6 +450,163 @@ struct TitleCaseTableTests {
         ("TurntableWords.lookCover", [TurntableWords.lookCover]),
         ("TurntableWords.lookTurntable", [TurntableWords.lookTurntable]),
         ("repeatLabel", Repeat.allCases.map(repeatLabel)),
+        // (Title Case, after review) the rest of them: Album info's link rows (AlbumInfoView's `.link` - App Design's
+        // ruled table) and its groups' legends
+        ("AlbumInfoRow.label (.link)", AlbumInfo.musicBrainz(
+            album: Album(id: "x", musicBrainzId: ""),
+            store: StoreAlbum(releaseMbid: "11111111-2222-3333-4444-555555555555",
+                              releaseGroupMbid: "66666666-7777-8888-9999-000000000000"),
+            files: nil).filter { (row: AlbumInfoRow) in row.style == .link }.map(\.label)),
+        ("AlbumInfoWords.albumTitle", [AlbumInfoWords.albumTitle]),
+        ("AlbumInfoWords.musicBrainzTitle", [AlbumInfoWords.musicBrainzTitle]),
+        ("AlbumInfoWords.qualityTitle", [AlbumInfoWords.qualityTitle]),
+        ("AlbumInfoWords.releaseTitle", [AlbumInfoWords.releaseTitle]),
+        ("AlbumInfoWords.serverTitle", [AlbumInfoWords.serverTitle]),
+        // Credits: the legends (block.legend), the Mac's heads (block.head), "N more credits", the ways on
+        // (CreditsAction.words)
+        ("CreditsWords.credits", [CreditsWords.credits]),
+        ("CreditsWords.onThisSong", [CreditsWords.onThisSong]),
+        ("CreditsWords.onTheAlbum", [CreditsWords.onTheAlbum]),
+        ("CreditsWords.bandIn", [CreditsWords.bandIn(1980)]),
+        ("CreditsWords.bandsMembers", [CreditsWords.bandsMembers]),
+        ("CreditsWords.songsOwn", [CreditsWords.songsOwn]),
+        ("CreditsWords.albumsOwn", [CreditsWords.albumsOwn]),
+        ("CreditsWords.more", [1, 3].map(CreditsWords.more)),
+        ("CreditsWords.addThem", [CreditsWords.addThem]),
+        ("CreditsWords.chooseRelease", [CreditsWords.chooseRelease]),
+        // Requests: a row's ways on (RequestAction.words, a card's next and again), the cancel's action
+        ("RequestWords.anotherSource", [0, 2].map(RequestWords.anotherSource)),
+        ("RequestWords.tryingAnother", [RequestWords.tryingAnother]),
+        ("RequestWords.sameSource", [RequestWords.sameSource]),
+        ("RequestWords.tryingSame", [RequestWords.tryingSame]),
+        ("RequestColumns.play", [RequestColumns.play]),
+        ("RequestColumns.open", [RequestColumns.open]),
+        ("CancelWords.action", [PerPerson.cancelDefault.action,
+                                PerPerson.cancelWords(mine: true, shared: true, requestedBy: nil).action,
+                                PerPerson.cancelWords(mine: true, shared: true, requestedBy: ["ethan"]).action]),
+        // People: a row's changes (People.Action.label)
+        ("People.Action.label", [false, true].flatMap { (admin: Bool) in
+            People.actions(PeopleFlowTests.ethan(admin: admin)).map(\.label) }),
+        // Getting albums: Sources' chips, the store line's buttons
+        ("GetSettings.Chip.label", GetSettings.chips(.kbps320, SourceFilters()).map(\.label)),
+        ("StoreWords.join", [StoreWords.join]),
+        ("StoreWords.joining", [StoreWords.joining]),
+        ("StoreWords.add", [StoreWords.add]),
+        ("StoreWords.adding", [StoreWords.adding]),
+        ("SearchMore.button", SearchKind.allCases.map(SearchMore.button)),
+        // the EQ: a filter's page title, the name sheets' buttons, Export's items
+        ("EQWords.Editor.title", [1, 2].map(EQWords.Editor.title)),
+        ("EQWords.Outputs.save", [EQWords.Outputs.save]),
+        ("EQWords.Presets.save", [EQWords.Presets.save]),
+        ("EQWords.Presets.cancel", [EQWords.Presets.cancel]),
+        ("EQWords.Export.Item.words", Device.allCases.flatMap { (device: Device) in
+            EQWords.Export.items(device).flatMap { $0 }.map(\.words) }),
+        // the Library: a page's title, the layout's switch, the Songs page's Shuffle
+        ("LibraryWords.title", [false, true].flatMap { (p: Bool) in AlbumScope.allCases.map { LibraryWords.title($0, personal: p) } }),
+        ("LibrarySwitchWords.showAsList", [LibrarySwitchWords.showAsList]),
+        ("LibrarySwitchWords.showAsGrid", [LibrarySwitchWords.showAsGrid]),
+        ("LibrarySwitchWords.shuffleDownloads", [LibrarySwitchWords.shuffleDownloads]),
+        ("ShuffleWords.gettingReady", [ShuffleWords.gettingReady]),
+        // Edit album: Release's comparison's sides, a track's groups and Tags' sections, Needs a look's Skip
+        ("RetagWords.compareCurrent", [RetagWords.compareCurrent]),
+        ("RetagWords.compareFromThis", [RetagWords.compareFromThis]),
+        ("RetagWords.compareFromTagged", [RetagWords.compareFromTagged]),
+        ("TrackInspector.Group", TrackInspector.Group.allCases.map(\.rawValue)),
+        ("TagEdit.sections", TagEdit.sections.map(\.title)),
+        ("NeedsLookWords.skip", [NeedsLookWords.skip]),
+        // looking after deadwax: Library care's Get, Look after the library's Show all, a re-time running, saved
+        // answers' Clear
+        ("LibraryCare.label", BulkTargets.Kind.allCases.map(LibraryCare.label)),
+        ("Held.showLabel", [false, true].compactMap { Held.showLabel(all: $0, count: Held.shown + 6) }),
+        ("RetimeRun.runningLabel", [RetimeRun.runningLabel(done: 3, total: 60), RetimeRun.runningLabel(done: 0, total: 0)]),
+        ("SavedAnswers.clear", [SavedAnswers.clear]),
+        ("SavedAnswers.clearingLabel", [SavedAnswers.clearingLabel]),
+        ("ServerSettings.revertLabel", [ServerSettings.revertLabel]),
+        // signing in and out, an artist's other pictures
+        ("SignInWords.signIn", [SignInWords.signIn]),
+        ("SignInWords.signingIn", [SignInWords.signingIn]),
+        ("SignOutRow.label", { () -> [String] in
+            var row = SignOutRow()
+            let idle = row.label
+            _ = row.press()
+            return [idle, row.label]
+        }()),
+        ("ArtistManageWords.useAnother", [1, 3].map(ArtistManageWords.useAnother)),
+        // (After the review) the rest of what the titled-sites list (tests/fixtures/ios_titled_sites.txt) found the
+        // apps titling through an instance or a local, each by the Core name that makes it
+        ("AlbumInfoWords.deviceTitle", Device.allCases.map(AlbumInfoWords.deviceTitle)),
+        ("ArtistManageWords.slotPictures", [1, 3].map(ArtistManageWords.slotPictures)),
+        ("EQWords.Correction.value", Self.correctionValues),
+        ("EQWords.shortSetting", Self.shortSettings),
+        ("EQWords.Presets.yours", [EQWords.Presets.yours]),
+        ("GetPageWords.number", [GetPageWords.number]),
+        ("GetPageWords.title", [GetPageWords.title]),
+        ("GetPageWords.againstUsual", [GetPageWords.againstUsual]),
+        ("GetPageWords.length", [GetPageWords.length]),
+        ("NeedsLook.show", [NeedsLook.show]),
+        ("RequestColumns.cancel", ["Cancel", "Leave"]),
+        ("Shelf.noYear", [Shelf.noYear]),
+        ("AlbumTime.dateUnknown", [AlbumTime.dateUnknown]),
+        ("AlbumTime.month", [AlbumTime.month(1_709_251_200_000)]),
+        ("SourcesLook.SampleRate.label", SourcesLook.sampleRates.map(\.label)),
+        ("TurntableDebugRows.recordingRow", Self.recordingActions),
+        ("TurntableDebugRows.recordAgain", Self.recordAgain),
+        ("InfoDebug.sections (titles)", ["The file", "Sent to this device",
+                                         InfoDebug.fieldsSection(songID: "x", album: nil).title]),
+        // made by the server and listed as it makes them (tests/test_ios_title_case.py holds each list to src/): an
+        // artist image's slot (src/artists.py's KIND_LABELS), a song's written credits (src/credits.py's writing)
+        ("ArtistImageKind.label (the server's)", ["Square image", "Banner", "Background", "Logo", "Wide image", "Clear art"]),
+        ("CreditsLine.label (the server's written lines)", ["Written by", "Music by", "Words by"]),
+    ]
+
+    /// The EQ's correction as its row reports it, where it is the choice's own words: None, Pasted, Your own filters.
+    static let correctionValues: [String] = {
+        let file = EQCorrection(kind: .file, name: "", nextFilterID: 1, filters: [])
+        let built = EQCorrection(kind: .built, name: "", nextFilterID: 1, filters: [])
+        return [nil, file, built].map { (c: EQCorrection?) -> String in EQWords.Correction.value(c) }
+    }()
+
+    /// An output's short setting with no tone's name in it: Off, Flat, AutoEq, From a file, Your filters.
+    static let shortSettings: [String] = {
+        let kinds: [EQCorrection.Kind] = [.autoeq, .file, .built]
+        let corrected = kinds.map { (kind: EQCorrection.Kind) -> EQOutputSetting in
+            eqOutput(on: true, correction: EQCorrection(kind: kind, name: "x", nextFilterID: 1, filters: []))
+        }
+        let outputs = [eqOutput(on: false, correction: nil), eqOutput(on: true, correction: nil)] + corrected
+        return outputs.map { (output: EQOutputSetting) -> String in EQWords.shortSetting(output, in: EQSettings()) }
+    }()
+
+    /// Debug's Recording row's buttons: Record 20 s, Save the recording (1.2 MB) - and Record 20 s again.
+    static let recordingActions: [String] = {
+        let saved = DeckRecordingStatus.saved(seconds: 20, bytes: 1_258_291, name: "deck.wav")
+        let states: [DeckRecordingStatus] = [.idle, saved]
+        return states.compactMap { (state: DeckRecordingStatus) -> String? in
+            TurntableDebugRows.recordingRow(state, turntable: true).action
+        }
+    }()
+    static let recordAgain: [String] = {
+        let saved = DeckRecordingStatus.saved(seconds: 20, bytes: 1_258_291, name: "deck.wav")
+        return [TurntableDebugRows.recordAgain(saved, turntable: true)].compactMap { $0 }
+    }()
+
+    /// An output's setting, for the EQ's short setting: its correction and its tone.
+    static func eqOutput(on: Bool, correction: EQCorrection?, tone: EQTone = .preset("flat")) -> EQOutputSetting {
+        EQOutputSetting(key: "k", type: .bluetoothA2DP, uid: "u", name: "Sennheiser HD 600", renamed: nil, seen: "",
+                        suggestion: nil, on: on, correction: correction, tone: tone, preamp: .automatic)
+    }
+
+    /// The apps' own words, drawn titled: written in the apps rather than in Core, so listed here as the apps have
+    /// them (tests/test_ios_title_case.py holds each to the apps' source).
+    static let appsOwn: [(String, [String])] = [
+        ("App: AppTab.title", ["Library", SearchWords.title, RequestWords.tab, YouWords.title]),
+        ("App: MacPeopleWords", ["Person", "Role", "Last signed in"]),
+        ("App: PeopleRevert.label", ["Revert"]),
+        ("App: People's Add (the Mac)", [People.addTitle + "\u{2026}"]),
+        ("App: Settings' Debug (the Mac)", [YouWords.debug + "\u{2026}"]),
+        ("App: ServerAddressView", ["deadwax's address", "Check", "Checking\u{2026}"]),
+        ("App: DebugView", ["Library", "deadwax", "Check", "Checking\u{2026}", "Test sounds", "All downloaded", "Download all 3",
+                            "Remove the downloads", "Hi-res", "Looking\u{2026}", "Find a 24/192 FLAC", "Look again", "Playing",
+                            "Turntable", "Engine log", "Copy", "Copied", "Downloads"]),
     ]
 
     /// Drawn with a name in it: the template's words titled around the name, which comes out byte for byte.
@@ -454,20 +617,32 @@ struct TitleCaseTableTests {
         ("EQWords.Profile.used", "Sennheiser HD 600", { EQWords.Profile.used($0) }),
         ("People.removeButton", "alex", { People.removeButton($0) }),
         ("People.resetTitle", "alex", { People.resetTitle($0) }),
+        // a setting's revert: the environment's value is the setting's, kept (ServerSettings.revertTitled)
+        ("ServerSettings.revertLabel", "http://navidrome:4533", { ServerSettings.revertLabel + " (\($0))" }),
+        // (after review) the EQ's short setting with a tone: the correction's words titled, the preset's name kept
+        ("EQWords.shortSetting", "Late night", { (name: String) -> String in
+            EQWords.shortSetting(Self.eqOutput(on: true, correction: EQCorrection(kind: .built, name: "", nextFilterID: 1,
+                                                                                 filters: []), tone: .yours("p1")),
+                                 in: EQSettings(presets: [EQYourPreset(id: "p1", name: name, gains: EQGraphic.flat)])) }),
     ] }
 
     static func table() -> String {
         var out = "# Title Case: was -> now\n\n"
         out += "Generated by TitleCaseTableTests (`DEADWAX_WORDS_WRITE=titlecase`): every Core word the apps draw as a "
         out += "heading, a button or a menu item, as Core holds it (the web's sentence case) and as the apps draw it "
-        out += "(TitleCase). A name in a template is shown as it was given, kept byte for byte.\n\n"
-        out += "Not in it: server settings' choices, which arrive from the server and are titled by the same function "
-        out += "where they are drawn; and words made at run time from data (a scan's issue chips, a release's labels).\n\n"
+        out += "(TitleCase). A name in a template is shown as it was given, kept byte for byte. After the words the "
+        out += "guard finds by name come those listed by hand (reached through an instance or a local), then the apps' "
+        out += "own (\"App: …\"), then the templates with a name.\n\n"
+        out += "A function's words are shown by sample calls. Two lists are the server's own, written here as it makes "
+        out += "them: an artist image's slots and a song's written credits. Every place the apps title words is listed, "
+        out += "with the entry here that holds its words, in tests/fixtures/ios_titled_sites.txt.\n\n"
+        out += "Not in it: server settings' choices and group names, which arrive from the server and are titled by the "
+        out += "same function where they are drawn (marked \"left out\" in that list).\n\n"
         out += "| word | was | now |\n| --- | --- | --- |\n"
         func cell(_ s: String) -> String {
             s.replacingOccurrences(of: "|", with: "\\|").replacingOccurrences(of: "\n", with: "\\n")
         }
-        for (name, words) in words {
+        for (name, words) in words + byHand + appsOwn {
             var seen = Set<String>()
             for each in words where !each.isEmpty && seen.insert(each).inserted {
                 out += "| \(name) | \(cell(each)) | \(cell(each.titled)) |\n"
@@ -492,5 +667,26 @@ struct TitleCaseTableTests {
         for (_, sample, template) in Self.named {
             #expect(TitleCase.named(sample, template).contains(sample))
         }
+    }
+
+    /// (After review) A setting's revert is drawn by ServerSettings.revertTitled: the table's template row is it, and
+    /// the environment's value comes out as it is set - "(false)" never "(False)" - with nothing after a bare revert.
+    @Test func aRevertKeepsTheEnvironmentsValue() {
+        let label = ServerSettings.revertLabel
+        #expect(ServerSettings.revertTitled(label + " (http://navidrome:4533)")
+                == TitleCase.named("http://navidrome:4533") { label + " (\($0))" })
+        #expect(ServerSettings.revertTitled(label + " (http://navidrome:4533)")
+                == "Revert to the Environment (http://navidrome:4533)")
+        #expect(ServerSettings.revertTitled(label + " (false)") == "Revert to the Environment (false)")
+        #expect(ServerSettings.revertTitled(label) == "Revert to the Environment")
+        // a revert's own words, never "(false)" raised as the last word would be
+        #expect((label + " (false)").titled == "Revert to the Environment (False)")
+    }
+
+    /// The link rows App Design's table rules titled (a row that only goes somewhere is a button).
+    @Test func albumInfosLinkRowsAreTitled() {
+        let links = Self.byHand.first { $0.0 == "AlbumInfoRow.label (.link)" }?.1 ?? []
+        #expect(links == ["This pressing on MusicBrainz", "Every pressing on MusicBrainz"])
+        #expect(links.map(\.titled) == ["This Pressing on MusicBrainz", "Every Pressing on MusicBrainz"])
     }
 }

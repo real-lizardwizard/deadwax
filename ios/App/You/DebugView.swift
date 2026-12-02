@@ -749,10 +749,12 @@ struct HoldoutPage<Content: View>: View {
 
 /// (R20) A group on either device, with its note under it: on the phone PhoneGroup (its heading over its rows, no face)
 /// and Settings' note; on the Mac `.group.onbg` - a box's corners in the line's edge, its legend set into the top edge
-/// on --bg, a header for VoiceOver - and the note under it in the third colour.
+/// on --bg, a header for VoiceOver - and the note under it in the third colour. Its legend titled (Title Case), unless
+/// `asIs`: a legend whose words are titled where it is made, around a file's name or a status line kept as written.
 struct HoldoutGroup<Content: View>: View {
     var legend: String? = nil
     var note: String? = nil
+    var asIs = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -766,7 +768,7 @@ struct HoldoutGroup<Content: View>: View {
                 .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
                 .overlay(alignment: .topLeading) {
                     if let legend {
-                        Text(legend.titled)
+                        Text(asIs ? legend : legend.titled)
                             .font(Typeface.Look.text(.chip).weight(.semibold))
                             .foregroundStyle(DWPalette.label)
                             .lineLimit(1)
@@ -788,7 +790,7 @@ struct HoldoutGroup<Content: View>: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                PhoneGroup(legend: legend) {
+                PhoneGroup(legend: legend, asIs: asIs) {
                     content
                 }
                 if let note, !note.isEmpty {

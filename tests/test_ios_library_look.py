@@ -621,7 +621,9 @@ def test_the_rows_switch_fits_beside_its_circles_or_folds_under_them():
     # hidden, untouchable and unheard, at its own size
     assert need == ("struct DWSegmentedNeed: View { let words: [String] var body: some View { HStack(spacing: 0) { "
                     "ForEach(words.indices, id: \\.self) { (_: Int) in ZStack { ForEach(words.indices, id: \\.self) { "
-                    "(at: Int) in Text(words[at]) .font(Typeface.Look.text(.largeSegment).weight(.semibold)) .lineLimit(1) "
+                    # (Title Case, after review) the words measured as DWSegmented draws them: titled
+                    "(at: Int) in Text(words[at].titled) .font(Typeface.Look.text(.largeSegment).weight(.semibold)) "
+                    ".lineLimit(1) "
                     ".padding(.horizontal, CGFloat(DWLook.here.largeSegmentPadding)) } } "
                     ".padding(.horizontal, CGFloat(DWFlat.segmentRoom)) } } .padding(1) .fixedSize() "
                     ".hidden() .allowsHitTesting(false) .accessibilityHidden(true) } }"), need

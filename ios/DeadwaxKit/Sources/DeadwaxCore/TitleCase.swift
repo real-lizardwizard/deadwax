@@ -19,7 +19,7 @@ import Foundation
 /// - both halves of a hyphenated word ("Folder Off-Convention");
 /// - kept exactly: deadwax (always lower case), slskd, and any word already carrying a capital inside it (iPhone, macOS,
 ///   MusicBrainz, AutoEq's, GitHub); "id" as a word is "ID"; an initialism stays as it is (CD, EQ, FLAC);
-/// - a number, a count or a unit is untouched ("Show All 14", "Next Peer · 2 Left", "320 kbps", "24-bit") - the words
+/// - a number, a count or a unit is untouched ("Show All 14", "Another Source · 2 Left", "320 kbps", "24-bit") - the words
 ///   beside it follow the rule.
 /// Capitalizing a word raises its first letter and nothing else ("Last.fm" stays as it is).
 ///
@@ -134,9 +134,12 @@ public enum TitleCase {
         if kept.contains(lower) || kept.contains(possessor(lower)) { return lowered(text) }
         if lower == "id" { return replacingCore(text, with: "ID") }
         if text.contains("-") {
-            // both halves: each part capitalized as a word of its own (a part already carrying a capital inside kept)
+            // both halves: each part capitalized as a word of its own (a part already carrying a capital inside kept,
+            // and - after review - a kept word kept: "deadwax-made")
             let parts = text.split(separator: "-", omittingEmptySubsequences: false).map { (part: Substring) -> String in
                 let p = String(part)
+                let low = letters(p).lowercased()
+                if kept.contains(low) || kept.contains(possessor(low)) { return lowered(p) }
                 return innerCapital(letters(p)) ? p : raised(p)
             }
             return parts.joined(separator: "-")
@@ -146,11 +149,18 @@ public enum TitleCase {
         return raised(text)
     }
 
-    /// A question: its last mark (after any closing quote or bracket) is "?". Never titled.
+    /// A question: its last mark (after any closing quote or bracket) is "?" - or (after review) it is one before a
+    /// bracketed part at its end, "Delete this album? (no undo)". Never titled.
     public static func isQuestion(_ words: String) -> Bool {
         let closing: Set<Character> = ["\"", "'", ")", "\u{201D}", "\u{2019}"]
         guard let mark = words.reversed().first(where: { !$0.isWhitespace && !closing.contains($0) }) else { return false }
-        return mark == "?"
+        if mark == "?" { return true }
+        // look past a bracketed part at the end, back to its opening bracket
+        var rest = Substring(words)
+        while let end = rest.last, end.isWhitespace { rest = rest.dropLast() }
+        guard let close = rest.last, close == ")" || close == "]",
+              let open = rest.lastIndex(of: close == ")" ? "(" : "[") else { return false }
+        return isQuestion(String(rest[..<open]))
     }
 
     /// A name's stand-in: a character of the private use area, U+E000 and on.

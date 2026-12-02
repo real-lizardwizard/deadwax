@@ -381,9 +381,11 @@ def drawn_words(name: str) -> set[str]:
 #? say the chosen choice in its own words (chosen.name, the storage limit's label), as the system's pop-up showed it.
 #? (Title Case, 2 Dec) the same words, a heading's, a button's and an option's drawn titled: each is now read as
 #? `X.titled`, and where VoiceOver still says X as it is beside it, both are counted - Sources 30 -> 32, a server
-#? settings group 28 -> 30, Downloads 57 -> 62. No word went, none came.
+#? settings group 28 -> 30, Downloads 57 -> 62. No word went, none came. (After review) a setting's revert is titled
+#? around its value where it is made (ServerSettings.revertTitled) and drawn as given, so the group's button words are
+#? read as `asIs ? words : words.titled` beside `words.titled` - 30 -> 31, the same words.
 WORDS = {
-    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MANUAL: 6, MB_ARTIST: 12, SOURCES: 32, PLAYLIST: 41, SETTINGS: 30,
+    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MANUAL: 6, MB_ARTIST: 12, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
     DOWNLOADS: 62, ROOT: 1, PICKER: 16,
 }
 SAID = {

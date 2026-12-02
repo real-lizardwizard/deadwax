@@ -151,7 +151,8 @@ struct DWSegmentedNeed: View {
             ForEach(words.indices, id: \.self) { (_: Int) in
                 ZStack {
                     ForEach(words.indices, id: \.self) { (at: Int) in
-                        Text(words[at])
+                        // (Title Case, after review) what DWSegmented draws: its words titled
+                        Text(words[at].titled)
                             .font(Typeface.Look.text(.largeSegment).weight(.semibold))
                             .lineLimit(1)
                             .padding(.horizontal, CGFloat(DWLook.here.largeSegmentPadding))

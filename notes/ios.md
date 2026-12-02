@@ -28558,10 +28558,13 @@ last words capitalized; in the middle the articles, the coordinating conjunction
 (to, in, on, of, at, by, from, with, as, into, per) lowered - so "up", "off", "out", "over" are capitalized; a verb
 phrase's particle capitalized even when it's on the list (sign in/out, log in, turn on/off, set up); after "·", " - ",
 "–", "—" or a word ending in ":" a new first word ("Credits · On This Song"); both halves of a hyphenated word
-("Re-Time Saved Lyrics", "Hi-Res"); deadwax and slskd as they are, a word with a capital inside kept ("MusicBrainz",
+("Re-Time Saved Lyrics", "Hi-Res"), each half its own word for deadwax and slskd (after review: "deadwax-Made",
+never "Deadwax-Made"); deadwax and slskd as they are, a word with a capital inside kept ("MusicBrainz",
 "iPhone"), "id" as "ID"; a number, a count or a unit untouched ("Show All 37", "320 kbps", "24-bit"). And (App
 Design, 2 Dec) **a question is never titled** - its last mark, after any closing quote or bracket, "?" - so a component
-that titles every heading of its kind can still draw "Which artist is this?" or "Delete this album?" (`isQuestion`).
+that titles every heading of its kind can still draw "Which artist is this?" or "Delete this album?" (`isQuestion`);
+after review, a question with a bracketed part after its mark too ("Delete this album? (no undo)" - none drawn today),
+while a statement with a count in brackets is titled ("All Tags in This File (24)").
 
 A name is never titled. `TitleCase.named(name) { template($0) }` titles the template with the name held by a
 private-use stand-in (U+E000; a second, U+E001, for two names) and puts the name back byte for byte: "Move Albums to
@@ -28590,32 +28593,47 @@ Never on the constant (U5). Two ways:
 U2: an option's name is titled wherever it names the option - segments, strips, a pop-up's face and items, phone picker
 rows, ticked lists, sort menus - and on the row that reports the choice: Settings rows' values (Download over's
 `DownloadWords.over(...).name.titled`, Playback's Now Playing opens as and Normalization), the EQ's Correction and
-other-outputs rows (EQPagePieces' `EQWords.Correction.shown` and `EQWords.shortShown`, the app's own), its filter row's
-type, and Info's Normalization and Gapless values (InfoView titles those two rows' values, whatever they say).
+other-outputs rows (EQPagePieces' `EQWords.Correction.shown` and `EQWords.shortShown`, the app's own) and its filter
+row's type. Not Info's facts (App Design's correction, 2 Dec): Normalization's value says what happened to this song,
+a statement, so every value in Info's fact rows is drawn as Core holds it - see "App Design's correction" below.
 Server settings' choices arrive from the server, so the table can't hold them: they're titled where drawn
 (ServerSettingsGroupScreen), and the table says so. U3: a button's words while it works are titled; Server settings'
 tabs with a status are titled whole, after the "·" too. U4: a disclosure's label is titled. U1: the menu says "Repeat
 Off" (MacMenu), VoiceOver's "Repeat off" untouched.
 
-What stays as it was: a row's label ("Download over", "Plays from", the phone Credits' "Written by"); a switch's label;
+What stays as it was: a row's label ("Download over", "Plays from", the phone Credits' "Written by"); a value in Info's
+fact rows ("Album volume matching, 3.6 dB quieter", "Not this time - the album hasn't been measured yet"); a switch's label;
 a field's label and placeholder; a mark ("In your library", "Other version", "Already in your library" - ruled 2 Dec);
 a permission's name in People ("Edit albums", "Look after the library"); notes, errors, empty pages ("Can't reach
 Navidrome", "Your music isn't available yet"); every question; every VoiceOver label, value, hint and announcement;
 the download menu's section title and failure line ("Downloaded with your library"); Release's changeSummary link row
-("3 of 10 files would change…") and Album info's MusicBrainz link rows ("This pressing on MusicBrainz"), worded as
-statements.
+("3 of 10 files would change…"), worded as a statement. (Album info's MusicBrainz link rows were left here at first;
+App Design's ruled table titles them - "This Pressing on MusicBrainz", a row that only goes somewhere is a button - so
+they are, after review: see "After the merge and the review" below.)
 
 ### The was -> now table
 
-`ios/DeadwaxKit/Tests/DeadwaxCoreTests/TitleCaseTableTests.swift` lists every Core word the apps title, by its Core
-name (434 entries: a stored word as itself, a function by sample calls, an instance's words - enum labels, MacMenu's
-words, the dock's headings, the EQ's find - listed by hand), and 6 templates that carry a name. Its
-`theTableIsCommitted` writes `Fixtures/words/titlecase.md` with `DEADWAX_WORDS_WRITE=titlecase` and otherwise fails
-when what Core makes differs from it - so a titled string can't change without the committed table changing too
-(636 lines: was and now for each, the named rows with their names kept). tests/test_ios_title_case.py reads every
-Core path the app titles (`titled_paths`: `.titled` after a Core path, and the title-once components' word
-parameters) and fails when one isn't in the table. A word reached only through an instance or a local the guard
-can't see; those are the hand-listed ones - a new one has to be added to the table's list by hand.
+`ios/DeadwaxKit/Tests/DeadwaxCoreTests/TitleCaseTableTests.swift` lists every word the apps title, in four lists:
+`words`, the Core words the guard finds by name (412 entries: a stored word as itself, a function by sample calls);
+`byHand`, those reached through an instance or a local the guard can't follow (98 entries - enum labels, MacMenu's
+words, the dock's headings, the EQ's find, and since the review Credits' legends and ways on, Requests' ways on and
+cancels, People's changes, Sources' chips, the store line's buttons, Album info's legends and link rows, sign in
+and out, the EQ's correction and short setting, the Get page's columns, "No
+Year" and "Date Unknown", the turntable's recording rows, Info's Debug sections...); `appsOwn`, the apps' own words
+written in the apps, not Core (7 entries: the tab bar's, DebugView's, ServerAddressView's, the Mac People page's...);
+and `named`, 8 templates that carry a name (the revert's environment value, the EQ's short setting with your preset's
+name). Two of `byHand`'s are the server's own lists, written as it makes them and held to its source by
+test_the_lists_the_table_holds_as_written_are_what_makes_them: an artist image's slots (src/artists.py KIND_LABELS -
+"Square image", "Wide image", "Clear art") and a song's written credits (src/credits.py's "Written by", "Music by",
+"Words by"). Its `theTableIsCommitted` writes `Fixtures/words/titlecase.md` with `DEADWAX_WORDS_WRITE=titlecase` and
+otherwise fails when what Core makes differs from it - so a titled string can't change without the committed table
+changing too: 794 rows, was and now for each, the named rows with their names kept - 528 from `words`, 227 from
+`byHand`, 31 from `appsOwn`, 8 named. Its header says what it can't hold: server settings' choices and group names,
+which arrive from the server. tests/test_ios_title_case.py reads every Core path the app titles (`titled_paths`:
+`.titled` after a Core path, and the title-once components' word parameters) and fails when one isn't in the table,
+and (since the review) every literal the apps title and their own word enums' words - and every titled site at all is
+listed with the table entry that holds its words (below), so a word reached through an instance or a local can't be
+titled without a `byHand` entry either.
 
 ### The guard (tests/test_ios_title_case.py)
 
@@ -28630,6 +28648,23 @@ Core's title, not the drawn heading**: `QueuePageWords.artistAlone(rows, title:)
 title, so the rule must be handed the list's own title - its one call (`let alone = split.list.map { … }`, both
 devices' rows taking `alone`) pinned, and nothing else calls it. QueueTimeLeftTests.theRuleStillFiresUnderATitledHeading
 holds the rule: it fires for Core's title and for that title titled, and fed the drawn heading it wouldn't.
+
+**Every titled site, listed (after review).** `tests/fixtures/ios_titled_sites.txt` has a line for each place in
+ios/App that titles words - `file | words | source` - found by `titled_sites()`: every `.titled` with its receiver
+(back to the call, the bracket or the quote that starts it, `self.titled = titled` skipped), and every call of a
+title-once component with its words argument (`COMPONENT_CALLS`). test_every_titled_site_is_listed_with_where_the_table
+_holds_it compares the two as multisets, so a titling that goes missing - Try Again's `.titled`, a title-once
+component's own, `more.label`'s - leaves a line the source no longer has, and a new one is a site not listed. Each
+line's source must hold: `table: <entries>` names entries the table has (the words' maker), `words: <was>` is in the
+table's was column, `component` or `helper` is a site inside a TITLE_ONCE body or one of the eight helpers that title
+for every caller (`HELPERS`: GroupView's heading, Release's buttonWords and side, MacArtistPage's sectionHead, the
+sidebar's heading and foldHead, EQPresetsScreen's group, MacNeedsALook's popUp, MacRequestsPage's groupLine,
+AnotherPictureLink - each caller then listed for itself), `empty` is words that are nil, "" or a Core constant of "",
+`as is` sits in a call with `asIs: true`, and `left out: <why>` is a phrase the table's header gives. Where the source
+shows its maker (a Core path, a literal, an app enum's word) the source is worked out and must match; the rest were
+followed by hand. `DEADWAX_TITLED_SITES_WRITE=1` writes the file again, keeping hand sources and marking a new site
+`?`, which fails until someone says where its words are. 913 sites: 818 `table`, 50 `component`, 20 `words`, 8
+`helper`, 8 `left out` (server settings' choices and group names, all), 5 `empty`, 4 `as is`.
 
 ### Existing tests that followed
 
@@ -28661,15 +28696,20 @@ Each made a test fail and was put back byte for byte (checked by digest):
 
 ### Known gaps
 
-1. Words reaching a generic component's parameter are counted at the component, not at each caller: a caller passing
-   sentence case to a component that doesn't title isn't seen.
+1. A caller handing sentence case to one of the five as-given components (EQPageTitle, EQChoiceRow, PhoneBack,
+   DockBack, MacTitleStrip) without `.titled` isn't seen: those components are told the words are already right.
+   (Every call of a title-once component, and every `.titled`, is a listed site since the review.)
 2. Core-built column lists mapped through closures are covered only by the column header's titling.
 3. A runtime platform check not written as `if Platform.mac` is read as both devices.
 4. Text iOS and macOS draw themselves (the Back button's title, system menus, share sheets) is only as good as the
    words the app hands them - a device check (755).
 
-And the guard sees only static Core paths: an instance's or a local's words are in the table only because they're
-listed by hand.
+An instance's or a local's words are in the table because they're listed by hand - but since the review every site
+that titles them is listed with the entry that holds them, so a new one can't go in without its entry. Left out of
+the table on purpose, and only these: server settings' choices and group labels, which arrive from the server (the
+table's header says so; their sites are `left out`). What was left out before the review is in it now: the image
+slots' names and the written credits on the Mac's heads (the server's lists, held to its source), Requests' "Cancel"
+and "Leave", and the Queue's ", again" (QueuePageWords.heading's "Still to Play, Again").
 
 ### Left as sentences, though they name a page or a button
 
@@ -28686,7 +28726,7 @@ Only a device can tell: nothing cut off or newly wrapped where capitals are wide
 cards' buttons, the largest text sizes, the Mac at 880); the Back button's title; the Mac's menu bar beside Apple's
 menus; VoiceOver unchanged. docs/ios.md 750-758 ask for each.
 
-### After the merge (2 Dec)
+### After the merge and the review (2 Dec)
 
 **ios merged in** (561a4d76: main's 2.1.65, then the queue's covers). Six files met; each resolved keeping the covers'
 layout and rule and Title Case's words:
@@ -28704,3 +28744,82 @@ The queue's tests moved onto `artistAlone`: QueueTimeLeftTests.theRuleStillFires
 for Core's title and that title titled; fed the drawn heading, false) and the guard's queue test (the one
 `let alone = split.list.map { QueuePageWords.artistAlone($0.rows, title: $0.title) }`, both devices' rows taking
 `alone`, each under `Self.titledHeading(list.title)`); test_ios_queue_covers.py's two heading pins follow titledHeading.
+
+**Album info's link rows titled** - a departure from App Design's ruled table, put right: "This Pressing on
+MusicBrainz", "Every Pressing on MusicBrainz", drawn by AlbumInfoView's `.link` case on both devices as
+`Text(row.label.titled)`; a fact's label beside them stays as it is. In the table (`AlbumInfoRow.label (.link)`, from
+AlbumInfo.musicBrainz itself) and pinned: TitleCaseTableTests.albumInfosLinkRowsAreTitled and
+test_album_infos_link_rows_are_titled_and_its_facts_labels_are_not. docs 751 and Album info's own words follow.
+
+**The table shows every titled string it can.** The words found titled through an instance or a local were looked for
+by a scan of every titled receiver and title-once argument that names no Core path (98 of them), each followed to what
+makes it: 57 more `byHand` entries (125 rows) - Credits' "Add Them on MusicBrainz" and "Choose a Release in Edit Album"
+among them - and the apps' own words in `appsOwn` (28 rows), held to the source by
+test_the_apps_own_titled_words_are_in_the_table.
+
+**A setting's revert kept its value.** The scan found Server settings' Revert titled whole by ManageWrapButton, the
+environment's value with it - "Revert to the Environment (Http://navidrome:4533)", "(False)". Now
+`ServerSettings.revertTitled` titles around the value with TitleCase.named and the button draws it as given
+(`asIs` on ManageWrapButton and ManageButtonWords); TitleCaseTableTests.aRevertKeepsTheEnvironmentsValue and the guard's
+template test hold it, and the table has it as a named row.
+
+Mutations, each put back byte for byte (checked by digest): the Mac's link row drawn `Text(row.label)` -
+test_album_infos_link_rows_are_titled_and_its_facts_labels_are_not; ServerAddressView's "deadwax's address" reworded
+without the table - test_the_apps_own_titled_words_are_in_the_table; the revert's words titled whole again -
+test_a_name_reaches_a_template_byte_for_byte.
+
+**The second review (of 7a63c4b1), fixed:**
+- **An image slot's legend** (ArtistImagesSheet) was titled whole by HoldoutGroup, the file found with it too - "Square
+  Image · Artist.jpg on Disk". HoldoutGroup takes `asIs` now (Mac `Text(asIs ? legend : legend.titled)`, phone
+  `PhoneGroup(legend:asIs:)`), and the sheet hands it `"\(slot.label.titled) · \(line)"` with `asIs: true`: "Square
+  Image · artist.jpg on disk". The guard's template test holds the site. In Their Folder Now's rows name their slot as a
+  row's label, untitled (`Text(slot.label)`); the slot's page title stays titled.
+- **A titling that goes missing is caught** wherever its words come from: the titled-sites list (see "The guard").
+- **Every titled phrase is in the table**: 20 more `byHand` entries (43 rows) - Album info's device legend, the image
+  slots' "Pictures for This Slot", the EQ's correction value and short setting and "Your Presets", the Get page's
+  columns, Needs a look's Show, Requests' "Cancel"/"Leave", "No Year", "Date Unknown" and a month, "Any Sample Rate",
+  the turntable's recording rows, Info's Debug sections, and the server's two lists - the tab bar's words in
+  `appsOwn`, and the EQ's short setting with a preset's name as a named row. The one thing it can't list, server
+  settings' choices and group names, its header says.
+- **TitleCase**: a question with a bracket after its mark isn't titled, and deadwax or slskd is kept as one half of a
+  hyphenated word (TitleCaseTests.theEdgeCases' new rows).
+- **DWSegmentedNeed measures what is drawn**: `Text(words[at].titled)`, as DWSegmented draws them (the Library's row
+  decides whether the switch folds by it); test_ios_library_look's pin says so.
+- Pins that followed: holdouts_look's HoldoutGroup (the phone's `PhoneGroup(legend: legend, asIs: asIs)`, the Mac's
+  box the same `Text(asIs ? legend : legend.titled)` as MacGroupBox), and get_look's server settings group 30 -> 31
+  words (the revert's, drawn as given, read as `asIs ? words : words.titled` - the same words).
+- **The guide's app words in title case** where the apps draw them so (bold and quoted buttons, headings, menu
+  items, a choice's name and a button's words while it works - "Try Again", "Find Your Headphones…", "Getting
+  Ready…", "Album Info…", "Stopping After 2 of 5"...), each checked against the table's now column; marks, row
+  labels, Info's fact values (App Design's correction, below), VoiceOver's words, the pull ring's line and the web
+  app's buttons left as they are.
+
+Mutations, each put back byte for byte (checked by digest), and what caught it: Try Again's `.titled` removed
+(SearchScreen) - the titled-sites test; `more.label`'s - the titled-sites test; SheetButtonWords' `Text(text.titled)`
+untitled - the title-once test and the titled-sites test; MacRequestsPage's `action.words(row).titled` untitled - the
+titled-sites test; the slot legend titled whole again - the template test and the titled-sites test; the In Their
+Folder Now row titled again - the titled-sites test and the marks test; DWSegmentedNeed untitled - the title-once test,
+the titled-sites test and the Library's row-fit pin; a new titled literal ("Sort by") - the titled-sites test and the
+apps' own words test.
+
+**Left for App Design** (none is in a current string): "Go to…" would be "Go To…" (the last word before "…" counts as
+last); a unit is kept only after a number ("mp3 only" -> "Mp3 Only", "ids" -> "Ids"); "/" isn't a separator
+("On/off"); a quote doesn't start a new first word; and an album whose name ends ", again" loses it in the Queue's
+titledHeading.
+
+**App Design's correction (2 Dec), after reading TitleCase.swift and the table.** Its U2 ruling (the row that reports a
+choice is titled) had reached Info's Normalization and Gapless values, and there it was wrong, App Design's to correct:
+that value isn't the option's name, it says what happened to this song - titled, "Off for This Song - This Device Can't
+Play FLAC, So It's Sent as MP3", "Not This Time - The Album Hasn't Been Measured Yet". Ruled: a value in Info's fact
+rows is never titled (in capitalization.md). InfoView's soundRows hands LevelWords' rows on as made
+(`.map { InfoRow(label: $0.label, value: $0.value) }`, as before Title Case); LevelWords.about left the table (35 rows)
+and the sites list; test_infos_fact_values_are_drawn_as_core_holds_them pins it - that line, no value titled anywhere
+in Info's files, LevelWords.about in neither the table nor its fixture - and that Settings' own Normalization row, the
+option's name alone (Normalization.label, "By Album"), stays titled. The guide quotes Info's values as Core holds them
+again (Normalization's examples, the troubleshooting row) and 753 lists them among what stays. Mutation: Info's values
+titled again (the review's `[AboutFactWords.normalization, AboutFactWords.gapless].contains($0.label) ? $0.value.titled
+: $0.value`) - test_infos_fact_values_are_drawn_as_core_holds_them and the titled-sites test (a site not listed).
+
+Confirmed by App Design as they are: "Written By", "Music By", "Words By" titled as the Mac's loud credit heads
+(MacCreditHead) and untitled as the phone's row label; "Stopping After 3 of 12"; the names kept in "Reset alex's
+Password", "Move Albums to Wilco…" and "Your Filters + Late night"; "Speed 1.50x - Back to Normal Speed".

@@ -125,7 +125,8 @@ def test_the_phone_draws_only_marks():
     assert phone == " SettingsPage { content } .background(DWPalette.page) ", phone
     group = bare(body(bare(source(DEBUG)), "struct HoldoutGroup<Content: View>: View {"))
     mac, phone = phone_look.halves(group, "if Platform.mac {")
-    assert "PhoneGroup(legend: legend) { content }" in phone and "SettingsNote(words: note)" in phone
+    #? (Title Case, after review) its legend handed on with its `asIs` - an image slot's, titled where it is made
+    assert "PhoneGroup(legend: legend, asIs: asIs) { content }" in phone and "SettingsNote(words: note)" in phone
     # a row: 10 above and below its words, 42 tall at least (.kv), on the group's hairline
     row = flat(bare(body(bare(source(DEBUG)), "@ViewBuilder func holdoutRow() -> some View {")))
     mac, phone = phone_look.halves(row, "if Platform.mac {")
@@ -161,9 +162,9 @@ def test_the_macs_groups_are_the_macs():
                         ("loud ? DWPalette.text : DWPalette.label", "DWPalette.label")):
         assert macs.count(loud) == 1, loud
         macs = macs.replace(loud, quiet)
-    #? (Title Case, 2 Dec) and its `asIs` is for a legend that is a name - Debug's legends are words, always titled
+    #? (Title Case, 2 Dec) and its `asIs` for a legend that is a name - (after review) HoldoutGroup's too, for an image
+    #? slot's legend titled where it is made around the file's name: the same `Text(asIs ? legend : legend.titled)`
     assert macs.count("Text(asIs ? legend : legend.titled)") == 1
-    macs = macs.replace("Text(asIs ? legend : legend.titled)", "Text(legend.titled)")
     assert f"var body: some View {{ {box} }}" == macs, (box, macs)
     # the page: a scroll of the groups 24 apart, padded as Settings' page, on --bg
     page = flat(bare(body(bare(source(DEBUG)), "struct HoldoutPage<Content: View>: View {")))

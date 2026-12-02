@@ -286,9 +286,11 @@ def test_people_stays_unlocked_with_the_admins_own_password():
 
 def test_a_revert_is_drafted_and_sent_as_an_explicit_null():
     revert = flat(struct(code(GROUP), "SettingRevert"))
-    assert ("if let revert = row.revert { ManageWrapButton(size: .small, words: revert, action: { "
-            "settings.revert(setting.key) }) { (across: Bool) in ManageButtonWords(words: revert, across: across) } }"
-            in revert)
+    # (Title Case, after review) drawn titled with the environment's value kept as it is set
+    # (ServerSettings.revertTitled), so as given - tests/test_ios_title_case.py
+    assert ("if let revert = row.revert { let drawn = ServerSettings.revertTitled(revert) ManageWrapButton(size: .small, "
+            "words: drawn, asIs: true, action: { settings.revert(setting.key) }) { (across: Bool) in "
+            "ManageButtonWords(words: drawn, across: across, asIs: true) } }" in revert)
     assert code(GROUP).count("settings.revert(") == 1
     # both devices' setting: the phone's card and the Mac's box hang Revert on the chips
     card = flat(struct(code(GROUP), "SettingCard"))
@@ -813,10 +815,11 @@ def test_a_button_whose_words_outgrow_a_phones_column_goes_across_it_and_wraps()
     group = code(GROUP)
     wrap = flat(struct(group, "ManageWrapButton"))
     assert ("var body: some View { ViewThatFits(in: .horizontal) { button(across: false) button(across: true) } "
-            ".help(words.titled) }") in wrap
+            ".help(asIs ? words : words.titled) }") in wrap
     assert ("Button(action: action) { label(across) } .buttonStyle(DWButtonStyle(kind: kind, size: size, fills: across))"
             in wrap)
-    assert ("Text(words.titled) .lineLimit(across && !Platform.mac ? nil : 1) .multilineTextAlignment(.center) "
+    assert ("Text(asIs ? words : words.titled) .lineLimit(across && !Platform.mac ? nil : 1) "
+            ".multilineTextAlignment(.center) "
             ".fixedSize(horizontal: false, vertical: across && !Platform.mac)") in flat(struct(group, "ManageButtonWords"))
     part = flat(struct(group, "RetimePart"))
     assert ("ManageWrapButton(words: run.runningLabel, action: { settings.stopRetime() }) { (across: Bool) in "
@@ -830,7 +833,7 @@ def test_a_button_whose_words_outgrow_a_phones_column_goes_across_it_and_wraps()
     assert ("ManageWrapButton(kind: .danger, words: answers.label, action: { asking = true }) { (across: Bool) in "
             "HStack(spacing: 8) { ManageButtonWords(words: answers.label, across: across)") in answers
     assert len(re.findall(r"\bButton\(", answers)) == 2 and "DWButtonStyle" not in answers  # the question's, iOS's
-    assert "ManageWrapButton(size: .small, words: revert," in flat(struct(group, "SettingRevert"))
+    assert "ManageWrapButton(size: .small, words: drawn, asIs: true," in flat(struct(group, "SettingRevert"))
     # the save bar: beside its words while all of it fits; else the words over the buttons, side by side while they fit
     # the bar, else one over the other, each across it, its words wrapping
     bar = flat(struct(code(ROOT), "SaveBar"))
