@@ -26384,3 +26384,179 @@ Checks after review:
   after it.
 - Not run on a phone, in a Simulator or in James's Mac app. The wrapped row, the 24 pt row, the sheet's ground and
   the selection letting go are for docs/ios.md's checks 656-665.
+
+## Pins in the apps (27 Nov)
+
+James: "Oh yeah and I need pins, where do they go?", then "Yeah I like the top of the library", and "Mac too" for
+the sidebar. The design is ~/Desktop/Code/deadwax-plans/pins.md, the brief pins-build.md beside it, the drawings
+mac-redesign/iLibraryPinned.dc.html (the phone) and Album.dc.html (the Mac's sidebar and toolbar). The server was
+already done - src/routes/pins.py and src/pins.py, the web's Home and Library pins (notes/app-artists-pins.md "Pins,
+and a finished Home") - and nothing on it or the web changed: its code, not pins.md's words, is the truth for every
+field here.
+
+Begun on ios at 2d3e401b, paused (its Core, fixtures, tests and PinsModel committed as they stood, a40d72a8), then ios
+at 90b91ae5 merged in (98b04cb4 - the Library's hang fixed, C2 and U2a in; the only conflicts the two route counts,
+115 against 117, now 118). The app is still 0.13 (13), `__version__` untouched, no project change (App/ is
+synchronized: the three new files need none), no engine file touched. **Nothing touches the Library's top** - not
+LibraryTop, LibraryView's `top(over:)`, `rowRoom`, `libraryGround` or the reader: the Pinned part is inside Albums'
+and Artists' own lists, under their quiet line. Of C2's and U2a's files only the album's and the artist's bar and
+••• menus are touched (QueueMenu.swift: the request's `pin` and the menu's item, not a song row's).
+
+### What was built
+
+**Core, pure - DeadwaxCore/Pins.swift.**
+- `Pin` and `PinsAnswer` decode GET's (and every write's) answer as the route makes it: kind, ref, label, sub, state,
+  navidrome_id, cover, and an album's `release_mbid` or an artist's `mbid`; a pin of a kind the app doesn't know is
+  passed over, never the answer; a state it doesn't know reads as `missing` (opens nothing). `pending` is the app's
+  own: a change on its way.
+- `PinTarget` - what a control pins: an album you have (`album(_:store:)`: Navidrome's id, the release the id bridge
+  says, else Navidrome's tag, and the store rows' ids), an album you don't (`release(_:title:artist:)`, Get's page),
+  an artist (`artist(mbid:navidromeId:name:cover:)`).
+- `PinRules` - the toggle's body, the PUT's (`orderBody`, with `known`), `apply` (a change laid over the list),
+  `arranged` (Edit's list laid into the whole one: one kind's Edit never moves the other kind or a pin made since), `pin(of:in:)`
+  (which row is pinned: by store row, release, Navidrome's id, or an artist's MusicBrainz id or folded name -
+  `foldArtistName`, the server's and the web's fold), `line` and `opens` (the web's pinLine and pinOpens), and
+  `dropIndex`/`dragOffset` (Edit's drag, as the web's Pinned has it).
+- `PinShelf` - which pins a Library page draws and how: `albums`/`artists` in the pins' order (the person's, never the
+  sort's), nothing with none of that kind or while Find is open (`shows`), each matched to the list's own row when it
+  has one (by Navidrome's id, else by release while present, or an artist's MusicBrainz id) and else drawn from the
+  pin's kept card (`PinnedAlbum.drawn(personal:)`: a gone album's line its reason).
+- `PinBook` - the server's last word with each change on its way laid over it; `send()` numbers each ask, `take(_:
+  asked:)` takes an answer only when `asked > taken`, `settle`, `failed`, `pendingRef`.
+- `PinWords` - "Pinned", "All albums", "All artists", "Pin", "Unpin", "Edit", "Done", the row lines ("Artist",
+  "Removed from the collection" / "Removed from your library", "Can't be found right now", "Not ready to play yet"),
+  the notices ("Couldn't pin Dummy.", "Pinned Dummy", "Not saved.", "Dummy: Removed from the collection.") and
+  VoiceOver's ("Dummy: 2 of 3", "Dummy unpinned"), as the web's lib/pins.ts and Pinned.tsx say them.
+- Routes.swift: `pins` (GET /deadwax/me/pins), `savePins` (PUT), `togglePin` (POST /deadwax/me/pins/toggle).
+
+**One PinsModel (App/Models/PinsModel.swift)**, made in DeadwaxApp, carried in AppModels (CarriesApp - the Mac's
+windows), `reset()` in `whenPersonChanges`. Asked afresh each time the phone's Albums or Artists shows (the server
+checks each album's Navidrome id as it answers); elsewhere (a control, the sidebar) only when nothing younger than 30 s
+is in hand. `set` is one POST, `arrange` (Edit's Done) one PUT of the whole list with `known`, `unpin` (the sidebar's)
+one PUT of the list without it - a gone album's pin may have nothing a toggle can name. `PinControlState` is every
+control's: pinned, usable, unsaved, tappable.
+
+**The phone's Library (App/Library/LibraryPinned.swift, AlbumsScreen, ArtistsScreen).** `LibraryPinnedPart`: "Pinned"
+with Edit or Done in the accent, the pins as the list draws them (AlbumsScreen's `pinnedAlbums`: tiles in Grid, rows
+in List; ArtistsScreen's `PinnedArtistRow`), `pins.problem` under them, then "All albums" / "All artists". Only on the
+phone's Library pages of a scope (`pinsHere`: not a pushed list, not Downloaded, not the Mac); with nothing pinned the
+`albums(...)`/`rows(...)` call is exactly as it was. Edit: rows of a fixed height (`@ScaledMetric pitch`), a red
+minus.circle.fill, a "line.3.horizontal" grip whose DragGesture alone takes the drag (the page still scrolls
+elsewhere), VoiceOver's Move up / Move down / Unpin, Done one `arrange`. A pin that won't open is drawn dimmed and its
+tap says why (`PinWords.wontOpen`, the player's notice); a listed one opens as the list's row does, an unlisted present
+one by its Navidrome id (AlbumRoute from the drawn card), an artist by Navidrome's id or as an MB artist page.
+
+**Pin controls (App/Shared/PinControls.swift).** `PinBarGlyph` - the phone's bare pin / pin.fill, last in the album's,
+the artist's and Get's `.flatToolbar` (an `if !onDesk` / `if desk == nil || !Platform.mac` around it, never `if
+#available`); `MacPinButton` - "Pin" or "Pinned" with `DWButtonStyle(kind: .on)`, last in MacAlbumPage's,
+MacArtistPage's and MacGetPage's toolbars; `PinMenuItem` - Pin / Unpin in the album's ••• (QueueMenuItems, so the
+Mac's right-click and the album page's folded ••• too) and the artist's •••; `ArtistPinRightClick` - the Mac's
+Artists rows and tiles, Pin or Unpin alone (they had no right-click); `PinUnpinItem` - the sidebar's Unpin. The two
+right-clicks go through Platform's `macContextMenu`, and test_ios_mac's right-click test names them
+(`PIN_RIGHT_CLICKS`). The artist page's ••• now shows for everyone (Pin or Unpin), Which artist is this? still only
+for whoever may.
+
+**The Mac's sidebar (App/Root/MacSidebarView.swift).** `pinnedGroup` between `library(...)` and `playlistsGroup`: no
+head with nothing pinned; one text row per pin, albums and artists together in the person's order; a click opens it on
+the Library (`AppNavigation.macOpenPin`, as a row's page is put - MacSidebar.put, `.open`, or `.stay` when it is the
+page already) or says why it won't; a right-click is Unpin. No dragging.
+
+### What /toggle is sent, and where each field comes from
+
+| kind | sent | from |
+| --- | --- | --- |
+| an album you have (its page's pin and •••; a tile's right-click) | `kind: "album"`, `pinned`, `navidrome_id`, `release_mbid`; pinning also `label`, `sub`, `cover` | Navidrome's album id; the release the id bridge says (`AlbumPageModel.store`), else Navidrome's MusicBrainz tag (a right-click, which has no bridge, the tag); the album's name, artist and coverArt |
+| an album you don't have (Get's page) | `kind: "album"`, `pinned`, `release_mbid`; pinning also `label`, `sub` | the pressing chosen (`page.chosenId`); the page's title and artist. No `navidrome_id` - so `release_mbid` is what the server's validator needs (the contract test shows the 422 without it) |
+| an artist (their page's pin and •••) | `kind: "artist"`, `pinned`, `navidrome_id`, `name`, `mbid` when known; pinning also `cover` | the route's Navidrome id; the page's name; who they are on MusicBrainz as the page settles it (said, else chosen with Which artist is this?) - the server folds the name into a `name:` ref when there's no mbid; their picture |
+| an artist (the Mac's Artists right-click) | as above | the list's artist: its id, name, MusicBrainz id and coverArt |
+
+Unpinning sends the same ids without label, sub or cover. Every key is PinToggle's (`extra="forbid"`); nothing empty
+is sent and anything too long is cut as the model's limits say (PinRules.cut).
+
+### Only the newest answer draws
+
+Every read and change goes through `inTurn`: each is sent once the one before has answered, so their answers come in
+the order they were asked. On top of that each takes a number as it goes (`book.send()`), and its answer is taken only
+when that number is newer than the last taken (`book.take(answer, asked:)`: `asked > taken`) - an older answer landing
+late is never drawn over a newer one. A person change moves `generation` on, and every task checks `under ==
+self.generation` before it sends and before it takes, so an answer asked under the last person is neither taken nor
+drawn. A change shows at once (laid over the word) and is settled by id whatever the answer; a refusal says so where it
+was made (the notice, or "Not saved." under the Pinned part).
+
+### Nothing reads a layout in the Library's pages
+
+The 1 Dec hang (above) came from the Library's top reading the window. Nothing of pins reads a frame, a top, a safe
+area or scroll geometry, or writes state from onGeometryChange: Edit's rows are a fixed height scaled with the text,
+and a drag's place is the gesture's own translation over that height (PinRules.dropIndex, dragOffset).
+tests/test_ios_pins_look.py holds Albums, Artists, the Pinned part, the tiles and the line to it.
+
+### Tests, and what each was seen catching
+
+- DeadwaxCoreTests' PinsTests (22 tests) on Fixtures/pins/answers.json - what the real routes answer, made by
+  ios/scripts/pins_answers.py (TestClient over tests/test_pins.py's fixtures): GET, Edit's PUT, the toggles for an
+  album you have, one you don't (by its release alone), an artist by MusicBrainz id and by name, an album with no
+  release id (refused), unpins, and an album gone and one missing. Decoding every answer; each toggle body as the app
+  builds it from what it has; which row is a pin; the name fold; the lines and words; the newest answer; a change laid
+  and settled; a failed first read; the shelf's order, emptiness and Find; the kept card; Edit's list; the drag.
+- tests/test_ios_pins_contract.py (6): the fixture equal to what the routes answer now; what the apps read is every
+  field a pin of each kind is sent with; every body's keys the model's, every body taken; the album you don't have
+  refused without its release; the three routes; the writes past the same-origin guard.
+- tests/test_ios_pins_look.py (5): the Library's pages read no layout; the Pinned part drawn where Core says on the
+  phone's Library alone, the page as it was without it; one model, in turn, newest only, nothing sent offline; the
+  controls and the sidebar; the guide's Pins and its checks 680-689 in their own `####` section.
+- Changed: test_ios_contract.py's and ClientTests' route counts (118); test_ios_mac.py's carried models (24) and
+  right-clicks (`PIN_RIGHT_CLICKS`: the two pin right-clicks, each through `macContextMenu`); test_ios_flat_bars.py's
+  counts (the album's bar 4, the artist's 3, Get's 2) and the pin last in each; test_ios_library_look.py's artist
+  right-click; test_ios_phone_look.py's `PINS_PAGES` (LibraryPinned and PinControls draw the phone's and the look's
+  pieces); test_ios_artist_look.py's bar (the ••• for Pin or Which artist is this?, the glyph after it), the Mac's
+  toolbar (Pin last, folded into the ••• with it) and its width (Pinned counted in: it still fits the window as it
+  opens, and folded beside a side panel); test_ios_pull_to_shuffle.py's menu section (an album's Pin after a song
+  row's Song info, before Album info - C2's order kept); test_ios_search_look.py's phone reading of `if desk == nil ||
+  !Platform.mac {` (Get's bar).
+
+Mutations, each made in the source, seen failing, and put back (a script in the scratch folder applying one exact
+replacement and restoring the file; the working tree's diff compared before and after, unchanged):
+
+| mutation | caught by |
+| --- | --- |
+| The sort moving a pin (PinShelf.albums sorting the pins by name) | PinsTests: pinsKeepThePersonsOrderWhateverTheSort, aPinTheListHasntIsDrawnFromItsOwnKeptCard |
+| The Pinned part with nothing pinned of that kind (PinShelf.shows answering true) | PinsTests: nothingPinnedOfThatKindDrawsNoPinnedPart |
+| The same in the view (AlbumsScreen drawing the part whenever the pins have answered) | test_ios_pins_look.py test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone |
+| Pinned while Find is open (PinShelf.shows without `!finding`) | PinsTests: whileFindIsOpenThePinnedPartIsntDrawn |
+| The same in the view (AlbumsScreen passing `finding: false`) | test_ios_pins_look.py test_the_pinned_part_is_drawn_where_core_says_on_the_phones_library_alone |
+| An older answer drawn after a newer one (PinBook.take without `asked > taken`) | PinsTests: onlyTheNewestAnswerIsTaken |
+| The toggle sent without the release for an album you don't have (`release_mbid` nil when there's no Navidrome id) | PinsTests: theAlbumYouDontHaveIsSentByItsReleaseAlone, eachToggleIsSentAsTheAppBuildsItFromWhatItHas, aToggleSendsNothingEmptyAndCutsWhatIsTooLong |
+| An `if #available(iOS 18, *)` round the album bar's Pin | test_ios_flat_bars.py test_the_modifier_hides_the_glass_on_ios_26_and_never_on_the_mac; test_ios_palette.py test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row |
+| A Library page reading geometry into state: the Pinned part's heading measured (`@State headingHeight`, `.onGeometryChange` writing it) | test_ios_pins_look.py test_the_librarys_pages_read_no_layout |
+| ... and Albums reading its safe area's top into state (`@State pageTop`, `.onGeometryChange`) | test_ios_pins_look.py test_the_librarys_pages_read_no_layout |
+
+### Checks run
+
+- `swift test` (DeadwaxKit, whole, on the Mac, scratch ~/Library/Caches/deadwax-swift-pins): 2803 tests in three runs,
+  all passed - 2623 in 267 suites (PinsTests' 22 among them), 168 in 21 (with DamagedCopyTests' six known issues, a
+  `withKnownIssue` not of this slice), 12 in 1. The five Core mutations above, each against PinsTests alone, then
+  Pins.swift put back.
+- Unsigned builds, through build-locked.sh: iOS Debug (generic/platform=iOS, dd-pins-ios) and Mac Catalyst Release
+  (arm64, dd-pins-mac), both BUILD SUCCEEDED on the final source, no warning from the app's code (each log's one
+  warning App Intents' metadata note). The project unchanged after both.
+- ios/scripts/check_project.py: ok. pyflakes src tests ios/scripts/pins_answers.py: clean.
+- pytest, the whole suite with `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6736 passed, 1 skipped. (A first whole run found seven
+  older tests holding the pages as they were - the artist's bar and toolbar, the phone's pieces, the menu's section,
+  Search's phone reading - each brought up to date, listed above.)
+- Every sim on Node 22.23.4, each with its own TMPDIR (a /private/var folder), ui/node_modules linked from the main
+  checkout and the link removed after: 100 of 100.
+- Not run: anything on a phone, and no Simulator. No Mac smoke run: James's Mac app was neither installed over nor
+  launched.
+
+### Not verified - only a device can say (checks 680-689)
+
+- The Pinned part on a real phone: its heading's height and its gap to All albums against the drawing, the tiles
+  lining up with the grid below, and nothing moving as the part comes or goes (first answer, a pin, an unpin).
+- Edit's drag under a finger: the grip taking it while the page still scrolls elsewhere, rows making room, the landing
+  matching where the finger stopped at the larger text sizes (the pitch is a scaled metric, never measured).
+- The bare pin glyph in the bars on iOS 26 (no glass) and before, beside the •••, at the largest text size.
+- VoiceOver: the pin's label and value, Edit's three actions and what it reads after each.
+- The Mac: the toolbar's Pin lit, the folded •••, the sidebar's Pinned between Library and Playlists, a right-click's
+  Unpin, the sidebar following a change made on a phone (it asks again only when a page with a Pin opens, the person
+  changes or deadwax comes back - not on its own).
+- Two people on two phones: each person's own pins, and none of the last person's shown after a sign-in.

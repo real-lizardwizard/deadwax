@@ -71,6 +71,7 @@ struct AppModels {
     let serverSettings: ServerSettingsModel
     let eventLog: EventLogModel
     let people: PeopleModel
+    let pins: PinsModel
 }
 
 extension EnvironmentValues {
@@ -120,6 +121,7 @@ struct CarriesApp: ViewModifier {
                 .environment(m.serverSettings)
                 .environment(m.eventLog)
                 .environment(m.people)
+                .environment(m.pins)
                 .environment(\.appModels, m)
                 .environment(\.tabBarRoom, carried.tabBarRoom)
                 .environment(\.playerClearance, carried.playerClearance)

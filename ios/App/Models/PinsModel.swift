@@ -141,6 +141,26 @@ final class PinsModel {
         } kept: {}
     }
 
+    /// One pin let go from a list of them (the Mac sidebar's right-click Unpin) - as the web's Pinned removes one: the
+    /// whole list without it, one PUT, whatever the pin still knows (a gone album's has neither Navidrome's id nor,
+    /// always, a release for a toggle to name). A refusal says so in the app's notice, naming it.
+    func unpin(_ pin: Pin, online: Bool, say: @escaping @MainActor (String) -> Void) {
+        guard online, let client = server.client, !pin.pending else { return }
+        guard book.canSave else {
+            say(PinWords.unsaved(runs: server.access.seesDetail))
+            return
+        }
+        let kind = (pins ?? []).filter { (one: Pin) -> Bool in one.kind == pin.kind && !one.pending }.map(\.key)
+        let op = PinOp.arrange(pin.kind, draft: kind.filter { (key: String) -> Bool in key != pin.key }, from: kind)
+        let admin = server.access.seesDetail
+        send(op, client: client) { [weak self] () async throws -> PinsAnswer in
+            let word = self?.book.confirmed?.pins ?? []
+            return try await client.savePins(PinRules.orderBody(PinRules.apply(op, to: word), made: word))
+        } refused: { (error: any Error) -> Void in
+            say(ErrorWords.notice(PinWords.couldnt(pin: false, pin.label), error, admin: admin))
+        } kept: {}
+    }
+
     /// One change: laid over the word at once, sent in turn, its answer - every pin - taken as the server's word when it
     /// is the newest; the change settled either way.
     private func send(_ op: PinOp, client: DeadwaxClient, request: @escaping @MainActor () async throws -> PinsAnswer,
@@ -180,16 +200,22 @@ final class PinsModel {
 /// How a Pin control is drawn and what its tap does, from the model and the page (every control's - the phone's bar
 /// glyph, the Mac's toolbar button, a menu's item): pinned or not; usable - deadwax in reach, what it pins known, the
 /// pins answered (or the first read failed); and, with deadwax's database unable to keep pins, drawn dimmed with a tap
-/// that says why.
+/// that says why (`tappable`, `unsaved`). Offline nothing is tappable: nothing is sent.
 struct PinControlState: Equatable {
     let pinned: Bool
     let usable: Bool
     let unsaved: Bool
+    /// Its tap does something: pins or unpins - or, deadwax's database unable to keep pins, says why.
+    let tappable: Bool
 
     @MainActor
     init(_ target: PinTarget?, pins: PinsModel, online: Bool) {
-        pinned = pins.pin(of: target) != nil
-        unsaved = !pins.canSave
-        usable = online && pins.known && target.map { (one: PinTarget) -> Bool in pinned || one.pinnable } == true
+        let isPinned = pins.pin(of: target) != nil
+        let cannotSave = !pins.canSave
+        let canUse = online && pins.known && target.map { (one: PinTarget) -> Bool in isPinned || one.pinnable } == true
+        pinned = isPinned
+        unsaved = cannotSave
+        usable = canUse
+        tappable = canUse || (online && pins.known && target != nil && cannotSave)
     }
 }

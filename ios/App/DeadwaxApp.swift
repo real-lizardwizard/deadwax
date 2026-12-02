@@ -41,6 +41,7 @@ struct DeadwaxApp: App {
     @State private var serverSettings: ServerSettingsModel
     @State private var eventLog: EventLogModel
     @State private var people: PeopleModel
+    @State private var pins: PinsModel
 
     /// The one background session, made before anything else can ask it.
     private static let downloadSession = DownloadSession()
@@ -94,6 +95,9 @@ struct DeadwaxApp: App {
         // page; out of reach nothing writes until a read lands again, back it reads again
         let people = PeopleModel(server: server, reachability: reachability, navigation: navigation)
         reachability.whenChanged { [weak people] in people?.reachChanged() }
+        // (pins in the apps, 27 Nov) the person's pins - one model, asked once and shared by the Library's Albums and
+        // Artists, the Mac's sidebar and every Pin control, as the web's usePins is
+        let pins = PinsModel(server: server)
         let downloads = DownloadModel(server: server, reachability: reachability, files: files, session: Self.downloadSession)
         player.connect(downloads: downloads, reachability: reachability)
         // Phase 4, slice 3: a write here to a downloaded playlist keeps it in step at once
@@ -131,6 +135,7 @@ struct DeadwaxApp: App {
             serverSettings.reset()
             eventLog.reset()
             people.reset()
+            pins.reset()
         }
         _server = State(initialValue: server)
         _player = State(initialValue: player)
@@ -155,6 +160,7 @@ struct DeadwaxApp: App {
         _serverSettings = State(initialValue: serverSettings)
         _eventLog = State(initialValue: eventLog)
         _people = State(initialValue: people)
+        _pins = State(initialValue: pins)
     }
 
     var body: some Scene {
@@ -183,6 +189,7 @@ struct DeadwaxApp: App {
                 .environment(serverSettings)
                 .environment(eventLog)
                 .environment(people)
+                .environment(pins)
                 // (the Mac app) the same models as one value, which a sheet's presenter hands on to the page in it on the
                 // Mac - where a presentation starts with an empty environment (Shared/Presenting.swift)
                 .environment(\.appModels, AppModels(
@@ -208,7 +215,8 @@ struct DeadwaxApp: App {
                     care: care,
                     serverSettings: serverSettings,
                     eventLog: eventLog,
-                    people: people))
+                    people: people,
+                    pins: pins))
                 .preferredColorScheme(.dark)
                 .tint(Palette.accent)
                 // (Noto Sans, 15 Nov) the words of every Text and control that sets no font of its own

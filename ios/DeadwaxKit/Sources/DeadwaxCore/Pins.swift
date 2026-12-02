@@ -562,6 +562,15 @@ public enum PinShelf {
         public let listed: Bool
         public var id: String { pin.key }
         public var opens: Bool { listed || PinRules.opens(pin) }
+
+        /// The album as its tile or row draws it: the list's own; else the pin's kept name and cover, over the album's
+        /// artist - or, for one that won't open, why (PinRules.line: "Removed from the collection"), as the web's
+        /// closed card says it in the artist's place.
+        public func drawn(personal: Bool) -> IndexAlbum {
+            if listed { return album }
+            return IndexAlbum(id: album.id, name: album.name, artist: opens ? pin.sub : PinRules.line(pin, personal: personal),
+                              coverArt: album.coverArt, musicBrainzId: album.musicBrainzId)
+        }
     }
 
     /// A pinned artist: their pin, and the list's artist (by Navidrome's id, else by MusicBrainz id), else one made from
@@ -678,6 +687,9 @@ public enum PinWords {
     public static func moveDown(_ name: String) -> String { "Move \(name) down" }
     public static func unpinRow(_ name: String) -> String { "Unpin \(name)" }
     public static let reorder = "Reorder"
+    /// What Edit's change did, read out (the web's Pinned `said`): "Dummy: 2 of 3", "Dummy unpinned".
+    public static func place(_ name: String, at place: Int, of count: Int) -> String { "\(name): \(place) of \(count)" }
+    public static func unpinned(_ name: String) -> String { "\(name) unpinned" }
     /// What VoiceOver reads of the control's state.
     public static func state(_ isPinned: Bool) -> String { isPinned ? pinned : notPinned }
     static let notPinned = "Not pinned"

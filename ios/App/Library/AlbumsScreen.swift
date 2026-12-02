@@ -61,6 +61,9 @@ struct AlbumsScreen: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(DownloadModel.self) private var downloads
     @Environment(Reachability.self) private var reachability
+    /// (Pins in the apps, 27 Nov) The person's pins - the Pinned part at the top of the phone's Albums page.
+    @Environment(PinsModel.self) private var pins
+    @Environment(PlayerModel.self) private var player
     /// What is typed into a pushed screen's Find - the screen's own: leaving it clears it.
     @State private var ownTyped = ""
     /// On screen (not covered by a page pushed over it).
@@ -98,6 +101,10 @@ struct AlbumsScreen: View {
 
     /// Showing: on screen, and - as a page - the one the switch shows.
     private var showing: Bool { shown && (page?.current ?? true) }
+
+    /// (Pins) The page draws a Pinned part: the phone's Library Albums page of a scope - Yours or All - never a pushed
+    /// list, Downloaded, or the Mac (whose pins are the sidebar's).
+    private var pinsHere: Bool { page != nil && !Platform.mac && scope != nil }
 
     var body: some View {
         let personal = server.access.hasLibrary
@@ -137,6 +144,11 @@ struct AlbumsScreen: View {
             if let scope, reachability.online { library.refreshIfOld(scope) }
         }
         .onDisappear { shown = false }
+        // (Pins) asked afresh each time the page shows: the server checks each album as it answers
+        .task(id: PinsPageAsk(person: server.person, online: reachability.online, showing: showing)) {
+            guard pinsHere, showing else { return }
+            pins.ask(fresh: true, online: reachability.online)
+        }
     }
 
     @ViewBuilder
@@ -339,7 +351,22 @@ struct AlbumsScreen: View {
             case .noMatch(let words):
                 ShelfNote(words)
             case .albums:
-                if let drawn { albums(drawn, personal: personal, online: online) }
+                if let drawn {
+                    // (Pins) the Pinned part over the whole list - nothing of it with nothing pinned or Find open
+                    let pinned = pinsHere ? PinShelf.albums(pins.pins, in: drawn.albums, finding: Find.finding(typed)) : []
+                    if pinned.isEmpty {
+                        albums(drawn, personal: personal, online: online)
+                    } else {
+                        VStack(alignment: .leading, spacing: 0) {
+                            LibraryPinnedPart(kind: .album, shown: pinned.map(\.pin), personal: personal,
+                                              online: online) {
+                                pinnedAlbums(pinned, personal: personal, online: online)
+                            }
+                            albums(drawn, personal: personal, online: online)
+                                .padding(.top, PinnedLook.shelfTop)
+                        }
+                    }
+                }
             }
         }
     }
@@ -385,6 +412,53 @@ struct AlbumsScreen: View {
                     }
                 }
             }
+        }
+    }
+
+    /// (Pins) The pinned albums, drawn as the list is - tiles in Grid, rows in List - in the person's order: the list's
+    /// own album where it has it, else the pin's kept card (a gone one's line saying why).
+    @ViewBuilder
+    private func pinnedAlbums(_ pinned: [PinShelf.PinnedAlbum], personal: Bool, online: Bool) -> some View {
+        let marks = library.marks
+        switch library.layout {
+        case .grid:
+            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: LibraryLook.tileRowGap) {
+                ForEach(pinned) { (one: PinShelf.PinnedAlbum) in
+                    let album = one.drawn(personal: personal)
+                    let download = downloads.album(id: album.id)
+                    LibraryTile(album: album, isNew: one.listed && personal && marks.isNew(album), download: download,
+                                dimmed: one.opens && !online && !download.hasSongsHere) {
+                        openPinned(one, personal: personal)
+                    }
+                    .opacity(one.opens ? 1 : DWPalette.off)
+                }
+            }
+        case .list:
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(pinned) { (one: PinShelf.PinnedAlbum) in
+                    let album = one.drawn(personal: personal)
+                    let download = downloads.album(id: album.id)
+                    LibraryRow(album: album, isNew: one.listed && personal && marks.isNew(album), download: download,
+                               dimmed: one.opens && !online && !download.hasSongsHere) {
+                        openPinned(one, personal: personal)
+                    }
+                    .opacity(one.opens ? 1 : DWPalette.off)
+                }
+            }
+        }
+    }
+
+    /// A pinned album's tap: its page, as a tile's - or, for one that won't open (gone, its folder missing, not in
+    /// Navidrome yet), why, in a listener's words in the app's notice.
+    private func openPinned(_ one: PinShelf.PinnedAlbum, personal: Bool) {
+        guard one.opens else {
+            player.say(PinWords.wontOpen(one.pin, personal: personal))
+            return
+        }
+        if one.listed {
+            open(one.album)
+        } else {
+            navigation.open(.album(AlbumRoute(one.drawn(personal: personal))))
         }
     }
 

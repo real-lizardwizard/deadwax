@@ -1785,9 +1785,13 @@ FLAT_BARS = {"Shared/AppBack.swift"}
 #? pieces (MacInfoSong's) - tests/test_ios_credits_look.py holds what each draws
 #? (its review, 1 Dec) and a song's Info sheet on the panel's ground (DWPalette.panel), not the page's black
 C2_PAGES = {"Info/CreditsGroup.swift", "Info/SongInfo.swift"}
+#? (pins, 27 Nov) the Library's Pinned part on the phone (iLibraryPinned's heading, Edit's rows on their hairlines) and
+#? the Pin controls - the phone's bare glyph, the Mac's toolbar button in the look's DWButtonStyle
+#? (tests/test_ios_pins_look.py holds what each draws)
+PINS_PAGES = {"Library/LibraryPinned.swift", "Shared/PinControls.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
-          | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES)
+          | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",

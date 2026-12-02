@@ -16,6 +16,10 @@ import SwiftUI
 ///   switch's pages in the person's order (Playlists aside, the group below), All's the collection's three; Downloaded on
 ///   either. The side follows where you are, and is kept on the Mac (MacSidebar.sideKey, the web's key); turning it with
 ///   a view showing opens the same kind of view on the other side (MacSidebar.sideFlip).
+/// - (Pins, 27 Nov) Pinned: one text row per pin, set in - albums and artists together in the person's order, as
+///   Playlists lists playlists (PinsModel's, the phone's and the web's own). A click opens the album or the artist on the
+///   Library (AppNavigation.macOpenPin) - or, for one that won't open, says why; a right-click is Unpin. No dragging
+///   yet. Nothing pinned: no head.
 /// - Playlists, which folds: All playlists, then yours and those shared with you, by name - at most twenty - set in.
 /// - Manage, which folds, by permission (Settings > Manage's rows): Needs a look with its count - said on the heading
 ///   while folded.
@@ -32,6 +36,9 @@ struct MacSidebarView: View {
     @Environment(RequestsModel.self) private var requests
     @Environment(QueueCountModel.self) private var queueCount
     @Environment(PlaylistsModel.self) private var playlists
+    @Environment(PinsModel.self) private var pins
+    @Environment(PlayerModel.self) private var player
+    @Environment(Reachability.self) private var reachability
     /// The Library switch's order, as this Mac keeps it (LibraryView's own).
     @AppStorage(LibraryPages.storageKey) private var savedOrder = ""
     /// The switch's side last shown, and the folded groups (the web's keys and values).
@@ -64,6 +71,7 @@ struct MacSidebarView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     row(.requests, current: current, at: at)
                     library(side: side, personal: personal, order: order, current: current, over: over, at: at)
+                    pinnedGroup(personal: personal)
                     playlistsGroup(listed, folds: folds, current: current, at: at)
                     if !manage.isEmpty {
                         manageGroup(manage, folds: folds, current: current, at: at)
@@ -87,6 +95,10 @@ struct MacSidebarView: View {
         // (slice 3's review) asked again for each person: the sidebar stays on screen while someone else signs in over
         // the app, and their reset lets go of the last one's playlists and of every page counted as showing
         .task(id: server.person) { await playlists.ask(fresh: false) }
+        // (Pins) asked for each person, and again as deadwax comes back
+        .task(id: PinsAsk(person: server.person, online: reachability.online)) {
+            pins.ask(fresh: false, online: reachability.online)
+        }
         .onAppear { queueCount.shows(.sidebar) }
         .onDisappear { queueCount.hides(.sidebar) }
         .onChange(of: server.person) { (_: Int, _: Int) -> Void in queueCount.shows(.sidebar) }
@@ -119,6 +131,66 @@ struct MacSidebarView: View {
             .padding(EdgeInsets(top: 13, leading: 8, bottom: 4, trailing: 8))
             ForEach(MacSidebar.rows(side, order: order, personal: personal), id: \.self) { (each: MacSidebar.Row) in
                 row(each, current: current, at: at)
+            }
+        }
+    }
+
+    /// (Pins) Pinned - its head (.navh, as Library's) and a row per pin, set in as a playlist's; nothing at all with
+    /// nothing pinned.
+    @ViewBuilder
+    private func pinnedGroup(personal: Bool) -> some View {
+        if let shown = pins.pins, !shown.isEmpty {
+            VStack(alignment: .leading, spacing: 1) {
+                heading(PinWords.pinned)
+                    .padding(EdgeInsets(top: 13, leading: 8, bottom: 4, trailing: 8))
+                ForEach(shown) { (pin: Pin) in
+                    pinRow(pin, personal: personal)
+                }
+            }
+        }
+    }
+
+    /// A pin's row (.nav.sub): its name, set in, in the second colour - a click its album's or artist's page, a
+    /// right-click Unpin.
+    private func pinRow(_ pin: Pin, personal: Bool) -> some View {
+        Button {
+            openPin(pin, personal: personal)
+        } label: {
+            Text(pin.label)
+                .font(Typeface.Mac.text(.base))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(DWPalette.t2)
+                .padding(.leading, 20)
+                .padding(.trailing, 8)
+                .frame(height: CGFloat(MacLook.navRowHeight))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(pin.pending ? DWPalette.off : 1)
+        .accessibilityLabel([pin.label, PinRules.line(pin, personal: personal)]
+            .filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: ", "))
+        .macContextMenu { PinUnpinItem(pin: pin) }
+    }
+
+    /// A pin's click: its album's page, or its artist's (by Navidrome's id, else their MusicBrainz id) - or, for one that
+    /// won't open, why, in the app's notice.
+    private func openPin(_ pin: Pin, personal: Bool) {
+        switch pin.kind {
+        case .album:
+            guard PinRules.opens(pin), let id = pin.navidromeId else {
+                player.say(PinWords.wontOpen(pin, personal: personal))
+                return
+            }
+            navigation.macOpenPin(.album(AlbumRoute(id: id, name: pin.label, artist: pin.sub, coverArt: pin.cover,
+                                                    musicBrainzId: pin.releaseMbid)))
+        case .artist:
+            if let id = pin.navidromeId {
+                navigation.macOpenPin(.artist(ArtistRoute(id: id)))
+            } else if let mbid = pin.mbid {
+                navigation.macOpenPin(.mbArtist(MBArtistRoute(mbid: mbid, name: pin.label)))
+            } else {
+                player.say(PinWords.wontOpen(pin, personal: personal))
             }
         }
     }

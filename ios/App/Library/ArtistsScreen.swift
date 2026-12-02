@@ -61,6 +61,9 @@ struct ArtistsScreen: View {
     @Environment(DownloadModel.self) private var downloads
     @Environment(Reachability.self) private var reachability
     @Environment(\.scenePhase) private var scenePhase
+    /// (Pins in the apps, 27 Nov) The person's pins - the Pinned part at the top of the phone's Artists page.
+    @Environment(PinsModel.self) private var pins
+    @Environment(PlayerModel.self) private var player
     /// What is typed into a pushed screen's Find - the screen's own: leaving it clears it.
     @State private var ownTyped = ""
     /// On screen (not covered by a page pushed over it).
@@ -85,6 +88,9 @@ struct ArtistsScreen: View {
     private var yours: Bool { server.access.hasLibrary && shownScope == .yours }
     private var typed: String { page?.typed.wrappedValue ?? ownTyped }
     private var current: Bool { page?.current ?? true }
+    /// (Pins) The page draws a Pinned part: the phone's Library Artists page - Yours or All - never a pushed list or the
+    /// Mac (whose pins are the sidebar's).
+    private var pinsHere: Bool { page != nil && !Platform.mac }
 
     var body: some View {
         let personal = server.access.hasLibrary
@@ -126,6 +132,11 @@ struct ArtistsScreen: View {
             if yours, reachability.online { library.refreshIfOld(.yours) }
         }
         .onDisappear { shown = false }
+        // (Pins) asked afresh each time the page shows, as the Albums page asks
+        .task(id: PinsPageAsk(person: server.person, online: reachability.online, showing: shown && current)) {
+            guard pinsHere, shown, current else { return }
+            pins.ask(fresh: true, online: reachability.online)
+        }
         .task(id: ArtistTotalsKey(scope: shownScope, serial: library.shelves[shownScope]?.serial)) {
             // (R2) the rows' songs: the scope's album index summed once per answer, never in the body
             totals = ArtistTotals.of(library.albums(shownScope)?.albums ?? [])
@@ -290,6 +301,15 @@ struct ArtistsScreen: View {
             } else if drawn.view.found.isEmpty {
                 ShelfNote(ArtistWords.noMatch(typed))
             } else {
+                // (Pins) the Pinned part over the whole list - nothing of it with nothing pinned, Find open, or the
+                // artists of this phone standing in
+                let pinned = pinsHere && !drawn.standIn
+                    ? PinShelf.artists(pins.pins, in: drawn.artists, finding: Find.finding(typed)) : []
+                if !pinned.isEmpty {
+                    LibraryPinnedPart(kind: .artist, shown: pinned.map(\.pin), personal: personal, online: online) {
+                        pinnedArtists(pinned, personal: personal, online: online)
+                    }
+                }
                 rows(drawn, personal: personal, online: online)
             }
         } else if let failure = ArtistsWaiting.failure(artists: artists.failure, yourAlbums: library.failures[.yours],
@@ -334,6 +354,39 @@ struct ArtistsScreen: View {
         }
     }
 
+    /// (Pins) The pinned artists, as rows, in the person's order: the list's own artist (its line the list's) where it
+    /// has them, else the pin's kept name and picture over "Artist". A row opens their page - by Navidrome's id, else by
+    /// their MusicBrainz id (the page of an artist you don't have) - as the list's row does.
+    @ViewBuilder
+    private func pinnedArtists(_ pinned: [PinShelf.PinnedArtist], personal: Bool, online: Bool) -> some View {
+        let place = ArtistWords.countPlace(shownScope, personal: personal)
+        let here: Set<String>? = online ? nil : artistsHere()
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(pinned) { (one: PinShelf.PinnedArtist) in
+                let line = one.listed
+                    ? ArtistTotals.rowLine(albums: one.artist.albumCount, songs: totals[one.artist.id]?.songs, place: place)
+                    : PinWords.artist
+                PinnedArtistRow(artist: one.artist, line: line,
+                                dimmed: here.map { (ids: Set<String>) -> Bool in !ids.contains(one.artist.id) } ?? false) {
+                    openPinned(one, personal: personal)
+                }
+            }
+        }
+    }
+
+    /// A pinned artist's tap: their page - or, for a pin that names nobody to open, why.
+    private func openPinned(_ one: PinShelf.PinnedArtist, personal: Bool) {
+        if one.listed {
+            navigation.open(.artist(ArtistRoute(one.artist)))
+        } else if let id = one.pin.navidromeId {
+            navigation.open(.artist(ArtistRoute(id: id, preview: one.artist)))
+        } else if let mbid = one.pin.mbid {
+            navigation.open(.mbArtist(MBArtistRoute(mbid: mbid, name: one.pin.label)))
+        } else {
+            player.say(PinWords.wontOpen(one.pin, personal: personal))
+        }
+    }
+
     private func jump(_ proxy: ScrollViewProxy, to anchor: ShelfAnchor, animated: Bool = false) {
         if animated {
             withAnimation { proxy.scrollTo(anchor, anchor: .top) }
@@ -356,6 +409,33 @@ struct ArtistRow: View {
 
     var body: some View {
         NavigationLink(value: AppRoute.artist(ArtistRoute(artist))) {
+            LibraryListRow(title: artist.name ?? "", line: line) {
+                ArtistPicture(id: artist.coverArt, side: LibraryLook.rowCover, pixels: CoverSize.row)
+            } trailing: {
+                LibraryChevron()
+            }
+            .contentShape(Rectangle())
+            .opacity(dimmed ? DWPalette.off : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(dimmed)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel([artist.name ?? "", line].filter { (part: String) -> Bool in !part.isEmpty }
+            .joined(separator: ", "))
+        .accessibilityValue(dimmed ? DownloadWords.notOnDevice(Platform.device) : "")
+    }
+}
+
+/// (Pins) A pinned artist's row: the list's row (ArtistRow's face - their round picture, name, line and chevron), its tap
+/// the Pinned part's own - a pin may name an artist the list hasn't.
+struct PinnedArtistRow: View {
+    let artist: Artist
+    let line: String
+    var dimmed = false
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
             LibraryListRow(title: artist.name ?? "", line: line) {
                 ArtistPicture(id: artist.coverArt, side: LibraryLook.rowCover, pixels: CoverSize.row)
             } trailing: {

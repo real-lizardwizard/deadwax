@@ -597,6 +597,15 @@ final class AppNavigation {
         }
     }
 
+    /// (Pins, 27 Nov) A pin's row in the sidebar: its album's or artist's page on the Library, as a playlist's row puts
+    /// its page there - nothing when it is on top already, else pushed; never over a page holding work in its place.
+    func macOpenPin(_ route: AppRoute) {
+        nowPlayingShown = false
+        let route = followed(route)
+        tab = .library
+        MacSidebar.put(route, library.last == route ? .stay : .open, on: &library, kept: kept(library))
+    }
+
     /// Where the app is, as the sidebar reads it: the tab, the Library's page, and its stacks.
     func macWhere(page: LibraryPage) -> MacSidebar.Where {
         let tab: MacSidebar.Tab

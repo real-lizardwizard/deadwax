@@ -383,6 +383,10 @@ struct AlbumView<Desk: View>: View {
                 }
                 .accessibilityLabel(AlbumPageLines.moreForAlbum)
             }
+            // (Pins, 27 Nov) the Pin, a bare glyph, last
+            ToolbarItem(placement: .topBarTrailing) {
+                PinBarGlyph(target: albumMenu?.pin)
+            }
         }
     }
 
@@ -413,6 +417,9 @@ struct AlbumView<Desk: View>: View {
         request.refresh = { refresh() }
         // (R5) Download from the ••• (the control's place on the phone): its end announced, as the control's was
         request.downloadAsked = { askedHere = true }
+        // (Pins) the page's pin: by the release the id bridge says, else Navidrome's tag - and Navidrome's id; none for
+        // an album gone from the collection
+        request.pin = model.goneButHere ? nil : PinTarget.album(album, store: model.store)
         return request
     }
 

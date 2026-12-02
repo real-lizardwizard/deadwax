@@ -12,8 +12,9 @@ import SwiftUI
 ///   (AlbumDownloadMenu), Edit the •••'s Edit album. It fits every page down to the one beside the side panel's column;
 ///   should it ever not (a long download state in the pop-up), it folds: Play, Shuffle and the album's ••• (the
 ///   right-click's items, Edit album among them). The drawing's ‹ Albums is the window's own back; Play next and
-///   Play last are the one Add to Queue (James, 16 Nov - the right-click offers that alone); Other pressings and Pin are
-///   left out (the app has no pressings to offer, and no pin on the Mac yet).
+///   Play last are the one Add to Queue (James, 16 Nov - the right-click offers that alone); Other pressings is left out
+///   (the app has no pressings to offer). (Pins, 27 Nov) **Pin** last, reading "Pinned" and lit (DWButtonStyle's `.on`)
+///   once pinned (MacPinButton) - and folded, Pin or Unpin in the •••.
 /// - The hero: the cover (132), the title (.h1), the artist in the accent - a link to their page - the meta line, when
 ///   it was last played and how often ("Played yesterday · 12 times", MacAlbumFacts - Albums' Info says the same,
 ///   check 555), the chips (whose it is, and on this Mac), the mine block's Add or Remove, and the quiet lines. A
@@ -222,6 +223,8 @@ struct MacAlbumPage: View {
                         .disabled(desk.edit == nil)
                         .accessibilityLabel(EditWords.menuItem)
                 }
+                // (Pins) Pin, or Pinned lit - the page's own pin, the •••'s (AlbumView.albumMenu)
+                MacPinButton(target: desk.menu?.pin)
             case .folded:
                 Spacer(minLength: 0)
                 // the album's ••• - the right-click's items, Download and Edit album among them

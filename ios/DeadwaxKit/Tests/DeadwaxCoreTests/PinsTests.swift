@@ -58,8 +58,9 @@ enum PinsAnswers {
             return PinTarget.artist(mbid: artist["mbid"] as? String, navidromeId: artist["navidrome_id"] as? String,
                                     name: try #require(artist["name"] as? String), cover: artist["cover"] as? String)
         }
-        return try #require(PinTarget.release(source["release"] as? String, title: try #require(source["title"] as? String),
-                                              artist: try #require(source["artist"] as? String)))
+        let title = try #require(source["title"] as? String)
+        let artist = try #require(source["artist"] as? String)
+        return try #require(PinTarget.release(source["release"] as? String, title: title, artist: artist))
     }
 
     /// A body as JSON, its keys sorted - to compare with what was sent, `canon`'d.
@@ -314,6 +315,9 @@ enum PinsAnswers {
         #expect(PinWords.couldnt(pin: true, "Dummy") == "Couldn't pin Dummy.")
         #expect(PinWords.couldnt(pin: false, "Dummy") == "Couldn't unpin Dummy.")
         #expect(PinWords.did(pin: true, "Dummy") == "Pinned Dummy" && PinWords.did(pin: false, "Dummy") == "Unpinned Dummy")
+        // Edit's, read out as the web's Pinned says them
+        #expect(PinWords.place("Dummy", at: 2, of: 3) == "Dummy: 2 of 3" && PinWords.unpinned("Dummy") == "Dummy unpinned")
+        #expect(PinWords.moveUp("Dummy") == "Move Dummy up" && PinWords.moveDown("Dummy") == "Move Dummy down")
         #expect(PinTarget.release("44444444-4444-4444-8444-444444444444", title: " ", artist: "")?.name == "the album")
         // a refusal, said as ErrorWords says deadwax's own words
         let refused = APIFailure.answered(.init(status: 422, method: "POST", path: "/me/pins/toggle",
@@ -330,15 +334,19 @@ enum PinsAnswers {
         var book = PinBook()
         let first = book.send()
         let second = book.send()
-        #expect(book.take(newer, asked: second))
+        let tookNewer = book.take(newer, asked: second)
+        #expect(tookNewer)
         // the first ask's answer, landing after the second's: never drawn over it
-        #expect(!book.take(older, asked: first))
+        let tookOlder = book.take(older, asked: first)
+        #expect(!tookOlder)
         #expect(book.confirmed == newer && book.shown?.map(\.key) == newer.pins.map(\.key))
         // the same answer again is no newer
-        #expect(!book.take(older, asked: second))
+        let tookAgain = book.take(older, asked: second)
+        #expect(!tookAgain)
         // the next ask's answer is
         let third = book.send()
-        #expect(book.take(older, asked: third) && book.confirmed == older)
+        let tookNext = book.take(older, asked: third)
+        #expect(tookNext && book.confirmed == older)
     }
 
     @Test func aChangeShowsAtOnceAndTheServersWordAfter() throws {
@@ -346,7 +354,8 @@ enum PinsAnswers {
         var book = PinBook()
         #expect(book.shown == nil && !book.known && book.canSave)
         let asked = book.send()
-        #expect(book.take(start, asked: asked))
+        let took = book.take(start, asked: asked)
+        #expect(took)
         let get = try PinsAnswers.step("an album you don't have")
         let target = try PinsAnswers.target(try #require(get.source))
         let ref = book.pendingRef()
@@ -356,7 +365,9 @@ enum PinsAnswers {
         #expect(PinRules.orderBody(book.shown ?? [], made: book.confirmed?.pins).pins.map(\.ref) == ["store:1"])
         // the server's answer, and the change settled: the server's word alone
         let answered = book.send()
-        #expect(book.take(try PinsAnswers.answer(get), asked: answered))
+        let answer = try PinsAnswers.answer(get)
+        let tookAnswer = book.take(answer, asked: answered)
+        #expect(tookAnswer)
         book.settle(id)
         #expect(book.shown?.map(\.ref) == ["release:44444444-4444-4444-8444-444444444444", "store:1"])
         // a change deadwax wouldn't keep goes back to the server's word
@@ -443,6 +454,13 @@ enum PinsAnswers {
         #expect(pinned[1].album.name == "Gone" && !pinned[1].opens && pinned[1].id == "album:store:2")
         // by its release, the list's own
         #expect(pinned[2].album == list[0])
+        // drawn: the list's own as it is; a kept card over its artist; one that won't open over why, as the web's closed
+        // card - gone from the collection, or with logins off from your library
+        #expect(pinned[2].drawn(personal: true) == list[0])
+        #expect(pinned[0].drawn(personal: true).artist == "Portishead")
+        #expect(pinned[1].drawn(personal: true).artist == PinWords.gone)
+        #expect(pinned[1].drawn(personal: false).artist == PinWords.goneYours)
+        #expect(pinned[1].drawn(personal: true).name == "Gone" && pinned[1].drawn(personal: true).coverArt == "pin-cover")
         // artists: by Navidrome's id, else by MusicBrainz id, else the pin's card
         let artists = [Artist(id: "ar-portishead", name: "Portishead", musicBrainzId: "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11")]
         let artistPins = [Pin(kind: .artist, ref: "mb:8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11", label: "Portishead",
