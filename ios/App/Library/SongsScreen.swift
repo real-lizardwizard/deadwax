@@ -9,8 +9,8 @@ import SwiftUI
 /// SongsFoot, SongsList, SongWords); SongsModel holds the list.
 ///
 /// Two ways it is drawn (question 32). As the Library's Songs page (`page`), under the switch, where the collection is
-/// the Library (no library of your own): the switch's Find, bar and •••, and a pull that shuffles the Library (3.5),
-/// never refreshes. Pushed on the tab's path with a library of your own (All music's All songs, AppRoute.allSongs): its
+/// the Library (no library of your own): the switch's Find, bar and •••, and a pull that shuffled the Library (3.5) and
+/// since 2 Dec plays a random album (RandomPullBandView), never refreshes. Pushed on the tab's path with a library of your own (All music's All songs, AppRoute.allSongs): its
 /// own title and Find, pull to refresh - and the collection's own Shuffle at its head (ShuffleSongs.tsx's, `.allSongs`),
 /// asked ahead as it shows.
 ///
@@ -27,7 +27,8 @@ struct SongsScreen: View {
         let typed: Binding<String>
         /// The page the switch shows.
         let current: Bool
-        let pulling: PullShuffling
+        /// (2 Dec) Its pull: a random album - nil on the Mac, which has no pull.
+        let pull: LibraryPull?
         /// (R2b) Yours | All at the end of its line, where it shows.
         var sides: LibrarySideChoice? = nil
     }
@@ -149,9 +150,9 @@ struct SongsScreen: View {
                             .frame(height: 0)
                             .id(ShelfAnchor.top)
                             .overlay(alignment: .bottom) {
-                                // the pull's graphic, in the room the pull opens above the first row (3.5)
-                                if let page {
-                                    PullShuffleGraphic(state: page.pulling.state, can: page.pulling.can)
+                                // (2 Dec) the pull's band, in the room the pull opens above the first row
+                                if let pull = page?.pull {
+                                    RandomPullBandView(pull: pull)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -163,7 +164,7 @@ struct SongsScreen: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 24)
                 }
-                .pullsToShuffle(page?.pulling)
+                .pullsToShuffle(page?.pull?.pulling)
                 // a row's Add to Queue swipe standing open shuts when the songs change (a refresh, a page landing, Find)
                 .shutsQueueSwipes(on: songs.paging.items.map(\.id))
                 .onChange(of: typed) { _, _ in jump(proxy) }

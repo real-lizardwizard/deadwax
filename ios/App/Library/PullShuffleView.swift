@@ -47,13 +47,39 @@ final class ShufflePull {
     }
 }
 
-/// What a page's scroll view needs to pull to shuffle: the page's pull, what the Shuffle can do, whether it pulls now (the
-/// page shown, on screen), and the shuffle to start.
+/// What a page's scroll view needs to pull: the page's pull, whether a release would play now, whether it pulls now (the
+/// page shown, on screen), and what the release starts - an album's or a playlist's page its Shuffle, by what the Shuffle
+/// can do; (2 Dec) a page of the Library's switch its random album, by its band (notes/ios.md "The Library's pull plays a
+/// random album (2 Dec)").
 struct PullShuffling {
     let state: ShufflePull
-    let can: ShuffleCan
+    /// A release would play: what the pull arms by.
+    let ready: Bool
     let on: Bool
     let start: () -> Void
+
+    /// An album's or a playlist's page (`.page`): it arms when its Shuffle can start.
+    init(state: ShufflePull, can: ShuffleCan, on: Bool, start: @escaping () -> Void) {
+        self.init(state: state, ready: can.starts, on: on, start: start)
+    }
+
+    /// (2 Dec) A page of the Library's switch: it arms only when its band has an album with its songs in hand.
+    init(state: ShufflePull, band: RandomPullBand, on: Bool, start: @escaping () -> Void) {
+        self.init(state: state, ready: band.armable, on: on, start: start)
+    }
+
+    private init(state: ShufflePull, ready: Bool, on: Bool, start: @escaping () -> Void) {
+        self.state = state
+        self.ready = ready
+        self.on = on
+        self.start = start
+    }
+
+    /// (2 Dec) The pull reads iOS 18's scroll geometry: on iOS 17 there is none, so nothing is asked ahead for it.
+    static var available: Bool {
+        if #available(iOS 18.0, *) { return true }
+        return false
+    }
 }
 
 extension View {
@@ -99,7 +125,7 @@ private struct PullsToShuffle: ViewModifier {
                 Double(-(geometry.contentOffset.y + geometry.contentInsets.top))
             } action: { (_: Double, pulled: Double) -> Void in
                 guard pulling.on else { return }
-                state.moved(pulled, ready: pulling.can.starts)
+                state.moved(pulled, ready: pulling.ready)
             }
             .onScrollPhaseChange { (_: ScrollPhase, phase: ScrollPhase) -> Void in
                 guard pulling.on else { return }
@@ -108,7 +134,7 @@ private struct PullsToShuffle: ViewModifier {
                     state.interrupted()
                     return
                 }
-                if state.phase(interacting: phase == .interacting, ready: pulling.can.starts) { pulling.start() }
+                if state.phase(interacting: phase == .interacting, ready: pulling.ready) { pulling.start() }
             }
             .onChange(of: scenePhase) { (_: ScenePhase, now: ScenePhase) -> Void in
                 if now != .active { state.interrupted() }

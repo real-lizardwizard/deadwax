@@ -504,7 +504,7 @@ The rest of the differences:
 
 - **Pull to refresh** isn't on the Mac: macOS refuses it in the Mac's layout. **View > Refresh** (⌘R) does what the
   page's pull does on the phone, on every page that has one - and on the Library, an album and a playlist, whose pull
-  shuffles on the phone, what their **•••** > **Refresh** does. Refresh is dimmed on a page that has none, while one is
+  plays music on the phone (a random album, or the album or playlist shuffled), what their **•••** > **Refresh** does. Refresh is dimmed on a page that has none, while one is
   on its way, and while a sheet is up - unless the page in front inside the sheet has a refresh of its own (Edit
   album's release page).
 - **Right-click** a song, an album or a playlist for the menu its **•••** has: a song's row (on an album, a playlist,
@@ -973,41 +973,57 @@ the Mac's sidebar, so one pinned on any of them is pinned on them all.
   Albums again. If deadwax's database can't keep pins the controls are dimmed too, and a tap says so (to whoever runs
   deadwax, why).
 
+### A random album from the pull
+
+**Pull down** on any page of the Library - Albums, Playlists, Artists or Songs - a good way past its top, and it
+plays an album picked at random. As the page comes down, a band opens above the first row showing the album it will
+play: its cover, "Pull to play a random album", its name and "artist · year · N songs" (say "Pink Floyd · 1975 · 5
+songs"). At the line the phone ticks and the words turn purple: "Release to play". Let go then and the album plays
+from its first song, in order - as its own page's **Play** plays it, not shuffled. Push back up a little before you
+let go and it's "Pull to play a random album" again; let go before the line and nothing plays. It's always an album,
+whichever page you pull: never a random artist or playlist.
+
+- **From the side you're on**: your library on **Yours**, all music on **All** (without a library of your own, the
+  collection's albums).
+- **A new pick each time**: never the album playing now, and never the one it picked last; otherwise plain chance, with
+  no weighting by plays. With only two albums it's never the one playing, and with only one it plays that one even if
+  it's playing.
+- **Ready before you let go**: the album is picked, and its songs fetched, as the Library comes into view and again
+  each time you use the pull, so the music starts the moment you let go. Until its songs are here the band says
+  "Finding an album…" and the pull doesn't tick or play. A pick made more than ten minutes ago is picked again as the
+  Library next comes into view, and one that starts playing some other way is replaced at once.
+- **While deadwax can't be reached** it picks from the albums downloaded on this phone and plays the songs of it that
+  are here. With nothing downloaded the band says "Nothing on this iPhone to play"; with no albums on the side you're
+  on, "No albums here to play" - no cover, and no tick.
+
+A pull never refreshes the Library: it asks for itself as it comes into view, and ••• > Refresh asks now. The lists
+opened over the Library - Downloaded, Downloaded playlists, and All albums from See All music - still refresh when
+pulled. An album's page and a playlist's still pull to shuffle that album or playlist (see [An album's
+page](#an-albums-page)). With **Reduce Motion** on, the band's words change at once. **VoiceOver** and Switch Control
+don't read the band; ••• > Shuffle is there for them. On **iOS 17** there's no pull. The Mac has no pull.
+
 ### Shuffling your library
 
-**Pull down** on any page, a good way past its top: a ring round the shuffle mark fills as
-you pull, the mark growing and turning, "Pull to shuffle" under it. At the line the phone ticks, the ring
-becomes a purple disc, and it says "Release to shuffle" - let go then, and your library plays shuffled
-("Shuffling"). Push back up a little before you let go and it's the ring again (pull down again for
-another tick); let go before the line and nothing plays. A pull never refreshes the Library now: it asks
-for itself as it comes into view, and ••• > Refresh asks now. **All**'s pages shuffle the whole collection. The
-lists opened over the Library - Downloaded, Downloaded playlists, and All albums from See All music - still refresh
-when pulled. An album's page and a
-playlist's pull the same way, shuffling that album or playlist (see [An album's page](#an-albums-page)).
+**••• > Shuffle** shuffles your library (the Library's pull did too, until it began playing a random album): **All**'s
+pages shuffle the whole collection.
 
 It's deadwax's shuffle, the web app's Library > Shuffle: every song of your library (of the collection,
 without a library of your own) once, in an order deadwax makes, played from the first. Its first 200
 songs are fetched before you ask - as the Library comes into view, and again when that was more than ten
-minutes ago - so the music starts the moment you let go. More are added to the end of the Queue as it plays,
+minutes ago - so the music starts the moment you tap. More are added to the end of the Queue as it plays,
 whenever fewer than 50 of its songs are left after the one playing, until every song is in. With Repeat
 All, once they've all played, a new order begins, never with the song that just ended. If deadwax no
 longer has the order (it restarted, or a day went by), a new one carries on and the app says "Your
 shuffle started over - deadwax no longer had its order", once. With Normalization on, each song is
 levelled on its own, as a playlist's are.
 
-Until its first songs are here, the ring fills but never turns purple, and says "Getting ready…". If
-deadwax couldn't get them ready, it says "Couldn't get your songs ready to shuffle" - or, for a library of
-more than 200,000 songs, "Your library is too big to shuffle here" - and tries again the next time the
-Library comes into view, or with ••• > Refresh. With no songs at all, there's no Shuffle in the ••• and
-nothing to pull.
+Until its first songs are here, ••• > Shuffle reads **Getting Ready…**, dimmed. If deadwax couldn't get them ready,
+it says why in its place, dimmed - that it couldn't get your songs ready to shuffle, or, for a library of more than
+200,000 songs, that it's too big to shuffle here - and tries again the next time the Library comes into view, or with
+••• > Refresh. With no songs at all, there's no Shuffle in the •••.
 
-While deadwax can't be reached, it shuffles the songs on this phone instead: ••• > **Shuffle Downloads**,
-or the pull's "Pull to shuffle your downloads". With nothing downloaded there's no Shuffle in the •••, and
-the pull says "Nothing on this phone to shuffle".
-
-With **Reduce Motion** on, the mark doesn't grow, turn or spin; the ring still fills as you pull, and the
-states change at once. **VoiceOver** and Switch Control use ••• > Shuffle; the pull's graphic isn't read.
-On **iOS 17** there's no pull, only ••• > Shuffle.
+While deadwax can't be reached, it shuffles the songs on this phone instead: ••• > **Shuffle Downloads**. With
+nothing downloaded there's no Shuffle in the •••.
 
 **Downloaded** (in the Library's •••) is every album with a song on this phone, whoever's library it's in, drawn as
 the other lists are: the same orders, Find, headers and index. An album your library is downloading by
@@ -1049,12 +1065,12 @@ Library - see [Set up Navidrome](#set-up-navidrome).
   below), then the **•••**, then the **pin** ([Pins](#pins)) - purple words and bare glyphs, with no circle behind
   any of them. The ••• has **Pin** or **Unpin** too. Swipe from the screen's left edge to go back, as anywhere in the
   app.
-- **Pull down** at the top of the page, a good way past it, as on the Library's pages (see [Shuffling your
-  library](#shuffling-your-library)): the ring over the cover fills, "Pull to shuffle"; at the line a tick and the
-  purple disc, "Release to shuffle"; let go and the album plays just as **Shuffle** plays it. While deadwax can't be
-  reached, or for an album gone from the collection, it's only the album's songs on the phone ("Pull to shuffle the
-  songs on this phone"), or "Nothing on this phone to shuffle" with none. While the album is still loading, or
-  couldn't be loaded, the pull shows nothing and plays nothing. A pull doesn't refresh the page any more: ••• >
+- **Pull down** at the top of the page, a good way past it (the Library's pages play a random album instead - see [A
+  random album from the pull](#a-random-album-from-the-pull)): the ring over the cover fills, "Pull to shuffle"; at
+  the line a tick and the purple disc, "Release to shuffle"; let go and the album plays just as **Shuffle** plays it.
+  While deadwax can't be reached, or for an album gone from the collection, it's only the album's songs on the phone
+  ("Pull to shuffle the songs on this phone"), or "Nothing on this phone to shuffle" with none. While the album is
+  still loading, or couldn't be loaded, the pull shows nothing and plays nothing. A pull doesn't refresh the page any more: ••• >
   **Refresh** does (while deadwax can't be reached, it checks whether it's back), and an album that couldn't be
   loaded has **Try Again** under why.
 - **About**, under Play and Shuffle (and under Add to my library, and the notes under it, where it has them), above
@@ -1438,7 +1454,7 @@ the Navidrome account deadwax uses:
 
 Each group is in Navidrome's order, by name, and shows only when it has playlists. The list is asked
 for each time the page comes into view, and when you come back to the app on it; ••• > Refresh asks now
-(a pull down [shuffles your library](#shuffling-your-library), as on Albums). **Find** (the magnifying glass)
+(a pull down [plays a random album](#a-random-album-from-the-pull), as on Albums). **Find** (the magnifying glass)
 keeps the playlists whose name holds every word you type, in any order, From files opened while it
 finds; with none, "No playlists match “…”." If deadwax can't be asked, it says "Couldn't list your
 playlists." and why - over the list as it was, or with **Try Again** when there's no list to show.
@@ -1620,7 +1636,7 @@ for the break-glass `deadwax` sign-in, the page is **Artists**, the whole collec
 The list is asked for each time the page comes into view, and with ••• > Refresh; until it comes, what was
 last listed shows. If deadwax can't be asked, the list stays as it was, under "Couldn't update this list -
 showing it as it was." An empty Your artists says "No artists in your library yet.", with **See All
-Music**. A pull shuffles, as on the other pages.
+Music**. A pull plays a random album, as on the other pages.
 
 **An artist's page**: their round picture beside their name, with who they are on MusicBrainz under it ("Group ·
 Sydney · since 1973") once deadwax has asked - its place kept, blank until it comes, so Play doesn't move as it lands;
@@ -1899,8 +1915,8 @@ a page among your own albums and artists.
   its first songs fetched as All songs opens, so it plays the moment you tap. Until then it reads "Getting
   Ready…", dimmed; if deadwax couldn't get them ready, it stays dimmed with why under it ("Couldn't get your
   songs ready to shuffle"), and tries again the next time All songs opens. The Library's own Shuffle still
-  shuffles only your library. On the Songs page (logins off) the ••• Shuffle and the pull shuffle the
-  collection, as on the other pages.
+  shuffles only your library. On the Songs page (logins off) the ••• Shuffle shuffles the collection, and the pull
+  plays a random album, as on the other pages.
 - The songs are fetched the first time Songs opens, and kept while the app runs, with your place in them.
   ••• > Refresh (the Songs page) or a pull (All songs) fetches them again from the top. If the next 100
   can't be fetched, the songs so far stay, with why and **Try Again** under them; if a refresh can't be,
@@ -4208,8 +4224,8 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   it never moves under your finger; until then the list you were on stays, with every album not on the
   phone dimmed. ••• > **Your Albums** (or **Albums**, without a library of your own) takes you to the full
   list, dimmed but for what's here; ••• > Refresh checks whether deadwax is back; ••• > **Shuffle
-  Downloads**, or a pull, shuffles the songs on the phone (see [Shuffling your
-  library](#shuffling-your-library)).
+  Downloads** shuffles the songs on the phone (see [Shuffling your library](#shuffling-your-library)), and a pull
+  plays a random album of those downloaded ([A random album from the pull](#a-random-album-from-the-pull)).
 - **The Queue** dims the songs that aren't on the phone; a tap on one does nothing (see [the Queue](#queue)).
 - **An album's page** shows what's on the phone, dims the rest, and Play, Shuffle and a pull down play only
   the songs here ("Pull to shuffle the songs on this phone"). An album with nothing here says "This album isn't on
@@ -8823,6 +8839,43 @@ row shows a bigger copy of its cover the app already has, or one that arrives fi
   Size**.
 - **767 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 760
   to 765. On the Mac: 766.
+
+#### The Library's pull plays a random album (780-790)
+
+James, 27 Nov: "Also I think pulling down in library should pick a random album to play, not shuffle everything." (see
+[A random album from the pull](#a-random-album-from-the-pull)). Still app 0.13 (13), any deadwax; the phone only, on
+iOS 18 or later. The band's words are App Design's, which James hasn't seen yet - say if any read wrong.
+
+- **780 Yours.** **Not done yet.** On Albums, with Yours chosen, pull down slowly: a band opens above the first row
+  with an album's cover, "Pull to play a random album", its name and "artist · year · N songs" under it. At the line
+  the phone ticks and the words turn purple: "Release to play". Let go: that album plays from its first song, in
+  order - the Queue shows its songs as its own page's Play would, not shuffled. Is it one of your albums? Does the
+  band sit in the gap the pull opens, at your text size, and does the music start the moment you let go?
+- **781 All.** **Not done yet.** Choose **All** and pull again: the album comes from all music, not only your library
+  (pull a few times until it shows one that isn't yours).
+- **782 Every page.** **Not done yet.** Swipe to Playlists, then Artists, and pull on each: the band, and the album it
+  shows, play an album - never a playlist or an artist. With logins off (or on a person without a library of their
+  own), the Songs page too.
+- **783 A new pick each time.** **Not done yet.** Pull and play an album, then pull again (straight away, and again a
+  few times): each time a different album, never the one playing and never the one just shown. Right after a release,
+  the band may say "Finding an album…" for a moment, without a tick - let go then and nothing plays. Pull past the line
+  and push back up before letting go: nothing plays, and the next pull shows the same album.
+- **784 Started some other way.** **Not done yet.** Note the album the band shows, push back without playing it, open
+  that album and tap **Play**, then go back to the Library and pull: a different album.
+- **785 Offline, with downloads.** **Not done yet.** Turn on Airplane Mode (and WireGuard off), open the Library and
+  pull: only albums downloaded on this phone are shown, and the one released plays only its songs that are here.
+- **786 Offline, with nothing downloaded.** **Not done yet.** As 785 on a phone (or as a person) with nothing
+  downloaded: the band says "Nothing on this iPhone to play", with no cover, no tick, and nothing plays.
+- **787 One album, and two.** **Not done yet.** Signed in as a person whose library holds one album, on Yours: the pull
+  plays it - and pulled again while it plays, plays it again from its first song. Add a second album to their library:
+  each pull plays the one not playing, turn and turn about. With no albums at all on Yours, the band says "No albums
+  here to play" and nothing plays.
+- **788 An album's and a playlist's pull.** **Not done yet.** Open an album and pull down on its page: the ring and
+  "Pull to shuffle", "Release to shuffle" - the album plays shuffled, as before. The same on a playlist's page.
+- **789 Shuffle in the •••.** **Not done yet.** On the Library, ••• > **Shuffle** still shuffles your whole library (on
+  All, all music; offline, **Shuffle Downloads** the songs on the phone). On the Mac, the Library's toolbar
+  **Shuffle** does too, and its pages have no pull and no band.
+- **790 Both phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 780 to 788.
 
 ## What it can't do yet
 

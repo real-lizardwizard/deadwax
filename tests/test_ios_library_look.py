@@ -973,7 +973,8 @@ def test_a_chosen_all_stays_all_when_deadwax_drops_out():
     # deadwax coming back with Yours' Albums still Downloaded: All's Albums is the collection's all the same
     pager = flat(body(view, "private func pager(albums: AlbumList)"))
     assert "let list = side.albums(albums)" in pager
-    assert "pageView(each, albums: list, can: can, current: each == shownPage)" in pager
+    # (2 Dec) no `can:` - the pages' pull plays a random album now, the Shuffle the •••'s alone
+    assert "pageView(each, albums: list, current: each == shownPage)" in pager
 
 
 def test_all_is_wired_to_the_collections_albums_artists_and_shuffle():

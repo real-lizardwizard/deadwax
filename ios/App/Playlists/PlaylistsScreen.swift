@@ -10,8 +10,8 @@ import SwiftUI
 /// The list is PlaylistsModel's, one per person: asked afresh each time the page is the one shown (the app coming back
 /// to the front on it included), drawn meanwhile from what is in hand; a failure with a list in hand leaves the list and
 /// says so at the top; with none, why, and Try again. Find is the switch's: the playlists whose name holds every word
-/// typed (PlaylistRules.found), From files opened while it finds - or "No playlists match “…”.". A pull shuffles (3.5),
-/// never refreshes; the •••'s Refresh asks now. While deadwax can't be reached nothing is asked: the list in hand draws,
+/// typed (PlaylistRules.found), From files opened while it finds - or "No playlists match “…”.". A pull shuffled (3.5),
+/// and since 2 Dec plays a random album (RandomPullBandView), never a playlist; it never refreshes; the •••'s Refresh asks now. While deadwax can't be reached nothing is asked: the list in hand draws,
 /// a playlist whose page isn't in hand with a song of it on this phone dimmed (it opens nothing), and with no list the
 /// page says the playlists show once deadwax is back.
 ///
@@ -30,8 +30,8 @@ struct PlaylistsPage: View {
     let typed: Binding<String>
     /// The page the switch shows.
     let current: Bool
-    /// The page's pull to shuffle.
-    let pulling: PullShuffling
+    /// (2 Dec) The page's pull: a random album - nil on the Mac, which has no pull.
+    let pull: LibraryPull?
     /// New playlist's sheet, while it is up - the bar's + opens it.
     @Binding var newSheet: NewSheet?
     /// (R2b) Yours | All at the end of its line, where it shows.
@@ -68,15 +68,18 @@ struct PlaylistsPage: View {
                             .frame(height: 0)
                             .id(ShelfAnchor.top)
                             .overlay(alignment: .bottom) {
-                                PullShuffleGraphic(state: pulling.state, can: pulling.can)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                // (2 Dec) the pull's band, in the room the pull opens above the first row
+                                if let pull {
+                                    RandomPullBandView(pull: pull)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         content(online: online)
                     }
                     .padding(.horizontal, Self.edge)
                     .padding(.bottom, 24)
                 }
-                .pullsToShuffle(pulling)
+                .pullsToShuffle(pull?.pulling)
                 .onChange(of: typed.wrappedValue) { _, _ in jump(proxy) }
                 .onChange(of: navigation.libraryScrollToTop) { _, _ in
                     // the Library tab tapped at its root: the page shown goes to its top

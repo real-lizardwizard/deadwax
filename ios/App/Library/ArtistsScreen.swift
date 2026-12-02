@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// Two ways it is drawn, as AlbumsScreen is. As the Library's Artists page (`page`), under the switch: the person's scope
 /// (Your artists, or Artists), the switch's Find, bar and ••• (the order is the •••'s, question 26), and a pull that
-/// shuffles (3.5), never refreshes. Pushed on the tab's path (All music's All artists, AppRoute.artists): its own title,
+/// shuffled (3.5) and since 2 Dec plays a random album (RandomPullBandView), never refreshes. Pushed on the tab's path (All music's All artists, AppRoute.artists): its own title,
 /// Find and order, and pull to refresh.
 ///
 /// The list is asked as the screen shows and each time it shows again (the page the switch shows, the app back in front
@@ -31,7 +31,8 @@ struct ArtistsScreen: View {
         let typed: Binding<String>
         /// The page the switch shows.
         let current: Bool
-        let pulling: PullShuffling
+        /// (2 Dec) Its pull: a random album - nil on the Mac, which has no pull.
+        let pull: LibraryPull?
         /// (R2) The top's All: the collection's artists, in the page's place - nil for the person's scope.
         var scope: AlbumScope?
         /// (R2b) Yours | All at the end of its line, where it shows.
@@ -210,9 +211,9 @@ struct ArtistsScreen: View {
                             .frame(height: 0)
                             .id(ShelfAnchor.top)
                             .overlay(alignment: .bottom) {
-                                // the pull's graphic, in the room the pull opens above the first row (3.5)
-                                if let page {
-                                    PullShuffleGraphic(state: page.pulling.state, can: page.pulling.can)
+                                // (2 Dec) the pull's band, in the room the pull opens above the first row
+                                if let pull = page?.pull {
+                                    RandomPullBandView(pull: pull)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -224,7 +225,7 @@ struct ArtistsScreen: View {
                     .padding(.bottom, 24)
                 }
                 .scrollIndicators(entries.isEmpty ? .automatic : .hidden)
-                .pullsToShuffle(page?.pulling)
+                .pullsToShuffle(page?.pull?.pulling)
                 .overlay(alignment: .trailing) {
                     if !entries.isEmpty {
                         ShelfIndexStrip(entries: entries, years: false, momentum: momentum) { (group: Int) -> Void in

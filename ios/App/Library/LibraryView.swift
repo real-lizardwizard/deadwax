@@ -11,7 +11,9 @@ import SwiftUI
 /// music's submenu - All albums, All artists, All songs; Refresh, Edit order); and under them the pages side by side, a
 /// swipe moving between them as the switch does - each following the other. The Library opens on the
 /// first page of the order, and on it again for a new person; after that, on the one last shown. Pulling a page down
-/// shuffles your library (2.8's PullShuffle; 3.5's graphic) - never refreshes: the Library refreshes itself as it
+/// shuffled your library (2.8's PullShuffle; 3.5's graphic); since 2 Dec (notes/ios.md "The Library's pull plays a
+/// random album (2 Dec)") it plays a random album from the side shown, shown in a band before the release
+/// (RandomPullBandView, RandomAlbumModel) - the iPhone's alone. It never refreshes: the Library refreshes itself as it
 /// shows, and the •••'s Refresh asks now.
 ///
 /// THE TOP (the squared look, 14 Nov - LibraryTop): James, "the search bar is kinda in the way". Since the redesign's
@@ -88,6 +90,8 @@ struct LibraryView<Desk: View>: View {
     @State private var playlistsPull = ShufflePull()
     @State private var artistsPull = ShufflePull()
     @State private var songsPull = ShufflePull()
+    /// (2 Dec) The album every page's pull plays: picked, and its songs asked, ahead (RandomAlbumModel) - the phone's.
+    @State private var randomAlbum = RandomAlbumModel()
     @State private var editingOrder = false
     /// New playlist's sheet (the Playlists page's +), while it is up.
     @State private var newPlaylist: PlaylistsPage.NewSheet?
@@ -126,8 +130,16 @@ struct LibraryView<Desk: View>: View {
             }
             .onChange(of: navidromeAnswers) { _, _ in setUpDone() }
             .onChange(of: serverSettings.flow.saving) { _, _ in setUpDone() }
+            .background {
+                // (2 Dec) the pull's album looked at again as what it hangs on changes - in a view of its own, so the
+                // album playing changing redraws it and not the Library
+                if pullsHere {
+                    RandomPickWatch(from: randomFrom) { lookRandom() }
+                }
+            }
             .onAppear {
                 look()
+                lookRandom()
                 // (the Mac app, slice 2) the Mac's window opened again: on the page it showed (never set on the iPhone)
                 if page == nil { show(navigation.macLibraryPage ?? LibraryPages.first(shownOrder)) }
                 guard !shownOnce else { return }
@@ -142,10 +154,12 @@ struct LibraryView<Desk: View>: View {
             .onChange(of: navigation.tab) { _, tab in
                 look()
                 if tab == .library, reachability.online { shown() }
+                if tab == .library { lookRandom() }
             }
             .onChange(of: scenePhase) { _, phase in
                 look()
                 if phase == .active, navigation.tab == .library, reachability.online { shown() }
+                if phase == .active, navigation.tab == .library { lookRandom() }
             }
             .onChange(of: navigation.library.count) { _, _ in look() }
             .onChange(of: reachability.pathKnown) { _, _ in look() }
@@ -171,6 +185,9 @@ struct LibraryView<Desk: View>: View {
                 settingUp = false
                 clearFind()
                 shown()
+                // (2 Dec) nothing of the last person's pick, nor its ask, lands
+                randomAlbum.reset()
+                lookRandom()
             }
             .onChange(of: library.scope) { _, scope in
                 // who the person is came in (or changed): the Shuffle of their scope
@@ -343,7 +360,7 @@ struct LibraryView<Desk: View>: View {
                         // identified by the page itself, not its `id` string: scrollPosition(id:) matches the views' ids
                         // against its binding's type, LibraryPage
                         ForEach(order, id: \.self) { (each: LibraryPage) in
-                            pageView(each, albums: list, can: can, current: each == shownPage)
+                            pageView(each, albums: list, current: each == shownPage)
                                 .containerRelativeFrame([.horizontal, .vertical])
                         }
                     }
@@ -451,35 +468,71 @@ struct LibraryView<Desk: View>: View {
     }
 
     @ViewBuilder
-    private func pageView(_ each: LibraryPage, albums: AlbumList, can: ShuffleCan, current: Bool) -> some View {
+    private func pageView(_ each: LibraryPage, albums: AlbumList, current: Bool) -> some View {
         let pulls = current && onScreen
         // (R2b) Yours | All at the end of each page's line, where it shows
         let sides = sideChoice
         switch each {
         case .albums:
             ZStack {
-                AlbumsScreen(list: albums, page: AlbumsScreen.Page(typed: $findAlbums, current: current, pulls: pulls,
-                                                                   pull: albumsPull, shuffle: can, start: shuffleNow,
-                                                                   sides: sides))
+                AlbumsScreen(list: albums, page: AlbumsScreen.Page(typed: $findAlbums, current: current,
+                                                                   pull: pull(albumsPull, on: pulls), sides: sides))
                     // another scope (or Downloaded) is another list: its own place in it
                     .id(albums)
             }
         case .playlists:
-            PlaylistsPage(typed: $findPlaylists, current: current,
-                          pulling: PullShuffling(state: playlistsPull, can: can, on: pulls, start: shuffleNow),
+            PlaylistsPage(typed: $findPlaylists, current: current, pull: pull(playlistsPull, on: pulls),
                           newSheet: $newPlaylist, sides: sides)
         case .artists:
             // (R2) on All, the collection's artists
             ArtistsScreen(page: ArtistsScreen.Page(
-                typed: $findArtists, current: current,
-                pulling: PullShuffling(state: artistsPull, can: can, on: pulls, start: shuffleNow),
+                typed: $findArtists, current: current, pull: pull(artistsPull, on: pulls),
                 scope: side.artistsScope, sides: sides))
                 .id(side)
         case .songs:
             SongsScreen(page: SongsScreen.Page(
-                typed: $findSongs, current: current,
-                pulling: PullShuffling(state: songsPull, can: can, on: pulls, start: shuffleNow), sides: sides))
+                typed: $findSongs, current: current, pull: pull(songsPull, on: pulls), sides: sides))
         }
+    }
+
+    /// (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") A page's pull: on every page of the
+    /// switch, the one random album from the side shown, played in the lift that releases it - nil on the Mac, which has
+    /// no pull (App Design's rule), and on iOS 17, which reads no pull.
+    private func pull(_ state: ShufflePull, on: Bool) -> LibraryPull? {
+        guard pullsHere else { return nil }
+        return LibraryPull(state: state, random: randomAlbum, on: on, start: playRandom)
+    }
+
+    /// (2 Dec) The Library's pages pull here: the iPhone, on iOS 18.
+    private var pullsHere: Bool { !Platform.mac && PullShuffling.available }
+
+    /// (2 Dec) Where the pull's album is picked from (Core's RandomAlbumPick.from): while deadwax answers, the side
+    /// shown's albums - your library on Yours (the collection's with no library of your own), the collection's on All -
+    /// else the albums downloaded on this phone.
+    private var randomFrom: AlbumList {
+        RandomAlbumPick.from(online: reachability.online, scope: side == .all ? .store : library.scope)
+    }
+
+    /// (2 Dec) The pull's album looked at again - the Library shown (it appearing, its tab picked, the app back in front
+    /// on it, a new person), or what it hangs on changed (RandomPickWatch): kept while it may still be played, else
+    /// another picked and its songs asked. The side's albums as the Library holds them, or, offline, the downloaded ones
+    /// with a song here to play - never the side's (Core's RandomAlbumPick.albums).
+    private func lookRandom() {
+        guard pullsHere else { return }
+        let from = randomFrom
+        let albums = RandomAlbumPick.albums(from, side: library.albums(side == .all ? .store : library.scope)?.albums,
+                                            downloaded: from == .downloaded ? downloads.downloadedAlbums : [],
+                                            playable: { (id: String) -> Bool in hereToPlay(id) != nil })
+        randomAlbum.look(from: from, albums: albums, playing: player.current?.track.albumId, client: server.client,
+                         player: player, here: { (album: IndexAlbum) -> (Album, [Song])? in hereToPlay(album.id) })
+    }
+
+    /// (2 Dec) A downloaded album's kept answer and its songs on this phone, in its order (OfflineAlbum.playable, as its
+    /// page's Play takes them offline) - nil with none here.
+    private func hereToPlay(_ id: String) -> (Album, [Song])? {
+        guard let kept = downloads.keptAlbum(id) else { return nil }
+        let songs = OfflineAlbum.playable(kept.song ?? [], here: downloads.isHere)
+        return songs.isEmpty ? nil : (kept, songs)
     }
 
     /// Each page's own words in Find.
@@ -651,10 +704,10 @@ struct LibraryView<Desk: View>: View {
 
     // MARK: doing
 
-    /// The Shuffle - the •••'s tap, a pull's release - started here, in that call, nothing awaited first: the first page
-    /// in hand played as a library's shuffle at the songs level (2.8) - on All (R2) the collection's, All songs' - or,
-    /// while deadwax can't be reached, every song on this phone shuffled as a playlist's Shuffle is (question 22).
-    /// Nothing when neither can.
+    /// The Shuffle - the •••'s tap (and a pull's release, until 2 Dec) - started here, in that call, nothing awaited
+    /// first: the first page in hand played as a library's shuffle at the songs level (2.8) - on All (R2) the
+    /// collection's, All songs' - or, while deadwax can't be reached, every song on this phone shuffled as a playlist's
+    /// Shuffle is (question 22). Nothing when neither can.
     private func shuffleNow() {
         switch shuffleCan {
         case .ready:
@@ -671,6 +724,17 @@ struct LibraryView<Desk: View>: View {
         case .gettingReady, .failed, .nothingHere, .none:
             break
         }
+    }
+
+    /// (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") A page's pull released: the album its band
+    /// showed played from its first song, in order, not shuffled - an album, as its page's Play plays it - in this call,
+    /// nothing awaited first, with the songs already in hand (the pull armed only with them); and the next album picked
+    /// as this one is taken, its songs asked now. Nothing when none are in hand.
+    private func playRandom() {
+        guard let taken = randomAlbum.take(from: randomFrom, client: server.client, player: player,
+                                           here: { (album: IndexAlbum) -> (Album, [Song])? in hereToPlay(album.id) })
+        else { return }
+        player.play(songs: taken.songs, album: taken.album, at: 0, shuffle: false)
     }
 
     /// The •••'s Refresh: the side's albums, the playlists and the artists asked now, whatever their age - and (slice

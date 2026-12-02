@@ -324,6 +324,19 @@ enum DeviceWords {
                 }
             }
         }
+        // (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") the Library's band: "this iPhone", as
+        // App Design's rule wrote it
+        add("RandomPullWords.nothingHere", RandomPullWords.nothingHere(device))
+        let bands: [(String, RandomPullBand)] = [
+            ("album", .album(RandomPullAlbum(id: "b", name: "Wish You Were Here", coverArt: nil,
+                                             facts: "Pink Floyd \u{00B7} 1975 \u{00B7} 5 songs"))),
+            ("finding", .finding), ("noAlbums", .noAlbums), ("nothingHere", .nothingHere),
+        ]
+        for (phase, p) in [("idle", PullShuffle.Phase.idle), ("pulling", .pulling(0.5)), ("armed", .armed), ("released", .released)] {
+            for (band, b) in bands {
+                add("RandomPullWords.line(\(phase), \(band))", RandomPullWords.line(p, band: b, device: device))
+            }
+        }
 
         // MARK: Change password
 
@@ -618,6 +631,8 @@ enum DeviceWords {
                 .replacingOccurrences(of: "Downloads wait for Wi-Fi - Download over is set to Wi-Fi only.",
                                       with: "Downloads wait for Wi-Fi or Ethernet - Download over is set to Wi-Fi or Ethernet only.")
                 .replacingOccurrences(of: "this phone", with: "this Mac")
+                // (2 Dec) the Library's band names the device, as App Design's rule wrote it
+                .replacingOccurrences(of: "this iPhone", with: "this Mac")
                 .replacingOccurrences(of: "the phone", with: "the Mac")
                 .replacingOccurrences(of: "a phone", with: "a Mac")
                 .replacingOccurrences(of: "iPhone speaker", with: "Mac speakers")
