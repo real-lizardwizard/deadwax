@@ -2550,11 +2550,16 @@ Playing** puts it away). The web app calls it Up Next:
 - **Every row has its song's cover** (2 Dec), at its left - what you've played, the song playing, Playing Next, the
   album's or list's songs and Autoplay's, in Edit too - with the title over the artist and album in grey, and the
   length at the right. Under "Next from …" a row's grey line is the artist alone, as the heading has named the album.
-  Every row is the same height, the song playing's too, with more room than before. The covers come in as their rows
-  scroll into view, at the size the Library's and Songs' rows use - songs that share a cover share one fetch, and a
-  cover the queue has already shown is there at once. While one comes, and for a song with none, its place is the
-  empty square. Offline, a row shows a downloaded album's cover from the phone, or one the phone kept from showing it
-  in the queue before - else the empty square. VoiceOver says nothing for a cover. At the larger text sizes a row
+  Every row is the same height, the song playing's too, with more room than before. **The covers come sooner** (2
+  Dec): whenever the queue or the song playing changes, the covers of the song playing and of the next 24 songs are
+  fetched ahead, two at a time and never in the way of what's on screen, so by the time you open the Queue they're
+  mostly there; further down, covers come in as their rows scroll into view. They're the size the Library's and
+  Songs' rows use - songs that share a cover share one fetch, and a cover the queue has already shown is there at
+  once. A cover the app already has bigger - the song playing's from Now Playing, a song you've just played - shows
+  at once while the row's own comes. While one comes, and for a song with none, its place is the empty square.
+  Nothing is fetched ahead while deadwax can't be reached. Offline, a row shows a downloaded album's cover from the
+  phone, or one the phone kept from showing it in the queue before - else the empty square. VoiceOver says nothing
+  for a cover. At the larger text sizes a row
   grows with its words; the cover keeps its size. On the Mac each row of the side panel's Queue has its cover too, 40
   points tall (Row Size's Large makes it 52 - see [The Mac app](#the-mac-app)), its title over the artist and album
   (the artist alone under "Next from …"), then the length; the song playing's row is as it was.
@@ -8776,6 +8781,41 @@ for anything that now cuts off or wraps where it didn't.
   shows the name exactly as tagged or typed.
 - **758 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 750
   to 753, 755's phone part, 756 and 757. On the Mac: 753 to 757.
+
+#### The queue's covers come sooner (760-767)
+
+James, 2 Dec: "queue covers look good on both they're just a little slow to load" (see [Queue](#queue)). Still app
+0.13 (13), any deadwax; none of this needs a setting. The covers of the song playing and the next 24 songs are now
+fetched as the queue or the song playing changes, two at a time, so they're there before you open the Queue; and a
+row shows a bigger copy of its cover the app already has while its own comes.
+
+- **760 Opened a moment later.** **Not done yet.** Play an album whose songs each show a different picture (or
+  Shuffle your library), wait two or three seconds on Now Playing, then tap **Queue**: the song playing's row and
+  the rows under it already have their covers as it opens - or all but the lowest one or two, which land a moment
+  after. Say how it compares with before.
+- **761 The song playing, and what you've played.** **Not done yet.** Open the Queue straight after starting
+  something new: the song playing's row has its cover at once - never an empty square, even the first time. Let a
+  few songs play, then open the Queue and scroll up: the songs you've just played have their covers at once. None of
+  them looks soft or blurry while it waits.
+- **762 A long queue, opened cold.** **Not done yet.** Quit deadwax (swipe it away in the app switcher), open it
+  again, Shuffle your whole library and tap **Queue** at once, then scroll down slowly: the first rows fill in
+  quickly, rows down to about the 25th have their covers by the time you reach them, and past that covers come in as
+  their rows scroll into view, as before. Nothing stutters or jumps as covers land.
+- **763 What's on screen first.** **Not done yet.** As 762, but as soon as the Queue opens, flick far down and stop:
+  the rows you stopped at get their covers about as fast as rows did before this change - never left waiting behind
+  the covers being fetched for the rows near the top.
+- **764 A row tapped, and Next.** **Not done yet.** With a shuffled queue playing, open the Queue and tap a row
+  further down: the rows now under it have their covers at once or almost. Put the Queue away, skip ahead with Next
+  a few times and open it again: the same.
+- **765 Offline.** **Not done yet.** Download an album, play it, Add to Queue a song you haven't downloaded, then turn
+  on Airplane Mode (and WireGuard off), skip to the next song and open the Queue: the downloaded album's rows show
+  its cover; the other song shows its cover if the Queue showed it before, else the empty square. Nothing spins or
+  waits. Turn Airplane Mode off (and WireGuard on): with the Queue still open, the missing cover comes.
+- **766 The Mac.** **Not done yet.** Open the side panel's Queue: 760, 761 and 762 on the Mac - the song playing's
+  row (on the selection's ground) and the rows under it have their covers at once or nearly, at every **View > Row
+  Size**.
+- **767 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 760
+  to 765. On the Mac: 766.
 
 ## What it can't do yet
 

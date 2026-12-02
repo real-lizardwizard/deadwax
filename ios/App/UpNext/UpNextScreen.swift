@@ -676,11 +676,12 @@ struct UpNextScreen: View {
 
     /// (R16) The dock's song playing (Album.dc.html's `.row.on`): 44 tall on the selection's ground and edge at a box's
     /// corners, 8 in from the panel's sides - its cover (30), its title, "Artist · Album" under it, its mark and its
-    /// length in M PLUS 1 Code at the right. One element and a heading, as the card was; marked, never dimmed.
+    /// length in M PLUS 1 Code at the right. One element and a heading, as the card was; marked, never dimmed. (The
+    /// queue's covers come sooner, 2 Dec) Its cover a larger size held while its own comes, as every queue row's.
     private func macPlaying(_ playing: QueueTrack) -> some View {
         let line = UpNextWords.songLine(artist: playing.artist, album: playing.album)
         return HStack(spacing: DockLook.rowSide) {
-            CoverImage(id: playing.coverArt, size: DockLook.playingCover)
+            CoverImage(id: playing.coverArt, size: DockLook.playingCover, standIn: true)
                 .frame(width: DockLook.playingCover, height: DockLook.playingCover)
                 .clipShape(DWCorners.coverShape)
             VStack(alignment: .leading, spacing: 1) {
@@ -962,9 +963,12 @@ struct UpNextScreen: View {
     /// however many rows show it, called off as the last of them leaves - and a downloaded album's from the phone
     /// (KeptCovers), the covers kept on disk while deadwax can't be reached, else the empty square, as everywhere. 44
     /// square in a frame of its own, so a cover landing moves nothing; square-cornered; hidden from VoiceOver - the row
-    /// says what it is, as it did before.
+    /// says what it is, as it did before. (The queue's covers come sooner, 2 Dec - notes/ios.md) While its 128 comes, a
+    /// larger size the cache holds stands in, drawn down (`standIn` - the song playing's at Now Playing's 1024, History's
+    /// as they played), never a smaller one; and the queue's next covers are in the cache already, asked ahead
+    /// (CoverCache.askAhead, from PlayerModel).
     private func cover(_ id: String?) -> some View {
-        LibraryCover(id: id, pixels: CoverSize.row)
+        LibraryCover(id: id, pixels: CoverSize.row, standIn: true)
             .frame(width: Self.rowCover, height: Self.rowCover)
             .clipShape(Corners.artShape)
             .accessibilityHidden(true)

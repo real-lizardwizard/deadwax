@@ -625,6 +625,7 @@ final class PlayerModel {
         stopTicking()
         queue = .empty
         entries = []
+        queueCoversAhead()
         heardEntry = nil
         coverAheadAsked = nil
         position = 0
@@ -966,11 +967,12 @@ final class PlayerModel {
     // MARK: following the queue and the engine
 
     /// The queue changed (QueueController.onChange): drawn, the song change handled, the albums it needs asked about,
-    /// the cache kept and the next song fetched, resume told, the lock screen set.
+    /// the cache kept and the next song fetched, the queue's covers asked ahead, resume told, the lock screen set.
     private func queueChanged(_ next: UpNextQueue) {
         guard let link else { return }
         queue = next
         entries = QueueController.entries(next)
+        queueCoversAhead()
         if levelsShown !== link.levels {
             levelsShown = link.levels
             levelDecisions = link.levels.snapshot
@@ -1391,6 +1393,16 @@ final class PlayerModel {
             // landed, kept or failed: a later look asks again only if it isn't kept (and the cache's minute is up)
             if self.coverAheadAsked == cover { self.coverAheadAsked = nil }
         }
+    }
+
+    /// (The queue's covers come sooner, 2 Dec - iphone-redesign.md's rule, both apps; notes/ios.md) At every change of the
+    /// queue or the place in it, and as it stops: the queue's covers asked into the cover cache ahead, at a list row's
+    /// size - the song playing's and the first 24 rows to come, as Up Next draws them, two at a time, behind whatever a
+    /// view is asking, none while deadwax can't be reached - what the change before asked and this one doesn't want
+    /// called off (CoverCache.askAhead; which covers, Core's QueueCovers). Beside the lock screen's next cover
+    /// (`coverAhead`), which is asked as before.
+    private func queueCoversAhead() {
+        CoverCache.shared.askAhead(upNext, client: server.client)
     }
 
     // MARK: resume
