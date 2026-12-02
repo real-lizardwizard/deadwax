@@ -14,7 +14,8 @@ overrules 24 Nov's "Rounded on Mac only". So the Mac has the phone's corners now
   - Chips, counts, the checkbox, buttons, fields, boxes, toggles, tabs and the meter keep their own corners (0 now), each
     by its own name.
   - Round on purpose: the transport keys, the dot under a lit toggle, the switch and its knob, an artist's or a person's
-    picture (the find glyph is the system's magnifying glass).
+    picture (the find glyph is the system's magnifying glass). Nothing else: the cover viewer's ✕, a round key until
+    then and not on that list, is a button like any other, square on the Mac (the phone's a bare glyph, as it was).
   - The phone doesn't change: DWCorners' phone half is Corners', every one 0, as before.
 """
 
@@ -281,6 +282,24 @@ def test_chips_counts_the_checkbox_buttons_and_fields_keep_their_corners():
     assert ".contentShape(DWTarget(face: DWCorners.buttonShape))" in files["Look/DWButtonStyle.swift"]
     assert ".contentShape(DWTarget(face: DWCorners.buttonShape))" in files["Look/DWField.swift"]
     assert "let corner = max(min(DWCorners.button - inset, box.height / 2), 0)" in files["Mac/Components/MacStrip.swift"]
+
+
+def test_the_cover_viewers_close_is_a_square_key_on_the_mac_and_the_phones_bare_glyph():
+    """The ✕ over a full-size cover was a round key on the Mac (R18). The round list names the transport keys, not it,
+    so it is a button like any other: a button's corner, square. The phone's - the glyph alone, no face - is as it was."""
+    code = app_files()["Player/CoverViewer.swift"]
+    at = code.index("private struct CoverCloseKey: ButtonStyle {")
+    key = code[at:reader.closing(code, code.index("{", at)) + 1]
+    split = key.index("} else {")
+    mac, phone = flat(key[key.index("if Platform.mac {"):split]), flat(key[split:])
+    assert shapes(mac) == ["DWCorners.buttonShape", "DWCorners.buttonShape"], shapes(mac)
+    assert ("DWRaised(shape: DWCorners.buttonShape, face: DWPalette.buttonFace, sheen: DWPalette.buttonSheen, "
+            "edge: DWPalette.buttonEdge, drop: DWPalette.buttonDrop, pressed: configuration.isPressed)") in mac
+    assert ".contentShape(DWCorners.buttonShape) .frame(minWidth: 44, minHeight: 44)" in mac
+    assert phone == ("} else { configuration.label .opacity(configuration.isPressed ? DWPalette.off : 1) "
+                     ".frame(minWidth: 44, minHeight: 44) .contentShape(Rectangle()) } } }"), phone
+    # the one ✕ the viewer draws, in this key
+    assert flat(code).count(".buttonStyle(CoverCloseKey())") == 1
 
 
 # ----------------------------------------------------------------------------- round on purpose

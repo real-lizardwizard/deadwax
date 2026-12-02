@@ -14,7 +14,8 @@ The app's Swift read as text, as the other look tests read it:
 - The notice, the offline banner and Edit album's out-of-reach line: no material, a DWPalette ground with a hairline,
   never over another control's target - the notice takes no touch and sits 8 above the tab bar at any size (worked out
   here from MainTabs' placing and Core's TabBarFoot), the banners are safe-area insets with Try again's reach inside.
-- The cover viewer's close: a bare glyph on the phone in a 44 target, the Mac's round key on the Mac.
+- The cover viewer's close: a bare glyph on the phone in a 44 target, a key on the Mac - round until 1 Dec, square
+  since (the Mac is square, test_ios_square_mac.py).
 - Tokens only; "Queue", never "Up Next".
 - (R18's review) Every action the slice redrew round, read whole where it is: what each button does and what holds it
   back, as it was - and Songs' Shuffle still PlayerModel's call in the tap, nothing awaited first.
@@ -442,16 +443,17 @@ def test_the_banners_are_solid_grounds_with_the_ambers_hairline_and_cover_nothin
     assert (height, target) == (36.0, 44.0) and foot >= (target - height) / 2, (height, target, foot)
 
 
-def test_the_covers_close_is_a_bare_glyph_on_the_phone_and_the_macs_round_key():
+def test_the_covers_close_is_a_bare_glyph_on_the_phone_and_the_macs_key():
     viewer = bare(code(COVER))
     close = flat(struct(viewer, "CoverCloseButton"))
     assert ".foregroundStyle(DWPalette.text)" in close and ".buttonStyle(CoverCloseKey())" in close
     assert "Palette.card" not in close and "Corners." not in close.replace("DWCorners.", "")
     key = struct(viewer, "CoverCloseKey")
     mac, phone = phone_look.halves(key, "if Platform.mac {")
-    assert ("DWRaised(shape: Circle(), face: DWPalette.buttonFace, sheen: DWPalette.buttonSheen, edge: "
+    # a button's corner, square since 1 Dec (it was a Circle)
+    assert ("DWRaised(shape: DWCorners.buttonShape, face: DWPalette.buttonFace, sheen: DWPalette.buttonSheen, edge: "
             "DWPalette.buttonEdge, drop: DWPalette.buttonDrop, pressed: configuration.isPressed)") in mac
-    assert ".contentShape(Circle()) .frame(minWidth: 44, minHeight: 44)" in mac
+    assert ".contentShape(DWCorners.buttonShape) .frame(minWidth: 44, minHeight: 44)" in mac
     assert phone == (" configuration.label .opacity(configuration.isPressed ? DWPalette.off : 1) "
                      ".frame(minWidth: 44, minHeight: 44) .contentShape(Rectangle()) "), phone
     assert phone_look.drawn(phone_look.phone_path(key)) == []

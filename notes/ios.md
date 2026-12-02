@@ -26462,9 +26462,8 @@ phone row, the phone's Edit pages, NeedsLookScreen), the cover viewer and Now Pl
 - **Covers, at 90b91ae5**: right - the Mac's covers were clipped (and their edges stroked) with `DWCorners.chipShape`,
   shared with chips, counts and the checkbox; there was no other way a cover got a corner on the Mac (no radius in a
   frame, no overlay of its own; the placeholders - Artwork's empty face, Release's empty well, the playlist picker's
-  New playlist… square - took the same chip shape, now the cover's). The sidebar draws no cover at 4f35209f: Pins
-  (90b91ae5's branch) adds its Pinned section's - the merge will meet test_ios_square_mac.py, which refuses a cover
-  clipped by anything but a cover's shape.
+  New playlist… square - took the same chip shape, now the cover's). The sidebar draws no cover: not at 4f35209f,
+  and not with Pins as built (2a994524), whose sidebar pins are text rows - nor does Pins add a cover anywhere else.
 - **`Corners.art` as the cover's corner**: not usable as written. App/Mac and App/Look may not name the phone's
   `Corners` (test_ios_mac_look.py, test_nothing_in_the_macs_views_draws_a_value_of_its_own: "the iPhone's Corners named
   in the look are" refused). So DWCorners has a `cover` whose phone half IS `Corners.art`, and whose Mac half is
@@ -26483,16 +26482,19 @@ phone row, the phone's Edit pages, NeedsLookScreen), the cover viewer and Now Pl
 On purpose, as the brief lists: the transport keys (MacKeys: `DWRaised(shape: Circle())` twice, their rings, a click
 taking the circle), the dot under a lit Shuffle or Repeat (DWToggleStyle), the switch and its knob (`roundShape`, the
 phone's), an artist's picture (ArtistPicture, ArtistHeroPicture) and a person's (Avatar) - and the find glyph is the
-system's magnifying glass. The window's corners and lights, and macOS's menus and alerts, are the system's.
+system's magnifying glass. The window's corners and lights, and every menu the Mac shows - DWPopUp and the •••
+buttons are SwiftUI's `Menu`, which opens the system's menu, and a right-click goes through macContextMenu's plain
+`.contextMenu` - and its alerts, are the system's: deadwax draws none of them, so no check asks after their corners.
 
-Round, not on the list, left as they were and named for App Design:
+Nothing else is round on the Mac. **The cover viewer's ✕** (CoverViewer.swift's CoverCloseKey) was a round key - R18's
+`DWRaised(shape: Circle())` in the look's button colours - and the first build left it so, asking. App Design's
+decision names everything that stays round and the ✕ isn't on it, so it is a button like any other: after review its
+face and its hit area are a button's corner on the Mac (`DWCorners.buttonShape`), square. Its phone half - the bare
+glyph, faded while held, in a 44 square - is as it was (CoverCloseKey's `if Platform.mac` alone changed).
 
-- **The cover viewer's ✕ on the Mac** (CoverViewer.swift's CoverCloseKey: `DWRaised(shape: Circle())`, "a round key"
-  in the look's button colours, R18). It is a button, but drawn as a round key like the transport's, and no drawing has
-  it; squaring it would be a new face rather than a corner. Check 692 asks James.
-- Things round by nature rather than rounded boxes: the EQ's filter handles (EQCurveView) and its sliders' knobs
-  (EQSliders, a knob as the switch's is), Server settings' status dots, the lyrics' break dots, the download ring
-  (DownloadControl), the phone chip's dot (DWChip's flat face, the phone's), CD art's discs.
+Round by nature rather than rounded boxes, left as they are: the EQ's filter handles (EQCurveView) and its sliders'
+knobs (EQSliders, a knob as the switch's is), Server settings' status dots, the lyrics' break dots, the download ring
+(DownloadControl), the phone chip's dot (DWChip's flat face, the phone's), CD art's discs.
 
 ### The phone
 
@@ -26513,7 +26515,7 @@ square. The phone's `.circular` vs Corners' `.continuous` style makes no differe
 
 ### Tests
 
-New, tests/test_ios_square_mac.py (8):
+New, tests/test_ios_square_mac.py (8, and a ninth after review):
 
 - `test_every_corner_the_mac_holds_is_square`: DWCorners.Mac's six are 0, each its dw.css rule's; dw.css's every rule
   that gave the Mac a corner says 0 (.well to .meter > i, .cover, the three .tools joins); the device's flag for each;
@@ -26537,6 +26539,9 @@ New, tests/test_ios_square_mac.py (8):
   the Mac's pictures of people are those; the transport keys raised round with their rings; the lit toggle's dot; the
   switch; the find glyph.
 - `test_the_reader_sees_what_it_is_for`: the modifier reader and the shape matcher, on planted code.
+- (after review) `test_the_cover_viewers_close_is_a_square_key_on_the_mac_and_the_phones_bare_glyph`: CoverCloseKey's
+  Mac half raised and hit-tested on `DWCorners.buttonShape` and no other shape, its phone half as it was, word for
+  word; the viewer's one ✕ in that key.
 
 Changed: test_ios_mac_look.py (six radii, all 0 - `radius()` reads CSS's bare 0; the tab's 0; .btn's 0 and the round
 ones 50%), test_ios_bar_look.py (the .tools joins 0), test_ios_requests_look.py (the meter's 0, the cover's 0 and
@@ -26586,10 +26591,41 @@ Nothing here ran the app: the unsigned builds compile it, the tests read its sou
 
 - that every cover, at every size, is square on screen - a 0 radius with a 1 point `strokeBorder` inset inside a
   clip, at the Mac's 2x, with no hairline of the old corner left at the cover's edge;
-- that the square buttons, fields, boxes, tabs, chips, counts and menus read well - the raised face's sheen line
+- that the square buttons, fields, boxes, tabs, chips and counts read well - the raised face's sheen line
   (DWRaised's inner shadow) and the pressed face along a square top; MacStripShape's joins with no corner at their
   ends; the focus ring Tab draws round a square control (the system's, which follows the control's shape);
 - that nothing moved: a corner of 0 changes no size, but a padding that sat inside a rounded corner now sits in a
   square one;
-- the cover viewer's ✕, still a round key: James's call (692);
+- the cover viewer's ✕, a square key now (691), its sheen and its pressed face on a square;
 - the phone, unchanged: 694, on both phones.
+
+### After review (1 Dec)
+
+The review found the phone unchanged, nothing round squared by mistake and the protected files clean, and asked for
+three things, in a second commit on top of the first:
+
+1. **The cover viewer's ✕ is square on the Mac.** App Design's decision lists what stays round, and the ✕ isn't on it:
+   CoverCloseKey's Mac half is raised on `DWCorners.buttonShape` and takes clicks on it (it was `Circle()` for both).
+   The phone's half - the bare glyph - is untouched. Check 692's question is gone and the ✕ joins check 691's buttons.
+   "What stays round" above says so. Tests: the new test in test_ios_square_mac.py, and test_ios_sheets_look.py's close
+   test (renamed `..._and_the_macs_key`, its Mac half the button's shape).
+2. **Menus are macOS's.** DWPopUp and the ••• buttons are SwiftUI's `Menu`; a right-click is macContextMenu's
+   `.contextMenu`. deadwax draws no menu's corners, so docs/ios.md's Mac part says menus are macOS's, check 691 no
+   longer asks after a menu, and "What only the Mac can show" no longer lists menus.
+3. **Pins draws no cover.** Pins as built (2a994524) puts its sidebar pins in text rows, and its diff from 4f35209f adds
+   no cover and no clip in ios/App: "Checking App Design's readings" says that now, in place of a sidebar of covers
+   meeting the cover test at the merge.
+
+Mutation: the Mac's ✕ round again (CoverCloseKey's `DWRaised(shape: Circle(), ...)` and `.contentShape(Circle())`) -
+caught by test_the_cover_viewers_close_is_a_square_key_on_the_mac_and_the_phones_bare_glyph and
+test_ios_sheets_look.py's test_the_covers_close_is_a_bare_glyph_on_the_phone_and_the_macs_key, then put back byte for
+byte.
+
+Checks after review:
+
+- Unsigned builds, through build-locked.sh: iOS Debug and Mac Catalyst Release (arm64), both BUILD SUCCEEDED, no
+  compiler warning (each log's one warning App Intents' metadata note); the .xcodeproj unchanged.
+- tests/test_ios_*.py with test_source_bytes.py, `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1201 passed, 1 skipped.
+- The 34 sims that read docs or notes, on Node 22.23.4: all passed.
+- check_project.py ok; pyflakes (src, tests) clean.
+- Not run in the app, as before: the square ✕ is check 691's.

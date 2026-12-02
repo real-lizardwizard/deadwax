@@ -278,11 +278,11 @@ for ([404-415](#the-mac-apps-checks-404-415),
 **Square, as the phone is (1 Dec).** The Mac's corners are square now, as the phone's have been since November: every
 album, playlist and song cover wherever it's drawn - the album and playlist pages, the tiles and rows of the Library,
 Search and Get, Requests, Downloaded, the Queue and Info, Edit album and Needs a look, an artist's albums and top songs -
-and every button, field, box, folder tab, chip, count, checkbox and toggle, the menus, the download bar, the joined
-buttons of the toolbar and the player bar, and a selected row. Round on purpose: the player bar's play, previous and next
-keys, the dot under Shuffle or Repeat while it's on, an artist's or a person's picture, and the sidebar's magnifying
-glass. The window's own corners and its three lights, and macOS's own menus and alerts, are the Mac's, not deadwax's
-(checks [690-695](#the-mac-is-square-690-695)).
+and every button (the ✕ over a cover shown full size among them), field, box, folder tab, chip, count, checkbox and
+toggle, the download bar, the joined buttons of the toolbar and the player bar, and a selected row. Round on purpose:
+the player bar's play, previous and next keys, the dot under Shuffle or Repeat while it's on, an artist's or a person's
+picture, and the sidebar's magnifying glass. The window's own corners and its three lights, and the menus - a pop-up's,
+•••'s and a right-click's - and alerts, are macOS's, not deadwax's (checks [690-695](#the-mac-is-square-690-695)).
 
 **What it is today.** The window is laid out as the web app's desktop is, whatever its size: the **sidebar** at the
 left, the **page** you're on beside it, the **side panel** at the right when you open it - Queue, Lyrics, Info or EQ - and the
@@ -8230,12 +8230,12 @@ square them". The Mac now has the phone's corners. Only the Mac changed: nothing
   Lyrics | Info** of the player bar, the sidebar's search field and a lit sidebar row, a selected row in a list, the
   **Albums | Playlists** switches, the boxes of Settings and Edit album, Edit album's folder tabs (**Release | Tags |
   Artwork | Lyrics | Delete**), chips ("FLAC", "Needs a look"), Requests' count in the sidebar, a checkbox, Shuffle
-  and Repeat while on, a download's bar, and a menu: every corner square. Say if any reads badly square.
+  and Repeat while on, a download's bar, and the ✕ over a cover shown full size (click the player bar's cover): every
+  corner square. Say if any reads badly square.
 - **692 What stays round.** **Not done yet.** On the Mac: the player bar's play, previous and next keys and their rings
   are round; the dot under Shuffle or Repeat while it's on is round; artists' pictures (Artists as a list and as tiles,
   an artist page's band, Similar Artists, an artist in Search) and people's (the sidebar's Manage > People) are circles;
-  the sidebar's magnifying glass is as it was. The cover full size (click the player bar's cover) has its ✕ in a round
-  key still - say whether it should be square.
+  the sidebar's magnifying glass is as it was.
 - **693 Nothing else moved.** **Not done yet.** On the Mac: nothing changed size or place - no words cut short, no
   button wider or narrower than before. A pressed button still sinks, a chosen folder tab still has its purple line, a
   field still turns purple at its edge while you type, and Tab still rings what it reaches.
