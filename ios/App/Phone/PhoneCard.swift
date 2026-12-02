@@ -26,15 +26,16 @@ struct PhoneCard<Content: View>: View {
 /// `.field:last-child` draws none. (Info sorted, 2 Dec - James, 1 Dec: "the info in "about" could be organized a bit
 /// better overall"; iInfoSorted.dc.html) `loud`: Info's groups, their heading white at 16 (Typeface.Phone's
 /// `infoLegend`, semibold) standing 29 above the group - the room above each the stack of Info's groups' (InfoGroups),
-/// so none of its own.
+/// so none of its own. (Info sorted's review) Either heading is placed by its baseline on the line it is drawn on
+/// (PhoneLegend.legendPlace): the rows start where the drawing's do, `.group`'s margin-top under whatever is above.
 struct PhoneGroup<Content: View>: View {
     var legend: String?
     var loud = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CGFloat((loud ? PhoneLook.infoLegendLift : PhoneLook.legendLift)
-                                                     - PhoneLook.legendLine)) {
+        let place = PhoneLegend.legendPlace(loud: loud)
+        VStack(alignment: .leading, spacing: CGFloat(place.gap)) {
             if let legend {
                 Text(legend)
                     // .dw.ph .group > .legend: font-weight 600, left 0 - (Info sorted) Info's white at 16
@@ -56,8 +57,21 @@ struct PhoneGroup<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         // .group: margin-top 28px, the legend standing in it - (Info sorted) Info's room is its stack's
-        .padding(.top, loud ? 0 : CGFloat(legend == nil ? PhoneLook.groupAbove
-                                                        : PhoneLook.groupAbove - PhoneLook.legendLift))
+        .padding(.top, loud ? 0 : CGFloat(legend == nil ? PhoneLook.groupAbove : PhoneLook.groupAbove - place.above))
+    }
+}
+
+extension PhoneLegend {
+    /// (Info sorted's review, 2 Dec) Where a group's heading stands here: on the phone, by the line it is drawn on -
+    /// Typeface.wordsLine at its size, 13 (`legend`) or Info's 16 (`infoLegend`), held at 1.35 from iOS 26 - its
+    /// baseline the drawing's (PhoneLegend.place). On the Mac (the pages it pushes under Settings) `lookHeight` holds
+    /// the heading to the legend's 16 exactly, so it stands `lift` over the group as before.
+    static func legendPlace(loud: Bool) -> Place {
+        let lift = loud ? PhoneLook.infoLegendLift : PhoneLook.legendLift
+        guard DWLook.here.grows else { return Place(above: lift, gap: lift - PhoneLook.legendLine) }
+        let size = (loud ? Typeface.Phone.Size.infoLegend : .legend).scaled.points
+        let line = Typeface.wordsLine(size)
+        return place(size: Double(size), lift: lift, line: Double(line.height), baseline: Double(line.baseline))
     }
 }
 

@@ -359,12 +359,8 @@ def test_the_macs_other_boxes_keep_their_title():
 
 def test_the_phones_headings_are_white_at_16_with_more_room():
     group = flat(member(code(PHONE_CARD), "struct PhoneGroup<Content: View>: View"))
-    assert ("VStack(alignment: .leading, spacing: CGFloat((loud ? PhoneLook.infoLegendLift : PhoneLook.legendLift) "
-            "- PhoneLook.legendLine)) {") in group
     assert ".font(Typeface.Phone.text(loud ? .infoLegend : .legend).weight(.semibold))" in group
     assert ".foregroundStyle(loud ? DWPalette.text : DWPalette.t2)" in group
-    assert (".padding(.top, loud ? 0 : CGFloat(legend == nil ? PhoneLook.groupAbove : PhoneLook.groupAbove - "
-            "PhoneLook.legendLift))") in group
     typeface = TYPEFACE.read_text(encoding="utf-8")
     assert re.search(r"case \.infoLegend: return \(16, \.callout\)\s*// drawn: iInfoSorted \.group > \.legend font-size",
                      typeface)
@@ -372,10 +368,65 @@ def test_the_phones_headings_are_white_at_16_with_more_room():
     for name, points, what in (("infoFirstAbove", 40, "margin-top"), ("infoGroupAbove", 52, "margin-top"),
                                ("infoLegendLift", 29, "top")):
         assert re.search(rf"public static let {name}: Double = {points}\s*// drawn: iInfoSorted \.group.* {what}\n", look)
-    #? the room between the groups is their stack's: 40 above the first, 52 above each after it, the heading 29 up
+
+
+def test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on():
+    """(Info sorted's review, 2 Dec) Each group's heading - Info's at 16, every other group's at 13 - is placed by its
+    baseline on the line the app draws it on, so the rows start where the drawings put them: 40 under the ways on and 52
+    between Info's groups (iInfoSorted.dc.html), 28 for any other group (.dw.ph .group). Until the review the heading was
+    taken as the legend's 16 tall while its held line is 21.6 (17.55 at 13): Info's rows stood 5.6 lower than drawn.
+    PhoneLegendTests computes the rows' distance from the held line; this holds the views to that place, and the lines
+    PhoneLegendTests takes to Typeface's line and the bundled face."""
+    card = code(PHONE_CARD)
+    group = flat(member(card, "struct PhoneGroup<Content: View>: View"))
+    #? the heading, the gap the place leaves under it, and (a quiet group) the room above less the heading's `above`
+    assert ("let place = PhoneLegend.legendPlace(loud: loud) VStack(alignment: .leading, spacing: "
+            "CGFloat(place.gap)) {") in group
+    assert (".padding(.top, loud ? 0 : CGFloat(legend == nil ? PhoneLook.groupAbove : PhoneLook.groupAbove - "
+            "place.above))") in group
+    assert "legendLift" not in group and "- PhoneLook.legendLine" not in group
+    #? Info's stack: 40 and 52 to the rows, less the loud heading's `above`
     stack = flat(member(code(INFO), "private struct InfoGroups<Content: View>: View"))
-    assert ("VStack(alignment: .leading, spacing: CGFloat(PhoneLook.infoGroupAbove - PhoneLook.infoLegendLift)) "
-            "{ content } .padding(.top, CGFloat(PhoneLook.infoFirstAbove - PhoneLook.infoLegendLift))") in stack
+    assert ("let place = PhoneLegend.legendPlace(loud: true) VStack(alignment: .leading, spacing: "
+            "CGFloat(PhoneLook.infoGroupAbove - place.above)) { content } .padding(.top, "
+            "CGFloat(PhoneLook.infoFirstAbove - place.above))") in stack
+    #? the place from the line the heading is drawn on, at the heading's own size - the Mac's pages (lookHeight's exact
+    #? 16) as before
+    here = flat(member(card, "static func legendPlace(loud: Bool) -> Place"))
+    assert ("let lift = loud ? PhoneLook.infoLegendLift : PhoneLook.legendLift guard DWLook.here.grows else { return "
+            "Place(above: lift, gap: lift - PhoneLook.legendLine) } let size = (loud ? Typeface.Phone.Size.infoLegend : "
+            ".legend).scaled.points let line = Typeface.wordsLine(size) return place(size: Double(size), lift: lift, "
+            "line: Double(line.height), baseline: Double(line.baseline))") in here
+    assert ".lookHeight(PhoneLook.legendLine)" in group
+    #? Core's place: the drawing's baseline over the group's top, then the line drawn on round it
+    legend = flat(code(CORE / "PhoneLegend.swift"))
+    assert ("let drawn = lift - PhoneLook.legendLine / 2 - drawnBaselineUnderCentre * size return Place(above: drawn + "
+            "baseline, gap: drawn + baseline - line)") in legend
+    #? the drawn line box: the legend's line-height in dw.css, 16 - the phone's and Info's (iInfoSorted sets none)
+    assert px(dw(".dw .group > .legend")["line-height"]) == 16
+    assert re.search(r"public static let legendLine: Double = 16\s*// dw\.ph: \.group > \.legend line-height",
+                     DWLOOK.read_text(encoding="utf-8"))
+    #? M PLUS 1's own line, from the bundled SemiBold (the headings' weight) and Regular: the baseline under a browser's
+    #? centred line, and the line itself - Core's 0.436, Typeface's 1.448
+    fonts = _load("ios_fonts")
+    for face in ("MPLUS1-SemiBold", "MPLUS1-Regular"):
+        ascender, descender, gap = fonts.vertical(face)
+        assert (ascender, descender, gap) == (1.16, -0.288, 0), face
+        assert round((ascender + descender) / 2, 6) == 0.436 and round(ascender - descender, 6) == 1.448
+    assert "public static let drawnBaselineUnderCentre = 0.436" in legend
+    typeface = code(TYPEFACE)
+    assert "static let wordsOwnLine: CGFloat = 1.448" in typeface
+    #? the app's line: held at Typeface.lineHeight from iOS 26, its baseline one em down (half the line, then the words'
+    #? baseline under its centre); before, the face's own
+    words = flat(member(typeface, "static func wordsLine(_ size: CGFloat) -> (height: CGFloat, baseline: CGFloat)"))
+    assert ("if #available(iOS 26.0, *) { height = size * lineHeight } else { height = size * wordsOwnLine } return "
+            "(height, height / 2 + size * wordsBaselineUnderCentre)") in words
+    held = float(re.search(r"static let lineHeight: CGFloat = ([0-9.]+)", typeface).group(1))
+    assert abs(held / 2 + (1 - held / 2) - 1) < 1e-12
+    #? and PhoneLegendTests' lines are these: the held line at Typeface.lineHeight, the face's own from the files
+    tests = (IOS / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "PhoneLegendTests.swift").read_text(encoding="utf-8")
+    assert f"static func held(_ size: Double) -> (line: Double, baseline: Double) {{ (size * {held:g}, size) }}" in tests
+    assert "static func own(_ size: Double) -> (line: Double, baseline: Double) { (size * 1.448, size * 1.16) }" in tests
 
 
 # ----------------------------------------------------------------------------- one typeface

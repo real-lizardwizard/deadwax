@@ -398,6 +398,23 @@ extension Typeface {
         }
         return 0.436
     }
+
+    /// M PLUS 1's own line, as a multiple of its size, where no line is held (before iOS 26): its ascender 1160 and
+    /// descender 288 of 1000, no line gap.
+    static let wordsOwnLine: CGFloat = 1.448
+
+    /// (Info sorted's review, 2 Dec) A line of words at `size` points as the app draws it: its height, and its baseline
+    /// under its top - held (iOS 26 on) 1.35 of the size, its baseline one em down; before, M PLUS 1's own 1.448, its
+    /// baseline at the ascender, 1.16. What PhoneGroup's heading is placed by (PhoneLegend.legendPlace).
+    static func wordsLine(_ size: CGFloat) -> (height: CGFloat, baseline: CGFloat) {
+        let height: CGFloat
+        if #available(iOS 26.0, *) {
+            height = size * lineHeight
+        } else {
+            height = size * wordsOwnLine
+        }
+        return (height, height / 2 + size * wordsBaselineUnderCentre)
+    }
 }
 
 extension View {

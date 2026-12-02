@@ -27570,3 +27570,65 @@ heads' hairline and its spacing; `--head` against white; every value in M PLUS 1
 Code did (M PLUS 1's figures are tabular by default, so numbers still hold still); the album page's Properties rows'
 height (worked out unchanged, not seen); VoiceOver reading each group heading as a heading; and the largest text
 sizes, where a 16 heading wraps.
+
+### After review: the headings on their own line
+
+The review of c13d3bd8 found nothing blocking, and one measurement wrong: **the phone's Info rows stood about 5.6
+lower than drawn.** PhoneLook's 40, 52 and 29 are iInfoSorted's, but PhoneGroup spaced its rows `lift - legendLine`
+(29 - 16 = 13) under a heading it took to be the legend's 16 tall - and `lookHeight(16)` is only a least on the
+phone, where the held line at 16 is 21.6. So each group's rows stood 45.6 under the ways on (drawn: 40) and 57.6 apart
+(52). The quiet groups (13, every PhoneGroup outside Info) had the same assumption in the same code: 17.55 for 16,
+1.55 low.
+
+The fix places a heading by its baseline, on the line it is actually drawn on:
+- **Core, `PhoneLegend` (new file, PhoneLegend.swift).** The drawing's `.legend` is a 16-tall line box (`legendLine`,
+  dw.css's `line-height: 16px`) `lift` over the group's top, and a browser centres M PLUS 1's own line in it, so the
+  words' baseline is 0.436 em under the box's centre (`drawnBaselineUnderCentre`: hhea's ascender 1.16 and descender
+  0.288, no line gap - the bundled SemiBold's and Regular's, read by the test). `place(size:lift:line:baseline:)` puts
+  the app's baseline there: `above` (the heading's top over the group's top) is that baseline's height plus the line's
+  `baseline`, `gap` is `above - line`. It lives in a file of its own because test_phonelook_is_the_phones_rules_size_by_size
+  takes every `public static let` from `public enum PhoneLook` to the end of DWLook.swift as a drawn size.
+- **The app's line, Typeface.wordsLine(size).** Held (iOS 26 on): 1.35 of the size, the baseline one em down;
+  before, M PLUS 1's own 1.448 (`wordsOwnLine`, new), the baseline at 1.16 - built from `lineHeight` and
+  `wordsBaselineUnderCentre`, as the readout rows already were.
+- **`PhoneLegend.legendPlace(loud:)` (PhoneCard.swift)**: the place at the heading's size (`legend` 13, `infoLegend`
+  16), from `wordsLine`. On the Mac - which pushes some phone pages under Settings, where `lookHeight` holds the
+  heading to exactly 16 - it returns the old place (`lift`, `lift - 16`), so nothing there moves. (Not named `here`:
+  test_the_phones_pieces_are_drawn_nowhere_yet takes every function an App/Phone extension declares as a phone piece.)
+- **PhoneGroup** spaces its rows `place.gap` under the heading and keeps `groupAbove - place.above` over it (a quiet
+  group); **InfoGroups** keeps `infoFirstAbove - place.above` over the first and `infoGroupAbove - place.above`
+  between. On the held line: Info's heading's top 30.024 over its group, 8.424 between its foot and the rows, so the
+  rows are 40 and 52 down and the baseline 25.976 under the ways on (the drawing's 40 - 29 + 8 + 6.976); a quiet
+  group's heading 22.332 over, 4.782 above the rows, its rows 28 down. The Dynamic Type sizes keep the default's room:
+  a larger heading's line grows into it, pushing the rows down as any text would.
+
+The docs' nit, too: docs/ios.md's Info lists called both the song's row at the top and the new group **The song**; the
+top one is **The song's row** now (the phone's and the Mac's list).
+
+Tests:
+- PhoneLegendTests (4, new, DeadwaxCoreTests): the rows' top computed as the views stack it - the room less `above`,
+  the heading's line, the gap - from the held line (1.35, baseline one em) is 40 and 52 for Info and 28 for a group,
+  and the heading's baseline the drawing's; the same with the face's own line (before iOS 26); and the heading taken as
+  16 tall put the rows at 45.6, 57.6 and 29.55 - what the review measured.
+- test_ios_info_sorted.py: `test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on` (new) holds the views
+  to the place (PhoneGroup's gap and room, InfoGroups' room, `legendPlace` from `wordsLine` at the heading's size, the
+  Mac's old place), Core's formula, dw.css's 16, the face's metrics from the files (0.436, 1.448), `wordsLine`, and
+  PhoneLegendTests' two lines to Typeface's `lineHeight` and the face. `test_the_phones_headings_are_white_at_16_with_more_room`
+  keeps the look and the drawn values, its spacing strings moved to the new test.
+
+Mutations, each put back (sha256 checked):
+
+| mutation | caught by |
+| --- | --- |
+| Core's place back to the 16-tall heading (`Place(above: lift, gap: lift - legendLine)`) | PhoneLegendTests: all four; test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on |
+| PhoneGroup's spacing back to `lift - legendLine` | test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on |
+| InfoGroups' room above the first back to `infoFirstAbove - infoLegendLift` | test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on |
+
+Checks run on this fix (c13d3bd8 with it):
+- `swift test` (whole, scratch deadwax-swift-info): 2832 passed - 2652 in 270 suites (PhoneLegendTests' 4 among
+  them), 168 in 21 (the six known issues), 12 in 1. The Core mutation against PhoneLegendTests alone.
+- Unsigned builds through build-locked.sh: iOS Debug (dd-info-ios) and Mac Catalyst Release (arm64, dd-info-mac), both
+  BUILD SUCCEEDED, the one appintentsmetadataprocessor warning each.
+- check_project: ok. pyflakes src tests: clean.
+- pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1254 passed, 1 skipped.
+- Not run: anything on a phone (no Simulator). Check 731 is where the headings' room is seen.

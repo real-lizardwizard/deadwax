@@ -2679,8 +2679,8 @@ takes away their soft top and bottom edges. Nothing about lyrics is on the lock 
 fact. On the phone each group's heading is white and larger than the rows under it, with more room above it. On the
 phone:
 
-- **The song** at the top: its cover, title and artist, and its album and year ("Wilco (The Album) · 2009"). An
-  admin's **About** and **Debug** under it.
+- **The song's row** at the top: its cover, title and artist, and its album and year ("Wilco (The Album) · 2009").
+  An admin's **About** and **Debug** under it.
 - **Go to album** and **Go to artist**: each puts Now Playing away and opens the page.
 - **Credits**: who played on the song, from MusicBrainz. The heading says whose they are: "Credits · on this song"
   when MusicBrainz credits the song itself, "Credits · on the album" when it only credits the whole album, and "The
@@ -2718,8 +2718,8 @@ phone:
 
 On the Mac, the same groups in the same order, each a box:
 
-- **The song** at the top: its cover, title and artist, and its album and year. (Until 2 Dec a line of its format and
-  size sat under them; those are Sound's rows now.) An admin's **About** and **Debug** under it.
+- **The song's row** at the top: its cover, title and artist, and its album and year. (Until 2 Dec a line of its
+  format and size sat under them; those are Sound's rows now.) An admin's **About** and **Debug** under it.
 - **Go to album** and **Go to artist**, a row of buttons.
 - **Credits**, with nothing folded away: who played on it under **On this song** (or **On the album**, or **The band
   in 1980**) - click a name for their MusicBrainz artist page - then **Written by**, then **Production**: each job

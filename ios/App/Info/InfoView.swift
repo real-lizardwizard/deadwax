@@ -704,15 +704,17 @@ private struct InfoEQFact: View {
 /// (Info sorted, 2 Dec) Info's groups on the phone, one under another (iInfoSorted.dc.html): 40 above the first - under
 /// the ways on, or About or Debug - and 52 above each after it, each group's heading standing 29 above it in that room
 /// (PhoneGroup's `loud`). A group with nothing to say (Credits out of reach, On the server for anyone but an admin) draws
-/// nothing and takes no room.
+/// nothing and takes no room. (Info sorted's review) The 40 and the 52 are to the group's rows, its heading standing in
+/// them by its baseline (PhoneLegend.legendPlace): what the stack leaves above a group is the room less the heading's `above`.
 private struct InfoGroups<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CGFloat(PhoneLook.infoGroupAbove - PhoneLook.infoLegendLift)) {
+        let place = PhoneLegend.legendPlace(loud: true)
+        VStack(alignment: .leading, spacing: CGFloat(PhoneLook.infoGroupAbove - place.above)) {
             content
         }
-        .padding(.top, CGFloat(PhoneLook.infoFirstAbove - PhoneLook.infoLegendLift))
+        .padding(.top, CGFloat(PhoneLook.infoFirstAbove - place.above))
     }
 }
 
