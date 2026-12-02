@@ -99,8 +99,8 @@ struct MacArtworkTab: View {
         if album.art.isEmpty {
             Rectangle().fill(DWPalette.card)
                 .frame(width: Self.side, height: Self.side)
-                .clipShape(DWCorners.chipShape)
-                .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
         } else {
             Button {
@@ -108,8 +108,8 @@ struct MacArtworkTab: View {
             } label: {
                 FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 360)
                     .frame(width: Self.side, height: Self.side)
-                    .clipShape(DWCorners.chipShape)
-                    .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                    .clipShape(DWCorners.coverShape)
+                    .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(GetResults.seeCover)

@@ -290,7 +290,7 @@ def test_downloaded_playlists_and_choose_the_folder_are_down_the_page():
     # each folder a row on its hairline: the album, the artist in the small greys, the path in Courier Prime
     row = flat(struct(folder, "FolderRow"))
     for part in (".font(SheetLook.words.weight(.semibold))", ".font(SheetLook.small) .foregroundStyle(DWPalette.t2)",
-                 ".font(SheetLook.mono) .foregroundStyle(DWPalette.t3)", ".clipShape(DWCorners.chipShape)",
+                 ".font(SheetLook.mono) .foregroundStyle(DWPalette.t3)", ".clipShape(DWCorners.coverShape)",
                  ".overlay(alignment: .bottom) { DWRule(colour: SheetLook.rule) }",
                  ".accessibilityElement(children: .ignore) .accessibilityLabel(EditWords.folderRow(album))"):
         assert part in row, part

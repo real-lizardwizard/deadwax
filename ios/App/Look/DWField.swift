@@ -5,7 +5,7 @@ import SwiftUI
 /// R1b: the shared look, and the phone's pieces"; R1's MacWell, moved here for both): sunk - the darkest ground, a shadow
 /// inside its top, the line's edge - and, while its field has the cursor, the accent's edge in place of the system's
 /// focus ring (the web's own focus ring, app.css's `outline: var(--app-ring) solid var(--dw-accent)`). A button's
-/// corners: the Mac's 4, the phone's square.
+/// corners: square on both devices (the Mac's since 1 Dec).
 struct DWWell: View {
     var focused = false
 

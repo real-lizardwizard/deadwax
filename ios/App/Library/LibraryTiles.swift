@@ -43,7 +43,7 @@ struct LibraryTile: View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 0) {
                 LibraryCover(id: album.coverArt, pixels: CoverSize.tile)
-                    .clipShape(DWCorners.chipShape)
+                    .clipShape(DWCorners.coverShape)
                     .overlay(alignment: .topLeading) {
                         if isNew { LibraryNewMark().padding(6) }
                     }
@@ -179,7 +179,7 @@ struct LibraryRow: View {
             HStack(spacing: 0) {
                 LibraryCover(id: album.coverArt, pixels: CoverSize.row)
                     .frame(width: LibraryLook.rowCover, height: LibraryLook.rowCover)
-                    .clipShape(DWCorners.chipShape)
+                    .clipShape(DWCorners.coverShape)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(album.name ?? "")
                         .font(Typeface.body)

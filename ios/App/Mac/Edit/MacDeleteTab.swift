@@ -35,8 +35,8 @@ struct MacDeleteTab: View {
                 HStack(alignment: .top, spacing: 12) {
                     FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 120)
                         .frame(width: 48, height: 48)
-                        .clipShape(DWCorners.chipShape)
-                        .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                        .clipShape(DWCorners.coverShape)
+                        .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(album.album.isEmpty ? album.path : album.album)
                             .fontWeight(.semibold)

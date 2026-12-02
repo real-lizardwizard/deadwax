@@ -399,7 +399,7 @@ struct SongRow: View {
         return HStack(spacing: 0) {
             LibraryCover(id: song.coverArt, pixels: CoverSize.row)
                 .frame(width: LibraryLook.rowCover, height: LibraryLook.rowCover)
-                .clipShape(DWCorners.chipShape)
+                .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(song.title ?? "")

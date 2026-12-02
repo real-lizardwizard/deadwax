@@ -748,8 +748,8 @@ private struct MacPictureRow: View {
                 }
             }
             .frame(width: 40, height: 40)
-            .clipShape(DWCorners.chipShape)
-            .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+            .clipShape(DWCorners.coverShape)
+            .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(picture.label)

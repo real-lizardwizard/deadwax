@@ -126,6 +126,11 @@ def px(value: str) -> float:
     return float(found.group(1))
 
 
+def radius(value: str) -> float:
+    """A border-radius of one value: its px, or CSS's bare 0 (square - the Mac's every corner since 1 Dec)."""
+    return 0.0 if value.strip() == "0" else px(value)
+
+
 # ----------------------------------------------------------------------------- reading the Swift
 
 def primary_colours() -> dict[str, tuple[int, int, int, float]]:
@@ -401,15 +406,17 @@ def test_mac_corners_are_dw_css_radii():
     text = CORNERS.read_text(encoding="utf-8")
     mac = text[text.index("    enum Mac {"):text.index("    enum Phone {")]
     found = re.findall(r"static let (\w+): CGFloat = ([0-9.]+)\s*// dw: (.+?) border-radius", mac)
-    #? (R8) and the meter's: .meter's 2, its fill's (.meter > i) 1
-    assert len(re.findall(r"static let", mac)) == 5, "the Mac's half: dw.css's five"
-    assert {name for name, _, _ in found} == {"button", "box", "chip", "meter", "meterFill"}, found
+    #? (R8) and the meter's: .meter's, its fill's (.meter > i) - (1 Dec, square covers) and the cover's own, .cover's
+    assert len(re.findall(r"static let", mac)) == 6, "the Mac's half: dw.css's six"
+    assert {name for name, _, _ in found} == {"button", "box", "chip", "cover", "meter", "meterFill"}, found
     for name, value, selector in found:
-        assert float(value) == px(rule(selector)["border-radius"]), name
-    assert [(n, float(v)) for n, v, _ in found] == [("button", 4), ("box", 5), ("chip", 3), ("meter", 2),
-                                                    ("meterFill", 1)]
-    # a folder tab's top is a box's: .tab's 5px 5px 0 0
-    assert rule(".tab")["border-radius"] == "5px 5px 0 0"
+        assert float(value) == radius(rule(selector)["border-radius"]), name
+    #? 1 Dec, James: "Yes, square covers", then "Yes, square them" - the Mac is square, its covers, buttons and boxes
+    #? (notes/ios.md "The Mac is square (1 Dec)"): every corner 0, as dw.css's rules now say - it was 4, 5, 3, 2 and 1
+    assert [(n, float(v)) for n, v, _ in found] == [("button", 0), ("box", 0), ("chip", 0), ("cover", 0), ("meter", 0),
+                                                    ("meterFill", 0)]
+    # a folder tab's top is a box's: .tab's 0 now (it was 5px 5px 0 0)
+    assert rule(".tab")["border-radius"] == "0"
     assert "UnevenRoundedRectangle(topLeadingRadius: box, topTrailingRadius: box, style: .circular)" in text
     # the iPhone's corners are as they were: every one 0 (test_ios_palette.py holds them), DWCorners' phone half theirs
     phone = (APP / "Shared" / "Corners.swift").read_text(encoding="utf-8")
@@ -626,7 +633,11 @@ def test_dw_css_is_the_canvas_copy_read_without_the_phones_rules():
     # never read for the Mac: no selector of the phone's is in a rule read, and the Mac's values are its own
     assert not [s for selectors, _ in rules() for s in selectors if s.startswith(PHONE_ONLY)]
     assert re.search(r"\.dw\.ph \.chip \{ height: 22px;", raw) and rule(".chip")["height"] == "19px"
-    assert rule(".btn")["border-radius"] == "4px" and rule(".key")["border"].startswith("1px solid")
+    assert rule(".btn")["border-radius"] == "0" and rule(".key")["border"].startswith("1px solid")
+    # (1 Dec) the Mac square, round only on purpose: the transport keys, the window's lights, the dot under a lit
+    # toggle, the find glyph
+    assert rule(".key")["border-radius"] == "50%" and rule(".lights i")["border-radius"] == "50%"
+    assert rule(".tog.on::after")["border-radius"] == "50%" and rule(".i-find")["border-radius"] == "50%"
 
 
 def test_the_segmented_control_is_dw_css_seg():

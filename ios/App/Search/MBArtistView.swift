@@ -197,7 +197,7 @@ struct MBArtistView: View {
 /// One of their albums (ArtistPage.tsx's row, MusicBrainz's): its cover through deadwax's relay, its title, and "1994 ·
 /// in your library · 2 pressings" with the tick for one marked (MBArtistPage.marked). Read as one; busy while the id
 /// bridge is asked. The library's artist page draws their albums you don't have with it too (15 Nov). (R19) In the
-/// look's type and colours: the cover at the look's chip corners (the Mac's 3, the phone's square), the tick green,
+/// look's type and colours: the cover square on both devices (the look's cover corner, 1 Dec), the tick green,
 /// the line the second colour, the chevron the third, the row's hairline under its words.
 struct MBArtistAlbumRow: View {
     let row: MBArtistPage.Row
@@ -213,7 +213,7 @@ struct MBArtistAlbumRow: View {
                     ArchiveCover(addresses: ArchiveCoverID.addresses(release: nil, group: row.group.id),
                                  size: ArchiveCoverSize.row)
                         .frame(width: LibraryRow.cover, height: LibraryRow.cover)
-                        .clipShape(DWCorners.chipShape)
+                        .clipShape(DWCorners.coverShape)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.title)
                             .font(Platform.mac ? Typeface.Look.text(.field) : Typeface.body)

@@ -432,7 +432,7 @@ struct InfoView: View {
         return HStack(alignment: .top, spacing: DockLook.gap) {
             CoverImage(id: track.coverArt, size: DockLook.cover)
                 .frame(width: DockLook.cover, height: DockLook.cover)
-                .clipShape(DWCorners.chipShape)
+                .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)

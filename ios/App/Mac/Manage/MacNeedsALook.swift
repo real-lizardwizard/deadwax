@@ -529,8 +529,8 @@ private struct MacNeedsLookList: View {
             HStack(spacing: MacNeedsLookLook.gap) {
                 FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 80)
                     .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-                    .clipShape(DWCorners.chipShape)
-                    .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                    .clipShape(DWCorners.coverShape)
+                    .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
                 // the title and every chip; else the first chip and how many more; else the title alone, cut
                 ViewThatFits(in: .horizontal) {

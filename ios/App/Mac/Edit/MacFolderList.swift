@@ -106,8 +106,8 @@ struct MacFolderList: View {
             HStack(spacing: 8) {
                 FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 80)
                     .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-                    .clipShape(DWCorners.chipShape)
-                    .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                    .clipShape(DWCorners.coverShape)
+                    .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
                 let title = album.album.isEmpty ? album.path : album.album
                 Text(title)

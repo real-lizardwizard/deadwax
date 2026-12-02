@@ -121,7 +121,7 @@ struct ArtistSongFace<Cover: View>: View {
         HStack(spacing: 0) {
             cover
                 .frame(width: CGFloat(LibraryLook.rowCover), height: CGFloat(LibraryLook.rowCover))
-                .clipShape(DWCorners.chipShape)
+                .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)

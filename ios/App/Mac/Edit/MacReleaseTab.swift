@@ -354,8 +354,8 @@ struct MacReleaseTab: View {
         VStack(spacing: 4) {
             picture()
                 .frame(width: 64, height: 64)
-                .clipShape(DWCorners.chipShape)
-                .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
             Text(caption)
                 .font(Typeface.Mac.text(.small))

@@ -1061,7 +1061,7 @@ private struct AlbumLine<Lines: View, Trailing: View>: View {
                 HStack(alignment: .center, spacing: 0) {
                     CoverImage(id: album?.coverArt, size: LibraryLook.rowCover)
                         .frame(width: LibraryLook.rowCover, height: LibraryLook.rowCover)
-                        .clipShape(DWCorners.chipShape)
+                        .clipShape(DWCorners.coverShape)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(album?.name ?? "")
                             .font(Typeface.body)

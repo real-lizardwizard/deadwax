@@ -130,9 +130,9 @@ def test_the_meters_height_and_corners_are_each_devices():
     assert "@ScaledMetric(relativeTo: .footnote) private var grown: CGFloat = 1" in meter
     assert "CGFloat(DWLook.here.meterHeight) * (DWLook.here.grows ? grown : 1)" in meter
     assert ".frame(height: height)" in meter
-    # rounded on the Mac (.meter 2px, its fill 1px), square on the phone: DWCorners' meter and meterFill
-    assert phone_look.px(mac_look.rule(".meter")["border-radius"]) == 2
-    assert phone_look.px(mac_look.rule(".meter > i")["border-radius"]) == 1
+    # square on both devices since 1 Dec (the Mac's were .meter 2px, its fill 1px): DWCorners' meter and meterFill
+    assert phone_look.px(mac_look.rule(".meter")["border-radius"]) == 0
+    assert phone_look.px(mac_look.rule(".meter > i")["border-radius"]) == 0
     assert phone_look.px(phone_look.css(".meter", "border-radius")) == 0
     assert phone_look.px(phone_look.css(".meter > i", "border-radius")) == 0
     corners = flat((APP / "Look" / "DWCorners.swift").read_text(encoding="utf-8"))
@@ -341,10 +341,10 @@ def test_the_macs_table_is_the_drawings():
                  "static let groupRowFace = hex(0x100f15)                           // dw: .row.grp background",
                  "static let coverEdge = hex(0x34323c)                              // dw: .cover border"):
         assert line in palette, line
-    # (R8's review) the cover: .cover's 1 px edge, a chip's corners (.cover's 3)
+    # (R8's review) the cover: .cover's 1 px edge - (1 Dec) square, the cover's own corner (.cover's 0; a chip's 3 before)
     cover = mac_look.rule(".cover")
-    assert (cover["border"], cover["border-radius"]) == ("1px solid #34323c", "3px"), cover
-    assert (".clipShape(DWCorners.chipShape) .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, "
+    assert (cover["border"], cover["border-radius"]) == ("1px solid #34323c", "0"), cover
+    assert (".clipShape(DWCorners.coverShape) .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, "
             "lineWidth: 1))") in page
     # the Speed column is the rate the data line says, a dash for none - each row's rate counted only while it comes
     assert "Text(RequestFilter.speedText(row))" in page and ".font(Typeface.Mac.mono(.small))" in page

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A chip (dw.css's .chip and its colours - the redesign, slices R1 and R1b, notes/ios.md "The redesign, slice R1b: the
 /// shared look, and the phone's pieces"; R1's MacChip, moved here for both): a few words - a format, a state ("Held",
-/// "Needs a look") - 19 tall on the Mac, in a chip's corners (the Mac's 3).
+/// "Needs a look") - 19 tall on the Mac, in a chip's corners (square on the Mac too, since 1 Dec).
 ///
 /// (R1c - notes/ios.md "The redesign, slice R1c: the phone is flat (2026-11-25)") **On the phone no face**: its words in
 /// its tone's colour at 13 medium, with a 6 pt dot of that colour before them where the tone means something (good,

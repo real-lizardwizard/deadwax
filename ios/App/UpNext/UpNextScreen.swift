@@ -662,7 +662,7 @@ struct UpNextScreen: View {
         return HStack(spacing: DockLook.rowSide) {
             CoverImage(id: playing.coverArt, size: DockLook.playingCover)
                 .frame(width: DockLook.playingCover, height: DockLook.playingCover)
-                .clipShape(DWCorners.chipShape)
+                .clipShape(DWCorners.coverShape)
             VStack(alignment: .leading, spacing: 1) {
                 Text(playing.title)
                     .font(DockType.words.weight(.semibold))

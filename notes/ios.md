@@ -26384,3 +26384,212 @@ Checks after review:
   after it.
 - Not run on a phone, in a Simulator or in James's Mac app. The wrapped row, the 24 pt row, the sheet's ground and
   the selection letting go are for docs/ios.md's checks 656-665.
+
+## The Mac is square (1 Dec)
+
+James, 1 Dec, of the Mac app: "album art on mac has rounded corners", then, asked whether to square the Mac's covers
+and leave its buttons and boxes rounded: "Yes, square covers". Later the same day, to App Design's trial board of square
+buttons: "Yes, square them" - which overrules 24 Nov's "Rounded on Mac only" ("The redesign, slice R1b"). Both are one
+slice: the Mac now has the phone's corners. The design is App Design's handoff, mac-redesign.md's two 1 Dec sections
+("album covers are square on the Mac too", "the Mac is square - buttons, fields and boxes too"); the canvas's dw.css
+says 0 in each rule.
+
+### What was built
+
+- **DWCorners.Mac, every one 0**: button, box, chip, meter and meterFill (4, 5, 3, 2 and 1 until now), each still its
+  dw.css rule's (`// dw: .btn border-radius`...), so test_ios_mac_look.py holds each to a rule that now says 0. The
+  folder tab's UnevenRoundedRectangle takes `box`, so it is square with it; MacStripShape (the joined buttons of the
+  toolbar and the player bar) takes `DWCorners.button`, and EQImport's bordered button `.roundedRectangle(radius:
+  DWCorners.button)`: both square through it. Each corner stays named and each device's, so one kind can come back on
+  one device without moving the others.
+- **A cover's own corner, `cover`**: `DWCorners.Mac.cover = 0 // dw: .cover border-radius`,
+  `DWCorners.Phone.cover = Corners.art // dw.ph: .cover border-radius`, `DWCorners.cover` by the device's flag and
+  `DWCorners.coverShape`. Every cover the Mac clipped with `DWCorners.chipShape` now takes `coverShape` - 51 lines in
+  27 files, each a clip or the 1 point edge's stroke beside it, nothing else on the line. The chip's corner is 0 now too,
+  but covers keep their own: a later change to chips must not move covers (the brief's rule, and the test's).
+- **dw.css** (ios/design, the canvas's copy): the canvas's radii, line for line - .well .nav .count .seg .btn .tab .group
+  .in .item .chip .tog .box .menu, .menu > button, .dialog .meter, .meter > i, .cover and the .tools / player-bar joins,
+  19 lines, each 0 - and its two 1 Dec notes. Not taken: the canvas's greys (`--t2`, `--t3`, `--label`, the phone's tab
+  words), which are older than this copy's (8696ce8a lifted them here, "the greys lifted"); its `.dw.loud` Info headings
+  and its font trials (App Design's, for Info's redraw and James's choice).
+- Comments that said "a small cover" under `chip`, "the Mac's 4", "the Mac's 3" or "a chip's corners" for a cover
+  (DWCorners, DWField, DWChip, MacStrip, SourcesSheet, MacRequestsPage, MacSearchPage, MBArtistView) say square now.
+
+### Where each Mac cover got its corner, and what it takes now
+
+Every one was `DWCorners.chipShape` (3 on the Mac, 0 on the phone) - the clip, and on App/Mac's pages the
+`MacPalette.coverEdge` stroke too; every one is `DWCorners.coverShape` now (0 on both):
+
+| where | file (lines) | before | now |
+| --- | --- | --- | --- |
+| an album page's hero | Mac/Album/MacAlbumPage.swift (326-327) | chipShape clip + edge | coverShape clip + edge |
+| a playlist page's hero | Mac/Album/MacPlaylistPage.swift (188-189) | the same | the same, coverShape |
+| Albums as a list | Mac/Library/MacAlbumsPage.swift (189-190) | clip + edge | coverShape |
+| Albums as tiles (shared) | Library/LibraryTiles.swift LibraryTile (46) | clip | coverShape |
+| a list's album row (shared, the phone's) | Library/LibraryTiles.swift LibraryRow (182) | clip | coverShape |
+| Playlists | Mac/Library/MacPlaylistsPage.swift (237-238) | clip + edge | coverShape |
+| All songs (shared) | Library/SongsScreen.swift SongRow (402) | clip | coverShape |
+| the artist page's top songs, its albums | Mac/Artist/MacArtistPage.swift (597, 760) | clip | coverShape |
+| top songs (shared, the phone's and TopSongsScreen's) | Artist/TopSongsSection.swift ArtistSongFace (124) | clip | coverShape |
+| the phone's artist rows (shared) | Artist/ArtistView.swift ArtistAlbumRow, ArtistTheirRow (986, 1026) | clip | coverShape |
+| an artist you don't have (shared, the Mac borrows it) | Search/MBArtistView.swift (216) | clip | coverShape |
+| Search's rows | Mac/Search/MacSearchPage.swift (391-392, 399-400) | clip + edge | coverShape |
+| Get's hero | Mac/Search/MacGetPage.swift (157-158) | clip + edge | coverShape |
+| Requests' rows | Mac/Requests/MacRequestsPage.swift (503-504) | clip + edge | coverShape |
+| Downloaded's albums and playlists | Mac/Settings/MacDownloadedPage.swift (247-248, 285-286) | clip + edge | coverShape |
+| Downloads (shared, the Mac borrows it) | Downloads/DownloadsScreen.swift AlbumLine (1064) | clip | coverShape |
+| the Queue's song playing | UpNext/UpNextScreen.swift macPlaying (665) | clip | coverShape |
+| Info's song head | Info/InfoView.swift macSong (435) | clip | coverShape |
+| Album info's head | Album/AlbumInfoView.swift macHeader (190) | clip | coverShape |
+| Edit's header | Mac/Edit/MacEditHeader.swift (38-39) | clip + edge | coverShape |
+| Release's two covers (and the pressing's empty well) | Mac/Edit/MacReleaseTab.swift cover(_:picture:) (357-358) | clip + edge | coverShape |
+| Tags' embedded picture | Mac/Edit/MacTagsTab.swift MacPictureRow (751-752) | clip + edge | coverShape |
+| Artwork's cover and its empty face | Mac/Edit/MacArtworkTab.swift (102-103, 111-112) | clip + edge | coverShape |
+| Delete's cover | Mac/Edit/MacDeleteTab.swift (38-39) | clip + edge | coverShape |
+| Edit's folder list | Mac/Edit/MacFolderList.swift (109-110) | clip + edge | coverShape |
+| Choose a folder (shared) | Edit/ChooseFolderView.swift FolderRow (90) | clip | coverShape |
+| Needs a look | Mac/Manage/MacNeedsALook.swift (532-533) | clip + edge | coverShape |
+| Add to a playlist's New playlist… square | Playlists/PlaylistPicker.swift mark (268) | clip | coverShape |
+
+Already square on the Mac, left as they were: the player bar's cover (`.clipped()`), PlaylistCover itself and the
+phone's own cards (`Corners.artShape`, 0 on both: PlaylistsScreen, RequestCards, UpNextScreen's phone row, InfoView's
+phone row, the phone's Edit pages, NeedsLookScreen), the cover viewer and Now Playing
+(`Corners.artShape`), Search's and Get's phone rows (`Rectangle()`), AlbumHero and AlbumInfoView's phone header
+(`Rectangle()`).
+
+### Checking App Design's readings
+
+- **Covers, at 90b91ae5**: right - the Mac's covers were clipped (and their edges stroked) with `DWCorners.chipShape`,
+  shared with chips, counts and the checkbox; there was no other way a cover got a corner on the Mac (no radius in a
+  frame, no overlay of its own; the placeholders - Artwork's empty face, Release's empty well, the playlist picker's
+  New playlist… square - took the same chip shape, now the cover's). The sidebar draws no cover at 4f35209f: Pins
+  (90b91ae5's branch) adds its Pinned section's - the merge will meet test_ios_square_mac.py, which refuses a cover
+  clipped by anything but a cover's shape.
+- **`Corners.art` as the cover's corner**: not usable as written. App/Mac and App/Look may not name the phone's
+  `Corners` (test_ios_mac_look.py, test_nothing_in_the_macs_views_draws_a_value_of_its_own: "the iPhone's Corners named
+  in the look are" refused). So DWCorners has a `cover` whose phone half IS `Corners.art`, and whose Mac half is
+  dw.css's `.cover` - the same shape as every other DWCorners corner, held to dw.css like them.
+- **The square Mac, at 90b91ae5**: right - DWCorners.Mac held 4, 5, 3, 2 and 1, each tied to dw.css, and the tab's
+  UnevenRoundedRectangle uses `box`. Every other corner the Mac draws comes through those or through the phone's
+  Corners (0): nothing in ios/App writes a radius of its own (test_ios_palette.py's
+  test_every_corner_in_the_app_is_a_token; App/Mac's own rule above), MacStripShape and EQImport read
+  `DWCorners.button`, and the only `RoundedRectangle(cornerRadius: radius)` left are the turntable's look button and
+  Now Playing's speed chip (`radius = Corners.control`, 0) - and Now Playing never opens on the Mac
+  (MacFrame.opensNowPlaying). The turntable's plinth (TurntableFace.plinthRadius 6, the readout's 4) is drawn only
+  there.
+
+### What stays round
+
+On purpose, as the brief lists: the transport keys (MacKeys: `DWRaised(shape: Circle())` twice, their rings, a click
+taking the circle), the dot under a lit Shuffle or Repeat (DWToggleStyle), the switch and its knob (`roundShape`, the
+phone's), an artist's picture (ArtistPicture, ArtistHeroPicture) and a person's (Avatar) - and the find glyph is the
+system's magnifying glass. The window's corners and lights, and macOS's menus and alerts, are the system's.
+
+Round, not on the list, left as they were and named for App Design:
+
+- **The cover viewer's ✕ on the Mac** (CoverViewer.swift's CoverCloseKey: `DWRaised(shape: Circle())`, "a round key"
+  in the look's button colours, R18). It is a button, but drawn as a round key like the transport's, and no drawing has
+  it; squaring it would be a new face rather than a corner. Check 692 asks James.
+- Things round by nature rather than rounded boxes: the EQ's filter handles (EQCurveView) and its sliders' knobs
+  (EQSliders, a knob as the switch's is), Server settings' status dots, the lyrics' break dots, the download ring
+  (DownloadControl), the phone chip's dot (DWChip's flat face, the phone's), CD art's discs.
+
+### The phone
+
+Unchanged: DWCorners.Phone is Corners' as before (`cover` = `Corners.art`), every one 0; a shared view's cover changed
+from `DWCorners.chipShape` (Corners.control, 0, on the phone) to `DWCorners.coverShape` (Corners.art, 0) - the same
+square. The phone's `.circular` vs Corners' `.continuous` style makes no difference at 0.
+
+### Kept clear of
+
+- **Pins' files** (building on 90b91ae5): only cover lines changed in MacAlbumPage.swift (326-327, the hero's clip and
+  edge - not its toolbar) and ArtistView.swift (986 and 1026, the two rows' clips - not the bars or menus).
+  AlbumsScreen, ArtistsScreen, MacSidebarView, AlbumView, Routes.swift and Core's pins are untouched.
+- **The Library's top**: LibraryTop.swift, LibraryView's top(over:), rowRoom and libraryGround untouched (LibraryTiles'
+  two cover lines are the grid's and the list's, not the top).
+- **Info's order**: InfoView.swift's one line is macSong's cover clip (435), AlbumInfoView.swift's macHeader's (190);
+  nothing else in Info.
+- No `#available` anywhere new; no toolbar touched.
+
+### Tests
+
+New, tests/test_ios_square_mac.py (8):
+
+- `test_every_corner_the_mac_holds_is_square`: DWCorners.Mac's six are 0, each its dw.css rule's; dw.css's every rule
+  that gave the Mac a corner says 0 (.well to .meter > i, .cover, the three .tools joins); the device's flag for each;
+  `coverShape` its own shape, beside the chip's; the tab's box corner.
+- `test_the_phones_corners_are_as_they_were`: DWCorners.Phone is Corners' (cover the art corner), Corners' five are 0.
+- `test_every_cover_is_clipped_by_a_covers_shape_alone`: every call of CoverImage, ArchiveCover, LibraryCover,
+  PlaylistCover, RequestCover, FolderCover and NoteCover in ios/App - and seven frames that clip a cover drawn
+  elsewhere (MacArtistPage's album rows, Release's `picture()`, ArtistSongFace, Artwork's empty face, Tags' embedded
+  picture, the picker's New playlist… square, PlaylistCover) - is followed by modifiers whose only shapes are
+  DWCorners.coverShape, Corners.artShape, `Rectangle()` or `.clipped()`: never a chip's, button's, box's, a Circle, a
+  Capsule or a radius. On both devices, so a phone cover rounded fails too.
+- `test_the_macs_covers_take_the_covers_corner`: each App/Mac page on the list clips with coverShape and nothing else;
+  the shared views the Mac draws them in name it as many times as they clip a cover.
+- `test_the_covers_shape_is_only_ever_a_covers`: every `DWCorners.cover`/`coverShape` in the app stands in a cover's
+  modifiers - a chip, a count or a box never takes it.
+- `test_chips_counts_the_checkbox_buttons_and_fields_keep_their_corners`: chipShape's uses, file by file (chips, Get's
+  dashed chip, the New mark, the EQ's value chips, the tab bar's count, both checkboxes, the scrubber's tag) - no cover
+  among them; each look piece (buttons, fields, wells, the segmented control, sidebar rows, chips, checkboxes, toggles,
+  group boxes, tabs, the meter, the strip, the keys) names its own corner and only that.
+- `test_round_stays_round`: ArtistPicture, ArtistHeroPicture and Avatar are circles, no call of them is given a shape,
+  the Mac's pictures of people are those; the transport keys raised round with their rings; the lit toggle's dot; the
+  switch; the find glyph.
+- `test_the_reader_sees_what_it_is_for`: the modifier reader and the shape matcher, on planted code.
+
+Changed: test_ios_mac_look.py (six radii, all 0 - `radius()` reads CSS's bare 0; the tab's 0; .btn's 0 and the round
+ones 50%), test_ios_bar_look.py (the .tools joins 0), test_ios_requests_look.py (the meter's 0, the cover's 0 and
+coverShape), test_ios_artist_look.py (the rows' and ArtistSongFace's coverShape), test_ios_palette.py and
+test_ios_phone_look.py (the phone half's `cover`, Corners.art; `.cover` 0 on the phone; DWCorners' device-flag lines),
+test_ios_get_look.py (the Mac's box 0, MBArtistView's coverShape), test_ios_dock_look.py (the Queue's song playing,
+coverShape) and test_ios_sheets_look.py (FolderRow's coverShape).
+Re-pinned on purpose: test_ios_mac_halves.py's DWCorners digest (d27587b71394da17, now 83374adce74fcc79), its
+`#?` note saying why - the Mac half's five corners 0 and a cover's own corner beside them. No other pin moved.
+
+### Mutations
+
+Each applied, its tests run, the source put back byte for byte:
+
+| mutation | caught by |
+| --- | --- |
+| a Mac cover's corner above 0 (`DWCorners.Mac.cover = 3`) | test_every_corner_the_mac_holds_is_square, test_ios_mac_look.py test_mac_corners_are_dw_css_radii |
+| a Mac cover clipped by a radius of 3 (the album page's hero) | test_every_cover_is_clipped_by_a_covers_shape_alone, test_the_macs_covers_take_the_covers_corner, test_ios_mac_look.py test_nothing_in_the_macs_views_draws_a_value_of_its_own, test_ios_palette.py test_every_corner_in_the_app_is_a_token |
+| a Mac cover clipped with the chip's corner again (the hero, clip and edge) | test_every_cover_is_clipped_by_a_covers_shape_alone, test_the_macs_covers_take_the_covers_corner, test_chips_counts_the_checkbox_buttons_and_fields_keep_their_corners |
+| a Mac button rounded again (`DWCorners.Mac.button = 4`) | test_every_corner_the_mac_holds_is_square, test_ios_mac_look.py test_mac_corners_are_dw_css_radii |
+| a transport key squared (MacKeys' small key raised on `DWCorners.buttonShape`) | test_round_stays_round, test_chips_counts_the_checkbox_buttons_and_fields_keep_their_corners |
+| an artist picture squared (ArtistPicture clipped with `coverShape`) | test_round_stays_round, test_the_covers_shape_is_only_ever_a_covers |
+| a phone-only corner changed (`DWCorners.Phone.button = 4`) | test_the_phones_corners_are_as_they_were, test_ios_palette.py test_the_looks_phone_corners_are_corners, test_ios_phone_look.py test_the_phones_corners_are_corners_square |
+| a phone-only cover rounded (Now Playing's cover clipped by a Circle) | test_every_cover_is_clipped_by_a_covers_shape_alone, test_ios_now_playing_look.py test_the_cover_is_24_either_side_and_still_the_grip |
+
+The brief's five, the first as three (the corner, a literal radius, the chip's shape back) and the last as two (a
+corner, a cover): eight, every one caught, each by at least two tests.
+
+The App's mutations are caught by tests that read its source: the App can't be run here (no simulator).
+
+### Checks run
+
+- swift test (DeadwaxKit, Xcode's Swift, a scratch of its own): Turntable 12 tests, Core 2601 in 266 suites, Audio
+  168 in 21 suites with its 6 known issues - all passed. Its 16 warning lines are 8 warnings in DeadwaxKit's own tests,
+  each printed twice (redundant `#require`, an unused `record`, `wait` from async), none in anything this touched.
+- Unsigned builds: iOS Debug (generic/platform=iOS) and Mac Catalyst Release (arm64), both BUILD SUCCEEDED, no compiler
+  warning (each log's one warning App Intents' metadata note). The .xcodeproj unchanged after both.
+- check_project.py ok; pyflakes (src, tests) clean.
+- pytest whole, `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6730 passed, 1 skipped - the 8 new among them, and the 14
+  look and pin tests the change moved, each followed.
+- Every sim on Node 22.23.4: 100 of 100 passed.
+- Not run in the app: no Simulator, no phone, not James's Mac app.
+
+### What only the Mac can show
+
+Nothing here ran the app: the unsigned builds compile it, the tests read its source. Checks 690-695 (docs/ios.md):
+
+- that every cover, at every size, is square on screen - a 0 radius with a 1 point `strokeBorder` inset inside a
+  clip, at the Mac's 2x, with no hairline of the old corner left at the cover's edge;
+- that the square buttons, fields, boxes, tabs, chips, counts and menus read well - the raised face's sheen line
+  (DWRaised's inner shadow) and the pressed face along a square top; MacStripShape's joins with no corner at their
+  ends; the focus ring Tab draws round a square control (the system's, which follows the control's shape);
+- that nothing moved: a corner of 0 changes no size, but a padding that sat inside a rounded corner now sits in a
+  square one;
+- the cover viewer's ✕, still a round key: James's call (692);
+- the phone, unchanged: 694, on both phones.
