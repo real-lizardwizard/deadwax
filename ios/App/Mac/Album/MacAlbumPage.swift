@@ -148,9 +148,11 @@ struct MacAlbumPage: View {
     /// row: unfolded only when the songs' box loses nothing by it against the page as A4 drew it, and keeps its least
     /// (AboutBlock.MacAlbumRoom). Worked from the page, the hero's words above About, Properties and the box's rows -
     /// nothing that turns on the choice - so a window dragged taller or shorter flips it once, at one height. Nil
-    /// until the page is measured (`aboutFolding`: About unseen till then).
+    /// until the page is measured (`aboutFolding`: About unseen till then) - (About at the top's third review)
+    /// Properties only when it draws its box: with no facts it draws nothing and is never measured, and About must
+    /// not wait on it for the page's life.
     private var aboutUnfolds: Bool? {
-        guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return nil }
+        guard pageTall > 0, wordsTall > 0, propertiesTall > 0 || !propertiesDrawn else { return nil }
         let songs = desk.model.songs.count
         let headings = MacAlbumFacts.songLines(desk.model.songs, headings: desk.model.headings).count - songs
         let room = AboutBlock.MacAlbumRoom(page: pageTall, edges: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove),
@@ -159,6 +161,13 @@ struct MacAlbumPage: View {
                                            least: rowSize.boxLeast(rows: songs, headings: headings))
         return room.unfolds(block: MacAlbumAboutDrawn.block,
                             before: (block: MacAlbumAboutDrawn.before, row: MacAlbumAboutDrawn.beforeRow))
+    }
+
+    /// (About at the top's third review) Whether Properties draws its box - only with facts to show
+    /// (`propertyFacts`, as `properties` draws them): none, and there's nothing of it to measure.
+    private var propertiesDrawn: Bool {
+        guard let album = desk.model.album else { return false }
+        return !propertyFacts(album).isEmpty
     }
 
     var body: some View {
@@ -678,9 +687,7 @@ struct MacAlbumPage: View {
     // MARK: Properties
 
     @ViewBuilder private func properties(_ album: Album) -> some View {
-        // Album info's own row, by its rule - "Folder" or "Folders" - from the model's bridge answer or this page's
-        let folder = AlbumInfo.server(store: desk.model.store ?? bridged, folders: server.access.isAdmin).first
-        let facts = MacAlbumFacts.properties(album, songs: desk.model.songs, folder: folder)
+        let facts = propertyFacts(album)
         let left: Set<String> = [MacAlbumFacts.Words.released, MacAlbumFacts.Words.added]
         if !facts.isEmpty {
             MacGroupBox(legend: MacAlbumFacts.Words.properties, ground: DWPalette.bg) {
@@ -693,6 +700,14 @@ struct MacAlbumPage: View {
             }
             .padding(.top, Drawn.propertiesAbove)
         }
+    }
+
+    /// Properties' facts: the album's, its songs', and Album info's own row, by its rule - "Folder" or "Folders" -
+    /// from the model's bridge answer or this page's. (About at the top's third review) One place, so the box and
+    /// `propertiesDrawn` never disagree.
+    private func propertyFacts(_ album: Album) -> [MacAlbumFacts.Fact] {
+        let folder = AlbumInfo.server(store: desk.model.store ?? bridged, folders: server.access.isAdmin).first
+        return MacAlbumFacts.properties(album, songs: desk.model.songs, folder: folder)
     }
 
     // MARK: (Last.fm, slice A4) About

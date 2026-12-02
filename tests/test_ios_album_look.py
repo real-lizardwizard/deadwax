@@ -427,9 +427,13 @@ def test_the_macs_album_page_draws_album_infos_folder():
     # (R5's review) Properties' Folder whenever Album info would show it: the same rule (AlbumInfo.server, for
     # whoever may see folders), from the model's bridge answer or - logins off, break-glass - one the page asks
     page = bare(source(MAC_ALBUM))
-    properties = flat(body(page, "@ViewBuilder private func properties(_ album: Album) -> some View {"))
+    # (About at the top's third review) the facts in one place, propertyFacts - the box draws them, About's wait asks
+    # whether there are any
+    properties = flat(body(page, "private func propertyFacts(_ album: Album) -> [MacAlbumFacts.Fact] {"))
     assert "let folder = AlbumInfo.server(store: desk.model.store ?? bridged, folders: server.access.isAdmin).first" in properties
     assert "MacAlbumFacts.properties(album, songs: desk.model.songs, folder: folder)" in properties
+    assert "let facts = propertyFacts(album)" in flat(body(
+        page, "@ViewBuilder private func properties(_ album: Album) -> some View {"))
     info = flat(bare(source("Album/AlbumInfoView.swift")))
     assert "folders: server.access.isAdmin" in info, "Album info's own rule"
     bridge = flat(body(page, "private func bridge() async {"))

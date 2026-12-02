@@ -385,7 +385,7 @@ def test_a_short_window_keeps_properties_on_the_page():
     assert ("About(slot: desk.about, unfolds: aboutFolding ?? true) .opacity(aboutFolding == nil ? 0 : 1) "
             ".allowsHitTesting(aboutFolding != nil) .accessibilityHidden(aboutFolding == nil) .layoutPriority(-1)"
             ) in page
-    assert "guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return nil }" in page
+    assert "guard pageTall > 0, wordsTall > 0, propertiesTall > 0 || !propertiesDrawn else { return nil }" in page
     assert (".padding(EdgeInsets(top: Drawn.top, leading: Drawn.side, bottom: Drawn.bottom, trailing: Drawn.side)) "
             f".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) .{measured}pageTall = now }}") in page
     # MacPage frames its content the same way, so the page's own frame moves nothing

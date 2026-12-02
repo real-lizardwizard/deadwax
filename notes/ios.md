@@ -27771,9 +27771,19 @@ where the room was held:
   `withAnimation(reduceMotion || first && !eases ? nil : AboutDrawn.settle)`. Every measure after the first (a
   rotation, a text size) is eased as before.
 - So a kept answer, or a page's first frame, settles in the frame it's drawn or the next - assumed unseen, only a
-  device can say (722). Words after a closed room (offline, then deadwax back - `.absent` to words) never held one:
-  their first measure is at once too, during their fade-in - the reviewer's rule ("only an answer that arrived into a
-  room eases More away") kept as it was asked.
+  device can say (722).
+- Words after a closed room (offline, then deadwax back - `.absent` to words) go by whether the page keeps About's
+  place in its tree while it holds nothing (corrected after the third review; the behaviour is as built):
+  - The album pages take the place out while it's `.absent` - the phone's row only `if about != .absent`
+    (AlbumView), the Mac's only `if aboutShown` (MacAlbumPage) - so the words come into a new AboutPlace whose `held`
+    is false: their first measure is at once, during their fade-in.
+  - The artist pages keep it through `.absent` - the phone's AboutSection drawn in the theirs branch whatever it holds
+    (ArtistView), the Mac's band drawing `about` for `.theirs` (MacArtistPage), `.absent` an EmptyView inside
+    AboutPlace - so `held` from the room held earlier survives: their first measure is eased - More drawn, then
+    eased away, or with no link what's under it moving up about 50 - starting with their fade-in. To see it: open
+    an artist online with nothing kept (the room shows), go offline (it closes), then come back.
+  - The reviewer accepted the eased move with the fade-in; "only an answer that arrived into a room eases More away"
+    holds as worded on the album pages, and on the artist pages a room held earlier in the page's life counts.
 - MacPanels' DockArtistInfo draws AboutBlockView with `landed` at its default (false): its kept words settle at once,
   no diff there.
 
@@ -27843,7 +27853,33 @@ Checks run on the result:
 
 - A kept answer whose words fit: no More seen, then gone (722) - the first measure is at once, assumed to land before
   the frame is shown.
-- An album with only Wikidata's line on the phone: the line alone, no More (721).
+- An album with only Wikidata's line on the phone: the line alone, no More (721 asks James to say if he comes
+  across one).
 - The Mac album in the fold band: About first seen as its row; the box's first frame (726).
 - VoiceOver on the Mac artist band read straight through, or groups to step into (726); the phone album's "About",
   the words, "heading" (727).
+
+### The third review (2 Dec)
+
+The review of 158aa591 found nothing blocking; four small fixes in a commit of their own:
+
+- **A Mac album with no Properties never showed About.** `aboutUnfolds` waited for `propertiesTall > 0`, but
+  Properties draws nothing with no facts (no year, no Added, no Format or Size, no folder) and is never measured - so
+  `aboutFolding` stayed nil and About unseen, untouchable and unread for the page's life. Now the wait is
+  `propertiesTall > 0 || !propertiesDrawn`: `propertiesDrawn` asks `propertyFacts(album)` - the facts moved out of
+  `properties(_:)` into one function both use, so the box and the wait never disagree. Pinned in
+  test_ios_lastfm_a4.py (the guard, `propertiesDrawn` whole, `properties` asking `propertyFacts`, one
+  `MacAlbumFacts.properties(` call) and test_ios_album_look.py (Album info's folder rule, now in `propertyFacts`);
+  the mutation taking the new clause out is caught by test_ios_lastfm_a4.py's
+  test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero and test_ios_mac_rows.py's
+  test_a_short_window_keeps_properties_on_the_page, the file put back byte for byte.
+- **Words after a closed room, by page**: the second review's notes said they "never held one"; true on the album
+  pages only - corrected above (the artist pages keep `held`, and ease their first measure). Words only.
+- **The subtitle alone on the Mac album's folded row**: the row is always "About" and More…, the line in its
+  popover - docs/ios.md's About section said "on every page"; corrected.
+- **721** now asks James to say if he comes across an album with only Wikidata's line (the not-verified list
+  pointed at it).
+
+Checks run: the two unsigned builds (iOS Debug, Mac Catalyst Release arm64) through build-locked.sh; pyflakes;
+pytest on the touched files and every file reading the notes or the docs; every sim (docs/ios.md changed). DeadwaxKit
+untouched, so no swift test this time. Nothing run on a device.

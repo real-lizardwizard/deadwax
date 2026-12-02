@@ -700,7 +700,8 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
             "songs(about: block) return unfolded >= least && unfolded >= songsBefore(block: before.block, row: "
             "before.row) }") in block
     assert body(page, "private var aboutUnfolds: Bool? {") == (
-        "private var aboutUnfolds: Bool? { guard pageTall > 0, wordsTall > 0, propertiesTall > 0 else { return nil } let "
+        "private var aboutUnfolds: Bool? { guard pageTall > 0, wordsTall > 0, propertiesTall > 0 || !propertiesDrawn "
+        "else { return nil } let "
         "songs = desk.model.songs.count let headings = MacAlbumFacts.songLines(desk.model.songs, headings: "
         "desk.model.headings).count - songs let room = AboutBlock.MacAlbumRoom(page: pageTall, edges: "
         "Double(Drawn.top + Drawn.bottom + Drawn.boxAbove), cover: Double(Drawn.cover), words: wordsTall, properties: "
@@ -708,6 +709,16 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_in_its_hero():
         "songs, headings: headings)) return room.unfolds(block: MacAlbumAboutDrawn.block, before: (block: "
         "MacAlbumAboutDrawn.before, row: MacAlbumAboutDrawn.beforeRow)) }")
     assert page.count("aboutUnfolds") == 2
+    # (About at the top's third review) Properties waited on only when it draws its box: with no facts (no year, no
+    # Added, no Format or Size, no folder) it draws nothing and is never measured - About would have stayed unseen,
+    # untouchable and unread for the page's life. The box and the wait ask the same facts
+    assert body(page, "private var propertiesDrawn: Bool {") == (
+        "private var propertiesDrawn: Bool { guard let album = desk.model.album else { return false } return "
+        "!propertyFacts(album).isEmpty }")
+    assert ("@ViewBuilder private func properties(_ album: Album) -> some View { let facts = propertyFacts(album) "
+            "let left") in page
+    assert "if !facts.isEmpty { MacGroupBox(legend: MacAlbumFacts.Words.properties" in page
+    assert page.count("propertyFacts(album)") == 2 and page.count("MacAlbumFacts.properties(") == 1
     # (About at the top's second review) what About draws follows it: nil - unseen - until measured, the first choice
     # at once, a flip after it (the Played line or the chips coming in near the height) eased, at once with Reduce
     # Motion

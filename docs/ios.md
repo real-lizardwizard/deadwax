@@ -1733,8 +1733,9 @@ grey. No key is needed: without one it's Wikipedia's words or Navidrome's.
   first screen; the Mac's side panel's Selected artist shows three too); **More** under them shows them all and
   **Less** three again. More is there only when the words run past three lines. On the phone's album page About is
   shorter still: two lines, no heading, and Wikidata's line only once you tap **More** (so More is there whenever
-  there's a line to show). When there's only Wikidata's line - no words under it - that line is About, on every
-  page, with no **More**.
+  there's a line to show). When there's only Wikidata's line - no words under it - that line is About, with no
+  **More** - except where the Mac's album page folds About to its one row, which is always "About" and **More…**,
+  the line in what **More…** opens.
 - **What's under it moves at most once, smoothly - never a jump.** An About the app already has for the page is
   drawn at once, in its place. The first time a page is opened, the room it usually takes - its heading, the line,
   three lines and the link (on the phone's album page, two lines and the link) - is kept empty until the answer comes,
@@ -8526,7 +8527,8 @@ has About (Last.fm's words need **deadwax 2.1.42 or later** and the key). None o
   showing under Play) and one with a download line under its badge: those push the songs down - about 22 points for
   the download line, about 65 to 90 for Add to my library - so the first song may sit just under the first screen
   there. Say what you see. **More** opens Wikidata's line and every word in place; the songs move down for them and
-  come back with **Less**.
+  come back with **Less**. If you come across an album with only Wikidata's quiet line and no words, About is that
+  line alone, with no **More** - say if you see one.
 - **722 The room, held.** **Not done yet.** Quit the app and open it again, then open an artist and an album you
   haven't opened since: under Play and Shuffle an empty space About's usual size, and the words fade into it. What's
   under it - Top Songs and the albums, the songs - moves at most once, smoothly, never a jump: not at all when the
