@@ -167,6 +167,42 @@ import Testing
         #expect(ahead.start(othersAsking: false, online: true, held: Self.none) == ["a", "b"])
     }
 
+    /// (After review) deadwax went away with fetches out, and they failed: as it's back, the queue as it was last asked
+    /// is asked again whole - the same list again would ask nothing of what failed (`want`), `again` does - while a
+    /// fetch still out runs on, never asked twice. A change made while it was away wanted nothing; back, what the queue
+    /// wants now. (The cover cache asks `again` as deadwax comes back - CoverCache.reach.)
+    @Test func askedAgainOnceBack() {
+        let view = Self.album(["mf-0", "mf-1", "mf-2"])
+        var ahead = CoversAhead()
+        _ = ahead.want(QueueCovers.ahead(view, online: true, held: Self.none))
+        #expect(ahead.start(othersAsking: false, online: true, held: Self.none) == ["mf-0", "mf-1"])
+        // deadwax goes away: both fail
+        ahead.ended("mf-0")
+        ahead.ended("mf-1")
+        #expect(ahead.start(othersAsking: false, online: false, held: Self.none).isEmpty)
+        // back, the queue as it was: the same list wanted again asks nothing of what failed...
+        var same = ahead
+        #expect(same.want(QueueCovers.ahead(view, online: true, held: Self.none)).isEmpty)
+        #expect(same.start(othersAsking: false, online: true, held: Self.none) == ["mf-2"])
+        // ...asked again, it does
+        #expect(ahead.again(QueueCovers.ahead(view, online: true, held: Self.none)).isEmpty)
+        #expect(ahead.start(othersAsking: false, online: true, held: Self.none) == ["mf-0", "mf-1"])
+        // a fetch out as it's asked again runs on, never asked twice; one no longer wanted is called off
+        #expect(ahead.again(["mf-1", "mf-2"]) == ["mf-0"])
+        #expect(ahead.out == ["mf-1"] && ahead.waiting == ["mf-2"])
+
+        // the queue moved on while deadwax was away: nothing wanted then, what was out called off...
+        var moved = CoversAhead()
+        _ = moved.want(QueueCovers.ahead(view, online: true, held: Self.none))
+        _ = moved.start(othersAsking: false, online: true, held: Self.none)
+        let next = Self.album(["mf-1", "mf-2", "mf-3"])
+        #expect(moved.want(QueueCovers.ahead(next, online: false, held: Self.none)) == ["mf-0", "mf-1"])
+        #expect(moved.out.isEmpty && moved.waiting.isEmpty)
+        // ...back, the queue's list as it is now
+        #expect(moved.again(QueueCovers.ahead(next, online: true, held: Self.none)).isEmpty)
+        #expect(moved.start(othersAsking: false, online: true, held: Self.none) == ["mf-1", "mf-2"])
+    }
+
     // MARK: the fetches counted, before and after
 
     /// A fake Navidrome that counts every cover fetch asked of it - each answered `latency` ms after it was asked - under
@@ -285,17 +321,45 @@ import Testing
         opened.queueSet(view)
         opened.run(until: 1000)
         let atOnce = opened.show(inView)
+        opened.run(until: 60_000)
+        _ = opened.show(firstRows)
+        opened.run(until: 120_000)
+        #expect(!opened.askedTwice())
 
         // the queue open as it's set: its rows in view ask at once, the prefetch behind them
         var open = CountingNavidrome(latency: latency, ahead: ahead)
         open.queueSet(view)
         _ = open.show(inView)
         open.run(until: 1000)
-        // a view's ask went first: every row in view was asked at once, before any fetch ahead
-        #expect(open.fetches.prefix(Set(inView).count).allSatisfy { $0.at == 0 && inView.contains($0.id) })
+        let firstSecondOpen = open.asked(before: 1000)
+        // every row in view asked at once; a fetch for a row out of view (one ahead) only once theirs had landed
+        #expect(open.fetches.filter { inView.contains($0.id) }.allSatisfy { $0.at == 0 })
+        #expect(open.fetches.filter { !inView.contains($0.id) }.allSatisfy { $0.at >= latency })
+        open.run(until: 60_000)
+        _ = open.show(firstRows)
+        open.run(until: 120_000)
+        #expect(!open.askedTwice())
 
         return Counted(firstSecond: firstSecond, inCacheAtOneSecond: inCache, firstRows: closed.fetches.count,
-                       drawnAtOnceOpenedAtOneSecond: atOnce, firstSecondOpen: open.asked(before: 1000))
+                       drawnAtOnceOpenedAtOneSecond: atOnce, firstSecondOpen: firstSecondOpen)
+    }
+
+    /// (After review) A view's ask starts at once, ahead of the fetches waiting ahead: a row far down shown while two are
+    /// out is fetched as it's shown - not after the nine covers waiting before its own - and nothing more ahead begins
+    /// until it has landed; its cover, when its turn ahead comes, is held, so let go unasked.
+    @Test func aViewsAskStartsBeforeTheFetchesWaitingAhead() {
+        var navidrome = CountingNavidrome(latency: Self.latency, ahead: true)
+        navidrome.queueSet(Self.album((1...12).map { "mf-\($0)" }))
+        #expect(navidrome.fetches.map(\.id) == ["mf-1", "mf-2"])
+        #expect(navidrome.schedule.waiting.first == "mf-3" && navidrome.schedule.waiting.contains("mf-12"))
+        navidrome.run(until: 100)
+        _ = navidrome.show(["mf-12"])
+        navidrome.run(until: 1000)
+        let order = navidrome.fetches.prefix(5).map { "\($0.id)@\($0.at)" }
+        #expect(order == ["mf-1@0", "mf-2@0", "mf-12@100", "mf-3@350", "mf-4@350"])
+        navidrome.run(until: 60_000)
+        #expect(navidrome.fetches.count == 12)
+        #expect(!navidrome.askedTwice())
     }
 
     /// The numbers in notes/ios.md "The queue's covers come sooner (2 Dec)": a one-album queue of 12 songs with and

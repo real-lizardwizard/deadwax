@@ -2556,8 +2556,10 @@ Playing** puts it away). The web app calls it Up Next:
   mostly there; further down, covers come in as their rows scroll into view. They're the size the Library's and
   Songs' rows use - songs that share a cover share one fetch, and a cover the queue has already shown is there at
   once. A cover the app already has bigger - the song playing's from Now Playing, a song you've just played - shows
-  at once while the row's own comes. While one comes, and for a song with none, its place is the empty square.
-  Nothing is fetched ahead while deadwax can't be reached. Offline, a row shows a downloaded album's cover from the
+  at once while the row's own comes, and so does a bigger one still on its way (the mini player's, say) if it
+  arrives first. While one comes, and for a song with none, its place is the empty square. Nothing is fetched ahead
+  while deadwax can't be reached; once it's back, the covers the queue needs then are fetched ahead again, and so
+  they are when you sign in again. Offline, a row shows a downloaded album's cover from the
   phone, or one the phone kept from showing it in the queue before - else the empty square. VoiceOver says nothing
   for a cover. At the larger text sizes a row
   grows with its words; the cover keeps its size. On the Mac each row of the side panel's Queue has its cover too, 40
@@ -8787,16 +8789,17 @@ for anything that now cuts off or wraps where it didn't.
 James, 2 Dec: "queue covers look good on both they're just a little slow to load" (see [Queue](#queue)). Still app
 0.13 (13), any deadwax; none of this needs a setting. The covers of the song playing and the next 24 songs are now
 fetched as the queue or the song playing changes, two at a time, so they're there before you open the Queue; and a
-row shows a bigger copy of its cover the app already has while its own comes.
+row shows a bigger copy of its cover the app already has, or one that arrives first, while its own comes.
 
 - **760 Opened a moment later.** **Not done yet.** Play an album whose songs each show a different picture (or
   Shuffle your library), wait two or three seconds on Now Playing, then tap **Queue**: the song playing's row and
   the rows under it already have their covers as it opens - or all but the lowest one or two, which land a moment
   after. Say how it compares with before.
-- **761 The song playing, and what you've played.** **Not done yet.** Open the Queue straight after starting
-  something new: the song playing's row has its cover at once - never an empty square, even the first time. Let a
-  few songs play, then open the Queue and scroll up: the songs you've just played have their covers at once. None of
-  them looks soft or blurry while it waits.
+- **761 The song playing, and what you've played.** **Not done yet.** Start an album you haven't played today and
+  open the Queue straight away: the song playing's row has its cover no later than the mini player does - at most an
+  empty square for the moment before the first copy of it arrives, never longer. Let a few songs play, then open the
+  Queue and scroll up: the songs you've just played have their covers at once. None of them looks soft or blurry
+  while it waits.
 - **762 A long queue, opened cold.** **Not done yet.** Quit deadwax (swipe it away in the app switcher), open it
   again, Shuffle your whole library and tap **Queue** at once, then scroll down slowly: the first rows fill in
   quickly, rows down to about the 25th have their covers by the time you reach them, and past that covers come in as
@@ -8807,10 +8810,14 @@ row shows a bigger copy of its cover the app already has while its own comes.
 - **764 A row tapped, and Next.** **Not done yet.** With a shuffled queue playing, open the Queue and tap a row
   further down: the rows now under it have their covers at once or almost. Put the Queue away, skip ahead with Next
   a few times and open it again: the same.
-- **765 Offline.** **Not done yet.** Download an album, play it, Add to Queue a song you haven't downloaded, then turn
-  on Airplane Mode (and WireGuard off), skip to the next song and open the Queue: the downloaded album's rows show
-  its cover; the other song shows its cover if the Queue showed it before, else the empty square. Nothing spins or
-  waits. Turn Airplane Mode off (and WireGuard on): with the Queue still open, the missing cover comes.
+- **765 Offline.** **Not done yet.** Download an album and play it, turn on Airplane Mode (and WireGuard off) and
+  open the Queue: the album's rows show its cover, and nothing spins or waits. Turn Airplane Mode off (and WireGuard
+  on), Shuffle your whole library, wait a few seconds without opening the Queue, then turn Airplane Mode on again
+  (and WireGuard off). Open the Queue and scroll down slowly: rows down to about the 25th have their covers; past
+  that, empty squares - nothing is fetched while deadwax can't be reached. Pause, put the Queue away and tap **Next**
+  five times. Turn Airplane Mode off (and WireGuard on), wait a few seconds, then open the Queue and scroll down
+  slowly: rows down to about the 25th already have their covers as you reach them, rather than filling in as they
+  come into view.
 - **766 The Mac.** **Not done yet.** Open the side panel's Queue: 760, 761 and 762 on the Mac - the song playing's
   row (on the selection's ground) and the rows under it have their covers at once or nearly, at every **View > Row
   Size**.

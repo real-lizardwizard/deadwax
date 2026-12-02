@@ -57,6 +57,14 @@ public struct CoversAhead: Sendable, Equatable {
     /// nothing.
     public mutating func want(_ ids: [String]) -> [String] {
         guard ids != wanted else { return [] }
+        return again(ids)
+    }
+
+    /// (After review) deadwax is back: the list the queue wants now asked again whole, even the same list - a change
+    /// made while deadwax couldn't be reached wanted nothing (`QueueCovers.ahead`, offline), and a fetch that failed as
+    /// it went away has ended, so `want` alone would ask neither again. A fetch out for a cover still wanted runs on -
+    /// never asked twice - and one no longer wanted is handed back to be called off.
+    public mutating func again(_ ids: [String]) -> [String] {
         wanted = ids
         let keep = Set(ids)
         let off = out.filter { !keep.contains($0) }

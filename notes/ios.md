@@ -28887,9 +28887,9 @@ Rule 2 stands either way, as the brief says: whatever the ids, each is fetched o
   passes none, so draws its own size or the empty square, as before - pinned.
 - **The covers asked ahead.** `PlayerModel.queueCoversAhead()` - `CoverCache.shared.askAhead(upNext, client:
   server.client)` - runs in `queueChanged` (every QueueController onChange: a new queue, a song change, a join caught
-  up with, an edit, Shuffle, Repeat, a page of a library's shuffle, a station) and in `stop()` (nothing wanted:
-  everything out called off). `coverAhead()` and `showNowPlaying()` (the lock screen's) are byte for byte as at
-  7c0e14c1 (pinned by digest).
+  up with, an edit, Shuffle, Repeat, a page of a library's shuffle, a station), in `stop()` (nothing wanted:
+  everything out called off) and, since review, in `serverChanged` (another session or server). `coverAhead()` and
+  `showNowPlaying()` (the lock screen's) are byte for byte as at 7c0e14c1 (pinned by digest).
 - **CoverCache drives Core's schedule.** `askAhead` asks Core's rule with the cache's own knowledge - `holds`: in the
   cache at CoverSize.row, or `KeptCovers` has it (a downloaded album: answered from the phone with no network);
   `online: !offline` (the cache's own Reachability flag) - and calls off what `want` hands back. A change of session
@@ -28915,12 +28915,24 @@ shared with the lock screen's, and the mini player's 400) begin a moment later: 
 in the connections left. A view that leaves while its fetch goes on (another row waits on it) stays counted until the
 fetch lands - the prefetch waits a little longer, never the view.
 
+Left as it is, after review (the pre-merge note carries both):
+
+- **At a queue change the prefetch starts before the screen's asks are counted.** `queueCoversAhead()` runs in
+  `queueChanged` (PlayerModel.swift:975) before `showNowPlaying()` (:985), and the mini player's and Now Playing's
+  views ask a moment later still - so the first two fetches ahead are out before any of those is counted in
+  `othersAsking`. They then share the connections, as above; nothing waits in the app.
+- **Two cover fetches go around CoverCache**, so they're never counted and never hold the fetches ahead back: the
+  turntable's disc art (`client.discArt`, DeckController.swift:1245) and the full-size cover viewer
+  (`client.fullCover`, CoverViewer.swift:206). Each may share the wire with the two fetches ahead.
+
 ### Offline
 
 Nothing ahead while deadwax can't be reached: Core's `ahead` and `start` both take the cache's `offline`, so a change
 while offline wants nothing (and calls off what was out); a fetch already out when it goes away ends as any fetch does.
-Back online, `reach` pumps what still waits; a change made offline asked nothing, so the rows in view ask theirs (their
-task's id holds the reachability, as before). A downloaded album's covers are never asked ahead (`holds`: KeptCovers).
+Back online (after review), `reach` asks the queue as it was last asked with again whole - `CoversAhead.again`, which
+asks even the same list again, so the fetches that failed as deadwax went away and a change made while it was away are
+both asked - then pumps; the rows in view ask theirs too (their task's id holds the reachability, as before). A
+downloaded album's covers are never asked ahead (`holds`: KeptCovers).
 
 ### The numbers: 24 and two
 
@@ -28930,6 +28942,13 @@ half of iOS's default four connections per host to what's on screen (above). Rea
 defaults, not measured.
 
 ### Fetches counted, before and after
+
+**These are a model's counts, not the app's.** `CountingNavidrome` re-implements CoverCache's part - the sharing, a
+view's ask, the gating of the fetches ahead - around Core's real rule and schedule (QueueCovers.ahead, CoversAhead); the
+app's CoverCache isn't run. And in the model only the queue's rows count as other asks: in the app the mini player's
+400, Now Playing's and the lock screen's 1024 (`showNowPlaying`) and the lock screen's next cover (`coverAhead`, 1024)
+are asks of the cache too, each holding the fetches ahead back while it waits. So the first-second figures after (8 of
+12, 8 of 23) are an upper bound on a phone, and how far below it is a device's to say.
 
 `QueueCoversTests.fetchesCountedBeforeAndAfter` (Core, on Linux and macOS): Core's rule and schedule against
 `CountingNavidrome`, a fake that counts each cover fetch asked of it under CoverCache's sharing (one fetch per cover
@@ -28946,23 +28965,26 @@ assumed).
 | one album, a picture per song | 0 -> 8 | 0 -> 8 | 12 -> 12 | 0 -> 8 | 10 -> 12 |
 | shuffled, 50 songs from 23 albums | 0 -> 8 | 0 -> 8 | 23 -> 23 | 0 -> 8 | 10 -> 16 |
 
-So the totals don't move - every cover is still fetched once (no fetch asked twice in any case, checked) - but they are
-fetched while nobody is looking at the queue: when the Queue opens a second later, 8 of the first 10 rows (all 10 for
-an album sharing a cover) draw at once where none did. With the Queue open as it's set (a row tapped), the rows in view
-are all asked at once, as before, and the prefetch follows behind them for the rows below. Counted: fetches at a row's
-128 only. Not counted: the 400 and 1024 fetches of the mini player, Now Playing and the lock screen (the same before
-and after); the disk cache (Speed A), which answers a kept cover without the network before and after alike; History's
-and the older rows (not asked ahead - a larger size held stands in for theirs); a device's real timing, URLSession's
-connections per host, WireGuard and Navidrome's resize time.
+So the totals don't move - every cover is still fetched once (no fetch asked twice, checked in each of the three ways
+of each queue since review) - but they are fetched while nobody is looking at the queue: when the Queue opens a second
+later, 8 of the first 10 rows (all 10 for an album sharing a cover) draw at once where none did - at most, in the app
+(above). With the Queue open as it's set (a row tapped), the rows in view are all asked at once, as before, and the
+prefetch follows behind them for the rows below - checked since review: every fetch for a row out of view begins only
+once the rows in view have landed. Counted: fetches at a row's 128 only. Not counted: the 400 and 1024 fetches of the
+mini player, Now Playing and the lock screen - as many before as after, but after, each one holds the fetches ahead
+back while it waits, which the model leaves out (above); the disk cache (Speed A), which answers a kept cover without
+the network before and after alike; History's and the older rows (not asked ahead - a larger size held stands in for
+theirs); a device's real timing, URLSession's connections per host, WireGuard and Navidrome's resize time.
 
 ### Tests
 
-**Core, QueueCoversTests (14)**: the song playing first then the rows in order, each once (Playing Next's among them);
-capped at 24 rows to come, rows not covers; the list's tail (a station's) counts as its rows; held covers left out;
-offline nothing; no cover and nothing playing ask nothing; only a larger size stands in, never the same or a smaller;
-at most two out at once; a view's ask goes first; a superseded prefetch is called off (and nothing wanted calls off
-everything); the same list again changes nothing; a cover held by its turn is let go; offline starts nothing; the
-fetches counted, before and after (above).
+**Core, QueueCoversTests (16 since review)**: the song playing first then the rows in order, each once (Playing Next's
+among them); capped at 24 rows to come, rows not covers; the list's tail (a station's) counts as its rows; held covers
+left out; offline nothing; no cover and nothing playing ask nothing; only a larger size stands in, never the same or a
+smaller; at most two out at once; a view's ask goes first; a superseded prefetch is called off (and nothing wanted
+calls off everything); the same list again changes nothing; a cover held by its turn is let go; offline starts nothing;
+(after review) asked again once back; a view's ask starts before the fetches waiting ahead; the fetches counted,
+before and after (above).
 
 **tests/test_ios_queue_covers_sooner.py (4)**: Core's rule and its numbers (24, 2) word for word, its tests present;
 only the queue's rows draw a larger size held (CoverImage's `cached`, `cachedLarger`, LibraryCover's default, every
@@ -28970,10 +28992,54 @@ CoverImage and LibraryCover call in the app scanned - `standIn` at the queue's t
 alone, DockQueueRow the queue's alone); the queue asks ahead at every change and as it stops, from PlayerModel alone,
 coverAhead and showNowPlaying as they were (digests); the cache's drive - Core's rule with `holds` and `!offline`,
 Core's schedule with `othersAsking`, `ahead: true` once, every other ask counted around its wait, an end pumping, a
-call-off cancelling, `reach` pumping, no fetch or cache of its own.
+call-off cancelling, `reach` pumping, no fetch or cache of its own. Since review also: `again`; `reach` asking again
+with the kept queue; serverChanged asking again; a fetch called off before it ran asking nothing; a queue row's
+`standingIn` and `largerOnItsWay`, behind `standIn` alone.
 
 **Followed on purpose**, tests/test_ios_queue_covers.py: the phone's `cover()` (`standIn: true`), LibraryCover's body
-(its `standIn` passed on), DockQueueRow's and macPlaying's CoverImage (`standIn: true`) and MAC_PLAYING's digest.
+(its `standIn` passed on), DockQueueRow's and macPlaying's CoverImage (`standIn: true`) and MAC_PLAYING's digest;
+after review, CoverImage's task (a queue row's `standingIn` before the plain load).
+
+### After review (2 Dec)
+
+The review of 7d7db2e8 found no stall, race or wrong size drawn, the counts and flags always lowered and the stand-in
+at the three sites alone. Fixed after it:
+
+1. **Asked again once deadwax is back.** A change while offline wanted nothing (`want([])`), and `reach(online: true)`
+   then pumped an empty schedule - the fetches that failed as deadwax went away were never asked ahead again. Now the
+   cache keeps the queue as it was last asked with (`aheadView`, CoverImage.swift:155, set in `askAhead` :375) and
+   `reach` (:340, :350), coming back, asks Core's rule again with it through `CoversAhead.again` (QueueCovers.swift:67)
+   - `want` without its same-list guard: even the same list is asked again whole, a fetch still out runs on, one no
+   longer wanted is called off. Nothing is asked while deadwax can't be reached, as before. Core:
+   `askedAgainOnceBack`; pytest pins `reach`, `aheadView` and `again`.
+2. **A new session asks again under it.** PlayerModel.serverChanged (PlayerModel.swift:1433) calls
+   `queueCoversAhead()` right after the client changes, so `askAhead`'s session check calls everything out off and asks
+   the queue again with the new client - "a change of session calls everything off first" is now true when the session
+   changes, not only at the next queue change. Pinned (serverChanged's first two lines; `queueCoversAhead()` 4 times).
+3. **A fetch called off before its task ran asks nothing.** `pump`'s Task checks `Task.isCancelled` before `load`
+   (CoverImage.swift:400): `load` would otherwise have begun its request before its cancellation handler called it
+   off. Pinned.
+4. **QueueCoversTests say what they check.** The old "a view's ask went before any fetch ahead" passed whatever the
+   gating did (`queueSet` pumped before `show`); it is now two checks in each queue - every fetch for a row in view at
+   0, every fetch for a row out of view only once theirs had landed - and a test of its own,
+   `aViewsAskStartsBeforeTheFetchesWaitingAhead`: a row far down shown at 100 ms while two are out is fetched at 100,
+   ahead of the nine covers waiting before its own, and nothing more ahead begins until it lands at 350. "No fetch
+   asked twice" is now checked in all three ways (closed, opened at 1 s, open as it's set) of every queue.
+5. **The counts are a model's** - said in "Fetches counted" above: the first-second figures are an upper bound.
+6. **A larger size on its way stands in too - made, not just said.** App Design's rule says the song playing's row and
+   History's are never empty squares; a larger size that landed after the row had drawn wasn't picked up (the cache
+   isn't observed: the row redrew only when its own landed). The change was small, so it was made: a queue row's task
+   (`standIn` only, CoverImage.swift:73) runs `standingIn` (:94) - its own size asked as before, and beside it
+   `CoverCache.largerOnItsWay` (:193), which joins a larger size's fetch already out (the mini player's 400, Now
+   Playing's and the lock screen's 1024), nearest first, through `load`'s new `joining` (:241: none begun, nil at
+   once when none is out). Whichever lands first draws; the row's own ends it. Still the queue's three sites alone
+   (`standingIn` only behind `standIn`, `largerOnItsWay` only from it, `joining: true` once - pinned). What it can't
+   do: a larger size asked only after the row asked (Now Playing opened later) isn't joined - the row draws it at its
+   next redraw (`cachedLarger`) - and the very first time a cover is fetched, nothing has landed yet: an empty square
+   for that moment. docs/ios.md 761 says so ("no later than the mini player does").
+7. **Check 765 rewritten** so its path can be seen: a song added while online is fetched ahead and kept, so the old
+   "else the empty square" couldn't show. Now: covers past the 25th row empty while offline, then Next five times
+   offline, back online, and the first 25 rows already there as they're reached.
 
 ### Mutations
 
@@ -28994,6 +29060,22 @@ Each alone, the file's sha256 taken first and checked after it was put back; Cor
 The cap at 25 moves none of the counts (in a second, 8 of a queue's covers land whatever the cap); its own test and
 the pinned number catch it.
 
+After review, the same way - every one caught:
+
+| mutation | caught by |
+| --- | --- |
+| back online, nothing asked again (the app: `reach`'s `again` dropped) | pytest: the cache asks them two at a time |
+| back online, the same list wanted (Core: `again` keeping `want`'s same-list guard) | Core: askedAgainOnceBack; pytest: Core's rule |
+| a new session, nothing asked again (`queueCoversAhead()` dropped from serverChanged) | pytest: the queue asks ahead at every change |
+| a fetch called off before it ran still asks (`pump`'s `Task.isCancelled` check dropped) | pytest: the cache asks them two at a time |
+| the larger size on its way joined by every cover (`if standIn` -> `if true` before `standingIn`) | pytest: only the queue's rows draw a larger size held; the rows' covers come from the one cover cache |
+| the larger one asked, not joined (`largerOnItsWay` passing `joining: false`) | pytest: only the queue's rows draw a larger size held |
+| the view-first gating dropped (Core: `start` ignoring `othersAsking`) | Core: aViewsAskGoesFirst, aViewsAskStartsBeforeTheFetchesWaitingAhead; pytest: Core's rule |
+
+The last is the one the review's point 4 was about: fetchesCountedBeforeAndAfter passes without the gating (in its
+three ways nothing is pumped while a view waits on a fetch), so before review only aViewsAskGoesFirst caught it; now
+aViewsAskStartsBeforeTheFetchesWaitingAhead does too, through the counting fake.
+
 ### Checks run
 
 On the final tree: Core's whole suite (`swift test`, macOS); tests/ (pytest, 6810 passed, 1 skipped); every sim on
@@ -29001,6 +29083,11 @@ Node 22 (100, none failed); pyflakes; ios/scripts/check_project.py ("ok"); the i
 (generic/platform=iOS) and the Mac app (Mac Catalyst, arm64), each with only the usual appintentsmetadataprocessor
 warning. The project file, `__version__` (2.1.65) and the app's version (0.13, 13) have no diff, and no string the
 apps draw changed. Nothing was run on a phone, a Simulator or the Mac app.
+
+After review, the same set again on the final tree: Core's whole suite (2687 tests in 273 suites, 168 in 21 with the
+audio suites' 6 known issues, 12 - none failed; QueueCoversTests 16); pytest (6810 passed, 1 skipped); every sim on
+Node 22 (100, none failed); pyflakes; check_project ("ok"); both apps built unsigned, each with only the usual
+appintentsmetadataprocessor warning.
 
 ### Not verified - a device's to say
 
@@ -29015,4 +29102,12 @@ apps draw changed. Nothing was run on a phone, a Simulator or the Mac app.
 - The prefetch while the phone is locked: a song change runs `queueChanged`, so covers are asked ahead in the
   background too - up to 25 when a queue is set, then at each song change only what's new in the next 24 and not
   held (usually one). Expected to be cheap (a 128 each, once), not measured.
+- (After review) How far below the model's first-second figures a phone is, with the mini player's, Now Playing's and
+  the lock screen's asks holding the fetches ahead back.
+- (After review) Coming back: whether Reachability's change reaches `reach` promptly as WireGuard comes up, and the
+  queue's covers are asked again then (765).
+- (After review) Signing in again: the covers out under the old session called off and asked again under the new one,
+  with nothing seen to stall.
+- (After review) The song playing's row taking the mini player's or Now Playing's size as it lands (761) - and how
+  often the Queue opens before any size has landed, the empty square's moment.
 - The Mac: the same code, never run there.

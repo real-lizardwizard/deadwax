@@ -421,7 +421,8 @@ def test_the_rows_covers_come_from_the_one_cover_cache():
     cover = flat(member(code(COVER), "struct CoverImage: View"))
     assert "let image = loaded?.key == key ? loaded?.image : cached" in cover
     assert ("guard let id, let client = server.client, CoverCache.shared.cached(client: client, id: id, size: step) == nil "
-            "else { return } let got = await CoverCache.shared.load(client: client, id: id, size: step)") in cover
+            "else { return } if standIn { await standingIn(id: id, client: client, key: key) return } let got = await "
+            "CoverCache.shared.load(client: client, id: id, size: step)") in cover
     assert ".task(id: asking) {" in cover and ".onDisappear { loaded = nil }" in cover
     #? one fetch however many rows wait on the same cover (by server, id and size), called off when none does
     cache = flat(member(code(COVER), "final class CoverCache"))

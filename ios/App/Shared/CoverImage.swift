@@ -15,9 +15,11 @@ import UIKit
 ///
 /// (The queue's covers come sooner, 2 Dec - notes/ios.md) `standIn`: while its own size isn't held, a LARGER size of
 /// the same cover the cache holds is drawn, drawn down, until its own lands - never a smaller one drawn up (Core's
-/// QueueCovers.standIns). Asked by the queue's rows alone (UpNextScreen's covers, DockQueueRow), so the song playing's
-/// row and History's are never empty squares while Now Playing's or the mini player's size is held; every other cover
-/// draws its own size or the empty square, as before.
+/// QueueCovers.standIns) - and (after review) one already on its way as the row asks is drawn if it lands before the
+/// row's own (`standingIn`). Asked by the queue's rows alone (UpNextScreen's covers, DockQueueRow), so the song
+/// playing's row and History's are never empty squares while Now Playing's or the mini player's size is held, and the
+/// song playing's has the first of the sizes on their way that lands; every other cover draws its own size or the
+/// empty square, as before.
 struct CoverImage: View {
     let id: String?
     let size: CGFloat
@@ -67,6 +69,10 @@ struct CoverImage: View {
         .task(id: asking) {
             guard let id, let client = server.client,
                   CoverCache.shared.cached(client: client, id: id, size: step) == nil else { return }
+            if standIn {
+                await standingIn(id: id, client: client, key: key)
+                return
+            }
             let got = await CoverCache.shared.load(client: client, id: id, size: step)
             // a load for a cover this view has left (its key changed, or it went) draws nothing
             guard !Task.isCancelled, let got else { return }
@@ -80,6 +86,27 @@ struct CoverImage: View {
         guard let id, let client = server.client else { return nil }
         if let own = CoverCache.shared.cached(client: client, id: id, size: step) { return own }
         return standIn ? CoverCache.shared.cachedLarger(client: client, id: id, size: step) : nil
+    }
+
+    /// (The queue's covers come sooner, after review) A queue row's load: its own size asked, as any cover's - and a
+    /// larger size of the same cover already on its way when it asks (CoverCache.largerOnItsWay: the mini player's, Now
+    /// Playing's) drawn if it lands first, until its own does. Nothing more is asked for the larger one.
+    private func standingIn(id: String, client: DeadwaxClient, key: String) async {
+        let step = self.step
+        await withTaskGroup(of: (own: Bool, image: UIImage?).self) { group in
+            group.addTask { (true, await CoverCache.shared.load(client: client, id: id, size: step)) }
+            group.addTask { (false, await CoverCache.shared.largerOnItsWay(client: client, id: id, size: step)) }
+            for await landed in group {
+                // a load for a cover this view has left draws nothing
+                guard !Task.isCancelled else { return }
+                guard let image = landed.image else { continue }
+                loaded = Loaded(key: key, image: image)
+                if landed.own {
+                    group.cancelAll()
+                    return
+                }
+            }
+        }
     }
 }
 
@@ -124,6 +151,8 @@ final class CoverCache {
     private var schedule = CoversAhead()
     /// The session they're asked under: another one (signed in again, another server) calls off every fetch ahead.
     private var aheadClient: DeadwaxClient?
+    /// (After review) The queue as it was last asked with - asked again whole as deadwax comes back (`reach`).
+    private var aheadView: UpNextView?
     /// Each fetch ahead out, by its cover id, with the number it was started under - so one called off that ends late
     /// is never taken for a newer fetch of the same cover.
     private var aheadOut: [String: (number: Int, task: Task<Void, Never>)] = [:]
@@ -158,6 +187,18 @@ final class CoverCache {
         return nil
     }
 
+    /// (The queue's covers come sooner, after review) For a queue row whose own size isn't held: a LARGER size of the
+    /// same cover already on its way - the mini player's 400, Now Playing's and the lock screen's 1024 - waited on, the
+    /// nearest first, with nothing new asked; nil at once when none is. The row draws it if it lands before its own.
+    func largerOnItsWay(client: DeadwaxClient, id: String, size: Int) async -> UIImage? {
+        let onItsWay = QueueCovers.standIns(for: size).first { larger in
+            loading[Self.flightKey(Self.key(client, id, larger), client)] != nil
+        }
+        guard let larger = onItsWay else { return nil }
+        return await load(client: client, id: id, size: larger, againAfter: Self.againAfter, archive: nil,
+                          joining: true)
+    }
+
     /// The cover, fetched once however many views wait for it - nil when there is none, it failed, or the view left
     /// (its task cancelled) before it came. A failure within `againAfter` (a minute) is not asked again; the lock
     /// screen passes 0, as it keeps its own failure rule (PlayerModel.coverFailed).
@@ -182,9 +223,10 @@ final class CoverCache {
     }
 
     /// `ahead`: one of the queue's covers asked ahead (`askAhead`) - every other ask (a view on screen, the lock screen's)
-    /// is counted while it waits (`othersAsking`), and none ahead begins until none does.
+    /// is counted while it waits (`othersAsking`), and none ahead begins until none does. `joining` (a queue row's
+    /// larger size, `largerOnItsWay`): a fetch already on its way waited on, none begun.
     private func load(client: DeadwaxClient, id: String, size: Int, againAfter: TimeInterval,
-                      archive: ArchiveCoverID?, ahead: Bool = false) async -> UIImage? {
+                      archive: ArchiveCoverID?, ahead: Bool = false, joining: Bool = false) async -> UIImage? {
         let key = Self.key(client, id, size)
         if let image = images.object(forKey: key as NSString) { return image }
         let flight = Self.flightKey(key, client)
@@ -196,6 +238,8 @@ final class CoverCache {
         if let asking = loading[flight] {
             task = asking.task
             loading[flight] = (task, asking.waiting + 1)
+        } else if joining {
+            return nil
         } else {
             task = Task<UIImage?, Never> { [weak self] in
                 // a downloaded album's cover is on the phone (phase2-downloads.md 8.8): its 1024 drawn down to the size
@@ -291,6 +335,9 @@ final class CoverCache {
     /// that failed for want of it are asked again - at once by a view showing one, its key holding whether deadwax can
     /// be reached - while one deadwax answered without a cover (a 404, the Archive away) keeps its minute.
     func reach(online: Bool) {
+        // (the queue's covers come sooner, after review) coming back, noted before `offline` changes - for the queue's
+        // covers, below
+        let back = online && offline
         if online && offline {
             for flight in unreached { failedAt[flight] = nil }
             unreached = []
@@ -298,7 +345,14 @@ final class CoverCache {
             keptWhileOffline = []
         }
         offline = !online
-        // (the queue's covers come sooner) what waited ahead while deadwax couldn't be reached goes on
+        // (the queue's covers come sooner, after review) back: the queue as it was last asked with asked again whole -
+        // a change made while deadwax was away wanted nothing, and the fetches that failed as it went ask once more
+        if back, let view = aheadView, let client = aheadClient {
+            for id in schedule.again(QueueCovers.ahead(view, online: true, held: { self.holds(client, $0) })) {
+                callOff(id)
+            }
+        }
+        // what waited ahead while deadwax couldn't be reached goes on
         if online { pump() }
     }
 
@@ -312,10 +366,13 @@ final class CoverCache {
     /// (a row waiting on it keeps it going). The lock screen's next cover (PlayerModel.coverAhead) is asked beside it,
     /// as before.
     func askAhead(_ queue: UpNextView, client: DeadwaxClient?) {
+        // another session or server (PlayerModel asks again as it changes, after review): everything out called off
+        // first, and the queue asked again under the new one
         if let was = aheadClient, client?.server.key != was.server.key || client?.session != was.session {
             for id in schedule.want([]) { callOff(id) }
         }
         aheadClient = client
+        aheadView = queue
         guard let client else {
             for id in schedule.want([]) { callOff(id) }
             return
@@ -339,6 +396,8 @@ final class CoverCache {
             aheadStarted += 1
             let number = aheadStarted
             let task = Task { [weak self] in
+                // (after review) one called off before it ran asks nothing: `load` would send its request first
+                guard !Task.isCancelled else { return }
                 _ = await self?.load(client: client, id: id, size: CoverSize.row, againAfter: Self.againAfter,
                                      archive: nil, ahead: true)
                 self?.aheadEnded(id, number)
