@@ -720,17 +720,98 @@ public enum Sources {
 
     /// The card's amber line, or nil (`missingLine`): up to three named, the rest counted.
     public static func missingLine(_ candidate: Candidate) -> String? {
-        let named = (candidate.missingTracks ?? []).map { (track: MissingTrack) -> String in
-            "“\(track.title.isEmpty ? "track \(track.position.map(String.init) ?? "?")" : track.title)”"
-        }
-        let count = max(candidate.missingCount ?? 0, named.count)
+        let named = (candidate.missingTracks ?? []).map { (track: MissingTrack) -> String in "“\(missingTitle(track))”" }
+        let count = missingTotal(candidate)
         if count == 0 { return nil }
         let shown = Array(named.prefix(3))
         let more = count - shown.count
         if more == 0 { return "Missing \(PerPerson.listed(shown))" }
         return shown.isEmpty
-            ? "Missing \(count) \(count == 1 ? "track" : "tracks")"
+            ? missingCount(count)
             : "Missing \(shown.joined(separator: ", ")) and \(more) more"
+    }
+
+    /// A missing track as the line names it: its title, or "track 7" for one with none (`missingLine`'s, inline there).
+    public static func missingTitle(_ track: MissingTrack) -> String {
+        track.title.isEmpty ? "track \(track.position.map(String.init) ?? "?")" : track.title
+    }
+
+    /// "Missing 10 tracks", "Missing 1 track": the line naming none (`missingLine`'s, inline there) - and the open list's.
+    public static func missingCount(_ count: Int) -> String { "Missing \(count) \(count == 1 ? "track" : "tracks")" }
+
+    /// How many tracks a folder is missing: the count the server sent, or the names if there are more of them
+    /// (`missingLine`'s `Math.max(candidate.missing_count ?? 0, named.length)`).
+    static func missingTotal(_ candidate: Candidate) -> Int {
+        max(candidate.missingCount ?? 0, candidate.missingTracks?.count ?? 0)
+    }
+
+    // MARK: every missing track (2 Dec - the app's own: the web's card keeps its line)
+
+    /// One missing track in the open list: its number - the release's running number across its discs, as the server
+    /// sends it (`position`), the number its file is named after - and its title, "track 7" for one with none.
+    public struct MissingRow: Sendable, Equatable, Identifiable {
+        /// Its place in the list.
+        public let id: Int
+        public let number: Int?
+        public let title: String
+        /// The server gave it a title of its own: "track 7" is what the app calls it, not a name.
+        public let titled: Bool
+
+        /// The number as drawn: "7" - nothing for a track the server gave none.
+        public var shownNumber: String { number.map(String.init) ?? "" }
+    }
+
+    /// One disc's missing tracks, under its heading ("Disc 2") - or every row, under none, when the list has no headings.
+    public struct MissingDisc: Sendable, Equatable, Identifiable {
+        /// Its place among the discs.
+        public let id: Int
+        /// Its disc: 1 for a track the server gave none.
+        public let number: Int
+        public let rows: [MissingRow]
+    }
+
+    /// What a card's missing line opens to (Sources.missingList).
+    public struct MissingList: Sendable, Equatable {
+        /// The line while it is open: "Missing 10 tracks".
+        public let line: String
+        /// The rows, a disc at a time, in tracklist order.
+        public let discs: [MissingDisc]
+        /// A heading before each disc's rows: only when some missing track is on a disc other than the first.
+        public let headings: Bool
+        /// How many the server counted but didn't name - a server before deadwax 2.1.64 names five at most: said as
+        /// "and 3 more", never named.
+        public let unnamed: Int
+    }
+
+    /// (James, 1 Dec: "I would like to be able to click or tap on that to see exactly what's missing") What a card's
+    /// amber line opens to, or nil when it opens to nothing: only a line that ends in "and N more" opens - one that names
+    /// every track (one to three missing) has nothing more to show, and one that names none (a server that sent only the
+    /// count) has nothing to list. Every track the server named, in its order, its number and its title; a heading per
+    /// disc only when any is on a disc other than 1 (no disc given counts as 1); and how many it counted beyond the names
+    /// it sent, which are never invented.
+    public static func missingList(_ candidate: Candidate) -> MissingList? {
+        let tracks = candidate.missingTracks ?? []
+        let count = missingTotal(candidate)
+        guard !tracks.isEmpty, count > min(tracks.count, 3) else { return nil }
+        let rows = tracks.enumerated().map { (at: Int, track: MissingTrack) -> MissingRow in
+            MissingRow(id: at, number: track.position, title: missingTitle(track), titled: !track.title.isEmpty)
+        }
+        let discOf = tracks.map { (track: MissingTrack) -> Int in track.disc ?? 1 }
+        let headings = discOf.contains { $0 != 1 }
+        var discs: [MissingDisc] = []
+        if headings {
+            // a disc's rows as they come, in the server's order
+            for (at, disc) in discOf.enumerated() {
+                if let last = discs.last, last.number == disc {
+                    discs[discs.count - 1] = MissingDisc(id: last.id, number: disc, rows: last.rows + [rows[at]])
+                } else {
+                    discs.append(MissingDisc(id: discs.count, number: disc, rows: [rows[at]]))
+                }
+            }
+        } else {
+            discs = [MissingDisc(id: 0, number: 1, rows: rows)]
+        }
+        return MissingList(line: missingCount(count), discs: discs, headings: headings, unnamed: count - tracks.count)
     }
 
     /// What a Get sends of the folder it picked (perPerson.ts `candidateQuality`).
@@ -857,6 +938,21 @@ public enum SourcesWords {
     public static func reasons(_ percent: Double) -> String { "Why it's a \(WebText.number(percent))% match" }
     /// Before the edition words, for VoiceOver.
     public static let inItsName = "In its name: "
+
+    // (2 Dec) Every missing track - the app's own, as the spec words them (deadwax-plans/missing-tracks.md): the line's
+    // hint for VoiceOver, a disc's heading, what an older server counted and didn't name, and a row as VoiceOver reads it.
+    /// What a tap on the amber line does, for VoiceOver.
+    public static let missingHint = "Shows every missing track"
+    /// A disc's heading over its missing tracks: "Disc 2" - a list heading.
+    public static func disc(_ number: Int) -> String { "Disc \(number)" }
+    /// The last row under the names a server before deadwax 2.1.64 sent: "and 3 more" - never names of its own.
+    public static func andMore(_ count: Int) -> String { "and \(count) more" }
+    /// A missing track for VoiceOver: "Track 3, Another Brick in the Wall, Part 1"; one with no title "Track 7", its
+    /// number once; one with no number its title alone.
+    public static func missingRow(_ row: Sources.MissingRow) -> String {
+        guard let number = row.number else { return row.title }
+        return row.titled ? "Track \(number), \(row.title)" : "Track \(number)"
+    }
 
     /// The album you don't have's Get.
     public static let getTheAlbum = "Get the album"
