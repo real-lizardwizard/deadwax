@@ -221,7 +221,8 @@ struct CoverViewer: View {
 /// The viewer's ✕, a 44-point target. Its square grows with the text size as the glyph does (`side`, scaled from 36
 /// points), and the viewer holds both at the first accessibility size, so the glyph never outgrows its square nor the
 /// square the corner. (R18 - notes/ios.md "The panel review, R18: sheets, faces and banners (2026-11-26)") On the phone
-/// a bare white glyph, no face (it was a grey card's square), faded while held; on the Mac a round key (CoverCloseKey).
+/// a bare white glyph, no face (it was a grey card's square), faded while held; on the Mac a key (CoverCloseKey), square
+/// since 1 Dec.
 private struct CoverCloseButton: View {
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 36
@@ -240,19 +241,20 @@ private struct CoverCloseButton: View {
     }
 }
 
-/// (R18) The ✕'s face: on the Mac a round key - a circle raised in the look's button colours (`.btn`'s face, sheen,
-/// edge and drop: the player's own key colours are App/Mac's, which this shared file can't name), pressed in while held,
-/// the pointer taking the circle as a Mac's control takes its face; on the phone none - the glyph alone, faded while held
-/// as a flat button is (DWPalette.off), in a finger's 44 round it.
+/// (R18) The ✕'s face: on the Mac a key raised in the look's button colours (`.btn`'s face, sheen, edge and drop: the
+/// player's own key colours are App/Mac's, which this shared file can't name), on a button's corner - square since 1 Dec,
+/// as every button on the Mac is (notes/ios.md "The Mac is square (1 Dec)": it was a circle, and the round list doesn't
+/// name it) - pressed in while held, the pointer taking the face as a Mac's control does; on the phone none - the glyph
+/// alone, faded while held as a flat button is (DWPalette.off), in a finger's 44 round it.
 private struct CoverCloseKey: ButtonStyle {
     @ViewBuilder func makeBody(configuration: Configuration) -> some View {
         if Platform.mac {
             configuration.label
                 .background {
-                    DWRaised(shape: Circle(), face: DWPalette.buttonFace, sheen: DWPalette.buttonSheen,
+                    DWRaised(shape: DWCorners.buttonShape, face: DWPalette.buttonFace, sheen: DWPalette.buttonSheen,
                              edge: DWPalette.buttonEdge, drop: DWPalette.buttonDrop, pressed: configuration.isPressed)
                 }
-                .contentShape(Circle())
+                .contentShape(DWCorners.buttonShape)
                 .frame(minWidth: 44, minHeight: 44)
         } else {
             configuration.label

@@ -323,8 +323,8 @@ struct MacAlbumPage: View {
         return HStack(alignment: .top, spacing: Drawn.coverGap) {
             CoverImage(id: model.coverArt, size: Drawn.cover)
                 .frame(width: Drawn.cover, height: Drawn.cover)
-                .clipShape(DWCorners.chipShape)
-                .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(model.name)

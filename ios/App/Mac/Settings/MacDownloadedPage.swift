@@ -244,8 +244,8 @@ struct MacDownloadedPage: View {
             HStack(spacing: 8) {
                 CoverImage(id: row.album?.coverArt, size: CGFloat(rowSize.cover))
                     .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-                    .clipShape(DWCorners.chipShape)
-                    .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                    .clipShape(DWCorners.coverShape)
+                    .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
                 Text(row.album?.name ?? PlayerWords.untitled)
             }
@@ -282,8 +282,8 @@ struct MacDownloadedPage: View {
             HStack(spacing: 8) {
                 PlaylistCover(id: row.coverArt, side: CGFloat(rowSize.cover), pixels: CoverSize.row)
                     .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-                    .clipShape(DWCorners.chipShape)
-                    .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                    .clipShape(DWCorners.coverShape)
+                    .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
                 Text(row.name)
             }

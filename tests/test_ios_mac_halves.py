@@ -176,11 +176,14 @@ def mac_halves() -> dict[str, str]:
 #? piece of its own (an accent line DWFlat.chosenLine high at the foot of what is chosen, hidden from VoiceOver), which
 #? the Mac draws under Grid or List on its Library's offline Downloaded albums - the switch's own Mac half is unchanged
 #? (its pin before, 8d680fda0b85a713).
+#? (1 Dec, the Mac square - notes/ios.md "The Mac is square (1 Dec)") DWCorners re-pinned on purpose: the Mac's five
+#? corners 0 (they were 4, 5, 3, 2 and 1), and a cover's own corner beside them, `cover` and `coverShape` (its pin
+#? before, d27587b71394da17).
 PINNED = {
     "Look/DWButtonStyle.swift": "05ac2b1f28675581",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
     "Look/DWChip.swift": "cf86e3708a29bfc1",
-    "Look/DWCorners.swift": "d27587b71394da17",
+    "Look/DWCorners.swift": "83374adce74fcc79",
     "Look/DWField.swift": "b35a4a6a9fa784b8",
     "Look/DWMeter.swift": "12f478f7c6fea571",
     "Look/DWPopUp.swift": "cbc9e3a3694aa415",

@@ -333,7 +333,7 @@ struct MacSearchGroupLine: View {
 }
 
 /// A row of SearchScreen's list as the table draws it (SearchTableDesk's row): a MacSearchRow, its name cell the row's
-/// picture - a chip's corners on its 1 point edge at the row size's cover, round for an artist - and its title; a
+/// picture - square on its 1 point edge at the row size's cover, round for an artist - and its title; a
 /// MusicBrainz song's disclosure triangle before them (its toggle VoiceOver's action too), a song's album in by a cover's
 /// width under it.
 struct MacSearchTableRow: View {
@@ -388,16 +388,16 @@ struct MacSearchTableRow: View {
         case .archive(let group):
             ArchiveCover(addresses: ArchiveCoverID.addresses(release: nil, group: group), size: ArchiveCoverSize.row)
                 .frame(width: side, height: side)
-                .clipShape(DWCorners.chipShape)
-                .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
         case .cover(let cover, let round):
             if round {
                 ArtistPicture(id: cover, side: side, pixels: CoverSize.row)
             } else {
                 LibraryCover(id: cover, pixels: CoverSize.row)
                     .frame(width: side, height: side)
-                    .clipShape(DWCorners.chipShape)
-                    .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                    .clipShape(DWCorners.coverShape)
+                    .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
             }
         }
     }

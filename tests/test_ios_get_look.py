@@ -182,14 +182,15 @@ def test_the_sources_states_and_query_field_are_in_the_looks_type():
 
 def test_the_store_line_is_gets_box_on_the_mac_and_flat_on_the_phone():
     store = code(STORE)
-    # the Mac's: Get.dc.html's .box - the card, its 5 corners (DWCorners.box) and its hairline, 12 inside
+    # the Mac's: Get.dc.html's .box - the card, a box's corners (DWCorners.box: 5 until 1 Dec, square since - the Mac
+    # is square, test_ios_square_mac.py) and its hairline, 12 inside
     mac = flat(settings_look.mac_path(store))
     assert (".padding(StoreLineLook.inside) .frame(maxWidth: .infinity, alignment: .leading) "
             ".background(DWPalette.card, in: DWCorners.boxShape) "
             ".overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))") in mac
     assert "static let inside: CGFloat = 12" in flat(store)
     look = flat((APP / "Look" / "DWCorners.swift").read_text(encoding="utf-8"))
-    assert re.search(r"static let box: CGFloat = 5\b", look) or re.search(r"box\s*=\s*5\b", look), "the box's 5"
+    assert re.search(r"static let box: CGFloat = 0 // dw: \.group border-radius", look), "the box's corner, .group's 0"
     assert re.search(r"static var boxShape: \w+ \{[^}]*\bbox\b", look), "boxShape draws the box's corners"
     # the phone's: no box, no ground, no corner
     phone = flat(phone_look.phone_path(store))
@@ -268,7 +269,7 @@ def test_the_old_type_each_moved_to_its_very_size():
     # an MB artist's rows on the look's hairline, at the look's corners, no shadow under the picture
     artist = flat(code(MB_ARTIST))
     assert "DWRule(colour: Platform.mac ? DWPalette.rowline : DWPalette.rowRule) .padding(.leading, LibraryRow.textInset)" in artist
-    assert "Divider()" not in artist and ".shadow(" not in artist and ".clipShape(DWCorners.chipShape)" in artist
+    assert "Divider()" not in artist and ".shadow(" not in artist and ".clipShape(DWCorners.coverShape)" in artist
     assert (".toggleStyle(.button) .buttonStyle(DWButtonStyle(kind: model.studioOnly ? .on : .normal, size: .small))"
             in artist)
     # the playlist's (-) the red button's face and words, not the system's red

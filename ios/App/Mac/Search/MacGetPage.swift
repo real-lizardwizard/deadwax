@@ -154,8 +154,8 @@ struct MacGetPage: View {
             ArchiveCover(addresses: ArchiveCoverID.addresses(release: page.chosenId, group: desk.route.id),
                          size: ArchiveCoverSize.hero)
                 .frame(width: Drawn.cover, height: Drawn.cover)
-                .clipShape(DWCorners.chipShape)
-                .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(page.title)

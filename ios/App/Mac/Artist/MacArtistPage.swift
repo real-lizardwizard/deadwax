@@ -594,7 +594,7 @@ struct MacArtistPage: View {
     private func songCover(_ id: String?) -> some View {
         LibraryCover(id: id, pixels: CoverSize.row)
             .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-            .clipShape(DWCorners.chipShape)
+            .clipShape(DWCorners.coverShape)
             .accessibilityHidden(true)
     }
 
@@ -757,7 +757,7 @@ struct MacArtistPage: View {
                 HStack(spacing: 8) {
                     cover(row)
                         .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-                        .clipShape(DWCorners.chipShape)
+                        .clipShape(DWCorners.coverShape)
                         .accessibilityHidden(true)
                     Text(ArtistPageFacts.title(row))
                         .help(ArtistPageFacts.title(row))

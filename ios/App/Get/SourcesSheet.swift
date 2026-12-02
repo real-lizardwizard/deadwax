@@ -695,7 +695,7 @@ struct SourcesPage: View {
                     .font(Platform.mac ? Typeface.Look.text(.chip) : Typeface.Phone.text(.extraSmall))
                     .foregroundStyle(DWPalette.label)
                     .accessibilityHidden(true)
-                // (R19) the look's field: its well under it (`.in`) - square on the phone, a button's 4 on the Mac -
+                // (R19) the look's field: its well under it (`.in`) - a button's corners, square on both devices -
                 // its edge the accent's while it has the cursor, and a tap on the well's target puts the cursor in it
                 TextField(SourcesWords.searchFor, text: $model.query)
                     .textFieldStyle(.plain)

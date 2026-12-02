@@ -61,7 +61,7 @@ private struct MacStripButton: View {
     }
 }
 
-/// A strip button's outline: a button's corners (DWCorners.button, the Mac's 4) at the strip's ends alone.
+/// A strip button's outline: a button's corners (DWCorners.button - 0 since 1 Dec, so square) at the strip's ends alone.
 struct MacStripShape: InsettableShape {
     let leading: Bool
     let trailing: Bool

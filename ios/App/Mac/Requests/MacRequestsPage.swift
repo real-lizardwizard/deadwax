@@ -493,15 +493,15 @@ struct MacRequestsPage: View {
         }
     }
 
-    /// The cover (.cover: its 1 point edge, a chip's corners) and the title, the title's whole, which try and who asked
+    /// The cover (.cover: its 1 point edge, square) and the title, the title's whole, which try and who asked
     /// its help.
     private func albumCell(_ row: RequestRow) -> some View {
         HStack(spacing: 8) {
             let addresses = row.cover.map { [ArchiveCoverID(.release, $0.lowercased())] } ?? []
             ArchiveCover(addresses: addresses, size: ArchiveCoverSize.row)
                 .frame(width: CGFloat(rowSize.requestCover), height: CGFloat(rowSize.requestCover))
-                .clipShape(DWCorners.chipShape)
-                .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
             Text(row.title)
                 .font(Typeface.Mac.text(.base))

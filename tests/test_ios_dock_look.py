@@ -228,7 +228,7 @@ def test_the_tabs_draw_in_the_looks_tokens_only():
 def test_info_for_a_song_is_the_albums_panel_for_a_song():
     info = code(source(INFO))
     song = flat(member(info, "private func macSong"))
-    for part in ("CoverImage(id: track.coverArt, size: DockLook.cover)", ".clipShape(DWCorners.chipShape)",
+    for part in ("CoverImage(id: track.coverArt, size: DockLook.cover)", ".clipShape(DWCorners.coverShape)",
                  ".font(DockType.title)", ".foregroundStyle(DWPalette.acc)", ".font(DockType.readout)",
                  "MacDock.Words.facts([format, AboutCard.sizeLine(size: song.size, bitRate: song.bitRate)])"):
         assert part in song, part

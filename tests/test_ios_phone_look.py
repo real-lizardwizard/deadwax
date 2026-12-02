@@ -699,21 +699,23 @@ def test_the_palettes_makings_and_lines():
 def test_the_phones_corners_are_corners_square():
     text = CORNERS.read_text(encoding="utf-8")
     phone = between(text, "    enum Phone {", "    /// This device's.")
-    #? (R8) and the meter's track and its fill (.meter, .meter > i), Corners' track and fill
+    #? (R8) and the meter's track and its fill (.meter, .meter > i), Corners' track and fill - (1 Dec) and a cover's
+    #? (.cover), Corners' art
     found = re.findall(r"static let (\w+): CGFloat = Corners\.(\w+)\s*// dw\.ph: (.+?) border-radius", phone)
-    assert {name for name, _, _ in found} == {"button", "box", "chip", "meter", "meterFill"}, phone
-    assert len(re.findall(r"static let", phone)) == 5, "every one Corners'"
+    assert {name for name, _, _ in found} == {"button", "box", "chip", "cover", "meter", "meterFill"}, phone
+    assert len(re.findall(r"static let", phone)) == 6, "every one Corners'"
+    assert [(name, corner) for name, corner, _ in found if name == "cover"] == [("cover", "art")]
     assert [(name, corner) for name, corner, _ in found if name.startswith("meter")] == [("meter", "track"),
                                                                                           ("meterFill", "fill")]
     shared = dict(re.findall(r"static let (\w+): CGFloat = (\d+)", SHARED_CORNERS.read_text(encoding="utf-8")))
     for name, corner, selector in found:
         assert px(css(selector, "border-radius")) == 0 == float(shared[corner]), name
     # each device's: the Mac's own, the phone's Corners' - by the device's one flag
-    for name in ("button", "box", "chip", "meter", "meterFill"):
+    for name in ("button", "box", "chip", "cover", "meter", "meterFill"):
         assert f"static var {name}: CGFloat {{ Platform.mac ? Mac.{name} : Phone.{name} }}" in text
     # every corner of what the phone's pieces draw is 0 (dw.css's last block); round stays round: the switch
     for selector in (".btn", ".btn.sm", ".btn.lg", ".btn.pri", ".seg", ".chip", ".count", ".in", ".well", ".card",
-                     ".group", ".tog", ".tog.sm", ".chips > button", ".tabbar > a.on::before"):
+                     ".group", ".tog", ".tog.sm", ".chips > button", ".tabbar > a.on::before", ".cover"):
         assert px(css(selector, "border-radius")) == 0, selector
     assert css(".sw", "border-radius") == f"{px(css('.sw', 'height')) / 2:g}px"
     assert "static var roundShape: Capsule { Capsule(style: .circular) }" in text
@@ -1018,7 +1020,7 @@ BRANCHES = {
                           ".font(Typeface.Look.text(Platform.mac ? .chip : .facedChip).weight(.semibold))",
                           ".lookHeight(Platform.mac ? DWLook.here.chipHeight : DWFlat.facedChipHeight)"],
     "Look/DWCorners.swift": [f"static var {n}: CGFloat {{ Platform.mac ? Mac.{n} : Phone.{n} }}"
-                             for n in ("button", "box", "chip", "meter", "meterFill")],
+                             for n in ("button", "box", "chip", "cover", "meter", "meterFill")],
     "Look/DWField.swift": ["if Platform.mac {"],
     #? (R1c) the caret after a pop-up's words: the Mac's button words' colour, the phone's flat button's accent
     "Look/DWPopUp.swift": ["DWCaret(colour: Platform.mac ? DWPalette.buttonText : DWPalette.acc)"],

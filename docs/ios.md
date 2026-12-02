@@ -275,6 +275,15 @@ for ([404-415](#the-mac-apps-checks-404-415),
 [447-451](#the-mac-apps-eq-files-checks-447-451), [452-458](#the-mac-apps-managing-checks-452-458) and
 [518-525, 532-540 and 608-609](#the-mac-redesigns-checks-518-614)).
 
+**Square, as the phone is (1 Dec).** The Mac's corners are square now, as the phone's have been since November: every
+album, playlist and song cover wherever it's drawn - the album and playlist pages, the tiles and rows of the Library,
+Search and Get, Requests, Downloaded, the Queue and Info, Edit album and Needs a look, an artist's albums and top songs -
+and every button (the ✕ over a cover shown full size among them), field, box, folder tab, chip, count, checkbox and
+toggle, the download bar, the joined buttons of the toolbar and the player bar, and a selected row. Round on purpose:
+the player bar's play, previous and next keys, the dot under Shuffle or Repeat while it's on, an artist's or a person's
+picture, and the sidebar's magnifying glass. The window's own corners and its three lights, and the menus - a pop-up's,
+•••'s and a right-click's - and alerts, are macOS's, not deadwax's (checks [690-695](#the-mac-is-square-690-695)).
+
 **What it is today.** The window is laid out as the web app's desktop is, whatever its size: the **sidebar** at the
 left, the **page** you're on beside it, the **side panel** at the right when you open it - Queue, Lyrics, Info or EQ - and the
 **player bar** along the foot, under a **title strip** along the top - the window's traffic lights at its left and
@@ -7849,14 +7858,14 @@ is the same.
   **Sources** tab: nothing happens, and the words are still there. Switch to the Queue and back: the Get is as you left
   it.
 - **640 The box for an album you have.** **Not done yet.** Get a pressing that's already in the store (or already
-  downloading): on the Mac its box is the cards' box - the dark card, a thin edge and small rounded corners - with its
+  downloading): on the Mac its box is the cards' box - the dark card, a thin edge and square corners (since 1 Dec) - with its
   title in white (green when it's yours), the lines under it in grey, and **Add to my library** or **Join this
   download** the Mac's own button. On the phone the same words and button sit flat on the black, with no box. Both
   still do what they did.
 - **641 Sources' words.** **Not done yet.** On both devices: "Looking for “…”…" while it searches, "Nothing found for
   “…”.", "41 sources found - none match your filters." and Soulseek's refusal are in the app's own type, white with the
   smaller lines under them in grey; "Searched for “…”" under the cards too. Tap **Search again**: the words are in a
-  dark sunken box, square on the phone and with the Mac's small rounded corners, its edge purple while you type; a
+  dark sunken box, square on both (the Mac's since 1 Dec), its edge purple while you type; a
   tap anywhere on the box puts the cursor in it. **Search again** under the cards is the app's own button.
 - **642 Manual search and the Mac's pop-ups.** **Not done yet.** Search > Search Soulseek by hand: **Search** is the
   large purple button across the page, dimmed until both fields are filled. On the Mac, Settings > Manage > Server
@@ -8208,6 +8217,42 @@ differently.
   list as well as tiles: open an album or artist by selecting it, select another, then the first again, and its songs
   are there at once. Then sign in as someone else (or on the other phone): their albums, artists and Edit album show
   only theirs, never the first person's.
+
+#### The Mac is square (690-695)
+
+James, 1 Dec: the Mac's album art had rounded corners - "Yes, square covers" - and then its buttons and boxes too: "Yes,
+square them". The Mac now has the phone's corners. Only the Mac changed: nothing on the phone should look any different.
+
+- **690 Covers.** **Not done yet.** On the Mac, look closely at a cover's corners at its largest (an album's page) and its
+  smallest (a row in Albums as a list): square, its thin grey edge square with it, no rounding at any size. An album
+  with no cover, and a playlist with none: the empty square is square too.
+- **691 Buttons, fields and boxes.** **Not done yet.** On the Mac: the toolbar's buttons and the joined **Queue |
+  Lyrics | Info** of the player bar, the sidebar's search field and a lit sidebar row, a selected row in a list, the
+  **Albums | Playlists** switches, the boxes of Settings and Edit album, Edit album's folder tabs (**Release | Tags |
+  Artwork | Lyrics | Delete**), chips ("FLAC", "Needs a look"), Requests' count in the sidebar, a checkbox, Shuffle
+  and Repeat while on, a download's bar, and the ✕ over a cover shown full size (click the player bar's cover): every
+  corner square. Say if any reads badly square.
+- **692 What stays round.** **Not done yet.** On the Mac: the player bar's play, previous and next keys and their rings
+  are round; the dot under Shuffle or Repeat while it's on is round; artists' pictures (Artists as a list and as tiles,
+  an artist page's band, Similar Artists, an artist in Search) and people's (the sidebar's Manage > People) are circles;
+  the sidebar's magnifying glass is as it was.
+- **693 Nothing else moved.** **Not done yet.** On the Mac: nothing changed size or place - no words cut short, no
+  button wider or narrower than before. A pressed button still sinks, a chosen folder tab still has its purple line, a
+  field still turns purple at its edge while you type, and Tab still rings what it reaches.
+- **694 The phone.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): the Library's tiles
+  and rows, an album's page, Now Playing, the Queue, Info, Search, Requests and Edit album look as they did before this
+  build - square covers and buttons, round artist pictures and your initial in Settings.
+- **695 The Mac.** **Not done yet.** Where to look for any rounding left, on the Mac:
+  - Albums and Playlists, as tiles and as a list; an album's page and a playlist's page;
+  - an artist's page: its band's picture (round), their albums, top songs and Similar Artists;
+  - Search (an album, a song, an artist) and an album you don't have (Get);
+  - Requests, and Downloaded (albums and playlists);
+  - the side panel: the Queue's song playing, Lyrics, Info (a song's and Album info) and the EQ;
+  - Add to a playlist (its **New playlist…** square and each playlist's cover);
+  - Edit album: its header, Release (both covers), Tags (a song file's picture), Artwork, Lyrics and Delete, and the
+    folder list beside it;
+  - the sidebar's Manage: Edit an album, Needs a look, Library care, Server settings, the event log and People;
+  - the sign-in screen, and Settings' own boxes.
 
 ## What it can't do yet
 

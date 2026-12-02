@@ -103,14 +103,15 @@ def test_the_phones_artist_page_is_flat():
 
 def test_the_phones_artist_page_stays_square():
     # binding 5: "Leave the phone square" - no corner, capsule or shadow of its own on the page; the covers the
-    # look's chip shape (square on the phone), the picture round as their row's
+    # look's cover shape (square on both devices since 1 Dec - test_ios_square_mac.py; the chip's until then), the
+    # picture round as their row's
     for name in (VIEW, SECTION):
         code = phone_look.phone_path(bare(source(name)))
         assert not re.search(r"cornerRadius|RoundedRectangle\(|\bCapsule\b|\.capsule\b|\.shadow\(", code), name
     view = bare(source(VIEW))
-    assert body(view, "private struct ArtistAlbumRow: View {").count(".clipShape(DWCorners.chipShape)") == 1
-    assert body(view, "private struct ArtistTheirRow: View {").count(".clipShape(DWCorners.chipShape)") == 1
-    assert ".clipShape(DWCorners.chipShape)" in body(bare(source(SECTION)), "struct ArtistSongFace<")
+    assert body(view, "private struct ArtistAlbumRow: View {").count(".clipShape(DWCorners.coverShape)") == 1
+    assert body(view, "private struct ArtistTheirRow: View {").count(".clipShape(DWCorners.coverShape)") == 1
+    assert ".clipShape(DWCorners.coverShape)" in body(bare(source(SECTION)), "struct ArtistSongFace<")
 
 
 def test_the_redrawn_parts_hold_only_tokens():

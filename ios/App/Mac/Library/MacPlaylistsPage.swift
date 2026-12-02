@@ -234,8 +234,8 @@ struct MacPlaylistsPage: View {
                 HStack(spacing: 8) {
                     PlaylistCover(id: playlist.coverArt, side: CGFloat(rowSize.cover), pixels: CoverSize.row)
                         .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-                        .clipShape(DWCorners.chipShape)
-                        .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                        .clipShape(DWCorners.coverShape)
+                        .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                         .accessibilityHidden(true)
                     Text(playlist.name)
                 }

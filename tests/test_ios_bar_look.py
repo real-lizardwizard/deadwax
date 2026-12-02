@@ -222,9 +222,11 @@ def test_the_strip_is_three_joined_buttons_then_the_groove_eq_and_output():
     assert order == sorted(order)
     # joined as dw.css joins them: each overlapping the one before by its 1 pt edge, across the tools' gap
     assert mac(".tools", "gap") + phone_look.px(mac_look.rule(".tools > :nth-child(2)")["margin-left"]) == -1
-    assert mac_look.rule(".tools > :nth-child(1)")["border-radius"] == "4px 0 0 4px"
+    # (1 Dec, the Mac square) every join's corners 0 - they were 4px 0 0 4px, 0 and 0 4px 4px 0: the strip's shape keeps
+    # a button's corner at its ends alone, and a button's is 0 now
+    assert mac_look.rule(".tools > :nth-child(1)")["border-radius"] == "0"
     assert mac_look.rule(".tools > :nth-child(2)")["border-radius"] == "0"
-    assert mac_look.rule(".tools > :nth-child(3)")["border-radius"] == "0 4px 4px 0"
+    assert mac_look.rule(".tools > :nth-child(3)")["border-radius"] == "0"
     strip = bare(source(STRIP))
     assert "let shape = MacStripShape(leading: place == .first, trailing: place == .last)" in strip
     assert "let corner = max(min(DWCorners.button - inset, box.height / 2), 0)" in strip

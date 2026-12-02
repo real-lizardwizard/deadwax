@@ -35,8 +35,8 @@ struct MacEditHeader<Bar: View>: View {
                 HStack(alignment: .top, spacing: 14) {
                     FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 240)
                         .frame(width: 72, height: 72)
-                        .clipShape(DWCorners.chipShape)
-                        .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                        .clipShape(DWCorners.coverShape)
+                        .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                         .accessibilityHidden(true)
                     words
                 }

@@ -983,7 +983,7 @@ private struct ArtistAlbumRow: View {
         Button(action: open) {
             LibraryListRow(title: row.title, line: line, lines: lines) {
                 LibraryCover(id: row.coverArt, pixels: CoverSize.row)
-                    .clipShape(DWCorners.chipShape)
+                    .clipShape(DWCorners.coverShape)
             } trailing: {
                 LibraryChevron()
             }
@@ -1023,7 +1023,7 @@ private struct ArtistTheirRow: View {
                 LibraryListRow(title: row.title, line: line, lines: lines) {
                     ArchiveCover(addresses: ArchiveCoverID.addresses(release: nil, group: row.group.id),
                                  size: ArchiveCoverSize.row)
-                        .clipShape(DWCorners.chipShape)
+                        .clipShape(DWCorners.coverShape)
                 } trailing: {
                     if busy {
                         ProgressView()

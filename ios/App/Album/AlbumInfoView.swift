@@ -187,7 +187,7 @@ struct AlbumInfoList: View {
         HStack(alignment: .top, spacing: DockLook.gap) {
             CoverImage(id: album.coverArt, size: DockLook.cover)
                 .frame(width: DockLook.cover, height: DockLook.cover)
-                .clipShape(DWCorners.chipShape)
+                .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(album.name ?? "")

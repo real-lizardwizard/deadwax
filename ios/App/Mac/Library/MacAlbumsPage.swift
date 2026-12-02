@@ -186,8 +186,8 @@ struct MacAlbumsPage: View {
                 HStack(spacing: 8) {
                     LibraryCover(id: album.coverArt, pixels: CoverSize.row)
                         .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
-                        .clipShape(DWCorners.chipShape)
-                        .overlay(DWCorners.chipShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                        .clipShape(DWCorners.coverShape)
+                        .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                         .accessibilityHidden(true)
                     Text(album.name ?? "")
                     // (R2's review) the album playing (Albums.dc.html's a.playing): the accent's ▶, read from the

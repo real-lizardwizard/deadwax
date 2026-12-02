@@ -265,7 +265,7 @@ private struct PickerRow: View {
                     .foregroundStyle(DWPalette.acc)
             }
             .frame(width: side, height: side)
-            .clipShape(DWCorners.chipShape)
+            .clipShape(DWCorners.coverShape)
             .accessibilityHidden(true)
         } else {
             PlaylistCover(id: cover, side: side, pixels: CoverSize.row)

@@ -87,7 +87,7 @@ struct FolderRow: View {
         HStack(alignment: .top, spacing: 12) {
             FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 120)
                 .frame(width: 44, height: 44)
-                .clipShape(DWCorners.chipShape)
+                .clipShape(DWCorners.coverShape)
             VStack(alignment: .leading, spacing: 2) {
                 Text(album.album.isEmpty ? album.path : album.album)
                     .font(SheetLook.words.weight(.semibold))
