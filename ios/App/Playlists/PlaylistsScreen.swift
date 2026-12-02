@@ -124,7 +124,7 @@ struct PlaylistsPage: View {
             Button {
                 newSheet = NewSheet()
             } label: {
-                Text(PlaylistWords.newPlaylistRow)
+                Text(PlaylistWords.newPlaylistRow.titled)
                     .font(Typeface.Phone.text(.meta))
                     .foregroundStyle(DWPalette.acc)
                     .contentShape(DWTarget(face: Rectangle()))
@@ -153,7 +153,7 @@ struct PlaylistsPage: View {
                         .font(SheetLook.small)
                         .fixedSize(horizontal: false, vertical: true)
                     if online {
-                        Button(PlaylistWords.newPlaylist) { newSheet = NewSheet() }
+                        Button(PlaylistWords.newPlaylist.titled) { newSheet = NewSheet() }
                             .buttonStyle(DWButtonStyle())
                             .padding(.top, 4)
                     }
@@ -240,7 +240,7 @@ struct PlaylistsPage: View {
             DisclosureGroup(isExpanded: finding ? .constant(true) : $filesOpen) {
                 rows(groups.files, online: online)
             } label: {
-                Text(PlaylistWords.files(groups.files.count))
+                Text(PlaylistWords.files(groups.files.count).titled)
                     .font(Typeface.title3.weight(.semibold))
                     .foregroundStyle(DWPalette.head)
                     .accessibilityAddTraits(.isHeader)
@@ -301,7 +301,7 @@ struct DownloadedPlaylistsScreen: View {
             .padding(.horizontal, SheetLook.side)
             .padding(.bottom, 24)
         }
-        .navigationTitle(PlaylistDownloadWords.place)
+        .navigationTitle(PlaylistDownloadWords.place.titled)
         .navigationBarTitleDisplayMode(.large)
         .pullToRefresh {
             guard reachability.online else {
@@ -387,7 +387,7 @@ private struct ListFailedNote: View {
             ErrorNote(text: PlaylistWords.listFailed(line.said), detail: line.detail)
             if let retry {
                 // (R18) the look's button - flat accent words on the phone - not the system's
-                Button(PlaylistWords.tryAgain, action: retry)
+                Button(PlaylistWords.tryAgain.titled, action: retry)
                     .buttonStyle(DWButtonStyle())
             }
         }

@@ -28321,3 +28321,148 @@ The review of 158aa591 found nothing blocking; four small fixes in a commit of t
 Checks run: the two unsigned builds (iOS Debug, Mac Catalyst Release arm64) through build-locked.sh; pyflakes;
 pytest on the touched files and every file reading the notes or the docs; every sim (docs/ios.md changed). DeadwaxKit
 untouched, so no swift test this time. Nothing run on a device.
+
+## Title Case (2 Dec)
+
+James, 1 Dec: "let's make sure headings use appropriate capitalization" - asked what he meant, "Title Case, buttons
+too"; of the web, "Apps only for now". Both apps, phone and Mac, now draw their headings (page titles, group and box
+titles, column headings, the sidebar's and Settings' rows), buttons and menu items in title case; everything else stays
+in sentence case. The rules are App Design's, in deadwax-plans/capitalization.md (with "Ruled 2 Dec") and
+capitalization-slice-inputs.md, and its rulings U1-U5 of 2 Dec; this is how the apps carry them out. The web app (ui/)
+and its words are untouched, and so is every test tying Core to the web's words: Core's strings stay the web's
+sentence case, and the apps title them where they're drawn.
+
+### TitleCase (Core)
+
+`DeadwaxCore/TitleCase.swift`, pure: `TitleCase.title(_:)` and `String.titled`. Apple's title style: the first and
+last words capitalized; in the middle the articles, the coordinating conjunctions and a CLOSED list of prepositions
+(to, in, on, of, at, by, from, with, as, into, per) lowered - so "up", "off", "out", "over" are capitalized; a verb
+phrase's particle capitalized even when it's on the list (sign in/out, log in, turn on/off, set up); after "·", " - ",
+"–", "—" or a word ending in ":" a new first word ("Credits · On This Song"); both halves of a hyphenated word
+("Re-Time Saved Lyrics", "Hi-Res"); deadwax and slskd as they are, a word with a capital inside kept ("MusicBrainz",
+"iPhone"), "id" as "ID"; a number, a count or a unit untouched ("Show All 37", "320 kbps", "24-bit"). And (App
+Design, 2 Dec) **a question is never titled** - its last mark, after any closing quote or bracket, "?" - so a component
+that titles every heading of its kind can still draw "Which artist is this?" or "Delete this album?" (`isQuestion`).
+
+A name is never titled. `TitleCase.named(name) { template($0) }` titles the template with the name held by a
+private-use stand-in (U+E000; a second, U+E001, for two names) and puts the name back byte for byte: "Move Albums to
+Ye…", "Use for Sennheiser HD 600", "Reset alex's Password", "Remove alex", the Queue's "Next from Wilco (The Album)"
+(`UpNextScreen.titledHeading`, ", again" after it the next time round). A group whose legend is itself a name says so
+(`asIs: true` on PhoneGroup, MacGroupBox, DockGroup, EQPageGroup - Tags' album legend, the EQ picker's "Suggested
+for …").
+
+### Where it's applied: at the role
+
+Never on the constant (U5). Two ways:
+
+- **Components that title once**, every heading or button of their kind: PhoneGroup, MacGroupBox, DockGroup,
+  EQPageGroup, EQListHead, EQCheckedGroup, EQButtonWords, MacColumnList's headings, MacFolderTabs, PhoneStrip,
+  DWSegmented, PhoneTabItem, PhoneMetaLink, LibraryHeader, PlaceGroup, PlaceRow, SheetButtonWords, the two
+  ButtonWords (Requests', Downloads'), ListLegend, SearchHeading, InfoButtonWords, MacCreditHead, CreditsButtonWords,
+  MacSearchGroupLine, GroupRow, CollectionRow, CareButtonWords, ManageButtonWords, ManageHeading, HoldoutGroup,
+  HoldoutWords, HoldoutUnavailable, ArtistSectionHead, MacArtistPage's sectionHead, GroupView's and the sidebar's
+  heading/foldHead/row, Release's buttonWords, StoreActionButton, EQNameSheet - and the column headings drawn by hand
+  (Requests', Search's, the Event log's). Five draw as given because some callers pass a name, and are titled at
+  their callers: EQPageTitle, EQChoiceRow, PhoneBack, DockBack, MacTitleStrip.
+- **`.titled` at the call**: every other Button, Menu, Picker option, `.navigationTitle`, toolbar item, confirmation
+  dialog's buttons, context menu item, pop-up face (DWPopUp) and its items, Label in a button, and a button's words
+  while it works ("Saving…", "Marking It Fine…", `(busy ? a : b).titled`).
+
+U2: an option's name is titled wherever it names the option - segments, strips, a pop-up's face and items, phone picker
+rows, ticked lists, sort menus - and on the row that reports the choice: Settings rows' values (Download over's
+`DownloadWords.over(...).name.titled`, Playback's Now Playing opens as and Normalization), the EQ's Correction and
+other-outputs rows (EQPagePieces' `EQWords.Correction.shown` and `EQWords.shortShown`, the app's own), its filter row's
+type, and Info's Normalization and Gapless values (InfoView titles those two rows' values, whatever they say).
+Server settings' choices arrive from the server, so the table can't hold them: they're titled where drawn
+(ServerSettingsGroupScreen), and the table says so. U3: a button's words while it works are titled; Server settings'
+tabs with a status are titled whole, after the "·" too. U4: a disclosure's label is titled. U1: the menu says "Repeat
+Off" (MacMenu), VoiceOver's "Repeat off" untouched.
+
+What stays as it was: a row's label ("Download over", "Plays from", the phone Credits' "Written by"); a switch's label;
+a field's label and placeholder; a mark ("In your library", "Other version", "Already in your library" - ruled 2 Dec);
+a permission's name in People ("Edit albums", "Look after the library"); notes, errors, empty pages ("Can't reach
+Navidrome", "Your music isn't available yet"); every question; every VoiceOver label, value, hint and announcement;
+the download menu's section title and failure line ("Downloaded with your library"); Release's changeSummary link row
+("3 of 10 files would change…") and Album info's MusicBrainz link rows ("This pressing on MusicBrainz"), worded as
+statements.
+
+### The was -> now table
+
+`ios/DeadwaxKit/Tests/DeadwaxCoreTests/TitleCaseTableTests.swift` lists every Core word the apps title, by its Core
+name (434 entries: a stored word as itself, a function by sample calls, an instance's words - enum labels, MacMenu's
+words, the dock's headings, the EQ's find - listed by hand), and 6 templates that carry a name. Its
+`theTableIsCommitted` writes `Fixtures/words/titlecase.md` with `DEADWAX_WORDS_WRITE=titlecase` and otherwise fails
+when what Core makes differs from it - so a titled string can't change without the committed table changing too
+(636 lines: was and now for each, the named rows with their names kept). tests/test_ios_title_case.py reads every
+Core path the app titles (`titled_paths`: `.titled` after a Core path, and the title-once components' word
+parameters) and fails when one isn't in the table. A word reached only through an instance or a local the guard
+can't see; those are the hand-listed ones - a new one has to be added to the table's list by hand.
+
+### The guard (tests/test_ios_title_case.py)
+
+Each title-once component titles its words; the five as-given components don't; a name reaches a template byte for
+byte (TitleCase.named at each such site); no name is ever titled (`name`, `album`, `artist`, `user`, `path`… followed
+by `.titled`, but for Download over's two option names); a mark (DWChip, a pressing's heldLabel, Whose's, an artist's
+"Not in your library"), a row label and a placeholder are never titled; sentence case where it was ruled; no
+VoiceOver label, value, hint or announcement is titled; Server settings' choices titled where drawn; the reporting
+rows' values titled; every titled Core word in the table; and (App Design's ask, 2 Dec) **the Queue's album rule reads
+Core's title, not the drawn heading**: `QueuePageWords.showsLines(rows, title:)` decides by `title.hasPrefix("From ")`;
+the heading is drawn titled ("Next from …") from the same title, so the rule must be handed `list.title` - both calls
+pinned, and nothing else calls it. QueueTimeLeftTests.theRuleStillFiresUnderATitledHeading holds the rule: it fires for
+Core's title and for that title titled, and fed the drawn heading it wouldn't. The queue's covers renames it
+`artistAlone`; the guard reads either name.
+
+### Existing tests that followed
+
+45 Python test files pinned the source of a drawing site, a digest of a piece, or a word list; each changed on
+purpose: `.titled` added where the site now titles (the bulk); digests re-pinned with a note naming what moved, each by
+`.titled` alone (mac_halves: DWSegmented, RefreshProblemNote, LastfmCredit, ArtistTheirFoot, EmptyLibraryNote;
+panels_look: the Mac EQ page; eq_look, dock_look, holdouts_look, artist_look's pieces); get_look's drawn words in their
+titled forms (no word came or went - each file's count unchanged); eq_look's width budget for the Mac's Correction
+button measured against "Find Your Headphones…" and "Choose a Correction…"; a question-holding legend's `asIs`
+plumbing. None tying Core to the web's words changed.
+
+### Mutations
+
+Each made a test fail and was put back byte for byte (checked by digest):
+
+- "up" on the lowered list - TitleCaseTests.theEdgeCases ("Look up the artist").
+- "in" off the list, so capitalized mid-phrase - theEdgeCases, theFirstRulings, theTableIsCommitted.
+- the "·" rule dropped - theFirstRulings.
+- a name titled: an album page's `.navigationTitle(model.name.titled)` - test_no_name_is_titled; TitleCase.named
+  titling the name it put back - aNameComesOutByteForByte, everyNamedWordKeepsItsName, theTableIsCommitted.
+- PhoneGroup's `.titled` removed - test_each_title_once_component_titles_its_words.
+- the pressing picker's "In your library" mark titled - test_marks_row_labels_and_placeholders_are_never_titled (and
+  get_look's two word tests).
+- Requests' column heading left in sentence case - at first NOT caught (a heading row drawn by hand, outside
+  MacColumnList); the three hand-drawn header rows joined TITLE_ONCE, and then test_each_title_once_component_titles
+  _its_words caught it.
+- a table word changed without the table (`clearDone`) - theTableIsCommitted.
+- and the Queue's rule handed the drawn heading - test_the_queues_album_rule_reads_cores_title_not_the_drawn_heading.
+
+### Known gaps
+
+1. Words reaching a generic component's parameter are counted at the component, not at each caller: a caller passing
+   sentence case to a component that doesn't title isn't seen.
+2. Core-built column lists mapped through closures are covered only by the column header's titling.
+3. A runtime platform check not written as `if Platform.mac` is read as both devices.
+4. Text iOS and macOS draw themselves (the Back button's title, system menus, share sheets) is only as good as the
+   words the app hands them - a device check (755).
+
+And the guard sees only static Core paths: an instance's or a local's words are in the table only because they're
+listed by hand.
+
+### Left as sentences, though they name a page or a button
+
+Sentences aren't touched (the ONE BOUND), so these still name a page or button in sentence case: GetResults'
+retimePointer ("…see Lyrics in Server settings (Library)."), EditAlbumPage.coverPointer (the button in brackets,
+"(Compare full size…)"), NavidromeGate's adminSetsUp / setItUp ("…in Server settings (Connections)…"),
+Sources.nothingLosslessNote ("…Lossless only… under Getting albums."), DownloadWords.waitSetting ("Download over is Wi-Fi only - in Settings > Downloads."),
+GetSettings.note, NeedsLook.navidromeUnset, and the Queue's notice "Playing next: …" (UpNextView.swift), beside its
+heading **Playing Next**.
+
+### Not verified
+
+Only a device can tell: nothing cut off or newly wrapped where capitals are wider (toolbars, segments, pop-ups,
+cards' buttons, the largest text sizes, the Mac at 880); the Back button's title; the Mac's menu bar beside Apple's
+menus; VoiceOver unchanged. docs/ios.md 750-758 ask for each.

@@ -40,11 +40,11 @@ struct ArtistImagesSheet: View {
                     Color.clear
                 }
             }
-            .navigationTitle(ArtistManageWords.imagesTitle)
+            .navigationTitle(ArtistManageWords.imagesTitle.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(EditWords.close, action: close)
+                    Button(EditWords.close.titled, action: close)
                         .disabled(model?.flow.saving == true)
                         // (the Mac app, slice 2) Escape is Close: it closes, or asks first with something chosen - but
                         // not with other words in the search and nothing chosen, which Close throws away without asking
@@ -52,8 +52,8 @@ struct ArtistImagesSheet: View {
                             model.flow.holdsWork || model.query == request.name
                         } ?? true)
                         .confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard, titleVisibility: .visible) {
-                            Button(EditWords.discard, role: .destructive) { dismiss() }
-                            Button(EditWords.keepEditing, role: .cancel) {}
+                            Button(EditWords.discard.titled, role: .destructive) { dismiss() }
+                            Button(EditWords.keepEditing.titled, role: .cancel) {}
                                 .returnCancels()
                         }
                 }
@@ -335,7 +335,7 @@ private struct ArtistImagesRoot: View {
                             .frame(width: slot.kind == "thumb" ? 48 : 86)
                             .clipped()
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(slot.label)
+                            Text(slot.label.titled)
                                 .font(HoldoutLook.words)
                                 .foregroundStyle(DWPalette.text)
                             Text(preview.art[slot.kind] ?? "")
@@ -386,7 +386,7 @@ private struct AnotherPictureLink: View {
         } else {
             NavigationLink(value: slot) {
                 HStack(spacing: CGFloat(PhoneLook.goGap)) {
-                    Text(words)
+                    Text(words.titled)
                         .font(Typeface.Phone.text(.row))
                         .foregroundStyle(DWPalette.text)
                         .fixedSize(horizontal: false, vertical: true)
@@ -453,7 +453,7 @@ private struct ArtistPictureGrid: View {
             .padding(16)
         }
         .background(HoldoutLook.ground)
-        .navigationTitle(slot.label)
+        .navigationTitle(slot.label.titled)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

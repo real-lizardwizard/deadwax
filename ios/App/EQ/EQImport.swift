@@ -103,7 +103,7 @@ struct EQImportRows: View {
         Button {
             choosing = true
         } label: {
-            Label(EQWords.Import.fromFiles(Platform.device), systemImage: "doc")
+            Label(EQWords.Import.fromFiles(Platform.device).titled, systemImage: "doc")
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.plainText], allowsMultipleSelection: false) {
             (result: Result<[URL], any Error>) -> Void in
@@ -181,7 +181,7 @@ struct EQImportPreview: View {
                 case .failure(let refusal): refused(refusal)
                 }
             }
-            .navigationTitle(EQWords.Import.title)
+            .navigationTitle(EQWords.Import.title.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
@@ -192,19 +192,19 @@ struct EQImportPreview: View {
         switch item.result {
         case .success(let reading):
             ToolbarItem(placement: .cancellationAction) {
-                Button(EQWords.Import.cancel) { navigation.importAnswered(item.id) }
+                Button(EQWords.Import.cancel.titled) { navigation.importAnswered(item.id) }
                     .escapeCloses()
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     take(reading)
                 } label: {
-                    Text(EQWords.Import.importButton).bold()
+                    Text(EQWords.Import.importButton.titled).bold()
                 }
             }
         case .failure:
             ToolbarItem(placement: .confirmationAction) {
-                Button(EQWords.Import.done) { navigation.importAnswered(item.id) }
+                Button(EQWords.Import.done.titled) { navigation.importAnswered(item.id) }
                     .escapeCloses()
             }
         }

@@ -113,7 +113,7 @@ def test_musicbrainzs_trouble_is_said_once_in_a_listeners_words():
     assert "switch ArtistJoin.foot(" in foot
     assert "ErrorNote(text: MBArtistPage.away)" in foot
     assert "ErrorNote(error, retry: true)" in foot
-    assert "Button(SearchWords.tryAgain, action: again)" in foot
+    assert "Button(SearchWords.tryAgain.titled, action: again)" in foot
     # no words of its own: each comes from Core
     assert not re.search(r'Text\("', foot)
 

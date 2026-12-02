@@ -318,7 +318,7 @@ private struct MacCreditHead: View {
                     .padding(.top, CreditsLook.macHeadAbove)
                     .padding(.bottom, CreditsLook.macHeadUnderRule)
             }
-            Text(words)
+            Text(words.titled)
                 .font(DockType.loudHead)
                 .foregroundStyle(DWPalette.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -424,7 +424,7 @@ private struct CreditsButtonWords: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .multilineTextAlignment(.leading)
     }

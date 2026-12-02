@@ -97,7 +97,7 @@ struct ManualSearchSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 8)
                     // (the panel review's R19) the look's primary, large and across the page, where PrimaryFace was
-                    Button(ManualSearch.search, action: search)
+                    Button(ManualSearch.search.titled, action: search)
                         .buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))
                         .disabled(!searchable)
                         .padding(.top, 20)
@@ -111,11 +111,11 @@ struct ManualSearchSheet: View {
             .background(DWPalette.page.ignoresSafeArea())
             // the sheet going for good - a swipe let go, Cancel, a Get: the results' search goes with it, there and then
             .background(SheetGoing { results?.search.close() })
-            .navigationTitle(ManualSearch.title)
+            .navigationTitle(ManualSearch.title.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(SourcesWords.cancel) {
+                    Button(SourcesWords.cancel.titled) {
                         results?.search.close()
                         dismiss()
                     }

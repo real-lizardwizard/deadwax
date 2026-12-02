@@ -94,27 +94,27 @@ struct MacPlaylistPage: View {
             Button(action: desk.play) {
                 HStack(spacing: 6) {
                     SharpSymbol(.play)
-                    Text(PlaylistWords.play)
+                    Text(PlaylistWords.play.titled)
                 }
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(desk.playable.isEmpty || desk.model.gone)
-            Button(ShuffleWords.shuffle, action: desk.shuffle)
+            Button(ShuffleWords.shuffle.titled, action: desk.shuffle)
                 .buttonStyle(DWButtonStyle())
                 .disabled(desk.playable.isEmpty || desk.model.gone)
             if fit == .full {
                 MacGroove()
-                Button(AddToQueue.words) { addToQueue() }
+                Button(AddToQueue.words.titled) { addToQueue() }
                     .buttonStyle(DWButtonStyle())
                     .disabled(queuePick == nil)
-                Button(PlaylistWords.addToAPlaylistRow) { addToPlaylist() }
+                Button(PlaylistWords.addToAPlaylistRow.titled) { addToPlaylist() }
                     .buttonStyle(DWButtonStyle())
                     .disabled(!playlistable)
                 download
             }
             Spacer(minLength: 0)
             if let edit = desk.edit {
-                Button(PlaylistWords.edit, action: edit)
+                Button(PlaylistWords.edit.titled, action: edit)
                     .buttonStyle(DWButtonStyle())
                     .disabled(!desk.canEdit)
             }
@@ -158,12 +158,12 @@ struct MacPlaylistPage: View {
     @ViewBuilder private var download: some View {
         let answer = desk.model.answer
         if let state = downloads.playlistState(id) {
-            DWPopUp(words: DownloadWords.controlLabel) {
+            DWPopUp(words: DownloadWords.controlLabel.titled) {
                 PlaylistDownloadMenuSection(answer: answer, id: id, titled: true)
             }
             .accessibilityValue(DownloadWords.controlValue(state, device: Platform.device) ?? "")
         } else if !downloads.playlistIsSmart(id, answer: answer) {
-            Button(DownloadWords.controlLabel) {
+            Button(DownloadWords.controlLabel.titled) {
                 guard let answer else { return }
                 downloads.download(playlist: answer)
             }

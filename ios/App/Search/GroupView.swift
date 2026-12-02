@@ -463,7 +463,7 @@ struct GroupView<Desk: View>: View {
                 Button {
                     get(page)
                 } label: {
-                    Text(SourcesWords.getTheAlbum)
+                    Text(SourcesWords.getTheAlbum.titled)
                 }
                 .buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))
             }
@@ -521,7 +521,7 @@ struct GroupView<Desk: View>: View {
             picking = true
         } label: {
             HStack(spacing: GroupPageLook.pressingGap) {
-                Text(Pressings.picker)
+                Text(Pressings.picker.titled)
                     .foregroundStyle(DWPalette.t2)
                 Text(view.chosen?.label ?? "")
                     .foregroundStyle(DWPalette.acc)
@@ -609,7 +609,7 @@ struct GroupView<Desk: View>: View {
     /// the readout face at its end.
     private func heading(_ words: String, count: String) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 8) {
-            Text(words)
+            Text(words.titled)
                 .font(Typeface.subheadline.weight(.semibold))
                 .foregroundStyle(DWPalette.head)
                 .accessibilityAddTraits(.isHeader)
@@ -691,7 +691,7 @@ struct GroupTrouble: View {
                 ErrorNote(text: Pressings.notAnAlbum)
             }
             if trouble.asksAgain {
-                Button(Pressings.tryAgain) {
+                Button(Pressings.tryAgain.titled) {
                     if reachability.online { reload() } else { reachability.tryNow() }
                 }
                 .buttonStyle(DWButtonStyle())

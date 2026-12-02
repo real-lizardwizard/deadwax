@@ -367,10 +367,12 @@ private struct DockRowHeight: ViewModifier {
 struct DockGroup<Content: View>: View {
     let legend: String
     var loud = false
+    /// (Title Case) MacGroupBox's: the legend as it is given, else titled there.
+    var asIs = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        MacGroupBox(legend: legend, loud: loud) {
+        MacGroupBox(legend: legend, loud: loud, asIs: asIs) {
             VStack(alignment: .leading, spacing: DockLook.factRows) {
                 content
             }
@@ -532,7 +534,7 @@ private struct DockInfo: View {
         VStack(spacing: 0) {
             if let heading = MacDock.Words.heading(subject) {
                 // .navh: the heading the dock's pages draw over what they hold
-                Text(heading)
+                Text(heading.titled)
                     .font(DockType.heading)
                     .foregroundStyle(DWPalette.label)
                     .lineLimit(1)
@@ -630,7 +632,7 @@ private struct DockArtistInfo: View {
                 .accessibilityElement(children: .combine)
                 HStack(spacing: DockLook.headerGap) {
                     Spacer(minLength: 0)
-                    Button(MacDock.Words.goToArtist) { navigation.open(.artist(artist)) }
+                    Button(MacDock.Words.goToArtist.titled) { navigation.open(.artist(artist)) }
                         .buttonStyle(DWButtonStyle())
                 }
                 if let drawn = about.drawn(for: page) {
@@ -775,7 +777,7 @@ struct LyricsPanel: View {
                     VStack(spacing: 12) {
                         ErrorNote(failure, gone: LyricsWords.songGone, failed: LyricsWords.failed, retry: true)
                         if tryAgain {
-                            Button(LibraryWords.tryAgain) { lyrics.retry() }
+                            Button(LibraryWords.tryAgain.titled) { lyrics.retry() }
                                 .buttonStyle(DWButtonStyle())
                         }
                     }

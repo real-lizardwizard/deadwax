@@ -48,7 +48,7 @@ struct ChangePasswordScreen: View {
                 }
             }
         }
-        .navigationTitle(OwnPassword.title)
+        .navigationTitle(OwnPassword.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .appBackHidden(flow.changing)
         .editOutOfReach(!reachability.online)
@@ -56,7 +56,7 @@ struct ChangePasswordScreen: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button(AlbumInfoWords.done) { focused = nil }
+                Button(AlbumInfoWords.done.titled) { focused = nil }
             }
         }
         .onChange(of: flow.changing) { _, changing in
@@ -138,7 +138,7 @@ struct ChangePasswordScreen: View {
                         .accessibilityHidden(true)
                 }
                 // (R9's review) the button's words on up to three lines at the accessibility sizes
-                Text(flow.changing ? OwnPassword.changing : OwnPassword.change)
+                Text((flow.changing ? OwnPassword.changing : OwnPassword.change).titled)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .multilineTextAlignment(.center)
             }

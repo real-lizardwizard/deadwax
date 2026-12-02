@@ -149,6 +149,26 @@ import Testing
         let many = one + Self.rows([Self.song("c", 1, artist: "Feist")], from: 2)
         #expect(QueuePageWords.showsLines(many, title: "From Wilco (The Album)"))
     }
+
+    /// (Title Case, 2 Dec - notes/ios.md "Title Case (2 Dec)", App Design's ask) The heading is drawn titled, but the
+    /// rule reads Core's title, untouched: "From …" first. It still fires under a titled heading - and fed the drawn
+    /// heading instead ("Next from …"), it wouldn't, which is why the app hands it the list's own title
+    /// (tests/test_ios_title_case.py holds the app to that).
+    @Test func theRuleStillFiresUnderATitledHeading() {
+        let one = Self.rows([Self.song("a", 1), Self.song("b", 1)], from: 0)
+        let title = listTitle([Self.song("a", 1)], again: false)
+        #expect(title == "From Wilco (The Album)")
+        let drawn = TitleCase.named("Wilco (The Album)") { QueuePageWords.heading("From \($0)") }
+        #expect(drawn == "Next from Wilco (The Album)")
+        #expect(!QueuePageWords.showsLines(one, title: title))
+        // the next time round, ", again" after it, the same
+        let again = listTitle([Self.song("a", 1)], again: true)
+        #expect(!QueuePageWords.showsLines(one, title: again))
+        // titled itself, Core's title keeps "From " first: the rule still fires
+        #expect(title.titled.hasPrefix("From ") && !QueuePageWords.showsLines(one, title: title.titled))
+        // the drawn heading is not what the rule reads: fed it, every row would say its album again
+        #expect(QueuePageWords.showsLines(one, title: drawn))
+    }
 }
 
 /// (R3b) Info's Played row: "19 times · today", the day only where the song's answer has a date.

@@ -161,6 +161,9 @@ def test_the_macs_groups_are_the_macs():
                         ("loud ? DWPalette.text : DWPalette.label", "DWPalette.label")):
         assert macs.count(loud) == 1, loud
         macs = macs.replace(loud, quiet)
+    #? (Title Case, 2 Dec) and its `asIs` is for a legend that is a name - Debug's legends are words, always titled
+    assert macs.count("Text(asIs ? legend : legend.titled)") == 1
+    macs = macs.replace("Text(asIs ? legend : legend.titled)", "Text(legend.titled)")
     assert f"var body: some View {{ {box} }}" == macs, (box, macs)
     # the page: a scroll of the groups 24 apart, padded as Settings' page, on --bg
     page = flat(bare(body(bare(source(DEBUG)), "struct HoldoutPage<Content: View>: View {")))
@@ -336,9 +339,10 @@ def test_buttons_rows_and_voiceover():
 #? only the pages they push. (Cover words, 27 Nov) ReleaseCards re-pinned on purpose: What Apply does draws the cover's
 #? own line under the summary (RetagWords.coverLine) - its one change; ReleaseFoot draws none of the cover's words.
 #? (The cover words' review) and again: the Cover card's switch and line take the preview for what the page shows, else
-#? the scan's cover, and the line knows the switch (RetagWords.coverToggle and coverHint, currentPlan)
+#? the scan's cover, and the line knows the switch (RetagWords.coverToggle and coverHint, currentPlan). (Title Case, 2 Dec)
+#? and again: its headings and buttons drawn titled - Release, What Apply does, Choose a Release, Compare
 R10_PIECES = {
-    "struct ReleaseCards: View {": "eff1ec7398f5d46c",
+    "struct ReleaseCards: View {": "8708bde26400cda5",
     "private struct ReleaseYearFace: ViewModifier {": "2013f7572b2c2cac",
     "struct ReleaseFoot: View {": "abd7fd67de36f384",
     "struct RetagPressingRow: View {": "4fb3234280c25323",

@@ -167,8 +167,8 @@ PHONE_ORDER = [
 ]
 
 MAC_ORDER = [
-    "Button(AboutFactWords.goToAlbum)",
-    "Button(AboutFactWords.goToArtist)",
+    "Button(AboutFactWords.goToAlbum.titled)",
+    "Button(AboutFactWords.goToArtist.titled)",
     "MacCreditsGroup(state: state,",
     "DockGroup(legend: AboutFactWords.theSong, loud: true) {",
     "ForEach(mine, id: \\.label)",
@@ -214,7 +214,7 @@ def test_the_macs_info_reads_in_the_phones_order():
     #? Album info a small button inside The album's box, 10 under its rows (the box's 5 taken off)
     album = inside(about, "DockGroup(legend: AboutFactWords.theAlbum, loud: true)")
     assert flat(album[album.index("NavigationLink"):]).startswith(
-        "NavigationLink(value: AlbumInfoPush(album: album)) { Text(AlbumInfoWords.title) } "
+        "NavigationLink(value: AlbumInfoPush(album: album)) { Text(AlbumInfoWords.title.titled) } "
         ".buttonStyle(DWButtonStyle(size: .small)) .padding(.top, facts.album.isEmpty ? 0 : Self.macAlbumInfoAbove)")
     assert "private static let macAlbumInfoAbove: CGFloat = 10 - DockLook.factRows" in info
     #? the head loses its facts line: Format and Size are Sound's rows
@@ -309,7 +309,7 @@ def test_the_macs_loud_headings_are_dw_css_size_by_size():
     view = flat(member(credits, "private struct MacCreditHead: View"))
     assert ("VStack(alignment: .leading, spacing: 0) { if !first { DWRule(colour: DWPalette.line) "
             ".padding(.top, CreditsLook.macHeadAbove) .padding(.bottom, CreditsLook.macHeadUnderRule) } "
-            "Text(words) .font(DockType.loudHead) .foregroundStyle(DWPalette.text)") in view
+            "Text(words.titled) .font(DockType.loudHead) .foregroundStyle(DWPalette.text)") in view
     #? none of that over a box's first head
     assert first == {"margin-top": "0", "padding-top": "0", "border-top": "0"}
     group = flat(member(credits, "struct MacCreditsGroup: View"))
@@ -343,7 +343,7 @@ def test_the_macs_other_boxes_keep_their_title():
             text = text.replace(member(text, "private struct DockArtistInfo: View"), "")
         for name in ("MacGroupBox", "DockGroup", "DockFact", "PhoneGroup"):
             for arguments in calls(text, name):
-                if path == PANELS and arguments == "legend: legend, loud: loud":
+                if path == PANELS and arguments == "legend: legend, loud: loud, asIs: asIs":
                     continue    # DockGroup handing its own on to its box
                 if path == ALBUM_INFO and name in ("DockGroup", "DockFact") and arguments.endswith(", loud: loud"):
                     continue    # Album info handing on what its host asked
@@ -526,7 +526,7 @@ def test_every_phone_group_heading_stands_the_same_way():
     assert "spacing: CGFloat(place.gap)" in group and "PhoneLook.groupAbove - place.above" in group
     pieces = code(APP / "EQ" / "EQPagePieces.swift")
     eq = flat(member(pieces, "struct EQListHead: View"))
-    assert ("let place = PhoneLegend.legendPlace(loud: false) if let legend { Text(legend) "
+    assert ("let place = PhoneLegend.legendPlace(loud: false) if let legend { Text(legend.titled) "
             ".font(Typeface.Phone.text(.legend).weight(.semibold))") in eq
     #? the rows under it are the list's own, with no group's padding: its foot carries the group's top end too
     assert (".padding(.top, CGFloat(PhoneLook.groupAbove - place.above)) .padding(.bottom, CGFloat(place.gap + "
@@ -536,7 +536,7 @@ def test_every_phone_group_heading_stands_the_same_way():
     #? ListLegend, left as it was at 7240340c: the old padding, in a List with no least row height of its own
     downloads = code(APP / "Downloads" / "DownloadsScreen.swift")
     legend = flat(member(downloads, "private struct ListLegend: View"))
-    assert ("Text(words) .font(Typeface.Phone.text(.legend).weight(.semibold)) .foregroundStyle(DWPalette.t2) "
+    assert ("Text(words.titled) .font(Typeface.Phone.text(.legend).weight(.semibold)) .foregroundStyle(DWPalette.t2) "
             ".lookHeight(PhoneLook.legendLine) .padding(.leading, CGFloat(PhoneLook.legendSide)) .frame(maxWidth: "
             ".infinity, alignment: .leading) .padding(.top, CGFloat(PhoneLook.groupAbove - PhoneLook.legendLift)) "
             ".padding(.bottom, CGFloat(PhoneLook.legendLift - PhoneLook.legendLine))") in legend

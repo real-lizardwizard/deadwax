@@ -81,18 +81,18 @@ struct EditAlbumSheet: View {
                     Color.clear
                 }
             }
-            .navigationTitle(EditWords.title)
+            .navigationTitle(EditWords.title.titled)
             .navigationBarTitleDisplayMode(.inline)
             // (R10) the top's chip: the folder held matched to a release, or not
             .matchedChip(model?.album)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(EditWords.close, action: close)
+                    Button(EditWords.close.titled, action: close)
                         .disabled(model?.applying == true)
                         // (the Mac app, slice 2) Escape is Close: it closes, or asks first with something typed
                         .escapeCloses()
                         .confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard, titleVisibility: .visible) {
-                            Button(EditWords.discard, role: .destructive) {
+                            Button(EditWords.discard.titled, role: .destructive) {
                                 if let delta = pendingStep {
                                     pendingStep = nil
                                     // the gate as it is now: a write may have started since the step was asked
@@ -101,7 +101,7 @@ struct EditAlbumSheet: View {
                                     closeSheet()
                                 }
                             }
-                            Button(EditWords.keepEditing, role: .cancel) { pendingStep = nil }
+                            Button(EditWords.keepEditing.titled, role: .cancel) { pendingStep = nil }
                                 .returnCancels()
                         }
                 }
@@ -246,7 +246,7 @@ struct EditAlbumRoot: View {
             if !model.online && !model.scan.loaded {
                 // opened out of reach: nothing asked, nothing drawn as if live
                 barred(ContentUnavailableView {
-                    Label(EditWords.title, systemImage: "wifi.slash")
+                    Label(EditWords.title.titled, systemImage: "wifi.slash")
                 } description: {
                     Text(EditWords.needsDeadwax)
                 })
@@ -296,7 +296,7 @@ struct EditAlbumRoot: View {
                 }
                 .accessibilityElement(children: .combine)
                 if status.retry {
-                    Button(EditWords.lookAgain) {
+                    Button(EditWords.lookAgain.titled) {
                         Task { await model.lookUp() }
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
@@ -304,7 +304,7 @@ struct EditAlbumRoot: View {
                 }
                 if status.choose {
                     NavigationLink(value: EditPage.chooseFolder) {
-                        Text(EditWords.chooseFolder)
+                        Text(EditWords.chooseFolder.titled)
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
                     .disabled(!model.online)
@@ -457,7 +457,7 @@ struct EditAlbumRoot: View {
                     if let picked { model.choose(picked, fromScan: false) }
                 })) {
                 if chosen == nil {
-                    Text(EditWords.pickOne).tag(String?.none)
+                    Text(EditWords.pickOne.titled).tag(String?.none)
                 }
                 ForEach(paths, id: \.self) { (path: String) in
                     Text(path).tag(Optional(path))
@@ -503,9 +503,9 @@ struct EditAlbumRoot: View {
                                 Task { await model.markFine() }
                             } label: {
                                 if model.marking {
-                                    Label(RetagWords.markingFine, systemImage: "hourglass")
+                                    Label(RetagWords.markingFine.titled, systemImage: "hourglass")
                                 } else {
-                                    Text(RetagWords.fine)
+                                    Text(RetagWords.fine.titled)
                                 }
                             }
                             .buttonStyle(DWButtonStyle(size: .small))
@@ -517,7 +517,7 @@ struct EditAlbumRoot: View {
                                 .foregroundStyle(DWPalette.t2)
                                 .fixedSize(horizontal: false, vertical: true)
                             if marks {
-                                Button(RetagWords.askAgain) {
+                                Button(RetagWords.askAgain.titled) {
                                     Task { await model.askAgain() }
                                 }
                                 .buttonStyle(DWButtonStyle(size: .small))
@@ -547,7 +547,7 @@ struct EditQueueBar: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Button(NeedsLookPage.back) {
+            Button(NeedsLookPage.back.titled) {
                 take(-1)
             }
             .buttonStyle(DWButtonStyle())
@@ -560,7 +560,7 @@ struct EditQueueBar: View {
                 .lineLimit(1)
                 .fixedSize()
             Spacer(minLength: CGFloat(PhoneLook.footGap))
-            Button(nav.forward) {
+            Button(nav.forward.titled) {
                 take(1)
             }
             .buttonStyle(DWButtonStyle())
@@ -619,7 +619,7 @@ struct ReadAgainFailed: View {
         if let failure {
             ErrorNote(text: failure)
         }
-        Button(EditWords.lookAgain) { lookAgain() }
+        Button(EditWords.lookAgain.titled) { lookAgain() }
             .disabled(disabled)
     }
 }

@@ -248,27 +248,27 @@ struct MacAlbumPage: View {
             Button(action: play) {
                 HStack(spacing: 6) {
                     SharpSymbol(.play)
-                    Text(PlaylistWords.play)
+                    Text(PlaylistWords.play.titled)
                 }
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(desk.playable.isEmpty)
-            Button(ShuffleWords.shuffle, action: shuffle)
+            Button(ShuffleWords.shuffle.titled, action: shuffle)
                 .buttonStyle(DWButtonStyle())
                 .disabled(desk.playable.isEmpty)
             switch fit {
             case .full:
                 MacGroove()
-                Button(AddToQueue.words) { addToQueue() }
+                Button(AddToQueue.words.titled) { addToQueue() }
                     .buttonStyle(DWButtonStyle())
                     .disabled(queuePick == nil)
-                Button(PlaylistWords.addToAPlaylistRow) { addToPlaylist() }
+                Button(PlaylistWords.addToAPlaylistRow.titled) { addToPlaylist() }
                     .buttonStyle(DWButtonStyle())
                     .disabled(!playlistable)
                 download
                 Spacer(minLength: 0)
                 if Managing.albumEdit(server.access.permissions).shown {
-                    Button(PlaylistWords.edit) { desk.edit?() }
+                    Button(PlaylistWords.edit.titled) { desk.edit?() }
                         .buttonStyle(DWButtonStyle())
                         .disabled(desk.edit == nil)
                         .accessibilityLabel(EditWords.menuItem)
@@ -323,18 +323,18 @@ struct MacAlbumPage: View {
         let gone = desk.model.goneButHere
         Group {
             if !gone && Self.arrow(state) {
-                Button(DownloadWords.controlLabel) {
+                Button(DownloadWords.controlLabel.titled) {
                     guard let album else { return }
                     downloads.download(album: album)
                     desk.asked()
                 }
                 .buttonStyle(DWButtonStyle())
             } else {
-                DWPopUp(words: DownloadWords.controlLabel) {
+                DWPopUp(words: DownloadWords.controlLabel.titled) {
                     Section(AlbumDownloadMenu.title(state, songs: songs, album: album, downloads: downloads, server: server)) {
                         ForEach(AlbumDownloadMenu.items(state, songs: songs, gone: gone, downloads: downloads),
                                 id: \.self) { (choice: DownloadChoice) in
-                            Button(choice.label, systemImage: choice.symbol, role: choice.isDestructive ? .destructive : nil) {
+                            Button(choice.label.titled, systemImage: choice.symbol, role: choice.isDestructive ? .destructive : nil) {
                                 act(choice)
                             }
                         }
@@ -494,7 +494,7 @@ struct MacAlbumPage: View {
                         .accessibilityFocused(desk.noteFocused)
                 }
                 if let action = model.mine.action {
-                    Button(Whose.button(action, busy: model.busy)) {
+                    Button(Whose.button(action, busy: model.busy).titled) {
                         if !model.busy { desk.change(action) }
                     }
                     .buttonStyle(DWButtonStyle(kind: action == .add ? .pri : .normal))
@@ -540,7 +540,7 @@ struct MacAlbumPage: View {
             VStack(alignment: .leading, spacing: 8) {
                 ErrorNote(failure, gone: ErrorWords.albumGone, retry: retry)
                 if retry {
-                    Button(LibraryWords.tryAgain, action: desk.refresh)
+                    Button(LibraryWords.tryAgain.titled, action: desk.refresh)
                         .buttonStyle(DWButtonStyle())
                 }
             }
@@ -763,7 +763,7 @@ struct MacAlbumPage: View {
         @ViewBuilder private var row: some View {
             let drawn = HStack(alignment: .center, spacing: AboutDrawn.macRowGap) {
                 MacAboutHeading()
-                Button(AboutWords.moreWords) { whole = true }
+                Button(AboutWords.moreWords.titled) { whole = true }
                     .buttonStyle(DWButtonStyle(size: .small))
                 Spacer(minLength: 0)
             }

@@ -109,7 +109,7 @@ struct MacGetPage: View {
         let page = desk.page
         HStack(spacing: 6) {
             if desk.canGet && desk.allowed && desk.online {
-                Button(SourcesWords.getTheAlbum, action: desk.get)
+                Button(SourcesWords.getTheAlbum.titled, action: desk.get)
                     .buttonStyle(DWButtonStyle(kind: .pri))
             }
             if let view = page.view {
@@ -140,7 +140,7 @@ struct MacGetPage: View {
             }
             Spacer(minLength: 0)
             if let artist = desk.artist {
-                Button(GetPageWords.openArtist, action: artist)
+                Button(GetPageWords.openArtist.titled, action: artist)
                     .buttonStyle(DWButtonStyle())
                     .fixedSize()
             }
@@ -303,7 +303,7 @@ struct MacGetPage: View {
             drawn.append(.row(track.key))
         }
         if !page.missing.isEmpty {
-            drawn.append(.group(Pressings.notOnThisPressing))
+            drawn.append(.group(Pressings.notOnThisPressing.titled))
             for (at, left) in page.missing.enumerated() {
                 let id = "left|\(at)"
                 rows.append(Line(id: id, number: "\u{2013}", title: left.title, mark: nil, length: left.length,

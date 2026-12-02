@@ -174,16 +174,16 @@ struct QueueMenuItems: View {
             if let pick = AddToQueue.pick(request.pick, online: reachability.online, gone: request.gone,
                                           here: downloads.isHere) {
                 Section(request.pick.title) {
-                    Button(AddToQueue.words, systemImage: AddToQueue.symbol) {
+                    Button(AddToQueue.words.titled, systemImage: AddToQueue.symbol) {
                         player.addToQueue(pick, album: request.album)
                     }
                     if reachability.online, !request.gone, !request.pick.tracks.isEmpty {
-                        Button(PlaylistWords.addToAPlaylistRow, systemImage: PlaylistWords.addSymbol) {
+                        Button(PlaylistWords.addToAPlaylistRow.titled, systemImage: PlaylistWords.addSymbol) {
                             navigation.playlistPick = PlaylistPickRequest(PlaylistPick(request.pick))
                         }
                     }
                     if let seed = request.radioSong, reachability.online, !request.gone, server.access.lastfm == .on {
-                        Button(LastfmWords.startRadio, systemImage: LastfmWords.startRadioSymbol) {
+                        Button(LastfmWords.startRadio.titled, systemImage: LastfmWords.startRadioSymbol) {
                             player.startRadio(seed)
                         }
                     }
@@ -203,7 +203,7 @@ struct QueueMenuItems: View {
                 Section {
                     // (C2) a song's Info - offline too: it draws what the phone has, and the credits kept
                     if let songInfo = request.songInfo {
-                        Button(SongInfoWords.songInfo, systemImage: SongInfoWords.symbol) {
+                        Button(SongInfoWords.songInfo.titled, systemImage: SongInfoWords.symbol) {
                             songInfo()
                         }
                     }
@@ -213,18 +213,18 @@ struct QueueMenuItems: View {
                         PinMenuItem(target: pin)
                     }
                     if let albumInfo = request.albumInfo {
-                        Button(AlbumInfoWords.title, systemImage: AlbumInfoWords.symbol) {
+                        Button(AlbumInfoWords.title.titled, systemImage: AlbumInfoWords.symbol) {
                             albumInfo()
                         }
                     }
                     if let editAlbum {
-                        Button(EditWords.menuItem, systemImage: EditWords.symbol) {
+                        Button(EditWords.menuItem.titled, systemImage: EditWords.symbol) {
                             editAlbum()
                         }
                     }
                     if let refresh = request.refresh {
                         // the Library's own Refresh, word and symbol
-                        Button(LibrarySwitchWords.refresh, systemImage: "arrow.clockwise") {
+                        Button(LibrarySwitchWords.refresh.titled, systemImage: "arrow.clockwise") {
                             refresh()
                         }
                     }

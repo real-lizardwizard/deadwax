@@ -532,7 +532,7 @@ struct LibraryView<Desk: View>: View {
                 findFocused = true
             }
             Button(action: closeFind) {
-                Text(LibrarySwitchWords.cancelFind)
+                Text(LibrarySwitchWords.cancelFind.titled)
                     .font(Typeface.Phone.text(.back))
                     .foregroundStyle(DWPalette.acc)
                     .contentShape(DWTarget(face: Rectangle()))
@@ -632,7 +632,7 @@ struct LibraryView<Desk: View>: View {
 
     @ViewBuilder
     private func menuItem(_ item: LibraryMenuItem, personal: Bool) -> some View {
-        let words = item.words(personal: personal)
+        let words = item.words(personal: personal).titled
         switch item {
         case .shuffle:
             Button(action: shuffleNow) { Label(words, systemImage: "shuffle") }
@@ -736,11 +736,11 @@ private struct EditOrderSheet: View {
             .scrollContentBackground(.hidden)
             .background(SheetLook.ground)
             .environment(\.editMode, .constant(.active))
-            .navigationTitle(LibrarySwitchWords.orderTitle)
+            .navigationTitle(LibrarySwitchWords.orderTitle.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(LibrarySwitchWords.done) { dismiss() }
+                    Button(LibrarySwitchWords.done.titled) { dismiss() }
                         .escapeCloses()
                 }
             }

@@ -178,8 +178,8 @@ def test_the_macs_page_is_never_left_mid_apply_nor_with_typed_work():
     model = flat(body(bare(source(MODEL)), "func apply() async {"))
     assert model.index("following += 1 defer { following -= 1 }") < model.index("await lookUp()")
     # Discard is the destructive one, Keep editing Return's
-    assert ("Button(EditWords.discard, role: .destructive) { discarded() } "
-            "Button(EditWords.keepEditing, role: .cancel) { keptEditing() } .returnCancels()") in window
+    assert ("Button(EditWords.discard.titled, role: .destructive) { discarded() } "
+            "Button(EditWords.keepEditing.titled, role: .cancel) { keptEditing() } .returnCancels()") in window
     routes = flat(bare(source(ROUTES)))
     # the page kept under anything opened over it while it holds work - a tab's button, a sidebar row
     kept_pages = flat(body(bare(source(ROUTES)), "private func kept(_ stack: [AppRoute]) -> Int {"))

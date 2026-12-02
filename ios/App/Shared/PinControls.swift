@@ -80,7 +80,7 @@ struct MacPinButton: View {
     var body: some View {
         let online = reachability.online
         let state = PinControlState(target, pins: pins, online: online)
-        Button(state.pinned ? PinWords.pinned : PinWords.pin) {
+        Button((state.pinned ? PinWords.pinned : PinWords.pin).titled) {
             PinTap.toggle(target, state: state, pins: pins, online: online, player: player, outcome: false)
         }
         .buttonStyle(DWButtonStyle(kind: state.pinned ? .on : .normal))
@@ -108,7 +108,7 @@ struct PinMenuItem: View {
     var body: some View {
         let online = reachability.online
         let state = PinControlState(target, pins: pins, online: online)
-        Button(state.pinned ? PinWords.unpin : PinWords.pin,
+        Button((state.pinned ? PinWords.unpin : PinWords.pin).titled,
                systemImage: state.pinned ? PinWords.unpinSymbol : PinWords.symbol) {
             PinTap.toggle(target, state: state, pins: pins, online: online, player: player, outcome: true)
         }
@@ -144,7 +144,7 @@ struct PinUnpinItem: View {
     @Environment(PlayerModel.self) private var player
 
     var body: some View {
-        Button(PinWords.unpin, systemImage: PinWords.unpinSymbol) {
+        Button(PinWords.unpin.titled, systemImage: PinWords.unpinSymbol) {
             pins.unpin(pin, online: reachability.online) { (words: String) -> Void in player.say(words) }
         }
         // a whole-list PUT: only once deadwax has answered (PinsModel.unpin), never from the kept list

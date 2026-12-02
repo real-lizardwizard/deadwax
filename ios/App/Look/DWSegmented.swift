@@ -67,7 +67,7 @@ struct DWSegmented<Value: Hashable>: View {
         return Button {
             chosen = option
         } label: {
-            Text(words(option))
+            Text(words(option).titled)
                 .font(Typeface.Look.text(large ? .largeSegment : .segment).weight(.semibold))
                 .foregroundStyle(on ? DWPalette.text : DWPalette.t2)
                 .lineLimit(1)
@@ -81,7 +81,7 @@ struct DWSegmented<Value: Hashable>: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
-            Text(words(option))
+            Text(words(option).titled)
         }
     }
 
@@ -104,7 +104,7 @@ struct DWSegmented<Value: Hashable>: View {
         return Button {
             chosen = option
         } label: {
-            Text(words(option))
+            Text(words(option).titled)
                 .font(Typeface.Look.text(large ? .largeSegment : .segment).weight(.semibold))
                 .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
                 .lineLimit(1)

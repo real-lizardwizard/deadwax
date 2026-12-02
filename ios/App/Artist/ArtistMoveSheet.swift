@@ -39,15 +39,15 @@ struct ArtistMoveSheet: View {
                     Color.clear
                 }
             }
-            .navigationTitle(ArtistManageWords.refileTitle)
+            .navigationTitle(ArtistManageWords.refileTitle.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     if model?.flow.outcome != nil {
-                        Button(ArtistManageWords.done) { dismiss() }
+                        Button(ArtistManageWords.done.titled) { dismiss() }
                             .escapeCloses()
                     } else {
-                        Button(ArtistManageWords.cancel) { dismiss() }
+                        Button(ArtistManageWords.cancel.titled) { dismiss() }
                             .disabled(model?.flow.applying == true)
                             .escapeCloses()
                     }
@@ -287,7 +287,7 @@ struct ArtistWhoSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(EditWords.close) { dismiss() }
+                    Button(EditWords.close.titled) { dismiss() }
                         // (the Mac app, slice 2) Escape is Close only while the search is the page's name, as it opened:
                         // Close throws away other words without asking
                         .escapeCloses(model.map { (model: ArtistWhoModel) -> Bool in model.query == name } ?? true)

@@ -89,7 +89,7 @@ struct SignInView: View {
                     submit()
                 } label: {
                     // (R9's review) "Signing in…" on up to three lines at the accessibility sizes
-                    Text(lines.button)
+                    Text(lines.button.titled)
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                         .multilineTextAlignment(.center)
                 }
@@ -203,7 +203,7 @@ struct SignInView: View {
     }
 
     private var checkButton: some View {
-        Button(server.checkingAddress ? SettingsWords.checking : SettingsWords.check) { check() }
+        Button((server.checkingAddress ? SettingsWords.checking : SettingsWords.check).titled) { check() }
             .buttonStyle(DWButtonStyle())
             .disabled(server.checkingAddress)
     }
@@ -244,7 +244,7 @@ struct SignInView: View {
     }
 
     private func whoever(_ words: String) -> some View {
-        DisclosureGroup(ErrorWords.forWhoever) {
+        DisclosureGroup(ErrorWords.forWhoever.titled) {
             Text(words)
                 .font(Typeface.Phone.text(.small))
                 .foregroundStyle(DWPalette.t2)

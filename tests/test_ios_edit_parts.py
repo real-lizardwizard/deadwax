@@ -66,7 +66,7 @@ def test_select_is_the_lists_own_and_edits_the_tracks_chosen_or_all():
     assert "open(EditAlbumPage.tagTargets(names, ticked: tags.selection))" in foot
     # another set of tracks over typed work asks first, as Close does
     assert "if names != tags.editing && tags.unsaved {" in body(foot, "private func open(")
-    assert ".confirmationDialog(EditWords.discardTitle" in foot and "Button(EditWords.keepEditing, role: .cancel) {}" in foot
+    assert ".confirmationDialog(EditWords.discardTitle" in foot and "Button(EditWords.keepEditing.titled, role: .cancel) {}" in foot
     # the files are read once Tags opens - again for a model held anew
     assert ".task(id: ObjectIdentifier(tags)) { tags.start() }" in view
 
@@ -75,7 +75,7 @@ def test_a_tracks_page_shows_its_pictures_and_pushes_the_editor():
     pages = code(TAGS_PAGES)
     page = declared(pages, "struct", "TrackPageView")
     assert "TrackInspector.groups(file)" in page and "TrackInspector.place(file, discs: tags.album.discCount)" in page
-    assert "Button(TrackInspector.editThis)" in page and "tags.edit([filename])" in page
+    assert "Button(TrackInspector.editThis.titled)" in page and "tags.edit([filename])" in page
     assert "FullCover(source: .picture(path: tags.album.path, file: file.filename, index: picture.index))" in page
     row = declared(pages, "struct", "PictureRow")
     assert "client.trackPicture(path: path, file: file, index: picture.index)" in row
@@ -223,7 +223,7 @@ def test_artwork_draws_the_cover_and_cd_art_and_offers_each_get_as_the_web_does(
     looks = declared(pages, "enum", "ArtworkLooks")
     assert "model.retag?.coverRelease != nil" in body(looks, "static func releaseCompares(")
     assert "&& releaseCompares(model)" in body(looks, "static func compares(")
-    assert "Button(EditAlbumPage.Words.openRelease, action: showRelease)" in page
+    assert "Button(EditAlbumPage.Words.openRelease.titled, action: showRelease)" in page
     # CD art: the scan's pictures in a grid, each by name and full screen; Get CD art as the web offers it
     assert "LazyVGrid(" in page and "ForEach(album.discArt, id: \\.self)" in page
     assert "DiscArtPicture(path: album.path, file: name)" in page
@@ -363,9 +363,9 @@ def test_delete_permanently_asks_first_with_cancel_the_default():
     dialog = page[page.index(".confirmationDialog(DeleteWords.question(album.album),"):]
     assert "isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })" in dialog
     assert "titleVisibility: .visible, presenting: asking) { asked in" in dialog
-    assert "Button(DeleteWords.delete, role: .destructive) {" in dialog
+    assert "Button(DeleteWords.delete.titled, role: .destructive) {" in dialog
     assert "Task { await model.delete(path: asked.path, summary: asked.summary) }" in dialog
-    assert "Button(DeleteWords.cancel, role: .cancel) {}" in dialog
+    assert "Button(DeleteWords.cancel.titled, role: .cancel) {}" in dialog
     assert "Text(DeleteWords.noUndo)" in dialog
     # followed to another folder while it is up: put away
     assert ".onChange(of: album.path) { asking = nil }" in page

@@ -141,8 +141,8 @@ struct MacNeedsALook: View {
             Task { await editor?.becameActive() }
         }
         .confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard, titleVisibility: .visible) {
-            Button(EditWords.discard, role: .destructive) { discarded() }
-            Button(EditWords.keepEditing, role: .cancel) { keptEditing() }
+            Button(EditWords.discard.titled, role: .destructive) { discarded() }
+            Button(EditWords.keepEditing.titled, role: .cancel) { keptEditing() }
                 .returnCancels()
         }
     }
@@ -352,7 +352,7 @@ private struct MacNeedsLookList: View {
     }
 
     private var tryAgain: some View {
-        Button(NeedsLook.tryAgain) {
+        Button(NeedsLook.tryAgain.titled) {
             model.retry()
         }
         .buttonStyle(DWButtonStyle(size: .small))
@@ -419,13 +419,13 @@ private struct MacNeedsLookList: View {
     /// The facets, each with how many albums - folded, Marked fine among them, its button gone.
     private func popUp(folded: Bool, words: String) -> some View {
         let chips = folded ? model.chips : NeedsLookPage.strip(model.chips)
-        return DWPopUp(words: words) {
+        return DWPopUp(words: words.titled) {
             Picker(NeedsLook.show, selection: Binding<String?>(
                 get: { model.pressed },
                 set: { (picked: String?) -> Void in choose(picked) }
             )) {
                 ForEach(chips, id: \.id) { (chip: NeedsLook.Facet) in
-                    Text(NeedsLookPage.popUp(chip))
+                    Text(NeedsLookPage.popUp(chip).titled)
                         .accessibilityLabel(NeedsLookWords.facetSpoken(chip))
                         .tag(chip.id)
                 }
@@ -440,7 +440,7 @@ private struct MacNeedsLookList: View {
     /// Marked fine · N: Marked fine shown - lit while it is, pressed again All.
     private func markedFine(_ fine: NeedsLook.Facet) -> some View {
         let on = NeedsLookPage.isMarkedFine(model.pressed)
-        return Button(NeedsLookPage.markedFineWords(fine.count)) {
+        return Button(NeedsLookPage.markedFineWords(fine.count).titled) {
             choose(NeedsLookPage.markedFineTapped(model.pressed))
         }
         .buttonStyle(DWButtonStyle(kind: on ? .on : .normal))

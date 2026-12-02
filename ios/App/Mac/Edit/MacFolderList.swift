@@ -63,7 +63,7 @@ struct MacFolderList: View {
                     .accessibilityElement(children: .combine)
                 } else if let failure = scan.failure {
                     ErrorNote(text: failure)
-                    Button(EditWords.lookAgain, action: lookAgain)
+                    Button(EditWords.lookAgain.titled, action: lookAgain)
                         .buttonStyle(DWButtonStyle(size: .small))
                 }
             }

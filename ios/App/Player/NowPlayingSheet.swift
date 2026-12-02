@@ -69,7 +69,7 @@ private struct SheetTopBar<Trailing: View>: ViewModifier {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationBarTitleDisplayMode(.inline)
-        .sheetTopItems(SheetTopItems(leading: PhoneBack(words: NowPlayingTabs.Words.back) { top.close() },
+        .sheetTopItems(SheetTopItems(leading: PhoneBack(words: NowPlayingTabs.Words.back.titled) { top.close() },
                                      trailing: trailing))
     }
 }

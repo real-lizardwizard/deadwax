@@ -86,7 +86,7 @@ struct AddPersonSheet: View {
                             ProgressView()
                                 .accessibilityHidden(true)
                         }
-                        Text(writing ? People.making : People.make)
+                        Text((writing ? People.making : People.make).titled)
                             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                             .multilineTextAlignment(.center)
                     }
@@ -100,12 +100,12 @@ struct AddPersonSheet: View {
                     PeopleLine(text: People.lockedNote, quiet: true)
                 }
             }
-            .navigationTitle(People.addTitle)
+            .navigationTitle(People.addTitle.titled)
             .navigationBarTitleDisplayMode(.inline)
             .editOutOfReach(!reachability.online)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(made ? People.done : People.close) {
+                    Button((made ? People.done : People.close).titled) {
                         people.closed()
                     }
                     .disabled(writing)
@@ -115,7 +115,7 @@ struct AddPersonSheet: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(AlbumInfoWords.done) { focused = nil }
+                    Button(AlbumInfoWords.done.titled) { focused = nil }
                 }
             }
         }
@@ -195,7 +195,7 @@ struct ResetPasswordSheet: View {
                             ProgressView()
                                 .accessibilityHidden(true)
                         }
-                        Text(writing ? People.resetting : People.resetButton)
+                        Text((writing ? People.resetting : People.resetButton).titled)
                             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                             .multilineTextAlignment(.center)
                     }
@@ -213,12 +213,12 @@ struct ResetPasswordSheet: View {
                     PeopleLine(text: People.gone, quiet: true)
                 }
             }
-            .navigationTitle(People.resetTitle(user))
+            .navigationTitle(TitleCase.named(user) { People.resetTitle($0) })
             .navigationBarTitleDisplayMode(.inline)
             .editOutOfReach(!reachability.online)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(People.cancel) {
+                    Button(People.cancel.titled) {
                         people.closed()
                     }
                     .disabled(writing)
@@ -228,7 +228,7 @@ struct ResetPasswordSheet: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(AlbumInfoWords.done) { focused = nil }
+                    Button(AlbumInfoWords.done.titled) { focused = nil }
                 }
             }
         }
@@ -297,7 +297,7 @@ struct RemovePersonSheet: View {
                             ProgressView()
                                 .accessibilityHidden(true)
                         }
-                        Text(writing ? People.removing : People.removeButton(user))
+                        Text(writing ? People.removing.titled : TitleCase.named(user) { People.removeButton($0) })
                             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                             .multilineTextAlignment(.center)
                     }
@@ -320,7 +320,7 @@ struct RemovePersonSheet: View {
             .editOutOfReach(!reachability.online)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(People.cancel) {
+                    Button(People.cancel.titled) {
                         people.closed()
                     }
                     .disabled(writing)
@@ -328,7 +328,7 @@ struct RemovePersonSheet: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(AlbumInfoWords.done) { focused = false }
+                    Button(AlbumInfoWords.done.titled) { focused = false }
                 }
             }
         }

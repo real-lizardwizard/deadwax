@@ -131,7 +131,7 @@ struct SheetButtonWords: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Text(text)
+        Text(text.titled)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)

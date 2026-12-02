@@ -151,7 +151,7 @@ struct MacEditFooter: View {
     /// (the Release tab's Needs a look box shows them, and Ask about it again).
     @ViewBuilder private var fine: some View {
         if NeedsLookPage.offersFine(server.access.permissions), !MetadataQueue.outstanding(album).isEmpty {
-            Button(model.marking ? RetagWords.markingFine : RetagWords.fine) {
+            Button((model.marking ? RetagWords.markingFine : RetagWords.fine).titled) {
                 Task { await model.markFine() }
             }
             .buttonStyle(DWButtonStyle())
@@ -174,7 +174,7 @@ struct MacEditFooter: View {
                 .lineLimit(1)
                 .help(applying)
         }
-        Button(EditAlbumPage.Words.revert) {
+        Button(EditAlbumPage.Words.revert.titled) {
             model.revertRelease()
         }
         .buttonStyle(DWButtonStyle())
@@ -184,7 +184,7 @@ struct MacEditFooter: View {
             Button {
                 queue.take(1)
             } label: {
-                Text(NeedsLookWords.nextAlbum)
+                Text(NeedsLookWords.nextAlbum.titled)
                     .frame(minWidth: 72)
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
@@ -194,7 +194,7 @@ struct MacEditFooter: View {
             Button {
                 Task { await model.apply() }
             } label: {
-                Text(RetagWords.apply)
+                Text(RetagWords.apply.titled)
                     .frame(minWidth: 72)
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
@@ -206,7 +206,7 @@ struct MacEditFooter: View {
     /// Apply to N tracks, saying what it writes to; "Saving…" while it runs.
     @ViewBuilder private func tags(_ tags: TagsModel) -> some View {
         let names = (tags.files ?? []).map { (file: AlbumFile) -> String in file.filename }
-        Button(EditAlbumPage.Words.revert) {
+        Button(EditAlbumPage.Words.revert.titled) {
             for key in tags.draft.keys.sorted() { tags.revert(key) }
         }
         .buttonStyle(DWButtonStyle())
@@ -216,8 +216,8 @@ struct MacEditFooter: View {
         } label: {
             HStack(spacing: 8) {
                 if tags.flow.applying { ProgressView().controlSize(.small) }
-                Text(tags.flow.applying ? TagEditWords.saving
-                     : EditAlbumPage.Words.applyTo(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count))
+                Text((tags.flow.applying ? TagEditWords.saving
+                     : EditAlbumPage.Words.applyTo(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count)).titled)
                     .lineLimit(1)
             }
             .frame(minWidth: 72)

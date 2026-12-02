@@ -212,7 +212,7 @@ def test_a_cards_buttons_take_more_lines_at_the_accessibility_sizes():
             "VStack(alignment: .leading, spacing: 8) { buttons(true) } }") in pair
     words = body(cards, "private struct ButtonWords: View {")
     # the limit on the words themselves, inside the button: the innermost is the one that holds over DWButtonStyle's one
-    assert ("Text(words) .lineLimit(typeSize.isAccessibilitySize ? CardSizes.titleLines : 1) "
+    assert ("Text(words.titled) .lineLimit(typeSize.isAccessibilitySize ? CardSizes.titleLines : 1) "
             ".multilineTextAlignment(.center) .fixedSize(horizontal: !stacked, vertical: stacked)") in words
     assert "static let titleLines = 3" in cards
     style = flat(bare(source("Look/DWButtonStyle.swift")))
@@ -280,7 +280,7 @@ def test_a_cancel_that_asked_acts_on_the_row_as_it_is_now():
     # (R8's review) a question answered after its download moved on (being filed, filed) cancels nothing: the cancel is
     # of the row as the board has it then, only while it can still be cancelled - deadwax's route takes any job
     page = flat(bare(source(MAC_PAGE)))
-    assert "Button(row.cancelWords.action, role: .destructive) { confirmed(row.key) }" in page
+    assert "Button(row.cancelWords.action.titled, role: .destructive) { confirmed(row.key) }" in page
     confirmed = body(page, "private func confirmed(_ key: String) {")
     assert confirmed == ("private func confirmed(_ key: String) { confirming = nil guard let live = "
                          "RequestFilter.cancellable(key, in: requests.board) else { return } requests.cancel(live) }")
@@ -476,17 +476,17 @@ def test_the_macs_toolbar_and_status_bar():
                           "HStack(spacing: 6) { if server.access.can(.request) { if RequestTools.labelled(fit) {")
     for part in ("field(ManualSearch.artistField, text: $artist, .artist, width: RequestTools.artistField(fit))",
                  "field(ManualSearch.albumField, text: $album, .album, width: RequestTools.albumField(fit))",
-                 "Button(ManualSearch.search) { search() } .buttonStyle(DWButtonStyle()) .disabled(!searchable)",
+                 "Button(ManualSearch.search.titled) { search() } .buttonStyle(DWButtonStyle()) .disabled(!searchable)",
                  "if !RequestTools.folds(fit) { MacGroove() }",
                  "if RequestTools.folds(fit) { Spacer(minLength: 0) shownMenu(board) } else { "
                  "DWSegmented(options: RequestFilter.allCases, words: { (option: RequestFilter) -> String in option.label }, "
                  "chosen: $filter, spoken: RequestFilter.spoken, large: true) Spacer(minLength: 0) "
-                 "Button(RequestWords.clearDone) { clear() } .buttonStyle(DWButtonStyle()) .disabled(!clearable(board)) }"):
+                 "Button(RequestWords.clearDone.titled) { clear() } .buttonStyle(DWButtonStyle()) .disabled(!clearable(board)) }"):
         assert part in bar, part
     # folded: All, Active and Done, and Clear done under them, in one pop-up named for what the table shows
     menu = body(page, "private func shownMenu(_ board: RequestsView) -> some View {")
-    for part in ("DWPopUp(words: filter.label) {", "Picker(RequestFilter.spoken, selection: $filter) {",
-                 ".pickerStyle(.inline) Divider() Button(RequestWords.clearDone) { clear() } .disabled(!clearable(board))",
+    for part in ("DWPopUp(words: filter.label.titled) {", "Picker(RequestFilter.spoken, selection: $filter) {",
+                 ".pickerStyle(.inline) Divider() Button(RequestWords.clearDone.titled) { clear() } .disabled(!clearable(board))",
                  ".accessibilityLabel(RequestFilter.spoken) .accessibilityValue(filter.label)"):
         assert part in menu, part
     assert "board.clearable && reachability.online" in body(page, "private func clearable(_ board: RequestsView) -> Bool {")
@@ -502,7 +502,7 @@ def test_the_macs_toolbar_and_status_bar():
     # Cancel asks first with Confirm before cancelling on; the dialog's Keep it is Return's
     cancel = body(page, "private func tappedCancel(_ row: RequestRow) {")
     assert "ConfirmCancel.read(UserDefaults.standard.string(forKey: ConfirmCancel.storageKey))" in cancel
-    assert "Button(RequestWords.keepIt, role: .cancel) {} .returnCancels()" in page
+    assert "Button(RequestWords.keepIt.titled, role: .cancel) {} .returnCancels()" in page
     # the status bar: the counts and the speed summed, Core's - (the app's fonts, 25 Nov) the speed in the readout face,
     # as it ticks (test_ios_palette.py's TICKING)
     assert (".macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) : [], "
@@ -566,7 +566,7 @@ def test_a_row_is_one_element_for_voiceover_its_actions_its_buttons():
             "Button(action.words(row)) { act(action, row) } } }") in row
     assert ".accessibilityElement(children: .contain)" not in page
     # the right-click holds the same, and the ••• the rest
-    assert (".macContextMenu { ForEach(offered, id: \\.self) { (action: RequestAction) in Button(action.words(row)) "
+    assert (".macContextMenu { ForEach(offered, id: \\.self) { (action: RequestAction) in Button(action.words(row).titled) "
             "{ act(action, row) } } }") in row
     buttons = body(page, "private func buttons(_ row: RequestRow) -> some View {")
     assert "ForEach(RequestAction.buttons(row, gets: gets), id: \\.self)" in buttons

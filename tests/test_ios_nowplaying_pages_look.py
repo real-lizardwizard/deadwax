@@ -112,7 +112,7 @@ def test_each_page_draws_the_sheets_top():
         assert sheet.count(page) == 1, page
     bar = member(sheet, "struct SheetTopBar<Trailing: View>: ViewModifier")
     order = [bar.index(part) for part in ("PhoneStrip(options: NowPlayingTabs.strip, words: NowPlayingTabs.Words.tab, shown: top.tab,",
-                                          "\n            content\n", "PhoneBack(words: NowPlayingTabs.Words.back) { top.close() }")]
+                                          "\n            content\n", "PhoneBack(words: NowPlayingTabs.Words.back.titled) { top.close() }")]
     assert order == sorted(order), "the strip, the page under it, `‹ Now Playing` in its bar"
     #? the sheet's About or Debug is the sheet's own: kept while the strip shows another tab (R3's review, 9)
     assert "@State private var infoTab: InfoTab = .about" in sheet
@@ -161,11 +161,11 @@ def test_the_queues_top_fits_a_375_point_phone_and_folds_from_xlarge():
     queue = code(QUEUE)
     assert "static func folds(_ size: DynamicTypeSize) -> Bool {\n        size > .large\n    }" in queue
     top = member(queue, "private func phoneTop")
-    assert top.index("if Self.folds(dynamicTypeSize) {") < top.index("Button(UpNextWords.history) { toHistory(proxy) }")
+    assert top.index("if Self.folds(dynamicTypeSize) {") < top.index("Button(UpNextWords.history.titled) { toHistory(proxy) }")
     assert "Image(systemName: \"ellipsis\")" in top and ".accessibilityLabel(QueuePageWords.more)" in top
-    assert top.count("Button(UpNextWords.history) { toHistory(proxy) }") == 2, "in the ••• and as a button"
-    assert top.count("Button(UpNextWords.clear, action: clear)") == 2
-    assert "Button(editing ? UpNextWords.done : UpNextWords.edit) {" in top
+    assert top.count("Button(UpNextWords.history.titled) { toHistory(proxy) }") == 2, "in the ••• and as a button"
+    assert top.count("Button(UpNextWords.clear.titled, action: clear)") == 2
+    assert "Button((editing ? UpNextWords.done : UpNextWords.edit).titled) {" in top
     sheet = code(SHEET)
     assert ".dynamicTypeSize(...DynamicTypeSize.xxxLarge)" in member(sheet, "struct SheetTopItems<Leading: View, Trailing: View>: ToolbarContent")
     pad, gap = 11, 8
@@ -198,7 +198,7 @@ def test_the_queues_rows_and_foot_on_the_phone():
     assert "nowPlaying" not in bare(TIME_LEFT)
     #? (Last.fm, A3) and Autoplay's, over the rows Autoplay gave the queue - the list's tail (Station.split)
     assert len(re.findall(r"(?<![\w.])heading\(", body)) == 2, "the list's, and Autoplay's"
-    assert "heading(QueuePageWords.heading(list.title))" in body and "heading(LastfmWords.autoplay)" in body
+    assert "heading(Self.titledHeading(list.title))" in body and "heading(LastfmWords.autoplay.titled)" in body
     assert "QueuePageWords.showsLines(list.rows, title: list.title)" in body
     playing = member(queue, "private func playingRow")
     for part in (".foregroundStyle(DWPalette.selt)", ".lookHeight(DWLook.here.tallRowHeight)", ".background(DWPalette.selbg)",
@@ -223,7 +223,7 @@ def test_the_queues_rows_and_foot_on_the_phone():
     #? (R16) the Mac's dock keeps its List, its bar gone: Edit (Done in it, Escape's then) and History and Clear in the
     #? dock's header - tests/test_ios_dock_look.py holds it
     mac = member(queue, "private func macTop")
-    assert "DockHeader {" in mac and "Button(UpNextWords.clear, action: clear)" in mac
+    assert "DockHeader {" in mac and "Button(UpNextWords.clear.titled, action: clear)" in mac
     assert "placement:" not in queue
 
 
@@ -434,13 +434,13 @@ def test_the_lists_swipes_are_long_presses_here():
     screen = code(EQ_SCREEN)
     row = member(screen, "struct EQPhoneFilterRow: View")
     delete = menu_of(row)
-    assert 'Button(EQWords.Advanced.delete, systemImage: "trash", role: .destructive, action: delete)' in delete
+    assert 'Button(EQWords.Advanced.delete.titled, systemImage: "trash", role: .destructive, action: delete)' in delete
     assert ".accessibilityAction(named: EQWords.Advanced.delete, delete)" in row
     rows = member(screen, "private func cardAdvancedRows")
     assert "EQPhoneFilterRow(row: row, open: {" in rows and "delete: {\n                eq.deleteFilter(row.filter.id, for: output)" in rows
     others = member(screen, "private func othersCard")
     outputs = menu_of(others)
-    assert 'Button(EQWords.Outputs.rename, systemImage: "pencil") { askRename(other.key) }' in outputs
+    assert 'Button(EQWords.Outputs.rename.titled, systemImage: "pencil") { askRename(other.key) }' in outputs
     assert outputs.index("if EQScreenRules.forgets(other.key) {") < outputs.index("askForget(other.key, isPage: false)")
     assert others.index(".contextMenu {") < others.index(".accessibilityActions {")
     correction = member(screen, "private func correctionCard")
@@ -450,7 +450,7 @@ def test_the_lists_swipes_are_long_presses_here():
     #? Other outputs the header's pop-up, their Rename and Forget each output's own page's), no swipe anywhere
     sections = between(EQ_SCREEN, "// MARK: the Mac's page (R17", "// MARK: the phone's groups")
     assert ".swipeActions" not in screen and "eq.backToAutoEq(for: output)" in menu_of(member(screen, "private func dockCorrection"))
-    assert 'Button(EQWords.Advanced.delete, systemImage: "trash", role: .destructive, action: delete)' in menu_of(
+    assert 'Button(EQWords.Advanced.delete.titled, systemImage: "trash", role: .destructive, action: delete)' in menu_of(
         member(screen, "struct EQDockFilterRow: View"))
     assert "EQDockFilterRow(row: row," in sections
     #? by touch alone: no long press opens a page or the editor

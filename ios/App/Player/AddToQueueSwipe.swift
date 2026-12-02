@@ -88,7 +88,7 @@ private struct AddToQueueRow: ViewModifier {
                         Button {
                             add(adder)
                         } label: {
-                            Label(AddToQueue.words, systemImage: AddToQueue.symbol)
+                            Label(AddToQueue.words.titled, systemImage: AddToQueue.symbol)
                         }
                         .tint(Palette.queueSwipe)
                     }

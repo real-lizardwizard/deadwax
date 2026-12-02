@@ -87,7 +87,7 @@ struct DownloadsScreen: View {
                     // from the button itself, so it comes up from it ("The ••• menus open from the •••")
                     .confirmationDialog(DownloadWords.removeAllTitle, isPresented: $askingRemoveAll,
                                         titleVisibility: .visible) {
-                        Button(DownloadWords.removeAll, role: .destructive) {
+                        Button(DownloadWords.removeAll.titled, role: .destructive) {
                             downloads.removeAll()
                             player.say(DownloadWords.removedAll)
                         }
@@ -103,7 +103,7 @@ struct DownloadsScreen: View {
         // (R9) flat: a plain list, as the Library's are, no grey cells - each group's legend and note rows of its own
         // (a plain list's header would stand pinned on a bar), each row its own hairline
         .listStyle(.plain)
-        .navigationTitle(DownloadWords.downloads)
+        .navigationTitle(DownloadWords.downloads.titled)
         .animation(.default, value: shelf.isEmpty)
         .pullToRefresh {
             // a pull checks your library now (`byHand`), held until the check has answered - and looks at the downloaded
@@ -344,7 +344,7 @@ private struct StorageSection: View {
             SettingsChoiceRow(title: DownloadWords.storageLimit) {
                 if Platform.mac {
                     // (R19) the Mac's pop-up, its menu the very Picker
-                    DWPopUp(words: downloads.storageLimit.label) {
+                    DWPopUp(words: downloads.storageLimit.label.titled) {
                         storageLimitPicker
                             .pickerStyle(.inline)
                     }
@@ -367,11 +367,11 @@ private struct StorageSection: View {
                     }
                     .accessibilityElement(children: .combine)
                     Spacer(minLength: 8)
-                    Button(DownloadWords.remove, role: .destructive) { askingRemoveOthers = true }
+                    Button(DownloadWords.remove.titled, role: .destructive) { askingRemoveOthers = true }
                         .buttonStyle(DWButtonStyle(kind: .danger, size: .small))
                         .confirmationDialog(DownloadWords.removeOthersTitle, isPresented: $askingRemoveOthers,
                                             titleVisibility: .visible) {
-                            Button(DownloadWords.remove, role: .destructive) { downloads.removeOthers() }
+                            Button(DownloadWords.remove.titled, role: .destructive) { downloads.removeOthers() }
                             Platform.dialogCancel()
                         } message: {
                             Text(DownloadWords.removeOthersMessage(downloads.otherBytes, device: Platform.device))
@@ -395,7 +395,7 @@ private struct StorageSection: View {
         @Bindable var downloads = downloads
         return Picker(DownloadWords.storageLimit, selection: $downloads.storageLimit) {
             ForEach(StorageLimit.allCases, id: \.self) { choice in
-                Text(choice.label).tag(choice)
+                Text(choice.label.titled).tag(choice)
             }
         }
     }
@@ -444,7 +444,7 @@ private struct LibrarySection: View {
             // from the switch itself, so it comes up from it
             .confirmationDialog(AutoDownloadWords.offTitle(scope, albums: offAlbums), isPresented: $askingOff,
                                 titleVisibility: .visible) {
-                Button(AutoDownloadWords.offAndRemove, role: .destructive) { follower.on = false }
+                Button(AutoDownloadWords.offAndRemove.titled, role: .destructive) { follower.on = false }
                 Platform.dialogCancel()
             } message: {
                 Text(AutoDownloadWords.offMessage(bytes: offBytes, device: Platform.device))
@@ -611,7 +611,7 @@ private struct ButtonWords: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .multilineTextAlignment(.center)
     }
@@ -687,7 +687,7 @@ private struct LibraryDownloadingRow: View {
                     .foregroundStyle(DWPalette.acc)
                     .frame(width: LibraryLook.rowCover, height: LibraryLook.rowCover)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(AutoDownloadWords.downloadingTitle(scope))
+                    Text(AutoDownloadWords.downloadingTitle(scope).titled)
                         .font(Typeface.body)
                         .foregroundStyle(DWPalette.text)
                     Text(line)
@@ -731,7 +731,7 @@ private struct DownloadOverSection: View {
             SettingsChoiceRow(title: DownloadWords.downloadOver) {
                 if Platform.mac {
                     // (R19) the Mac's pop-up, its menu the very Picker
-                    DWPopUp(words: chosen.name) {
+                    DWPopUp(words: chosen.name.titled) {
                         overPicker
                             .pickerStyle(.inline)
                     }
@@ -769,7 +769,7 @@ private struct DownloadOverSection: View {
                                                                               downloads.downloadOver = choice
                                                                           })) {
             ForEach(DownloadOver.allCases, id: \.self) { (choice: DownloadOver) in
-                Text(DownloadWords.over(choice, device: Platform.device).name).tag(choice)
+                Text(DownloadWords.over(choice, device: Platform.device).name.titled).tag(choice)
             }
         }
     }
@@ -876,12 +876,12 @@ private struct FailedRow: View {
                     .foregroundStyle(DWPalette.t2)
                     .fixedSize(horizontal: false, vertical: true)
             } trailing: {
-                Button(DownloadWords.tryAgain) { tryAgain() }
+                Button(DownloadWords.tryAgain.titled) { tryAgain() }
                     .buttonStyle(DWButtonStyle(size: .small))
             }
             // the raw words for whoever runs deadwax - ErrorNote's split, its own element
             if server.access.seesDetail, let detail = row.reason.detail, !detail.isEmpty {
-                DisclosureGroup(ErrorWords.forWhoever) {
+                DisclosureGroup(ErrorWords.forWhoever.titled) {
                     Text(detail)
                         .font(Typeface.Phone.text(.small))
                         .foregroundStyle(DWPalette.t2)
@@ -897,7 +897,7 @@ private struct FailedRow: View {
         // keeping a library album off lets go of its songs already here too: said, with Cancel
         .confirmationDialog(AutoDownloadWords.keepOffTitle(name, device: Platform.device), isPresented: $askingKeepOff,
                             titleVisibility: .visible) {
-            Button(DownloadWords.removeDownload, role: .destructive) {
+            Button(DownloadWords.removeDownload.titled, role: .destructive) {
                 remove()
                 player.say(DownloadWords.removed(name, device: Platform.device))
             }
@@ -1142,10 +1142,10 @@ private struct Removable: ViewModifier {
             if !offered {
                 EmptyView()
             } else if asks {
-                Button(DownloadWords.remove, systemImage: "trash") { ask() }
+                Button(DownloadWords.remove.titled, systemImage: "trash") { ask() }
                     .tint(DWPalette.redChipText) // the destructive swipe's own red
             } else {
-                Button(DownloadWords.remove, systemImage: "trash", role: .destructive) {
+                Button(DownloadWords.remove.titled, systemImage: "trash", role: .destructive) {
                     remove()
                     player.say(DownloadWords.removed(name ?? PlayerWords.untitled, device: Platform.device))
                 }
@@ -1166,7 +1166,7 @@ private struct ListLegend: View {
     let words: String
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .font(Typeface.Phone.text(.legend).weight(.semibold))
             .foregroundStyle(DWPalette.t2)
             .lookHeight(PhoneLook.legendLine)

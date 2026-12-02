@@ -9,7 +9,7 @@ struct PlaybackPage: View {
         SettingsPage {
             PlaybackSection()
         }
-        .navigationTitle(YouWords.playback)
+        .navigationTitle(YouWords.playback.titled)
     }
 }
 
@@ -56,7 +56,7 @@ struct PlaybackSection: View {
                                                                                                deck.opensAs = look
                                                                                            })) {
                         ForEach(TurntableSettings.Look.allCases, id: \.self) { (look: TurntableSettings.Look) in
-                            Text(Self.name(look)).tag(look)
+                            Text(Self.name(look).titled).tag(look)
                         }
                     }
                     .pickerStyle(.menu)
@@ -81,7 +81,7 @@ struct PlaybackSection: View {
                                                                                 player.normalization = choice
                                                                             })) {
                     ForEach(Normalization.allCases, id: \.self) { (choice: Normalization) in
-                        Text(choice.label).tag(choice)
+                        Text(choice.label.titled).tag(choice)
                     }
                 }
                 .pickerStyle(.menu)
@@ -99,14 +99,14 @@ struct PlaybackSection: View {
             EQLink(route: .now) {
                 SettingsGo {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(EQWords.You.row)
+                        Text(EQWords.You.row.titled)
                         Text(now.name)
                             .font(Typeface.Phone.text(.small))
                             .foregroundStyle(DWPalette.t2)
                     }
                 } value: {
                     // centred on the two lines beside it, in their face, as today's row has it
-                    Text(now.short)
+                    Text(eq.nowShort)
                         .foregroundStyle(DWPalette.t3)
                         .lineLimit(1)
                 }

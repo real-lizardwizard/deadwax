@@ -73,7 +73,7 @@ struct EQCorrectionScreen: View {
             ? (suggestion?.rows ?? []) : []
         let shownAbove = Set(suggested.map(\.id))
         EQPageScroll {
-            EQPageTitle(words: EQWords.Picker.title)
+            EQPageTitle(words: EQWords.Picker.title.titled)
             // (R17's review) a search field to VoiceOver, as `.searchable`'s was, and its ✕ while there are words: the
             // field and the ✕ on the one well, as Search's are
             HStack(spacing: 0) {
@@ -104,19 +104,19 @@ struct EQCorrectionScreen: View {
                 EQPageNote(gone)
             }
             EQPageGroup {
-                EQChoiceRow(name: EQWords.Picker.none, note: nil, chosen: setting.correction == nil) {
+                EQChoiceRow(name: EQWords.Picker.none.titled, note: nil, chosen: setting.correction == nil) {
                     eq.use(nil, for: output)
                     dismiss()
                 }
                 if let correction = setting.correction {
-                    EQChoiceRow(name: EQWords.Correction.value(correction), note: EQWords.Correction.source(correction),
+                    EQChoiceRow(name: EQWords.Correction.shown(correction), note: EQWords.Correction.source(correction),
                                 chosen: true) {
                         dismiss()
                     }
                 }
             }
             if !suggested.isEmpty {
-                EQPageGroup(legend: EQWords.Picker.suggested(output.name)) {
+                EQPageGroup(legend: TitleCase.named(output.name) { EQWords.Picker.suggested($0) }, asIs: true) {
                     ForEach(suggested) { (row: AutoEqResult) in
                         resultRow(row)
                     }
@@ -124,7 +124,7 @@ struct EQCorrectionScreen: View {
             }
             results(excluding: shownAbove)
         }
-        .navigationTitle(EQWords.Picker.title)
+        .navigationTitle(EQWords.Picker.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .eqDoneButton()
         .eqDockBack(.correction(key))
@@ -159,7 +159,7 @@ struct EQCorrectionScreen: View {
                     // the version it needs for whoever runs deadwax
                     ErrorNote(failed.error, retry: true)
                     if ErrorWords.kind(of: failed.error) != .notFound {
-                        Button(EQWords.Picker.tryAgain) { attempt += 1 }
+                        Button(EQWords.Picker.tryAgain.titled) { attempt += 1 }
                             .buttonStyle(DWButtonStyle(size: .small))
                     }
                 }

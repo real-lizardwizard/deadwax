@@ -366,7 +366,7 @@ def test_the_pages_draw_as_the_spec_says():
     # a row's control: a Picker for choices in a menu (the phone's row, the Mac's pop-up - R19), a SecureField for a secret, the URL keyboard for an address, no
     # autocorrection or capitals - and a locked one says so
     assert group.count("Picker(selection: value)") == 2 and group.count(".pickerStyle(.inline)") == 2
-    assert "DWPopUp(words: Self.chosen(choices, value: row.value))" in group
+    assert "DWPopUp(words: Self.chosen(choices, value: row.value).titled)" in group
     assert "SecureField(setting.key, text: value, prompt: Text(row.placeholder))" in group
     assert ".keyboardType(ServerSettings.isAddress(setting.key) ? .URL : .default)" in group
     assert ".textInputAutocapitalization(.never)" in group and ".autocorrectionDisabled()" in group

@@ -12,6 +12,9 @@ struct MacGroupBox<Content: View>: View {
     let legend: String
     var ground: Color = DWPalette.panel
     var loud = false
+    /// (Title Case, 2 Dec - notes/ios.md) The legend drawn as it is given - a name, or words a template titled around a
+    /// name - where the caller says so; else titled here, once for every box.
+    var asIs = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -24,7 +27,7 @@ struct MacGroupBox<Content: View>: View {
         .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
         .overlay(alignment: .topLeading) {
             // .legend: top -9px, left 9px inside the 1 pt edge, padding 0 6px, 16 tall
-            Text(legend)
+            Text(asIs ? legend : legend.titled)
                 .font(Typeface.Mac.text(loud ? Typeface.Mac.Loud.title : .label).weight(loud ? .bold : .semibold))
                 .foregroundStyle(loud ? DWPalette.text : DWPalette.label)
                 .lineLimit(1)

@@ -72,11 +72,11 @@ struct PlaylistPicker: View {
                     listSection(rows)
                 }
             }
-            .navigationTitle(PlaylistWords.addToAPlaylist)
+            .navigationTitle(PlaylistWords.addToAPlaylist.titled)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(PlaylistWords.cancel) { dismiss() }
+                    Button(PlaylistWords.cancel.titled) { dismiss() }
                         // (the Mac app, slice 2) Escape is Cancel - but not with a new playlist's name typed, which
                         // Cancel throws away without asking
                         .escapeCloses(!(model.making && nameTyped))
@@ -151,7 +151,7 @@ struct PlaylistPicker: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ErrorNote(text: PlaylistWords.listFailed(ErrorWords.of(failure, admin: server.access.seesDetail,
                                                                            retry: true).said))
-                    Button(PlaylistWords.tryAgain) { Task { await playlists.ask(fresh: true) } }
+                    Button(PlaylistWords.tryAgain.titled) { Task { await playlists.ask(fresh: true) } }
                         .buttonStyle(DWButtonStyle())
                 }
             } else {
@@ -355,7 +355,7 @@ struct NewPlaylistSheet<Fields: View>: View {
             SheetPage {
                 fields
             }
-            .navigationTitle(PlaylistWords.newPlaylistTitle)
+            .navigationTitle(PlaylistWords.newPlaylistTitle.titled)
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationBackground(SheetLook.ground)

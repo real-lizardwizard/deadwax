@@ -26,7 +26,7 @@ struct PhoneTabItem<Icon: View>: View {
             VStack(spacing: CGFloat(PhoneLook.tabGap)) {
                 icon
                     .lookSquare(PhoneLook.tabIcon)
-                Text(words)
+                Text(words.titled)
                     .font(Typeface.Phone.text(.tabItem).weight(.medium))
                     .lineLimit(1)
             }
@@ -48,7 +48,7 @@ struct PhoneTabItem<Icon: View>: View {
         .accessibilityAddTraits(shown ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
             Label {
-                Text(words)
+                Text(words.titled)
             } icon: {
                 icon
             }

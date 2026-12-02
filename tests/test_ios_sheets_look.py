@@ -209,7 +209,7 @@ def test_add_to_a_playlist_is_rows_on_hairlines_and_the_macs_box():
     assert ".buttonStyle(DWButtonStyle(kind: .pri, fills: stacked))" in question
     assert ".buttonStyle(DWButtonStyle(fills: stacked))" in question
     # Try again the look's button
-    assert "Button(PlaylistWords.tryAgain) { Task { await playlists.ask(fresh: true) } } .buttonStyle(DWButtonStyle())" in section
+    assert "Button(PlaylistWords.tryAgain.titled) { Task { await playlists.ask(fresh: true) } } .buttonStyle(DWButtonStyle())" in section
     # SheetButtons: side by side, one over the other at the accessibility sizes
     buttons = flat(struct(bare(code(SHEET)), "SheetButtons"))
     assert ("let stacked = typeSize.isAccessibilitySize if stacked { VStack(alignment: .leading, spacing: 10) { "
@@ -263,7 +263,7 @@ def test_the_new_playlists_name_is_on_the_looks_well_on_both_devices():
         assert "List { NewPlaylistFields" not in page, name
         assert page.count(".macSheet()") >= 1, name
     sheet = flat(struct(picker, "NewPlaylistSheet"))
-    assert ("NavigationStack { SheetPage { fields } .navigationTitle(PlaylistWords.newPlaylistTitle) "
+    assert ("NavigationStack { SheetPage { fields } .navigationTitle(PlaylistWords.newPlaylistTitle.titled) "
             ".navigationBarTitleDisplayMode(.inline) } .presentationBackground(SheetLook.ground)") in sheet
     # the Playlists page's empty state: New playlist the look's flat button, its words the look's
     playlists = flat(bare(code(PLAYLISTS)))
@@ -300,7 +300,7 @@ def test_downloaded_playlists_and_choose_the_folder_are_down_the_page():
     assert "FolderNeedsDeadwax()" in screen and "ContentUnavailableView" not in folder
     assert folder.count(".pullToRefresh") == 1
     needs = flat(struct(folder, "FolderNeedsDeadwax"))
-    for part in ("Text(EditWords.chooseFolder) .font(SheetLook.title) .foregroundStyle(DWPalette.text)",
+    for part in ("Text(EditWords.chooseFolder.titled) .font(SheetLook.title) .foregroundStyle(DWPalette.text)",
                  "Text(EditWords.needsDeadwax) .font(SheetLook.small) .foregroundStyle(DWPalette.t2)",
                  ".background(SheetLook.ground) .accessibilityElement(children: .combine)"):
         assert part in needs, part
@@ -336,7 +336,7 @@ def test_every_old_face_in_the_slice_is_the_looks_button():
     songs = flat(bare(code(SONGS)))
     assert songs.count(".buttonStyle(DWButtonStyle())") == 3
     shuffle = flat(declaration(code(SONGS), "@ViewBuilder private var shuffleButton"))
-    assert ("Button(action: shuffleAll) { Label(face.words, systemImage: \"shuffle\") } .buttonStyle(DWButtonStyle()) "
+    assert ("Button(action: shuffleAll) { Label(face.words.titled, systemImage: \"shuffle\") } .buttonStyle(DWButtonStyle()) "
             ".disabled(!face.enabled)") in shuffle
     assert "Text(why) .font(SheetLook.small) .foregroundStyle(DWPalette.t2)" in shuffle
     # the album's Mine: Add the purple, Remove flat, its placeholder the purple's size unseen
@@ -520,8 +520,8 @@ WIRING = [
     (MINE, "switch action { case .add: Button { if !busy { act(action) } } label: { SheetButtonWords(words) } "
            ".buttonStyle(DWButtonStyle(kind: .pri, fills: stacked)) case .remove: Button { if !busy { act(action) } } "
            "label: { SheetButtonWords(words) } .buttonStyle(DWButtonStyle(fills: stacked)) }"),
-    (BANNER, "if reachability.reach == .unreachable { Button(reachability.probing ? DownloadWords.trying : "
-             "DownloadWords.tryAgain) { reachability.tryNow() } .buttonStyle(DWButtonStyle()) "
+    (BANNER, "if reachability.reach == .unreachable { Button((reachability.probing ? DownloadWords.trying : "
+             "DownloadWords.tryAgain).titled) { reachability.tryNow() } .buttonStyle(DWButtonStyle()) "
              ".disabled(reachability.probing) .transition(.opacity) }"),
     (BANNER, "Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { open.toggle() } } label: {"),
     (BANNER, ".onChange(of: reachability.reach) { _, reach in if reach == .online { open = false } }"),

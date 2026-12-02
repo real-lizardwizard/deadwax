@@ -28,7 +28,7 @@ struct AlbumOrderItems: View {
 
     var body: some View {
         ForEach(AlbumOrder.allCases, id: \.self) { (order: AlbumOrder) in
-            Toggle(order.words, isOn: Binding(get: { choice.shown == order },
+            Toggle(order.words.titled, isOn: Binding(get: { choice.shown == order },
                                                set: { (_: Bool) -> Void in choice.choose(order) }))
         }
     }

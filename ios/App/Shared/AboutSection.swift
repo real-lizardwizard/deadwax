@@ -330,7 +330,7 @@ struct AboutWordsView: View {
     @ViewBuilder private func footParts(more: Bool) -> some View {
         let parts = Group {
             if more {
-                Button(open ? AboutWords.less : AboutWords.more, action: toggle)
+                Button((open ? AboutWords.less : AboutWords.more).titled, action: toggle)
                     .buttonStyle(DWButtonStyle(size: .small))
             }
             AboutCredit(drawn: drawn, faces: faces)
@@ -372,7 +372,7 @@ struct AboutCredit: View {
     var body: some View {
         let link = AboutBlock.url(drawn.paragraph)
         if let link, let paragraph = drawn.paragraph {
-            Link(AboutWords.source(paragraph.source), destination: link)
+            Link(AboutWords.source(paragraph.source).titled, destination: link)
                 .font(faces.credit)
                 .foregroundStyle(DWPalette.acc)
                 .buttonStyle(.borderless)

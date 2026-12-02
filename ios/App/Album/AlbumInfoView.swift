@@ -14,7 +14,7 @@ struct AlbumInfoSheet: View {
             AlbumInfoList(album: album)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(AlbumInfoWords.done) { dismiss() }
+                        Button(AlbumInfoWords.done.titled) { dismiss() }
                             .escapeCloses()
                     }
                 }
@@ -146,7 +146,7 @@ struct AlbumInfoList: View {
         }
         .scrollContentBackground(.hidden)
         .background(Platform.mac ? DWPalette.panel : DWPalette.page)
-        .navigationTitle(AlbumInfoWords.title)
+        .navigationTitle(AlbumInfoWords.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: askKey) { await ask() }
         .task { await downloads.followProgress() }
@@ -242,18 +242,18 @@ struct AlbumInfoList: View {
             } label: {
                 HStack(spacing: DockLook.headerGap) {
                     SharpSymbol(.play)
-                    Text(PlaylistWords.play)
+                    Text(PlaylistWords.play.titled)
                 }
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
             .disabled(songs.isEmpty)
-            Button(ShuffleWords.shuffle) {
+            Button(ShuffleWords.shuffle.titled) {
                 guard let whole, !songs.isEmpty else { return }
                 player.play(songs: songs, album: whole, at: nil, shuffle: true)
             }
             .buttonStyle(DWButtonStyle())
             .disabled(songs.isEmpty)
-            Button(AddToQueue.words) {
+            Button(AddToQueue.words.titled) {
                 guard let queued else { return }
                 _ = player.addToQueue(queued, album: whole)
             }
@@ -261,7 +261,7 @@ struct AlbumInfoList: View {
             .disabled(queued == nil)
             Spacer(minLength: 0)
             if Managing.albumEdit(server.access.permissions).shown, online, let whole {
-                Button(PlaylistWords.edit) {
+                Button(PlaylistWords.edit.titled) {
                     navigation.editAlbum(AlbumEditRequest(target: .album(AlbumEdit.Subject(whole))))
                 }
                 .buttonStyle(DWButtonStyle())

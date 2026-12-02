@@ -82,14 +82,14 @@ struct TopSongsScreen: View {
                         // the artist didn't come: as their page says it, with its Try again
                         VStack(alignment: .leading, spacing: 10) {
                             ErrorNote(failure, gone: ErrorWords.artistGone, retry: true)
-                            Button(LibraryWords.tryAgain) { reload() }
+                            Button(LibraryWords.tryAgain.titled) { reload() }
                         }
                         .padding(.top, 8)
                     } else if alone, let failure = model.lastfmFailure, model.lastfm == nil, online {
                         // Last.fm's answer didn't come: said the same way, and asked again
                         VStack(alignment: .leading, spacing: 10) {
                             ErrorNote(failure, retry: true)
-                            Button(LibraryWords.tryAgain) { askLastfm(again: true) }
+                            Button(LibraryWords.tryAgain.titled) { askLastfm(again: true) }
                         }
                         .padding(.top, 8)
                     } else if shown.heroLine && model.lastfm == nil {
@@ -108,7 +108,7 @@ struct TopSongsScreen: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
-        .navigationTitle(LastfmWords.topSongs)
+        .navigationTitle(LastfmWords.topSongs.titled)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: taskKey) {
             guard alone else { return }

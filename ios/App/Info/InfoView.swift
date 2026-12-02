@@ -278,7 +278,7 @@ struct InfoView: View {
                             ?? Album(id: id, name: card.title, artist: track.artist, coverArt: card.coverArt, partial: true)
                         NavigationLink(value: AlbumInfoPush(album: album)) {
                             PhoneGo {
-                                Text(AlbumInfoWords.title)
+                                Text(AlbumInfoWords.title.titled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 PhoneChevron()
                             }
@@ -499,7 +499,8 @@ struct InfoView: View {
         let rows = LevelWords.soundRows(song: songShown(entry), level: track.level, key: entry.key,
                                         decisions: player.levelDecisions,
                                         live: track.albumId.flatMap { player.loudness(albumID: $0) })
-            .map { InfoRow(label: $0.label, value: $0.value) }
+            // (Title Case, 2 Dec - notes/ios.md) Normalization's and Gapless's values report the choice: titled
+            .map { InfoRow(label: $0.label, value: [AboutFactWords.normalization, AboutFactWords.gapless].contains($0.label) ? $0.value.titled : $0.value) }
         return about == nil ? rows : Array(rows.prefix(1))
     }
 
@@ -522,11 +523,11 @@ struct InfoView: View {
         if route != nil || artistID != nil {
             HStack(spacing: DockLook.headerGap) {
                 if let route {
-                    Button(AboutFactWords.goToAlbum) { navigation.openAlbum(route) }
+                    Button(AboutFactWords.goToAlbum.titled) { navigation.openAlbum(route) }
                         .buttonStyle(DWButtonStyle(kind: .pri))
                 }
                 if let artistID {
-                    Button(AboutFactWords.goToArtist) { goToArtist(artistID, name: track.artist) }
+                    Button(AboutFactWords.goToArtist.titled) { goToArtist(artistID, name: track.artist) }
                         .buttonStyle(DWButtonStyle())
                 }
                 Spacer(minLength: 0)
@@ -557,7 +558,7 @@ struct InfoView: View {
                     let album = about?.album ?? player.playedAlbum(id: id)
                         ?? Album(id: id, name: card.title, artist: track.artist, coverArt: card.coverArt, partial: true)
                     NavigationLink(value: AlbumInfoPush(album: album)) {
-                        Text(AlbumInfoWords.title)
+                        Text(AlbumInfoWords.title.titled)
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
                     .padding(.top, facts.album.isEmpty ? 0 : Self.macAlbumInfoAbove)
@@ -803,7 +804,7 @@ private struct InfoButtonWords: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .multilineTextAlignment(.center)
     }

@@ -62,8 +62,8 @@ def test_an_albums_menu_has_edit_album_with_the_albums_edit():
     assert "var editAlbum: (@MainActor () -> Void)?" in request
     # offered only while deadwax can be reached, and never for an album gone from the collection
     assert "let editAlbum = reachability.online && !request.gone ? request.editAlbum : nil" in menu
-    info = menu.index("Button(AlbumInfoWords.title, systemImage: AlbumInfoWords.symbol)")
-    edit = menu.index("Button(EditWords.menuItem, systemImage: EditWords.symbol)")
+    info = menu.index("Button(AlbumInfoWords.title.titled, systemImage: AlbumInfoWords.symbol)")
+    edit = menu.index("Button(EditWords.menuItem.titled, systemImage: EditWords.symbol)")
     refresh = menu.index("Button(LibrarySwitchWords.refresh")
     assert info < edit < refresh
     # it opens nothing in Safari any more
@@ -117,11 +117,11 @@ def test_the_sheet_keeps_typed_work_and_a_running_apply():
     assert ".confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard" in view
     # (Phase 8, slice 6) Discard closes the sheet - or, asked by a step through Needs a look's queue, takes the step
     # (slice 6's review: through the gate as it is then); closing ends the queue's session, then dismisses
-    discard = view[view.index("Button(EditWords.discard, role: .destructive) {"):view.index("Button(EditWords.keepEditing")]
+    discard = view[view.index("Button(EditWords.discard.titled, role: .destructive) {"):view.index("Button(EditWords.keepEditing")]
     assert "closeSheet()" in discard and "request.queue?.go(by: delta, gate: model.stepGate)" in discard
     assert "pendingStep = nil" in discard
     assert "dismiss()" in view[view.index("private func closeSheet()"):]
-    assert "Button(EditWords.keepEditing, role: .cancel) { pendingStep = nil }" in view
+    assert "Button(EditWords.keepEditing.titled, role: .cancel) { pendingStep = nil }" in view
     close = block(view, view.index("{", view.index("private func close()")))
     assert "guard let model, !model.applying else { return }" in close
     assert close.index("if model.holdsWork {") < close.index("askingDiscard = true")
@@ -208,7 +208,7 @@ def test_a_failed_read_is_said_with_look_again():
     sections = block(root, root.index("{", root.index("private func albumSections(")))
     assert "if model.scan.failure != nil {" in sections and "ReadAgainFailed(model: model)" in sections
     failed = declared(sheet, "struct", "ReadAgainFailed")
-    assert "ErrorNote(text: failure)" in failed and "Button(EditWords.lookAgain)" in failed
+    assert "ErrorNote(text: failure)" in failed and "Button(EditWords.lookAgain.titled)" in failed
     assert "await model.lookUp()" in failed
     # whichever part's read is waited for (review, 16 Nov): the Release's or Tags', else the scan's
     assert "failure = model.readBlocking ?? model.scan.failure" in failed

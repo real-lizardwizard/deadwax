@@ -265,7 +265,7 @@ def test_the_page_draws_as_the_spec_says():
     assert "ZStack {" in body and "Group {" not in body
     frame = body[body.index("ZStack {"):]
     for modifier in (".onAppear { log.shows() }", ".onDisappear { log.hides() }", ".editOutOfReach(",
-                     ".onChange(of: log.allowed)", ".navigationTitle(EventLog.title)"):
+                     ".onChange(of: log.allowed)", ".navigationTitle(EventLog.title.titled)"):
         assert modifier in frame, modifier
     # (after review) Now Playing over the page - a full-screen cover, which leaves it shown under it - asks again
     assert ".onChange(of: navigation.nowPlayingShown) { _, _ in\n            log.recheck()" in frame
@@ -275,7 +275,7 @@ def test_the_page_draws_as_the_spec_says():
     # Clear in the bar, off with nothing to clear - (R13) its hint what the web's line under the bar said - and where the
     # stream stands beside it, a chip (iEventLog's), whenever the line under the bar was drawn - (R13's review) in the
     # bar up to xLarge, under it larger (test_ios_care_look's test_the_chip_in_the_bar_stops_growing_at_xxxlarge)
-    assert "Button(EventLog.clear) {\n                        log.clear()" in body
+    assert "Button(EventLog.clear.titled) {\n                        log.clear()" in body
     assert ".disabled(feed.log.lines.isEmpty)" in body and ".accessibilityHint(EventLog.clearHint)" in body
     assert ("if live(feed) && LiveChip.inBar(typeSize) {\n"
             "                        LiveChip(state: feed.stream)") in body

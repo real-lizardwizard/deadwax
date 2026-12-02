@@ -45,13 +45,13 @@ struct EventLogScreen: View {
         ZStack {
             if !log.allowed {
                 ContentUnavailableView {
-                    Label(EventLog.title, systemImage: "lock")
+                    Label(EventLog.title.titled, systemImage: "lock")
                 } description: {
                     Text(EditWords.noPermission)
                 }
             } else if !reachability.online && !feed.heard && feed.log.lines.isEmpty {
                 ContentUnavailableView {
-                    Label(EventLog.title, systemImage: "wifi.slash")
+                    Label(EventLog.title.titled, systemImage: "wifi.slash")
                 } description: {
                     Text(EditWords.needsDeadwax)
                 }
@@ -59,7 +59,7 @@ struct EventLogScreen: View {
                 lines(feed, shown: shown)
             }
         }
-        .navigationTitle(EventLog.title)
+        .navigationTitle(EventLog.title.titled)
         .toolbar {
             if log.allowed {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -67,11 +67,11 @@ struct EventLogScreen: View {
                     if live(feed) && LiveChip.inBar(typeSize) {
                         LiveChip(state: feed.stream)
                     }
-                    Button(EventLog.copy) {
+                    Button(EventLog.copy.titled) {
                         copy(shown)
                     }
                     .disabled(shown.isEmpty)
-                    Button(EventLog.clear) {
+                    Button(EventLog.clear.titled) {
                         log.clear()
                     }
                     .disabled(feed.log.lines.isEmpty)
@@ -290,7 +290,7 @@ private struct LogRow: View {
         .accessibilityLabel(EventLog.spoken(line))
         .accessibilityAction(named: Text(EventLog.copy)) { copy() }
         .contextMenu {
-            Button(EventLog.copy, systemImage: "doc.on.doc") { copy() }
+            Button(EventLog.copy.titled, systemImage: "doc.on.doc") { copy() }
         }
     }
 

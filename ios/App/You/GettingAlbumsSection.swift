@@ -16,7 +16,7 @@ struct GettingAlbumsPage: View {
         SettingsPage {
             GettingAlbumsSection()
         }
-        .navigationTitle(RequestWords.gettingAlbums)
+        .navigationTitle(RequestWords.gettingAlbums.titled)
         .pullToRefresh {
             await getting.ask().value
         }
@@ -124,7 +124,7 @@ struct GettingAlbumsSection: View {
                     Text(verbatim: "").tag(Choice?.none)
                 }
                 ForEach(choices, id: \.self) { (option: Choice) in
-                    Text(name(option)).tag(Choice?.some(option))
+                    Text(name(option).titled).tag(Choice?.some(option))
                 }
             }
             .pickerStyle(.menu)

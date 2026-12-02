@@ -155,10 +155,10 @@ def test_every_key_acts_in_the_click():
                  r"player\.next\(\)", r"player\.setRepeat\(nextRepeat\(mode\)\)"):
         assert re.search(r"Button \{\s*" + call + r"\s*\} label:", code), call
     for tab in ("upNext", "lyrics", "info"):
-        assert re.search(rf"Button\(MacDock\.Words\.tab\(\.{tab}\)\) \{{\s*navigation\.togglePanel\(\.{tab}\)\s*\}}",
+        assert re.search(rf"Button\(MacDock\.Words\.tab\(\.{tab}\)\.titled\) \{{\s*navigation\.togglePanel\(\.{tab}\)\s*\}}",
                          code), tab
     assert re.search(r"BarEQButton\(on: shown == \.eq\) \{\s*navigation\.togglePanel\(\.eq\)\s*\}", code)
-    assert "Button(MacDock.Words.tab(.eq), action: action)" in code
+    assert "Button(MacDock.Words.tab(.eq).titled, action: action)" in code
     # nothing in the bar waits before it acts, or acts later
     assert "Task" not in code and "await" not in code and "DispatchQueue" not in code
     # the scrubber seeks where it is let go, or by VoiceOver's step: the player's own seek

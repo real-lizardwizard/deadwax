@@ -113,13 +113,13 @@ def test_no_dock_tab_has_a_bar_a_title_or_a_done():
             "0) { dockHeader(output, setting: setting, advanced: advanced) .background(DWPalette.panel) } "
             ".eqDockBack(opened) } else {") in eq_top
     #? You's stack and the EQ sheet's keep the system's bar, as before
-    assert (".navigationTitle(EQWords.Screen.title) .navigationBarTitleDisplayMode(done == nil && !inSidePanel ? .large : "
+    assert (".navigationTitle(EQWords.Screen.title.titled) .navigationBarTitleDisplayMode(done == nil && !inSidePanel ? .large : "
             ".inline) .toolbar { ToolbarItem(placement: .topBarTrailing) { more(output, setting: setting, advanced: "
             "advanced) } } .eqDoneButton()") in eq_top
     header = flat(member(screen, "private func dockHeader"))
     assert header.index("return DockHeader {") < header.index("} trailing: {") < header.index(
         "more(output, setting: setting, advanced: advanced)")
-    assert "Button(EQWords.Screen.rename, systemImage: \"pencil\") { askRename(key) }" in flat(member(screen, "private func more"))
+    assert "Button(EQWords.Screen.rename.titled, systemImage: \"pencil\") { askRename(key) }" in flat(member(screen, "private func more"))
     assert "DockDone(" not in flat(code(source("EQ/EQRoute.swift")))
     #? Info's and the Queue's Mac pages hide the stack's bar; neither has a toolbar of its own now
     info = flat(code(source(INFO)))
@@ -276,7 +276,7 @@ def test_info_for_an_album_and_an_artist():
     #? the artist: Artists.dc.html's round picture, the name, Go to artist, and A4's About - no Play without songs
     artist = flat(member(code(source(PANELS)), "struct DockArtistInfo: View"))
     assert "ArtistPicture(id: artist.preview?.coverArt, side: DockLook.picture, pixels: CoverSize.tile)" in artist
-    assert "Button(MacDock.Words.goToArtist) { navigation.open(.artist(artist)) }" in artist
+    assert "Button(MacDock.Words.goToArtist.titled) { navigation.open(.artist(artist)) }" in artist
     assert "AboutBlockView(drawn: drawn, faces: Self.faces)" in artist
     assert ("about.ask(page: page, person: server.person, question: question, client: server.client, "
             "online: reachability.online)") in artist
@@ -340,7 +340,7 @@ def test_the_lit_line_follows_the_song_in_the_dock_with_no_follow_button():
     panel = flat(member(code(source(PANELS)), "struct LyricsPanel: View"))
     assert "DWChip(words: MacDock.Words.synced, tone: .good)" in panel
     assert "lyrics.face == .synced && lyrics.shown?.synced == true" in panel
-    assert "Button(LibraryWords.tryAgain) { lyrics.retry() } .buttonStyle(DWButtonStyle())" in panel
+    assert "Button(LibraryWords.tryAgain.titled) { lyrics.retry() } .buttonStyle(DWButtonStyle())" in panel
     assert "Follow" not in panel
 
 
@@ -366,11 +366,11 @@ PHONE_PARTS = {
     LYRICS: ("private func lineText", "private func follow", "private func playFrom"),
 }
 PHONE_DIGESTS = {
-    "UpNext/UpNextScreen.swift: private func phoneTop": "d5aec659e73791bc",
+    "UpNext/UpNextScreen.swift: private func phoneTop": "02953704619ec9c7",
     "UpNext/UpNextScreen.swift: static func folds": "29b296f91966c534",
     "UpNext/UpNextScreen.swift: private func toHistory": "23b724ff3327f9eb",
     "UpNext/UpNextScreen.swift: private func phoneFoot": "495633d5019e55d6",
-    "UpNext/UpNextScreen.swift: private var modeButtons": "7c1d438b6c32aa36",
+    "UpNext/UpNextScreen.swift: private var modeButtons": "935de5beb6ce1bfe",
     "UpNext/UpNextScreen.swift: private func playingRow": "743aa1ca8cd47dc9",
     "UpNext/UpNextScreen.swift: private func heading": "aae93a2e92b250f7",
     "UpNext/UpNextScreen.swift: struct QueueTimeLeftLine: View": "6142a5aa35cb8482",
@@ -379,14 +379,14 @@ PHONE_DIGESTS = {
     "UpNext/UpNextScreen.swift: private func pastRow": "a65e039fd1424741",
     "Info/InfoView.swift: private func phonePage": "6715eb0a8712bb26",
     "Info/InfoView.swift: private func songRow": "6d6ccd0fe3dcf0a7",
-    "Info/InfoView.swift: private func phoneAbout": "2d65d978b76ec8c5",
+    "Info/InfoView.swift: private func phoneAbout": "d1f162ca019482b0",
     "Info/InfoView.swift: private func goes": "37ce05b1df288a38",
     "Info/InfoView.swift: private func goToArtist": "15e9e429820d5a99",
     "Info/InfoView.swift: private func phoneDebug": "09a4130c5b031215",
     "Info/InfoView.swift: struct InfoKV: View": "984c80c193f59f6e",
     "Info/InfoView.swift: struct InfoEQRow: View": "f562d790b525cac3",
     "Info/InfoView.swift: struct InfoDebugRow: View": "9a83ea86893328b5",
-    "Info/InfoView.swift: struct InfoButtonWords: View": "209cdc0e9314cbb8",
+    "Info/InfoView.swift: struct InfoButtonWords: View": "a0ae58849803a72a",
     "Info/InfoView.swift: private func aboutFacts": "b0f369aedb65a098",
     "Info/InfoView.swift: private func debugSections": "442818dcb0b15004",
     "Player/LyricsView.swift: private func lineText": "a9f8af0b0e48c416",
@@ -516,5 +516,5 @@ def test_the_queues_header_fits_the_dock():
               + small_button("Clear") + small_button("Done") + 5 * gap)
     assert widest > room, widest
     top = flat(member(code(source(QUEUE)), "private func macTop"))
-    assert top.index("ViewThatFits(in: .horizontal) {") < top.index("Button(UpNextWords.history)") < top.index("Menu {")
+    assert top.index("ViewThatFits(in: .horizontal) {") < top.index("Button(UpNextWords.history.titled)") < top.index("Menu {")
     assert "Image(systemName: \"ellipsis\") .accessibilityLabel(QueuePageWords.more)" in top

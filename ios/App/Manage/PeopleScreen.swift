@@ -45,7 +45,7 @@ struct PeopleScreen: View {
             .padding(.horizontal, ManageLook.side)
             .padding(.bottom, ManageLook.cardAbove)
         }
-        .navigationTitle(People.title)
+        .navigationTitle(People.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .appBackHidden(flow.writing != nil)
         .editOutOfReach(!online && flow.state != nil)
@@ -59,7 +59,7 @@ struct PeopleScreen: View {
         .toolbar {
             if people.allowed && flow.view == .list {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button(People.lock) {
+                    Button(People.lock.titled) {
                         people.lock()
                     }
                     .disabled(!flow.canLock(online: online, signInOver: people.signInOver))
@@ -81,10 +81,10 @@ struct PeopleScreen: View {
                             isPresented: Binding(get: { forgetting != nil },
                                                  set: { (up: Bool) -> Void in if !up { forgetting = nil } }),
                             titleVisibility: .visible, presenting: forgetting) { (entry: PeopleKnownOnly) in
-            Button(People.forget, role: .destructive) {
+            Button(People.forget.titled, role: .destructive) {
                 people.forget(entry)
             }
-            Button(People.keepIt, role: .cancel) {}
+            Button(People.keepIt.titled, role: .cancel) {}
                 .returnCancels()
         }
         .onAppear { people.shows() }
@@ -158,7 +158,7 @@ struct PeopleScreen: View {
                         ProgressView()
                             .accessibilityHidden(true)
                     }
-                    Text(busy ? People.forgetting : People.forgetEllipsis)
+                    Text((busy ? People.forgetting : People.forgetEllipsis).titled)
                 }
             }
             .buttonStyle(DWButtonStyle(size: .small))
@@ -258,7 +258,7 @@ struct PersonScreen: View {
             .padding(.bottom, ManageLook.cardAbove)
         }
         .modifier(PersonFoot(person: flow.view == .list && people.allowed ? person : nil))
-        .navigationTitle(person?.name ?? People.title)
+        .navigationTitle(person?.name ?? People.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .appBackHidden(flow.writing != nil)
         .editOutOfReach(!online && flow.state != nil)
@@ -286,11 +286,11 @@ struct PersonScreen: View {
                             isPresented: Binding(get: { flipping != nil },
                                                  set: { (up: Bool) -> Void in if !up { flipping = nil } }),
                             titleVisibility: .visible, presenting: flipping) { (asked: PeoplePerson) in
-            Button(People.flipButton(asked)) {
+            Button(People.flipButton(asked).titled) {
                 // only as asked: a list read since that says they changed asks again rather than flipping back
                 if let now = people.flow.person(asked.id), now.admin == asked.admin { people.flip(now) }
             }
-            Button(People.keepAsItIs, role: .cancel) {}
+            Button(People.keepAsItIs.titled, role: .cancel) {}
                 .returnCancels()
         } message: { (asked: PeoplePerson) in
             Text(People.flipWords(asked).body)
@@ -408,7 +408,7 @@ struct PersonScreen: View {
                     ProgressView()
                         .accessibilityHidden(true)
                 }
-                Text(busy ? People.changing : action.label)
+                Text((busy ? People.changing : action.label).titled)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .multilineTextAlignment(.center)
             }
@@ -471,7 +471,7 @@ private struct PersonFoot: ViewModifier {
     @ViewBuilder private func actions(_ person: PeoplePerson) -> some View {
         let flow = people.flow
         let saving = flow.writing(.permissions, for: person.id)
-        Button(PeopleRevert.label) {
+        Button(PeopleRevert.label.titled) {
             PeopleRevert.revert(person, people: people)
         }
         .buttonStyle(DWButtonStyle(size: .large))
@@ -484,7 +484,7 @@ private struct PersonFoot: ViewModifier {
                     ProgressView()
                         .accessibilityHidden(true)
                 }
-                Text(saving ? People.saving : People.savePermissions)
+                Text((saving ? People.saving : People.savePermissions).titled)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .multilineTextAlignment(.center)
             }
@@ -529,7 +529,7 @@ struct PeopleStatus: View {
                         PeopleLine(text: fix, quiet: true)
                     }
                     if !state.on, let guide = URL(string: People.sharingDoc) {
-                        Link(People.sharing, destination: guide)
+                        Link(People.sharing.titled, destination: guide)
                             .font(ManageLook.small.weight(.semibold))
                             .foregroundStyle(DWPalette.acc)
                     }
@@ -539,7 +539,7 @@ struct PeopleStatus: View {
                 }
             } else if let problem = flow.readProblem {
                 ErrorNote(text: problem)
-                Button(LibraryCare.tryAgain) {
+                Button(LibraryCare.tryAgain.titled) {
                     Task { await people.refresh() }
                 }
                 .buttonStyle(DWButtonStyle())
@@ -606,7 +606,7 @@ struct PeopleUnlock: View {
                         ProgressView()
                             .accessibilityHidden(true)
                     }
-                    Text(busy ? People.unlocking : People.unlock)
+                    Text((busy ? People.unlocking : People.unlock).titled)
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                         .multilineTextAlignment(.center)
                 }

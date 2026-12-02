@@ -34,7 +34,7 @@ struct EQExportMenu: View {
                 }
             }
         } label: {
-            Label(EQWords.Export.menu, systemImage: "square.and.arrow.up")
+            Label(EQWords.Export.menu.titled, systemImage: "square.and.arrow.up")
         }
         .eqSavePanel($saving)
     }
@@ -44,10 +44,10 @@ struct EQExportMenu: View {
         switch item.way {
         case .share:
             ShareLink(item: file(item.whole), preview: SharePreview(name)) {
-                Text(item.words)
+                Text(item.words.titled)
             }
         case .save:
-            Button(item.words) { saving = file(item.whole) }
+            Button(item.words.titled) { saving = file(item.whole) }
         }
     }
 

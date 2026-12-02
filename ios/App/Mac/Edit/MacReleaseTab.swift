@@ -95,14 +95,14 @@ struct MacReleaseTab: View {
                     if marks {
                         HStack(spacing: 8) {
                             if !outstanding.isEmpty && model.queue == nil {
-                                Button(model.marking ? RetagWords.markingFine : RetagWords.fine) {
+                                Button((model.marking ? RetagWords.markingFine : RetagWords.fine).titled) {
                                     Task { await model.markFine() }
                                 }
                                 .buttonStyle(DWButtonStyle(size: .small))
                                 .disabled(!model.online || model.marking || model.writing)
                             }
                             if !fine.isEmpty {
-                                Button(RetagWords.askAgain) {
+                                Button(RetagWords.askAgain.titled) {
                                     Task { await model.askAgain() }
                                 }
                                 .buttonStyle(DWButtonStyle(size: .small))
@@ -130,7 +130,7 @@ struct MacReleaseTab: View {
                                    prompt: Text(retag.searchPrompt).foregroundStyle(DWPalette.t3)),
                          .search, mono: true)
                         .onSubmit { findReleases() }
-                    Button(EditAlbumPage.Words.findReleases) { findReleases() }
+                    Button(EditAlbumPage.Words.findReleases.titled) { findReleases() }
                         .buttonStyle(DWButtonStyle(size: .small))
                         .disabled(!retag.flow.online || retag.flow.applying)
                 }
@@ -341,7 +341,7 @@ struct MacReleaseTab: View {
                         .foregroundStyle(DWPalette.t3)
                         .fixedSize(horizontal: false, vertical: true)
                     if retag.coverRelease != nil {
-                        Button(EditAlbumPage.Words.compareFullSize, action: compare)
+                        Button(EditAlbumPage.Words.compareFullSize.titled, action: compare)
                             .buttonStyle(DWButtonStyle(size: .small))
                     }
                 }
@@ -442,7 +442,7 @@ struct MacReleaseTab: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if plan.changedFileCount > 0 {
-                    Button(showingChanges ? EditAlbumPage.Words.hideChanges : EditAlbumPage.Words.showChanges) {
+                    Button((showingChanges ? EditAlbumPage.Words.hideChanges : EditAlbumPage.Words.showChanges).titled) {
                         showingChanges.toggle()
                     }
                     .buttonStyle(DWButtonStyle(size: .small))

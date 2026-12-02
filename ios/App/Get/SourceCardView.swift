@@ -116,7 +116,7 @@ struct SourceCardView: View {
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(SourcesWords.get, action: onGet)
+            Button(SourcesWords.get.titled, action: onGet)
                 .buttonStyle(DWButtonStyle(kind: best ? .pri : .normal, size: .small))
                 .fixedSize()
                 .disabled(!gets)
@@ -229,7 +229,7 @@ struct SourceCardView: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(list.discs) { (disc: Sources.MissingDisc) in
                 if list.headings {
-                    Text(SourcesWords.disc(disc.number))
+                    Text(SourcesWords.disc(disc.number).titled)
                         .font(SourceCardLook.extraSmall)
                         .foregroundStyle(DWPalette.t3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -284,7 +284,7 @@ struct SourceCardView: View {
         let tags = Sources.editionTags(candidate)
         let chips = Sources.signalChips(candidate)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(SourcesWords.reasons(percent))
+            Text(SourcesWords.reasons(percent).titled)
                 .font(SourceCardLook.small.weight(.semibold))
                 .foregroundStyle(DWPalette.t2)
                 .accessibilityAddTraits(.isHeader)

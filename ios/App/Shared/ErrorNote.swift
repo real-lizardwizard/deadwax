@@ -60,7 +60,7 @@ struct ErrorNote: View {
                 .font(Platform.mac ? Typeface.Look.text(.field) : Typeface.Phone.text(.row))
                 .fixedSize(horizontal: false, vertical: true)
             if let detail = line.detail, !detail.isEmpty {
-                DisclosureGroup(ErrorWords.forWhoever) {
+                DisclosureGroup(ErrorWords.forWhoever.titled) {
                     Text(detail)
                         .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
                         .foregroundStyle(DWPalette.t2)

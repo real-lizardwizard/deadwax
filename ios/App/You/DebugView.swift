@@ -343,7 +343,7 @@ private struct TurntableRecordingRow: View {
             HoldoutButtons {
                 if let action = said.action {
                     if case .saved = status, let url {
-                        ShareLink(item: url) { Text(action) }
+                        ShareLink(item: url) { Text(action.titled) }
                     } else {
                         Button(action: record) { HoldoutWords(action) }
                     }
@@ -766,7 +766,7 @@ struct HoldoutGroup<Content: View>: View {
                 .overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1))
                 .overlay(alignment: .topLeading) {
                     if let legend {
-                        Text(legend)
+                        Text(legend.titled)
                             .font(Typeface.Look.text(.chip).weight(.semibold))
                             .foregroundStyle(DWPalette.label)
                             .lineLimit(1)
@@ -1021,7 +1021,7 @@ struct HoldoutWords: View {
     }
 
     var body: some View {
-        Text(words)
+        Text(words.titled)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .multilineTextAlignment(.center)
     }
@@ -1039,7 +1039,7 @@ struct HoldoutUnavailable: View {
             Image(systemName: symbol)
                 .font(Typeface.symbol(.title2))
                 .foregroundStyle(DWPalette.t3)
-            Text(title)
+            Text(title.titled)
                 .font(HoldoutLook.words.weight(.semibold))
                 .foregroundStyle(DWPalette.text)
             Text(words)

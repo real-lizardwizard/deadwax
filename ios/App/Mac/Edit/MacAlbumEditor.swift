@@ -70,7 +70,7 @@ struct MacAlbumEditor<Bar: View>: View {
                     }
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button(AlbumInfoWords.done) { sheet = nil }
+                            Button(AlbumInfoWords.done.titled) { sheet = nil }
                                 .escapeCloses()
                         }
                     }
@@ -174,7 +174,7 @@ struct MacAlbumEditor<Bar: View>: View {
             }
             .accessibilityElement(children: .combine)
             if status.retry {
-                Button(EditWords.lookAgain) {
+                Button(EditWords.lookAgain.titled) {
                     Task { await model.lookUp() }
                 }
                 .buttonStyle(DWButtonStyle(size: .small))

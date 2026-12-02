@@ -185,7 +185,7 @@ def test_the_phones_top_row_is_back_edit_and_its_own_menu():
     # iOS's own back before them (the bar's, never hidden); Edit only for whoever may edit the album; then the •••
     assert "toolbar(.hidden" not in view
     assert "if Managing.albumEdit(server.access.permissions).shown {" in bar
-    assert "Button(PlaylistWords.edit) { editAction?() } .disabled(editAction == nil)" in bar
+    assert "Button(PlaylistWords.edit.titled) { editAction?() } .disabled(editAction == nil)" in bar
     assert "QueueMenu(request: barMenu) { Image(systemName: \" \") }" in bar
     # the ••• is the album's own, its Edit album the top row's Edit instead - and nothing else left out
     bar_menu = flat(body(view, "private var barMenu: QueueMenuRequest? {"))
@@ -212,11 +212,11 @@ def test_the_phones_top_row_is_back_edit_and_its_own_menu():
 def test_download_is_on_the_page_and_in_the_dots():
     # the phone's •••: Add to Queue, Add to a playlist…, Download headed with the control's words, Album info, Refresh
     items = flat(body(bare(source(QUEUE_MENU)), "struct QueueMenuItems: View {"))
-    order = [items.index(part) for part in ("Button(AddToQueue.words, systemImage: AddToQueue.symbol)",
-                                            "Button(PlaylistWords.addToAPlaylistRow, systemImage: PlaylistWords.addSymbol)",
+    order = [items.index(part) for part in ("Button(AddToQueue.words.titled, systemImage: AddToQueue.symbol)",
+                                            "Button(PlaylistWords.addToAPlaylistRow.titled, systemImage: PlaylistWords.addSymbol)",
                                             "DownloadMenuSection(songs: request.pick.tracks,",
-                                            "Button(AlbumInfoWords.title, systemImage: AlbumInfoWords.symbol)",
-                                            "Button(LibrarySwitchWords.refresh, systemImage: \" \")")]
+                                            "Button(AlbumInfoWords.title.titled, systemImage: AlbumInfoWords.symbol)",
+                                            "Button(LibrarySwitchWords.refresh.titled, systemImage: \" \")")]
     assert order == sorted(order)
     assert "album: request.pick.queuedAs == .album ? request.album : nil" in items
     assert "PlaylistDownloadMenuSection(answer: playlist, titled: true)" in items
@@ -233,7 +233,7 @@ def test_download_is_on_the_page_and_in_the_dots():
     assert "downloads.download(album: album) asked?()" in section
     # the Mac's toolbars: Download in words - at once with nothing here, else the control's own items
     mac = flat(body(bare(source(MAC_ALBUM)), "@ViewBuilder private var download: some View {"))
-    assert "Button(DownloadWords.controlLabel) { guard let album else { return } downloads.download(album: album) desk.asked() }" in mac
+    assert "Button(DownloadWords.controlLabel.titled) { guard let album else { return } downloads.download(album: album) desk.asked() }" in mac
     assert "AlbumDownloadMenu.items(state, songs: songs, gone: gone, downloads: downloads)" in mac
     tools = flat(body(bare(source(MAC_ALBUM)), "@ViewBuilder private func tools(_ fit: Fit) -> some View {"))
     assert tools.index("case .full:") < tools.index("download") < tools.index("case .folded:")
@@ -286,12 +286,12 @@ def test_every_play_is_an_existing_call_in_the_tap():
     assert "play: { play(at: 0) }, shuffle: { play(at: nil, shuffle: true) }" in flat(made)
     # the Mac's pages call the page's own, nothing between
     code = flat(bare(source(MAC_PLAYLIST)))
-    assert "Button(action: desk.play) {" in code and "Button(ShuffleWords.shuffle, action: desk.shuffle)" in code
+    assert "Button(action: desk.play) {" in code and "Button(ShuffleWords.shuffle.titled, action: desk.shuffle)" in code
     #? (credits C2, App Design's ruling of 1 Dec) the album page's let go of its song selection first - Info back to
     #? Playing - in the same tap, nothing awaited
     album = bare(source(MAC_ALBUM))
     code = flat(album)
-    assert "Button(action: play) {" in code and "Button(ShuffleWords.shuffle, action: shuffle)" in code
+    assert "Button(action: play) {" in code and "Button(ShuffleWords.shuffle.titled, action: shuffle)" in code
     for opening, call in (("private func play() {", "selected = nil desk.play()"),
                           ("private func shuffle() {", "selected = nil desk.shuffle()")):
         part = flat(body(album, opening))
@@ -480,9 +480,9 @@ def test_the_macs_toolbars_fold():
         assert "QueueMenu(request: desk.menu) { Image(systemName: \" \") }" in tools, name
     album = flat(body(bare(source(MAC_ALBUM)), "@ViewBuilder private func tools(_ fit: Fit) -> some View {"))
     # Edit for whoever may, at the toolbar's end - the •••'s own Edit album
-    assert "if Managing.albumEdit(server.access.permissions).shown { Button(PlaylistWords.edit) { desk.edit?() }" in album
+    assert "if Managing.albumEdit(server.access.permissions).shown { Button(PlaylistWords.edit.titled) { desk.edit?() }" in album
     playlist = flat(body(bare(source(MAC_PLAYLIST)), "@ViewBuilder private func tools(_ fit: Fit) -> some View {"))
-    assert "if let edit = desk.edit { Button(PlaylistWords.edit, action: edit)" in playlist
+    assert "if let edit = desk.edit { Button(PlaylistWords.edit.titled, action: edit)" in playlist
     assert ".disabled(!desk.canEdit)" in playlist
 
 

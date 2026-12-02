@@ -92,7 +92,7 @@ struct MacEditHeader<Bar: View>: View {
             DWChip(words: matched ? EditAlbumPage.Words.matchedMusicBrainz : EditAlbumPage.Words.notMatched,
                    tone: matched ? .good : .plain)
             if let subject = model.subject {
-                Button(EditAlbumPage.Words.openAlbum) {
+                Button(EditAlbumPage.Words.openAlbum.titled) {
                     navigation.openAlbum(AlbumRoute(id: subject.id, name: subject.name, artist: subject.artist,
                                                     musicBrainzId: subject.musicBrainzId))
                 }

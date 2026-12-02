@@ -98,7 +98,7 @@ struct ArtworkPage: View {
                 }
                 if compares {
                     NavigationLink(value: EditPage.compareCovers) {
-                        Text(EditWords.compareCovers)
+                        Text(EditWords.compareCovers.titled)
                     }
                     .buttonStyle(DWButtonStyle())
                 }
@@ -174,7 +174,7 @@ struct ArtworkPage: View {
             .foregroundStyle(DWPalette.t3)
             .fixedSize(horizontal: false, vertical: true)
         if album.releaseMbid.isEmpty {
-            Button(EditAlbumPage.Words.openRelease, action: showRelease)
+            Button(EditAlbumPage.Words.openRelease.titled, action: showRelease)
                 .buttonStyle(DWButtonStyle(size: .small))
                 .disabled(model.retag == nil)
         }
@@ -299,7 +299,7 @@ struct GetButton: View {
             } label: {
                 HStack(spacing: 8) {
                     if run?.state == .working { ProgressView().controlSize(.small) }
-                    Text(GetResults.label(kind, run, trackCount: trackCount))
+                    Text(GetResults.label(kind, run, trackCount: trackCount).titled)
                 }
             }
             .buttonStyle(DWButtonStyle())

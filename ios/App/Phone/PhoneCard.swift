@@ -31,13 +31,16 @@ struct PhoneCard<Content: View>: View {
 struct PhoneGroup<Content: View>: View {
     var legend: String?
     var loud = false
+    /// (Title Case, 2 Dec - notes/ios.md) The legend drawn as it is given - a name, or words a template titled around a
+    /// name - where the caller says so; else titled here, once for every group.
+    var asIs = false
     @ViewBuilder let content: Content
 
     var body: some View {
         let place = PhoneLegend.legendPlace(loud: loud)
         VStack(alignment: .leading, spacing: CGFloat(place.gap)) {
             if let legend {
-                Text(legend)
+                Text(asIs ? legend : legend.titled)
                     // .dw.ph .group > .legend: font-weight 600, left 0 - (Info sorted) Info's white at 16
                     .font(Typeface.Phone.text(loud ? .infoLegend : .legend).weight(.semibold))
                     .foregroundStyle(loud ? DWPalette.text : DWPalette.t2)

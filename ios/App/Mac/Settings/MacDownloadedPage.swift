@@ -82,11 +82,11 @@ struct MacDownloadedPage: View {
                     words: { (tab: MacDownloaded.Tab) -> String in MacDownloaded.tabWords(tab) },
                     chosen: $shown, spoken: DownloadWords.downloadedHeader, large: true)
         Spacer(minLength: 8)
-        Button(MacDownloaded.removeAll) { askingRemoveAll = true }
+        Button(MacDownloaded.removeAll.titled) { askingRemoveAll = true }
             .buttonStyle(DWButtonStyle())
             .disabled(shelf.isEmpty || downloads.storeProblem != nil)
             .confirmationDialog(DownloadWords.removeAllTitle, isPresented: $askingRemoveAll, titleVisibility: .visible) {
-                Button(DownloadWords.removeAll, role: .destructive) {
+                Button(DownloadWords.removeAll.titled, role: .destructive) {
                     downloads.removeAll()
                     player.say(DownloadWords.removedAll)
                 }

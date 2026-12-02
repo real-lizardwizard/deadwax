@@ -146,7 +146,7 @@ def test_each_tabs_action_is_in_its_foot():
 def test_only_the_ticked_rows_are_counted_and_edited():
     # the phone's foot: Edit N tracks… of the rows ticked, the tracks edited the ticked ones (every track with none)
     foot = flat(body(bare(source(TAGS)), "struct TagsFoot: View {"))
-    assert "Text(TagEditWords.editTracks(EditAlbumPage.ticked(names, tags.selection)))" in foot
+    assert "Text(TagEditWords.editTracks(EditAlbumPage.ticked(names, tags.selection)).titled)" in foot
     assert "open(EditAlbumPage.tagTargets(names, ticked: tags.selection))" in foot
     assert "let all = EditAlbumPage.allTicked(names, tags.selection)" in foot
     # the Mac's legend and Apply to N tracks the same count; a tick sets the editor to the ticked tracks
@@ -175,9 +175,9 @@ def test_a_tick_over_typed_work_asks_first_and_a_read_never_puts_it_away():
     # for the sheet to have gone
     assert ("if !discard && EditAlbumPage.asksFirst(names, ticked: next, editing: tags.editing, typed: tags.unsaved) "
             "{ if everyTag != nil { picked = next } else { discarding = next } return }") in choose
-    assert ("Button(EditWords.discard, role: .destructive) { if let next = discarding "
+    assert ("Button(EditWords.discard.titled, role: .destructive) { if let next = discarding "
             "{ choose(next, names: fileNames, discard: true) } }") in tab
-    assert "Button(EditWords.keepEditing, role: .cancel) {} .returnCancels()" in tab
+    assert "Button(EditWords.keepEditing.titled, role: .cancel) {} .returnCancels()" in tab
     # the editor follows a read by Core's rule (EditAlbumPage.afterRead): as the files are read, and as typed work
     # is put back - typed work never put away by a read
     assert ".onChange(of: names, initial: true) { (_: [String], now: [String]) -> Void in follow(now) }" in tab
@@ -201,7 +201,7 @@ def test_the_macs_editor_says_typed_work_a_rename_stranded_and_never_drops_it():
     stranded = editor[editor.index("} else if EditAlbumPage.afterRead(names, ticked: tags.selection, editing: "
                                    "tags.editing, typed: tags.unsaved) == .stranded {"):]
     assert "Text(EditAlbumPage.Words.editedGone) .foregroundStyle(DWPalette.amberText)" in stranded
-    assert ("Button(EditWords.discard) { tags.edit(EditAlbumPage.tagTargets(names, ticked: tags.selection)) } "
+    assert ("Button(EditWords.discard.titled) { tags.edit(EditAlbumPage.tagTargets(names, ticked: tags.selection)) } "
             ".buttonStyle(DWButtonStyle(size: .small)) .disabled(tags.flow.applying || model.writing)") in stranded
     assert editor.index("} else if tags.ready {") < editor.index("== .stranded {")
     # TagsModel unchanged: its read keeps of the ticks and the tracks edited only the names the folder holds
@@ -226,10 +226,10 @@ def test_edit_this_track_is_chosen_once_the_sheet_has_gone():
     assert "tags.edit(" not in content and "choose(" not in content.replace("choose(next, names: fileNames)", "")
     # (M8) Edit this track… off while a write runs
     head = flat(body(bare(source(MAC_TAGS)), "private func head("))
-    assert ("Button(TrackInspector.editThis, action: editThis) .buttonStyle(DWButtonStyle(size: .small)) "
+    assert ("Button(TrackInspector.editThis.titled, action: editThis) .buttonStyle(DWButtonStyle(size: .small)) "
             ".disabled(model.writing || tags.flow.applying)") in head
     # (M12) See a file's every tag… only with a row selected
-    assert ("Button(EditAlbumPage.Words.seeEveryTag) { if let selected { everyTag = EveryTag(filename: selected) } } "
+    assert ("Button(EditAlbumPage.Words.seeEveryTag.titled) { if let selected { everyTag = EveryTag(filename: selected) } } "
             ".buttonStyle(DWButtonStyle(size: .small)) .disabled(selected == nil)") in tab
 
 
@@ -258,7 +258,7 @@ def test_each_write_is_the_models_own_and_sends_no_plan():
     assert "Button { Task { await model.applyTags() } } label:" in footer and gate in footer
     assert "Task { await model.applyTags() }" in phone and gate in phone
     # Revert: every field typed over put back as the files say, by Revert's button alone
-    assert ("Button(EditAlbumPage.Words.revert) { for key in tags.draft.keys.sorted() { tags.revert(key) } } "
+    assert ("Button(EditAlbumPage.Words.revert.titled) { for key in tags.draft.keys.sorted() { tags.revert(key) } } "
             ".buttonStyle(DWButtonStyle()) .disabled(!tags.unsaved || tags.flow.applying)") in footer
     for name in PHONE_FILES + MAC_FILES + (SHEET, EDITOR):
         code = bare(source(name))
@@ -385,7 +385,7 @@ def test_the_phones_tags_row_is_one_element_and_its_foot_fits():
     assert "tags.selection = EditAlbumPage.selectAll(names, tags.selection)" in foot
     assert foot.count("tags.selection =") == 1
     # (M2) Edit N tracks… off while a write runs
-    assert ("Text(TagEditWords.editTracks(EditAlbumPage.ticked(names, tags.selection))) } "
+    assert ("Text(TagEditWords.editTracks(EditAlbumPage.ticked(names, tags.selection)).titled) } "
             ".buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true)) "
             ".disabled(names.isEmpty || model.writing)") in foot
     # an accessibility size never reaches a foot's words (PhoneFoot stops at xxxLarge): no line limit claims one

@@ -15,7 +15,7 @@ struct AccountPage: View {
                 AccountSection(user: me.user)
             }
         }
-        .navigationTitle(YouWords.account)
+        .navigationTitle(YouWords.account.titled)
         .pullToRefresh {
             await server.refreshMe()
         }
@@ -43,7 +43,7 @@ struct AccountSection: View {
         PhoneGroup {
             if OwnPassword.changeOffered(server.me) {
                 NavigationLink(value: AppRoute.changePassword) {
-                    SettingsGo { Text(OwnPassword.title) }
+                    SettingsGo { Text(OwnPassword.title.titled) }
                 }
                 .buttonStyle(.plain)
             }
@@ -51,7 +51,7 @@ struct AccountSection: View {
                 Task { await server.signOut() }
             } label: {
                 HStack(spacing: CGFloat(PhoneLook.goGap)) {
-                    Text(row.label)
+                    Text(row.label.titled)
                         .foregroundStyle(DWPalette.redChipText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(user)

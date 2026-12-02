@@ -69,7 +69,7 @@ struct ChooseFolderView: View {
             .padding(.bottom, 24)
         }
         .background(SheetLook.ground)
-        .navigationTitle(EditWords.chooseFolder)
+        .navigationTitle(EditWords.chooseFolder.titled)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $typed, placement: .navigationBarDrawer(displayMode: .always), prompt: EditWords.folderPrompt)
         .autocorrectionDisabled()
@@ -129,7 +129,7 @@ struct ChooseFolderScreen: View {
         Group {
             if !reachability.online && !scan.loaded {
                 FolderNeedsDeadwax()
-                    .navigationTitle(EditWords.chooseFolder)
+                    .navigationTitle(EditWords.chooseFolder.titled)
                     .navigationBarTitleDisplayMode(.inline)
             } else {
                 ChooseFolderView(scan: scan, online: reachability.online) { (path: String) in
@@ -156,7 +156,7 @@ private struct FolderNeedsDeadwax: View {
                 .font(Typeface.symbol(.title))
                 .foregroundStyle(DWPalette.t2)
                 .accessibilityHidden(true)
-            Text(EditWords.chooseFolder)
+            Text(EditWords.chooseFolder.titled)
                 .font(SheetLook.title)
                 .foregroundStyle(DWPalette.text)
                 .accessibilityAddTraits(.isHeader)

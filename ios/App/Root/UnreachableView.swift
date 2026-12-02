@@ -57,7 +57,7 @@ struct UnreachableView: View {
                         .textSelection(.enabled)
                 }
                 if let detail = lines.detail {
-                    DisclosureGroup(ErrorWords.forWhoever) {
+                    DisclosureGroup(ErrorWords.forWhoever.titled) {
                         Text(detail)
                             .font(SheetLook.small)
                             .foregroundStyle(DWPalette.t2)

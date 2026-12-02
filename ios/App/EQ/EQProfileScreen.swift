@@ -74,7 +74,7 @@ struct EQProfileScreen: View {
             VStack(alignment: .leading, spacing: CGFloat(PhoneLook.goGap)) {
                 EQPageNote(EQWords.Profile.footer)
                 if let address = URL(string: EQWords.Profile.gitHubAddress) {
-                    Link(EQWords.Profile.gitHub, destination: address)
+                    Link(EQWords.Profile.gitHub.titled, destination: address)
                         .font(EQPageLook.note)
                         .foregroundStyle(DWPalette.acc)
                         .padding(.horizontal, Platform.mac ? 0 : CGFloat(PhoneLook.legendSide))
@@ -121,7 +121,7 @@ struct EQProfileScreen: View {
                 ErrorNote(failed, gone: EQWords.Profile.gone, retry: true)
                 // a measurement AutoEq no longer has won't come back by asking again
                 if ErrorWords.kind(of: failed) != .notFound {
-                    Button(EQWords.Picker.tryAgain) { attempt += 1 }
+                    Button(EQWords.Picker.tryAgain.titled) { attempt += 1 }
                         .buttonStyle(DWButtonStyle(size: .small))
                 }
             }
@@ -143,9 +143,9 @@ struct EQProfileScreen: View {
         } label: {
             Group {
                 if used {
-                    Label(EQWords.Profile.used(output.name), systemImage: "checkmark")
+                    Label(TitleCase.named(output.name) { EQWords.Profile.used($0) }, systemImage: "checkmark")
                 } else {
-                    Text(EQWords.Profile.use(output.name))
+                    Text(TitleCase.named(output.name) { EQWords.Profile.use($0) })
                 }
             }
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)

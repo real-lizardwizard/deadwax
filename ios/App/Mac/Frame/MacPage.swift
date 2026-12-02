@@ -43,11 +43,11 @@ enum MacTitle {
         if let top, let name = named(top, playlists: playlists) { return name }
         switch row {
         case .playlist(let id)?:
-            return playlists.first { (playlist: Playlist) -> Bool in playlist.id == id }?.name ?? MacSidebar.label(.playlists)
+            return playlists.first { (playlist: Playlist) -> Bool in playlist.id == id }?.name ?? MacSidebar.label(.playlists).titled
         case let row?:
-            return MacSidebar.label(row)
+            return MacSidebar.label(row).titled
         case nil:
-            return tab.title
+            return tab.title.titled
         }
     }
 

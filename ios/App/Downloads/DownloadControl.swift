@@ -207,7 +207,7 @@ struct DownloadMenuSection: View {
                 : downloads.choices(songs: songs, gone: gone, alone: true)
             Section {
                 ForEach(choices, id: \.self) { choice in
-                    Button(choice.label, systemImage: choice.symbol, role: choice.isDestructive ? .destructive : nil) {
+                    Button(choice.label.titled, systemImage: choice.symbol, role: choice.isDestructive ? .destructive : nil) {
                         act(choice)
                     }
                 }
@@ -285,7 +285,7 @@ struct PlaylistDownloadMenuSection: View {
             if !choices.isEmpty {
                 Section {
                     ForEach(choices, id: \.self) { choice in
-                        Button(choice.label, systemImage: choice.symbol, role: choice.isDestructive ? .destructive : nil) {
+                        Button(choice.label.titled, systemImage: choice.symbol, role: choice.isDestructive ? .destructive : nil) {
                             act(choice)
                         }
                     }

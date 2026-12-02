@@ -161,7 +161,7 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     private func header(_ widths: [Double]) -> some View {
         HStack(spacing: 0) {
             ForEach(columns.indices, id: \.self) { (index: Int) in
-                Text(columns[index].title)
+                Text(columns[index].title.titled)
                     .lineLimit(1)
                     // .cols > div: padding 0 10px
                     .padding(.horizontal, 10)

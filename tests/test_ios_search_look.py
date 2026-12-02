@@ -109,11 +109,11 @@ def test_each_kind_narrows_the_query_and_the_kind_in_use_is_shown():
     tools = body(page, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
     assert ("DWSegmented(options: SearchView.allCases, words: SearchWords.chip, chosen: kind, "
             "spoken: SearchWords.chipsLabel, large: true)") in tools
-    assert "DWPopUp(words: SearchWords.chip(state.view)) { Picker(SearchWords.chipsLabel, selection: kind) {" in tools
+    assert "DWPopUp(words: SearchWords.chip(state.view).titled) { Picker(SearchWords.chipsLabel, selection: kind) {" in tools
     assert ".accessibilityValue(SearchWords.chip(state.view))" in tools
     # a section's See all (the phone's) is the same call, never a filter of the rows
     head = body(screen, "private struct SectionHead: View {")
-    assert "Button { search.choose(SearchView(kind)) } label: { Text(SearchWords.seeAll)" in head
+    assert "Button { search.choose(SearchView(kind)) } label: { Text(SearchWords.seeAll.titled)" in head
     assert ".accessibilityLabel(SearchWords.seeAllLabel(kind))" in head
     # and nothing here narrows the rows itself: every list drawn is the model's
     for name in (SCREEN, MAC_SEARCH):
@@ -235,7 +235,7 @@ def test_each_sources_chip_reaches_its_filter_and_the_cards():
     assert "nonmutating set { choices.filters = newValue }" in sheet and "private var choices: SourcesChoices { kept ?? own }" in sheet
     # each device's chip calls it with its own key, and says whether it is on
     strip = body(sheet, "private struct FilterStrip: View {")
-    assert "Button(chip.label) { toggle(chip.key) } .buttonStyle(DWButtonStyle(kind: chip.on ? .on : .normal, size: .small))" in strip
+    assert "Button(chip.label.titled) { toggle(chip.key) } .buttonStyle(DWButtonStyle(kind: chip.on ? .on : .normal, size: .small))" in strip
     assert "Button { toggle(chip.key) } label: {" in strip
     assert strip.count(".accessibilityAddTraits(chip.on ? .isSelected : [])") == 2
     # and the cards drawn are the ones through the chips as they are now
@@ -258,19 +258,19 @@ def test_the_sort_and_the_sample_rate_set_what_they_say():
     many are shown of those found."""
     sheet = sheet_code()
     choices = body(sheet, "@ViewBuilder private var sortChoices: some View {")
-    assert ("DWPopUp(words: sort.label, size: .small) { Picker(SourcesWords.sortLabel, selection: Binding(get: { sort }, "
+    assert ("DWPopUp(words: sort.label.titled, size: .small) { Picker(SourcesWords.sortLabel, selection: Binding(get: { sort }, "
             "set: { (order: CandidateSort) in sort = order })) {") in choices
-    assert ("DWPopUp(words: SourcesLook.sampleRate(minSampleRate).chip, size: .small) { "
+    assert ("DWPopUp(words: SourcesLook.sampleRate(minSampleRate).chip.titled, size: .small) { "
             "Picker(SourcesLook.sampleRateLabel, selection: Binding(get: { minSampleRate }, "
             "set: { (rate: Double) in minSampleRate = rate })) { ForEach(SourcesLook.sampleRates) "
-            "{ (floor: SourcesLook.SampleRate) in Text(floor.label).tag(floor.value) } }") in choices
+            "{ (floor: SourcesLook.SampleRate) in Text(floor.label.titled).tag(floor.value) } }") in choices
     assert ".accessibilityLabel(SourcesLook.sampleRateLabel) .accessibilityValue(SourcesLook.sampleRate(minSampleRate).label)" \
         in choices
     # the floor kept with the Get's chips and sort (the dock's outlasts its tab)
     assert "nonmutating set { choices.minSampleRate = newValue }" in sheet
     assert "var minSampleRate: Double = 0" in body(sheet, "final class SourcesChoices {")
     # Clear filters shows for the floor too, and clears it
-    assert ("if SourcesLook.pressed(filters, minSampleRate: minSampleRate) > 0 { Button(SourcesWords.clearFilters) "
+    assert ("if SourcesLook.pressed(filters, minSampleRate: minSampleRate) > 0 { Button(SourcesWords.clearFilters.titled) "
             "{ touched = true filters = .none minSampleRate = 0 }") in sheet
     # the count: every folder found, and those through the filters - the foot's two numbers
     found = body(sheet, "private var foundCount: (all: Int, shown: Int)? {")
@@ -301,7 +301,7 @@ def test_the_macs_foot_says_what_the_speeds_are():
 def test_search_soulseek_by_hand_is_requests_toolbar():
     page = flat(bare(source(MAC_SEARCH)))
     tools = body(page, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
-    assert ("if server.access.can(.request) { Button(SearchTable.byHand) { navigation.manualSearch() } "
+    assert ("if server.access.can(.request) { Button(SearchTable.byHand.titled) { navigation.manualSearch() } "
             ".buttonStyle(DWButtonStyle()) .fixedSize() }") in tools
     assert 'public static let byHand = "Search Soulseek by hand…"' in core("SearchTable.swift") \
         or 'byHand = "Search Soulseek by hand\\u{2026}"' in core("SearchTable.swift")
@@ -382,7 +382,7 @@ def test_the_phone_is_flat_in_search_get_and_sources():
     # (R7's review) the pressing's row a flat button: its words and its caret in the accent, Pressing in the second
     # colour; its hint the facts line, the pressings' count with it
     row = body(group, "private func pressingRow(_ view: PressingsView, facts: String) -> some View {")
-    assert "Text(Pressings.picker) .foregroundStyle(DWPalette.t2)" in row
+    assert "Text(Pressings.picker.titled) .foregroundStyle(DWPalette.t2)" in row
     assert "Text(view.chosen?.label ?? \"\") .foregroundStyle(DWPalette.acc)" in row
     assert "DWCaret(colour: DWPalette.acc)" in row and ".accessibilityHint(facts)" in row
     assert "pressingRow(view, facts: factsLine(page))" in group
@@ -391,7 +391,7 @@ def test_the_phone_is_flat_in_search_get_and_sources():
         "GetPageWords.factsLine(page.facts, pressings: model.answer?.releases.count ?? 0) }")
     # Get the album the phone's one primary button, its words alone - no chevron beside it
     get = group[group.index("Button { get(page) } label: {"):]
-    assert get.startswith("Button { get(page) } label: { Text(SourcesWords.getTheAlbum) } "
+    assert get.startswith("Button { get(page) } label: { Text(SourcesWords.getTheAlbum.titled) } "
                           ".buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))")
     assert group.count("kind: .pri") == 1 and "PhoneChevron" not in group and "chevron" not in group
     # a search row's Get is the accent's words alone; › only for a page
@@ -445,7 +445,7 @@ def test_the_facts_line_and_the_strips_at_the_largest_sizes():
     assert ".dynamicTypeSize(...DynamicTypeSize.xxxLarge)" in body(strip, "var body: some View {")
     screen = flat(bare(source(SCREEN)))
     head = body(screen, "private struct SectionHead: View {")
-    assert ("Text(SearchWords.seeAll) .font(Typeface.Phone.text(.small).weight(.semibold)) "
+    assert ("Text(SearchWords.seeAll.titled) .font(Typeface.Phone.text(.small).weight(.semibold)) "
             ".foregroundStyle(DWPalette.acc) .contentShape(DWTarget(face: Rectangle()))") in head
     assert "minHeight" not in head
     heading = body(screen, "private struct SearchHeading<Trailing: View>: View {")
@@ -683,7 +683,7 @@ def test_the_macs_table_keys_clicks_stripes_and_top():
 def test_get_pages_toolbar_is_the_drawings():
     page = flat(bare(source(MAC_GET)))
     # Get the album the primary button, for whoever may get albums; Pressing ▾ today's picker; "N pressings"
-    assert "Button(SourcesWords.getTheAlbum, action: desk.get) .buttonStyle(DWButtonStyle(kind: .pri))" in page
+    assert "Button(SourcesWords.getTheAlbum.titled, action: desk.get) .buttonStyle(DWButtonStyle(kind: .pri))" in page
     assert "desk.pick" in page
     assert "GetPageWords.pressings(" in page
     assert "DWCaret(" in page

@@ -90,8 +90,8 @@ struct MacRequestsPage: View {
                             isPresented: Binding(get: { confirming != nil }, set: { (up: Bool) -> Void in
                                 if !up { confirming = nil }
                             }), titleVisibility: .visible, presenting: confirming) { (row: RequestRow) in
-            Button(row.cancelWords.action, role: .destructive) { confirmed(row.key) }
-            Button(RequestWords.keepIt, role: .cancel) {}
+            Button(row.cancelWords.action.titled, role: .destructive) { confirmed(row.key) }
+            Button(RequestWords.keepIt.titled, role: .cancel) {}
                 .returnCancels()
         }
         .onChange(of: board) { (_: RequestsView, now: RequestsView) -> Void in
@@ -131,7 +131,7 @@ struct MacRequestsPage: View {
                 }
                 field(ManualSearch.artistField, text: $artist, .artist, width: RequestTools.artistField(fit))
                 field(ManualSearch.albumField, text: $album, .album, width: RequestTools.albumField(fit))
-                Button(ManualSearch.search) { search() }
+                Button(ManualSearch.search.titled) { search() }
                     .buttonStyle(DWButtonStyle())
                     .disabled(!searchable)
                     .accessibilityLabel(ManualSearch.title)
@@ -146,7 +146,7 @@ struct MacRequestsPage: View {
                 DWSegmented(options: RequestFilter.allCases, words: { (option: RequestFilter) -> String in option.label },
                             chosen: $filter, spoken: RequestFilter.spoken, large: true)
                 Spacer(minLength: 0)
-                Button(RequestWords.clearDone) { clear() }
+                Button(RequestWords.clearDone.titled) { clear() }
                     .buttonStyle(DWButtonStyle())
                     .disabled(!clearable(board))
             }
@@ -185,15 +185,15 @@ struct MacRequestsPage: View {
 
     /// The folded toolbar's pop-up, named for what the table shows: All, Active or Done, and Clear done under them.
     private func shownMenu(_ board: RequestsView) -> some View {
-        DWPopUp(words: filter.label) {
+        DWPopUp(words: filter.label.titled) {
             Picker(RequestFilter.spoken, selection: $filter) {
                 ForEach(RequestFilter.allCases, id: \.self) { (option: RequestFilter) in
-                    Text(option.label).tag(option)
+                    Text(option.label.titled).tag(option)
                 }
             }
             .pickerStyle(.inline)
             Divider()
-            Button(RequestWords.clearDone) { clear() }
+            Button(RequestWords.clearDone.titled) { clear() }
                 .disabled(!clearable(board))
         }
         .accessibilityLabel(RequestFilter.spoken)
@@ -383,7 +383,7 @@ struct MacRequestsPage: View {
         HStack(spacing: 0) {
             ForEach(Array(RequestColumns.Column.allCases.enumerated()), id: \.element) {
                 (index: Int, column: RequestColumns.Column) in
-                Text(RequestColumns.title(column))
+                Text(RequestColumns.title(column).titled)
                     .font(Typeface.Mac.text(.label).weight(.semibold))
                     .foregroundStyle(DWPalette.label)
                     .lineLimit(1)
@@ -405,7 +405,7 @@ struct MacRequestsPage: View {
 
     /// A heading's line (.row.grp): its words 10 in, on its own ground.
     private func groupLine(_ title: String) -> some View {
-        Text(title)
+        Text(title.titled)
             .font(Typeface.Mac.text(.label).weight(.semibold))
             .foregroundStyle(DWPalette.label)
             .lineLimit(1)
@@ -462,7 +462,7 @@ struct MacRequestsPage: View {
         // the right-click: everything the row offers, its buttons' and its •••'s
         .macContextMenu {
             ForEach(offered, id: \.self) { (action: RequestAction) in
-                Button(action.words(row)) { act(action, row) }
+                Button(action.words(row).titled) { act(action, row) }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -609,7 +609,7 @@ struct MacRequestsPage: View {
             if !more.isEmpty {
                 Menu {
                     ForEach(more, id: \.self) { (action: RequestAction) in
-                        Button(action.words(row)) { act(action, row) }
+                        Button(action.words(row).titled) { act(action, row) }
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -627,16 +627,16 @@ struct MacRequestsPage: View {
     @ViewBuilder private func button(_ action: RequestAction, _ row: RequestRow) -> some View {
         switch action {
         case .cancel:
-            Button(action.words(row)) { act(.cancel, row) }
+            Button(action.words(row).titled) { act(.cancel, row) }
                 .buttonStyle(DWButtonStyle(size: .small))
                 .disabled(row.cancel == .cancelling || !reachability.online)
                 // Leave's reason: who else asked for it
                 .help([RequestWords.cancelLabel(row), row.askedBy].compactMap { $0 }.joined(separator: "\n"))
         case .nextPeer:
-            Button(action.words(row)) { act(.nextPeer, row) }
+            Button(action.words(row).titled) { act(.nextPeer, row) }
                 .buttonStyle(DWButtonStyle(kind: Self.nextKind(row), size: .small))
         case .askAgain:
-            Button(action.words(row)) { act(.askAgain, row) }
+            Button(action.words(row).titled) { act(.askAgain, row) }
                 .buttonStyle(DWButtonStyle(size: .small))
         case .play:
             Button {
@@ -645,12 +645,12 @@ struct MacRequestsPage: View {
                 HStack(spacing: 6) {
                     SharpSymbol(.play)
                         .font(Typeface.symbol(.caption2))
-                    Text(action.words(row))
+                    Text(action.words(row).titled)
                 }
             }
             .buttonStyle(DWButtonStyle(size: .small))
         case .open:
-            Button(action.words(row)) { act(.open, row) }
+            Button(action.words(row).titled) { act(.open, row) }
                 .buttonStyle(DWButtonStyle(size: .small))
                 .opacity(requests.opening == row.key ? DWPalette.off : 1)
         }

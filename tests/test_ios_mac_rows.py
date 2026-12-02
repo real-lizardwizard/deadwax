@@ -479,7 +479,7 @@ def test_the_menu_draws_row_size_under_refresh():
     code = bare(source(COMMANDS))
     commands = code[code.index("struct MacCommands: Commands {"):code.index("final class TextEditing")]
     view = flat(commands)
-    assert ("CommandGroup(after: .toolbar) { item(.refresh, state) Divider() Menu(MacMenu.Words.rowSize) "
+    assert ("CommandGroup(after: .toolbar) { item(.refresh, state) Divider() Menu(MacMenu.Words.rowSize.titled) "
             "{ rowSizes(state) } }") in view
     sizes_ = flat(body(commands, "@ViewBuilder private func rowSizes("))
     assert "let sections = MacMenu.rowSize(state)" in sizes_ and "if index > 0 { Divider() }" in sizes_
@@ -525,7 +525,7 @@ def test_every_tick_carries_its_click_out():
     commands = bare(source(COMMANDS))
     menus = commands[commands.index("struct MacCommands: Commands {"):commands.index("final class TextEditing")]
     tick = flat(body(menus, "private func tick("))
-    assert tick == ("private func tick(_ item: MacMenu.Item) -> some View { Toggle(item.words, isOn: Binding(get: "
+    assert tick == ("private func tick(_ item: MacMenu.Item) -> some View { Toggle(item.words.titled, isOn: Binding(get: "
                     "{ item.ticked }, set: { (_: Bool) -> Void in perform(item.command) })) "
                     ".keyboardShortcut(Self.shortcut(item.shortcut)) .disabled(!item.enabled) }"), tick
     # the one Toggle and the one Binding: every tick is tick()'s

@@ -119,7 +119,7 @@ struct PhoneMetaLink: View {
 
     var body: some View {
         HStack(spacing: CGFloat(PhoneLook.linkGap)) {
-            Text(words)
+            Text(words.titled)
             DWCaret(colour: DWPalette.acc)
         }
         .font(Typeface.Phone.text(.meta))

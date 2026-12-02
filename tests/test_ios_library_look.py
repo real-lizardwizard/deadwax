@@ -371,7 +371,7 @@ def test_each_pages_line_holds_its_own_then_grid_list_and_yours_all():
     words, end = meta.split("} trailing: {")
     assert "return PhoneMeta(count: count) { Button {" in words, "the count, then New playlist…"
     # New playlist… opens its sheet - its tap does nothing else, and nothing stands in its way but deadwax out of reach
-    tap = re.search(r"Button \{ (.*?) \} label: \{ Text\(PlaylistWords\.newPlaylistRow\)", words)
+    tap = re.search(r"Button \{ (.*?) \} label: \{ Text\(PlaylistWords\.newPlaylistRow\.titled\)", words)
     assert tap and tap.group(1) == "newSheet = NewSheet()", words
     assert end.strip() == "LibraryLineEnd(page: .playlists, sides: sides) } }", end
     assert ".disabled(!online) .opacity(online ? 1 : DWPalette.off)" in words, "offered only while deadwax answers"
@@ -502,7 +502,7 @@ def test_the_chosen_one_is_underlined_and_purple_words_only_open_something():
         meta = flat(body(bare(source(name)), "private func meta("))
         assert re.search(r"\} label: \{ PhoneMetaLink\(words: \w+\.\w+\.label\) \} \.menuIndicator\(\.hidden\)", meta), name
     playlists = flat(body(bare(source("Playlists/PlaylistsScreen.swift")), "private func meta("))
-    assert ("Text(PlaylistWords.newPlaylistRow) .font(Typeface.Phone.text(.meta)) .foregroundStyle(DWPalette.acc)"
+    assert ("Text(PlaylistWords.newPlaylistRow.titled) .font(Typeface.Phone.text(.meta)) .foregroundStyle(DWPalette.acc)"
             in playlists), playlists
 
 
@@ -892,7 +892,7 @@ def test_every_play_is_in_the_tap_with_the_songs_in_hand():
     assert ".disabled(!playable)" in artists and "return chosen.asks.playable" in artists
     assert "player.play(artist: chosen.asks.answers, shuffle: false)" in body(artists, "private func play()")
     for code in (albums, artists):
-        assert "Button(action: play)" in code and "Button(ShuffleWords.shuffle, action: shuffle)" in code
+        assert "Button(action: play)" in code and "Button(ShuffleWords.shuffle.titled, action: shuffle)" in code
 
 
 # ----------------------------------------------------------------------------- the Mac's column lists
@@ -1004,7 +1004,7 @@ def test_the_macs_grid_selects_nothing():
         tools = flat(body(code, "@ViewBuilder private var tools: some View"))
         assert "LibraryColumnWords.playHelp(list: library.layout == .list, selected: selected != nil," in tools, name
         # Shuffle works in Grid as in List
-        shuffle = tools[tools.index("Button(ShuffleWords.shuffle, action: shuffle)"):tools.index("MacGroove()")]
+        shuffle = tools[tools.index("Button(ShuffleWords.shuffle.titled, action: shuffle)"):tools.index("MacGroove()")]
         assert "layout" not in shuffle and ".disabled(!shuffleCan.starts)" in shuffle, name
 
 

@@ -51,7 +51,7 @@ struct EQFilterEditor: View {
         let gone = EQScreenRules.goneLine(.pushed(page.output, route: eq.route.key), name: output.name)
         let title = EQWords.Editor.title(EQAdvancedRules.number(of: page.id, in: correction) ?? 0)
         EQPageScroll {
-            EQPageTitle(words: title)
+            EQPageTitle(words: title.titled)
             if let filter {
                 curveSection(filter, output: output, gone: gone)
                 typeSection(filter, output: output)
@@ -76,7 +76,7 @@ struct EQFilterEditor: View {
                     eq.deleteFilter(page.id, for: output)
                     goBack()
                 } label: {
-                    Text(EQWords.Editor.deleteFilter)
+                    Text(EQWords.Editor.deleteFilter.titled)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                         .multilineTextAlignment(.center)
                 }
@@ -84,7 +84,7 @@ struct EQFilterEditor: View {
                 .padding(.top, Platform.mac ? 0 : CGFloat(PhoneLook.groupAbove))
             }
         }
-        .navigationTitle(title)
+        .navigationTitle(title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .eqDoneButton()
         .eqDockBack(.filter(page))
@@ -160,7 +160,7 @@ struct EQFilterEditor: View {
                     .foregroundStyle(EQPageLook.rowText)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                DWPopUp(words: EQWords.Advanced.type(f.kind), size: Platform.mac ? .small : .standard) {
+                DWPopUp(words: EQWords.Advanced.type(f.kind).titled, size: Platform.mac ? .small : .standard) {
                     ForEach(EQKind.allCases, id: \.self) { (kind: EQKind) in
                         Button {
                             // (R17's review) the type it is already, chosen again: nothing changes - neither what is
@@ -170,9 +170,9 @@ struct EQFilterEditor: View {
                             edit(EQEditorRules.changingKind(f, to: kind), output)
                         } label: {
                             if kind == f.kind {
-                                Label(EQWords.Advanced.type(kind), systemImage: "checkmark")
+                                Label(EQWords.Advanced.type(kind).titled, systemImage: "checkmark")
                             } else {
-                                Text(EQWords.Advanced.type(kind))
+                                Text(EQWords.Advanced.type(kind).titled)
                             }
                         }
                     }
@@ -220,7 +220,7 @@ struct EQFilterEditor: View {
             field(which, label: label, unit: unit, filter: f, output: output, steps: true)
                 .eqPageRow()
             if which != .q, let converted = EQEditorRules.usingQ(f) {
-                Button(EQWords.Editor.useQ) {
+                Button(EQWords.Editor.useQ.titled) {
                     editedElsewhere()
                     edit(converted, output)
                 }
