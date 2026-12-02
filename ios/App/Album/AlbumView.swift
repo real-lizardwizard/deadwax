@@ -45,13 +45,20 @@ import SwiftUI
 ///   own model and actions (AlbumDesk): every load, wait, levels warmed and let go, New mark seen and announcement stays
 ///   this page's - the Mac draws, nothing more. On the iPhone there is no desk (`init(route:)`).
 ///
-/// ABOUT (Last.fm, slice A4 - lastfm.md 3.9; notes/ios.md "Last.fm, slice A4"): at the page's foot, under the songs'
-/// line, "About" - deadwax's description of the album (Last.fm's words first, else Wikipedia's, else Navidrome's), with
-/// Wikidata's subtitle, four lines and More (AboutSection; on the Mac, the desk's `about`). Asked by its release group -
-/// the id bridge's (the web's own source) once it has answered, else what the library's folders of its pressing say
-/// (`/library/owned`, asked if it isn't in hand - and again as deadwax comes back - and waited for until it answers or
-/// fails) - and Navidrome's id, once the album is in hand (`aboutQuestion`); absent with no words. (A4's review) One
-/// answer drawn, never Navidrome's words and then another's in their place.
+/// ABOUT (Last.fm, slice A4 - lastfm.md 3.9; notes/ios.md "Last.fm, slice A4"): "About" - deadwax's description of the
+/// album (Last.fm's words first, else Wikipedia's, else Navidrome's), with Wikidata's subtitle, its lines and More
+/// (AboutSection; on the Mac, the desk's `about`). Asked by its release group - the id bridge's (the web's own source)
+/// once it has answered, else what the library's folders of its pressing say (`/library/owned`, asked if it isn't in
+/// hand - and again as deadwax comes back - and waited for until it answers or fails) - and Navidrome's id, once the
+/// album is in hand (`aboutQuestion`); absent with no words. (A4's review) One answer drawn, never Navidrome's words and
+/// then another's in their place.
+///
+/// (About at the top, 2 Dec - notes/ios.md "About at the top (2 Dec)"; James: "Let's make it consistently at the
+/// top.") On the phone, under the hero - its Play and Shuffle - and what is said beside it (the mine block, the quiet
+/// lines), over the songs - (App Design's amendment, 2 Dec) short there (AboutShort): no heading drawn, no subtitle
+/// until More, two lines; on the Mac in the header, under the status words. What it holds (`aboutNow`, the model's
+/// AboutBlock.Slot): a kept answer at once; with none kept, the room the block takes, held until the answer lands - the
+/// words fading in - or closing once for none; drawn eased (`aboutShown`, AboutEasing), at once with Reduce Motion.
 struct AlbumView<Desk: View>: View {
     let route: AlbumRoute
     /// (R5) The Mac's album page, drawn in the List's place - none on the iPhone.
@@ -80,6 +87,8 @@ struct AlbumView<Desk: View>: View {
     /// (A4's review) `/library/owned`'s count of ends (SearchModel.ownedAnswers) as this page asked it - nil until it
     /// has: About's release group, without the bridge's, is the library's folders' word, waited for until it is in.
     @State private var ownedSince: Int?
+    /// (About at the top) About's place as drawn - `aboutNow`, each change after the first eased (AboutEasing).
+    @State private var aboutShown: AboutBlock.Slot?
     @AccessibilityFocusState private var noteFocused: Bool
 
     /// (R5) The Mac's: the album drawn by `desk` (MacAlbumPage).
@@ -124,6 +133,11 @@ struct AlbumView<Desk: View>: View {
     /// (A4) About asked for the page and the question, and whether deadwax can be reached - so only the newest draws.
     private var aboutKey: String { "\(taskKey)|\(aboutQuestion.token)|\(reachability.online)" }
 
+    /// (About at the top) What About's place holds for the page now - from its first frame (AboutModel.slot).
+    private var aboutNow: AboutBlock.Slot {
+        model.about.slot(for: taskKey, person: server.person, question: aboutQuestion, online: reachability.online)
+    }
+
     var body: some View {
         let download = downloads.album(model.songs)
         let offline = !reachability.online
@@ -131,6 +145,7 @@ struct AlbumView<Desk: View>: View {
                                      anyHere: download.hasSongsHere, device: Platform.device)
         let playable = self.playable
         let can = pullCan(playable)
+        let about = aboutShown ?? aboutNow
         Group {
             if let desk, Platform.mac {
                 desk(AlbumDesk(model: model, download: download, playable: playable, offline: offline || model.goneButHere,
@@ -142,11 +157,13 @@ struct AlbumView<Desk: View>: View {
                                    Task { await model.change(action, client: server.client, library: library, downloads: downloads) }
                                },
                                refresh: { refresh() }, asked: { askedHere = true },
-                               about: model.about.drawn(for: taskKey)))
+                               about: about))
             } else {
-                page(download: download, offline: offline, note: note, can: can, playable: playable)
+                page(download: download, offline: offline, note: note, can: can, playable: playable, about: about)
             }
         }
+        // (About at the top) About's place drawn eased as it changes - the room closing, the words fading in
+        .modifier(AboutEasing(now: aboutNow, shown: $aboutShown))
         // (the Mac app, slice 2) ⌘R: the •••'s Refresh, while the page shows; nothing on the iPhone
         .refreshCommand { refresh() }
         .navigationTitle(model.name)
@@ -208,9 +225,10 @@ struct AlbumView<Desk: View>: View {
         }
     }
 
-    /// The phone's page (and the iPhone's only): the List of the hero, the notes, the songs and the footer.
+    /// The phone's page (and the iPhone's only): the List of the hero, the notes, (About at the top) About, the songs and
+    /// the footer.
     private func page(download: AlbumDownload, offline: Bool, note: String?, can: ShuffleCan,
-                      playable: [Song]) -> some View {
+                      playable: [Song], about: AboutBlock.Slot) -> some View {
         List {
             AlbumHero(model: model, download: download, playable: !playable.isEmpty,
                       play: { play(at: 0) }, shuffle: { play(at: nil, shuffle: true) })
@@ -278,6 +296,15 @@ struct AlbumView<Desk: View>: View {
             }
 
             if let album = model.album {
+                // (About at the top) About, over the songs - its words, or the room they take while they come; no row
+                // at all for none. (App Design's amendment) Short on this page, so the songs start on the first screen
+                if about != .absent {
+                    AboutShort(slot: about)
+                        .listRowInsets(EdgeInsets(top: 0, leading: AlbumPageLook.heroSide, bottom: 0,
+                                                  trailing: AlbumPageLook.heroSide))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
                 songs(album, download: download, offline: offline || model.goneButHere)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.footer)
@@ -290,12 +317,6 @@ struct AlbumView<Desk: View>: View {
                 .foregroundStyle(DWPalette.t3)
                 .listRowSeparator(.hidden, edges: .bottom)
                 .listRowBackground(Color.clear)
-                // (A4) About, under the songs' line, at the page's foot
-                if let about = model.about.drawn(for: taskKey) {
-                    AboutSection(drawn: about)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
             }
         }
         .listStyle(.plain)
@@ -572,8 +593,9 @@ struct AlbumDesk {
     let refresh: () -> Void
     /// A download asked for from the page: its end is announced while the page is on top.
     let asked: () -> Void
-    /// (A4) About's words for the page - nil for none.
-    let about: AboutBlock.Drawn?
+    /// (A4) About for the page - (About at the top) what its place holds, as the page draws it: its words, the room
+    /// held while they come, or nothing.
+    let about: AboutBlock.Slot
 }
 
 /// A page's own quiet line (3.7): a state in words, not a failure - "This album isn't on this phone - it plays once

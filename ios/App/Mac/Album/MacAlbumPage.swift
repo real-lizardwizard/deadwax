@@ -29,14 +29,18 @@ import SwiftUI
 /// - Properties (.group): Released, Added, Format, Size (every disc's, or none), and Album info's Folder or Folders -
 ///   whenever Album info would show it (AlbumInfo.server, for whoever may see folders): the id bridge's answer, asked
 ///   here when the page's model hasn't it (with logins off, or break-glass, the model asks it for nobody's library).
-/// - (Last.fm, slice A4 - lastfm.md 3.9) About (.group, as Properties): under Properties, at the page's foot - deadwax's
-///   description of the album, Wikidata's subtitle, four lines and More, the link; the words one VoiceOver element, the
-///   legend a header of its own. (A4's review) The page doesn't scroll, and the songs' box's least always wins: About
-///   is laid out before the box (its priority) in what the box's least leaves it - its four lines, never grown in place,
-///   when they fit (at the opening window's height they always do), else one row, its heading and More… (a short
-///   window). More, in the block or the row, opens the whole words beside the page (AboutWhole, a popover: scrolling
-///   inside past 360, the link in it). The row's height (`aboutLeast`) is counted in what the box has left, as
-///   Properties is, so the row is never pushed off the page nor drawn a sliver.
+/// - (Last.fm, slice A4 - lastfm.md 3.9) About: deadwax's description of the album, Wikidata's subtitle, its lines and
+///   More, the link; the words one VoiceOver element, its heading a header of its own. (About at the top, 2 Dec -
+///   notes/ios.md "About at the top (2 Dec)") In the hero, as Album.dc.html draws the description: the last of the
+///   words beside the cover, 10 under the status words, at most 420 wide - its heading in the legend's face
+///   (MacAboutHeading), then three lines - or, while an answer is still to come, the room they take (AboutPlace). (A4's
+///   review, kept) The page doesn't scroll, and the songs' box's least always wins: the hero is laid out before the box
+///   (its priority) and About last in it (its own), in what the box's least leaves - the lines, never grown in place,
+///   when they fit, else one row, its heading and More… (a short window). (App Design's amendment, 2 Dec) And the
+///   lines only when the songs' box loses nothing by them against the page as A4 drew it (`aboutUnfolds`): in the
+///   windows between, the row. More, in the block or the row, opens the whole words beside the page (AboutWhole, a
+///   popover: scrolling inside past 360, the link in it). The row's height (`aboutLeast`) is counted in the hero's
+///   least, so the row is never pushed off the page nor drawn a sliver.
 /// - The status bar: the songs, their length and their size.
 /// - "Yesterday" is the calendar's, read against a `now` taken again at a day's change.
 struct MacAlbumPage: View {
@@ -56,10 +60,17 @@ struct MacAlbumPage: View {
     /// (R5's review) The id bridge's answer for Properties' folder, asked here when the page's model asked none.
     @State private var bridged: StoreAlbum?
     /// (The Mac's Row Size, after review) The page as tall as the window gives it, the hero and Properties as drawn:
-    /// what the songs' box has left (`boxRoom`). 0 until measured.
+    /// what the songs' box has left (`boxRoom`). 0 until measured. (About at the top) The hero's words above About -
+    /// never About itself, whose lines or row turn on what the box leaves (`heroLeast`).
     @State private var pageTall: Double = 0
-    @State private var heroTall: Double = 0
+    @State private var wordsTall: Double = 0
     @State private var propertiesTall: Double = 0
+    /// (About at the top's second review) What About draws - its lines (true) or its row - following `aboutUnfolds`:
+    /// nil until the page, the hero's words and Properties are measured, About drawn unseen till then, so the first
+    /// it shows is the page's own choice; the first choice at once, every flip after it (a window dragged across the
+    /// height, the Played line or the chips coming in near it) eased as About's other changes are.
+    @State private var aboutFolding: Bool?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The columns (Album.dc.html's .cols): Title takes what the others leave.
     static let columns = [
@@ -108,17 +119,55 @@ struct MacAlbumPage: View {
 
     /// (The Mac's Row Size, after review) What the songs' box has left on the page: the page's height less its edges,
     /// the gap above the box, the hero and Properties, as they are drawn now (MacRowSize.boxRoom) - nil until measured.
-    /// (A4's review) Less About's least - its one row - while there is an About: the box's least never takes the room
-    /// that row needs, and what is left over the least is About's four lines' when they fit.
+    /// (About at the top) The hero at its least (`heroLeast`): About's one row counted in it, so the box's least never
+    /// takes the room that row needs, and what is left over the least is About's lines' when they fit.
     private var boxRoom: Double? {
         MacRowSize.boxRoom(page: pageTall,
-                           around: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove) + heroTall + propertiesTall
-                               + aboutLeast)
+                           around: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove) + heroLeast + propertiesTall)
     }
 
-    /// (A4's review) The least About takes on the page - its one row (MacAlbumAboutDrawn.rowTall) - none without one.
+    /// (About at the top) The least the hero takes: the cover, or the words beside it and About's least under them,
+    /// whichever is taller. The words are measured, About's least is a number - never About as drawn, so its lines or
+    /// its row never feed back into the room they are chosen by.
+    private var heroLeast: Double {
+        max(Double(Drawn.cover), wordsTall + aboutLeast)
+    }
+
+    /// (A4's review) The least About takes on the page - its one row (MacAlbumAboutDrawn.rowTall) - none without one:
+    /// (About at the top) while its place holds the words or the room, beside an album in hand.
     private var aboutLeast: Double {
-        desk.about == nil ? 0 : MacAlbumAboutDrawn.rowTall
+        aboutShown ? MacAlbumAboutDrawn.rowTall : 0
+    }
+
+    /// (About at the top) Whether the hero draws About's place: the album in hand, and its words or the room for them.
+    private var aboutShown: Bool {
+        desk.model.album != nil && desk.about != .absent
+    }
+
+    /// (About at the top - App Design's amendment, 2 Dec) Whether About may unfold - its lines - or stays folded to its
+    /// row: unfolded only when the songs' box loses nothing by it against the page as A4 drew it, and keeps its least
+    /// (AboutBlock.MacAlbumRoom). Worked from the page, the hero's words above About, Properties and the box's rows -
+    /// nothing that turns on the choice - so a window dragged taller or shorter flips it once, at one height. Nil
+    /// until the page is measured (`aboutFolding`: About unseen till then) - (About at the top's third review)
+    /// Properties only when it draws its box: with no facts it draws nothing and is never measured, and About must
+    /// not wait on it for the page's life.
+    private var aboutUnfolds: Bool? {
+        guard pageTall > 0, wordsTall > 0, propertiesTall > 0 || !propertiesDrawn else { return nil }
+        let songs = desk.model.songs.count
+        let headings = MacAlbumFacts.songLines(desk.model.songs, headings: desk.model.headings).count - songs
+        let room = AboutBlock.MacAlbumRoom(page: pageTall, edges: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove),
+                                           cover: Double(Drawn.cover), words: wordsTall, properties: propertiesTall,
+                                           whole: rowSize.boxHeight(rows: songs, headings: headings),
+                                           least: rowSize.boxLeast(rows: songs, headings: headings))
+        return room.unfolds(block: MacAlbumAboutDrawn.block,
+                            before: (block: MacAlbumAboutDrawn.before, row: MacAlbumAboutDrawn.beforeRow))
+    }
+
+    /// (About at the top's third review) Whether Properties draws its box - only with facts to show
+    /// (`propertyFacts`, as `properties` draws them): none, and there's nothing of it to measure.
+    private var propertiesDrawn: Bool {
+        guard let album = desk.model.album else { return false }
+        return !propertyFacts(album).isEmpty
     }
 
     var body: some View {
@@ -130,12 +179,10 @@ struct MacAlbumPage: View {
             }
         } content: {
             VStack(alignment: .leading, spacing: 0) {
+                // (About at the top) the hero, About in it, laid out before the songs' box - in what the box's least
+                // leaves it
                 hero
-                    .onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in
-                        Double(frame.size.height)
-                    } action: { (now: Double) -> Void in
-                        heroTall = now
-                    }
+                    .layoutPriority(2)
                 if let album = model.album {
                     songs(album)
                         .padding(.top, Drawn.boxAbove)
@@ -146,12 +193,6 @@ struct MacAlbumPage: View {
                         } action: { (now: Double) -> Void in
                             propertiesTall = now
                         }
-                    // (A4) About, at the page's foot - (A4's review) laid out before the songs' box, in what the
-                    // box's least leaves it
-                    if let about = desk.about {
-                        About(drawn: about)
-                            .layoutPriority(2)
-                    }
                 } else {
                     waiting
                         .padding(.top, Drawn.boxAbove)
@@ -165,6 +206,15 @@ struct MacAlbumPage: View {
                 Double(frame.size.height)
             } action: { (now: Double) -> Void in
                 pageTall = now
+            }
+            // (About at the top's second review) About's lines or row: the first measured choice at once, a flip after
+            // it eased - at once with Reduce Motion
+            .onChange(of: aboutUnfolds, initial: true) { (_: Bool?, now: Bool?) -> Void in
+                guard let now, aboutFolding != nil else {
+                    aboutFolding = now
+                    return
+                }
+                withAnimation(reduceMotion ? nil : AboutDrawn.settle) { aboutFolding = now }
             }
         }
         .macStatus(MacStatusItems.Items(leading: MacAlbumFacts.status(model.songs)))
@@ -330,33 +380,50 @@ struct MacAlbumPage: View {
                 .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
-                Text(model.name)
-                    .font(Typeface.Mac.text(.h1).weight(.bold))
-                    .foregroundStyle(DWPalette.text)
-                    .lineLimit(2)
-                    .accessibilityAddTraits(.isHeader)
-                if !model.artist.isEmpty {
-                    artistLine
-                        .padding(.top, 4)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(model.name)
+                        .font(Typeface.Mac.text(.h1).weight(.bold))
+                        .foregroundStyle(DWPalette.text)
+                        .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
+                    if !model.artist.isEmpty {
+                        artistLine
+                            .padding(.top, 4)
+                    }
+                    if !model.meta.isEmpty {
+                        Text(model.meta)
+                            .font(Typeface.Mac.text(.base))
+                            .foregroundStyle(DWPalette.t2)
+                            .lineLimit(1)
+                            .padding(.top, 4)
+                    }
+                    if let album = model.album, let played = MacAlbumFacts.played(album, now: now) {
+                        Text(played)
+                            .font(Typeface.Mac.text(.small))
+                            .foregroundStyle(DWPalette.t3)
+                            .lineLimit(1)
+                            .padding(.top, 4)
+                    }
+                    chips
+                        .padding(.top, 10)
+                    mine
+                    lines
                 }
-                if !model.meta.isEmpty {
-                    Text(model.meta)
-                        .font(Typeface.Mac.text(.base))
-                        .foregroundStyle(DWPalette.t2)
-                        .lineLimit(1)
-                        .padding(.top, 4)
+                .onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in
+                    Double(frame.size.height)
+                } action: { (now: Double) -> Void in
+                    wordsTall = now
                 }
-                if let album = model.album, let played = MacAlbumFacts.played(album, now: now) {
-                    Text(played)
-                        .font(Typeface.Mac.text(.small))
-                        .foregroundStyle(DWPalette.t3)
-                        .lineLimit(1)
-                        .padding(.top, 4)
+                // (About at the top) About, the last of the hero's words - laid out after them, in what they leave
+                if aboutShown {
+                    // (About at the top's second review) unseen, untouchable and unread until the page is measured
+                    About(slot: desk.about, unfolds: aboutFolding ?? true)
+                        .opacity(aboutFolding == nil ? 0 : 1)
+                        .allowsHitTesting(aboutFolding != nil)
+                        .accessibilityHidden(aboutFolding == nil)
+                        .layoutPriority(-1)
+                        .transition(.opacity)
                 }
-                chips
-                    .padding(.top, 10)
-                mine
-                lines
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -620,9 +687,7 @@ struct MacAlbumPage: View {
     // MARK: Properties
 
     @ViewBuilder private func properties(_ album: Album) -> some View {
-        // Album info's own row, by its rule - "Folder" or "Folders" - from the model's bridge answer or this page's
-        let folder = AlbumInfo.server(store: desk.model.store ?? bridged, folders: server.access.isAdmin).first
-        let facts = MacAlbumFacts.properties(album, songs: desk.model.songs, folder: folder)
+        let facts = propertyFacts(album)
         let left: Set<String> = [MacAlbumFacts.Words.released, MacAlbumFacts.Words.added]
         if !facts.isEmpty {
             MacGroupBox(legend: MacAlbumFacts.Words.properties, ground: DWPalette.bg) {
@@ -637,50 +702,84 @@ struct MacAlbumPage: View {
         }
     }
 
+    /// Properties' facts: the album's, its songs', and Album info's own row, by its rule - "Folder" or "Folders" -
+    /// from the model's bridge answer or this page's. (About at the top's third review) One place, so the box and
+    /// `propertiesDrawn` never disagree.
+    private func propertyFacts(_ album: Album) -> [MacAlbumFacts.Fact] {
+        let folder = AlbumInfo.server(store: desk.model.store ?? bridged, folders: server.access.isAdmin).first
+        return MacAlbumFacts.properties(album, songs: desk.model.songs, folder: folder)
+    }
+
     // MARK: (Last.fm, slice A4) About
 
-    /// (A4's review) About on the page that doesn't scroll: its four lines in the page's own section style - a group
-    /// box on the page's ground, as Properties is, 22 under it - their height their own (never grown in place), when the
-    /// page has room for them; else (ViewThatFits) one row, its heading and More…. More, in either, opens the whole words
-    /// beside the page (AboutWhole, in a popover). The words ONE VoiceOver element (AboutSpoken), the legend and the
-    /// row's heading headers of their own.
+    /// (About at the top) About in the hero, on the page that doesn't scroll: 10 under the status words, its heading in
+    /// the legend's face (MacAboutHeading) and 6 under it the words, at most 420 wide - its lines, their height their
+    /// own (never grown in place), when the hero has room for them; else (ViewThatFits) one row, its heading and More….
+    /// While an answer is still to come, the same place held unseen (AboutPlace's room; the row's room the row). More,
+    /// in either, opens the whole words beside the page (AboutWhole, in a popover). The words ONE VoiceOver element
+    /// (AboutSpoken), the heading a header of its own. (App Design's amendment, 2 Dec) The lines only where the page
+    /// says the songs lose nothing by them (`unfolds`, MacAlbumPage's aboutUnfolds); else the row whatever the room.
     private struct About: View {
-        let drawn: AboutBlock.Drawn
+        let slot: AboutBlock.Slot
+        let unfolds: Bool
 
         /// The whole words open beside the page.
         @State private var whole = false
 
         var body: some View {
-            ViewThatFits(in: .vertical) {
-                AboutBlockView(drawn: drawn, faces: MacAlbumAboutDrawn.faces,
-                               opens: { () -> Void in whole = true }) { (words: AboutWordsElement) in
-                    MacGroupBox(legend: AboutWords.heading, ground: DWPalette.bg) {
-                        words
+            Group {
+                if unfolds {
+                    ViewThatFits(in: .vertical) {
+                        block
+                        row
                     }
-                    .padding(.top, Drawn.propertiesAbove)
+                } else {
+                    row
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                row
             }
             .appPopover(isPresented: $whole) {
-                AboutWhole(drawn: drawn, faces: MacAlbumAboutDrawn.faces)
+                if let drawn = slot.drawn {
+                    AboutWhole(drawn: drawn, faces: MacAlbumAboutDrawn.faces)
+                }
             }
-            .onChange(of: drawn) { (_: AboutBlock.Drawn, _: AboutBlock.Drawn) -> Void in whole = false }
+            .onChange(of: slot) { (_: AboutBlock.Slot, _: AboutBlock.Slot) -> Void in whole = false }
         }
 
-        /// The page too short for the four lines: About's heading, as the legend draws it, and More… beside it.
-        private var row: some View {
-            HStack(alignment: .center, spacing: AboutDrawn.macRowGap) {
-                Text(AboutWords.heading)
-                    .font(Typeface.Mac.text(.label).weight(.semibold))
-                    .foregroundStyle(DWPalette.label)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
+        /// About's lines: its heading, 6, the words - or the room they take, held.
+        private var block: some View {
+            AboutPlace(slot: slot, faces: MacAlbumAboutDrawn.faces,
+                       opens: { () -> Void in whole = true }) { (words: AboutWordsElement) in
+                VStack(alignment: .leading, spacing: AboutDrawn.gap) {
+                    MacAboutHeading()
+                    words
+                }
+                .padding(.top, AboutDrawn.macAlbumAbove)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+
+        /// The hero too short for the lines, or the songs losing by them: About's heading and More… beside it - held
+        /// unseen as the room is.
+        @ViewBuilder private var row: some View {
+            let drawn = HStack(alignment: .center, spacing: AboutDrawn.macRowGap) {
+                MacAboutHeading()
                 Button(AboutWords.moreWords) { whole = true }
                     .buttonStyle(DWButtonStyle(size: .small))
                 Spacer(minLength: 0)
             }
-            .padding(.top, AboutDrawn.macRowAbove)
+            .padding(.top, AboutDrawn.macAlbumAbove)
+            switch slot {
+            case .words:
+                drawn
+                    .transition(.opacity)
+            case .room:
+                drawn
+                    .hidden()
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            case .absent:
+                EmptyView()
+            }
         }
     }
 
@@ -707,15 +806,44 @@ struct MacAlbumPage: View {
     }
 }
 
-/// (A4) About's faces on the Mac's album page: the subtitle and the link small (12), the paragraph the base (13), in
-/// the drawings' measure (640). (A4's review) Its foot always drawn under words, a small button's 22 tall - so the four
-/// lines' height never waits on whether they run past (More), and the page's choice of them or the row never turns on
-/// a measure. The row: 12 under Properties, a small button tall (MacLook's 22 - the heading's 11.5 shorter).
+/// (A4) About's faces on the Mac's album page: the subtitle and the link small (12) - (About at the top) and the
+/// paragraph too, Album.dc.html's description (`.s`; the base, 13, under Properties until then) - at its measure (420).
+/// (A4's review) Its foot always drawn under words, a small button's 22 tall - so the lines' height never waits on
+/// whether they run past (More), and the page's choice of them or the row never turns on a measure. The row: 10 under
+/// the status words, a small button tall (MacLook's 22 - the heading's 11.5 shorter).
 private enum MacAlbumAboutDrawn {
-    static let faces = AboutFaces(subtitle: Typeface.Mac.text(.small), words: Typeface.Mac.text(.base),
+    static let faces = AboutFaces(subtitle: Typeface.Mac.text(.small), words: Typeface.Mac.text(.small),
                                   credit: Typeface.Mac.text(.small), gap: AboutDrawn.gap, target: 0,
-                                  measure: AboutDrawn.macMeasure, footLeast: CGFloat(MacLook.smallButtonHeight))
-    static let rowTall = Double(AboutDrawn.macRowAbove) + MacLook.smallButtonHeight
+                                  measure: AboutDrawn.macAlbumMeasure, footLeast: CGFloat(MacLook.smallButtonHeight))
+    static let rowTall = Double(AboutDrawn.macAlbumAbove) + MacLook.smallButtonHeight
+
+    /// (About at the top - App Design's amendment, 2 Dec) A line of the Mac's words as drawn, a multiple of its size:
+    /// held at 1.35 (Typeface.lineHeight, macOS 26 on), else M PLUS 1's own - its ascender 1160 and descender 288 of
+    /// 1000, every weight (Typeface's wordsBaselineUnderCentre takes the same).
+    static var line: Double {
+        if #available(iOS 26.0, *) {
+            return Double(Typeface.lineHeight)
+        }
+        return 1.448
+    }
+
+    /// About unfolded, as its room is laid out (AboutBlock.room): 10 under the status words, the heading's line (the
+    /// label's 11.5), 6, a subtitle's line, 6, the paragraph's lines (12), 6, the foot, a small button tall.
+    static var block: Double {
+        Double(AboutDrawn.macAlbumAbove) + line * Typeface.Mac.Size.label.rawValue + gap + line * small + gap
+            + Double(AboutBlock.lines) * line * small + gap + MacLook.smallButtonHeight
+    }
+
+    /// About as A4 drew it - under Properties, kept only to be measured against: its group box 22 under Properties,
+    /// 14 over a subtitle's line (12), 6, four lines of the paragraph (13), 6, the foot (22), 12 under it; or its row,
+    /// 12 under Properties, a small button tall.
+    static var before: Double {
+        22 + 14 + line * small + 6 + 4 * line * Typeface.Mac.Size.base.rawValue + 6 + MacLook.smallButtonHeight + 12
+    }
+    static let beforeRow = 12 + MacLook.smallButtonHeight
+
+    private static var small: Double { Typeface.Mac.Size.small.rawValue }
+    private static var gap: Double { Double(AboutDrawn.gap) }
 }
 
 /// A song row's right-click (MacColumnList's `menu`): the song's own ••• items, as its ••• offers them.
