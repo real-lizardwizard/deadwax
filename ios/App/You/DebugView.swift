@@ -15,14 +15,14 @@ import UIKit
 /// "Stream even when downloaded" (phase2-downloads.md 6.9). Phase 3's Your library (phase3-autodownload.md 3.5): Follow
 /// your library, what is followed, the albums and their songs read, the last check, the first read's time and what
 /// would fit. The address and the sign-in are the app's own screens now. Its measurements are in the readout face
-/// (Courier Prime, 25 Nov): `.monospacedDigit()` held them still in Noto Sans, and does nothing in Libre Franklin.
+/// (25 Nov; M PLUS 1 Code since 1 Dec), every character one width, where `.monospacedDigit()` held them before.
 ///
 /// (R20 - notes/ios.md "The panel review, R20: the known holdouts (2026-11-26)") No Form: drawn from the canvas's pieces,
 /// as no drawing has it. On the phone flat, as R9's Settings pages are (iSettings) - each section a group's heading
 /// over its rows on their hairlines, on the page's black, its footer a note under it; on the Mac each a group box
 /// (Settings.dc.html's `.group.onbg`), its facts as the Mac's Settings draws a fact - the label right-aligned at 124 in
 /// the second colour, the value beside it. Every line it showed is still there, in the same order; every fact's value
-/// sits on its label's first baseline (HoldoutFact), the readouts in Courier Prime, the words in Libre Franklin.
+/// sits on its label's first baseline (HoldoutFact), the readouts in M PLUS 1 Code, the words in M PLUS 1.
 struct DebugView: View {
     @Environment(DebugModel.self) private var model
     @Environment(PlayerModel.self) private var player
@@ -799,7 +799,7 @@ struct HoldoutGroup<Content: View>: View {
     }
 }
 
-/// (R20) A fact's row: its label, then its value on the label's first baseline - in the readout face (Courier Prime,
+/// (R20) A fact's row: its label, then its value on the label's first baseline - in the readout face (M PLUS 1 Code,
 /// the drawings' `.mono.s`) unless it is `words` - with a `note` under the value in the third colour. On the phone
 /// `.kv`'s (PhoneKV's look: the label white at the row's 16, 116 at least, the value at the right in the second colour,
 /// 42 tall at least on its hairline), the value under its label where the two don't fit side by side; on the Mac the

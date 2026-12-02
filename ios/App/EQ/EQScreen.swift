@@ -561,7 +561,7 @@ struct EQScreen: View {
         }
     }
 
-    /// (R17) Preamp (3.8, Advanced): Automatic as a checkbox - deadwax's preamp shown, a fact in Courier Prime; off,
+    /// (R17) Preamp (3.8, Advanced): Automatic as a checkbox - deadwax's preamp shown, a fact in M PLUS 1 Code; off,
     /// yours, a stepper of 0.1 dB from -30 to +12 - and its note under the group; when it takes away less than the
     /// curve's top, the amber line that says loud songs may clip.
     private func dockPreamp(_ output: EQOutput, setting: EQOutputSetting) -> some View {
@@ -1066,7 +1066,7 @@ struct EQScreen: View {
 
 /// (R17) A filter's row on the Mac (Advanced's box, Downloaded.dc.html's `.box .row`): its checkbox, its type, and its
 /// numbers ("105 Hz · +2.6 dB · Left · Q 0.70" - R17's review: the ear before the width, `macDetail`, so a line cut
-/// short loses the width and never the ear) in Courier Prime in the second colour - the look's amber for a filter left
+/// short loses the width and never the ear) in M PLUS 1 Code in the second colour - the look's amber for a filter left
 /// out at this rate, and under the row "Above what this output plays, so it's left out.", as the phone's row says it -
 /// as tall as View ▸ Row Size's rows, on the box's rowline; a click opens its editor, a right-click has Delete. Cut short
 /// past the panel's room, the whole in its `.help`. One element for VoiceOver, as the phone's row: "Filter 3: peak at

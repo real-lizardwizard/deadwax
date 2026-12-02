@@ -78,8 +78,8 @@ struct ChooseFolderView: View {
 }
 
 /// A folder of the library: its cover, album, artist and path - read by VoiceOver as one (EditWords.folderRow). (R18) A
-/// row of the page's on its hairline: the album in the rows' words, the artist in the small greys, the path in Courier
-/// Prime in the third colour (`.mono .xs .q3`), the cover a picture's square.
+/// row of the page's on its hairline: the album in the rows' words, the artist in the small greys, the path in M PLUS 1
+/// Code in the third colour (`.mono .xs .q3`), the cover a picture's square.
 struct FolderRow: View {
     let album: ScanAlbum
 

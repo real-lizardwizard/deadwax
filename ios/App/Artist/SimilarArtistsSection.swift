@@ -164,10 +164,14 @@ private struct SimilarArtistFace: View {
                     .font(nameFont)
                     .foregroundStyle(DWPalette.text)
                     .lineLimit(lines, reservesSpace: true)
+                // (M PLUS 1, 1 Dec) "Not in your library" at the phone's footnote is 1.3% wider than the tile at every
+                // standard size (113.5 in 112 at the default): allowed to tighten its letters, it draws whole rather than
+                // "Not in your libr…" - an iPhone's Text doesn't tighten unless asked
                 Text(words.isEmpty ? " " : words)
                     .font(lineFont)
                     .foregroundStyle(DWPalette.t2)
                     .lineLimit(lines, reservesSpace: true)
+                    .allowsTightening(true)
             }
             .multilineTextAlignment(.center)
         }

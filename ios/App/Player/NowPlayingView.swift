@@ -47,7 +47,7 @@ import SwiftUI
 /// each the accent's words or glyph with no face, at the top's own 12 from the screen's edges; the cover 24 either side;
 /// the title (22, bold, its letters drawn closer) over "Artist — Album" in the accent, a link to the album, the row the
 /// title's alone (27 Nov); the scrubber sunken (ScrubberView), and between its two times the readout, "3 of 11 · FLAC
-/// 16/44.1" in their Courier Prime - Core's BarDisplay's, as the Mac's bar says it (NowPlayingReadout) - or on a line of
+/// 16/44.1" in their M PLUS 1 Code - Core's BarDisplay's, as the Mac's bar says it (NowPlayingReadout) - or on a line of
 /// its own under them where the three don't fit. The transport, the bottom row, Lyrics in the cover's place, the
 /// turntable (its titles too) and every gesture are as they were. The phone stays flat (R1c): only the cover, the
 /// scrubber's track, the speed chip and the notice keep a face here, each as it was.

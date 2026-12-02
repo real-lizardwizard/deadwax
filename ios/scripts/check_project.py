@@ -531,9 +531,9 @@ def check_fonts(info: dict, problems: list) -> None:
     """(Noto Sans, 15 Nov) UIAppFonts names exactly the fonts in App/Fonts - the synchronized folder copies each to
     the bundle's root, which is where UIAppFonts looks - each a TrueType font, with the licence beside them. A font
     not named is never registered (its text falls back to iOS's face without a word); one named but missing, the same.
-    (Libre Franklin and Courier Prime, 25 Nov) Each family has its own licence, with its own copyright line, beside its
-    fonts as <Family>-OFL.txt - a font LibreFranklin-Bold.ttf, its family's LibreFranklin-OFL.txt - and no licence is
-    left for a family no font is of."""
+    (25 Nov; M PLUS 1 and M PLUS 1 Code since 1 Dec) Each family has its own licence beside its fonts as
+    <Family>-OFL.txt - a font MPLUS1-Bold.ttf, its family's MPLUS1-OFL.txt; MPLUS1Code-Bold.ttf, MPLUS1Code-OFL.txt - and
+    no licence is left for a family no font is of."""
     fonts = IOS / "App" / "Fonts"
     named = list(info.get("UIAppFonts", []))
     present = sorted(path.name for path in fonts.glob("*.ttf")) if fonts.is_dir() else []

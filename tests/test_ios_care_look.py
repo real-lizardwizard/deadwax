@@ -643,11 +643,12 @@ def test_the_phones_rows_fit_a_phone():
     assert _width("14 albums without a cover", 13, "regular") <= line, line
     assert fonts.readout("4 of 14 · Post · Björk", 12) <= line, line
     # (R13's review) Rescan the library and its facts side by side: the real facts, in the 12-point readout - the whole
-    # line (LibraryCare.facts) would take three lines there, so the drawing's short ones (shortFacts) are beside it
+    # line (LibraryCare.facts) would take two lines there (three in the 25 Nov face; M PLUS 1 Code's half an em a
+    # character, 1 Dec), so the drawing's short ones (shortFacts) are beside it
     rescan = _width(core_word("rescanLibrary"), 14) + 12
     beside = room - rescan - 8
     whole = "140 albums · 1412 tracks · 38.2 GB · Scanned 2 min ago in 0.8s"
-    assert fonts.readout(whole, 12) > 2 * beside, (fonts.readout(whole, 12), beside)
+    assert beside < fonts.readout(whole, 12) <= 2 * beside, (fonts.readout(whole, 12), beside)
     for short in ("140 albums · 2 min ago", "1412 albums · 23 days ago", "Reading every file again…",
                   "Reading the library…"):
         assert fonts.readout(short, 12) <= beside, (short, fonts.readout(short, 12), beside)

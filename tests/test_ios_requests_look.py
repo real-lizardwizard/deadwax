@@ -391,7 +391,7 @@ def test_nothing_in_the_macs_progress_column_draws_past_it():
 
 
 def estimate(words: str, size: float, weight: str = "semibold") -> float:
-    """A width for `words` at `size` in Libre Franklin, measured from the bundled face (tests/ios_fonts.py, 25 Nov - it
+    """A width for `words` at `size` in M PLUS 1 (1 Dec), measured from the bundled face (tests/ios_fonts.py, 25 Nov - it
     was 0.55 of the size a letter in Noto Sans until then): SemiBold unless said - a chip's, a segment's and a primary
     button's weight, the heaviest these words take - so from above for the 500 of a plain button too."""
     return fonts.words(words, size, weight)

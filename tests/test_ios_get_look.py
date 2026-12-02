@@ -210,7 +210,7 @@ def test_manual_searchs_search_is_the_looks_primary():
 
 # ----------------------------------------------------------------------------- the old type and Palette
 
-#? Typeface.body is not among them: Libre Franklin's 17 scaled with body, the phone's row title (LibraryListRow's, R2's
+#? Typeface.body is not among them: M PLUS 1's 17 scaled with body, the phone's row title (LibraryListRow's, R2's
 #? iArtists' row) - the rows R19 gave a font where they had none take it, the very size and style they inherited
 OLD_LOOK = re.compile(r"(?<![\w.])Palette\.|(?<![\w.])Corners\.|Typeface\.(?:headline|footnote|subheadline|"
                       r"title\d?|caption2?|callout|mono(?=\())\b|\.foregroundStyle\(\.(?:primary|secondary|tertiary|"

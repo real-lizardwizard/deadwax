@@ -17,6 +17,7 @@ test_abouts_routes_are_the_servers_and_their_answers_what_the_app_decodes.
 """
 
 import importlib.util
+import itertools
 import re
 from pathlib import Path
 
@@ -435,8 +436,11 @@ PROPERTIES = (100, 112)
 HERO = 132
 
 
-def line(points: float, name: str = "LibreFranklin-Regular") -> float:
-    """One line of Libre Franklin at `points`, as CoreText lays it (hhea's ascender, descender and gap)."""
+def line(points: float, name: str = "MPLUS1-Regular", held: bool = True) -> float:
+    """One line of M PLUS 1 at `points`: held (1 Dec, Typeface's heldLines(), from iOS 26 - macOS 26 on the Mac) at the
+    boards' 1.35 of its size; else as CoreText lays the face (hhea's ascender, descender and gap)."""
+    if held:
+        return 1.35 * points
     ascender, descender, gap = fonts.vertical(name)
     return (ascender - descender + gap) * points
 
@@ -470,37 +474,37 @@ def test_the_mac_album_page_keeps_the_songs_least_and_about_on_it():
     box = code("Mac/Components/MacGroupBox.swift")
     assert ".padding(EdgeInsets(top: 14, leading: 12, bottom: 12, trailing: 12))" in box
     assert "case base = 13" in code("Shared/Typeface.swift") and "case small = 12" in code("Shared/Typeface.swift")
-    block = 22 + 14 + line(12) + 6 + 4 * line(13) + 6 + 22 + 12
+    # (1 Dec) in M PLUS 1, its lines held at 1.35 of their size (macOS 26 on) - and, on a Mac before it, at the face's
+    # own 1.448, the page's rules holding either way
+    blocks = [22 + 14 + line(12, held=held) + 6 + 4 * line(13, held=held) + 6 + 22 + 12 for held in (True, False)]
     # the row: 12 under Properties, a small button tall (its heading, 11.5, shorter)
     row = 12 + 22
-    assert line(11.5, "LibreFranklin-SemiBold") < 22
-    assert round(block, 1) == 159.6 and row == 34
-    for tall in PAGES:
-        for songs in (3, 20):
-            for size, height in rows.items():
-                for properties in PROPERTIES:
-                    room = tall - edges - HERO - properties
-                    whole = header + height * songs + edge
-                    least = min(min(header + height * 3, whole), max(room - row, 0))
-                    offered = room - least
-                    about = block if block <= offered else row
-                    box = min(whole, room - about)
-                    said = (tall, songs, size, properties)
-                    # the songs' least always wins, and About is never 0 nor a sliver: its block or its row
-                    assert box >= least and about >= row, said
-                    assert edges + HERO + box + properties + about <= tall + 0.01, said
-                    # at the opening window's height, the four lines at every size, the box's least untouched; at
-                    # the smallest, the row - the box's least then 110 to 122, Small's 114 kept with four-line
-                    # Properties (the row taken from it as Properties is: at most 34 under the least without About)
-                    if tall == 662:
-                        assert about == block, said
-                        assert least == min(header + height * 3, whole), said
-                    else:
-                        assert about == row, said
-                        assert 110 <= least <= 122, said
-                        assert least >= min(header + height * 3, whole, room) - row, said
-                        if size == "small" and properties == 100:
-                            assert least == header + 3 * 30, said
+    assert line(11.5, "MPLUS1-SemiBold") < 22 and line(11.5, "MPLUS1-SemiBold", held=False) < 22
+    assert [round(block, 1) for block in blocks] == [168.4, 174.7] and row == 34
+    for tall, songs, (size, height), properties, block in itertools.product(PAGES, (3, 20), rows.items(), PROPERTIES,
+                                                                            blocks):
+        room = tall - edges - HERO - properties
+        whole = header + height * songs + edge
+        least = min(min(header + height * 3, whole), max(room - row, 0))
+        offered = room - least
+        about = block if block <= offered else row
+        box = min(whole, room - about)
+        said = (tall, songs, size, properties, round(block, 1))
+        # the songs' least always wins, and About is never 0 nor a sliver: its block or its row
+        assert box >= least and about >= row, said
+        assert edges + HERO + box + properties + about <= tall + 0.01, said
+        # at the opening window's height, the four lines at every size, the box's least untouched; at
+        # the smallest, the row - the box's least then 110 to 122, Small's 114 kept with four-line
+        # Properties (the row taken from it as Properties is: at most 34 under the least without About)
+        if tall == 662:
+            assert about == block, said
+            assert least == min(header + height * 3, whole), said
+        else:
+            assert about == row, said
+            assert 110 <= least <= 122, said
+            assert least >= min(header + height * 3, whole, room) - row, said
+            if size == "small" and properties == 100:
+                assert least == header + 3 * 30, said
     # the least as the page takes it: the room less About's row, Core's clamp
     assert ("let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))" in
             body(page, "private func songs("))

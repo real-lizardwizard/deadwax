@@ -43,12 +43,12 @@ struct MacSettingsRoot: View {
     @State private var free: Int64? = DownloadStore.freeSpace()
 
     /// (R9's review) The page wide enough for two columns of boxes: the widest row - This Mac's Show Downloaded and
-    /// Downloading and downloaded… side by side, 478 with the label's 124 and its gap of 8 - in each column, inside its
-    /// box's 12 either side, the columns 18 apart and the page's 22 either side: 2 × (478 + 24) + 18 + 44 = 1066, and
-    /// 1072 for the faces' semibold room. So one column at the window's opening 1280 (a page of 1060), beside the side
-    /// panel's 400 and at the smallest window; two from a 1292 window, or 1693 with the side panel open
-    /// (test_ios_settings_look.py adds it up from the faces).
-    private static let twoColumns: CGFloat = 1072
+    /// Downloading and downloaded… side by side, 486 with the label's 124 and its gap of 8 (in M PLUS 1, 1 Dec - 478
+    /// before) - in each column, inside its box's 12 either side, the columns 18 apart and the page's 22 either side:
+    /// 2 × (486 + 24) + 18 + 44 = 1082, and 1084 for the faces' semibold room. So one column at the window's opening
+    /// 1280 (a page of 1060), beside the side panel's 400 and at the smallest window; two from a 1304 window, or 1705
+    /// with the side panel open (test_ios_settings_look.py adds it up from the faces).
+    private static let twoColumns: CGFloat = 1084
 
     var body: some View {
         let lines = YouLines(me: server.me, failure: server.meFailure, asking: server.askingMe, access: server.access)

@@ -57,7 +57,7 @@ struct AlbumInfoPush: Hashable {
 /// and the year; in the dock only, the album's Play (the primary), Shuffle and Add to Queue from its songs in hand -
 /// each an existing PlayerModel call in the click, offline the songs on this Mac - and Edit for whoever may
 /// (Managing.albumEdit), the album's ••• and right-click's own, then its songs in a box, a row each at View ▸ Row Size;
-/// then every section as a `.group` of DockFact rows, an id or a path in Courier Prime with its copy glyph, a link in
+/// then every section as a `.group` of DockFact rows, an id or a path in M PLUS 1 Code with its copy glyph, a link in
 /// the accent. On the phone (iInfo's) the header as it was, each section a PhoneGroup on hairlines - a fact a `.kv`
 /// (PhoneKV), a long or copyable one its label over its words, its copy glyph a finger's target, a link a PhoneGo.
 struct AlbumInfoList: View {
@@ -394,7 +394,7 @@ struct AlbumInfoList: View {
         .accessibilityLabel(AlbumInfoWords.copyName(row.label))
     }
 
-    /// The phone's: a line's label, its words - in Courier Prime where they are to copy - and the lines under them.
+    /// The phone's: a line's label, its words - in M PLUS 1 Code where they are to copy - and the lines under them.
     private func words(_ row: AlbumInfoRow) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(row.label)

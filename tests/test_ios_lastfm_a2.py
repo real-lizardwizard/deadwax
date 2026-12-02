@@ -192,6 +192,12 @@ def test_the_rows_are_the_order_drawn_with_their_plays():
 #? Apple's .footnote at the sizes A2's review measured at - the default (large), xxxLarge, AX3 and AX5 - which the
 #? phone's row's line (Typeface.Phone.text(.small): 13, relative to footnote) grows with
 FOOTNOTE = {"large": 13, "xxxLarge": 19, "AX3": 33, "AX5": 44}
+#? (1 Dec) The most a line that asks to tighten may be over its width, as a share of it: 2%. How far tightening reaches
+#? is Apple's to decide - "dependent on the font, line width, and other factors", UIKit's NSParagraphStyle says of
+#? allowsDefaultTighteningForTruncation - so this keeps well inside what is known of it: AppKit's documented rule
+#? (tighteningFactorForTruncation) tightened a line up to 1.05 of its width, and on this Mac (a Catalyst ImageRenderer)
+#? "Not in your library" at 13 in M PLUS 1, asked to tighten, drew whole in 106.5 points (1.066) and was cut in 106
+TIGHTEN_MOST = 1.02
 #? the widest plays words LastfmWords.plays makes (`short`: a decimal only under 10 of a unit, so "65.3M" is "65M")
 WIDEST_PLAYS = ("999K plays", "9.9M plays", "999M plays", "9.9B plays", "999K listeners", "9.9M listeners",
                 "999M listeners")
@@ -491,10 +497,20 @@ def test_what_the_mac_reaches_draws_at_the_macs_sizes():
                                                                               number(frame, "panelWidth")) - 1
     tile = number(core("SimilarArtists.swift"), "gridMin")
     assert 2 * 22 + 4 * tile + 3 * 16 <= narrowest, narrowest
-    # "Not in your library" fits a tile: the phone's footnote (13 at the default size, the side growing with it) and
-    # the Mac's small (12)
+    # "Not in your library" fits a tile: the Mac's small (12) as it is; the phone's footnote (13 at the default size,
+    # the side growing with it, so the same share of it at every standard size, where the line is one line) either as
+    # it is or with the line allowed to tighten its letters and over by no more than TIGHTEN_MOST. (1 Dec) In M PLUS 1
+    # it is 113.5 shaped, 1.3% over the tile's 112: an iPhone's Text cuts it ("Not in your libr…") unless the line asks
+    # to tighten, which the face's line under the name does - and only that line. The tile keeps the drawing's 112
     notin = re.search(r'public static let notInLibrary = "([^"]+)"', core("LastfmWords.swift")).group(1)
-    assert fonts.words(notin, 13) <= tile and fonts.words(notin, 12) <= tile
+    assert fonts.words(notin, 12) <= tile
+    face = body(code(SECTION), "private struct SimilarArtistFace: View {")
+    tightens = (".font(lineFont) .foregroundStyle(DWPalette.t2) .lineLimit(lines, reservesSpace: true) "
+                ".allowsTightening(true) }") in face
+    assert face.count(".allowsTightening(") == int(tightens), face
+    for size in ("large", "xxxLarge"):
+        over = fonts.words(notin, FOOTNOTE[size]) / (tile * FOOTNOTE[size] / FOOTNOTE["large"])
+        assert over <= 1 or (tightens and over <= TIGHTEN_MOST), (size, round(over, 4), tightens)
     assert "@ScaledMetric(relativeTo: .footnote) private var scaled = SimilarArtistsDrawn.side" in code(SECTION)
     assert "static let side = CGFloat(SimilarArtists.gridMin)" in code(SECTION)
 

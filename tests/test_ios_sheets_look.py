@@ -288,7 +288,7 @@ def test_downloaded_playlists_and_choose_the_folder_are_down_the_page():
     # the count over the folders in the small greys, a problem in the amber's words
     assert ".font(SheetLook.small) .foregroundStyle(DWPalette.amberText)" in view
     assert ".font(SheetLook.small) .foregroundStyle(DWPalette.t2)" in view
-    # each folder a row on its hairline: the album, the artist in the small greys, the path in Courier Prime
+    # each folder a row on its hairline: the album, the artist in the small greys, the path in the readout face (M PLUS 1 Code since 1 Dec)
     row = flat(struct(folder, "FolderRow"))
     for part in (".font(SheetLook.words.weight(.semibold))", ".font(SheetLook.small) .foregroundStyle(DWPalette.t2)",
                  ".font(SheetLook.mono) .foregroundStyle(DWPalette.t3)", ".clipShape(DWCorners.coverShape)",
@@ -357,7 +357,7 @@ def test_the_notice_is_a_ground_and_a_hairline_and_takes_no_touch():
             ".overlay(DWCorners.boxShape.strokeBorder(DWPalette.line, lineWidth: 1)) .allowsHitTesting(false)") in notice
     assert "Material" not in notice and "Corners.cardShape" not in notice
     # its phone words the very face Now Playing measures its longest word in (NoticeWord: Typeface.subheadline) - both
-    # Libre Franklin at 15, scaled as the subheadline scales
+    # M PLUS 1 (1 Dec) at 15, scaled as the subheadline scales
     typeface = code("Shared/Typeface.swift")
     assert "case .strip: return (15, .subheadline)" in typeface
     assert "static let subheadline = text(15, .subheadline)" in typeface

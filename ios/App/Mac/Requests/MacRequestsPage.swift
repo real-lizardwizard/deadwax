@@ -423,7 +423,7 @@ struct MacRequestsPage: View {
     private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool) -> some View {
         let on = selected == row.key
         let offered = RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online)
-        // (25 Nov) the cells on one first text baseline: a readout's (Courier Prime's) shorter line would sit it higher
+        // (25 Nov) the cells on one first text baseline: a readout's (M PLUS 1 Code's) shorter line would sit it higher
         // in a centred row
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             cell(widths[0]) { albumCell(row) }

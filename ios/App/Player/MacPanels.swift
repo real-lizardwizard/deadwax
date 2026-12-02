@@ -180,9 +180,9 @@ enum DockType {
     static var label: Font { Typeface.Mac.text(.label) }
     /// .navh and a group's legend (11.5, semibold).
     static var heading: Font { Typeface.Mac.text(.label).weight(.semibold) }
-    /// .mono.xs (Courier Prime, 11.5): a fact that is a number, a time, a path or a format.
+    /// .mono.xs (M PLUS 1 Code, 11.5): a fact that is a number, a time, a path or a format.
     static var readout: Font { Typeface.Mac.mono(.label) }
-    /// .mono.s (Courier Prime, 12): a song's length, a lyric's time.
+    /// .mono.s (M PLUS 1 Code, 12): a song's length, a lyric's time.
     static var smallReadout: Font { Typeface.Mac.mono(.small) }
 }
 
@@ -375,7 +375,7 @@ struct DockGroup<Content: View>: View {
 }
 
 /// (R16) A fact in a dock tab's group (`.kv`, Albums.dc.html's Properties): its label in the second colour, 76 wide
-/// (wrapping inside that), its value beside it on the label's baseline - in Courier Prime where it is a number, a time,
+/// (wrapping inside that), its value beside it on the label's baseline - in M PLUS 1 Code where it is a number, a time,
 /// a path or a format (`mono`), selectable, to copy - and an optional note under the value. Every line wraps: nothing
 /// is cut short. One element for VoiceOver: the label, the value, the note.
 struct DockFact: View {
@@ -413,8 +413,8 @@ struct DockFact: View {
 }
 
 /// (R16) A song of an album in a dock tab's box (Albums.dc.html's panel's tracklist): its number and its length in
-/// Courier Prime, its title between them on one line - cut short with its whole in `.help` - on its first baseline
-/// (Courier Prime's line is shorter than Libre Franklin's: centred, it would sit higher), as tall as View ▸ Row Size's
+/// M PLUS 1 Code, its title between them on one line - cut short with its whole in `.help` - on its first baseline
+/// (M PLUS 1 Code's line is shorter than M PLUS 1's: centred, it would sit higher), as tall as View ▸ Row Size's
 /// rows, its rowline under it. One element for VoiceOver.
 struct DockSongRow: View {
     let number: String
@@ -448,7 +448,7 @@ struct DockSongRow: View {
 /// (R16) A song's row in the dock's Queue (Album.dc.html's panel's list): its title in the heading's colour and its line
 /// ("Artist · Album") in the second colour - under the title where View ▸ Row Size leaves room for two lines (Medium and
 /// Large), after it on the one line where it doesn't (Small), each cut short with the whole in `.help` - then its mark
-/// (the caller's: the song's download) and its length in Courier Prime at the right, 58 wide - on the title's baseline
+/// (the caller's: the song's download) and its length in M PLUS 1 Code at the right, 58 wide - on the title's baseline
 /// beside one line, centred on two (iQueue's rule); as tall as Row Size's rows.
 struct DockQueueRow<Mark: View>: View {
     let title: String
@@ -697,7 +697,7 @@ private struct DockEQ: View {
 ///
 /// (R16; Playlist.dc.html's panel) No bar: a header with the song's title and artist, and the green "synced" chip while
 /// its lines are synced - no Follow button, as the lines follow the song on their own (LyricsView) - over the lines, 40
-/// tall with their times in Courier Prime, the lit one on the purple ground (LyricsView's `docked`). Try again is a
+/// tall with their times in M PLUS 1 Code, the lit one on the purple ground (LyricsView's `docked`). Try again is a
 /// DW button.
 struct LyricsPanel: View {
     @Environment(PlayerModel.self) private var player

@@ -414,7 +414,7 @@ def test_the_macs_settings_are_the_phones_pages_row_for_row():
     # the status bar: saved as you change them, the app's version
     assert ".macStatus(MacStatusItems.Items(leading: [SettingsWords.macSaved], trailing: [YouView.appVersion]))" in mac
     # two columns only where every row fits its column (test_the_macs_settings_take_two_columns_only_where_they_fit)
-    assert "private static let twoColumns: CGFloat = 1072" in mac and "if room.size.width >= Self.twoColumns {" in mac
+    assert "private static let twoColumns: CGFloat = 1084" in mac and "if room.size.width >= Self.twoColumns {" in mac
 
 
 def test_the_macs_downloaded_is_downloadmodels():

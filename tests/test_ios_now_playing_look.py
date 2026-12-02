@@ -6,7 +6,7 @@ The top is the compact top (PhoneTop, `.topbar`): Close where the chevron was (t
 button named (Turntable, Cover on the turntable) and the •••, each the accent's words or glyph with no face. The cover
 is 24 either side. The title, with "Artist — Album" in the accent, its row its own (27 Nov: notes/ios.md "Now Playing's
 readout under the scrubber (27 Nov)"). The scrubber is sunken (a sunken track keeps its face on the flat phone), its
-times in Courier Prime under it, its drag, its VoiceOver and its seek as they were - and between the times the readout,
+times in the readout face (M PLUS 1 Code since 1 Dec) under it, its drag, its VoiceOver and its seek as they were - and between the times the readout,
 "3 of 11 · FLAC 16/44.1" in their face, Core's BarDisplay's, never counted in the view; where the three don't fit, on
 a line of its own under them, measured. The transport, the bottom row, Lyrics in the cover's place (James's answer 2:
 the bottom row's Lyrics turns them on and off) and the turntable are as they were.
@@ -241,7 +241,7 @@ def test_the_notice_is_measured_as_it_is_drawn_and_laid_where_its_words_fit():
                     ".map(String.init) ZStack { ForEach(words.indices, id: \\.self) { (index: Int) in Text(words[index]) "
                     "} } .font(Typeface.subheadline) .fixedSize() .dynamicTypeSize(...DynamicTypeSize.xxxLarge) "
                     ".hidden() .accessibilityHidden(true) } }"), word
-    # (R18) the notice draws the phone's own strip face, which is that very font - Libre Franklin at 15, scaled as the
+    # (R18) the notice draws the phone's own strip face, which is that very font - M PLUS 1 at 15, scaled as the
     # subheadline (tests/test_ios_sheets_look.py holds the two the same)
     assert ("Text(text) .font(Platform.mac ? Typeface.Look.text(.field) : Typeface.Phone.text(.strip))"
             in flat(bare(APP / "Shared" / "Notice.swift")))
@@ -525,7 +525,7 @@ def test_the_readout_is_one_line_centred_between_the_times():
 
 
 def test_the_readout_is_quieter_than_the_times_in_their_face():
-    """The times in the second colour (`.q`), the readout in the third (`.q3`), both Courier Prime at the phone's xs:
+    """The times in the second colour (`.q`), the readout in the third (`.q3`), both M PLUS 1 Code at the phone's xs:
     the very font the times are drawn in."""
     scrubber = bare(SCRUBBER)
     clocks = flat(member(scrubber, "struct ScrubberClocks: View, Equatable"))
@@ -642,12 +642,13 @@ def test_the_widest_times_are_the_songs_longer_length():
 
 
 def test_between_at_the_default_size_and_under_at_the_largest():
-    """Worked out with Courier Prime's real widths (tests/ios_fonts.py) on a 375 and a 393 pt phone, whose columns are
-    327 and 345 (24 either side): the drawn readout, "3 of 11 · FLAC 16/44.1", with a 3:41 song's times, is between
-    them at every size through xxLarge and under them from xxxLarge; a library's shuffle's widest ("1,612 of 2,100 ·
-    FLAC 24/176.4", a song past ten minutes) is between them at the default size; at the first accessibility size the
-    longer readouts are under them - an album's on one line of its own, the shuffle's wrapping - and a lone "3 of 11",
-    "MP3" or "FLAC 24/192" still fits between."""
+    """Worked out with M PLUS 1 Code's real widths (tests/ios_fonts.py: half an em a character, 1 Dec - the 25 Nov
+    readout face's were 0.6) on a 375 and a 393 pt phone, whose columns are 327 and 345 (24 either side): the drawn readout, "3 of 11 ·
+    FLAC 16/44.1", with a 3:41 song's times, is between them at every size through xxxLarge, and on the 375 under them
+    at the first accessibility size (13 short) - on the 393 between even there, 5 to spare (in the 25 Nov face it went
+    under from xxxLarge on both); a library's shuffle's widest ("1,612 of 2,100 · FLAC 24/176.4", a song past ten
+    minutes) is between them at the default size, and under them at the first accessibility size on a line of its own,
+    whole (300 of 327 - the 25 Nov face's wrapped); and a lone "3 of 11", "MP3" or "FLAC 24/192" still fits between."""
     clear = one(code(SCRUBBER), r"private static var readoutClear: CGFloat \{ (\d+) \}")
 
     def between(readout: str, length: str, size: str, phone: int) -> bool:
@@ -655,21 +656,22 @@ def test_between_at_the_default_size_and_under_at_the_largest():
         time = max(fonts.readout(words, points) for words in (length, "-" + length))
         return fonts.readout(readout, points) + 2 * (time + clear) <= phone - 48
 
-    drawn, widest = "3 of 11 · FLAC 16/44.1", "1,612 of 2,100 · FLAC 24/176.4"
+    drawn, widest, album = "3 of 11 · FLAC 16/44.1", "1,612 of 2,100 · FLAC 24/176.4", "12 of 13 · FLAC 24/96"
+    # (1 Dec) the narrower readout face moved the fold a size later on the 375, and past accessibility1 on the 393
+    assert [size for size in CAPTION if not between(drawn, "3:41", size, NARROW)] == ["accessibility1"]
+    assert [size for size in CAPTION if not between(drawn, "3:41", size, WIDER)] == []
+    assert not between(album, "3:41", "accessibility1", NARROW) and between(album, "3:41", "accessibility1", WIDER)
     for phone in (NARROW, WIDER):
-        assert [size for size in CAPTION if not between(drawn, "3:41", size, phone)] == ["xxxLarge", "accessibility1"]
         assert between(widest, "10:12", "large", phone), phone
-        for readout in (drawn, widest, "12 of 13 · FLAC 24/96"):
-            assert not between(readout, "3:41", "accessibility1", phone), readout
-        # under them, its own line: an album's whole on one line, the shuffle's wider than the column - it wraps
-        for readout in (drawn, "12 of 13 · FLAC 24/96"):
+        assert not between(widest, "3:41", "accessibility1", phone)
+        # under them, its own line: an album's whole on one line, and the shuffle's too at the first accessibility size
+        for readout in (drawn, album, widest):
             assert fonts.readout(readout, CAPTION["accessibility1"]) <= phone - 48, readout
-        assert fonts.readout(widest, CAPTION["accessibility1"]) > phone - 48
         for alone in ("MP3", "3 of 11", "FLAC 24/192"):
             assert between(alone, "3:41", "accessibility1", phone), alone
     # the drawing's own: on its 390 phone, "0:51", the readout and "-2:50" with room between
     assert between(drawn, "3:41", "large", DRAWN)
-    assert not fonts.lacks(drawn + widest + "-:0123456789", "CourierPrime-Regular")
+    assert not fonts.lacks(drawn + widest + "-:0123456789", "MPLUS1Code-Regular")
 
 
 def test_voiceover_hears_the_readout_as_before_beside_the_slider():
@@ -760,7 +762,7 @@ def test_now_playing_reads_no_position():
         re.findall(r"(?i)\w*position\w*", rest)
 
 
-def test_the_scrubbers_times_are_courier_prime_under_it():
+def test_the_scrubbers_times_are_the_readout_face_under_it():
     scrubber = bare(SCRUBBER)
     clocks = flat(member(scrubber, "struct ScrubberClocks: View, Equatable"))
     assert clocks == ("{ let elapsed: String let remaining: String var body: some View { HStack { Text(elapsed) "

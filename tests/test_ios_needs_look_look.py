@@ -587,7 +587,7 @@ def test_the_queue_foot_fits_every_editor():
                  spinner + gap + _mac_button(_said("DeleteAlbum.swift", "deleting"), "semibold"))
     for words in (_said("RetagFlow.swift", "fine"), _said("RetagFlow.swift", "markingFine"),
                   _said("NeedsLook.swift", "nextAlbum"), many, _said("DeleteAlbum.swift", "deleting")):
-        assert not fonts.lacks(words, "LibreFranklin-Medium"), words
+        assert not fonts.lacks(words, "MPLUS1-Medium"), words
     actions = {"release": [revert, max(apply, following)], "tags": [revert, max(_mac_primary(many), saving)],
                "delete": [remove], "artwork": [], "lyrics": []}
     for tab, buttons in actions.items():
@@ -605,10 +605,12 @@ def test_the_queue_foot_fits_every_editor():
     # ...and at the window's opening the whole on one line, as drawn
     assert one_line <= opening, one_line
     # Tags' "Apply to all 10 tracks" beside It's fine (the review's 385 with the line between them): the second way
-    # holds it at the narrowest, the line over them
+    # held it at the narrowest, the line over them, in the 25 Nov face; (1 Dec) in M PLUS 1 it is 391 of 378 there, so
+    # the third way does - It's fine a line of its own, over the actions - and the second still at the window's opening
     ten = 2 * side + _mac_button(_said("RetagFlow.swift", "fine")) + gap + least + gap + revert + gap + _mac_primary(
         "Apply to all 10 tracks")
-    assert ten <= narrowest, ten
+    assert narrowest < ten <= opening, ten
+    assert 2 * side + revert + gap + _mac_primary("Apply to all 10 tracks") <= narrowest
 
 
 def test_each_struct_keeps_its_own_doc():

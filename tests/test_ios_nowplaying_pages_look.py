@@ -140,17 +140,16 @@ HEADLINE = {"large": 17, "xLarge": 19, "xxLarge": 21, "xxxLarge": 23}
 FOOTNOTE = {"large": 13, "xLarge": 15, "xxLarge": 17, "xxxLarge": 19}
 PHONE = 375
 BAR_SIDE = 16
-#? (the app's fonts, 25 Nov) the words' widths measured from the faces the app bundles - tests/ios_fonts.py. Measured,
-#? Libre Franklin is narrower than the 0.55 em a letter these were first worked out with, and each top would still fit
-#? whole one size past its fold - the Queue's at xLarge with 12 points to spare, the EQ's at xxxLarge with 22. The
-#? folds stay where R3b put them: a top that leaves under FOLD_SPARE folds, room for what's worked out rather than
+#? (the app's fonts, 25 Nov) the words' widths measured from the faces the app bundles - tests/ios_fonts.py. Measured in
+#? M PLUS 1 (1 Dec), wider than the 25 Nov face, each top would still fit whole one size past its fold - the Queue's at
+#? xLarge with 5 points to spare, the EQ's at xxxLarge with 16 (12 and 22 before). The folds stay where R3b put them: a top that leaves under FOLD_SPARE folds, room for what's worked out rather than
 #? measured (the back link's chevron is an SF Symbol, the ••• a glyph's guess, the buttons' sides the style's padding).
 fonts = _load("ios_fonts")
 FOLD_SPARE = 24
 
 
 def words_width(words: str, points: float, weight: str = "regular") -> float:
-    """`words` across at `points`, in Libre Franklin at a weight: the back link and the switch's words Regular, a
+    """`words` across at `points`, in M PLUS 1 at a weight: the back link and the switch's words Regular, a
     button's Medium (DWButtonStyle's .normal)."""
     return fonts.words(words, points, weight)
 

@@ -544,11 +544,12 @@ def test_the_macs_header_and_rows_fit_the_dock():
     button = 2 * SIDE + most + 6 + SYMBOL * SMALL
     tone = fonts.words("Preset", SMALL) + 3 * 8 + button + small_button("Save as Preset…")
     assert tone <= row, tone
-    #? and EQPagePieces' words say the same: about 181 for the button, about 143 for its words
+    #? and EQPagePieces' words say the same: about 180 for the button (M PLUS 1, 1 Dec: 181 before), about 143 for its
+    #? words
     room = row - fonts.words("Preset", SMALL) - 3 * 8 - small_button("Save as Preset…")
-    assert (round(room), round(room - (button - most))) == (181, 143), room
+    assert (round(room), round(room - (button - most))) == (180, 143), room
     said = re.sub(r"\s*///\s*", " ", source(PIECES))
-    assert "leave about 181 for the button" in said and "the words about 143" in said
+    assert "leave about 180 for the button" in said and "the words about 143" in said
     #? (R17's review) a filter's row: the box's sides (10 each), its checkbox, 8 to the type, 8 either side of the
     #? Spacer - and the ear always shown at the longest type, the width cut first ("High shelf", a 5-digit frequency
     #? with its decimal, a gain of two digits)

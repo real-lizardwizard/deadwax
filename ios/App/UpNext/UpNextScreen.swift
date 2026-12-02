@@ -656,7 +656,7 @@ struct UpNextScreen: View {
 
     /// (R16) The dock's song playing (Album.dc.html's `.row.on`): 44 tall on the selection's ground and edge at a box's
     /// corners, 8 in from the panel's sides - its cover (30), its title, "Artist · Album" under it, its mark and its
-    /// length in Courier Prime at the right. One element and a heading, as the card was; marked, never dimmed.
+    /// length in M PLUS 1 Code at the right. One element and a heading, as the card was; marked, never dimmed.
     private func macPlaying(_ playing: QueueTrack) -> some View {
         let line = UpNextWords.songLine(artist: playing.artist, album: playing.album)
         return HStack(spacing: DockLook.rowSide) {
@@ -894,8 +894,8 @@ struct UpNextScreen: View {
     @ViewBuilder
     private func rowLabel(_ track: QueueTrack, lines: Bool) -> some View {
         if phone {
-            // (25 Nov) beside one line, the length sits on the title's baseline: Courier Prime's line is shorter than
-            // Libre Franklin's, so centred it would sit higher. Beside two it is centred on them, as iQueue draws it.
+            // (25 Nov) beside one line, the length sits on the title's baseline: M PLUS 1 Code's line is shorter than
+            // M PLUS 1's, so centred it would sit higher. Beside two it is centred on them, as iQueue draws it.
             let oneLine = !lines || UpNextWords.songLine(artist: track.artist, album: track.album).isEmpty
             HStack(alignment: oneLine ? .firstTextBaseline : .center, spacing: Self.footGap) {
                 text(track, lines: lines)

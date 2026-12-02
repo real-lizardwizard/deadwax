@@ -60,12 +60,12 @@
 	<string>deadwax plays your music from your deadwax server on this network.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>LibreFranklin-Regular.ttf</string>
-		<string>LibreFranklin-Medium.ttf</string>
-		<string>LibreFranklin-SemiBold.ttf</string>
-		<string>LibreFranklin-Bold.ttf</string>
-		<string>CourierPrime-Regular.ttf</string>
-		<string>CourierPrime-Bold.ttf</string>
+		<string>MPLUS1-Regular.ttf</string>
+		<string>MPLUS1-Medium.ttf</string>
+		<string>MPLUS1-SemiBold.ttf</string>
+		<string>MPLUS1-Bold.ttf</string>
+		<string>MPLUS1Code-Regular.ttf</string>
+		<string>MPLUS1Code-Bold.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

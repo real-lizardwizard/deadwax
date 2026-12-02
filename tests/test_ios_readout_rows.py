@@ -1,11 +1,13 @@
 """(25 Nov, after review) A readout beside words sits on their first text baseline.
 
-Courier Prime's line is shorter than Libre Franklin's - 1.123 of an em to 1.212 - and its baseline nearer its centre
-(0.22 of an em under it, to 0.36): Noto Sans Mono had Noto Sans's own metrics, so a row that centred the two set them on
-one baseline, and with Courier Prime the same row sets the readout 1 to 2 points high (measured with a Catalyst
-ImageRenderer: 2 px at 17 points in an HStack or a LabeledContent, 1 to 2 at 11.5 and 12). So every readout - the
-readout face, `Typeface.readout` or a slice's `mono` - is followed from where its font is set, through the blocks it is
-in (a branch, a group, a loop, a button's label, a helper's call), to what lays it out beside anything else:
+The readout face's own line is shorter than the words' and its baseline nearer its centre: Noto Sans Mono had Noto
+Sans's own metrics, so a row that centred the two set them on one baseline, and the 25 Nov readout face, centred, sat 1
+to 2 points high (measured with a Catalyst ImageRenderer). (1 Dec) M PLUS 1 Code's own line is 1.235 of an em to
+M PLUS 1's 1.448, its baseline 0.383 of an em under its centre to 0.436; a held line (Typeface's heldLines(), iOS 26 on)
+sets either face's baseline one em under its top, so words and a readout of one size share a baseline there, but a
+readout beside words of another size - or of its own size before iOS 26 - still sits off it centred. So every readout -
+the readout face, `Typeface.readout` or a slice's `mono` - is followed from where its font is set, through the blocks it
+is in (a branch, a group, a loop, a button's label, a helper's call), to what lays it out beside anything else:
 
 - an HStack: set on the first (or last) text baseline - beside one line of words only, where a row centres a readout
   on a block of two lines as its drawing does (`line.isEmpty ? .firstTextBaseline : .center`);
@@ -14,7 +16,7 @@ in (a branch, a group, a loop, a button's label, a helper's call), to what lays 
 - a stack every word of which is the readout's (`HStack { ... }.font(readout)`): nothing beside it to sit off.
 
 The rest are said here one by one, with why (ALONE), and the Mac's tables are MacColumnList's row, checked below.
-notes/ios.md, "The app's fonts: Libre Franklin and Courier Prime (2026-11-25)", has the measurements.
+notes/ios.md, "The app's fonts: M PLUS 1 and M PLUS 1 Code (1 Dec)", has the measurements.
 """
 
 import importlib.util
@@ -385,14 +387,22 @@ def test_a_tables_cover_rides_on_its_title():
 
 
 def test_a_piece_without_words_is_centred_on_the_words_line():
-    # centredOnWords lifts a divider or a meter from the baseline by Libre Franklin's baseline-under-centre - 0.36 of
-    # an em, the font's own ascender and descender (test_ios_palette.py's fonts) - so it is where the centred row had it
+    # centredOnWords lifts a divider or a meter from the baseline by the words' baseline-under-centre, so it is where the
+    # centred row had it. (1 Dec) A held line (iOS 26 on, Typeface's heldLines()) sets its baseline one em under its top
+    # in either face (measured on this Mac, 11 to 34 points): 1 - 1.35 / 2 = 0.325 of an em under the centre. Before
+    # iOS 26 the line is M PLUS 1's own: its ascender and descender (tests/ios_fonts.py's), (1.160 - 0.288) / 2 = 0.436
     source = (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8")
-    assert "static let wordsBaselineUnderCentre: CGFloat = 0.36" in source
+    assert ("    static var wordsBaselineUnderCentre: CGFloat {\n        if #available(iOS 26.0, *) {\n"
+            "            return 1 - lineHeight / 2\n        }\n        return 0.436\n    }") in source
+    assert "static let lineHeight: CGFloat = 1.35\n" in source and round(1 - 1.35 / 2, 3) == 0.325
     assert ("alignmentGuide(.firstTextBaseline) { (piece: ViewDimensions) -> CGFloat in\n"
             "            piece[VerticalAlignment.center] + size * Typeface.wordsBaselineUnderCentre") in source
-    ascender, descender, gap = fonts.vertical("LibreFranklin-Regular")
-    assert gap == 0 and round((ascender + descender) / 2, 4) == 0.36
+    ascender, descender, gap = fonts.vertical("MPLUS1-Regular")
+    assert gap == 0 and round((ascender + descender) / 2, 3) == 0.436
+    # the readout face's own sits nearer its centre - (1.000 - 0.235) / 2 - so before iOS 26 a centred row would set a
+    # readout beside words of its size higher: the reason every such row is on the first text baseline
+    ascender, descender, gap = fonts.vertical("MPLUS1Code-Regular")
+    assert gap == 0 and round((ascender + descender) / 2, 4) == 0.3825
     # the style: label and value on the first text baseline, the value under the label where they don't fit side by side
     style = source[source.index("struct ReadoutLabeledContentStyle: LabeledContentStyle {"):]
     style = style[:style.index("\n}\n")]

@@ -431,8 +431,8 @@ struct MacSearchRow<Name: View>: View {
         // the button's (MacTable.opens)
         let widths = (layout?.widths ?? []).map { (width: CGFloat) -> Double in Double(width) }
         let controls = Set(columns.firstIndex(of: .actions).map { [$0] } ?? [])
-        // every cell on the one first text baseline, as MacColumnList's and Requests' rows (Courier Prime's year would sit
-        // high centred beside Libre Franklin - test_ios_readout_rows.py); the cover centred on its title in its own cell
+        // every cell on the one first text baseline, as MacColumnList's and Requests' rows (M PLUS 1 Code's year would sit
+        // high centred beside M PLUS 1 - test_ios_readout_rows.py); the cover centred on its title in its own cell
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             ForEach(columns, id: \.self) { (column: SearchTable.Column) in
                 cell(column, on: on)

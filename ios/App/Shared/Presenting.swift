@@ -82,8 +82,8 @@ extension EnvironmentValues {
 /// What a presenter hands its page on the Mac: the app's models (this value among them, so a sheet over a sheet is
 /// handed them too), the two layout values a page's sheets inherit on the iPhone, and (Mac slice 2) how many sheets deep
 /// the presenter is drawn - `\.macSheetLevel`, which the sheet's root (`macSheet`) counts one on from, so a sheet over a
-/// sheet is deeper than the first and the menus act on the page in front (MacRefresh). The root's font and tint are
-/// constants, put on again by `CarriesApp` itself.
+/// sheet is deeper than the first and the menus act on the page in front (MacRefresh). The root's font, its held lines
+/// (1 Dec) and its tint are constants, put on again by `CarriesApp` itself.
 struct AppCarried {
     let models: AppModels?
     let tabBarRoom: CGFloat
@@ -128,6 +128,7 @@ struct CarriesApp: ViewModifier {
                 .environment(\.macSheetLevel, carried.sheetLevel)
                 .tint(Palette.accent)
                 .font(Typeface.body)
+                .heldLines()
         } else {
             content
         }

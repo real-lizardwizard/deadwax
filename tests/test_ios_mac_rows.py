@@ -305,7 +305,7 @@ def test_a_rows_words_sit_in_its_middle():
     line = body(columns, "private func line(")
     assert off_centre(line) == [], off_centre(line)
     # the row's own stack and frames: centred - a leading frame leads across, never up or down. (The fonts commit, 25
-    # Nov) The cells on one first text baseline - Courier Prime's shorter line, centred, sat a readout 1-2 pt above the
+    # Nov) The cells on one first text baseline - the readout face's shorter line, centred, sat a readout 1-2 pt above the
     # words beside it - and the row's frame centres that line in the row's height, whatever the size: never the top or
     # the foot (tests/test_ios_readout_rows.py holds every readout beside words to the baseline)
     assert calls(line, "HStack") == ["alignment: .firstTextBaseline, spacing: 0"], calls(line, "HStack")

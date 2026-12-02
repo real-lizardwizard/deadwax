@@ -299,7 +299,7 @@ struct EQStepperRow: View {
 
     /// The words, for the eye: the Stepper says them to VoiceOver.
     private var words: some View {
-        // on the band's baseline (25 Nov): centred, Courier Prime's shorter line would sit the gain higher
+        // on the band's baseline (25 Nov): centred, M PLUS 1 Code's shorter line would sit the gain higher
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(EQWords.Tone.bandLabel(band))
             // the gain in the readout face (25 Nov): it counts as the stepper is held - (R17) on the Mac the dock's

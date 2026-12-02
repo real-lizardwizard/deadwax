@@ -221,6 +221,8 @@ struct DeadwaxApp: App {
                 .tint(Palette.accent)
                 // (Noto Sans, 15 Nov) the words of every Text and control that sets no font of its own
                 .font(Typeface.body)
+                // (M PLUS 1, 1 Dec) and every line held at the boards' 1.35 of its size, not the face's own 1.448
+                .heldLines()
                 // (the Mac app, slice 2) one window: a file or link opened comes to it, never a second; the window
                 // closed, the app and the music go on (UIApplicationSupportsMultipleScenes, Info-Mac.plist) and the
                 // Dock's icon opens it again on the page it showed - every model is the app's, here, not the window's

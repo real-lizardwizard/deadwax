@@ -333,7 +333,7 @@ struct EQHandles {
     let hold: (Bool) -> Void
 }
 
-/// The selected filter's numbers, above the plot (3.8): the caption's readout (Courier Prime since 25 Nov: they move as
+/// The selected filter's numbers, above the plot (3.8): the caption's readout (the readout face since 25 Nov: they move as
 /// a handle is dragged) semibold on a chip of `barTrack` (a control's corners since the squared look), as a held
 /// slider's value is - stopped at `.xxxLarge` and cut in the middle (3.15); the filter's row says it in full. Its room
 /// is kept while nothing is selected, so the plot never moves. (R17) On the Mac in the dock's readout, on the card's

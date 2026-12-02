@@ -19160,6 +19160,10 @@ each side), and three of the line's new rule:
 
 ## The app's fonts: Libre Franklin and Courier Prime (2026-11-25)
 
+**Replaced on 1 Dec** by "The app's fonts: M PLUS 1 and M PLUS 1 Code (1 Dec)", at the end of this file: these two
+faces are gone from the app, its tests and its comments, and their checks (610-611) were never run. Kept as the
+history - what was measured against them, and why the app's sizes are what they are.
+
 James, 25 Nov: "let's try some different fonts as well, give me some choices" - six pairs drawn on the canvas (the
 `f*.dc.html` boards) - then "libre franklin", then "Adopt it", answering "Adopt Libre Franklin for both apps?". So the
 iPhone and Mac app's **words are Libre Franklin** (400, 500, 600, 700) and its **readouts Courier Prime** (400, 700),
@@ -27007,3 +27011,194 @@ Checks run on the result:
 - Every sim on Node 22.23.4, its own TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
 - Not run: anything on a phone or the Mac app (no Simulator; James's app untouched). Checks 683 and 688 hold what's
   left of A and B.
+
+## The app's fonts: M PLUS 1 and M PLUS 1 Code (1 Dec)
+
+James, 1 Dec: "maybe a font issue, let me see some other font options", then "lets try m plus 1 regular", then, of that
+board: "I like that a lot, let's switch it all to m plus 1". So the iPhone and Mac app's **words are M PLUS 1** (400,
+500, 600, 700) and its **readouts M PLUS 1 Code** (400, 700), wherever the 25 Nov faces were, at the sizes and weights
+they had - only the face changed. It replaces "The app's fonts" of 25 Nov (whose two faces are gone entirely: their
+files, licences, sources, both plists' UIAppFonts, every comment and test naming them). The web app keeps Noto Sans:
+nothing in `interface/` or `ui/` changed. The decision: deadwax-plans/mac-redesign.md "Fonts, decided 1 Dec"; the build
+brief: deadwax-plans/fonts-build.md.
+
+### The files
+
+Nothing was downloaded in this slice: the four files had been fetched once, from github.com/google/fonts at commit
+`1fff81ab`, into `~/Library/Caches/deadwax-build/fonts-mplus-dl/` (its SOURCE.txt), and were copied from there byte
+for byte and checked against their hashes: `ofl/mplus1/MPLUS1[wght].ttf` (4,196,856 bytes) and its `OFL.txt`,
+`ofl/mplus1code/MPLUS1Code[wght].ttf` (3,933,000) and its `OFL.txt` - the two licences the same file, SIL OFL 1.1,
+"Copyright 2021 The M+ FONTS Project Authors". They are kept in `ios/scripts/fonts/mplus1/` and `mplus1code/`
+(README.md there: the commit, sizes, hashes; test_ios_palette.py's `SOURCE_HASHES` holds each to its hash).
+
+`ios/scripts/make-fonts.py` pins each variable font with fontTools 4.68.0's instancer (the venv in
+`~/Library/Caches/deadwax-build/fonttools-venv`, run `python -I`; `updateFontNames=True`, `recalcTimestamp=False`):
+`MPLUS1-Regular`, `-Medium`, `-SemiBold`, `-Bold` and `MPLUS1Code-Regular`, `-Bold`, each a static TrueType font under
+the PostScript name Typeface asks for, the family "M PLUS 1" / "M PLUS 1 Code", **whole** - every glyph the source has,
+Japanese included (6,606 characters in M PLUS 1). Made twice: byte for byte the same. Each licence goes beside them as
+`MPLUS1-OFL.txt` and `MPLUS1Code-OFL.txt`. The app takes the static faces, never the variable files.
+
+**Sizes.** The six faces and two licences in ios/App/Fonts: **10,900,602 bytes** (about 1.84 MB a word face, 1.77 MB
+a readout face), against 605,858 for the 25 Nov pair. The built apps, unsigned, before and after:
+
+| | before (9c01019e) | after |
+| --- | --- | --- |
+| iOS Debug .app | 101,492,317 bytes (du 99,148 KB) | 111,818,573 bytes (du 109,240 KB): 10,326,256 more |
+| Mac Catalyst Release .app | 62,155,159 bytes (du 60,728 KB) | 72,480,639 bytes (du 70,820 KB): 10,325,480 more |
+
+Under the brief's 25 MB line, so whole, not a Latin subset.
+
+### What was measured (this Mac, the made faces registered as the app registers them)
+
+- **Lines.** M PLUS 1's own line is **1.448 em** (hhea 1160 over the baseline, 288 under, no gap) - against the 25 Nov
+  face's 1.212 and the boards' 1.35. M PLUS 1 Code's is 1.235 (1000 and 235). Natural, a 13 pt line of M PLUS 1 is 19
+  pt (16 in the 25 Nov face), a 17 pt one 25 (20).
+- **Cap height 0.73 em, x-height 0.52, in both faces** - the readouts look larger than the 25 Nov readout face's
+  (cap 0.58) at the same size, and are narrower: every M PLUS 1 Code character outside the Japanese is **half an em**
+  (0.6 before), a combining mark none, the CJK full-width.
+- **Weights**: `.custom("M PLUS 1", ...)` with `.weight(.medium)`, `.semibold`, `.bold` or `.bold()` draws the named
+  face pixel for pixel against it asked by its PostScript name; `.heavy` draws Bold. M PLUS 1 Code asked for
+  `.medium` or `.semibold` draws Bold, `.light` Regular - so `test_no_readout_asks_for_medium` still holds.
+- **Figures**: M PLUS 1's are tabular by default (`tnum` and `pnum` both in the font, the default one width) - to a
+  thousandth of an em: the variable font's 6 and 9 are a fraction of a unit wider between its weights, and Regular
+  rounds them to 634 of 1000 against 633 (0.017 pt at 17); Medium, SemiBold and Bold come out even. So a count inside
+  a sentence no longer shifts as it changes; the app still asks no `.monospacedDigit()`.
+- **Scripts**: both faces have Latin with every European language's accents, Vietnamese, and Japanese (181 kana and
+  5,289 kanji - a rarer kanji is drawn in iOS's face, partway through a title); **neither has Greek or Cyrillic** -
+  Cyrillic in the words is a loss against the 25 Nov face, which had it. iOS's cascade draws them, a letter at a time.
+- **Kerning and ligatures, read from the files**: M PLUS 1's kerning (GPOS `kern`, pair lookups of formats 1 and 2)
+  goes both ways - "Playlists" 0.042 em narrower than its letters, "Artists" 0.019 em *wider* (Ar and rt kerned
+  apart) - where the 25 Nov face's only ever narrowed a line; and its `liga` makes ff, ffi and ffl one glyph each,
+  0.103 em narrower than the letters ("Shuffle"). Both faces also have a ligature of their makers' name, "mplusfonts",
+  drawn as the M+ logo - a title holding that word would show it. M PLUS 1 Code has no kerning.
+
+### tests/ios_fonts.py now shapes a line as CoreText does
+
+Every fit test takes its widths from tests/ios_fonts.py, which summed the characters' advances: a width from above,
+since the 25 Nov face's kerning only narrowed. That stopped holding - so the module now reads the face's `liga`
+ligatures (GSUB lookup type 4) and `kern` pairs (GPOS type 2, formats 1 and 2, the lookups in list order, a subtable
+covering the first glyph deciding the pair) by hand, with no fontTools in the suite. Every sentence the fit tests
+measure - recorded from a whole run of the ios tests: 265 sentences at 659 sizes and faces - was laid out by CoreText
+on this Mac (a scratch probe, `CTLineGetTypographicBounds`, kerning and ligatures on as a SwiftUI Text draws) and came
+out the same to a thousandth of a point (`MOST_CORETEXT_DIFFERED = 0.0`). Advances alone had been up to 0.019 em under
+("Artists") and, over a whole sentence, 0.43 em over (Server settings' Revert with an address; "Shuffle" 0.106).
+
+### The spacing held
+
+The boards James approved draw every line at **1.35 of its size** (dw.css `.dw`'s `font: 400 13px/1.35 "M PLUS 1"`);
+left to itself the app would draw M PLUS 1's 1.448, every wrapped title and note a seventh further apart than the
+boards. Held in **one place**: `Typeface.lineHeight = 1.35` and `View.heldLines()` (Shared/Typeface.swift), which sets
+SwiftUI's `lineHeight(.multiple(factor: 1.35))` from iOS 26 - a multiple of the text's own size, as CSS's line-height
+is, inherited through every container - applied after the root font on the app's two roots: DeadwaxApp's WindowGroup
+content and Presenting.swift's CarriesApp (a Mac sheet or popover starts with an empty environment, so it carries the
+root's font, tint and now its lines). test_ios_palette.py's `test_every_line_is_held_at_the_boards_spacing` holds the
+numbers to the files and the two calls to their places, and that nothing else sets a line's height.
+
+Measured with ImageRenderer: a held line is 1.35 × its size at every size from 11 to 34 pt (rounded up to the pixel:
+13 pt is 17.75 at 4x), the first baseline exactly one em under its top in both faces, so a readout beside words on a
+first-text baseline still lines up (`Typeface.wordsBaselineUnderCentre`: 1 − 1.35 / 2 = 0.325 em from iOS 26; 0.436,
+M PLUS 1's own, before it).
+
+**Taller than the build James has** (after review). Against M PLUS 1's own 1.448 a held line is shorter, but the
+25 Nov build drew its words at Libre Franklin's own 1.212 and its readouts at Courier Prime's 1.123 - nothing held
+them. From iOS 26 every line is the boards' 1.35, so words' lines are about **11% taller** than in his last build and
+a line of readouts alone about **20%**: a row as tall as its text, with no height of its own, grows about 1.8 pt at
+13 pt (13 × (1.35 − 1.212)) - Info's facts, notes, descriptions, Now Playing's times row - and a readout-only line
+about 3. That is what the design asks for (the boards' 1.35), so it stays; check 700 says it, so it isn't taken for
+a fault.
+
+**Where it isn't held:**
+- **iOS 17-25 and macOS before 26**: `lineHeight(_:)` is iOS 26's; there the app draws M PLUS 1's own 1.448, a
+  wrapped title a seventh further apart than the boards. (`lineSpacing` can't do it: it adds space, and a negative
+  value draws nothing different - measured.) Both phones run iOS 27.2.1 and the Mac macOS 27.2.1 (read from the
+  devices on 2 Dec), so all three hold it.
+- **Text UIKit draws for SwiftUI**: the navigation bars' titles and buttons, the search fields, segmented controls and,
+  most likely, TextField and TextEditor keep the face's own line. One-line bars look no different; a TextEditor's
+  several lines (the lyrics and tag editors) would sit 1.448 apart - not seen. Check 700 asks James to look at them;
+  docs/ios.md's faces paragraph says it.
+- **The boards' headings** set 1.15 (`.h1`, `.big`); the app holds them at 1.35 like everything else - a one-line
+  heading is a hair taller than drawn, a two-line one 0.2 em further apart. Not changed: one place, one number.
+
+### Every place tuned to fit, checked
+
+Measured with the shaped widths above, at every size each test works out:
+
+- **Changed in the app**
+  - Mac Settings' `twoColumns` **1072 → 1084** (MacSettingsRoot): This Mac's two buttons are 486 wide with their label
+    (478 before); two columns from a 1304 window, 1705 with the side panel.
+  - Mac Server settings' `twoColumns` **990 → 1006** (MacServerSettingsPage): the widest chips with Revert are 446
+    (437 before); still two at the window's opening page of 1060.
+  - EQPagePieces' comment: about 180 for Tone's value button (181 before); `macValueMost` stays 140.
+  - (After review) Similar Artists' "Not in your library" under a tile: at the phone's footnote it is 113.5 shaped
+    (114.0 by its advances alone), 1.3% over the 112 tile at every standard size (the side grows with the footnote).
+    An iPhone's Text doesn't tighten a line unless asked (`allowsTightening` is false by default) and cut it to "Not
+    in your libr…" - seen in the reviewer's ImageRenderer render, with held lines and without. So the face's line
+    under the name now asks, `.allowsTightening(true)` (SimilarArtistsSection.swift's SimilarArtistFace), and draws
+    whole; the name's line doesn't, and the words and the tile are as they were. The first claim here - that SwiftUI
+    tightens before it cuts - came from a Catalyst ImageRenderer on this Mac, which tightens even when refused: there
+    the line drew whole down to a frame of 108.5 with tightening refused (1.046 - AppKit's old 1.05 rule) and to 106.5
+    asked (1.066), cut at 108 and 106. That isn't the phone's answer.
+    test_ios_lastfm_a2.py holds it: the Mac's line (12) fits the tile; the phone's fits, or its line asks to tighten
+    and is over by no more than `TIGHTEN_MOST`, 2% - well inside AppKit's documented 5% and the 6.6% measured, since
+    UIKit says only that the most it tightens is "dependent on the font, line width, and other factors". Removing
+    `.allowsTightening(true)` fails it.
+- **The same in the app, the tests' worked numbers re-pinned**
+  - Now Playing's readout between the times: through xxxLarge on a 375 phone (it went under from xxxLarge), and on a
+    393 phone even at accessibility1, 5 to spare; the shuffle's widest whole on its own line there (it wrapped).
+    DeadwaxKit's `TimesReadoutTests.onANarrowPhoneItFoldsOnlyAtTheLargestSizes` worked at 0.5 em: an album fits at 12,
+    15 and 17, not 20; a shuffle at 12 and 15, not 17.
+  - The Library's switch folds where it did (Yours from xxLarge, All at xxxLarge, the four from small); with no
+    library of your own, folded at xxxLarge, "Playlists" is 85.2 in a segment of 85.25 - it fits by 0.05, so whether
+    it draws whole on a phone is check 705's (the Library's top is a slice of its own: not touched).
+  - The Library's line under the pages: nine of the meta table's thirty cells moved, each toward folding (three back
+    to R2b's); Find's "N of M" now folds the line on 402 under a Year order with a four-figure find.
+  - The Queue's top fits whole at xLarge with 5 to spare (12 before), the EQ's at xxxLarge with 16 (22): both still
+    fold where R3b put them.
+  - Server settings' Revert with an address goes across its card and wraps from the standard size (from xxxLarge);
+    Needs a look's Tags foot at the Mac's narrowest editor takes its third way, It's fine a line of its own (391 of
+    378); Library care's whole facts line would take two lines beside Rescan (three); A4's About block on the Mac
+    album page is 168.4 held (174.7 natural; 159.6 before) and still fits at the opening window.
+- **No digest moved.** Every pinned look digest (the bar's drag, the dock's phone parts, the lists' parts, the
+  credits' rows and the rest) passes as it was: what this slice changed in the Swift was comments, which the digests
+  strip, the two thresholds and the roots' `heldLines()`, none of them inside a digested part.
+
+### Tests
+
+- test_ios_palette.py: the sources and the made faces each held to its hash;
+  `test_the_fonts_are_m_plus_1_and_m_plus_1_code` (files, plists, licences, names, weights, whole characters incl.
+  あ ア 日); `test_the_faces_before_are_gone` (no file or line in ios/ or tests/ naming the 25 Nov faces, any spelling;
+  every face asked registered by both plists and bundled; no view names a face outside Typeface);
+  `test_every_line_is_held_at_the_boards_spacing`; the figures.
+- tests/ios_fonts.py shapes (above); test_ios_readout_rows.py holds `wordsBaselineUnderCentre`'s numbers.
+- **Mutations**, each applied, seen failing, put back byte for byte:
+  1. LyricsView.swift asking `.custom("LibreFranklin-Regular", size: 13)` again: test_ios_palette.py's
+     `test_the_faces_before_are_gone` and `test_no_system_text_font_is_left_in_the_app` failed (check_project.py
+     passes - it reads the plists and the folder, not the views).
+  2. `MPLUS1-SemiBold.ttf` dropped from Info.plist's UIAppFonts: check_project.py (UIAppFonts not the fonts in
+     App/Fonts, and the Mac's list no longer the phone's), `test_the_fonts_are_m_plus_1_and_m_plus_1_code` and
+     `test_the_faces_before_are_gone` failed.
+  3. One byte in the middle of MPLUS1-Medium.ttf flipped: `test_the_fonts_are_m_plus_1_and_m_plus_1_code` failed on
+     its hash (check_project.py passes: the file is still named and still TrueType).
+  4. `.heldLines()` removed from DeadwaxApp's root: `test_every_line_is_held_at_the_boards_spacing` failed.
+- **Checks, on this Mac**: the whole pytest suite 6732 passed, 1 skipped, 1 failed - test_source_bytes.py's skip list,
+  which reads the index and ran before the new fonts were staged (that file passes, 4, once they were; no other test
+  reads the index); the ios tests alone 1213 passed, 1 skipped; DeadwaxKit's swift test 2781 passed (6 known issues),
+  exit 0; all 100 sims on Node 22.23.4; check_project.py ok; pyflakes (src, tests) clean; both apps built unsigned,
+  each log's one warning App Intents' metadata note, as before; the .xcodeproj unchanged.
+- **After review (2 Dec)**, a commit of its own: Similar Artists' line allowed to tighten and its test strict again
+  (above), the lines' height against the 25 Nov build said (above, and in check 700), docs/ios.md's faces paragraph
+  (some 5,300 kanji, the rest in iOS's face; the text iOS draws itself keeps the taller line) and checks 700, 701 and
+  704, the devices' versions. Its checks and its mutation (`.allowsTightening(true)` removed: test_ios_lastfm_a2.py's
+  `test_what_the_mac_reaches_draws_at_the_macs_sizes` fails) are in that commit's message.
+
+### What only a device can tell (checks 700-707)
+
+- The faces at the phones' sizes and the Mac's, and whether the readouts' larger look reads well (700).
+- Japanese titles on a phone: in the face, rows no taller (701) - Japanese was only ever drawn here in ImageRenderer.
+- Dynamic Type with the held lines: the measurements were at fixed sizes - ImageRenderer on Catalyst doesn't honour
+  `dynamicTypeSize`, so lines at the accessibility sizes were never drawn (705).
+- iOS's own cascade (SF) for Greek and Cyrillic (701); the tab bar's labels (702); Now Playing's times at the
+  accessibility sizes on a 375 and a 393 phone (703); the long titles truncating and "Not in your library" whole on
+  iOS's SwiftUI (704); the Library's four-page switch at xxxLarge (705); the Mac's status bar, its fixed columns and
+  the two new thresholds (706).
+- A TextEditor's lines (the lyrics editor, a tag's notes) - held or not.

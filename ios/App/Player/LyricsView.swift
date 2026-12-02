@@ -19,7 +19,7 @@ import SwiftUI
 ///   and on every line but the lit one the action "Go to the line being sung". The lyrics a container named "Lyrics".
 ///   Breaks and dots hidden. Nothing announced as lines change.
 /// - (R16 - notes/ios.md "The panel review, R16: the Mac's dock tabs (2026-11-26)") IN THE MAC'S DOCK (`docked`,
-///   LyricsPanel's; Playlist.dc.html's panel) each line is a row 40 tall at least - its time in Courier Prime, 36 wide,
+///   LyricsPanel's; Playlist.dc.html's panel) each line is a row 40 tall at least - its time in M PLUS 1 Code, 36 wide,
 ///   then its words in the window's 13, 14 in from the panel's sides - and the lit one on the purple ground, its time and
 ///   words the selection's; plain lyrics' rows have no time. Following, the hold and a line's tap are the phone's own:
 ///   only the rows are drawn otherwise, and the phone's (`docked` false) are as they were.

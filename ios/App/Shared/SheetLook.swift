@@ -13,7 +13,7 @@ import SwiftUI
 /// - `words`: a row's words - the phone's 16 (`.dw.ph .go`), the Mac's 13 (`.dw`'s, the look's field role).
 /// - `title`: a sheet's or a page's heading - the phone's 17 (`.dw.ph`'s top's name), the Mac's 13; semibold.
 /// - `small`: a line under them - the phone's 13, the Mac's 12 (`.s`, the look's small button role).
-/// - `mono`: an address or a path - Courier Prime at `small` (`.mono.s`).
+/// - `mono`: an address or a path - M PLUS 1 Code at `small` (`.mono.s`).
 /// - `legend`: a group's heading - the phone's 13 (`.dw.ph .group > .legend`), the Mac's 11.5 (`.navh`, the look's chip
 ///   role); semibold, in the second colour (the Mac's in its label colour).
 /// - `rule`: a row's hairline - the phone's #1c1b22 (`.dw.ph .row`), the Mac's --rowline.

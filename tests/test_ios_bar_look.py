@@ -94,8 +94,8 @@ def look_size(enum: str, name: str, file: str) -> float:
 
 def estimate(words: str, size: float, mono: bool = False, weight: str = "semibold") -> float:
     """A width for `words` at `size`, measured from the bundled faces (tests/ios_fonts.py, 25 Nov - it was 0.55 of the
-    size a letter in Noto Sans until then): Libre Franklin at `weight` - SemiBold unless said, the heaviest the bar's
-    words take, so from above - or the readout face, Courier Prime, for `mono`."""
+    size a letter in Noto Sans until then): M PLUS 1 (1 Dec) at `weight` - SemiBold unless said, the heaviest the bar's
+    words take, so from above - or the readout face, M PLUS 1 Code, for `mono`."""
     return fonts.readout(words, size) if mono else fonts.words(words, size, weight)
 
 

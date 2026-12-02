@@ -1023,30 +1023,44 @@ def test_the_transport_and_the_librarys_icon_have_actual_corners():
     assert "case .library: return .library" in routes
 
 
-# The app's fonts (25 Nov - notes/ios.md "The app's fonts: Libre Franklin and Courier Prime (2026-11-25)"): James chose
-# "libre franklin", then "Adopt it", in place of Noto Sans (15 Nov, the web's) and Noto Sans Mono (24 Nov, R1's "Bundle
-# Noto Sans Mono"). Libre Franklin's four faces are its variable font pinned at 400, 500, 600 and 700, Courier Prime's two
-# its own files (ios/scripts/make-fonts.py, from ios/scripts/fonts), named by Info.plist's UIAppFonts, and every text
-# style the app sets is ios/App/Shared/Typeface.swift's - nothing in ios/App names a system text font of its own. A
-# symbol drawn alone keeps iOS's own font (Typeface.symbol), which is how an SF Symbol is sized, and data a slice hasn't
-# redrawn the system's monospace (Typeface.mono).
+# The app's fonts (1 Dec - notes/ios.md "The app's fonts: M PLUS 1 and M PLUS 1 Code (1 Dec)"): James chose "lets try
+# m plus 1 regular", then "I like that a lot, let's switch it all to m plus 1", in place of 25 Nov's pair (which took the
+# place of Noto Sans, 15 Nov, and Noto Sans Mono, 24 Nov). M PLUS 1's four faces are its variable font pinned at 400, 500,
+# 600 and 700, M PLUS 1 Code's two its variable font pinned at 400 and 700 (ios/scripts/make-fonts.py, from
+# ios/scripts/fonts), named by Info.plist's UIAppFonts, and every text style the app sets is
+# ios/App/Shared/Typeface.swift's - nothing in ios/App names a system text font of its own. A symbol drawn alone keeps
+# iOS's own font (Typeface.symbol), which is how an SF Symbol is sized, and data a slice hasn't redrawn the system's
+# monospace (Typeface.mono).
 
 TYPEFACE = APP / "Shared" / "Typeface.swift"
 FONTS = APP / "Fonts"
 SOURCES = REPO / "ios" / "scripts" / "fonts"
 MAKE_FONTS = REPO / "ios" / "scripts" / "make-fonts.py"
-#? the files as downloaded (google/fonts at 6ebe737e44fd64ee736bbc6feed6136a6dbfd222 - ios/scripts/fonts/README.md),
+#? the files as downloaded (google/fonts at 1fff81abd4a2f26588c403bac6a2c0c12de95a1a - ios/scripts/fonts/README.md),
 #? each to its hash: a source that changes is a decision, not an accident
 SOURCE_HASHES = {
-    "librefranklin/LibreFranklin[wght].ttf": "2329f394b10ed1c71107df20fddc11e2bb1b68c1ecbb385f975b36fd64a971f8",
-    "librefranklin/OFL.txt": "2710268527181a27b8e938617551bae29e714e6525247be6679bf897a9942a60",
-    "courierprime/CourierPrime-Regular.ttf": "72f793376f8e2841656bf21d77a5de010f2929bd6956a22ee848ad0c7eb978af",
-    "courierprime/CourierPrime-Bold.ttf": "ff1f38786c849d1c41fa8e447960abdb2bd75fdfb0cfcdeb524fad65a5af3638",
-    "courierprime/OFL.txt": "9a755af092b494944c99f471be6fddd19b006a448fefdc4717e4ee0aa09a97b0",
+    "mplus1/MPLUS1[wght].ttf": "32dab296a06c3e87841ecd2bc9912434a964ad541e22ea19f764969dae93fced",
+    "mplus1/OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
+    "mplus1code/MPLUS1Code[wght].ttf": "ff68678c5bd7e9d9d6ab6d57e4355aabe30f6b8f8bff9bd59baf6a7807dcfd36",
+    "mplus1code/OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
 }
-WORDS_FACES = {"LibreFranklin-Regular": 400, "LibreFranklin-Medium": 500, "LibreFranklin-SemiBold": 600,
-               "LibreFranklin-Bold": 700}
-READOUT_FACES = {"CourierPrime-Regular": 400, "CourierPrime-Bold": 700}
+#? (1 Dec) and what make-fonts.py made of them with fontTools 4.68.0, each to its hash: it writes them byte for byte again,
+#? so a face that changes was made by another script, another fontTools or another hand
+MADE_HASHES = {
+    "MPLUS1-Regular.ttf": "f4944a18f800abe34ad8d48df1c9c1e1c7c5f4d5e550bdf60bf0053c02b58b8d",
+    "MPLUS1-Medium.ttf": "9c1d64001c2821bbd45508185897af4177bf4b0316afb092add05fc36b41579a",
+    "MPLUS1-SemiBold.ttf": "a413f32f5a02a754a73a64d233dbe69753fbdb7e2ebdd3678e71fc1a6185beb0",
+    "MPLUS1-Bold.ttf": "a7f7dda2caa9bdf80f1173323fc362d2dc892e79b1fb036f2b03cbf5e01d7468",
+    "MPLUS1Code-Regular.ttf": "b8915f86c9f1d6c7a25bb3f396487c7e365853f39ffb75c57887d9031a20eaab",
+    "MPLUS1Code-Bold.ttf": "f9036fff1fe3ac40e0f7efa6770ee4af0b158dd32051798cae1cc1c7d93f696c",
+    "MPLUS1-OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
+    "MPLUS1Code-OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
+}
+WORDS_FACES = {"MPLUS1-Regular": 400, "MPLUS1-Medium": 500, "MPLUS1-SemiBold": 600, "MPLUS1-Bold": 700}
+READOUT_FACES = {"MPLUS1Code-Regular": 400, "MPLUS1Code-Bold": 700}
+#? the two faces 1 Dec replaced, in any spelling a file could name them by: nowhere in ios/ or tests/ (notes/ keeps their
+#? history)
+GONE_FACES = re.compile(r"Libre[\s_-]*Franklin|Courier[\s_-]*Prime", re.I)
 INFO_PLIST = REPO / "ios" / "Config" / "Info.plist"
 INFO_MAC_PLIST = REPO / "ios" / "Config" / "Info-Mac.plist"
 STYLES = ("largeTitle", "title", "title2", "title3", "headline", "body", "callout", "subheadline", "footnote", "caption",
@@ -1131,72 +1145,112 @@ def test_the_sources_are_the_files_as_downloaded():
                    if path.is_file() and not path.name.startswith(".") and path.name != "README.md")
     assert found == sorted(SOURCE_HASHES)
     readme = (SOURCES / "README.md").read_text(encoding="utf-8")
-    assert "github.com/google/fonts" in readme and "6ebe737e44fd64ee736bbc6feed6136a6dbfd222" in readme
+    assert "github.com/google/fonts" in readme and "1fff81abd4a2f26588c403bac6a2c0c12de95a1a" in readme
     for name, digest in SOURCE_HASHES.items():
         assert sha256(SOURCES / name) == digest, name
         # and the README's table says the same
         assert f"| {name} | {(SOURCES / name).stat().st_size} | {digest} |" in readme, name
-    # each family its own licence, its own copyright line
-    libre = (SOURCES / "librefranklin" / "OFL.txt").read_text(encoding="utf-8")
-    courier = (SOURCES / "courierprime" / "OFL.txt").read_text(encoding="utf-8")
-    assert libre.startswith("Copyright 2020 The Libre Franklin Project Authors")
-    assert courier.startswith("Copyright 2015 The Courier Prime Project Authors")
-    for licence in (libre, courier):
-        assert "SIL OPEN FONT LICENSE Version 1.1" in licence
+    # each family its licence, the M+ FONTS Project's copyright line (the two files the same, as downloaded)
+    for family in ("mplus1", "mplus1code"):
+        licence = (SOURCES / family / "OFL.txt").read_text(encoding="utf-8")
+        assert licence.startswith("Copyright 2021 The M+ FONTS Project Authors"), family
+        assert "SIL OPEN FONT LICENSE Version 1.1" in licence, family
 
 
-def test_the_fonts_are_libre_franklin_and_courier_prime():
+def test_the_fonts_are_m_plus_1_and_m_plus_1_code():
     import plistlib
     faces = sorted([*WORDS_FACES, *READOUT_FACES])
     fonts = sorted(f"{face}.ttf" for face in faces)
     # the folder is exactly what make-fonts.py makes: six faces and each family's licence, under the family's name -
-    # every file in App/ lands at the bundle's root, so two OFL.txt would collide (check_project.py)
+    # every file in App/ lands at the bundle's root, so two OFL.txt would collide (check_project.py) - each to its hash
     files = sorted(path.name for path in FONTS.iterdir() if not path.name.startswith("."))
-    assert files == sorted(fonts + ["CourierPrime-OFL.txt", "LibreFranklin-OFL.txt"])
+    assert files == sorted(fonts + ["MPLUS1-OFL.txt", "MPLUS1Code-OFL.txt"]) == sorted(MADE_HASHES)
+    for name, digest in MADE_HASHES.items():
+        assert sha256(FONTS / name) == digest, name
     # Info.plist names each (the synchronized folder copies them to the bundle's root, where UIAppFonts looks) - and
     # Info-Mac.plist the same (check_project.py holds the two plists in step)
     for plist in (INFO_PLIST, INFO_MAC_PLIST):
         assert sorted(plistlib.loads(plist.read_bytes())["UIAppFonts"]) == fonts, plist.name
-    # the licences and Courier Prime's two faces, byte for byte as downloaded
-    assert (FONTS / "LibreFranklin-OFL.txt").read_bytes() == (SOURCES / "librefranklin" / "OFL.txt").read_bytes()
-    assert (FONTS / "CourierPrime-OFL.txt").read_bytes() == (SOURCES / "courierprime" / "OFL.txt").read_bytes()
-    for face in READOUT_FACES:
-        assert (FONTS / f"{face}.ttf").read_bytes() == (SOURCES / "courierprime" / f"{face}.ttf").read_bytes(), face
+    # the licences, byte for byte as downloaded
+    assert (FONTS / "MPLUS1-OFL.txt").read_bytes() == (SOURCES / "mplus1" / "OFL.txt").read_bytes()
+    assert (FONTS / "MPLUS1Code-OFL.txt").read_bytes() == (SOURCES / "mplus1code" / "OFL.txt").read_bytes()
     source = TYPEFACE.read_text(encoding="utf-8")
-    # the words: of the family Typeface asks for, under the PostScript names Typeface.Face gives UIKit, each at the
-    # weight make-fonts.py pins it at, with every character of the variable font it was pinned from
-    assert re.search(r'static let family = "([^"]+)"', source).group(1) == "Libre Franklin"
-    assert sorted(re.findall(r'case \w+ = "(LibreFranklin-\w+)"', source)) == sorted(WORDS_FACES)
     script = MAKE_FONTS.read_text(encoding="utf-8")
     words = script[script.index("\nWORDS = ("):script.index("\nREADOUTS = (")]
-    pinned = {f"LibreFranklin-{style}": int(weight) for weight, style in re.findall(r'(\d{3}): "(\w+)"', words)}
-    assert pinned == WORDS_FACES
-    whole = font_characters(SOURCES / "librefranklin" / "LibreFranklin[wght].ttf")
-    assert len(whole) > 900
-    for face, weight in WORDS_FACES.items():
-        table = font_names(FONTS / f"{face}.ttf")
-        assert table.get(16, table[1]) == "Libre Franklin", face
-        assert table[6] == face
-        assert os2_weight(FONTS / f"{face}.ttf") == weight, face
-        assert font_characters(FONTS / f"{face}.ttf") == whole, face
-    # the readouts: of the family Typeface.Mac asks for, under Typeface.Mac.MonoFace's names - Regular and Bold, no more
-    assert re.search(r'static let monoFamily = "([^"]+)"', source).group(1) == "Courier Prime"
-    assert sorted(re.findall(r'case \w+ = "(CourierPrime-\w+)"', source)) == sorted(READOUT_FACES)
-    for face, weight in READOUT_FACES.items():
-        table = font_names(FONTS / f"{face}.ttf")
-        assert table.get(16, table[1]) == "Courier Prime", face
-        assert table[6] == face and os2_weight(FONTS / f"{face}.ttf") == weight, face
+    readouts = script[script.index("\nREADOUTS = ("):script.index("\n\n\ndef pin(")]
+    # each family: of the family Typeface asks for, under the PostScript names Typeface gives UIKit, each at the weight
+    # make-fonts.py pins it at, whole - with every character of the variable font it was pinned from, the Japanese too
+    for family, prefix, folder, made, family_name, asked, faces in (
+            ("M PLUS 1", "MPLUS1", "mplus1/MPLUS1[wght].ttf", words, "family", "MPLUS1", WORDS_FACES),
+            ("M PLUS 1 Code", "MPLUS1Code", "mplus1code/MPLUS1Code[wght].ttf", readouts, "monoFamily", "MPLUS1Code",
+             READOUT_FACES)):
+        assert re.search(rf'static let {family_name} = "([^"]+)"', source).group(1) == family
+        assert sorted(re.findall(rf'case \w+ = "({asked}-\w+)"', source)) == sorted(faces)
+        pinned = {f"{prefix}-{style}": int(weight) for weight, style in re.findall(r'(\d{3}): "(\w+)"', made)}
+        assert pinned == faces, family
+        whole = font_characters(SOURCES / folder)
+        assert len(whole) > 6000 and {0x3042, 0x30A2, 0x65E5} <= whole, family   # あ, ア, 日
+        for face, weight in faces.items():
+            table = font_names(FONTS / f"{face}.ttf")
+            assert table.get(16, table[1]) == family, face
+            assert table[6] == face
+            assert os2_weight(FONTS / f"{face}.ttf") == weight, face
+            assert font_characters(FONTS / f"{face}.ttf") == whole, face
+    # the readouts Regular and Bold, no more
+    assert "{400: \"Regular\", 700: \"Bold\"}" in readouts
     # nothing of Noto is left in the app's fonts nor named by its code
     assert not [path.name for path in FONTS.iterdir() if "Noto" in path.name]
     assert not [f"{name}:{number}" for name, number, code in app_code() if "Noto" in code]
 
 
-#? (25 Nov, narrowed after review) The readouts that change as you watch them. A number is in the readout face,
-#? Courier Prime, where the drawings set it in mono, or where it changes continuously while you watch it and stands on
-#? its own - a clock, a speed, a value being dragged or held, a size growing as a download comes: Libre Franklin has no
-#? tabular figures (`.monospacedDigit()` does nothing in it), so in the words its figures would shift as it counts. A
-#? step count inside a sentence ("Downloading - 4 of 12 songs", "30 of 140", a place in the queue) stays in the words,
-#? as drawn - its small shift as a digit changes accepted - and so do the Mac Queue's time left (once a minute; R3b's
+def test_the_faces_before_are_gone():
+    # (1 Dec) the 25 Nov faces are gone entirely: no file of theirs, no word naming them, anywhere in ios/ or tests/ -
+    # their sources, the faces made from them, their licences, both plists' UIAppFonts, check_project.py, make-fonts.py,
+    # Typeface and every view's comment, the canvas's copy (ios/design/dw.css), the Swift tests and these
+    left = []
+    for top in (REPO / "ios", REPO / "tests"):
+        for path in sorted(top.rglob("*")):
+            if not path.is_file() or any(part in (".build", "node_modules", "xcuserdata", "__pycache__")
+                                         for part in path.parts):
+                continue
+            where = str(path.relative_to(REPO))
+            if GONE_FACES.search(path.name):
+                left.append(f"{where}: its name")
+            if path.suffix in (".ttf", ".png", ".icns", ".pdf", ".jpg", ".flac", ".wav", ".m4a", ".mp3", ".car"):
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            for number, line in enumerate(text.splitlines(), 1):
+                if GONE_FACES.search(line):
+                    left.append(f"{where}:{number}")
+    assert not left, left
+    # every face the app asks for is one the plists register and the bundle carries: the names Typeface gives, the
+    # families it asks for, and each face's file in App/Fonts named by both plists
+    import plistlib
+    source = TYPEFACE.read_text(encoding="utf-8")
+    asked = set(re.findall(r'case \w+ = "([\w-]+)"', source[source.index("enum Face: String"):]))
+    assert asked == {*WORDS_FACES, *READOUT_FACES}
+    for plist in (INFO_PLIST, INFO_MAC_PLIST):
+        registered = plistlib.loads(plist.read_bytes())["UIAppFonts"]
+        assert {f"{face}.ttf" for face in asked} == set(registered), plist.name
+        assert all((FONTS / name).is_file() for name in registered), plist.name
+    families = {font_names(FONTS / f"{face}.ttf").get(16, font_names(FONTS / f"{face}.ttf")[1]) for face in asked}
+    assert families == {re.search(r'static let family = "([^"]+)"', source).group(1),
+                        re.search(r'static let monoFamily = "([^"]+)"', source).group(1)}
+    # and no view names a face by its PostScript name or a family of its own: only Typeface does
+    named = re.compile(r'"(?:MPLUS1[\w-]*|M PLUS 1[^"]*)"')
+    assert not [f"{name}:{number}" for name, number, code in app_code()
+                if name != "Shared/Typeface.swift" and named.search(code)]
+
+
+#? (25 Nov, narrowed after review) The readouts that change as you watch them. A number is in the readout face (M PLUS 1
+#? Code since 1 Dec) where the drawings set it in mono, or where it changes continuously while you watch it and stands on
+#? its own - a clock, a speed, a value being dragged or held, a size growing as a download comes: the 25 Nov words face
+#? had no tabular figures, so in the words its figures would have shifted as it counted (M PLUS 1's are all one width:
+#? the rule stays, as the drawings set them). A step count inside a sentence ("Downloading - 4 of 12 songs", "30 of
+#? 140", a place in the queue) stays in the words, as drawn - and so do the Mac Queue's time left (once a minute; R3b's
 #? review set it in the words), Settings > Downloads' amount, line and fetching counts, and an album footer's download
 #? line. Each: (file, what draws it, the departure it is from the drawings - a readout they set in the words' face or
 #? don't draw - or None). notes/ios.md lists them.
@@ -1301,7 +1355,7 @@ def test_every_number_that_ticks_is_in_the_readout_face():
     # - (R20) the 18 that were Typeface.readout(.footnote) and the three Typeface.mono(.footnote) facts: 19 facts in
     # HoldoutFact's readout (none `words:`) - 18 since the Library's Top went with its measuring (27 Nov), 19 again
     # with the phone's Library Row (1 Dec: the window's top inset, the container's top, the padding) - the turntable's
-    # as each row says, the clock of what plays and the background runs each a line of its own in Courier Prime
+    # as each row says, the clock of what plays and the background runs each a line of its own in M PLUS 1 Code
     debug = (APP / "You" / "DebugView.swift").read_text(encoding="utf-8")
     assert "Typeface.readout(" not in debug and "Typeface.mono(" not in debug
     swift = _swift()
@@ -1311,10 +1365,16 @@ def test_every_number_that_ticks_is_in_the_readout_face():
     assert len([call for call in calls if "words:" not in call]) == 19, calls
     assert [call for call in calls if "words: !" in call] == ["(row.label, row.value, words: !row.mono, note: row.note)"]
     assert debug.count(".font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.small))") == 4
-    # and nothing in the app asks `.monospacedDigit()` of a face where it does nothing: Libre Franklin has no tabular
-    # figures, Courier Prime's are all one width, and every Text takes one or the other (DeadwaxApp's root font)
+    # and nothing in the app asks `.monospacedDigit()` of a face where it changes nothing: M PLUS 1's figures are all one
+    # width as they come (`tnum` its default), M PLUS 1 Code's every character, and every Text takes one or the other
+    # (DeadwaxApp's root font). (1 Dec) One width to a thousandth of an em: the variable font's 6 and 9 are a fraction
+    # of a unit wider than its other figures between its weights, and the Regular made from it rounds them to 634 of
+    # 1000 against 633 - 0.017 pt at 17, no pixel at any size the app draws; Medium, SemiBold and Bold come out even
     assert not [f"{name}:{number}" for name, number, code in app_code() if ".monospacedDigit()" in code]
-    # the readout at a text style: Courier Prime at the style's size, scaled as the style scales, as the words are
+    figures = {name: [round(fonts_module().face(name)[ord(d)] * 1000) for d in "0123456789"] for name in WORDS_FACES}
+    assert figures["MPLUS1-Regular"] == [633] * 6 + [634, 633, 633, 634]
+    assert all(len(set(row)) == 1 for name, row in figures.items() if name != "MPLUS1-Regular"), figures
+    # the readout at a text style: M PLUS 1 Code at the style's size, scaled as the style scales, as the words are
     source = TYPEFACE.read_text(encoding="utf-8")
     readout = source[source.index("static func readout(_ style: Font.TextStyle) -> Font {"):]
     readout = readout[:readout.index("\n    }\n") + 6]
@@ -1326,6 +1386,15 @@ def test_every_number_that_ticks_is_in_the_readout_face():
 def _swift():
     import importlib.util
     spec = importlib.util.spec_from_file_location("_palette_ios_swift", Path(__file__).resolve().parent / "ios_swift.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def fonts_module():
+    # the bundled faces' advances and lines (tests/ios_fonts.py)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_palette_ios_fonts", Path(__file__).resolve().parent / "ios_fonts.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -1370,8 +1439,9 @@ def readout_scopes(code: str) -> list[tuple[int, str]]:
 
 
 def test_no_readout_asks_for_medium():
-    # Courier Prime has no Medium: asked for one, CoreText draws its Bold (measured, 25 Nov), not the Regular the
-    # drawings' browser draws at 500 - so nothing in force over a readout asks for Medium: not its font's own
+    # The app bundles no Medium of M PLUS 1 Code: asked for one, CoreText draws its Bold (measured, 1 Dec, as it did the
+    # readout face before), not the Regular the drawings' browser would draw from a face of two weights at 500 - so
+    # nothing in force over a readout asks for Medium: not its font's own
     # `.weight(...)` (a ternary's either side), not a `.fontWeight(...)` anywhere in its view's chain, before its
     # `.font` or after, nor one on a block around it - and MonoFace has none to name
     swift = _swift()
@@ -1416,9 +1486,9 @@ def test_each_face_is_named_for_its_own_weight():
     weights = {"regular": 400, "medium": 500, "semibold": 600, "bold": 700}
     words = dict(re.findall(r'case (\w+) = "([\w-]+)"', face))
     readouts = dict(re.findall(r'case (\w+) = "([\w-]+)"', mono))
-    assert words == {"regular": "LibreFranklin-Regular", "medium": "LibreFranklin-Medium",
-                     "semibold": "LibreFranklin-SemiBold", "bold": "LibreFranklin-Bold"}
-    assert readouts == {"regular": "CourierPrime-Regular", "bold": "CourierPrime-Bold"}
+    assert words == {"regular": "MPLUS1-Regular", "medium": "MPLUS1-Medium", "semibold": "MPLUS1-SemiBold",
+                     "bold": "MPLUS1-Bold"}
+    assert readouts == {"regular": "MPLUS1Code-Regular", "bold": "MPLUS1Code-Bold"}
     for case, postscript in [*words.items(), *readouts.items()]:
         path = FONTS / f"{postscript}.ttf"
         assert font_names(path)[6] == postscript, case
@@ -1429,7 +1499,7 @@ def test_each_face_is_named_for_its_own_weight():
     assert "uiFont(.semibold, size: 13, style: .footnote)" in source
 
 
-def test_every_text_style_is_libre_franklin_scaled_as_ios_scales_it():
+def test_every_text_style_is_m_plus_1_scaled_as_ios_scales_it():
     source = TYPEFACE.read_text(encoding="utf-8")
     for style in STYLES:
         found = re.search(rf"static let {style} = text\(([0-9]+), \.([a-zA-Z0-9]+)\)", source)
@@ -1454,6 +1524,44 @@ def test_every_text_style_is_libre_franklin_scaled_as_ios_scales_it():
     assert ".dynamicTypeSize(...DynamicTypeSize.xxxLarge)" in tabs
 
 
+def test_every_line_is_held_at_the_boards_spacing():
+    # (1 Dec) M PLUS 1's own line is 1.448 of an em (hhea's 1160 over the baseline and 288 under, of 1000) - a fifth
+    # taller than the face before it drew - and the boards James approved draw every line at 1.35 of its size (dw.css
+    # `.dw`'s font, 13px/1.35, which every rule that sets no line of its own inherits). The app holds it in one place:
+    # Typeface.lineHeight is the boards' number, heldLines() sets it - SwiftUI's lineHeight(.multiple(factor:)), a
+    # multiple of the text's size as CSS's line-height is, from iOS 26 - and it is on the app's two roots, after their
+    # font, so every Text under either takes it; nothing else in the app sets a line's height or spacing
+    fonts = fonts_module()
+    ascender, descender, gap = fonts.vertical("MPLUS1-Regular")
+    natural = ascender - descender + gap
+    assert round(natural, 3) == 1.448
+    readout_ascender, readout_descender, readout_gap = fonts.vertical("MPLUS1Code-Regular")
+    assert round(readout_ascender - readout_descender + readout_gap, 3) == 1.235
+    css = (REPO / "ios" / "design" / "dw.css").read_text(encoding="utf-8")
+    dw = re.search(r"(?:^|\n)\.dw \{(.*?)\n\}", css, re.S).group(1)
+    held = float(re.search(r'\n  font: 400 13px/([0-9.]+) "M PLUS 1", ', dw).group(1))
+    assert held == 1.35 and held < natural
+    assert '\n  --mono: "M PLUS 1 Code", ' in dw
+    source = TYPEFACE.read_text(encoding="utf-8")
+    assert f"static let lineHeight: CGFloat = {held}\n" in source
+    assert ("@ViewBuilder func heldLines() -> some View {\n        if #available(iOS 26.0, *) {\n"
+            "            lineHeight(.multiple(factor: Typeface.lineHeight))\n        } else {\n            self\n"
+            "        }\n    }") in source
+    # on the two roots, after their font: the window's (DeadwaxApp) and a page presented on the Mac (CarriesApp, which
+    # puts the root's constants on again - a presentation there starts with an empty environment)
+    app = (APP / "DeadwaxApp.swift").read_text(encoding="utf-8")
+    assert re.search(r"\n {16}\.font\(Typeface\.body\)\n(?: {16}//[^\n]*\n)* {16}\.heldLines\(\)\n", app)
+    presenting = (APP / "Shared" / "Presenting.swift").read_text(encoding="utf-8")
+    carries = presenting[presenting.index("struct CarriesApp: ViewModifier {"):]
+    assert "                .font(Typeface.body)\n                .heldLines()\n        } else {" in carries
+    # and nowhere else: one place
+    sets = {}
+    for name, number, code in app_code():
+        if re.search(r"\bheldLines\(\)|\blineHeight\(|\blineSpacing\(|_lineHeightMultiple", code):
+            sets[name] = sets.get(name, 0) + 1
+    assert sets == {"DeadwaxApp.swift": 1, "Shared/Presenting.swift": 1, "Shared/Typeface.swift": 2}, sets
+
+
 def test_no_system_text_font_is_left_in_the_app():
     styles = "|".join(sorted(STYLES, key=len, reverse=True))
     leading = re.compile(rf"(?<![\w)\]])\.({styles})\b")
@@ -1463,7 +1571,7 @@ def test_no_system_text_font_is_left_in_the_app():
             continue
         where = f"{name}:{number}"
         # a symbol drawn alone and data keep the system's faces - but only through Typeface, by name - and a readout
-        # names its text style only through Typeface.readout (Courier Prime at that style)
+        # names its text style only through Typeface.readout (M PLUS 1 Code at that style)
         plain = re.sub(r"Typeface\.(symbol|mono|readout)\([^()]*\)", "Typeface.kept", code)
         for found in re.finditer(r"\.font\(", plain):
             depth, end = 0, len(plain)
@@ -1488,7 +1596,7 @@ def test_no_system_text_font_is_left_in_the_app():
     assert "UIFont.monospacedSystemFont(ofSize: CGFloat(points), weight: .regular)" in turntable
 
 
-def test_every_list_sections_header_and_footer_is_libre_franklin():
+def test_every_list_sections_header_and_footer_is_m_plus_1():
     # a header's or footer's words take the face at footnote's size (iOS's own for both), never the list's own font;
     # a section titled by a string is a menu's (QueueMenu, DownloadControl: UIMenu's titles take no font)
     lines = app_code()

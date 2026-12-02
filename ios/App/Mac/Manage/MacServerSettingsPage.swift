@@ -33,11 +33,12 @@ struct MacServerSettingsPage: View {
     /// The page wide enough for two columns of boxes (ServerSettings.dc.html's grid: 18 apart, inside the page's 22 either
     /// side). (R14's review) Each column holds on one line, inside its box's 12 either side, the widest chips that can
     /// show together with Revert: "From the container environment" and Unsaved - a setting set here, then typed in -
-    /// beside "Revert to the environment", some 437 points (Set here never shows with Unsaved, nor Revert with Needs
-    /// attention but beside Set here, 347). So 2 × (437 + 24) + 18 + 44 = 984, made 990. Two at the window's opening (a
-    /// page of 1060, columns of 499); one at the smallest window (660) and beside the side panel (659). What Revert
-    /// brings back, after its words, is the box's to fold: under the chips, cut, the whole in its help.
-    static let twoColumns: CGFloat = 990
+    /// beside "Revert to the environment", some 446 points in M PLUS 1 (1 Dec - 437 before; Set here never shows with
+    /// Unsaved, nor Revert with Needs attention but beside Set here, 355). So 2 × (446 + 24) + 18 + 44 = 1002, made 1006.
+    /// Two at the window's opening (a page of 1060, columns of 499); one at the smallest window (660) and beside the side
+    /// panel (659). What Revert brings back, after its words, is the box's to fold: under the chips, cut, the whole in
+    /// its help.
+    static let twoColumns: CGFloat = 1006
     /// The page's sides and the columns' gap (the grid's padding 28px 22px, gap 26px 18px).
     static let pageSide: CGFloat = 22
     static let columnGap: CGFloat = 18
