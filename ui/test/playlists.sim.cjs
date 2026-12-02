@@ -39,7 +39,7 @@ const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path')
 
 const UI = path.resolve(__dirname, '..')
-const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-playlists-'))
+const OUT = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-playlists-')))
 
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
   'src/lib/playlists.ts', 'src/app/usePlaylists.ts', 'src/app/PlaylistPicker.tsx', 'src/app/PlaylistsPage.tsx', 'src/app/PlaylistPage.tsx',

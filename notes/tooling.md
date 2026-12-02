@@ -128,6 +128,13 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   user outside that group silently drops the setgid bit, so the test's own `chmod(0o2700)` never
   holds. Under the shell's own TMPDIR (`/var/folders/...`, group staff) it passes. Found in the
   2.0.0-player.14 review, after it had read as "fails 3 runs in 22, cause unknown".
+- **A TMPDIR reached through a symlink (2.1.65) once failed playlists.sim.cjs.** macOS's `/var/folders/...` is
+  `/private/var/folders/...` behind a link, and Node keys `require.cache` by a file's real path, so the sim's
+  `delete require.cache[path.join(OUT, file)]` missed and its "fresh" page kept the first page's store: "nothing held
+  and the ask failed" drew "No playlists yet…", then a TypeError. Linux CI's `/tmp` is real, so only a Mac run with
+  `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)` saw it. The five sims that drop compiled files from `require.cache`
+  (playlists, deck, mylibrary, needslook, sidebar) now `fs.realpathSync` their temp folder; only playlists needed it
+  (the rest look files up by `require.resolve` or by a suffix), and a TMPDIR resolved with `pwd -P` is still the habit.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license

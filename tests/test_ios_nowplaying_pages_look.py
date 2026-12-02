@@ -199,13 +199,17 @@ def test_the_queues_rows_and_foot_on_the_phone():
     #? (Last.fm, A3) and Autoplay's, over the rows Autoplay gave the queue - the list's tail (Station.split)
     assert len(re.findall(r"(?<![\w.])heading\(", body)) == 2, "the list's, and Autoplay's"
     assert "heading(Self.titledHeading(list.title))" in body and "heading(LastfmWords.autoplay.titled)" in body
-    assert "QueuePageWords.showsLines(list.rows, title: list.title)" in body
+    #? (the queue's covers, 2 Dec) one row for the whole list: an album's rows under its heading have their line too
+    #? (QueuePageWords.showsLines drew them as their titles alone) - the artist alone there, App Design's rule
+    #? (QueuePageWords.artistAlone) - and every row is 64, the song playing's too - its cover and the rest are
+    #? test_ios_queue_covers.py's
+    assert "showsLines" not in body
     playing = member(queue, "private func playingRow")
-    for part in (".foregroundStyle(DWPalette.selt)", ".lookHeight(DWLook.here.tallRowHeight)", ".background(DWPalette.selbg)",
+    for part in (".foregroundStyle(DWPalette.selt)", ".lookHeight(Self.row)", ".background(DWPalette.selbg)",
                  ".overlay(Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1))", ".accessibilityElement(children: .combine)"):
         assert part in playing, part
     label = member(queue, "private func rowLabel")
-    assert ".lookHeight(DWLook.here.rowHeight)" in label
+    assert ".lookHeight(Self.row)" in label
     assert "QueueRowHeight(phone: phone)" in member(queue, "private func editRow")
     #? the Mac's rows keep their own height: on the Mac lookHeight is the row's exact height, so never one of 0 there
     for path in (QUEUE, EQ_SCREEN):

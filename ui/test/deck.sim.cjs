@@ -91,7 +91,7 @@ const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm')
 
 const UI = path.resolve(__dirname, '..')
-const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-deck-'))
+const OUT = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-deck-')))
 
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
   'src/lib/platter.ts', 'src/lib/deckVoice.ts', 'src/player/deck.ts',

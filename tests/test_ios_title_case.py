@@ -264,20 +264,24 @@ def test_reporting_rows_values_are_titled():
 
 
 def test_the_queues_album_rule_reads_cores_title_not_the_drawn_heading():
-    """App Design's ask: the Queue's rule - under an album's heading ("From …") its rows say no album - decides by
-    `title.hasPrefix("From ")`, Core's words. The heading is drawn titled ("Next from …", made by titledHeading); the
-    rule must be handed the list's own title, untouched, on both devices - fed the drawn heading, it would silently
-    stop. QueueTimeLeftTests.theRuleStillFiresUnderATitledHeading holds the rule itself. (`showsLines` here; the
-    queue's covers names it `artistAlone`.)"""
+    """App Design's ask: the Queue's rule - under an album's own heading ("From …") a row's line is its artist alone
+    (QueuePageWords.artistAlone, the queue's covers') - decides by `title.hasPrefix("From ")`, Core's words. The
+    heading is drawn titled ("Next from …", made by titledHeading); the rule must be handed the list's own title,
+    untouched, once for both devices - fed the drawn heading, it would silently stop.
+    QueueTimeLeftTests.theRuleStillFiresUnderATitledHeading holds the rule itself."""
     screen = code_only(read("UpNext/UpNextScreen.swift"))
     rule = re.findall(r"QueuePageWords\.(?:showsLines|artistAlone)\(([^()]*)\)", screen)
-    assert rule == ["list.rows, title: list.title"] * 2, rule
+    assert rule == ["$0.rows, title: $0.title"], rule
+    assert "let alone = split.list.map { QueuePageWords.artistAlone($0.rows, title: $0.title) } ?? false" in screen
+    # both devices' album rows take that answer, under the heading drawn from the same list's title
+    assert screen.count("rows(whole.rows, part: 0..<own, artistAlone: alone)") == 2
     assert re.findall(r"\b(heading|macHeading)\(Self\.titledHeading\(list\.title\)\)", screen) == ["heading", "macHeading"]
     # nothing else hands the rule a title, and the rule itself reads Core's prefix
     for path in app_files():
+        text = code_only(path.read_text(encoding="utf-8"))
+        assert "showsLines(" not in text, path.relative_to(APP)
         if path.name != "UpNextScreen.swift":
-            text = code_only(path.read_text(encoding="utf-8"))
-            assert "showsLines(" not in text and "artistAlone(" not in text, path.relative_to(APP)
+            assert "QueuePageWords.artistAlone(" not in text, path.relative_to(APP)
     core = (CORE / "QueueTimeLeft.swift").read_text(encoding="utf-8")
     assert re.search(r'guard title\.hasPrefix\("From "\)', core)
 

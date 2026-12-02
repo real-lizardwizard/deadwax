@@ -73,7 +73,7 @@ public enum QueueTimeLeft {
     }
 }
 
-/// The phone's Queue page's own words (iQueue): the list's heading, and which rows say their artist and album. (R3b's
+/// The phone's Queue page's own words (iQueue): the list's heading, and which rows say their artist alone. (R3b's
 /// review) No heading over the song playing, nor over Playing Next's: the sheet's top has said where the page is.
 public enum QueuePageWords {
     /// What VoiceOver calls the top's ••• at the larger text sizes, History and Clear in it.
@@ -85,11 +85,14 @@ public enum QueuePageWords {
         title.hasPrefix("From ") ? "Next from " + title.dropFirst("From ".count) : title
     }
 
-    /// Whether a group's rows say their artist and album under their titles: not under an album's heading ("From …")
-    /// when every row is that one album's, by one artist - the heading has said it, and iQueue's rows are their
-    /// titles. Playing Next's songs, History's, a list of many albums: each says its own.
-    public static func showsLines(_ rows: [UpNextRow], title: String) -> Bool {
-        guard title.hasPrefix("From "), let first = rows.first?.track else { return true }
-        return !rows.allSatisfy { $0.track.album == first.album && $0.track.artist == first.artist }
+    /// Whether a group's rows sit under their own album's heading, where (the queue's covers, App Design's rule of 2 Dec,
+    /// both apps) a row's line under its title is its artist alone, not "Artist · Album": under "From …" ("Next from …")
+    /// when every row is that one album's - the heading has said the album, and saying it on every row is the "lot of
+    /// info" James named. An album's rows by several artists (a compilation) each say their own artist. Playing Next's
+    /// songs, History's, a list of many albums, Autoplay's: each row says "Artist · Album". (It was `showsLines`, true
+    /// where a row said "Artist · Album" at all - R3b's album rows were their titles alone.)
+    public static func artistAlone(_ rows: [UpNextRow], title: String) -> Bool {
+        guard title.hasPrefix("From "), let first = rows.first?.track else { return false }
+        return rows.allSatisfy { $0.track.album == first.album }
     }
 }
