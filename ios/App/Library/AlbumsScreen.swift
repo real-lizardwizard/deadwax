@@ -64,6 +64,7 @@ struct AlbumsScreen: View {
     /// (Pins in the apps, 27 Nov) The person's pins - the Pinned part at the top of the phone's Albums page.
     @Environment(PinsModel.self) private var pins
     @Environment(PlayerModel.self) private var player
+    @Environment(\.scenePhase) private var scenePhase
     /// What is typed into a pushed screen's Find - the screen's own: leaving it clears it.
     @State private var ownTyped = ""
     /// On screen (not covered by a page pushed over it).
@@ -147,6 +148,12 @@ struct AlbumsScreen: View {
         // (Pins) asked afresh each time the page shows: the server checks each album as it answers
         .task(id: PinsPageAsk(person: server.person, online: reachability.online, showing: showing)) {
             guard pinsHere, showing else { return }
+            pins.ask(fresh: true, online: reachability.online)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // (Pins) the app back in front is the page shown again (as Artists asks its own list): asked afresh, so a
+            // pin made on another device meanwhile is here
+            guard phase == .active, pinsHere, showing, reachability.online else { return }
             pins.ask(fresh: true, online: reachability.online)
         }
     }
@@ -327,46 +334,55 @@ struct AlbumsScreen: View {
             // (slice 3) an empty playlist downloaded has no album: its row above says what is here
             if downloads.playlists.kept.isEmpty { NothingDownloadedNote() }
         } else {
-            switch AlbumListBody.of(scope ?? .store, list: drawn?.albums, failed: failure != nil,
-                                    found: drawn?.view.found.count ?? 0, typed: typed) {
-            case .loading:
-                ProgressView()
-                    .controlSize(.large)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 48)
-                    .accessibilityLabel(LibraryWords.loading)
-            case .failed:
-                VStack(alignment: .leading, spacing: 10) {
-                    if let failure { ErrorNote(failure, retry: true) }
-                    Button(LibraryWords.tryAgain) {
-                        if online, let scope { Task { await library.load(scope) } } else { reachability.tryNow() }
-                    }
-                    .disabled(reachability.probing)
-                }
-                .padding(.top, 8)
-            case .emptyLibrary:
-                EmptyLibraryNote()
-            case .noAlbums:
-                ShelfNote(LibraryWords.noAlbums)
-            case .noMatch(let words):
-                ShelfNote(words)
-            case .albums:
-                if let drawn {
-                    // (Pins) the Pinned part over the whole list - nothing of it with nothing pinned or Find open
-                    let pinned = pinsHere ? PinShelf.albums(pins.pins, in: drawn.albums, finding: Find.finding(typed)) : []
-                    if pinned.isEmpty {
-                        albums(drawn, personal: personal, online: online)
-                    } else {
-                        VStack(alignment: .leading, spacing: 0) {
-                            LibraryPinnedPart(kind: .album, shown: pinned.map(\.pin), personal: personal,
-                                              online: online) {
-                                pinnedAlbums(pinned, personal: personal, online: online)
-                            }
-                            albums(drawn, personal: personal, online: online)
-                                .padding(.top, PinnedLook.shelfTop)
-                        }
+            let listState = AlbumListBody.of(scope ?? .store, list: drawn?.albums, failed: failure != nil,
+                                             found: drawn?.view.found.count ?? 0, typed: typed)
+            // (Pins) the Pinned part above the list - and above an empty one, Yours and All alike (PinShelf.drawnAbove)
+            // - as an optional sibling before it, never a branch around it: the list stays where it is in the page as
+            // the part comes or goes, only its top moving. Nothing of it with nothing pinned or words in Find.
+            let pinned = pinsHere && PinShelf.drawnAbove(listState)
+                ? PinShelf.albums(pins.pins, in: drawn?.albums ?? [], finding: Find.finding(typed)) : []
+            VStack(alignment: .leading, spacing: 0) {
+                if !pinned.isEmpty {
+                    LibraryPinnedPart(kind: .album, shown: pinned.map(\.pin), personal: personal, online: online) {
+                        pinnedAlbums(pinned, personal: personal, online: online)
                     }
                 }
+                listBody(listState, drawn: drawn, failure: failure, personal: personal, online: online)
+                    .padding(.top, pinned.isEmpty ? 0 : PinnedLook.shelfTop)
+            }
+        }
+    }
+
+    /// The page's body under any Pinned part (AlbumListBody): a spinner, a failure and Try again, an empty library or
+    /// list, Find's nothing, or the albums - each in one place whatever is above it.
+    @ViewBuilder
+    private func listBody(_ listState: AlbumListBody, drawn: DrawnShelf?, failure: APIFailure?, personal: Bool,
+                          online: Bool) -> some View {
+        switch listState {
+        case .loading:
+            ProgressView()
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 48)
+                .accessibilityLabel(LibraryWords.loading)
+        case .failed:
+            VStack(alignment: .leading, spacing: 10) {
+                if let failure { ErrorNote(failure, retry: true) }
+                Button(LibraryWords.tryAgain) {
+                    if online, let scope { Task { await library.load(scope) } } else { reachability.tryNow() }
+                }
+                .disabled(reachability.probing)
+            }
+            .padding(.top, 8)
+        case .emptyLibrary:
+            EmptyLibraryNote()
+        case .noAlbums:
+            ShelfNote(LibraryWords.noAlbums)
+        case .noMatch(let words):
+            ShelfNote(words)
+        case .albums:
+            if let drawn {
+                albums(drawn, personal: personal, online: online)
             }
         }
     }

@@ -126,6 +126,8 @@ struct ArtistsScreen: View {
             // the app back in front is the screen shown again (the web's): asked, by the same rule
             guard phase == .active, shown, current, reachability.online else { return }
             Task { await ask(fresh: false) }
+            // (Pins) and the pins afresh, as the page shown again asks them
+            if pinsHere { pins.ask(fresh: true, online: reachability.online) }
         }
         .onAppear {
             shown = true
@@ -290,6 +292,16 @@ struct ArtistsScreen: View {
                 RefreshProblemNote(failure: failure) { Task { await ask(fresh: true) } }
                     .padding(.vertical, 8)
             }
+            // (Pins) the Pinned part above the list - and above an empty one, Yours and All alike - as an optional
+            // sibling before it: the list stays where it is as the part comes or goes. Nothing of it with nothing
+            // pinned, words in Find, or the artists of this phone standing in.
+            let pinned = pinsHere && !drawn.standIn
+                ? PinShelf.artists(pins.pins, in: drawn.artists, finding: Find.finding(typed)) : []
+            if !pinned.isEmpty {
+                LibraryPinnedPart(kind: .artist, shown: pinned.map(\.pin), personal: personal, online: online) {
+                    pinnedArtists(pinned, personal: personal, online: online)
+                }
+            }
             if drawn.artists.isEmpty {
                 if drawn.standIn {
                     EmptyView()
@@ -301,15 +313,6 @@ struct ArtistsScreen: View {
             } else if drawn.view.found.isEmpty {
                 ShelfNote(ArtistWords.noMatch(typed))
             } else {
-                // (Pins) the Pinned part over the whole list - nothing of it with nothing pinned, Find open, or the
-                // artists of this phone standing in
-                let pinned = pinsHere && !drawn.standIn
-                    ? PinShelf.artists(pins.pins, in: drawn.artists, finding: Find.finding(typed)) : []
-                if !pinned.isEmpty {
-                    LibraryPinnedPart(kind: .artist, shown: pinned.map(\.pin), personal: personal, online: online) {
-                        pinnedArtists(pinned, personal: personal, online: online)
-                    }
-                }
                 rows(drawn, personal: personal, online: online)
             }
         } else if let failure = ArtistsWaiting.failure(artists: artists.failure, yourAlbums: library.failures[.yours],

@@ -6,8 +6,8 @@ import SwiftUI
 /// its trailing end in the accent, the pins of the page's kind under it drawn as the list below them is drawn (`shelf`:
 /// tiles in Grid, rows in List; artists as rows), then "All albums" or "All artists" over the whole list in its own
 /// order. Which pins, in what order, and whether the part is drawn at all are Core's (PinShelf): the person's order,
-/// never the sort's; nothing with nothing pinned of that kind, or while Find is open - the page is then exactly what it
-/// was. The count on the line stays the list's.
+/// never the sort's; nothing with nothing pinned of that kind, or once words are typed into Find - the page is then
+/// exactly what it was. The count on the line stays the list's.
 ///
 /// **Edit** turns the pins into rows, each with a red (-) to unpin it and a grip to drag it by (only the grip takes the
 /// drag, so the page still scrolls under a finger anywhere else); VoiceOver has Move up, Move down and Unpin on each row,
@@ -15,7 +15,11 @@ import SwiftUI
 /// (PinsModel.arrange: this kind's pins in the draft's order, those left out unpinned, the other kind's and any pin made
 /// since where they were). A pin made a moment ago and not saved yet isn't in Edit's rows: it can't be moved until it
 /// is. A Done deadwax didn't keep says so under the part ("Not saved. …"), never above it, so nothing a finger is on
-/// moves. While deadwax can't be reached Edit is dimmed; while its database can't keep pins, Edit's tap says why.
+/// moves. While deadwax can't be reached Edit is dimmed - and a Done tapped then keeps Edit open, its changes kept, and
+/// says so there ("Not saved. Can't connect to deadwax. …"); while its database can't keep pins, Edit's tap says why.
+/// Edit's list is PinsModel's (`edits`), never this view's: words typed into Find put the part away, and Edit is still
+/// open as it was when they're cleared. A drag is gesture state (`dragged`): one the system takes away - a call coming
+/// in, Notification Centre, the scroll view taking the touch - puts every row back by itself, and the grips work again.
 ///
 /// Nothing here reads a layout: the rows are a fixed height (`pitch`, scaled with the text as a metric, never measured),
 /// and a drag's place is the gesture's own translation over that pitch (PinRules.dropIndex, dragOffset) - no frame, no
@@ -32,13 +36,9 @@ struct LibraryPinnedPart<Shelf: View>: View {
     @Environment(PinsModel.self) private var pins
     @Environment(PlayerModel.self) private var player
     @Environment(ServerModel.self) private var server
-    @State private var editing = false
-    /// Edit's list, by key: what Done saves.
-    @State private var draft: [String] = []
-    /// What Edit began from.
-    @State private var from: [String] = []
-    /// The row being dragged by its grip: which, from where, how far.
-    @State private var dragged: Dragged?
+    /// The row being dragged by its grip: which, from where, how far - gesture state, so a drag that ends any way at
+    /// all, cancelled too, leaves nothing behind.
+    @GestureState private var dragged: Dragged?
     /// Edit's rows' height - and so a drag's pitch: the tall row's, scaled with the text, never measured.
     @ScaledMetric(relativeTo: .body) private var pitch: CGFloat = PinnedLook.editRow
 
@@ -47,6 +47,10 @@ struct LibraryPinnedPart<Shelf: View>: View {
         let start: Int
         var dy: Double
     }
+
+    /// Edit's list while it is open - PinsModel's.
+    private var edit: PinEdit? { pins.edits[kind] }
+    private var editing: Bool { edit != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -100,20 +104,16 @@ struct LibraryPinnedPart<Shelf: View>: View {
 
     private func editTapped() {
         if editing {
-            // Done: the whole list in one PUT - nothing when nothing changed
-            pins.arrange(kind, draft: draft, from: from, online: online)
-            dragged = nil
-            editing = false
+            // Done: the whole list in one PUT - nothing when nothing changed; deadwax out of reach, Edit stays open and
+            // says so under the part
+            pins.arrange(kind, online: online)
             return
         }
         guard pins.canSave else {
             player.say(PinWords.unsaved(runs: server.access.seesDetail))
             return
         }
-        let keys = shown.filter { (pin: Pin) -> Bool in !pin.pending }.map(\.key)
-        from = keys
-        draft = keys
-        editing = true
+        pins.beginEdit(kind, keys: shown.filter { (pin: Pin) -> Bool in !pin.pending }.map(\.key))
     }
 
     // MARK: Edit's rows
@@ -121,13 +121,14 @@ struct LibraryPinnedPart<Shelf: View>: View {
     private var editRows: some View {
         let byKey = Dictionary(shown.map { (pin: Pin) -> (String, Pin) in (pin.key, pin) },
                                uniquingKeysWith: { (first: Pin, _: Pin) -> Pin in first })
-        let rows = draft.compactMap { (key: String) -> Pin? in byKey[key] }
+        let rows = (edit?.draft ?? []).compactMap { (key: String) -> Pin? in byKey[key] }
+        let keys = rows.map(\.key)
         let landing = dragged.map { (one: Dragged) -> Int in
             PinRules.dropIndex(start: one.start, dy: one.dy, pitch: Double(pitch), count: rows.count)
         }
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.key) { (index: Int, pin: Pin) in
-                editRow(pin, index: index, count: rows.count)
+                editRow(pin, index: index, rows: keys)
                     .offset(y: offset(index, landing: landing))
                     .zIndex(dragged?.key == pin.key ? 1 : 0)
             }
@@ -143,8 +144,9 @@ struct LibraryPinnedPart<Shelf: View>: View {
 
     /// One pin in Edit: its red (-), its name and line, and the grip. One VoiceOver element, its controls left out: Move
     /// up, Move down (none past an end) and Unpin are its actions.
-    private func editRow(_ pin: Pin, index: Int, count: Int) -> some View {
+    private func editRow(_ pin: Pin, index: Int, rows: [String]) -> some View {
         let name = pin.label
+        let count = rows.count
         return HStack(spacing: 8) {
             Button {
                 unpin(pin)
@@ -173,7 +175,9 @@ struct LibraryPinnedPart<Shelf: View>: View {
                 .foregroundStyle(DWPalette.t3)
                 .frame(minWidth: PinnedLook.control, minHeight: PinnedLook.control)
                 .contentShape(Rectangle())
-                .gesture(grip(pin, index: index, count: count))
+                .gesture(grip(pin, index: index, rows: rows))
+                // one row at a time: while one is dragged, the other grips take no touch
+                .allowsHitTesting(dragged == nil || dragged?.key == pin.key)
                 .accessibilityHidden(true)
         }
         .frame(height: pitch)
@@ -183,44 +187,44 @@ struct LibraryPinnedPart<Shelf: View>: View {
         .accessibilityLabel([name, PinRules.line(pin, personal: personal)].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityActions {
             if index > 0 {
-                Button(PinWords.moveUp(name)) { move(pin, from: index, to: index - 1, count: count) }
+                Button(PinWords.moveUp(name)) { move(pin, from: index, to: index - 1, rows: rows) }
             }
             if index < count - 1 {
-                Button(PinWords.moveDown(name)) { move(pin, from: index, to: index + 1, count: count) }
+                Button(PinWords.moveDown(name)) { move(pin, from: index, to: index + 1, rows: rows) }
             }
             Button(PinWords.unpinRow(name)) { unpin(pin) }
         }
     }
 
     /// The grip's drag: the row follows the finger, the rows it passes make way; let go, it lands where it points.
-    private func grip(_ pin: Pin, index: Int, count: Int) -> some Gesture {
+    /// Cancelled - the touch taken away - `dragged` goes back to nothing by itself, and nothing moves.
+    private func grip(_ pin: Pin, index: Int, rows: [String]) -> some Gesture {
         // the finger's own travel (the global space: the row moves under it as it follows), never a frame read
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .onChanged { (value: DragGesture.Value) -> Void in
+            .updating($dragged) { (value: DragGesture.Value, state: inout Dragged?, _: inout Transaction) -> Void in
                 let dy = Double(value.translation.height)
-                if dragged?.key == pin.key {
-                    dragged?.dy = dy
-                } else if dragged == nil {
-                    dragged = Dragged(key: pin.key, start: index, dy: dy)
+                if state?.key == pin.key {
+                    state?.dy = dy
+                } else if state == nil {
+                    state = Dragged(key: pin.key, start: index, dy: dy)
                 }
             }
             .onEnded { (value: DragGesture.Value) -> Void in
-                guard let one = dragged, one.key == pin.key else { return }
-                let to = PinRules.dropIndex(start: one.start, dy: Double(value.translation.height), pitch: Double(pitch),
-                                            count: count)
-                dragged = nil
-                if to != one.start { move(pin, from: one.start, to: to, count: count) }
+                // let go: from the row's own place, where the finger points (the drag's state already put back)
+                let to = PinRules.dropIndex(start: index, dy: Double(value.translation.height), pitch: Double(pitch),
+                                            count: rows.count)
+                if to != index { move(pin, from: index, to: to, rows: rows) }
             }
     }
 
-    private func move(_ pin: Pin, from: Int, to: Int, count: Int) {
-        guard to >= 0, to < count else { return }
-        draft = PinRules.moved(draft, from: from, to: to)
-        Notice.announce(PinWords.place(pin.label, at: to + 1, of: count))
+    private func move(_ pin: Pin, from: Int, to: Int, rows: [String]) {
+        guard to >= 0, to < rows.count else { return }
+        pins.moveInEdit(kind, from: from, to: to, rows: rows)
+        Notice.announce(PinWords.place(pin.label, at: to + 1, of: rows.count))
     }
 
     private func unpin(_ pin: Pin) {
-        draft.removeAll { (key: String) -> Bool in key == pin.key }
+        pins.removeFromEdit(kind, pin.key)
         Notice.announce(PinWords.unpinned(pin.label))
     }
 }

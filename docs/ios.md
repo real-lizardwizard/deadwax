@@ -900,18 +900,31 @@ the Mac's sidebar, so one pinned on any of them is pinned on them all.
 - **On Albums and Artists**, with something of that kind pinned, the page starts under its line with **Pinned** and
   **Edit** in purple at its end, then the pins drawn as the page is - covers in Grid, rows in List, artists as rows -
   then **All albums** (or **All artists**) over the whole list in its own order. With nothing of that kind pinned the
-  page is just as it was. Pins show on **Yours** and on **All**, the line's count is still the list's, and while Find
-  is open the pins are put away, so Find looks only in the list.
+  page is just as it was. Pins show on **Yours** and on **All** - over an empty list too - and the line's count is
+  still the list's. Once you type in Find the pins are put away, so Find looks only in the list (tapping the
+  magnifying glass alone leaves them where they are); clear what you typed and they're back. The pins come with the
+  page: the phone keeps each person's from last time and shows them at once, and deadwax's answer - asked each time
+  the page shows, and when the app comes back to the front - puts any change in place. Only the very first time
+  someone opens the app on a phone do they arrive a moment after the page.
 - **Edit** turns the pins into rows, each with a red **−** to unpin it and a handle (three lines) at its end to drag it
-  into place; **Done** saves the new order and anything unpinned in one go. Nothing is sent before Done. VoiceOver has
-  Move up, Move down and Unpin on each row. If deadwax won't keep the change, "Not saved." and why show under the pins.
-  A pin made a moment ago joins Edit's rows once deadwax has it.
+  into place; **Done** saves the new order and anything unpinned in one go. Nothing is sent before Done, and nothing
+  you did in Edit is lost before it: typing in Find puts Edit away with the pins, and clearing it brings Edit back as
+  you left it. A drag the phone takes away (a call coming in, Notification Centre) puts the rows back where they were.
+  VoiceOver has Move up, Move down and Unpin on each row. If deadwax won't keep the change, "Not saved." and why show
+  under the pins. A pin made a moment ago joins Edit's rows once deadwax has it.
 - **A pinned album that won't open** keeps its name, dimmed, with why in place of its artist: "Removed from the
   collection" for one deadwax deleted ("Removed from your library" with logins off), "Can't be found right now" for
   one whose folder isn't there just now, "Not ready to play yet" for one Navidrome hasn't listed (or one you don't
   have yet). Tapping it says so ("Dummy: Removed from the collection.") and opens nothing; Edit unpins it.
-- **While deadwax can't be reached** the pins stay as they were, and the pin controls and Edit are dimmed: nothing is
-  sent. If deadwax's database can't keep pins they're dimmed too, and a tap says so (to whoever runs deadwax, why).
+- **While deadwax can't be reached** the pin controls and Edit are dimmed: nothing is sent. A **Done** tapped then
+  keeps Edit open with your changes and says "Not saved. Can't connect to deadwax. Check your connection, then try
+  again." under the pins - tap Done again once deadwax is back. Artists keeps its pins as they were (but for the list
+  of only the artists on this phone it shows when it has no list in hand, which has none). Albums keeps them while
+  you're looking at it; but once deadwax is out of reach while the Library isn't on screen - another tab, a page
+  opened over it, the app in the background - or when the app opens without it, the Albums page is Downloaded (see
+  [Offline](#offline)), and Downloaded has no pins. They're back on Albums once deadwax is and the Library is
+  Albums again. If deadwax's database can't keep pins the controls are dimmed too, and a tap says so (to whoever runs
+  deadwax, why).
 
 ### Shuffling your library
 
@@ -8261,34 +8274,46 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
 - **680 Pin an album.** **Not done yet.** Open an album of yours and tap the **pin** at the right of the top row: it
   fills. Go to the Library's Albums: under the line, **Pinned** with **Edit** in purple at its end, the album as a
   tile, then **All albums** over the whole list - and the count on the line is what it was. Switch to List: the pin is
-  a row, as the list's are. Open the web app's Home: the album is pinned there too. Back on its page, tap the pin
-  again: it empties, and Albums is just as it was before, with no Pinned and no All albums. Say if anything on the
-  page moved or flickered as the Pinned part came or went.
+  a row, as the list's are. Open the web app's Home: the album is pinned there too. Quit the app (swipe it away) and
+  open it again: on Albums the Pinned part is there with the list, not dropped in above it a moment later. Back on
+  the album's page, tap the pin again: it empties, and Albums is just as it was before, with no Pinned and no All
+  albums. Say if anything on the page moved or flickered as the Pinned part came or went, or if the albums under it
+  redrew (covers blinking) rather than just moving down or up.
 - **681 The •••, and an artist.** **Not done yet.** On another album's **•••**, tap **Pin**: the menu closes and the
   notice says "Pinned" and its name; the ••• now says **Unpin**. Open an artist: the ••• has **Pin** too, and the pin
   glyph is beside it. Pin them with the glyph, then go to the Library's Artists: **Pinned**, the artist as a row like
   the list's, then **All artists**. Tap the row: their page.
 - **682 Your order, whatever the sort.** **Not done yet.** Pin three albums, one after another: the last pinned is
   first. Change Albums' order (Title, Recently added, Year): the three never move, only the list under All albums
-  does. Tap **All**, then **Yours**: the same three, in the same order, on both. Tap the magnifying glass and type: the
-  Pinned part goes while Find is open, and Find finds only in the list ("12 of 3012 albums"); Cancel, and it's back.
+  does. Tap **All**, then **Yours**: the same three, in the same order, on both. Tap the magnifying glass: the pins
+  stay until you type; type, and the Pinned part goes, Find finding only in the list ("12 of 3012 albums"); clear
+  what you typed (or Cancel), and it's back. On a server or a person with nothing in their library (or an empty
+  Yours), pin something from All, then look at Yours: the pin is there above "Nothing in your library yet.".
 - **683 Edit.** **Not done yet.** Tap **Edit** (it reads **Done** now): each pin is a row with a red **−** and a
   handle at its end. Drag the last one to the top by its handle - the rows make room as you go, and a finger anywhere
   else still scrolls the page. Tap the **−** on another: it goes. Tap **Done**: the new order shows, the one unpinned
   gone, and the web app's Home has the same. Tap Edit and Done again with nothing changed: nothing is sent (the
   server's log shows no PUT). With VoiceOver on, a row's actions are Move up, Move down and Unpin, and after one it
-  reads where the pin went ("Dummy: 2 of 3") or "Dummy unpinned".
+  reads where the pin went ("Dummy: 2 of 3") or "Dummy unpinned". Tap Edit, drag a row by its handle and, still
+  holding it, pull down Notification Centre (or have someone call): back in the app the rows are where they were, and
+  a handle drags again. Tap Edit, move a row, then type in Find: the pins go; clear Find: Edit is still open with
+  your move - tap Done and it's saved.
 - **684 An album you don't have.** **Not done yet.** Search for an album nobody has and open its page: the pin is at
   the top right. Pin it: on Albums it's under Pinned, dimmed, "Not ready to play yet" under its name; tap it and the
   notice says so, and nothing opens. Get the album, and once it's filed and Navidrome has scanned it, go back to
   Albums: the pin is lit and opens the album - the pressing you chose.
 - **685 A pinned album that's gone.** **Not done yet.** Pin an album you can spare, then delete it (Edit album >
-  Delete): under Pinned it stays, dimmed, "Removed from the collection" under its name; tap it and the notice says
+  **Delete album…** > Delete permanently): under Pinned it stays, dimmed, "Removed from the collection" under its name; tap it and the notice says
   "…: Removed from the collection." and nothing opens. Edit, **−**, Done: it's gone from the pins, here and on the
   web app.
-- **686 Out of reach.** **Not done yet.** Turn WireGuard off: the pins stay on Albums and Artists as they were, and the
-  pin on an album's and an artist's top row, Pin in the •••, and Edit are all dimmed - tapping them does nothing.
-  Turn it back on: they light, and pinning works again.
+- **686 Out of reach.** **Not done yet.** Away from home's Wi-Fi, on the Library's Albums, turn WireGuard off and
+  stay on the page: the pins stay, and Edit is dimmed; Artists keeps its pins, its Edit dimmed too; the pin on an
+  album's and an artist's top row and Pin in the ••• are dimmed - tapping them does nothing. Turn WireGuard on, tap
+  **Edit** on Albums and move a row, then turn it off again and tap **Done**: Edit stays open with your move, and
+  "Not saved. Can't connect to deadwax. Check your connection, then try again." shows under the pins. Now go to
+  another tab and back (or put the app in the background and bring it back): Albums is Downloaded, with no Pinned
+  part - Downloaded has none. Turn WireGuard back on, go to another tab and back: Albums, with its pins and Edit
+  still open with your move; tap Done and it's saved. The controls light, and pinning works again.
 - **687 The Mac's toolbars and right-clicks.** **Not done yet.** On the Mac, an album's toolbar ends with **Pin**:
   click it and it reads **Pinned**, lit as a chosen thing is; click again and it's Pin. Narrow the window until the
   toolbar folds: the ••• has Pin or Unpin. Right-click an album's tile or row anywhere: Pin or Unpin is in its menu.
@@ -8297,13 +8322,18 @@ sidebar - the same pins as the web app's Home (see [Pins](#pins)). None of this 
 - **688 The Mac's sidebar.** **Not done yet.** With nothing pinned, the sidebar has no Pinned heading at all. Pin an
   album and an artist: **Pinned** appears between Library and Playlists, one row of words each, the newest first.
   Click each: its page opens. Right-click a row > **Unpin**: the row goes, and with the last one gone the heading goes
-  too. Click a pinned album that's gone (685): the notice says why, and nothing opens. Rows can't be dragged; reorder
-  on the phone (683) and the sidebar follows the next time the Mac asks for pins (open an album or an artist).
+  too. Click a pinned album that's gone (685): the notice says why, and nothing opens. Quit the Mac app and open it
+  again: Pinned is there at once, as you left it. Rows can't be dragged; reorder on the phone (683) and the sidebar
+  follows the next time the Mac asks for pins - when you switch back to the Mac app, or open an album or an artist -
+  but only once the pins it has are more than 30 seconds old: switch back within 30 seconds of its last ask and it
+  keeps what it has; wait, switch away and back again, and it follows.
 - **689 Both phones.** **Not done yet.** On both phones and the Mac, each signed in as its own person: James's pins
-  are James's and Ethan's are Ethan's, on the phones' Library and the Mac's sidebar alike. Pin an album on one phone,
-  then open Albums on the other phone signed in as the same person: it's there at once (Albums asks each time it
-  shows). Unpin it on the Mac's sidebar, then go back to Albums on the phone: it's gone. Sign out and in as the other
-  person: none of the first person's pins shows, not even for a moment.
+  are James's and Ethan's are Ethan's, on the phones' Library and the Mac's sidebar alike. Leave the other phone,
+  signed in as the same person, on Albums and lock it; pin an album on the first phone, then unlock the other and
+  bring the app back: the pin is there (Albums asks each time it shows, and as the app comes back to the front). Unpin
+  it on the Mac's sidebar, then go back to Albums on the phone: it's gone. Sign out and in as the other person: none
+  of the first person's pins shows, not even for a moment - their own (if they've opened the app on this phone
+  before) show with the page.
 
 ## What it can't do yet
 

@@ -26,8 +26,9 @@ public enum PinState: String, Sendable, Hashable {
     case present, missing, gone
 }
 
-/// One pin, as GET (and every write) answers it.
-public struct Pin: Decodable, Sendable, Hashable, Identifiable {
+/// One pin, as GET (and every write) answers it - and as this phone keeps the last answer (KeptPins), in the same
+/// fields.
+public struct Pin: Codable, Sendable, Hashable, Identifiable {
     public let kind: PinKind
     /// `store:<id>` or `release:<mbid>` for an album, `mb:<mbid>` or `name:<folded>` for an artist.
     public let ref: String
@@ -87,14 +88,29 @@ public struct Pin: Decodable, Sendable, Hashable, Identifiable {
         mbid = text(.mbid)
     }
 
+    /// As GET sends it (what is kept on disk): every field it has, none that it hasn't - never `pending`, the app's own.
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(ref, forKey: .ref)
+        try c.encode(label, forKey: .label)
+        try c.encode(sub, forKey: .sub)
+        try c.encode(state.rawValue, forKey: .state)
+        try c.encodeIfPresent(navidromeId, forKey: .navidromeId)
+        try c.encodeIfPresent(cover, forKey: .cover)
+        try c.encodeIfPresent(releaseMbid, forKey: .releaseMbid)
+        try c.encodeIfPresent(mbid, forKey: .mbid)
+    }
+
     /// The pin's key: its kind and ref - what a list draws it by and a PUT names it by.
     public var key: String { "\(kind.rawValue):\(ref)" }
     public var id: String { key }
 }
 
 /// GET's answer (and every write's): every pin in the person's order, and whether deadwax's database can keep them.
-/// A pin of a kind this app doesn't know is passed over, never the whole answer lost.
-public struct PinsAnswer: Decodable, Sendable, Equatable {
+/// A pin of a kind this app doesn't know is passed over, never the whole answer lost. Kept on disk as it was read
+/// (KeptPins).
+public struct PinsAnswer: Codable, Sendable, Equatable {
     public let pins: [Pin]
     public let canSave: Bool
 
@@ -112,6 +128,12 @@ public struct PinsAnswer: Decodable, Sendable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pins = try c.decode([Lenient].self, forKey: .pins).compactMap(\.pin)
         canSave = try c.decode(Bool.self, forKey: .canSave)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(pins, forKey: .pins)
+        try c.encode(canSave, forKey: .canSave)
     }
 
     /// One element of the list: the pin, or nil for one the app can't read - read either way, so the next is the next.
@@ -480,6 +502,9 @@ public enum PinRules {
 /// lands late - an ask overtaken, or one from before the person changed - is never drawn over a newer one.
 public struct PinBook: Sendable, Equatable {
     public private(set) var confirmed: PinsAnswer?
+    /// The person's last answer kept on disk (KeptPins), drawn until deadwax answers - never in the server's word's
+    /// place for `known` or `canSave`: the controls wait for deadwax.
+    public private(set) var kept: PinsAnswer?
     /// The changes still on their way, oldest first, each with its number.
     public private(set) var pending: [Pending] = []
     /// The last ask's number, and the newest answer's taken.
@@ -512,6 +537,13 @@ public struct PinBook: Sendable, Equatable {
         return true
     }
 
+    /// The person's kept answer (or none), drawn at once - only while deadwax hasn't answered: its word, once in hand,
+    /// is newer than anything kept.
+    public mutating func restore(_ answer: PinsAnswer?) {
+        guard confirmed == nil else { return }
+        kept = answer
+    }
+
     /// A read that failed: with nothing in hand, said once (the controls work; a change answers for itself).
     public mutating func failed() {
         if confirmed == nil { readFailed = true }
@@ -534,13 +566,18 @@ public struct PinBook: Sendable, Equatable {
         pending.removeAll { (one: Pending) -> Bool in one.id == id }
     }
 
-    /// What shows: the server's last word with each change on its way laid over it - nil until there is either.
+    /// What shows: the server's last word - else the kept one - with each change on its way laid over it; nil until
+    /// there is any of them.
     public var shown: [Pin]? {
-        guard confirmed != nil || !pending.isEmpty else { return nil }
-        return pending.reduce(confirmed?.pins ?? []) { (now: [Pin], one: Pending) -> [Pin] in
+        guard word != nil || !pending.isEmpty else { return nil }
+        return pending.reduce(word ?? []) { (now: [Pin], one: Pending) -> [Pin] in
             PinRules.apply(one.op, to: now)
         }
     }
+
+    /// The last word in hand: the server's, else the one kept from before - what a PUT is made from and names as
+    /// `known`, so a pin deadwax has that this word hadn't keeps its place, and one it no longer has is passed over.
+    public var word: [Pin]? { (confirmed ?? kept)?.pins }
 
     /// Whether the controls know what is pinned: the server answered (or the first read failed, with nothing in hand).
     public var known: Bool { confirmed != nil || readFailed }
@@ -549,9 +586,40 @@ public struct PinBook: Sendable, Equatable {
     public var canSave: Bool { confirmed?.canSave != false }
 }
 
+/// Edit's list on one of the Library's pages while Edit is open (the app's PinsModel keeps one per kind, so Find typed
+/// into - which puts the Pinned part away - or a page left and come back to keeps it until Done): the keys it began
+/// from, and the draft Done saves, in its order.
+public struct PinEdit: Sendable, Equatable {
+    public let from: [String]
+    public private(set) var draft: [String]
+
+    public init(_ keys: [String]) {
+        from = keys
+        draft = keys
+    }
+
+    /// Whether Done has anything to send.
+    public var changed: Bool { draft != from }
+
+    /// The row at `from` among the rows drawn (`rows`: the draft's keys still pinned, in its order) put where the row at
+    /// `to` is - by key, so a key the rows no longer draw (unpinned elsewhere since) never shifts a move.
+    public mutating func move(from: Int, to: Int, rows: [String]) {
+        guard from >= 0, from < rows.count, to >= 0, to < rows.count, from != to,
+              let at = draft.firstIndex(of: rows[from]), let place = draft.firstIndex(of: rows[to]) else { return }
+        draft = PinRules.moved(draft, from: at, to: place)
+    }
+
+    /// One pin taken out of the draft: Done unpins it.
+    public mutating func remove(_ key: String) {
+        draft.removeAll { (one: String) -> Bool in one == key }
+    }
+}
+
 /// The Library's Pinned part (Albums and Artists, the phone's): the pins of the page's kind in the person's order -
-/// never the sort's - each with the row of the page's list it is, or one made from the pin. Nothing while Find is open,
-/// and nothing with nothing pinned of that kind: the page is exactly what it was.
+/// never the sort's - each with the row of the page's list it is, or one made from the pin. Nothing once words are typed
+/// into Find (`finding`: Find.finding - Find opened with nothing typed leaves it; pins.md said "while Find is open", a
+/// departure App Design is to rule on, notes/ios.md), and nothing with nothing pinned of that kind: the page is exactly
+/// what it was.
 public enum PinShelf {
     /// A pinned album: its pin, and the album to draw - the list's own (by Navidrome's id, else by its release), else
     /// one made from the pin's kept name, artist and cover.
@@ -581,6 +649,16 @@ public enum PinShelf {
         public let listed: Bool
         public var id: String { pin.key }
         public var opens: Bool { listed || PinRules.opens(pin) }
+    }
+
+    /// Whether the Albums page draws its Pinned part above its body: above the list, and above an empty one - Yours
+    /// and All alike, a pin being a place of your own whichever side you look at - never above a spinner, a failure,
+    /// or Find's "No albums match" (Find typed into puts the part away anyway).
+    public static func drawnAbove(_ body: AlbumListBody) -> Bool {
+        switch body {
+        case .albums, .emptyLibrary, .noAlbums: return true
+        case .loading, .failed, .noMatch: return false
+        }
     }
 
     /// Whether the page draws its Pinned part at all.
@@ -675,6 +753,9 @@ public enum PinWords {
 
     /// Edit's Done that deadwax wouldn't keep - the lead ErrorWords.notice says why after.
     public static let notSaved = "Not saved."
+    /// Edit's Done while deadwax can't be reached: Edit stays open, its changes kept, and says so under the part - the
+    /// web's "Not saved." with ErrorWords' own for a request that can't reach deadwax (nothing is sent).
+    public static let notSavedOffline = "\(notSaved) \(ErrorWords.said(text: ErrorWords.offline, advice: ErrorWords.offlineAdvice))"
 
     /// A pin that opens nothing, tapped: its name and why, in a listener's words - "Dummy: Removed from the collection."
     public static func wontOpen(_ pin: Pin, personal: Bool) -> String {

@@ -39,6 +39,7 @@ struct MacSidebarView: View {
     @Environment(PinsModel.self) private var pins
     @Environment(PlayerModel.self) private var player
     @Environment(Reachability.self) private var reachability
+    @Environment(\.scenePhase) private var scenePhase
     /// The Library switch's order, as this Mac keeps it (LibraryView's own).
     @AppStorage(LibraryPages.storageKey) private var savedOrder = ""
     /// The switch's side last shown, and the folded groups (the web's keys and values).
@@ -97,6 +98,12 @@ struct MacSidebarView: View {
         .task(id: server.person) { await playlists.ask(fresh: false) }
         // (Pins) asked for each person, and again as deadwax comes back
         .task(id: PinsAsk(person: server.person, online: reachability.online)) {
+            pins.ask(fresh: false, online: reachability.online)
+        }
+        // (Pins, the review's fix 5) and as the app comes back to the front - once the answer in hand is over
+        // PinsModel.keptSeconds old, so a pin moved on the phone meanwhile follows here
+        .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) -> Void in
+            guard phase == .active else { return }
             pins.ask(fresh: false, online: reachability.online)
         }
         .onAppear { queueCount.shows(.sidebar) }

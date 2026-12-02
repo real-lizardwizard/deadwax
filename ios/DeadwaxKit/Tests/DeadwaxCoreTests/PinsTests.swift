@@ -505,4 +505,127 @@ enum PinsAnswers {
         #expect(PinRules.moved(["a", "b", "c"], from: 0, to: 2) == ["b", "c", "a"])
         #expect(PinRules.moved(["a", "b", "c"], from: 5, to: 0) == ["a", "b", "c"])
     }
+
+    /// Edit's list, the model's (so Find typed into, or a page left, keeps it until Done): a move is by the rows drawn,
+    /// put by key, so a key no longer drawn never shifts it; Done has something to send only once it changed.
+    @Test func editsDraftMovesByTheRowsDrawnAndKnowsWhenItChanged() {
+        var edit = PinEdit(["album:a", "album:b", "album:c", "album:d"])
+        #expect(!edit.changed && edit.draft == edit.from)
+        // the rows as drawn - "album:b" unpinned elsewhere since, so not drawn: the last row (d) put where the first (a) is
+        edit.move(from: 2, to: 0, rows: ["album:a", "album:c", "album:d"])
+        #expect(edit.draft == ["album:d", "album:a", "album:b", "album:c"])
+        #expect(edit.changed)
+        // with every row drawn, a move is the web's moveTo
+        var whole = PinEdit(["album:a", "album:b", "album:c"])
+        whole.move(from: 0, to: 2, rows: whole.draft)
+        #expect(whole.draft == ["album:b", "album:c", "album:a"])
+        // nowhere, or past an end: nothing
+        whole.move(from: 1, to: 1, rows: whole.draft)
+        whole.move(from: 0, to: 3, rows: whole.draft)
+        whole.move(from: -1, to: 0, rows: whole.draft)
+        #expect(whole.draft == ["album:b", "album:c", "album:a"])
+        // unpinned in Edit: out of the draft, Done unpins it; put back in place, nothing to send
+        var out = PinEdit(["album:a", "album:b"])
+        out.remove("album:a")
+        #expect(out.draft == ["album:b"] && out.changed)
+        var back = PinEdit(["album:a", "album:b"])
+        back.move(from: 0, to: 1, rows: back.draft)
+        back.move(from: 1, to: 0, rows: back.draft)
+        #expect(!back.changed)
+    }
+
+    // MARK: kept across launches (the review's fix 1)
+
+    /// The person's last answer, kept on disk, draws the part before deadwax has answered anything - and deadwax's
+    /// answer, once in hand, is what shows; a kept answer never stands in for it in the controls.
+    @Test func aKeptAnswerDrawsBeforeAnyAnswerAndTheFreshOneInItsPlace() throws {
+        let kept = try PinsAnswers.answer(try PinsAnswers.step("every pin, newest first"))
+        let fresh = try PinsAnswers.answer(try PinsAnswers.step("an album you have"))
+        #expect(kept.pins.map(\.key) != fresh.pins.map(\.key))
+        var book = PinBook()
+        book.restore(kept)
+        // drawn at once, nothing asked: the Pinned part and the sidebar from what was kept
+        #expect(book.shown == kept.pins && book.word == kept.pins)
+        #expect(PinShelf.shows(book.shown, kind: .album, finding: false))
+        // the controls still wait for deadwax: nothing kept counts as its answer
+        #expect(!book.known && book.confirmed == nil && book.canSave)
+        // the fresh answer updates it in place
+        let asked = book.send()
+        let took = book.take(fresh, asked: asked)
+        #expect(took && book.shown == fresh.pins && book.word == fresh.pins && book.known)
+        // a kept answer read after deadwax answered is older than its word: never drawn over it
+        book.restore(kept)
+        #expect(book.shown == fresh.pins)
+        // no pins kept is kept too: the page draws without a Pinned part at once
+        var none = PinBook()
+        none.restore(PinsAnswer(pins: []))
+        #expect(none.shown == [] && !PinShelf.shows(none.shown, kind: .album, finding: false))
+        // nothing kept (a person's first open): nothing drawn until deadwax answers
+        var first = PinBook()
+        first.restore(nil)
+        #expect(first.shown == nil)
+        // a change made over the kept answer shows at once over it
+        var over = PinBook()
+        over.restore(kept)
+        let dummy = try PinsAnswers.target(try #require(try PinsAnswers.step("an album you have").source))
+        let unpin = over.lay(.unpin(dummy))
+        #expect(over.shown?.count == kept.pins.count - 1)
+        over.settle(unpin)
+        #expect(over.shown == kept.pins)
+    }
+
+    /// Every answer the routes sent reads back from the kept record exactly as it was read; the record is drawn only
+    /// for the server and person it was written for.
+    @Test func aKeptAnswerReadsBackAsReadAndOnlyForWhoseItIs() throws {
+        let server = "http://192.168.1.10:8090"
+        for step in try PinsAnswers.load().steps where step.status == 200 {
+            let answer = try PinsAnswers.answer(step)
+            let record = KeptPins(server: server, user: "james", at: 1_791_210_151_000, answer: answer)
+            let read = try #require(KeptPins.read(try record.encoded(), server: server, user: "james"), "\(step.name)")
+            #expect(read == record && read.answer == answer, "\(step.name)")
+            #expect(read.answer.pins.allSatisfy { (pin: Pin) -> Bool in !pin.pending })
+        }
+        let data = try KeptPins(server: server, user: "james", at: 1, answer: PinsAnswer(pins: [], canSave: false)).encoded()
+        let none = try #require(KeptPins.read(data, server: server, user: "james"))
+        #expect(none.answer.pins.isEmpty && !none.answer.canSave)
+        #expect(KeptPins.read(data, server: server, user: "ethan") == nil)
+        #expect(KeptPins.read(data, server: server, user: "James") == nil)
+        #expect(KeptPins.read(data, server: server, user: "") == nil)
+        #expect(KeptPins.read(data, server: "http://192.168.1.11:8090", user: "james") == nil)
+        var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["version"] = KeptPins.currentVersion + 1
+        #expect(KeptPins.read(try JSONSerialization.data(withJSONObject: object), server: server, user: "james") == nil)
+        #expect(KeptPins.read(Data("not json".utf8), server: server, user: "james") == nil)
+        #expect(KeptPins.read(Data(#"{"pins":[],"can_save":true}"#.utf8), server: server, user: "james") == nil)
+        // where: beside the album lists, a file per person, every name its own (KeptAlbumIndex.safeName)
+        #expect(KeptPins.folder(server: server) == [KeptAlbumIndex.safeName(server), "pins"])
+        #expect(KeptPins.fileName(user: "james") == "user-james.json")
+        #expect(KeptPins.fileName(user: "../x") == "user-%2E%2E%2Fx.json")
+        #expect(KeptPins.fileName(user: "a.b") != KeptPins.fileName(user: "a%2Eb"))
+    }
+
+    // MARK: the review's fixes 7 and 8
+
+    /// Done while deadwax can't be reached says the web's "Not saved." with ErrorWords' own for a request that can't
+    /// reach deadwax - what a refused Done says of one that went out and found nothing.
+    @Test func doneOfflineSaysNotSavedInTheWebsWords() {
+        #expect(PinWords.notSavedOffline == "Not saved. Can't connect to deadwax. Check your connection, then try again.")
+        #expect(PinWords.notSavedOffline == ErrorWords.notice(PinWords.notSaved, URLError(.notConnectedToInternet)))
+    }
+
+    /// The Albums page's part is above the list, and above an empty one, Yours and All alike - never a spinner, a
+    /// failure or Find's nothing.
+    @Test func thePinnedPartIsDrawnAboveAnEmptyListToo() {
+        #expect(PinShelf.drawnAbove(.albums))
+        #expect(PinShelf.drawnAbove(.emptyLibrary))
+        #expect(PinShelf.drawnAbove(.noAlbums))
+        #expect(!PinShelf.drawnAbove(.loading))
+        #expect(!PinShelf.drawnAbove(.failed))
+        #expect(!PinShelf.drawnAbove(.noMatch("No albums match")))
+        // an empty list's pins, drawn from their own cards
+        let pins = [Self.albumPin("store:9", "Third", navidrome: "nd-third")]
+        #expect(PinShelf.albums(pins, in: [], finding: false).map(\.album.name) == ["Third"])
+        #expect(PinShelf.artists([Pin(kind: .artist, ref: "name:bjork", label: "Bjork", navidromeId: "ar-bjork")],
+                                 in: [], finding: false).count == 1)
+    }
 }
