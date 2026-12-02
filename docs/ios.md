@@ -2089,7 +2089,18 @@ sheet (see [Downloading](downloading.md#choosing-a-source)):
 - **Speed** first - green when it's what you got from that person before ("what you got from them"), else their usual
   speed, or "no speed reported yet" (it has no bar under it any more). Then **Tracks** ("11 of 11", amber with some
   missing), **Quality** ("FLAC 16/44.1", "MP3 VBR 245k"), **Size** and **Starts** ("now", "after 3 others"), and in
-  amber what's missing ('Missing “Roads” and 2 more').
+  amber what's missing: up to three named ('Missing “Roads”'), the rest counted ('Missing “Mysterons”, “Sour Times”,
+  “Strangers” and 7 more').
+- **Tap the missing line** where it ends in "and 7 more" - it has a small arrow at its right - to see every track that
+  source is missing: the line reads "Missing 10 tracks", the arrow turns up, and under it each track is listed with
+  its number, in the album's order, its title on one line. When any of them is on a disc after the first, they're
+  under **Disc 1**, **Disc 2** and so on. The number is the track's place on its own disc, as the album page shows it
+  once you have it, so a second disc's tracks start again at 1. Tap the line again to close it. The card grows to hold
+  the list, and the sources scroll as ever. It opens apart from **Why it's a 92% match** - both can be open at once -
+  and a new search starts every card closed. A line that names every
+  missing track (one to three) has no arrow: there's nothing more to show. Tapping the line never gets anything;
+  only **Get** does. On the Mac, click it. Every track is listed with **deadwax 2.1.64 or later**; an older deadwax
+  names only the first five, so the list shows those five, then "and 5 more" in grey.
 - **Tap the score** for **Why it's a 92% match**: the edition words in the folder's name (DELUXE, REMASTER…), then
   the score's six parts, each with its percentage and what it measures - **Track names**, **Track count**, **Track
   lengths**, **Edition**, **Format** and **Availability**. Tap the score again to fold it away.
@@ -2155,10 +2166,12 @@ then runs the same search again by itself once deadwax is back: after a Search w
 again with the chips as you left them, and never picking a source for you.
 
 **VoiceOver** reads the line as one, and says what it now says as it changes. The sheet says each outcome as it lands
-("Looking for “Dummy” by Portishead…", then "12 sources."). The score reads "92% match", collapsed or expanded, and a
-card's Get names its folder and who it's from ("Get Dummy [FLAC] from mellotron"), as one person often shares the
-same album twice. At the largest text sizes a card's facts go two by two, then one over another, each on up to three
-lines rather than cut short.
+("Looking for “Dummy” by Portishead…", then "12 sources."). The score reads "92% match", collapsed or expanded; the
+missing line that opens reads as it's written, collapsed or expanded, and "Shows every missing track" while it's
+closed; once open each track reads "Track 3, Another Brick in the Wall, Part 1", each disc's name a heading. A card's
+Get names its folder and who it's from ("Get Dummy [FLAC] from mellotron"), as one person often shares the same album
+twice. At the largest text sizes a card's facts go two by two, then one over another, each on up to three lines rather
+than cut short, and a missing track's title takes up to three lines too.
 
 ## Requests
 
@@ -8430,6 +8443,36 @@ were, and lines are spaced as the design canvas spaces them. Japanese titles now
   window as it first opens): It's fine on a line of its own over Revert and Apply to all, nothing cut.
 - **707 Both phones and the Mac.** **Not done yet.** 700-706 on Green Anole, then on Ethan's phone (or "not done
   yet"), and on the Mac where they say so.
+
+#### Every missing track (710-715)
+
+James, 1 Dec: "when a source is missing a bunch of tracks, it just says "and x more" but I would like to be able to
+click or tap on that to see exactly what's missing" (see [Getting an album](#getting-an-album)). Still app 0.13 (13).
+Every track is listed with **deadwax 2.1.64 or later** on the server; on an older one the list stops after five, with
+"and N more" under them. None of this needs a setting.
+
+- **710 The arrow.** **Not done yet.** Get an album (**Get the album** on an album you don't have) and find a source
+  missing more than three tracks: its amber line ends "and N more", with a small amber arrow at its right. A source
+  missing one to three has no arrow (713).
+- **711 Every track.** **Not done yet.** Tap anywhere on that line: it reads "Missing 10 tracks" (however many), the
+  arrow points up, and under it every missing track is listed with its number on the left, in the album's order, each
+  title on one line - nothing named "track 7" unless MusicBrainz has no title for it. Tap the line again: the list
+  closes and the line is as it was. Open the list and tap the score too: **Why it's a …% match** opens under the list,
+  and both stay open; close either and the other stays. Then **Search again**: every card comes back closed. Say if the
+  list is hard to read, or if anything above it on the card moves as it opens.
+- **712 Two discs.** **Not done yet.** On a two-disc album (The Wall, say) find a source missing tracks from both
+  discs: the list is split under **Disc 1** and **Disc 2**, and Disc 2's numbers start again at 1, as on the album
+  page (Hey You is 1, Comfortably Numb 6). On a one-disc album the list has no headings.
+- **713 One to three.** **Not done yet.** A source missing one, two or three tracks: the line names them all, as
+  before, with no arrow, and tapping it does nothing.
+- **714 Never a download.** **Not done yet.** Tap the line of a source - open it, close it - then look in Requests:
+  nothing new is there. The card's **Get** still gets it, as before.
+- **715 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 710 to
+  714. The line is easy to hit anywhere along it, the whole of its height. On the Mac, in the side panel's Sources:
+  the same with a click - the arrow, the list, Disc headings, nothing gets. With VoiceOver on (a phone): the line is
+  one button, read as it's written, then "collapsed" or "expanded", and "Shows every missing track" while it's
+  closed; open, each row reads "Track 3, …" and **Disc 2** is a heading. At the largest text size, the numbers stay
+  in one column and a long title takes up to three lines.
 
 ## What it can't do yet
 
