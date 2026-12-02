@@ -1158,18 +1158,20 @@ private struct Removable: ViewModifier {
 
 /// A group's legend, as PhoneGroup draws it (`.dw.ph .group > .legend`), as a row of the list's own: the legend's 13,
 /// semibold, the second colour, the group's room above it - a plain list's section header would stand pinned on a bar.
+/// (Info sorted's review, 2 Dec) It stands where PhoneGroup's does, by the line it is drawn on (PhoneLegend.legendPlace).
 private struct ListLegend: View {
     let words: String
 
     var body: some View {
+        let place = PhoneLegend.legendPlace(loud: false)
         Text(words)
             .font(Typeface.Phone.text(.legend).weight(.semibold))
             .foregroundStyle(DWPalette.t2)
             .lookHeight(PhoneLook.legendLine)
             .padding(.leading, CGFloat(PhoneLook.legendSide))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, CGFloat(PhoneLook.groupAbove - PhoneLook.legendLift))
-            .padding(.bottom, CGFloat(PhoneLook.legendLift - PhoneLook.legendLine))
+            .padding(.top, CGFloat(PhoneLook.groupAbove - place.above))
+            .padding(.bottom, CGFloat(place.gap))
             .accessibilityAddTraits(.isHeader)
     }
 }

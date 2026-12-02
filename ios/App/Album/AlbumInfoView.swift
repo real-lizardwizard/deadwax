@@ -63,10 +63,10 @@ struct AlbumInfoPush: Hashable {
 /// (PhoneKV), a long or copyable one its label over its words, its copy glyph a finger's target, a link a PhoneGo.
 struct AlbumInfoList: View {
     let album: Album
-    /// (Info sorted's review - App Design's ruling of 2 Dec: everything in the Mac's Info tab is loud) Drawn by Info, from
-    /// The album's Album info: on the Mac its boxes loud as Info's own (`.dw.loud` - each title white and bold, the
-    /// values in `--head`). Everywhere else quiet: the side panel's Info for an album selected (DockAlbumInfo), an album
-    /// page's Album info sheet (AlbumInfoSheet) - and the phone, whose Album info keeps its groups' look wherever it is.
+    /// (Info sorted's review - App Design's ruling of 2 Dec: the Mac's Info tab is loud, whatever it shows) Drawn in the
+    /// side panel's Info - from The album's Album info, or for an album selected (DockAlbumInfo) - on the Mac its boxes
+    /// loud as Info's own (`.dw.loud` - each title white and bold, the values in `--head`). Quiet in an album page's Album
+    /// info sheet (AlbumInfoSheet) - and on the phone, whose Album info keeps its groups' look wherever it is.
     var loud = false
 
     @Environment(ServerModel.self) private var server

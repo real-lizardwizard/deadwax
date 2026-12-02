@@ -334,10 +334,13 @@ def test_the_macs_other_boxes_keep_their_title():
     assert "Typeface.Mac.text(loud ? Typeface.Mac.Loud.title : .label)" in box and "loud ? .bold : .semibold" in box
     assert mac_sizes()["label"] == 11.5
     #? only Info's files ask for it - and there, every box and fact does; (Info sorted's review) Album info's hands on
-    #? its own `loud`, which only Info sets (test_album_info_is_loud_only_where_the_info_tab_opens_it)
+    #? its own `loud`, which only the side panel's Info sets (test_album_info_is_loud_only_where_the_info_tab_opens_it)
     asked = {}
     for path in sorted(APP.rglob("*.swift")):
         text = code(path)
+        if path == PANELS:
+            #? the side panel's artist is the Info tab's: test_the_side_panels_artist_is_as_loud_as_the_rest_of_info
+            text = text.replace(member(text, "private struct DockArtistInfo: View"), "")
         for name in ("MacGroupBox", "DockGroup", "DockFact", "PhoneGroup"):
             for arguments in calls(text, name):
                 if path == PANELS and arguments == "legend: legend, loud: loud":
@@ -361,10 +364,11 @@ def test_the_macs_other_boxes_keep_their_title():
 
 
 def test_album_info_is_loud_only_where_the_info_tab_opens_it():
-    """(Info sorted's review - App Design's ruling of 2 Dec) Everything in the Mac's Info tab is loud, Album info too when
-    Info opens it from The album's button: its boxes' titles loud and its values in `--head`. Album info's view has
-    three hosts; the other two keep the quiet title - the side panel's Info for an album selected (DockAlbumInfo) and an
-    album page's Album info sheet (AlbumInfoSheet, from its ••• or a right-click) - and the phone keeps its groups'."""
+    """(Info sorted's review - App Design's rulings of 2 Dec) The Mac's Info tab is loud, whatever it shows: Album info
+    too, when Info opens it from The album's button and when it is the side panel's Info for an album selected - its
+    boxes' titles loud and its values in `--head`. Album info's view has three hosts; the third, an album page's Album
+    info sheet, keeps the quiet title (test_the_album_pages_album_info_sheet_stays_quiet), and the phone keeps its
+    groups'."""
     album = code(ALBUM_INFO)
     view = member(album, "struct AlbumInfoList: View")
     assert "var loud = false" in view
@@ -378,7 +382,7 @@ def test_album_info_is_loud_only_where_the_info_tab_opens_it():
     assert calls(row, "DockFact") == ["label: row.label, value: row.value, note: note, loud: loud",
                                       "label: row.label, value: row.value, mono: row.path, note: note, loud: loud"]
     assert "loud" not in flat(member(album, "private func phoneRow"))
-    #? its hosts: Info's push, loud; the dock's album and the sheet, quiet - and no other
+    #? its hosts: Info's push and the side panel's album selected, loud; the album page's sheet, quiet - and no other
     hosts = {path.relative_to(APP).as_posix(): calls(code(path), "AlbumInfoList")
              for path in sorted(APP.rglob("*.swift")) if calls(code(path), "AlbumInfoList")}
     assert hosts == {
@@ -387,12 +391,47 @@ def test_album_info_is_loud_only_where_the_info_tab_opens_it():
         "Player/MacPanels.swift": ["album: Album(id: album.id, name: album.name, artist: album.artist, artistId: "
                                    "album.artistId,\n                                   coverArt: album.coverArt, year: "
                                    "album.year, genre: album.genre,\n                                   musicBrainzId: "
-                                   "album.musicBrainzId, partial: true)"],
+                                   "album.musicBrainzId, partial: true), loud: true"],
     }, hosts
-    assert "AlbumInfoList(album: album)" in flat(member(album, "struct AlbumInfoSheet: View"))
-    assert "AlbumInfoList(album: Album(" in flat(member(code(PANELS), "private struct DockAlbumInfo: View"))
     destination = flat(inside(code(INFO), ".navigationDestination(for: AlbumInfoPush.self)"))
     assert destination.startswith("push in AlbumInfoList(album: push.album, loud: true) "), destination
+    selected = flat(member(code(PANELS), "private struct DockAlbumInfo: View"))
+    assert "musicBrainzId: album.musicBrainzId, partial: true), loud: true) } }" in selected, selected
+    #? both are the side panel's Info: DockInfo shows the album selected, else InfoView (and its push) for the song
+    tab = flat(member(code(PANELS), "private struct DockInfo: View"))
+    assert "case .album(let album)?: DockAlbumInfo(album: album)" in tab and "InfoView()" in tab
+
+
+def test_the_album_pages_album_info_sheet_stays_quiet():
+    """(Info sorted's review - App Design's ruling of 2 Dec) Outside the Info tab Album info keeps the Mac's small grey
+    title: an album page's Album info sheet, from its ••• (AlbumView) or a right-click (MacRightClick), asks for no
+    `loud`, and AlbumInfoList is quiet unless asked."""
+    album = code(ALBUM_INFO)
+    assert "var loud = false" in member(album, "struct AlbumInfoList: View")
+    sheet = member(album, "struct AlbumInfoSheet: View")
+    assert calls(sheet, "AlbumInfoList") == ["album: album"], calls(sheet, "AlbumInfoList")
+    assert "loud" not in sheet
+    presented = {path.relative_to(APP).as_posix(): calls(code(path), "AlbumInfoSheet")
+                 for path in sorted(APP.rglob("*.swift")) if calls(code(path), "AlbumInfoSheet")}
+    assert presented == {"Album/AlbumView.swift": ["album: album"], "Shared/MacRightClick.swift": ["album: album"]}, \
+        presented
+    for path in (APP / "Album" / "AlbumView.swift", APP / "Shared" / "MacRightClick.swift"):
+        assert "AlbumInfoSheet(album: album) .macSheet()" in flat(code(path)), path
+
+
+def test_the_side_panels_artist_is_as_loud_as_the_rest_of_info():
+    """(Info sorted's review - App Design's ruling of 2 Dec) The side panel's Info for an artist selected (DockArtistInfo)
+    is the Info tab too, so loud: every box and fact it draws passes `loud: true`. Today it draws none - its round
+    picture, name and albums' count, Go to artist, and About's words under no heading of their own (the drawing's In
+    Your Library and Most Played aren't built) - so nothing on screen changes; a box added to it must come loud."""
+    artist = member(code(PANELS), "private struct DockArtistInfo: View")
+    for name in ("MacGroupBox", "DockGroup", "DockFact"):
+        for arguments in calls(artist, name):
+            assert "loud: true" in arguments, (name, arguments)
+    for name in ("PhoneGroup", "PhoneKV"):
+        assert not calls(artist, name), f"a phone's {name} in the Mac's panel"
+    #? what it draws today: About's words as they are, under no box title
+    assert "AboutBlockView(drawn: drawn, faces: Self.faces) { (words: AboutWordsElement) in words }" in flat(artist)
 
 
 def test_the_phones_headings_are_white_at_16_with_more_room():
@@ -460,11 +499,41 @@ def test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on():
     assert ("if #available(iOS 26.0, *) { height = size * lineHeight } else { height = size * wordsOwnLine } return "
             "(height, height / 2 + size * wordsBaselineUnderCentre)") in words
     held = float(re.search(r"static let lineHeight: CGFloat = ([0-9.]+)", typeface).group(1))
-    assert abs(held / 2 + (1 - held / 2) - 1) < 1e-12
+    #? (the held line's baseline one em down is test_ios_readout_rows' test_a_piece_without_words_is_centred_on_the_words_line)
+    #? before iOS 26 the baseline is the face's ascender under the top: half its own line, then Typeface's pre-26 baseline
+    #? under the centre
+    own = float(re.search(r"static let wordsOwnLine: CGFloat = ([0-9.]+)", typeface).group(1))
+    under = float(re.search(r"return 1 - lineHeight / 2\s*\}\s*return ([0-9.]+)", typeface).group(1))
+    assert round(own / 2 + under, 6) == fonts.vertical("MPLUS1-SemiBold")[0] == 1.16, (own, under)
     #? and PhoneLegendTests' lines are these: the held line at Typeface.lineHeight, the face's own from the files
     tests = (IOS / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "PhoneLegendTests.swift").read_text(encoding="utf-8")
     assert f"static func held(_ size: Double) -> (line: Double, baseline: Double) {{ (size * {held:g}, size) }}" in tests
     assert "static func own(_ size: Double) -> (line: Double, baseline: Double) { (size * 1.448, size * 1.16) }" in tests
+
+
+def test_every_phone_group_heading_stands_the_same_way():
+    """(Info sorted's review, 2 Dec) PhoneGroup's heading has two copies made by hand, as rows of a list of their own:
+    EQListHead (Presets' groups, beside the EQ page's PhoneGroups) and ListLegend (Settings > Downloads' six). Both
+    stand their heading where PhoneGroup does - PhoneLegend.legendPlace(loud: false): the group's room above it less
+    the heading's `above`, the place's `gap` under it - so no heading shifts going from the EQ page to Presets. Until the
+    review they kept the 16-tall heading's place: rows about 1.55 lower than every PhoneGroup's."""
+    group = flat(member(code(PHONE_CARD), "struct PhoneGroup<Content: View>: View"))
+    assert "spacing: CGFloat(place.gap)" in group and "PhoneLook.groupAbove - place.above" in group
+    eq = flat(member(code(APP / "EQ" / "EQPagePieces.swift"), "struct EQListHead: View"))
+    assert ("let place = PhoneLegend.legendPlace(loud: false) if let legend { Text(legend) "
+            ".font(Typeface.Phone.text(.legend).weight(.semibold))") in eq
+    #? the rows under it are the list's own, with no group's padding: its foot carries the group's top end too
+    assert (".padding(.top, CGFloat(PhoneLook.groupAbove - place.above)) .padding(.bottom, CGFloat(place.gap + "
+            "PhoneLook.groupEnds))") in eq
+    downloads = flat(member(code(APP / "Downloads" / "DownloadsScreen.swift"), "private struct ListLegend: View"))
+    assert ("let place = PhoneLegend.legendPlace(loud: false) Text(words) "
+            ".font(Typeface.Phone.text(.legend).weight(.semibold))") in downloads
+    assert ".padding(.top, CGFloat(PhoneLook.groupAbove - place.above)) .padding(.bottom, CGFloat(place.gap))" in downloads
+    #? and nothing else stands a heading by the old lift: legendPlace's Mac branch alone keeps it
+    for path in sorted(APP.rglob("*.swift")):
+        if path != PHONE_CARD:
+            text = code(path)
+            assert "legendLift" not in text and "infoLegendLift" not in text, path
 
 
 # ----------------------------------------------------------------------------- one typeface

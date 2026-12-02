@@ -27653,7 +27653,8 @@ values in `--head`, like the rest. Where Album info's view is shared, it is loud
   | `AlbumInfoSheet` (AlbumView.swift's •••, MacRightClick.swift's menu) | an album page's Album info sheet | quiet |
 
   `DockAlbumInfo` sits in the same side-panel tab as the song's Info, so it is the one App Design may want to turn
-  loud later; that is one argument there.
+  loud later; that is one argument there. (It did, the same day: see "After review: the Info tab loud, whatever it
+  shows".)
 - **dw.css**: the canvas's `.dw.loud .legend + .crh { margin-top: 0; padding-top: 0; border-top: 0; }`, directly under
   `.dw.loud .crh:first-of-type` (left in place). `first-of-type` never matches inside a box, whose first div is its
   `.legend`, so the boards drew a hairline over the first head the decision says has none. Nothing in the app changes
@@ -27697,3 +27698,87 @@ Checks run on this change (fd2b1909 with it):
 - pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1255 passed, 1 skipped.
 - Not run: anything on a Mac or a phone (no Simulator, nothing launched). Check 736 is where the Mac's loud boxes are
   seen; Album info opened from The album's button is now among them.
+
+### After review: the Info tab loud, whatever it shows
+
+App Design's next ruling (2 Dec): **the rule is the Mac's Info tab, whatever it shows.** The side panel's Info for an
+album selected and for an artist selected are loud too; an album page's Album info sheet, Properties, Edit album and
+Settings stay quiet; the phone is unchanged.
+
+| host | where | look |
+| --- | --- | --- |
+| InfoView's `AlbumInfoPush` destination | Info's The album > Album info | loud (as before) |
+| `DockAlbumInfo` (MacPanels.swift), now `AlbumInfoList(..., loud: true)` | the side panel's Info, an album selected | **loud** |
+| `DockArtistInfo` (MacPanels.swift) | the side panel's Info, an artist selected | loud by rule - nothing to draw loud yet (below) |
+| `AlbumInfoSheet` (AlbumView's •••, MacRightClick's menu) | an album page's Album info sheet | quiet |
+| the phone | everywhere | unchanged |
+
+**DockArtistInfo has no box and no fact row today.** It draws the round picture, the name and the albums' count, Go to
+artist, and About's words (AboutBlockView, its frame the words alone - no heading). The drawing's In Your Library and
+Most Played groups (Artists.dc.html's panel) aren't built. So there is no title to turn white and no value to put in
+`--head`, and it takes no `loud` property: it has one host, DockInfo, which is always the Info tab, so a box added to
+it passes `loud: true` itself. Its doc comment says so, and a test holds it. Nothing on screen changes for the artist,
+and no heading was made up for it (the reviewer saw the same: no MacGroupBox, DockGroup or DockFact, and no heading
+in AboutBlockView); the About block inside it is A5's. The docs say the selected artist's Info has no box titles to
+make loud.
+
+Tests (test_ios_info_sorted.py):
+- `test_album_info_is_loud_only_where_the_info_tab_opens_it`: the hosts now have MacPanels' call ending
+  `, loud: true`; DockAlbumInfo's body is pinned, and DockInfo is pinned as showing DockAlbumInfo for an album selected
+  and InfoView otherwise.
+- `test_the_album_pages_album_info_sheet_stays_quiet` (new): AlbumInfoSheet's one `AlbumInfoList(album: album)`, no
+  `loud` anywhere in it, `var loud = false`, and its only presenters AlbumView's and MacRightClick's `.macSheet()`.
+- `test_the_side_panels_artist_is_as_loud_as_the_rest_of_info` (new): every MacGroupBox, DockGroup and DockFact in
+  DockArtistInfo passes `loud: true`, and it draws no PhoneGroup or PhoneKV; About's words are drawn under no title.
+- `test_the_macs_other_boxes_keep_their_title`: leaves DockArtistInfo's boxes to the test above (MacPanels isn't one
+  of Info's files, so a loud box added to the artist would otherwise fail it); its comment says the side panel's Info,
+  not Info alone, sets Album info's `loud`.
+
+Mutations, each put back (sha256 checked), against the same look tests:
+
+| mutation | caught by |
+| --- | --- |
+| the selected album quiet (DockAlbumInfo without `loud: true`) | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| the selected artist quiet (a `DockGroup(legend:)` without `loud` added to DockArtistInfo) | test_the_side_panels_artist_is_as_loud_as_the_rest_of_info |
+| the sheet loud (`AlbumInfoList(album: album, loud: true)` in AlbumInfoSheet) | test_the_album_pages_album_info_sheet_stays_quiet; test_album_info_is_loud_only_where_the_info_tab_opens_it |
+
+And the control: the same box added to DockArtistInfo with `loud: true` passes every look test, so the rule lets the
+artist's boxes in when they are built.
+
+Docs (docs/ios.md): Info's headings paragraph and check 736 name the side panel's Album info - from The album's
+button and for an album selected - as loud, and an album page's own Album info (its ••• or a right-click) as quiet. A
+new check, **737 A hair higher**, tells James that every phone group's rows sit about 1.5 points higher under their
+heading now, where the drawings put them (fd2b1909's baseline placement), with Info's own about 5.6 and the Mac's
+boxes unmoved. The old 737, Both phones and the Mac, is 738 and takes 737 among the phones' checks; the range is
+730-738.
+
+**Two hand-made copies of PhoneGroup's heading** (the review of fd2b1909 and 7240340c). Each said "as PhoneGroup draws
+it" but kept the 16-tall heading's place (`groupAbove - legendLift` over, `legendLift - legendLine` under), so after
+fd2b1909 their rows stood about 1.55 lower than every PhoneGroup's, the heading 0.67 higher - going from the EQ page
+(EQPageGroup, a PhoneGroup) to Presets, the headings shifted. Both now take `PhoneLegend.legendPlace(loud: false)`:
+- `EQListHead` (EQPagePieces.swift, Presets' groups): `groupAbove - place.above` over, `place.gap + groupEnds` under (its
+  rows are the list's own, with no group's padding).
+- `ListLegend` (DownloadsScreen.swift, Settings > Downloads' six headings): `groupAbove - place.above` over, `place.gap`
+  under.
+On the Mac legendPlace keeps the old place, so neither moves there. `test_every_phone_group_heading_stands_the_same_way`
+(new) holds both to PhoneGroup's place, and holds that no App file but PhoneCard.swift (legendPlace's Mac branch)
+names `legendLift` or `infoLegendLift`. Mutations, each put back (sha256): EQListHead's top back to `groupAbove -
+PhoneLook.legendLift`, and ListLegend's foot back to `legendLift - legendLine`, each caught by that test.
+
+**A test line that could not fail.** test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on had
+`assert abs(held / 2 + (1 - held / 2) - 1) < 1e-12`, identically 0. It is gone; in its place the face's own line, read
+from Typeface (`wordsOwnLine` 1.448 and the pre-26 `wordsBaselineUnderCentre` 0.436), must put the baseline at the
+bundled SemiBold's ascender, 1.16 - what PhoneLegendTests' `own` takes. The held line's baseline one em down stays
+test_ios_readout_rows' (test_a_piece_without_words_is_centred_on_the_words_line). Mutated: `wordsOwnLine` 1.35 - caught
+(first by the same test's pin of the 1.448 in words; the new line alone would put the baseline at 1.111, not 1.16).
+
+Checks run on this change (7240340c with it):
+- `swift test` (whole, scratch deadwax-swift-info): 2832 passed - 2652 in 270 suites, 168 in 21 (the six known
+  issues), 12 in 1. Nothing in DeadwaxKit changed.
+- Unsigned builds through build-locked.sh, after every Swift edit: iOS Debug (dd-info-ios) and Mac Catalyst Release
+  (arm64, dd-info-mac), both BUILD SUCCEEDED with MacPanels, AlbumInfoView, EQPagePieces and DownloadsScreen compiled,
+  the one appintentsmetadataprocessor warning each.
+- check_project: ok. pyflakes src tests: clean. vocabulary.sim.cjs (TMPDIR resolved with `pwd -P`): all passed.
+- pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1258 passed, 1 skipped.
+- Not run: anything on a Mac or a phone (no Simulator, nothing launched). Checks 736 (the side panel's loud boxes) and
+  737 (a hair higher, Presets and Settings > Downloads among them) are where it is seen.

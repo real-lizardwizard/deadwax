@@ -576,14 +576,15 @@ private struct DockInfo: View {
 
 /// The album selected: its Album info (AlbumInfoList) - (R16) Albums.dc.html's panel, its Play, Shuffle, Add to Queue
 /// and Edit among it - from what its row knew: a stub, so its own lines wait for the album's answer, which it asks
-/// itself.
+/// itself. (Info sorted's review - App Design's ruling of 2 Dec: the Mac's Info tab is loud, whatever it shows) Loud, as
+/// Info's own boxes are.
 private struct DockAlbumInfo: View {
     let album: AlbumRoute
 
     var body: some View {
         AlbumInfoList(album: Album(id: album.id, name: album.name, artist: album.artist, artistId: album.artistId,
                                    coverArt: album.coverArt, year: album.year, genre: album.genre,
-                                   musicBrainzId: album.musicBrainzId, partial: true))
+                                   musicBrainzId: album.musicBrainzId, partial: true), loud: true)
     }
 }
 
@@ -594,7 +595,9 @@ private struct DockAlbumInfo: View {
 /// folders or a Which artist is this? choice say, the row with Navidrome's own, so where those differ - or Navidrome has
 /// none - About is asked afresh and may say what the page doesn't. The drawing's Play and Shuffle are
 /// left out: the row holds none of the artist's songs, and a play is never made with an answer awaited. Its chips ("3 in
-/// your library") are the artist page's counts, which the row hasn't either.
+/// your library") are the artist page's counts, which the row hasn't either. (Info sorted's review - App Design's ruling
+/// of 2 Dec: the Mac's Info tab is loud, whatever it shows) It draws no box and no fact row yet - the drawing's In Your
+/// Library and Most Played aren't built - so nothing here changes; a box or fact added here is loud (`loud: true`).
 private struct DockArtistInfo: View {
     let artist: ArtistRoute
 

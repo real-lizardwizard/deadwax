@@ -134,11 +134,13 @@ struct EQPageList<Content: View>: View {
 
 /// (R17's review) A group's top in EQPageList, as PhoneGroup draws it: its legend - the legend's 13, semibold, in the
 /// second colour, a header to VoiceOver - with the group's room above it and under it; with no legend the room alone,
-/// which VoiceOver passes over.
+/// which VoiceOver passes over. (Info sorted's review, 2 Dec) The legend stands where PhoneGroup's does, by the line it
+/// is drawn on (PhoneLegend.legendPlace), so going from the EQ page's groups to Presets no heading moves.
 struct EQListHead: View {
     var legend: String? = nil
 
     var body: some View {
+        let place = PhoneLegend.legendPlace(loud: false)
         if let legend {
             Text(legend)
                 .font(Typeface.Phone.text(.legend).weight(.semibold))
@@ -146,8 +148,8 @@ struct EQListHead: View {
                 .lookHeight(PhoneLook.legendLine)
                 .padding(.leading, CGFloat(PhoneLook.legendSide))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, CGFloat(PhoneLook.groupAbove - PhoneLook.legendLift))
-                .padding(.bottom, CGFloat(PhoneLook.legendLift - PhoneLook.legendLine + PhoneLook.groupEnds))
+                .padding(.top, CGFloat(PhoneLook.groupAbove - place.above))
+                .padding(.bottom, CGFloat(place.gap + PhoneLook.groupEnds))
                 .accessibilityAddTraits(.isHeader)
                 .eqListRow()
         } else {

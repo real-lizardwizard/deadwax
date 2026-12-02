@@ -400,8 +400,9 @@
    and bold; a head inside a box (On this song, Written by, Production) is white and bold over a hairline; the names
    and values under it step back to the row colour. Worn by MacInfoSong.dc.html and MacInfoHeads.dc.html. The Mac's
    other boxes (an album's Properties, Edit album's) keep the small grey title: not asked for. The app's are
-   Typeface.Mac.Loud's sizes, worn by the Info tab's boxes alone - Album info's among them when Info opens it
-   (notes/ios.md "Info, sorted (2 Dec)"). */
+   Typeface.Mac.Loud's sizes, worn by the Info tab's boxes alone, whatever it shows - Album info's among them, opened
+   from The album's button or for an album selected; an album page's own Album info sheet stays quiet (notes/ios.md
+   "Info, sorted (2 Dec)"). */
 .dw.loud .group > .legend { color: #fff; font-size: 13px; font-weight: 700; }
 .dw.loud .crh { margin: 12px 0 5px; padding-top: 10px; border-top: 1px solid var(--line); color: #fff; font-size: 12.5px; font-weight: 700; }
 .dw.loud .crh:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }

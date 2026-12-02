@@ -2731,9 +2731,11 @@ On the Mac, the same groups in the same order, each a box:
 Info's headings stand out on the Mac: each box's title is white and bold, larger than the grey titles of the Mac's
 other boxes (an album page's Properties, Edit album's), and inside Credits each head - On this song, Written by,
 Production - is white and bold over a thin line (none over the box's first). The names and values under them are a
-shade softer than the headings. Album info opened from The album's button looks the same, its boxes' titles white and
-bold and its values that softer shade; Album info anywhere else - for an album selected, or from an album page's
-**•••** - keeps the grey titles.
+shade softer than the headings. Everything the side panel's Info shows looks the same: Album info opened from The
+album's button, and the Album info of an album selected in a list, have their boxes' titles white and bold and their
+values that softer shade. An artist selected in a list has no box titles to make white: its Info is the artist's
+picture, name, Go to artist and About, as before. An album page's own Album info (its **•••**, or a right-click) keeps
+the grey titles.
 
 **Info for any song**: on an album page, a song's **•••** has **Song info** (VoiceOver has it among the row's actions),
 which opens Info for that song rather than the one playing - on the phone in a sheet of its own (**Done** closes it),
@@ -8500,7 +8502,7 @@ Every track is listed with **deadwax 2.1.64 or later** on the server; on an olde
   closed; open, each row reads "Track 3, …" and **Disc 2** is a heading. At the largest text size, the numbers stay
   in one column and a long title takes up to three lines.
 
-#### Info, sorted (730-737)
+#### Info, sorted (730-738)
 
 James, 1 Dec: "the info in "about" could be organized a bit better overall, it's not easy to find what i'm looking
 for"; of the Mac's, "can we make the titles more distinct from the text?"; and "why is the body text two different
@@ -8537,14 +8539,21 @@ played before, with a song whose credits MusicBrainz has (an AC/DC or Wilco albu
 - **736 The Mac's headings.** **Not done yet.** Each of Info's box titles is white and bold, larger than before, and
   reads at a glance against the rows. Inside Credits, **On this song**, **Written by** and **Production** are white
   and bold, each but the first over a thin line, with room between the line and the head. The names and values are a
-  shade softer than the headings. **Album info**, opened from The album's button, looks the same: its box titles white
-  and bold, its values that softer shade. An album page's **Properties** box, Edit album's boxes, the Album info of an
-  album selected in a list, and an album page's own Album info keep their small grey titles. Say whether the headings
-  now stand out enough, or too much.
-- **737 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 730 to
-  734. On the Mac: 732 to 736. With VoiceOver on (a phone): each group's heading is read as a heading, then its rows,
-  each row its label and value as one; Go to album and Go to artist come right after the song's row. At the largest
-  text size: each heading wraps rather than cutting off, and each value goes under its label as before.
+  shade softer than the headings. **Album info** in the side panel looks the same - opened from The album's button,
+  and for an album selected in a list: its box titles white and bold, its values that softer shade. An artist selected
+  in a list looks as before (it has no box titles). An album page's **Properties** box, Edit album's boxes, an album
+  page's own Album info (its **•••**, or a right-click) and Settings keep their small grey titles. Say whether the
+  headings now stand out enough, or too much.
+- **737 A hair higher.** **Not done yet.** On the phone, every list of rows under a small heading - Album info, the EQ
+  page and its Presets, Edit album, Settings' pages, Settings > Downloads - has its rows a hair higher under the
+  heading than before, about 1.5 points: they now sit where the drawings put them. It's a small change, so look for
+  nothing worse rather than for the change itself: no row too close to its heading, nothing clipped, nothing
+  overlapping. Going from the EQ page to **Presets** and back, the headings don't shift. (Info's own rows moved up
+  more, about 5.6 points; 731 is where to see them.) The Mac's boxes haven't moved.
+- **738 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 730 to
+  734, and 737. On the Mac: 732 to 736. With VoiceOver on (a phone): each group's heading is read as a heading, then
+  its rows, each row its label and value as one; Go to album and Go to artist come right after the song's row. At the
+  largest text size: each heading wraps rather than cutting off, and each value goes under its label as before.
 
 ## What it can't do yet
 
