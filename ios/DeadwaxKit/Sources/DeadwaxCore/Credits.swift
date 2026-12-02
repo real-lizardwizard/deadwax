@@ -400,6 +400,15 @@ public enum CreditsBlock {
         }
     }
 
+    /// (Info sorted, 2 Dec) Whether the credits give the song's writers: an answer with a writing line - Written by, or
+    /// Music by and Words by - which both devices draw, whatever its level. Info's The song then leaves Navidrome's own
+    /// Written by out (AboutFacts.songRows), so the writers are said once. Asked for and not answered, failed, or out of
+    /// reach, they give none.
+    public static func writes(_ state: CreditsAsk.State) -> Bool {
+        guard case .answered(let credits) = state else { return false }
+        return !credits.written.isEmpty
+    }
+
     /// The phone's legend: whose the credits are - and case 3 never "on this song".
     static func legend(_ credits: SongCredits) -> String {
         switch credits.level {

@@ -256,8 +256,11 @@ def test_the_time_left_is_a_small_view_of_its_own_reading_the_rows_drawn():
 def test_info_on_the_phone_is_this_song_and_the_album_as_groups():
     info = code(INFO)
     about = member(info, "private func phoneAbout")
-    assert about.index("PhoneGroup(legend: AboutFactWords.thisSong) {") < about.index("PhoneGroup(legend: AboutFactWords.theAlbum) {")
-    assert "ForEach(format + facts.song + rest, id: \\.label)" in about
+    #? (Info sorted, 2 Dec) The song before The album, each one of Info's loud groups - the whole order is
+    #? test_ios_info_sorted.py's
+    assert about.index("PhoneGroup(legend: AboutFactWords.theSong, loud: true) {") < about.index(
+        "PhoneGroup(legend: AboutFactWords.theAlbum, loud: true) {")
+    assert "ForEach(mine, id: \\.label)" in about
     assert "InfoEQRow()" in about, "the EQ's row a view of its own: the EQ's changes redraw it alone"
     assert "eq." not in about
     assert "NavigationLink(value: AlbumInfoPush(album: album)) {" in about
@@ -271,7 +274,8 @@ def test_info_on_the_phone_is_this_song_and_the_album_as_groups():
     #? a fact's row is one element, its value under its label at the accessibility sizes
     kv = member(info, "private struct InfoKV: View")
     assert ".accessibilityElement(children: .combine)" in kv and "typeSize.isAccessibilitySize" in kv
-    assert ".font(row.mono ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))" in kv
+    #? (Info sorted: "a fact row has one typeface") the readout face for a path alone
+    assert ".font(row.path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))" in kv
     #? an admin's About or Debug, the sheet's own choice
     page = member(info, "private func phonePage")
     assert "DWSegmented(options: tabs, words:" in page and "chosen: picked," in page
@@ -289,10 +293,10 @@ def test_played_is_said_against_a_day_that_moves_at_midnight():
     #? (credits C2) a song not playing - Info for an album page's song - says its own song's, the one it was given
     assert "let song = about?.song ?? player.song(for: entry)" in facts
     assert "Date()" not in info
-    #? the Mac's dock says the same facts - Played among them - (R16) in Properties, a DockFact each
+    #? the Mac's dock says the same facts - Played among them - (R16) a DockFact each, (Info sorted) in The song's box
     about = member(info, "private func macAbout")
-    assert "ForEach(format + facts.song + sound.dropFirst(), id: \\.label) { (row: InfoRow) in" in about
-    assert "DockFact(label: row.label, value: row.value, mono: row.mono)" in about
+    assert "ForEach(mine, id: \\.label) { (row: InfoRow) in" in about
+    assert "DockFact(label: row.label, value: row.value, mono: row.path, loud: true)" in about
     assert "about.song.lines" not in about and "LabeledContent" not in info
     core = bare(CORE / "About.swift")
     played = member(core, "public static func played")

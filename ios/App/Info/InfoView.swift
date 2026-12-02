@@ -52,6 +52,18 @@ import SwiftUI
 /// the phone this page in a sheet of its own (`done`: its bar titled Info, its Done), on the Mac the side panel's Info,
 /// following the row selected. About such a song is a playing song's but Sound's Format alone, no EQ, no Debug and no
 /// Go to album (the album is the page it came from); Go to artist and a performer's row put the sheet down first.
+///
+/// (Info sorted, 2 Dec - notes/ios.md "Info, sorted (2 Dec)"; iInfoSorted.dc.html, MacInfoHeads.dc.html. James, 1 Dec:
+/// "the info in "about" could be organized a bit better overall, it's not easy to find what i'm looking for") About, on
+/// both, top to bottom: the song's row (the Mac's head no longer has its facts line - each is a row below); About or
+/// Debug; Go to album and Go to artist, moved up from the foot; Credits; The song (Track, Disc, Length, Played - Written
+/// by only when the credits give no writers, AboutFacts.songRows); The album (Released, Label, Songs, This pressing, then
+/// Album info - on the Mac a small button in its box, moved out of the ways on); Sound (Format, Size, Plays from,
+/// Normalization, Gapless, the EQ while it is on - AboutFacts.sound); and an admin's On the server (Folder, moved out of
+/// The album). The phone's group headings white at 16, with more room above (PhoneGroup's `loud`, InfoGroups); the Mac's
+/// boxes loud (`.dw.loud`: MacGroupBox's, DockFact's and the Credits box's heads). Debug's groups are Info's too, and
+/// as loud. Every fact's value in the words' face but a path's (InfoRow's `path`: the Folder), "a fact row has one
+/// typeface".
 struct InfoView: View {
     @Environment(PlayerModel.self) private var player
     @Environment(EQModel.self) private var eq
@@ -83,13 +95,15 @@ struct InfoView: View {
     @State private var now = ArtistTotals.now()
 
     /// (R3b) The phone's: the song's row's cover (iInfo's 64), its gap, the page's sides, the room above the two ways on
-    /// (18) and between them (8), and under the page (34, the drawing's foot).
+    /// (Info sorted: 10, iInfoSorted's - 18 at the foot, until then) and between them (8), and under the page (34, the
+    /// drawing's foot). (Info sorted) The Mac's Album info button 10 under The album's rows (the box's 5 taken off).
     private static let songCover: CGFloat = 64
     private static let songGap: CGFloat = 12
     private static let side: CGFloat = 16
-    private static let goesAbove: CGFloat = 18
+    private static let goesAbove: CGFloat = 10
     private static let goesGap: CGFloat = 8
     private static let foot: CGFloat = 34
+    private static let macAlbumInfoAbove: CGFloat = 10 - DockLook.factRows
 
     init(sheet: SheetTop? = nil, picked: Binding<InfoTab>? = nil, about: InfoSong? = nil, done: (() -> Void)? = nil) {
         self.sheet = sheet
@@ -114,7 +128,8 @@ struct InfoView: View {
                 //? by value, on the stack's root rather than the List (drawn afresh for each song): the page stays on the
                 //? album it was opened for when the song changes under it
                 .navigationDestination(for: AlbumInfoPush.self) { push in
-                    AlbumInfoList(album: push.album)
+                    //? (Info sorted's review) in the Mac's Info tab, as loud as the rest of it
+                    AlbumInfoList(album: push.album, loud: true)
                         //? (R16) in the Mac's dock, `‹ Info` in the bar's place; the phone's bar and Back as they were
                         .dockBack(inSidePanel ? InfoWords.title : nil)
                 }
@@ -223,59 +238,78 @@ struct InfoView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// iInfo's About: This song, (C2) Credits, The album, and the two ways on.
+    /// iInfoSorted's About (Info sorted, 2 Dec): the two ways on, then Info's groups - (C2) Credits, The song, The album
+    /// (Album info its last row), Sound and an admin's On the server.
     @ViewBuilder
     private func phoneAbout(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
         let song = songShown(entry)
-        let sound = soundRows(entry)
-        //? Sound's Format first, as iInfo's This song has it, then the song's facts, then the rest of how it sounds
-        let format = sound.prefix(1).map { InfoRow(label: $0.label, value: $0.value, mono: true) }
-        let rest = Array(sound.dropFirst())
-        PhoneGroup(legend: AboutFactWords.thisSong) {
-            ForEach(format + facts.song + rest, id: \.label) { (row: InfoRow) in
-                InfoKV(row: row)
-            }
-            InfoKV(row: InfoRow(label: DownloadWords.playsFrom, value: playsFrom(track.id)))
-            // the EQ, only while it is on - a view of its own, so the EQ's changes redraw it alone - and (C2) only for
-            // the song playing, whose sound it is
-            if about == nil { InfoEQRow() }
-        }
-
-        // (C2) Credits, between This song and The album (iInfo)
-        PhoneCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),
-                          goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
-                          chooseRelease: { chooseRelease(entry) })
-
+        let state = credits.state(for: track.id, online: creditsReach)
         let card = AboutCard.about(track: AboutTrack(entry: track), album: playedAbout(track), details: saidDetails(track)).album
         let id = card?.id.flatMap { $0.isEmpty ? nil : $0 }
-        if !facts.album.isEmpty || id != nil {
-            PhoneGroup(legend: AboutFactWords.theAlbum) {
-                ForEach(facts.album, id: \.label) { (row: InfoRow) in
+        //? Written by only when the credits give no writers: said once
+        let mine = facts.songRows(credited: CreditsBlock.writes(state))
+
+        goes(entry, card: card, artistID: facts.artistID ?? song.artistId.flatMap { $0.isEmpty ? nil : $0 })
+
+        InfoGroups {
+            // (C2) Credits, the first group under the ways on (iInfoSorted)
+            PhoneCreditsGroup(state: state, canEdit: canEdit(entry),
+                              goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
+                              chooseRelease: { chooseRelease(entry) })
+
+            if !mine.isEmpty {
+                PhoneGroup(legend: AboutFactWords.theSong, loud: true) {
+                    ForEach(mine, id: \.label) { (row: InfoRow) in
+                        InfoKV(row: row)
+                    }
+                }
+            }
+
+            if !facts.album.isEmpty || id != nil {
+                PhoneGroup(legend: AboutFactWords.theAlbum, loud: true) {
+                    ForEach(facts.album, id: \.label) { (row: InfoRow) in
+                        InfoKV(row: row)
+                    }
+                    if let id, let card {
+                        //? the album as it was played from - or, for a playlist's songs, a stub Album info asks the whole
+                        //? of - (C2) or the album page's, for one of its songs
+                        let album = about?.album ?? player.playedAlbum(id: id)
+                            ?? Album(id: id, name: card.title, artist: track.artist, coverArt: card.coverArt, partial: true)
+                        NavigationLink(value: AlbumInfoPush(album: album)) {
+                            PhoneGo {
+                                Text(AlbumInfoWords.title)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                PhoneChevron()
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            PhoneGroup(legend: AboutFactWords.sound, loud: true) {
+                ForEach(facts.sound(soundRows(entry), playsFrom: playsFrom(track.id)), id: \.label) { (row: InfoRow) in
                     InfoKV(row: row)
                 }
-                if let id, let card {
-                    //? the album as it was played from - or, for a playlist's songs, a stub Album info asks the whole of -
-                    //? (C2) or the album page's, for one of its songs
-                    let album = about?.album ?? player.playedAlbum(id: id)
-                        ?? Album(id: id, name: card.title, artist: track.artist, coverArt: card.coverArt, partial: true)
-                    NavigationLink(value: AlbumInfoPush(album: album)) {
-                        PhoneGo {
-                            Text(AlbumInfoWords.title)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            PhoneChevron()
-                        }
+                // the EQ, only while it is on - a view of its own, so the EQ's changes redraw it alone - and (C2) only
+                // for the song playing, whose sound it is
+                if about == nil { InfoEQRow() }
+            }
+
+            if !facts.server.isEmpty {
+                PhoneGroup(legend: AboutFactWords.onTheServer, loud: true) {
+                    ForEach(facts.server, id: \.label) { (row: InfoRow) in
+                        InfoKV(row: row)
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
-
-        goes(entry, card: card, artistID: facts.artistID ?? song.artistId.flatMap { $0.isEmpty ? nil : $0 })
     }
 
-    /// Go to album and Go to artist (iInfo's two under the cards): each only where there is somewhere to go, side by side
-    /// and filling - stacked at the accessibility sizes, each one's words in three lines at most.
+    /// Go to album and Go to artist (iInfoSorted's two under the song's row, moved up from the foot): each only where
+    /// there is somewhere to go, side by side and filling - stacked at the accessibility sizes, each one's words in three
+    /// lines at most.
     @ViewBuilder
     private func goes(_ entry: QueueEntry, card: About.AlbumCard?, artistID: String?) -> some View {
         let track = entry.track
@@ -354,13 +388,15 @@ struct InfoView: View {
         }
     }
 
-    /// iInfo's Debug: its sections as groups, each row its label, its value and its note.
-    @ViewBuilder
+    /// iInfo's Debug: its sections as groups, each row its label, its value and its note - (Info sorted) Info's groups,
+    /// as About's.
     private func phoneDebug(_ entry: QueueEntry) -> some View {
-        ForEach(Array(debugSections(entry).enumerated()), id: \.offset) { _, section in
-            PhoneGroup(legend: section.title) {
-                ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in
-                    InfoDebugRow(row: row)
+        InfoGroups {
+            ForEach(Array(debugSections(entry).enumerated()), id: \.offset) { _, section in
+                PhoneGroup(legend: section.title, loud: true) {
+                    ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in
+                        InfoDebugRow(row: row)
+                    }
                 }
             }
         }
@@ -422,13 +458,11 @@ struct InfoView: View {
         }
     }
 
-    /// The song's head (Albums.dc.html's, for a song): its cover, its title, its artist in the accent, "Album · Year" and
-    /// its facts in M PLUS 1 Code - one element, every line wrapping.
+    /// The song's head (Albums.dc.html's, for a song): its cover, its title, its artist in the accent and "Album · Year" -
+    /// one element, every line wrapping. (Info sorted, 2 Dec) No facts line under them: its Format and Size are Sound's
+    /// rows below.
     private func macSong(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
-        let song = songShown(entry)
-        let format = soundRows(entry).first?.value
-        let readout = MacDock.Words.facts([format, AboutCard.sizeLine(size: song.size, bitRate: song.bitRate)])
         return HStack(alignment: .top, spacing: DockLook.gap) {
             CoverImage(id: track.coverArt, size: DockLook.cover)
                 .frame(width: DockLook.cover, height: DockLook.cover)
@@ -452,12 +486,6 @@ struct InfoView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
                 }
-                if !readout.isEmpty {
-                    Text(readout)
-                        .font(DockType.readout)
-                        .foregroundStyle(DWPalette.t3)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -475,19 +503,23 @@ struct InfoView: View {
         return about == nil ? rows : Array(rows.prefix(1))
     }
 
-    /// The Mac's About: Info's ways on as a row of the look's buttons - Go to album the primary, Go to artist, Album info
-    /// at the right - each only where there is somewhere to go; then Properties (the song's facts, Sound's, Plays from
-    /// and the EQ while it is on) and The album, as groups.
+    /// The Mac's About (Info sorted, 2 Dec - MacInfoHeads.dc.html, the phone's order): Info's ways on as a row of the
+    /// look's buttons - Go to album the primary, then Go to artist - each only where there is somewhere to go; then its
+    /// boxes, loud (`.dw.loud`): (C2) Credits, The song, The album (Album info a small button under its rows), Sound
+    /// (the EQ while it is on) and an admin's On the server.
     @ViewBuilder
     private func macAbout(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
         let song = songShown(entry)
+        let state = credits.state(for: track.id, online: creditsReach)
         let card = AboutCard.about(track: AboutTrack(entry: track), album: playedAbout(track), details: saidDetails(track)).album
         //? (C2) no Go to album for a song of an album page: that page is beside this one
         let route = about == nil ? card.flatMap { PlayedAlbum.route(id: $0.id, track: track, player: player) } : nil
         let artistID = facts.artistID ?? song.artistId.flatMap { $0.isEmpty ? nil : $0 }
         let id = card?.id.flatMap { $0.isEmpty ? nil : $0 }
-        if route != nil || artistID != nil || id != nil {
+        //? Written by only when the credits give no writers: said once
+        let mine = facts.songRows(credited: CreditsBlock.writes(state))
+        if route != nil || artistID != nil {
             HStack(spacing: DockLook.headerGap) {
                 if let route {
                     Button(AboutFactWords.goToAlbum) { navigation.openAlbum(route) }
@@ -498,6 +530,27 @@ struct InfoView: View {
                         .buttonStyle(DWButtonStyle())
                 }
                 Spacer(minLength: 0)
+            }
+        }
+
+        // (C2) Credits, the first box under the ways on (MacInfoHeads)
+        MacCreditsGroup(state: state, canEdit: canEdit(entry),
+                        goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
+                        chooseRelease: { chooseRelease(entry) })
+
+        if !mine.isEmpty {
+            DockGroup(legend: AboutFactWords.theSong, loud: true) {
+                ForEach(mine, id: \.label) { (row: InfoRow) in
+                    DockFact(label: row.label, value: row.value, mono: row.path, loud: true)
+                }
+            }
+        }
+
+        if !facts.album.isEmpty || id != nil {
+            DockGroup(legend: AboutFactWords.theAlbum, loud: true) {
+                ForEach(facts.album, id: \.label) { (row: InfoRow) in
+                    DockFact(label: row.label, value: row.value, mono: row.path, loud: true)
+                }
                 if let id, let card {
                     //? the album as it was played from - or, for a playlist's songs, a stub Album info asks the whole of -
                     //? (C2) or the album page's, for one of its songs
@@ -506,45 +559,38 @@ struct InfoView: View {
                     NavigationLink(value: AlbumInfoPush(album: album)) {
                         Text(AlbumInfoWords.title)
                     }
-                    .buttonStyle(DWButtonStyle())
+                    .buttonStyle(DWButtonStyle(size: .small))
+                    .padding(.top, facts.album.isEmpty ? 0 : Self.macAlbumInfoAbove)
                 }
             }
         }
 
-        // (C2) Credits, between the ways on and Properties (MacInfoSong)
-        MacCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),
-                        goToArtist: { (row: CreditsRow) -> Void in goToCredited(row) },
-                        chooseRelease: { chooseRelease(entry) })
-
-        let sound = soundRows(entry)
-        //? Sound's Format first, as the phone's This song has it, then the song's facts, then the rest of how it sounds
-        let format = sound.prefix(1).map { InfoRow(label: $0.label, value: $0.value, mono: true) }
-        DockGroup(legend: MacAlbumFacts.Words.properties) {
-            ForEach(format + facts.song + sound.dropFirst(), id: \.label) { (row: InfoRow) in
-                DockFact(label: row.label, value: row.value, mono: row.mono)
+        DockGroup(legend: AboutFactWords.sound, loud: true) {
+            ForEach(facts.sound(soundRows(entry), playsFrom: playsFrom(track.id)), id: \.label) { (row: InfoRow) in
+                DockFact(label: row.label, value: row.value, mono: row.path, loud: true)
             }
-            DockFact(label: DownloadWords.playsFrom, value: playsFrom(track.id))
             // the EQ, only while it is on - a view of its own, so the EQ's changes redraw it alone - and (C2) only for
             // the song playing, whose sound it is
             if about == nil { InfoEQFact() }
         }
 
-        if !facts.album.isEmpty {
-            DockGroup(legend: AboutFactWords.theAlbum) {
-                ForEach(facts.album, id: \.label) { (row: InfoRow) in
-                    DockFact(label: row.label, value: row.value, mono: row.mono)
+        if !facts.server.isEmpty {
+            DockGroup(legend: AboutFactWords.onTheServer, loud: true) {
+                ForEach(facts.server, id: \.label) { (row: InfoRow) in
+                    DockFact(label: row.label, value: row.value, mono: row.path, loud: true)
                 }
             }
         }
     }
 
-    /// The Mac's Debug: its sections as groups, each row its label, its value and its note.
+    /// The Mac's Debug: its sections as groups, each row its label, its value and its note - (Info sorted) Info's boxes,
+    /// as loud as About's.
     @ViewBuilder
     private func macDebug(_ entry: QueueEntry) -> some View {
         ForEach(Array(debugSections(entry).enumerated()), id: \.offset) { _, section in
-            DockGroup(legend: section.title) {
+            DockGroup(legend: section.title, loud: true) {
                 ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in
-                    DockFact(label: row.label, value: row.value, mono: row.mono, note: row.note, noteMono: row.noteMono)
+                    DockFact(label: row.label, value: row.value, mono: row.path, note: row.note, loud: true)
                 }
             }
         }
@@ -644,22 +690,41 @@ struct InfoView: View {
     }
 }
 
-/// (R16) Properties' EQ row in the Mac's dock, only while the EQ is on - a view of its own, as the phone's InfoEQRow is.
+/// (R16) Sound's EQ row in the Mac's dock (Properties' until Info sorted), only while the EQ is on - a view of its own,
+/// as the phone's InfoEQRow is.
 private struct InfoEQFact: View {
     @Environment(EQModel.self) private var eq
 
     var body: some View {
         if let sound = eq.infoSound {
-            DockFact(label: EQWords.Info.label, value: sound)
+            DockFact(label: EQWords.Info.label, value: sound, loud: true)
         }
     }
 }
 
+/// (Info sorted, 2 Dec) Info's groups on the phone, one under another (iInfoSorted.dc.html): 40 above the first - under
+/// the ways on, or About or Debug - and 52 above each after it, each group's heading standing 29 above it in that room
+/// (PhoneGroup's `loud`). A group with nothing to say (Credits out of reach, On the server for anyone but an admin) draws
+/// nothing and takes no room. (Info sorted's review) The 40 and the 52 are to the group's rows, its heading standing in
+/// them by its baseline (PhoneLegend.legendPlace): what the stack leaves above a group is the room less the heading's `above`.
+private struct InfoGroups<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let place = PhoneLegend.legendPlace(loud: true)
+        VStack(alignment: .leading, spacing: CGFloat(PhoneLook.infoGroupAbove - place.above)) {
+            content
+        }
+        .padding(.top, CGFloat(PhoneLook.infoFirstAbove - place.above))
+    }
+}
+
 /// (R3b) One of iInfo's facts (`.kv`): its label white at the row's 16, 116 wide at least, its value at the right in the
-/// second colour at the small 13 - monospaced where the fact is a number, a time or a path (`.mono.s`), and selectable,
-/// to copy - 42 tall at least on its hairline, as PhoneKV is - on its label's baseline, as `.kv` is (25 Nov: centred, a
-/// readout's shorter line set it higher). At the accessibility sizes the value goes under its label, where a long label
-/// and its value both have the page's width. One element for VoiceOver: its label, then its value.
+/// second colour at the small 13 - (Info sorted, 2 Dec: "a fact row has one typeface") in the words' face, a path alone
+/// (the Folder, `.mono.s`) in the readout face - and selectable, to copy - 42 tall at least on its hairline, as PhoneKV
+/// is - on its label's baseline, as `.kv` is (25 Nov: centred, a readout's shorter line set it higher). At the
+/// accessibility sizes the value goes under its label, where a long label and its value both have the page's width. One
+/// element for VoiceOver: its label, then its value.
 private struct InfoKV: View {
     let row: InfoRow
 
@@ -676,7 +741,7 @@ private struct InfoKV: View {
                 .frame(minWidth: stacked ? nil : CGFloat(PhoneLook.kvLabelWidth), alignment: .leading)
             if !stacked { Spacer(minLength: 0) }
             Text(row.value)
-                .font(row.mono ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))
+                .font(row.path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))
                 .foregroundStyle(DWPalette.t2)
                 .multilineTextAlignment(stacked ? .leading : .trailing)
                 .textSelection(.enabled)
@@ -689,7 +754,7 @@ private struct InfoKV: View {
     }
 }
 
-/// (R3b) This song's EQ row, only while the EQ is on (EQWords.Info: "Bass Boost on James's AirPods Pro, preamp -6.1 dB") -
+/// (R3b) Sound's EQ row (This song's until Info sorted), only while the EQ is on (EQWords.Info: "Bass Boost on James's AirPods Pro, preamp -6.1 dB") -
 /// a view of its own, so the EQ's changes redraw this row alone, never the page.
 private struct InfoEQRow: View {
     @Environment(EQModel.self) private var eq
@@ -702,8 +767,8 @@ private struct InfoEQRow: View {
 }
 
 /// (R3b) One of Debug's rows on the phone: its label white at the row's 16, its value under it in the second colour at
-/// the small 13 (monospaced for an id or a path) and its note under that at the extra-small, both selectable - on the
-/// group's hairline, 42 tall at least. One element.
+/// the small 13 (Info sorted: in the words' face, a path alone in the readout face) and its note under that at the
+/// extra-small, in the words' face, both selectable - on the group's hairline, 42 tall at least. One element.
 private struct InfoDebugRow: View {
     let row: InfoRow
 
@@ -713,12 +778,12 @@ private struct InfoDebugRow: View {
                 .font(Typeface.Phone.text(.row))
                 .foregroundStyle(DWPalette.kvLabel)
             Text(row.value)
-                .font(row.mono ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))
+                .font(row.path ? Typeface.Phone.mono(.small) : Typeface.Phone.text(.small))
                 .foregroundStyle(DWPalette.t2)
                 .textSelection(.enabled)
             if let note = row.note, !note.isEmpty {
                 Text(note)
-                    .font(row.noteMono ? Typeface.Phone.mono(.extraSmall) : Typeface.Phone.text(.extraSmall))
+                    .font(Typeface.Phone.text(.extraSmall))
                     .foregroundStyle(DWPalette.t3)
                     .textSelection(.enabled)
             }

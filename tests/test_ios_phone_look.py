@@ -367,8 +367,10 @@ AUTO_HEIGHTS = {"chipHeight"}
 #? iPlaylists' quiet line, `height: 32px; padding-right: 16px` (R2's titled top's three went with it); (27 Nov, the line
 #? underlines what is chosen) iLibrary's first `.pair`, `margin-right: 14px` - Grid and List's, before Yours | All; and
 #? (its review) their glyphs' ink, iLibrary's svg paths' 4 to 20 of 24 with dw.css's stroke of 2 at its 17 - 12.75,
-#? worked out from the paths by test_ios_library_look.py
-PHONE_FROM_DRAWINGS = {"meta": 32, "metaTrail": 16, "pairAfter": 14, "optInk": 12.75}
+#? worked out from the paths by test_ios_library_look.py; and (Info sorted, 2 Dec) iInfoSorted's groups, `margin-top: 40px`
+#? for the first under the ways on and `52px` for each after it, their headings at `top: -29px` (PhoneLook's lift positive)
+PHONE_FROM_DRAWINGS = {"meta": 32, "metaTrail": 16, "pairAfter": 14, "optInk": 12.75,
+                       "infoFirstAbove": 40, "infoGroupAbove": 52, "infoLegendLift": 29}
 #? the two that stand above what holds them: dw.css's top is negative (`top: -7px`), PhoneLook's lift positive
 NEGATED = {"litLineLift", "legendLift"}
 
@@ -481,8 +483,9 @@ def test_the_looks_phone_type_is_the_phones_rules_scaled():
     assert ".custom(Mac.monoFamily, size: role.phone.points, relativeTo: role.phone.style)" in look
 
 
-#? Typeface.Phone's sizes the drawings' own inline styles give: none since R2b (iLibrary's titled top's 28 went with it)
-TYPE_FROM_DRAWINGS: dict[str, float] = {}
+#? Typeface.Phone's sizes the drawings' own inline styles give: none from R2b (iLibrary's titled top's 28 went with it)
+#? until Info sorted (2 Dec): iInfoSorted's group headings, `.legend` at `font-size: 16px` - white, semibold
+TYPE_FROM_DRAWINGS: dict[str, float] = {"infoLegend": 16}
 
 
 def test_the_phones_own_type_is_its_rules_scaled():
@@ -492,8 +495,9 @@ def test_the_phones_own_type_is_its_rules_scaled():
     names = [name for group in sizes for name in group if name]
     scaled = phone[phone.index("var scaled:"):phone.index("static func text")]
     lines = re.findall(r"case \.(\w+): return \(([0-9.]+), \.(\w+)\)\s*// (dw\.ph|drawn): (.+) (font-size)\n", scaled)
-    #? (credits, slice C2) eleven: `credit`, what a credited person did and a credit's names (.cr > .did)
-    assert [name for name, *_ in lines] == names and len(names) == 11, (names, lines)
+    #? (credits, slice C2) eleven: `credit`, what a credited person did and a credit's names (.cr > .did) - (Info sorted)
+    #? twelve: `infoLegend`, Info's group headings
+    assert [name for name, *_ in lines] == names and len(names) == 12, (names, lines)
     for name, points, style, source, selector, _ in lines:
         if source == "drawn":
             assert float(points) == TYPE_FROM_DRAWINGS[name], name

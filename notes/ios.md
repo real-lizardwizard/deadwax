@@ -27379,3 +27379,441 @@ Checks run on the result (3ba1511e with this fix):
   `pwd -P` (/var/folders is a link): 1237 passed, 1 skipped.
 - Every sim on Node 22.23.4, the same resolved TMPDIR, ui/node_modules linked and the link removed after: 100 of 100.
 - Not run: anything on a phone or the Mac app (no Simulator). Check 712 holds the numbers' look.
+
+## Info, sorted (2 Dec)
+
+James, 1 Dec: "the info in "about" could be organized a bit better overall, it's not easy to find what i'm looking
+for"; of the Mac's, "the "about" tab has darker headings with bright text. that makes it a bit difficult to read
+through, can we make the titles more distinct from the text?" - "Yes, adopt them"; and "why is the body text two
+different fonts?" - "Yes, one typeface". App Design's decisions are iphone-redesign.md's "Changed 1 Dec: Info's order"
+and "Changed 1 Dec: a fact row has one typeface", mac-redesign.md's "Decided 1 Dec: Info on the Mac - headings that
+stand out, and the phone's new order" and "Decided 1 Dec: a fact row has one typeface (both apps)"; the drawings
+mac-redesign/iInfoSorted.dc.html (the phone), MacInfoHeads.dc.html (the Mac) and MacInfoSong.dc.html; the brief
+~/Desktop/Code/deadwax-plans/info-build.md. One commit on ios, beside A5's (About at the top), from d936d0d6. The app
+is still 0.13 (13), `__version__` untouched, no project change (no file added under App/; DeadwaxKit's new test file
+is picked up by SwiftPM), no engine file.
+
+### What was built
+
+**The order, both devices.** Info reads: the song's row; (an admin) About and Debug; **Go to album** and **Go to
+artist**, moved up from the foot (the phone's `goes(...)`, side by side and filling, stacked at the accessibility
+sizes; the Mac's row of buttons, Go to album the primary); **Credits**; **The song** (Track, Disc, Length, Played;
+Written by only when the credits give no writers); **The album** (Released, Label, Songs, This pressing, then Album
+info); **Sound** (Format, Size, Plays from, Normalization, Gapless, the EQ while it is on); **On the server** (an
+admin's: Folder).
+
+| | before (d936d0d6) | after |
+| --- | --- | --- |
+| phone, a song | song's row; About/Debug; This song (Format, Track, Disc, Length, Size, Played, Written by, Gapless, Normalization, Plays from, EQ); Credits; The album (Released, Label, Songs, This pressing, Folder, Album info); Go to album, Go to artist | song's row; About/Debug; Go to album, Go to artist; Credits; The song (Track, Disc, Length, Played, Written by*); The album (Released, Label, Songs, This pressing, Album info); Sound (Format, Size, Plays from, Normalization, Gapless, EQ); On the server (Folder) |
+| Mac, a song | header with a readout line ("FLAC 16-bit 44.1 kHz · 24 MB · 921 kbps"); About/Debug; Go to album, Go to artist, Album info at the right; Credits; Properties (Format, Track, Disc, Length, Size, Played, Written by, Gapless, Normalization, Plays from, EQ); The album (Released, Label, Songs, This pressing, Folder) | header without that line; About/Debug; Go to album, Go to artist; Credits; The song; The album (its rows, then Album info, a small button); Sound; On the server - the phone's rows |
+| phone, Album info | unchanged: its sections in their order | unchanged; only the face of its values (below) |
+| Mac, Info for an album (AlbumInfoList) | unchanged | unchanged; only the face of its values |
+
+\* Written by only when the credits give no writers. A song of an album page keeps what it showed: Sound is its
+Format, Size where known and Plays from (LevelWords.soundRows gives a page's song its Format alone, as before), and no
+Go to album.
+
+**Core, pure.**
+- `AboutCard.facts` makes the same rows from the same answers, now sorted: `song` (Track, Disc, Length, Played,
+  Written by), `album` (Released, Label, Songs, This pressing), `size` (Sound's Size, nil for neither size nor bit
+  rate) and `server` (the Folder, `path: true`, only with `folders`). The Folder left The album; Size left the song's.
+- `AboutFacts.songRows(credited:)` - Written by dropped when `credited`; `AboutFacts.sound(_:playsFrom:)` - Sound's
+  rows in Info's order, picked out of LevelWords.soundRows by their labels (`AboutFactWords.format`, `normalization`,
+  `gapless`), Size and Plays from between.
+- `CreditsBlock.writes(_ state:)` - true only for a `.credits` answer with a Written by line, or Music by and Words by
+  (credits.md's writing lines); false while loading, failed, offline or for an answer with no writers. So Written by is
+  said once: in Credits when it has the writers, else in The song.
+- `AboutFactWords.theSong` ("The song", InfoWords.songTitle), `sound` ("Sound", LevelWords.soundTitle), `onTheServer`
+  ("On the server", InfoWords.serverTitle) - words the app already had; `thisSong` ("This song") removed.
+- `MacDock.Words.facts` (the header's readout line) removed with the line.
+- `PhoneLook.infoFirstAbove` 40, `infoGroupAbove` 52, `infoLegendLift` 29 - iInfoSorted's `margin-top: 40px` / `52px`
+  and `.legend`'s `top: -29px`.
+
+**The phone's headings.** `PhoneGroup(legend:loud:)`: `loud` is Info's - the heading `Typeface.Phone.Size.infoLegend`
+(16, `.callout` scaled, `// drawn: iInfoSorted .group > .legend font-size`), semibold, `DWPalette.text` (white), lifted
+29 over its rows; every other PhoneGroup keeps its 13 grey heading. Info's groups sit in `InfoGroups`, a VStack spaced
+`infoGroupAbove - infoLegendLift` and padded `infoFirstAbove - infoLegendLift` at the top, so a group that draws
+nothing (Credits out of reach, a non-admin's On the server) takes no room. Credits' group (PhoneCreditsGroup) is loud
+too, and so is **Debug** - Info's other tab (my decision: one look for Info's headings; not drawn).
+
+**The Mac's headings (`.dw.loud`).** Added to ios/design/dw.css from the canvas's 1 Dec block: `.group > .legend`
+#fff 13px 700; `.crh` margin 12px 0 5px, padding-top 10px, border-top 1px solid var(--line), #fff 12.5px 700;
+`.crh:first-of-type` none of those; `.cr > .who` and `.kv > span:last-child` var(--head). In the app:
+- `Typeface.Mac.Loud.title = .base` (13) and `Loud.head = .control` (12.5), each with its `// dw.loud:` comment;
+  `DockType.loudHead` (Loud.head, bold).
+- `MacGroupBox(legend:ground:loud:)` - loud: the title `Typeface.Mac.text(Loud.title)` bold in `DWPalette.text`;
+  otherwise the small grey title as before (11.5 semibold, `DWPalette.label`). `DockGroup(legend:loud:)` passes it.
+  Only Info's boxes (About's four, Credits, Debug's) pass `loud: true`; every other box is untouched.
+- `MacCreditHead`: Loud.head, bold, white; but the box's first, a `DWRule(colour: DWPalette.line)` 12 above
+  (`macHeadAbove`, the box's 5 taken off as before) and `macHeadUnderRule` 10 between the line and the words.
+- `DockFact(..., loud:)` - the value in `DWPalette.head`; Credits' written names and performers' names in
+  `DWPalette.head` (`.cr > .who`).
+
+**One typeface per fact row.** `InfoRow.mono` and `noteMono` are gone; `InfoRow.path` (and `AlbumInfoRow.path`,
+`MacAlbumFacts.Fact.path`) says a value is a file or folder path, the one value drawn in the readout face. Changed:
+- Core: Track, Length, Size, Played, Released, Songs no longer readout; the Folder `path: true` (About's and Album
+  info's, "Folder"/"Folders"); Debug's sentRow ("Song fields", "Album fields", and their "Empty:" notes) and
+  otherSongsRow in the words' face.
+- InfoView: Format no longer forced readout (it was, at two places); `InfoKV` and `InfoDebugRow` -
+  `.font(row.path ? mono(.small) : text(.small))`, InfoDebugRow's note in the words' face; the Mac's
+  `DockFact(... mono: row.path ...)` everywhere in About and Debug.
+- CreditsGroup: the Mac's Recorded (was `mono: true`) in the words' face.
+- AlbumInfoView: the Mac's copyable rows `mono: row.path` (were `mono: true` - ids, barcodes, the folder); the phone's
+  `words()` `row.path` (was `row.style == .copyable`).
+- MacAlbumPage `factColumn` (Properties): `fact.path ? Text(...).font(Typeface.Mac.mono(.label)) :
+  Text(...).font(Typeface.Mac.text(.label))` - written as two Texts, since test_ios_mac_look requires each `.font(`
+  argument to begin with the type layer's name. Released, Added, Format, Size now in the words' face; the Folder in
+  the readout face, as before. **No row's height changes**: under the held 1.35 lines both faces at 11.5 give the
+  same line, and the row's height is set by its 12 label's line, not the value's; before iOS 26, M PLUS 1's ascent and
+  descent at 12 exceed either face's at 11.5. A5's sums untouched.
+- DebugView's turntable rows: `words: !row.path` (was `!row.mono`) - no turntable row was ever mono, none is a path,
+  so nothing changes.
+
+Kept in the readout face, deliberately (pinned by test_ios_info_sorted.py's KEPT, as many as at d936d0d6): the
+scrubber's times, DockType.readout/smallReadout, the track list's length and plays (TrackRow, MacAlbumPage's three),
+Up Next's lengths, the Mac status bar, both event logs. Also left as they are, outside the brief's three places:
+TrackInspector, DeletePage's PhoneKV `mono`, MacSettingsFact `mono`, the EQ page's `DockFact(... mono: true)` rows
+(the EQ's numbers), the holdouts' HoldoutFact readouts.
+
+dw.css also carries the 1 Dec one-typeface rules (`.dw .kv .mono:not(.ell)`, `.dw .group .q + .mono:not(.ell)`
+inherit; `.dw.ph .kv .mono:not(.ell)` 13px).
+
+### Where this departs from the brief or the drawings
+
+- **Debug's groups are loud** on both devices (not drawn): they are Info's other tab, and quiet headings there beside
+  loud ones on About would read as two Infos.
+- **Album info's own section headings stay quiet** (not asked, not drawn); only its values changed face. (Overruled
+  in review: on the Mac, Album info opened inside Info is loud - see "After review: Album info loud inside Info".)
+- **"Who played on it"** on the drawings is a placeholder (the brief): Credits keeps credits.md's titles and heads.
+- **The Mac's buttons** keep the app's words, "Go to album" and "Go to artist" (the drawing's "Open album" /
+  "Open artist" are not the app's), and the drawing's "track 1 of 10" in the header was never the app's - Track is
+  The song's row.
+- **Headings added or moved, for the Title Case slice**, as the app writes them today: "The song" (new on both; was
+  "This song" on the phone, "Properties" on the Mac's Info), "Sound" (new as a group on both), "On the server" (new in
+  Info; Album info already had it), "The album" (moved below The song), "Credits" (moved up, first under the ways on),
+  "Go to album" / "Go to artist" (moved up), "Album info" (the Mac's moved into The album). "Properties" is gone from
+  Info; the Mac album page's Properties is unchanged.
+
+### Tests
+
+New: tests/test_ios_info_sorted.py (12) and DeadwaxCoreTests/InfoSortedTests.swift (7):
+- the phone's and the Mac's order, the ways on first; Album info The album's last row; the Mac's header without its
+  readout line;
+- Written by: `songRows(credited:)` against `CreditsBlock.writes` over the four credits cases and the fixtures, and
+  both views drawing `facts.songRows(credited: CreditsBlock.writes(state))`;
+- Sound's rows in order, the EQ after them, a page's song's Format alone;
+- On the server: Core's `server` empty without `folders`, both views drawing it only when non-empty;
+- `.dw.loud` against dw.css size by size (title 13 = Mac.Size.base, head 12.5 = control, the rule's 12 and 10, the
+  colours `--line`/`--head`), and the Mac's other boxes keeping the quiet title (every `MacGroupBox(`/`DockGroup(` with
+  `loud: true` is in InfoView or CreditsGroup);
+- the phone's headings 16, white, semibold, its spacings 40/52/29;
+- the typeface rule (no `mono: true` in Info, Credits, Album info; every face choice is `path`), only a Folder is a
+  path in Core, the readouts kept (counts), and dw.css carrying the rules.
+
+Changed on purpose (each follows the change; the reason in the test):
+- test_ios_credits_look.py - Credits' place (first under the ways on, above The song, on both - was between This song
+  and The album, and between the ways on and Properties); the groups `loud: true`; the state asked once per page as
+  a `let` (Written by needs it); MacCreditRow's digest (names in `--head`).
+- test_ios_dock_look.py - the digests of phoneAbout, phoneDebug, InfoKV, InfoDebugRow; the Mac's header without the
+  readout line; macAbout's boxes; AlbumInfo's `mono: row.path`.
+- test_ios_nowplaying_pages_look.py - The song/The album in order, `ForEach(mine)`, InfoKV's `row.path`, the Mac's
+  DockFact `mono: row.path, loud: true`.
+- test_ios_phone_look.py - iInfoSorted's three spacings and `infoLegend` 16 among the drawn values (twelve sizes).
+- test_ios_album_look.py - MacAlbumFacts' Folder carries `path`.
+- test_ios_holdouts_look.py - MacGroupBox compared with HoldoutGroup on its quiet branch; the turntable's `!row.path`.
+- test_ios_lastfm_a4.py - the row's heading matched against the legend's quiet branch.
+- test_ios_palette.py - the turntable's `words: !row.path`.
+- Swift: InfoTests (`path` for `mono`/`noteMono`; Debug's names no longer readout), QueueTimeLeftTests (facts'
+  song/album/size/server), AlbumInfoTests (the Folder a path), MacAlbumFactsTests (the folder alone a path),
+  MacDockTests (`Words.facts` gone).
+
+Mutations, each made by hand and put back, the file's sha256 checked against its digest before each was made, each
+seen failing:
+
+| mutation | caught by |
+| --- | --- |
+| Go to album and Go to artist back at the foot, the phone (`goes(...)` after InfoGroups) | test_ios_info_sorted.py: test_the_phones_info_reads_in_the_new_order; test_ios_credits_look.py: test_the_phones_credits_are_the_first_group_under_the_ways_on; test_ios_dock_look.py: test_the_phones_queue_and_info_are_as_r3b_drew_them |
+| the same on the Mac (the ways-on row after On the server) | test_ios_info_sorted.py: test_the_macs_info_reads_in_the_phones_order; test_ios_credits_look.py: test_the_macs_credits_box_is_the_first_box_under_the_ways_on; test_ios_dock_look.py: test_info_for_a_song_is_the_albums_panel_for_a_song |
+| Written by beside the credits' writers (Core: `songRows` returns `song`) | InfoSortedTests: theSongsRowsAndTheWrittenByRule |
+| the same in the view (`songRows(credited: false)`) | test_ios_info_sorted.py: test_written_by_is_said_once; test_ios_dock_look.py: test_the_phones_queue_and_info_are_as_r3b_drew_them |
+| the Folder for a non-admin (Core: `server` without `folders ?`) | InfoSortedTests: onTheServerIsAnAdminsAlone; QueueTimeLeftTests (InfoPlayedTests): theFactsAsRows |
+| a non-path value in the readout face (Core: Length `path: true`) | InfoSortedTests: aFactRowHasOneTypeface; InfoPlayedTests: theFactsAsRows; test_ios_info_sorted.py: test_only_a_folder_is_a_path |
+| the same in the view (the Mac's Sound `DockFact(... mono: true ...)`) | test_ios_info_sorted.py: test_a_fact_rows_value_is_in_the_words_face_but_a_paths |
+| a path in the words' face (InfoKV always `text(.small)`) | test_ios_info_sorted.py: test_a_fact_rows_value_is_in_the_words_face_but_a_paths; test_ios_dock_look.py: test_the_phones_queue_and_info_are_as_r3b_drew_them; test_ios_nowplaying_pages_look.py: test_info_on_the_phone_is_this_song_and_the_album_as_groups |
+| the same on the Mac album page's Properties (the path's Text in `Mac.text(.label)`) | test_ios_info_sorted.py: test_a_fact_rows_value_is_in_the_words_face_but_a_paths |
+| `.loud` off by one: `Loud.title = .small` (12, not 13) | test_ios_info_sorted.py: test_the_macs_loud_headings_are_dw_css_size_by_size |
+| the phone's `infoLegend` 15, not 16 | test_ios_info_sorted.py: test_the_phones_headings_are_white_at_16_with_more_room; test_ios_phone_look.py: test_the_phones_own_type_is_its_rules_scaled |
+| another Mac box taking the loud title: Album info's `DockGroup(legend: section.title, loud: true)` | test_ios_info_sorted.py: test_the_macs_other_boxes_keep_their_title; test_ios_dock_look.py: test_info_for_an_album_and_an_artist |
+| the same with a bare MacGroupBox: the album page's About box `loud: true` | test_ios_info_sorted.py: test_the_macs_other_boxes_keep_their_title; test_ios_lastfm_a4.py: test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it |
+
+Checks run on the result (d936d0d6 with this change):
+- `swift test` (DeadwaxKit, whole, scratch ~/Library/Caches/deadwax-swift-info): 2828 tests in three runs, all
+  passed - 2648 in 269 suites (InfoSortedTests' 7 among them), 168 in 21 (DamagedCopyTests' six known issues, as
+  before), 12 in 1. The Core mutations against InfoSortedTests and QueueTimeLeftTests alone, each put back.
+- Unsigned builds, through build-locked.sh, on the final source: iOS Debug (dd-info-ios) and Mac Catalyst Release
+  (arm64, dd-info-mac), both BUILD SUCCEEDED; each one warning, appintentsmetadataprocessor's "no
+  AppIntents.framework dependency", none from the app's code; the project unchanged.
+- check_project: ok. pyflakes src tests: clean.
+- pytest -k ios, `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1249 passed, 1 skipped.
+- The full pytest, `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 6770 passed, 1 skipped.
+- Every sim on Node 22.23.4, TMPDIR resolved with `pwd -P` (an info-sims folder), ui/node_modules linked and the link
+  removed after: 100 of 100.
+
+### Not verified - only a device can say
+
+Nothing here was run on a phone or the Mac app (no Simulator; James's apps untouched). Checks 730-737 in docs/ios.md
+are what's left: whether the new order is easier to find things in; the phone's headings at 16 white with the room
+drawn (40 over the first group, 52 between) and how they sit against the rows; Written by dropping once the credits
+come in (a row disappearing under the reader's eye as the answer lands); the Mac's loud box titles at 13 bold in the
+16-tall legend strip (dw.css keeps `line-height: 16px` for it too, so the strip is as drawn; whether a 13 bold title's
+held line, 17.55, reads cramped on its ground over the box's edge is the Mac's to say); the
+heads' hairline and its spacing; `--head` against white; every value in M PLUS 1 lining up in the rows as M PLUS 1
+Code did (M PLUS 1's figures are tabular by default, so numbers still hold still); the album page's Properties rows'
+height (worked out unchanged, not seen); VoiceOver reading each group heading as a heading; and the largest text
+sizes, where a 16 heading wraps.
+
+### After review: the headings on their own line
+
+The review of c13d3bd8 found nothing blocking, and one measurement wrong: **the phone's Info rows stood about 5.6
+lower than drawn.** PhoneLook's 40, 52 and 29 are iInfoSorted's, but PhoneGroup spaced its rows `lift - legendLine`
+(29 - 16 = 13) under a heading it took to be the legend's 16 tall - and `lookHeight(16)` is only a least on the
+phone, where the held line at 16 is 21.6. So each group's rows stood 45.6 under the ways on (drawn: 40) and 57.6 apart
+(52). The quiet groups (13, every PhoneGroup outside Info) had the same assumption in the same code: 17.55 for 16,
+1.55 low.
+
+The fix places a heading by its baseline, on the line it is actually drawn on:
+- **Core, `PhoneLegend` (new file, PhoneLegend.swift).** The drawing's `.legend` is a 16-tall line box (`legendLine`,
+  dw.css's `line-height: 16px`) `lift` over the group's top, and a browser centres M PLUS 1's own line in it, so the
+  words' baseline is 0.436 em under the box's centre (`drawnBaselineUnderCentre`: hhea's ascender 1.16 and descender
+  0.288, no line gap - the bundled SemiBold's and Regular's, read by the test). `place(size:lift:line:baseline:)` puts
+  the app's baseline there: `above` (the heading's top over the group's top) is that baseline's height plus the line's
+  `baseline`, `gap` is `above - line`. It lives in a file of its own because test_phonelook_is_the_phones_rules_size_by_size
+  takes every `public static let` from `public enum PhoneLook` to the end of DWLook.swift as a drawn size.
+- **The app's line, Typeface.wordsLine(size).** Held (iOS 26 on): 1.35 of the size, the baseline one em down;
+  before, M PLUS 1's own 1.448 (`wordsOwnLine`, new), the baseline at 1.16 - built from `lineHeight` and
+  `wordsBaselineUnderCentre`, as the readout rows already were.
+- **`PhoneLegend.legendPlace(loud:)` (PhoneCard.swift)**: the place at the heading's size (`legend` 13, `infoLegend`
+  16), from `wordsLine`. On the Mac - which pushes some phone pages under Settings, where `lookHeight` holds the
+  heading to exactly 16 - it returns the old place (`lift`, `lift - 16`), so nothing there moves. (Not named `here`:
+  test_the_phones_pieces_are_drawn_nowhere_yet takes every function an App/Phone extension declares as a phone piece.)
+- **PhoneGroup** spaces its rows `place.gap` under the heading and keeps `groupAbove - place.above` over it (a quiet
+  group); **InfoGroups** keeps `infoFirstAbove - place.above` over the first and `infoGroupAbove - place.above`
+  between. On the held line: Info's heading's top 30.024 over its group, 8.424 between its foot and the rows, so the
+  rows are 40 and 52 down and the baseline 25.976 under the ways on (the drawing's 40 - 29 + 8 + 6.976); a quiet
+  group's heading 22.332 over, 4.782 above the rows, its rows 28 down. The Dynamic Type sizes keep the default's room:
+  a larger heading's line grows into it, pushing the rows down as any text would.
+
+The docs' nit, too: docs/ios.md's Info lists called both the song's row at the top and the new group **The song**; the
+top one is **The song's row** now (the phone's and the Mac's list).
+
+Tests:
+- PhoneLegendTests (4, new, DeadwaxCoreTests): the rows' top computed as the views stack it - the room less `above`,
+  the heading's line, the gap - from the held line (1.35, baseline one em) is 40 and 52 for Info and 28 for a group,
+  and the heading's baseline the drawing's; the same with the face's own line (before iOS 26); and the heading taken as
+  16 tall put the rows at 45.6, 57.6 and 29.55 - what the review measured.
+- test_ios_info_sorted.py: `test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on` (new) holds the views
+  to the place (PhoneGroup's gap and room, InfoGroups' room, `legendPlace` from `wordsLine` at the heading's size, the
+  Mac's old place), Core's formula, dw.css's 16, the face's metrics from the files (0.436, 1.448), `wordsLine`, and
+  PhoneLegendTests' two lines to Typeface's `lineHeight` and the face. `test_the_phones_headings_are_white_at_16_with_more_room`
+  keeps the look and the drawn values, its spacing strings moved to the new test.
+
+Mutations, each put back (sha256 checked):
+
+| mutation | caught by |
+| --- | --- |
+| Core's place back to the 16-tall heading (`Place(above: lift, gap: lift - legendLine)`) | PhoneLegendTests: all four; test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on |
+| PhoneGroup's spacing back to `lift - legendLine` | test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on |
+| InfoGroups' room above the first back to `infoFirstAbove - infoLegendLift` | test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on |
+
+Checks run on this fix (c13d3bd8 with it):
+- `swift test` (whole, scratch deadwax-swift-info): 2832 passed - 2652 in 270 suites (PhoneLegendTests' 4 among
+  them), 168 in 21 (the six known issues), 12 in 1. The Core mutation against PhoneLegendTests alone.
+- Unsigned builds through build-locked.sh: iOS Debug (dd-info-ios) and Mac Catalyst Release (arm64, dd-info-mac), both
+  BUILD SUCCEEDED, the one appintentsmetadataprocessor warning each.
+- check_project: ok. pyflakes src tests: clean.
+- pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1254 passed, 1 skipped.
+- Not run: anything on a phone (no Simulator). Check 731 is where the headings' room is seen.
+
+### After review: Album info loud inside Info
+
+App Design's ruling on the review's other points (2 Dec): **everything in the Mac's Info tab is loud** - About, Debug
+(the call above stands), and Album info when Info opens it from The album's button: its boxes' titles loud and its
+values in `--head`, like the rest. Where Album info's view is shared, it is loud only when Info hosts it.
+
+- **`AlbumInfoList(album:loud:)`** (AlbumInfoView.swift): a `var loud = false`, handed on by the Mac's
+  `DockGroup(legend: section.title, loud: loud)` and both of its facts (`DockFact(..., note: note, loud: loud)`, the
+  path's with `mono: row.path`). A link row stays in the accent, as Info's do. The phone's `PhoneGroup(legend:)` takes
+  none: the phone keeps Album info's groups as they were, wherever it is.
+- **Its three hosts:**
+
+  | host | where | look |
+  | --- | --- | --- |
+  | InfoView's `AlbumInfoPush` destination, `AlbumInfoList(album: push.album, loud: true)` | Info's The album > Album info (the Mac's side panel, and the phone's Info) | **loud** on the Mac; the phone's groups as before |
+  | `DockAlbumInfo` (MacPanels.swift) | the side panel's Info for an album selected in a list ("Selected album") | quiet - kept as it was, as the ruling asked ("the dock's Info for a selected album") |
+  | `AlbumInfoSheet` (AlbumView.swift's •••, MacRightClick.swift's menu) | an album page's Album info sheet | quiet |
+
+  `DockAlbumInfo` sits in the same side-panel tab as the song's Info, so it is the one App Design may want to turn
+  loud later; that is one argument there. (It did, the same day: see "After review: the Info tab loud, whatever it
+  shows".)
+- **dw.css**: the canvas's `.dw.loud .legend + .crh { margin-top: 0; padding-top: 0; border-top: 0; }`, directly under
+  `.dw.loud .crh:first-of-type` (left in place). `first-of-type` never matches inside a box, whose first div is its
+  `.legend`, so the boards drew a hairline over the first head the decision says has none. Nothing in the app changes
+  for it: CreditsGroup already draws no line over its first head.
+
+Tests:
+- test_ios_info_sorted.py `test_album_info_is_loud_only_where_the_info_tab_opens_it` (new): `var loud = false`; the
+  Mac's box and both facts hand `loud` on, the phone's row and group never; the hosts are exactly the three above, Info's
+  alone passing `loud: true`.
+- `test_the_macs_other_boxes_keep_their_title` lets Album info's DockGroup and DockFact hand on `loud: loud`; every
+  other `loud` argument is still `loud: true` in Info's two files.
+- `test_dw_css_carries_the_rules_the_app_is_drawn_from`: the new rule's three zeros, the same as first-of-type's, and
+  the rule straight after it.
+- test_ios_dock_look.py's two Album info pins (the infoSection and the row to copy) and the dock's push carry `loud`.
+
+Mutations, each put back (sha256 checked), against the look tests (info_sorted, dock_look, nowplaying_pages_look,
+credits_look, lastfm_a4, holdouts_look):
+
+| mutation | caught by |
+| --- | --- |
+| Info's push without `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it; test_no_dock_tab_has_a_bar_a_title_or_a_done |
+| the dock's selected album `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| the album page's sheet `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| Album info's Mac box without `loud: loud` | test_album_info_is_loud_only_where_the_info_tab_opens_it; test_info_for_an_album_and_an_artist |
+| its plain fact without `loud: loud` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| its Mac box always `loud: true` | test_album_info_is_loud_only_where_the_info_tab_opens_it; test_the_macs_other_boxes_keep_their_title; test_info_for_an_album_and_an_artist |
+| the phone's groups `loud: loud` | the same three |
+| `var loud = true` | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| the canvas rule removed | test_dw_css_carries_the_rules_the_app_is_drawn_from |
+| the canvas rule keeping its border | test_dw_css_carries_the_rules_the_app_is_drawn_from |
+
+Docs: docs/ios.md's paragraph on Info's headings says Album info opened from The album's button looks the same, and
+Album info anywhere else keeps the grey titles; check 736 asks for both.
+
+Checks run on this change (fd2b1909 with it):
+- `swift test` (whole, scratch deadwax-swift-info): 2832 passed - 2652 in 270 suites, 168 in 21 (the six known
+  issues), 12 in 1. Nothing in DeadwaxKit changed; run because the views did.
+- Unsigned builds through build-locked.sh: iOS Debug (dd-info-ios) and Mac Catalyst Release (arm64, dd-info-mac), both
+  BUILD SUCCEEDED with AlbumInfoView and InfoView compiled, the one appintentsmetadataprocessor warning each.
+- check_project: ok. pyflakes src tests: clean. vocabulary.sim.cjs (TMPDIR resolved with `pwd -P`): all passed.
+- pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1255 passed, 1 skipped.
+- Not run: anything on a Mac or a phone (no Simulator, nothing launched). Check 736 is where the Mac's loud boxes are
+  seen; Album info opened from The album's button is now among them.
+
+### After review: the Info tab loud, whatever it shows
+
+App Design's next ruling (2 Dec): **the rule is the Mac's Info tab, whatever it shows.** The side panel's Info for an
+album selected and for an artist selected are loud too; an album page's Album info sheet, Properties, Edit album and
+Settings stay quiet; the phone is unchanged.
+
+| host | where | look |
+| --- | --- | --- |
+| InfoView's `AlbumInfoPush` destination | Info's The album > Album info | loud (as before) |
+| `DockAlbumInfo` (MacPanels.swift), now `AlbumInfoList(..., loud: true)` | the side panel's Info, an album selected | **loud** |
+| `DockArtistInfo` (MacPanels.swift) | the side panel's Info, an artist selected | loud by rule - nothing to draw loud yet (below) |
+| `AlbumInfoSheet` (AlbumView's •••, MacRightClick's menu) | an album page's Album info sheet | quiet |
+| the phone | everywhere | unchanged |
+
+**DockArtistInfo has no box and no fact row today.** It draws the round picture, the name and the albums' count, Go to
+artist, and About's words (AboutBlockView, its frame the words alone - no heading). The drawing's In Your Library and
+Most Played groups (Artists.dc.html's panel) aren't built. So there is no title to turn white and no value to put in
+`--head`, and it takes no `loud` property: it has one host, DockInfo, which is always the Info tab, so a box added to
+it passes `loud: true` itself. Its doc comment says so, and a test holds it. Nothing on screen changes for the artist,
+and no heading was made up for it (the reviewer saw the same: no MacGroupBox, DockGroup or DockFact, and no heading
+in AboutBlockView); the About block inside it is A5's. The docs say the selected artist's Info has no box titles to
+make loud.
+
+Tests (test_ios_info_sorted.py):
+- `test_album_info_is_loud_only_where_the_info_tab_opens_it`: the hosts now have MacPanels' call ending
+  `, loud: true`; DockAlbumInfo's body is pinned, and DockInfo is pinned as showing DockAlbumInfo for an album selected
+  and InfoView otherwise.
+- `test_the_album_pages_album_info_sheet_stays_quiet` (new): AlbumInfoSheet's one `AlbumInfoList(album: album)`, no
+  `loud` anywhere in it, `var loud = false`, and its only presenters AlbumView's and MacRightClick's `.macSheet()`.
+- `test_the_side_panels_artist_is_as_loud_as_the_rest_of_info` (new): every MacGroupBox, DockGroup and DockFact in
+  DockArtistInfo passes `loud: true`, and it draws no PhoneGroup or PhoneKV; About's words are drawn under no title.
+- `test_the_macs_other_boxes_keep_their_title`: leaves DockArtistInfo's boxes to the test above (MacPanels isn't one
+  of Info's files, so a loud box added to the artist would otherwise fail it); its comment says the side panel's Info,
+  not Info alone, sets Album info's `loud`.
+
+Mutations, each put back (sha256 checked), against the same look tests:
+
+| mutation | caught by |
+| --- | --- |
+| the selected album quiet (DockAlbumInfo without `loud: true`) | test_album_info_is_loud_only_where_the_info_tab_opens_it |
+| the selected artist quiet (a `DockGroup(legend:)` without `loud` added to DockArtistInfo) | test_the_side_panels_artist_is_as_loud_as_the_rest_of_info |
+| the sheet loud (`AlbumInfoList(album: album, loud: true)` in AlbumInfoSheet) | test_the_album_pages_album_info_sheet_stays_quiet; test_album_info_is_loud_only_where_the_info_tab_opens_it |
+
+And the control: the same box added to DockArtistInfo with `loud: true` passes every look test, so the rule lets the
+artist's boxes in when they are built.
+
+Docs (docs/ios.md): Info's headings paragraph and check 736 name the side panel's Album info - from The album's
+button and for an album selected - as loud, and an album page's own Album info (its ••• or a right-click) as quiet. A
+new check, **737 A hair higher**, tells James that every phone group's rows sit about 1.5 points higher under their
+heading now, where the drawings put them (fd2b1909's baseline placement), with Info's own about 5.6 and the Mac's
+boxes unmoved. The old 737, Both phones and the Mac, is 738 and takes 737 among the phones' checks; the range is
+730-738.
+
+**Two hand-made copies of PhoneGroup's heading** (the review of fd2b1909 and 7240340c). Each said "as PhoneGroup draws
+it" but kept the 16-tall heading's place (`groupAbove - legendLift` over, `legendLift - legendLine` under). For
+EQListHead that put its rows about 1.55 lower than every PhoneGroup's after fd2b1909, the heading 0.67 higher - going
+from the EQ page (EQPageGroup, a PhoneGroup) to Presets, the headings shifted. (Corrected in round 3: the review said
+the same of ListLegend's rows, and so did 129aae1d. It was wrong for Settings > Downloads - see "Round 3: Settings >
+Downloads left as it was" below.) 129aae1d gave both `PhoneLegend.legendPlace(loud: false)`:
+- `EQListHead` (EQPagePieces.swift, Presets' groups): `groupAbove - place.above` over, `place.gap + groupEnds` under (its
+  rows are the list's own, with no group's padding). EQPageList sets `defaultMinListRowHeight` 0, so the padding is
+  the place, and it now stands where PhoneGroup's heading does.
+- `ListLegend` (DownloadsScreen.swift, Settings > Downloads' six headings): the same - undone in round 3.
+On the Mac legendPlace keeps the old place, so neither moved there. `test_every_phone_group_heading_stands_the_same_way`
+(new) held both to PhoneGroup's place, and that no App file but PhoneCard.swift (legendPlace's Mac branch) names
+`legendLift` or `infoLegendLift`. Mutations, each put back (sha256): EQListHead's top back to `groupAbove -
+PhoneLook.legendLift`, and ListLegend's foot back to `legendLift - legendLine`, each caught by that test.
+
+**A test line that could not fail.** test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on had
+`assert abs(held / 2 + (1 - held / 2) - 1) < 1e-12`, identically 0. It is gone; in its place the face's own line, read
+from Typeface (`wordsOwnLine` 1.448 and the pre-26 `wordsBaselineUnderCentre` 0.436), must put the baseline at the
+bundled SemiBold's ascender, 1.16 - what PhoneLegendTests' `own` takes. The held line's baseline one em down stays
+test_ios_readout_rows' (test_a_piece_without_words_is_centred_on_the_words_line). Mutated: `wordsOwnLine` 1.35 - caught
+(first by the same test's pin of the 1.448 in words; the new line alone would put the baseline at 1.111, not 1.16).
+
+Checks run on this change (7240340c with it):
+- `swift test` (whole, scratch deadwax-swift-info): 2832 passed - 2652 in 270 suites, 168 in 21 (the six known
+  issues), 12 in 1. Nothing in DeadwaxKit changed.
+- Unsigned builds through build-locked.sh, after every Swift edit: iOS Debug (dd-info-ios) and Mac Catalyst Release
+  (arm64, dd-info-mac), both BUILD SUCCEEDED with MacPanels, AlbumInfoView, EQPagePieces and DownloadsScreen compiled,
+  the one appintentsmetadataprocessor warning each.
+- check_project: ok. pyflakes src tests: clean. vocabulary.sim.cjs (TMPDIR resolved with `pwd -P`): all passed.
+- pytest -k "ios or source_bytes", `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)`: 1258 passed, 1 skipped.
+- Not run: anything on a Mac or a phone (no Simulator, nothing launched). Checks 736 (the side panel's loud boxes) and
+  737 (a hair higher, Presets among them) are where it is seen. (It said Settings > Downloads too: wrong, see
+  round 3.)
+
+### Round 3: Settings > Downloads left as it was
+
+Round 3's review of 129aae1d found nothing blocking, and one claim wrong: **Settings > Downloads doesn't move as check
+737 said.** ListLegend is an ordinary row in a Section of a `.listStyle(.plain)` List, and that List sets no
+`defaultMinListRowHeight` (only EQPageList, Up Next and the Mac's event log set it to 0). So the row keeps the plain
+list's least height, about 44, and its content - 29.55 tall with the old padding, 28 with legendPlace's, both under 44 -
+is centred in it. 129aae1d's legendPlace didn't move the rows under Downloads' six headings up; it dropped the heading's
+words about 1.44, nearer the row below. ListLegend never stood where PhoneGroup's heading does, before this slice or
+after.
+
+- **ListLegend is back exactly as it was at 7240340c** (`groupAbove - legendLift` over, `legendLift - legendLine`
+  under), so nothing on Downloads changes. Its comment now says what it is: PhoneGroup's face, an ordinary row under the
+  List's least row height, centred in it, not standing where PhoneGroup's heading does - and that placing it would mean
+  changing that List's least row height, which nothing has asked for.
+- **`test_every_phone_group_heading_stands_the_same_way`** covers EQListHead and PhoneGroup only, and pins
+  EQPageList's `defaultMinListRowHeight` 0 (why EQListHead's padding is its place). It names ListLegend as left as it
+  is on purpose, and why: its 7240340c padding pinned, no PhoneLegend in it, no `defaultMinListRowHeight` in
+  DownloadsScreen.swift. The legendLift sweep skips ListLegend as well as legendPlace's Mac branch.
+- **Check 737** names the headed Settings pages that do move (Manage, Debug with Artist images and Move albums, Server
+  address, Sign in), and says the groups with no heading (Account, Playback, This phone, Getting albums, Settings' own
+  first page) and Settings > Downloads haven't moved.
+
+Mutations, each put back (sha256 checked), against test_ios_info_sorted and the look tests that read DownloadsScreen
+(damaged_downloads, get_look, mac, palette, phone_look, settings_look, settings, square_mac) and eq_look: ListLegend
+given legendPlace again; EQPageList without its `defaultMinListRowHeight` 0; EQListHead's top back to the old lift -
+each caught by test_every_phone_group_heading_stands_the_same_way.
+
+Checks run (129aae1d with it): those tests and test_source_bytes, 201 passed; pyflakes on the test file clean;
+vocabulary.sim.cjs (TMPDIR resolved with `pwd -P`) all passed; the unsigned iOS Debug build through build-locked.sh
+(dd-info-ios), BUILD SUCCEEDED with DownloadsScreen compiled, the one appintentsmetadataprocessor warning. Not run:
+anything on a phone (no Simulator).

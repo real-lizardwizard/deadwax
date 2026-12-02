@@ -254,6 +254,12 @@ public enum PhoneLook {
     public static let legendLift: Double = 23           // dw.ph: .group > .legend top
     public static let legendSide: Double = 0            // dw.ph: .group > .legend left
     public static let legendLine: Double = 16           // dw.ph: .group > .legend line-height
+    /// (Info sorted, 2 Dec - iInfoSorted.dc.html's inline styles) Info's groups, whose headings are larger and white:
+    /// the room above the first (under the ways on), and above each after it - with more room than a group's 28 - and how
+    /// far above its group the heading stands.
+    public static let infoFirstAbove: Double = 40       // drawn: iInfoSorted .group margin-top
+    public static let infoGroupAbove: Double = 52       // drawn: iInfoSorted .group margin-top
+    public static let infoLegendLift: Double = 29       // drawn: iInfoSorted .group > .legend top
     /// A fact's row: its height, its label's width and between the two.
     public static let kvRow: Double = 42                // dw.ph: .kv min-height
     public static let kvLabelWidth: Double = 116        // dw.ph: .kv > span:first-child width

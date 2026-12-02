@@ -253,9 +253,10 @@ def test_the_words_are_one_voiceover_element_and_the_heading_a_header_outside_it
         ".font(Typeface.Mac.text(.label).weight(.semibold)) .foregroundStyle(DWPalette.label) .lineLimit(1) "
         ".accessibilityAddTraits(.isHeader) Button(AboutWords.moreWords) { whole = true } "
         ".buttonStyle(DWButtonStyle(size: .small)) Spacer(minLength: 0) } .padding(.top, AboutDrawn.macRowAbove) } }")
-    # the row's heading as the legend draws it
-    assert ("Text(legend) .font(Typeface.Mac.text(.label).weight(.semibold)) .foregroundStyle(DWPalette.label) "
-            ".lineLimit(1)") in box
+    # the row's heading as the legend draws it - (Info sorted, 2 Dec) the quiet legend, `loud` being Info's boxes alone
+    # and About's box (above) not one
+    assert ("Text(legend) .font(Typeface.Mac.text(loud ? Typeface.Mac.Loud.title : .label).weight(loud ? .bold : "
+            ".semibold)) .foregroundStyle(loud ? DWPalette.text : DWPalette.label) .lineLimit(1)") in box
     # what VoiceOver reads: no heading - it has its own element - and Wikipedia's credit when it is words
     words = flat(core("AboutWords.swift"))
     assert ("public static func spoken(_ drawn: AboutBlock.Drawn) -> String { let plain = "

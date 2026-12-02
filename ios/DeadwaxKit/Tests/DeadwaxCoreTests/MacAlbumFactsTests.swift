@@ -134,6 +134,10 @@ import Testing
                                            zone: Self.utc)
         #expect(two.last?.label == "Folders")
         #expect(two.last?.value == AlbumInfo.server(store: store, folders: true).first?.value)
+        // (Info sorted, 2 Dec: "a fact row has one typeface") the folder alone a path, in the readout face - the row
+        // handed in says so, as Album info's own does
+        #expect(two.map(\.path) == [false, false, false, false, true])
+        #expect(!facts[4].path, "a row that doesn't say it is a path isn't drawn as one")
         #expect(MacAlbumFacts.properties(album, songs: songs, folder: AlbumInfo.server(store: store, folders: false).first,
                                          zone: Self.utc).map(\.label) == ["Released", "Added", "Format", "Size"])
         // Added is the day in the device's own zone

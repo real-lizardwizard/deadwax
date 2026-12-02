@@ -11,14 +11,17 @@ import Foundation
 /// the playlists list - and one Navidrome didn't give is left out, never drawn as nothing-at-all: a nil play count is
 /// a blank cell (never 0), a size only when every song of every disc says its own.
 public enum MacAlbumFacts {
-    /// A fact in the Properties box (.group's rows): its label and its value.
+    /// A fact in the Properties box (.group's rows): its label and its value - (Info sorted, 2 Dec: "a fact row has one
+    /// typeface") the value in the words' face but a `path`'s, Album info's Folder or Folders, in the readout face.
     public struct Fact: Sendable, Equatable, Identifiable {
         public let label: String
         public let value: String
+        public let path: Bool
 
-        public init(label: String, value: String) {
+        public init(label: String, value: String, path: Bool = false) {
             self.label = label
             self.value = value
+            self.path = path
         }
 
         public var id: String { label }
@@ -144,7 +147,7 @@ public enum MacAlbumFacts {
             facts.append(Fact(label: Words.format, value: format.value))
         }
         if let size = size(songs) { facts.append(Fact(label: Words.size, value: Bytes.words(size))) }
-        if let folder, !folder.value.isEmpty { facts.append(Fact(label: folder.label, value: folder.value)) }
+        if let folder, !folder.value.isEmpty { facts.append(Fact(label: folder.label, value: folder.value, path: folder.path)) }
         return facts
     }
 

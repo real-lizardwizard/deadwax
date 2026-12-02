@@ -433,8 +433,11 @@ import Testing
         #expect(AlbumInfo.server(store: one, folders: false).isEmpty)
         let row = AlbumInfo.server(store: one, folders: true).first
         #expect(row?.label == "Folder" && row?.value == "Portishead/Dummy" && row?.copy == "Portishead/Dummy")
+        // (Info sorted, 2 Dec: "a fact row has one typeface") a path - the one value drawn in the readout face
+        #expect(row?.path == true && row?.style == .copyable)
         let set = StoreAlbum(present: [StoreRow(id: 1, path: "A/Box (Disc 1)"), StoreRow(id: 2, path: "A/Box (Disc 2)")])
         #expect(AlbumInfo.server(store: set, folders: true).first?.label == "Folders")
+        #expect(AlbumInfo.server(store: set, folders: true).first?.path == true)
         #expect(AlbumInfo.server(store: set, folders: true).first?.value == "A/Box (Disc 1)\nA/Box (Disc 2)")
         #expect(AlbumInfo.server(store: nil, folders: true).isEmpty)
     }

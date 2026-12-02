@@ -55,21 +55,27 @@ def source(name: str) -> str:
 
 # ----------------------------------------------------------------------------- where
 
-def test_the_phones_credits_are_between_this_song_and_the_album():
+#? Info sorted (2 Dec, iInfoSorted / MacInfoHeads): Credits moved up - the first group under the ways on, above The
+#? song (it was between This song and The album on the phone, and between the ways on and Properties on the Mac)
+def test_the_phones_credits_are_the_first_group_under_the_ways_on():
     about = flat(member(source(INFO), "private func phoneAbout"))
-    this_song = about.index("PhoneGroup(legend: AboutFactWords.thisSong)")
-    credits = about.index("PhoneCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),")
-    album = about.index("PhoneGroup(legend: AboutFactWords.theAlbum)")
-    assert this_song < credits < album
+    ways = about.index("goes(entry, card: card,")
+    credits = about.index("PhoneCreditsGroup(state: state, canEdit: canEdit(entry),")
+    song = about.index("PhoneGroup(legend: AboutFactWords.theSong, loud: true)")
+    album = about.index("PhoneGroup(legend: AboutFactWords.theAlbum, loud: true)")
+    assert ways < credits < song < album
+    assert "let state = credits.state(for: track.id, online: creditsReach)" in about
     assert about.count("PhoneCreditsGroup(") == 1
 
 
-def test_the_macs_credits_box_is_between_the_ways_on_and_properties():
+def test_the_macs_credits_box_is_the_first_box_under_the_ways_on():
     about = flat(member(source(INFO), "private func macAbout"))
-    ways = about.index("NavigationLink(value: AlbumInfoPush(album: album))")
-    credits = about.index("MacCreditsGroup(state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),")
-    properties = about.index("DockGroup(legend: MacAlbumFacts.Words.properties)")
-    assert ways < credits < properties
+    ways = about.index("Button(AboutFactWords.goToAlbum) { navigation.openAlbum(route) }")
+    credits = about.index("MacCreditsGroup(state: state, canEdit: canEdit(entry),")
+    song = about.index("DockGroup(legend: AboutFactWords.theSong, loud: true)")
+    album = about.index("DockGroup(legend: AboutFactWords.theAlbum, loud: true)")
+    assert ways < credits < song < album
+    assert "let state = credits.state(for: track.id, online: creditsReach)" in about
     assert about.count("MacCreditsGroup(") == 1
 
 
@@ -77,10 +83,11 @@ def test_both_draw_cores_block_and_no_words_of_their_own():
     group = source(GROUP)
     phone = flat(member(group, "struct PhoneCreditsGroup: View"))
     assert "if let block = CreditsBlock.phone(state, canEdit: canEdit, opened: opened) {" in phone
-    assert "PhoneGroup(legend: block.legend) {" in phone
+    #? (Info sorted) Info's groups are loud: the phone's heading white and larger, the Mac's box title too
+    assert "PhoneGroup(legend: block.legend, loud: true) {" in phone
     mac = flat(member(group, "struct MacCreditsGroup: View"))
     assert "if let block = CreditsBlock.mac(state, canEdit: canEdit) {" in mac
-    assert "DockGroup(legend: block.legend) {" in mac
+    assert "DockGroup(legend: block.legend, loud: true) {" in mac
     #? every word the group says is Core's: no string literal in it at all
     assert re.findall(r'"(?:[^"\\\n]|\\.)*"', group) == []
 
@@ -197,11 +204,11 @@ def test_the_macs_row_is_24_tall_at_least():
 
 
 #? (C2's review, wave D's rule) the rows whole, digested (comments out, spacing made one): a deliberate change to one
-#? changes its digest here, in its commit
+#? changes its digest here, in its commit - (Info sorted, 2 Dec) the Mac's row's name in `--head` (`.dw.loud .cr > .who`)
 ROW_DIGESTS = {
     "struct PhoneCreditRow: View": "781b9bc392eebf84",
     "struct PhoneCreditLine: View": "131bc46bb07f9f4e",
-    "struct MacCreditRow: View": "1ee5018ef1bd0973",
+    "struct MacCreditRow: View": "958b667bf3d391ee",
     "struct CreditsRowLayout: Layout": "8d06be34920dae7b",
 }
 
@@ -304,7 +311,9 @@ def test_out_of_reach_with_nothing_kept_there_is_no_group_from_the_first_frame()
     first frame and the block is nil: no "Loading credits" until the task runs."""
     info = source(INFO)
     assert "private var creditsReach: Bool { reachability.online && server.client != nil }" in flat(info)
-    assert flat(info).count("state: credits.state(for: track.id, online: creditsReach), canEdit: canEdit(entry),") == 2
+    #? (Info sorted) asked once per page as a `let`, since The song's Written by follows what it gives
+    assert flat(info).count("let state = credits.state(for: track.id, online: creditsReach)") == 2
+    assert flat(info).count("CreditsGroup(state: state, canEdit: canEdit(entry),") == 2
     for page in ("private func phoneAbout", "private func macAbout"):
         assert "credits.state(for: track.id, online: creditsReach)" in flat(member(info, page)), page
     #? and the ask is made with the same reach: the model's `online && client != nil`

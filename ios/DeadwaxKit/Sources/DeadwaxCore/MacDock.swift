@@ -211,15 +211,8 @@ public enum MacDock {
         /// (R16) Lyrics' chip in the dock's header while the song's lines are synced (Playlist.dc.html's panel).
         public static let synced = "synced"
 
-        /// (R16) Info's line of facts under a song's name in the dock (Albums.dc.html's "FLAC 16/44.1 · 290 MB"): the
-        /// parts known, " · " between them - none empty, none "Not known" - and "" for none.
-        public static func facts(_ parts: [String?]) -> String {
-            parts.compactMap { (part: String?) -> String? in
-                guard let part = part?.trimmingCharacters(in: .whitespacesAndNewlines),
-                      !part.isEmpty, part != LevelWords.notKnown else { return nil }
-                return part
-            }.joined(separator: " · ")
-        }
+        // (Info sorted, 2 Dec) Info's line of facts under a song's name ("FLAC 16/44.1 · 24 MB · 921 kbps", `facts`) is
+        // gone: its Format and Size are Sound's rows now (MacInfoHeads.dc.html), so the header says them no more.
 
         /// Info's heading - what it is about: the selected album, the selected artist, (C2) the selected song, or the
         /// song playing; none with nothing.

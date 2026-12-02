@@ -5,10 +5,13 @@ import SwiftUI
 /// the frame and the shared pieces"): drawn, since SwiftUI's GroupBox is the system's. A box's corners in the line's
 /// edge, its legend set into the top edge on the ground behind it (`ground`: the panel's, or the page's - .group.onbg) -
 /// the legend standing 8 above the box, which whatever holds it leaves room for. VoiceOver reads the legend as the
-/// group's heading.
+/// group's heading. (Info sorted, 2 Dec - James, 1 Dec: "can we make the titles more distinct from the text?", then
+/// "Yes, adopt them") `loud`: Info's boxes alone (`.dw.loud .group > .legend`), the title white and bold at 13
+/// (Typeface.Mac.Loud.title); every other box keeps the small grey title, 11.5 semibold in the label colour.
 struct MacGroupBox<Content: View>: View {
     let legend: String
     var ground: Color = DWPalette.panel
+    var loud = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -22,8 +25,8 @@ struct MacGroupBox<Content: View>: View {
         .overlay(alignment: .topLeading) {
             // .legend: top -9px, left 9px inside the 1 pt edge, padding 0 6px, 16 tall
             Text(legend)
-                .font(Typeface.Mac.text(.label).weight(.semibold))
-                .foregroundStyle(DWPalette.label)
+                .font(Typeface.Mac.text(loud ? Typeface.Mac.Loud.title : .label).weight(loud ? .bold : .semibold))
+                .foregroundStyle(loud ? DWPalette.text : DWPalette.label)
                 .lineLimit(1)
                 .padding(.horizontal, 6)
                 .frame(height: 16)

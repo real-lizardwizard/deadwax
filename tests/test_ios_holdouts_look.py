@@ -156,6 +156,11 @@ def test_the_macs_groups_are_the_macs():
     box = re.sub(r"\{ if let legend \{ (.*?) \} \}", r"{ \1 }", box)
     macs = flat(bare(body(bare((APP / "Mac" / "Components" / "MacGroupBox.swift").read_text(encoding="utf-8")),
                           "var body: some View {")))
+    #? (Info sorted, 2 Dec) MacGroupBox's `loud` is Info's alone - Debug's boxes are the quiet box, its false branches
+    for loud, quiet in (("loud ? Typeface.Mac.Loud.title : .label", ".label"), ("loud ? .bold : .semibold", ".semibold"),
+                        ("loud ? DWPalette.text : DWPalette.label", "DWPalette.label")):
+        assert macs.count(loud) == 1, loud
+        macs = macs.replace(loud, quiet)
     assert f"var body: some View {{ {box} }}" == macs, (box, macs)
     # the page: a scroll of the groups 24 apart, padded as Settings' page, on --bg
     page = flat(bare(body(bare(source(DEBUG)), "struct HoldoutPage<Content: View>: View {")))
@@ -207,7 +212,9 @@ def test_debugs_measurements_are_in_the_readout_face_and_its_words_are_not():
         call = multiline[multiline.index(f"HoldoutFact({label}"):]
         call = call[:reader.closing(bare(call), call.index("(")) + 1]
         assert "words: true" in call, label
-    assert "HoldoutFact(row.label, row.value, words: !row.mono, note: row.note)" in debug
+    #? (Info sorted, 2 Dec) InfoRow's `mono` became `path`; no turntable row was ever mono, nor is one a path, so every
+    #? one is words as before
+    assert "HoldoutFact(row.label, row.value, words: !row.path, note: row.note)" in debug
     # the log's lines, each in the readout face; the clock of what plays and the background runs on lines of their own
     assert code.count(".font(Platform.mac ? Typeface.Look.mono(.chip) : Typeface.Phone.mono(.extraSmall))") == 2
     assert code.count(".font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.small))") == 4

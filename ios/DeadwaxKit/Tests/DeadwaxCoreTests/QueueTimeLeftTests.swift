@@ -232,25 +232,29 @@ import Testing
                                 displayComposer: "Jeff Tweedy", played: "2026-11-25T09:14:03Z")
         let facts = AboutCard.facts(track: Self.track, album: album, details: AboutDetails(song: fresh, present: present),
                                     folders: true, size: 25_270_000, bitRate: 921, now: Self.now, zone: Self.utc)
-        #expect(facts.song.map(\.label) == ["Track", "Length", "Size", "Played", "Written by"])
-        #expect(facts.song.map(\.value) == ["1 of 2", "3:41", "24 MB · 921 kbps", "19 times · today", "Jeff Tweedy"])
-        #expect(facts.song.first { $0.label == "Size" }?.mono == true)
+        // (Info sorted, 2 Dec) The song's own rows - Size is Sound's now, the Folder On the server's
+        #expect(facts.song.map(\.label) == ["Track", "Length", "Played", "Written by"])
+        #expect(facts.song.map(\.value) == ["1 of 2", "3:41", "19 times · today", "Jeff Tweedy"])
+        #expect(facts.size == InfoRow(label: "Size", value: "24 MB · 921 kbps"))
         // the album's format is the song's Format row's (Sound's, whole), as iInfo has one Format
-        #expect(facts.album.map(\.label) == ["Released", "Label", "Songs", "This pressing", "Folder"])
-        #expect(facts.album.map(\.value) == ["2009", "Nonesuch", "2", "Deluxe · 2009 · FLAC", "Wilco/Wilco (The Album) (2009)"])
+        #expect(facts.album.map(\.label) == ["Released", "Label", "Songs", "This pressing"])
+        #expect(facts.album.map(\.value) == ["2009", "Nonesuch", "2", "Deluxe · 2009 · FLAC"])
+        #expect(facts.server == [InfoRow(label: "Folder", value: "Wilco/Wilco (The Album) (2009)", path: true)])
         #expect(facts.line == "Wilco (The Album) · 2009")
+        // (Info sorted: "a fact row has one typeface") the Folder alone a path, in the readout face
+        #expect((facts.song + facts.album + [facts.size].compactMap { $0 }).allSatisfy { (row: InfoRow) -> Bool in !row.path })
         // an ordinary person sees no folder; a song never played no Played
         let theirs = AboutCard.facts(track: Self.track, album: AboutAlbum(id: "al", name: "x", song: [SongDetails(id: "s1")]),
                                      details: AboutDetails(present: present), now: Self.now, zone: Self.utc)
-        #expect(!theirs.album.map(\.label).contains("Folder") && !theirs.song.map(\.label).contains("Played"))
+        #expect(theirs.server.isEmpty && !theirs.album.map(\.label).contains("Folder")
+                && !theirs.song.map(\.label).contains("Played"))
         // About's own lines are as they were
         let about = AboutCard.about(track: Self.track, album: album, details: AboutDetails(song: fresh, present: present),
                                     folders: true)
         #expect(about.song.lines.first == "Track 1 of 2 · 3:41 · played 19 times")
         // no size or bit rate known, no Size row
-        #expect(!AboutCard.facts(track: Self.track, album: album, now: Self.now).song.map(\.label).contains("Size"))
-        #expect(!AboutCard.facts(track: Self.track, album: album, size: 0, bitRate: 0, now: Self.now).song.map(\.label)
-            .contains("Size"))
+        #expect(AboutCard.facts(track: Self.track, album: album, now: Self.now).size == nil)
+        #expect(AboutCard.facts(track: Self.track, album: album, size: 0, bitRate: 0, now: Self.now).size == nil)
     }
 
     /// (R3b's review) Size's value: the size in the web's words (Sources.size) and the bit rate Navidrome gives, in kbps -

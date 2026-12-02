@@ -394,3 +394,29 @@
    .tools and the player bar. This overrules 24 Nov's "Rounded on Mac only". Left round on purpose: the window's three
    lights (.lights i), the transport keys (.key), the dot under a lit toggle, the switch (.sw) and its knob, the find
    glyph, and an artist's or a person's picture. .tabbar and .chips are the phone's, squared by its own block. */
+
+/* ADOPTED 1 Dec for the Mac's Info (James, of its About tab: "darker headings with bright text... can we make the
+   titles more distinct from the text?", then "Yes, adopt them"): .dw.loud on the board's root. A box's title is white
+   and bold; a head inside a box (On this song, Written by, Production) is white and bold over a hairline; the names
+   and values under it step back to the row colour. Worn by MacInfoSong.dc.html and MacInfoHeads.dc.html. The Mac's
+   other boxes (an album's Properties, Edit album's) keep the small grey title: not asked for. The app's are
+   Typeface.Mac.Loud's sizes, worn by the Info tab's boxes alone, whatever it shows - Album info's among them, opened
+   from The album's button or for an album selected; an album page's own Album info sheet stays quiet (notes/ios.md
+   "Info, sorted (2 Dec)"). */
+.dw.loud .group > .legend { color: #fff; font-size: 13px; font-weight: 700; }
+.dw.loud .crh { margin: 12px 0 5px; padding-top: 10px; border-top: 1px solid var(--line); color: #fff; font-size: 12.5px; font-weight: 700; }
+.dw.loud .crh:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+/* 2 Dec: the rule above never matches inside a box, whose first div is its .legend, so the boards drew a hairline
+   over the first head. The decision's words say no line there; this rule is the one that draws it so. */
+.dw.loud .legend + .crh { margin-top: 0; padding-top: 0; border-top: 0; }
+.dw.loud .cr > .who { color: var(--head); }
+.dw.loud .kv > span:last-child { color: var(--head); }
+
+/* ADOPTED 1 Dec, both apps: a fact row has ONE face. James, of the font boards: "why is the body text two different
+   fonts?" - a fact's value was in the readout face when it was a number (.mono) and in the words' face when it was a
+   word, so one column changed face row by row - then "Yes, one typeface". Every value of a fact row (a .kv, or a
+   label-and-value pair in a box) is in the words' face at the row's size; a path (.ell) alone stays fixed-width.
+   The readout face keeps the places where numbers stand alone or line up: the player's times and readout, a list's
+   length and plays columns, the status bar. The boards still mark these values .mono; this rule is what draws them. */
+.dw .kv .mono:not(.ell), .dw .group .q + .mono:not(.ell) { font-family: inherit; font-size: inherit; }
+.dw.ph .kv .mono:not(.ell) { font-size: 13px; }

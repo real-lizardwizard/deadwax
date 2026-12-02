@@ -195,6 +195,17 @@ extension Typeface {
             case count = 11
         }
 
+        /// (Info sorted, 2 Dec - James, 1 Dec, of the Mac's Info: "the "about" tab has darker headings with bright text.
+        /// that makes it a bit difficult to read through, can we make the titles more distinct from the text?", then
+        /// "Yes, adopt them") Info's headings in the side panel, dw.css's `.dw.loud` - a box's title, and a head inside a
+        /// box (On this song, Written by, Production) - each one of the sizes above, named once here, drawn bold and
+        /// white (MacGroupBox's `loud`, DockType.loudHead). The Mac's other boxes keep their small grey title (`label`,
+        /// semibold).
+        enum Loud {
+            static let title: Size = .base          // dw.loud: .group > .legend font-size
+            static let head: Size = .control        // dw.loud: .crh font-size
+        }
+
         /// Words at a size.
         static func text(_ size: Size) -> Font {
             .custom(family, fixedSize: CGFloat(size.rawValue))
@@ -309,6 +320,9 @@ extension Typeface {
             case small, extraSmall
             /// (Credits, C2) What a credited person did, and a credit's names, beside the row's words (.cr > .did).
             case credit
+            /// (Info sorted, 2 Dec) Info's groups' headings, white and semibold (iInfoSorted's legends: "16 (were 13 and
+            /// grey)") - The song, The album, Sound, On the server and the Credits' own - Info's alone.
+            case infoLegend
 
             /// Its size, and the text style it scales with.
             var scaled: (points: CGFloat, style: Font.TextStyle) {
@@ -324,6 +338,7 @@ extension Typeface {
                 case .small: return (13, .footnote)             // dw.ph: .s font-size
                 case .extraSmall: return (12, .caption)         // dw.ph: .xs font-size
                 case .credit: return (14, .footnote)            // dw.ph: .cr > .did font-size
+                case .infoLegend: return (16, .callout)         // drawn: iInfoSorted .group > .legend font-size
                 }
             }
         }
@@ -382,6 +397,23 @@ extension Typeface {
             return 1 - lineHeight / 2
         }
         return 0.436
+    }
+
+    /// M PLUS 1's own line, as a multiple of its size, where no line is held (before iOS 26): its ascender 1160 and
+    /// descender 288 of 1000, no line gap.
+    static let wordsOwnLine: CGFloat = 1.448
+
+    /// (Info sorted's review, 2 Dec) A line of words at `size` points as the app draws it: its height, and its baseline
+    /// under its top - held (iOS 26 on) 1.35 of the size, its baseline one em down; before, M PLUS 1's own 1.448, its
+    /// baseline at the ascender, 1.16. What PhoneGroup's heading is placed by (PhoneLegend.legendPlace).
+    static func wordsLine(_ size: CGFloat) -> (height: CGFloat, baseline: CGFloat) {
+        let height: CGFloat
+        if #available(iOS 26.0, *) {
+            height = size * lineHeight
+        } else {
+            height = size * wordsOwnLine
+        }
+        return (height, height / 2 + size * wordsBaselineUnderCentre)
     }
 }
 
