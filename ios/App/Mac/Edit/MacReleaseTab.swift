@@ -247,7 +247,8 @@ struct MacReleaseTab: View {
     /// tracks per disc (EditRelease.thirdLine), its track count - amber when it isn't the folder's - and a spinner while
     /// its tracklist loads; the one chosen in the selection's colours. (U4a) Every row one height, a line with nothing
     /// to say kept empty. One element for VoiceOver, and on the pointer: its whole words, with its status, full date,
-    /// packaging and disc titles, never drawn (EditRelease.pressingRow).
+    /// packaging and disc titles, never drawn (EditRelease.pressingRow). (U7a-2) A click on its cover shown opens that
+    /// full size and doesn't choose it; VoiceOver's action on the row, Show Cover Full Screen.
     private func pressingRow(_ candidate: RetagCandidate) -> some View {
         let release = candidate.release
         let current = Retag.isCurrent(release, retag.album.releaseMbid)
@@ -257,12 +258,12 @@ struct MacReleaseTab: View {
         let detail = Retag.detail(release)
         let third = EditRelease.thirdLine(release)
         let words = EditRelease.pressingRow(release, current: current)
+        let addresses = ArchiveCoverID.addresses(release: release.id, group: candidate.groupMbid ?? "")
         return Button {
             retag.pick(candidate)
         } label: {
             HStack(spacing: 10) {
-                ArchiveCover(addresses: ArchiveCoverID.addresses(release: release.id, group: candidate.groupMbid ?? ""),
-                             size: ArchiveCoverSize.row)
+                ArchiveCover(addresses: addresses, size: ArchiveCoverSize.row)
                     .frame(width: MacReleaseLook.pressingCover, height: MacReleaseLook.pressingCover)
                     .clipShape(DWCorners.coverShape)
                     .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
@@ -298,7 +299,7 @@ struct MacReleaseTab: View {
                         .lineLimit(1)
                 }
             }
-            .padding(.leading, 8)
+            .padding(.leading, MacReleaseLook.pressingInset)
             .padding(.trailing, 10)
             .frame(height: MacReleaseLook.pressingRow)
             .background {
@@ -316,6 +317,15 @@ struct MacReleaseTab: View {
         .accessibilityLabel(words)
         .accessibilityValue(loading ? EditWords.loadingTracklist : differs ? EditWords.countDiffers(retag.album) : "")
         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+        // (U7a-2) a click on the pressing's cover shown opens it full size - the Archive's 1200 at once, its original
+        // over it as it lands (U7a-1b) - and doesn't choose the pressing: the rest of the row still does. Laid over the
+        // row's button from outside its .disabled, so the cover opens while Apply runs or deadwax is out of reach too
+        // (looking isn't choosing); an empty face takes no click, and the row's chooses as before. The row stays one
+        // element, read whole (check 843): its cover is that element's action, Show Cover Full Screen (App Design's
+        // answer 7). Named by the pressing's own title, the row's
+        .leadingCoverClick(.archive(addresses), album: release.title ?? coverAlbum, artist: retag.album.artist,
+                           side: MacReleaseLook.pressingCover, inset: MacReleaseLook.pressingInset)
+        .coverAction(.archive(addresses), album: release.title ?? coverAlbum, artist: retag.album.artist)
     }
 
     // MARK: Tracks (U4a)
@@ -518,10 +528,13 @@ struct MacReleaseTab: View {
         let captions = EditAlbumPage.Words.coverCaptions(plan, art: album.art, pressing: retag.coverRelease != nil)
         return MacGroupBox(legend: EditWords.cover) {
             HStack(alignment: .top, spacing: 10) {
-                cover(captions.folder) {
+                // (U7a-2) each opens full size at a click on the picture shown: the folder's file whole, and the
+                // pressing's front as the Archive's 1200 at once, its original over it as it lands (U7a-1b) - the
+                // empty well, with no pressing to show, opens nothing
+                cover(captions.folder, opens: .folder(path: album.path, mtime: album.artMtime)) {
                     FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 200)
                 }
-                cover(captions.pressing) {
+                cover(captions.pressing, opens: retag.coverRelease.map(pressingFront)) {
                     if let release = retag.coverRelease {
                         ArchiveCover(addresses: ArchiveCoverID.addresses(release: release, group: groupOf(release)),
                                      size: ArchiveCoverSize.row)
@@ -549,19 +562,40 @@ struct MacReleaseTab: View {
         }
     }
 
-    private func cover<Picture: View>(_ caption: String, @ViewBuilder picture: () -> Picture) -> some View {
+    /// One of the Cover box's two covers, its caption under it. (U7a-2) A click on the picture shown opens it full size,
+    /// and it is VoiceOver's button, "Cover of Dummy - show full screen" (Platform's `opensFullSize`): `source` what it
+    /// opens - nil for the empty well, which opens nothing. A face showing no picture (none in the folder, none at the
+    /// Archive, one still coming) says so (ShownCover) and opens nothing either.
+    private func cover<Picture: View>(_ caption: String, opens source: CoverSource?,
+                                      @ViewBuilder picture: () -> Picture) -> some View {
         VStack(spacing: 4) {
-            picture()
+            let drawn = picture()
                 .frame(width: 64, height: 64)
                 .clipShape(DWCorners.coverShape)
                 .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
+            if let source {
+                drawn.opensFullSize(source, album: coverAlbum, artist: retag.album.artist)
+            } else {
+                drawn
+            }
             Text(caption)
                 .font(Typeface.Mac.text(.small))
                 .foregroundStyle(DWPalette.t3)
                 .lineLimit(1)
                 .fixedSize()
         }
+    }
+
+    /// (U7a-2) The pressing's front, full size: the addresses its cover is drawn from, the release's then its group's.
+    private func pressingFront(_ release: String) -> CoverSource {
+        .archive(ArchiveCoverID.addresses(release: release, group: groupOf(release)))
+    }
+
+    /// (U7a-2) What the viewer names the album's covers by: the folder's album, or its path for one that names none - as
+    /// the editor's header and Compare covers do.
+    private var coverAlbum: String {
+        retag.album.album.isEmpty ? retag.album.path : retag.album.album
     }
 
     /// The pressing's release group, as the list found it - the Archive's fallback for its cover.
@@ -752,6 +786,8 @@ struct MacReleaseTab: View {
 /// window's opening); in one column what to look at shares it too.
 enum MacReleaseLook {
     static let pressingCover: CGFloat = 40
+    /// (U7a-2) How far in a pressing row's cover sits from its leading edge: the row's padding, and its cover's click's.
+    static let pressingInset: CGFloat = 8
     static let pressingRow: CGFloat = 58
     static let moreRow: CGFloat = 30
     static let tagColumn: CGFloat = 190

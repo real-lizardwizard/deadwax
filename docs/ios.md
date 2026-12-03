@@ -548,8 +548,10 @@ The rest of the differences:
 - **Every cover opens full size.** A click on an album's cover shows it full size, wherever the Mac draws one: a
   Grid tile's, a list's thumbnail (Albums in List, Search, Requests, an artist's songs and albums, an artist you don't
   have, All Songs, the Queue, Downloaded, Settings > Downloads), the album page's, Get's, Info's and Album Info's, and
-  Edit album's - its header's, Artwork's cover and CD art, a track's pictures in Tags, Delete's, Compare covers', and
-  the folder list's and Needs a Look's thumbnails. It opens on black, filling the window, with ✕ at its top right: a
+  Edit album's - its header's, Release's two in the Cover box (the folder's and the pressing's) and each pressing's in
+  its list, Artwork's cover and CD art, a track's pictures in Tags, Delete's, Compare covers', and the folder list's
+  and Needs a Look's thumbnails. A click on a pressing's cover opens it and doesn't choose the pressing - its title and
+  the rest of its row do. It opens on black, filling the window, with ✕ at its top right: a
   double-click zooms in about that point and another goes back, a pinch on the trackpad zooms, a drag moves it while
   zoomed, and ✕ or Escape closes it - a click on the picture doesn't (Edit album's pictures used to close on one).
   **A click on a cover no longer does what its tile or row does.** In Grid the album's name and artist, under the
@@ -560,7 +562,8 @@ The rest of the differences:
   sheet - Album Info, Compare covers, a file's every tag - the cover opens over the sheet,
   which stays. At the bottom, on the black, the picture's own size: "3000 × 3000" (nothing while the picture is still
   coming; if it can't come, the size of the one shown, with "· Preview"). A front from the Cover Art Archive - Get's,
-  Search's and Requests' covers of albums you don't have - shows its 1200-pixel copy at once, "1200 × 1200 · Preview",
+  Search's and Requests' covers of albums you don't have, and Edit album's pressings' - shows its 1200-pixel copy at
+  once, "1200 × 1200 · Preview",
   then the original as it was uploaded over it when deadwax has fetched it, which can take up to a minute (deadwax
   2.1.72 or later). If the original doesn't come - the Archive is away or too slow, or it's over 30 MB or not a
   picture - the 1200 stays, with "· Preview". A front the Archive has only smaller than 1200 is its whole picture
@@ -659,7 +662,8 @@ The rest of the differences:
     folder's own pressing and the one you chose are always shown, and a new search folds the list again. Each pressing
     is its cover, its title, its facts, and a third line of its label, barcode and - for a set - the tracks on each disc
     ("3 + 3 + 3 + 2"); the track count stays at the right. The pointer (and VoiceOver) has the whole row, with its
-    status, full date, packaging and disc titles. **Tracks**, under Pressing:
+    status, full date, packaging and disc titles. A click on a pressing's cover opens it full size and doesn't choose
+    it (see Every cover opens full size, above). **Tracks**, under Pressing:
     the chosen pressing's tracks beside your files, as deadwax paired them - "10 tracks · 10 files · all within 2 s"
     only when every length was compared, or "… · 2 differ" with only the lines that need a look: a file 3 s or more
     longer or shorter than its track, in amber with how far ("+4 s"), and "another version?" when it's off by 15 s and
@@ -9418,7 +9422,6 @@ The usability audit's "every cover opens full size", as App Design answered it o
 app](#the-mac-app), Every cover opens full size): a click on any album's cover on the Mac shows it in one zoomable
 viewer, and **a click on a list's thumbnail no longer selects its row**. Any deadwax (the Cover Art Archive's
 originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · Preview"); the Mac on macOS 15 or later.
-856, and 855's lines for Release's Cover box, come with a later build: Release's covers don't open yet.
 
 - **845 The Grid's covers.** **Not done yet.** In the Library's Albums, in Grid, click a cover. It fills the window
   on black, with ✕ at the top right. Close it, then click the album's name under the cover: the album opens. Hold
@@ -9466,7 +9469,19 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
 - **855 The editor's covers.** **Not done yet.** Settings > Edit an Album, an album:
   - the header's cover opens the folder's own picture - its line says its own size (500 × 500 if it was filed at
     COVER_ART_SIZE's 500);
+  - on Release, the Cover box's **In the folder** opens the same picture, at its own size;
+  - on Release, with a pressing chosen (or the album matched to one), the Cover box's second cover (**This
+    pressing**) opens the pressing's front: "1200 × 1200 · Preview" at once, then the original over it, its own size,
+    when deadwax has it (up to a minute; deadwax 2.1.72 or later). With no pressing to show, the empty square there
+    does nothing;
   - on Delete, its cover opens.
+- **856 The pressings' covers.** **Not done yet.** On Release, **Find Releases** (or the pressings already listed):
+  - click a pressing row's small cover: it opens, as This pressing's does - and **the pressing is not chosen: a click
+    on the cover no longer chooses it**. Close it, then click the row's title: chosen, as before;
+  - a pressing whose cover the Archive hasn't got (an empty square): a click on it chooses the pressing, as before;
+  - while Apply runs no pressing can be chosen, but a cover shown still opens (say if it doesn't);
+  - with VoiceOver, each row is still read whole, as 843 says, and its actions (VO-⌘-Space) have **Show Cover Full
+    Screen**, which opens it. The Cover box's two covers are each a button: "Cover of Dummy - show full screen".
 - **857 Artwork, CD art, Tags, and the lists.** **Not done yet.**
   - On Artwork, click the cover, then a CD art picture: each opens in the zoomable viewer. A single click on the
     picture no longer closes it; ✕ or Escape does.

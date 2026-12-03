@@ -186,7 +186,8 @@ def test_a_tiles_cover_opens_and_its_play_button_still_plays():
 # ----------------------------------------------------------------------------- every place
 
 SITES = [
-    # the editor (E2-E4 are U7a-2's: MacReleaseTab.swift)
+    # the editor (E2-E4, the Release tab's, are U7a-2's: test_the_cover_boxs_two_covers_open_full_size and
+    # test_a_pressing_rows_cover_opens_and_never_chooses_it)
     ("Mac/Edit/MacEditHeader.swift", ".opensFullSize(.folder(path: album.path, mtime: album.artMtime), "
      "album: album.album.isEmpty ? album.path : album.album, artist: album.artist)"),
     ("Mac/Edit/MacArtworkTab.swift", ".opensFullSize(.folder(path: album.path, mtime: album.artMtime), "
@@ -267,10 +268,72 @@ def test_every_cover_on_the_mac_opens_full_size():
     # playing card's above
     queue = code(APP / "UpNext" / "UpNextScreen.swift")
     assert queue.count("macCover(macActs(") == 3 and queue.count(", row.track)") == 3
-    # the Release tab is U7a-2's
-    assert "ShownCover" not in code(APP / "Mac" / "Edit" / "MacReleaseTab.swift")
-    for helper in ("opensFullSize", "coverClick", "coverAction"):
-        assert helper not in code(APP / "Mac" / "Edit" / "MacReleaseTab.swift"), helper
+    # (U7a-2) the Release tab's: the Cover box's two covers (one `opensFullSize`, in the box's `cover`) and each
+    # pressing row's (one `leadingCoverClick` and its `coverAction`), and no other - the tab's tests below
+    tab = code(RELEASE_TAB)
+    assert tab.count(".opensFullSize(") == 1 and tab.count(".leadingCoverClick(") == 1
+    assert tab.count(".coverAction(") == 1 and "coverClick" not in tab and "ShownCover" not in tab
+
+
+# ----------------------------------------------------------------------------- (U7a-2) the Release tab's covers
+
+RELEASE_TAB = APP / "Mac" / "Edit" / "MacReleaseTab.swift"
+
+
+def test_the_cover_boxs_two_covers_open_full_size():
+    # E2 and E3: a click on the picture shown opens it - the folder's file whole, and the pressing's front through the
+    # Archive's relay from the addresses it is drawn from (the 1200 at once, its original over it - U7a-1b). The empty
+    # well, with no pressing to show, is given nothing to open; a face showing no picture says so (ShownCover) and takes
+    # no click (test_only_a_cover_shown_takes_the_click)
+    tab = code(RELEASE_TAB)
+    box = body(tab, "private var coverBox: some View {")
+    assert ("cover(captions.folder, opens: .folder(path: album.path, mtime: album.artMtime)) { "
+            "FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 200) }") in box
+    assert ("cover(captions.pressing, opens: retag.coverRelease.map(pressingFront)) { "
+            "if let release = retag.coverRelease { "
+            "ArchiveCover(addresses: ArchiveCoverID.addresses(release: release, group: groupOf(release)), "
+            "size: ArchiveCoverSize.row) } else { Rectangle().fill(DWPalette.well) } }") in box
+    front = body(tab, "private func pressingFront(_ release: String) -> CoverSource {")
+    assert ".archive(ArchiveCoverID.addresses(release: release, group: groupOf(release)))" in front
+    # each the box's own cover: VoiceOver's button ("Cover of Dummy - show full screen") over the picture hidden, and
+    # only for a source - named by the folder's album, as the editor's header and Compare covers are
+    cover = body(tab, "private func cover<Picture: View>(_ caption: String, opens source: CoverSource?,")
+    assert (".accessibilityHidden(true) if let source { drawn.opensFullSize(source, album: coverAlbum, "
+            "artist: retag.album.artist) } else { drawn }") in cover
+    assert body(tab, "private var coverAlbum: String {").endswith(
+        "{ retag.album.album.isEmpty ? retag.album.path : retag.album.album }")
+    # Compare Full Size… is as it was: a button beside them, Compare covers' (its presenter and panes U7a-1's)
+    assert "Button(EditAlbumPage.Words.compareFullSize.titled, action: compare)" in box
+
+
+def test_a_pressing_rows_cover_opens_and_never_chooses_it():
+    # E4, U4a's 40 pt cover on each pressing row: a click on it opens the pressing's front full size and does not choose
+    # the pressing. The click is laid over the row's button from outside it and its .disabled (as the Library's rows'
+    # are), at the cover's own place - the row's leading padding in, the cover's side - so the rest of the row still
+    # chooses, and the cover opens while Apply runs or deadwax is away too. An empty face takes no click
+    # (MacLeadingCover's .allowsHitTesting(opens)): the row's click chooses, as before
+    tab = code(RELEASE_TAB)
+    row = body(tab, "private func pressingRow(_ candidate: RetagCandidate) -> some View {")
+    assert 'let addresses = ArchiveCoverID.addresses(release: release.id, group: candidate.groupMbid ?? "")' in row
+    button = row[row.index("return Button {"):row.index(".buttonStyle(.plain)")]
+    assert "HStack(spacing: 10) { ArchiveCover(addresses: addresses, size: ArchiveCoverSize.row)" in button
+    assert ".padding(.leading, MacReleaseLook.pressingInset)" in button
+    # choosing is the button's alone, and nothing of the cover's click is inside it
+    assert button.startswith("return Button { retag.pick(candidate) } label: {") and row.count("retag.pick(") == 1
+    for word in ("coverClick", "opensFullSize", "leadingCoverClick", "coverAction", "FullSize"):
+        assert word not in button, word
+    after = row[row.index(".buttonStyle(.plain)"):]
+    assert after.startswith(".buttonStyle(.plain) .disabled(retag.flow.applying || !retag.flow.online) .help(words) "
+                            ".accessibilityElement(children: .ignore) .accessibilityLabel(words)")
+    # the click, then the row's VoiceOver action - in that order: the action stops the cover's ShownCover, which the
+    # click reads. One element, read whole (check 843); the action Show Cover Full Screen (Core's action(for:))
+    assert after.endswith(
+        ".accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton) "
+        ".leadingCoverClick(.archive(addresses), album: release.title ?? coverAlbum, artist: retag.album.artist, "
+        "side: MacReleaseLook.pressingCover, inset: MacReleaseLook.pressingInset) "
+        ".coverAction(.archive(addresses), album: release.title ?? coverAlbum, artist: retag.album.artist) }")
+    look = body(tab, "enum MacReleaseLook {")
+    assert "static let pressingCover: CGFloat = 40" in look and "static let pressingInset: CGFloat = 8" in look
 
 
 def test_a_dimmed_queue_songs_cover_opens():

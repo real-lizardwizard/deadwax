@@ -174,10 +174,12 @@ def test_the_pressings_are_five_then_the_rest_on_asking():
 
 def test_a_pressing_row_is_its_cover_three_lines_and_one_height():
     row = flat(body(kept(source(TAB)), "private func pressingRow(_ candidate: RetagCandidate) -> some View {"))
-    # the 40 square cover, through the Archive's relay, as every square cover is drawn
-    assert ('ArchiveCover(addresses: ArchiveCoverID.addresses(release: release.id, group: candidate.groupMbid ?? ""), '
-            "size: ArchiveCoverSize.row) .frame(width: MacReleaseLook.pressingCover, height: "
-            "MacReleaseLook.pressingCover) .clipShape(DWCorners.coverShape) "
+    # the 40 square cover, through the Archive's relay, as every square cover is drawn - (U7a-2) its addresses the row's
+    # one list, which its click opens full size too (test_ios_cover_full_size.py)
+    assert 'let addresses = ArchiveCoverID.addresses(release: release.id, group: candidate.groupMbid ?? "")' in row
+    assert ("ArchiveCover(addresses: addresses, size: ArchiveCoverSize.row) "
+            ".frame(width: MacReleaseLook.pressingCover, height: MacReleaseLook.pressingCover) "
+            ".clipShape(DWCorners.coverShape) "
             ".overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1)) .accessibilityHidden(true)"
             ) in row
     # three lines - an empty one kept, so every row is one height
@@ -186,7 +188,9 @@ def test_a_pressing_row_is_its_cover_three_lines_and_one_height():
     assert ('Text(third.isEmpty ? " " : third) .font(Typeface.Mac.text(.label)) .foregroundStyle(DWPalette.t3) '
             ".lineLimit(1)") in row
     assert "let third = EditRelease.thirdLine(release)" in row
-    assert ".padding(.leading, 8) .padding(.trailing, 10) .frame(height: MacReleaseLook.pressingRow)" in row
+    assert (".padding(.leading, MacReleaseLook.pressingInset) .padding(.trailing, 10) "
+            ".frame(height: MacReleaseLook.pressingRow)") in row
+    assert look()["pressingInset"] == 8
     # the whole words, with its status, full date, packaging and disc titles, on the pointer and to VoiceOver
     assert "let words = EditRelease.pressingRow(release, current: current)" in row
     assert ".help(words) .accessibilityElement(children: .ignore) .accessibilityLabel(words)" in row

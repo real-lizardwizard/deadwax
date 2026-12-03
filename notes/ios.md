@@ -32147,8 +32147,8 @@ Navidrome's, the folder's, the Archive's, CD art and a track's picture say "cove
 test_for_voiceover_the_image_is_named_and_zoomable (the source handed from the viewer to the zoom to its host, and the
 scroll's words by it).
 
-Mutations, each applied alone, its tests run, the file put back byte for byte: six, every one caught - Core's three through `swift test`
-(CoverViewerTests), the app's three through pytest (test_ios_cover_viewer.py):
+Mutations, each applied alone, its tests run, the file put back byte for byte: six, every one caught - Core's three
+through `swift test` (CoverViewerTests), the app's three through pytest (test_ios_cover_viewer.py):
 
 1. An artist's picture scrolled about as a cover - aThreeFingerScrollOverAnArtistsPictureSaysPicture.
 2. Every picture scrolled about as a picture - the same, and aThreeFingerScrollSaysWhereItHasGone.
@@ -32164,3 +32164,108 @@ unsigned builds, check_project, pyflakes, the full pytest and every sim - ran af
 
 Not verified: nothing ran on the Mac. That VoiceOver posts the scroll's words as the page-scrolled notification says them
 is UIKit's, unchanged; check 866 asks.
+
+## U7a-2: the Release tab's covers open full size (3 Dec, evening)
+
+deadwax-plans/u7a-build.md's E2-E4 and "What to build"'s U7a-2, as App Design's answers (3 Dec) and "App Design on U7a-1"
+have them: the Cover box's two covers and U4a's pressing covers. Built after U4a merged into ios (6f1df9dc, merged here
+as bc4bf9c3), on top of U7a-1, U7a-1b, the queue's commit, U7a-3 and its fix. Compare Full Size… is as it was: its
+presenter and its two Mac panes are U7a-1's (ReleasePage.swift).
+
+### What it does
+
+| site | the cover | how it opens | VoiceOver |
+| --- | --- | --- | --- |
+| E2, the Cover box's "In the folder" | FolderCover, 64 pt | `.folder(path:mtime:)` - the folder's file whole, its own size | its own button, "Cover of Dummy - show full screen" |
+| E3, the Cover box's "This pressing" | ArchiveCover, the chosen (or current) pressing's front | `.archive(...)`, the addresses it is drawn from (`pressingFront`) - the 1200 at once, "· Preview", the original over it as it lands (U7a-1b) | its own button |
+| E3's empty well (no pressing to show) | `Rectangle().fill(DWPalette.well)` | nothing: no source given | no stop |
+| E4, each pressing row's 40 pt cover | ArchiveCover (U4a) | `.archive(addresses)`, the row's own list; laid over the row's button (`leadingCoverClick`), outside its `.disabled` | the row's action, Show Cover Full Screen (`coverAction`); the row one element, read whole (check 843) |
+
+- The Cover box's `cover(_:opens:picture:)` takes what it opens - nil for the empty well - and puts `opensFullSize` on
+  the picture after its `.accessibilityHidden(true)`, as the editor's header does, so the button is the picture's.
+- A face that shows no picture - no picture in the folder, none at the Archive, one still coming - publishes no
+  ShownCover, so it takes no click (FullSizeClick, MacLeadingCover) and is no VoiceOver stop: a pressing row's empty
+  face chooses the pressing, as before.
+- The pressing row: a click on its cover opens it and doesn't choose the pressing - the click is MacLeadingCover's
+  overlay above the row's button, `MacReleaseLook.pressingCover` square, `pressingInset` in (the row's leading padding)
+  and centred down it, where the cover is drawn. The rest of the row - its title, facts, count - chooses, as U4a built
+  it. `retag.pick` is still the button's alone.
+
+### Decided here (beyond the brief's words)
+
+1. **The names the viewer reads**: the Cover box's two by the folder's album (its path for one that names none) and its
+   artist - as the editor's header and Compare covers name theirs; a pressing row's by the pressing's own title (the
+   folder's album when it has none), the title on the row.
+2. **A pressing row's cover opens while the row can't be chosen** - Apply running, deadwax out of reach (the row's
+   `.disabled`): App Design's answer 8 (looking isn't playing) read for choosing. The click is laid over the row from
+   outside its `.disabled`, as the Library's rows and the queue's are. Offline a pressing's cover shows only if the app
+   still has it in memory; with none shown nothing opens.
+3. **The row's 8 pt leading padding is named** (`MacReleaseLook.pressingInset`): the cover's click must sit exactly on
+   the cover, so the padding and the click read one constant. U4a's literal 8 and its pin in
+   test_ios_edit_release_look.py moved with it; the drawn cover's addresses are one `let addresses` the click opens
+   too (the pin moved likewise).
+4. **This pressing opens from the addresses it is drawn from** (the release's, then its group's), as Get's and
+   MusicBrainz's covers do. Compare covers' pressing still opens the release's alone (U7a-1, unchanged).
+5. **The tooltip** over all three is the covers' "See the cover full size".
+
+### Tests
+
+tests/test_ios_cover_full_size.py: test_the_cover_boxs_two_covers_open_full_size and
+test_a_pressing_rows_cover_opens_and_never_chooses_it (new); test_every_cover_on_the_mac_opens_full_size's "the Release
+tab is U7a-2's" guard turned round - the tab has one `opensFullSize`, one `leadingCoverClick`, one `coverAction`, no
+`coverClick`. Pins moved: test_ios_edit_release_look.py (the row's `addresses`, `pressingInset` and its 8),
+test_ios_edit_parts_look.py (the captions' covers told what they open). Core needed nothing new: an Archive cover's
+row action is "Show Cover Full Screen" and its tooltip the cover's (CoverViewerTests, U7a-3's), and only a cover shown
+opens (U7a-1's).
+
+### Mutations
+
+Eighteen, each applied alone to the source, its tests run (test_ios_cover_full_size.py,
+test_ios_edit_release_look.py, test_ios_edit_parts_look.py, test_ios_mac.py), the file put back byte for byte - every
+one caught:
+
+1. The folder's cover opens nothing - test_the_cover_boxs_two_covers_open_full_size.
+2. The pressing's cover opens nothing - the same.
+3. The empty well given a source - the same.
+4. This pressing opened from the release alone (not the addresses drawn) - the same.
+5. The Cover box's button hidden from VoiceOver (opensFullSize before .accessibilityHidden) - the same.
+6. The Cover box's covers named by nothing - the same.
+7. A pressing row's cover clicked inside its button - test_a_pressing_rows_cover_opens_and_never_chooses_it,
+   test_every_cover_on_the_mac_opens_full_size, test_a_pressing_row_is_its_cover_three_lines_and_one_height.
+8. A pressing row's cover's click under its .disabled - test_a_pressing_rows_cover_opens_and_never_chooses_it.
+9. A pressing row's cover chooses it too - the same, and test_a_pressing_row_is_its_cover_three_lines_and_one_height.
+10. The click beside the cover: no inset - test_a_pressing_rows_cover_opens_and_never_chooses_it.
+11. The click the row's height - the same.
+12. The row's padding and its cover's click apart - the same, and
+    test_a_pressing_row_is_its_cover_three_lines_and_one_height.
+13. The row has no VoiceOver action - the same, and test_every_cover_on_the_mac_opens_full_size.
+14. The action before the click (the click never sees the cover shown) -
+    test_a_pressing_rows_cover_opens_and_never_chooses_it.
+15. The row read in parts (its one element gone) - the same, and
+    test_a_pressing_row_is_its_cover_three_lines_and_one_height.
+16. A pressing named as the folder's album - test_a_pressing_rows_cover_opens_and_never_chooses_it.
+17. The cover opened not the one drawn - the same, and test_a_pressing_row_is_its_cover_three_lines_and_one_height.
+18. An empty face takes the row's click (MacLeadingCover's .allowsHitTesting) - test_only_a_cover_shown_takes_the_click,
+    test_a_dimmed_queue_songs_cover_opens.
+
+### Checks run
+
+The whole round, on the tree committed (the merge of ios 6f1df9dc, U7a-3's fix and this commit, over U7a's earlier
+four), after every mutation was put back:
+
+- `swift test` of the whole package (DeadwaxKit): 2977 tests (runs of 12, 2797 and 168), all passing; the six known
+  issues are StreamingATaggedCopyTests' own `withKnownIssue`, as before.
+- Both unsigned builds, through build-locked.sh: the Mac Catalyst Release arm64 build and the iPhone Debug build, BUILD
+  SUCCEEDED, with no warning but AppIntents' metadata line; the project file unchanged.
+- ios/scripts/check_project.py: ok.
+- pyflakes on src and tests: clean.
+- The full pytest: 6983 passed, 1 skipped.
+- Every sim (100), Node 22: all passing.
+
+### Not verified
+
+Nothing ran on the Mac, a phone or a Simulator. So: that the overlay's click lands on the 40 pt cover and not beside it,
+and that the row underneath doesn't choose too (856); that the Cover box's covers open over the window, as the
+header's do - the editor is the main window's page, RootView's presenter (855);
+the row's VoiceOver action, and the Cover box's two buttons (856); a pressing's original laid over its 1200 (855); a
+cover opening while Apply runs (856).
