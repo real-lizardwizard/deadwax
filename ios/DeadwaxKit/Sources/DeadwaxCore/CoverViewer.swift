@@ -299,8 +299,9 @@ public enum CoverViewerWords {
 
     /// Where a three-finger scroll has gone, by the point of the cover at the screen's centre (`across` and `down` as
     /// parts of its width and height): "Showing the top left of the cover", "Showing the middle of the cover",
-    /// "Showing the right side of the cover".
-    public static func showing(across: Double, down: Double) -> String {
+    /// "Showing the right side of the cover" - (U7a-3, App Design) an artist's picture "of the picture", never "of the
+    /// cover" (`source` the viewer's; none, a cover).
+    public static func showing(across: Double, down: Double, of source: CoverSource? = nil) -> String {
         let row = down < 1.0 / 3 ? "top" : (down > 2.0 / 3 ? "bottom" : nil)
         let column = across < 1.0 / 3 ? "left" : (across > 2.0 / 3 ? "right" : nil)
         let place: String
@@ -310,7 +311,7 @@ public enum CoverViewerWords {
         case (nil, let column?): place = "\(column) side"
         case (nil, nil): place = "middle"
         }
-        return "Showing the \(place) of the cover"
+        return "Showing the \(place) of the \(source?.isArtist == true ? "picture" : "cover")"
     }
 }
 

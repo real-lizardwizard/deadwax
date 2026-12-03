@@ -32041,7 +32041,9 @@ none came (deadwax out of reach, one past 30 MB), when the picture drawn stands 
 6. **MusicBrainz's artist: nothing built** - it has no picture to open (above).
 7. **Left as it is**: VoiceOver's three-finger scroll inside the viewer still says "Showing the middle of the cover"
    (CoverViewerWords.showing, CoverZoomView's, shared with Now Playing) for an artist's picture too. Artist Images…'s
-   sheet is untouched (its pictures are choices); check 867 asks James. Playlists' covers stay out.
+   sheet is untouched (its pictures are choices); check 867 asks James. Playlists' covers stay out. **App Design
+   overruled the first half the same evening**: the scroll says "of the picture" for an artist - "U7a-3's fix: a
+   picture, scrolled about (3 Dec, evening)" below.
 
 ### Tests
 
@@ -32120,3 +32122,45 @@ that MacArtistTile's circle sits on the Grid's picture, centred in a tile wider 
 864); the VoiceOver stops and their order (866); how large Navidrome's pictures of artists are, and whether Navidrome
 sends one unresized at all for a picture it got from elsewhere (865); a square saved in Artist images… opening as the
 new one (863).
+
+## U7a-3's fix: a picture, scrolled about (3 Dec, evening)
+
+deadwax-plans/u7a-build.md "App Design on U7a-1b and U7a-3 (3 Dec, evening)". U7a-3 left VoiceOver's three-finger
+scroll in the viewer saying "Showing the middle of the cover" over an artist's picture (its "Decided here" 7). App Design:
+"VoiceOver's scroll in the viewer says 'of the picture' for an artist, never 'of the cover'" - Core's words, a test and
+a mutation. Its own small commit, before U7a-2: it is U7a-3's, and nothing of the Release tab's.
+
+- Core: `CoverViewerWords.showing(across:down:of:)` takes the viewer's source - "of the picture" for an artist's
+  (`isArtist`: `.artist`, `.artistFolder`), "of the cover" for every other and for none.
+- The app: CoverZoomer takes `source` (CoverViewer hands it `cover.source`) and gives it to its host, whose three-finger
+  scroll (`page`) says the words by it. Now Playing's is a `.navidrome` cover, so it says what it said; the phone never
+  opens an artist's picture (Platform's phone half), so nothing changes there.
+- Its other words were already the picture's: the viewer's image "Picture of Portishead", the button and the action.
+  The zoom's value ("Zoomed 2 times") and the scroll's hint ("Scroll with three fingers to look around it.") name no
+  cover. Not changed: CD art and a track's picture still say "of the cover" - App Design asked for an artist's alone.
+- Accepted as built, the same evening: the tooltip "See the picture full size", Search's artist rows named by the row's
+  title, Similar Artists' click on the shared tile (See All's too), U7a-1b's exact-1200 rule and its 90 s wait.
+- Docs: check 866's viewer line asks for the scroll's words.
+
+Tests: CoverViewerTests' aThreeFingerScrollOverAnArtistsPictureSaysPicture (new: both artist sources say "picture"; none,
+Navidrome's, the folder's, the Archive's, CD art and a track's picture say "cover"); tests/test_ios_cover_viewer.py's
+test_for_voiceover_the_image_is_named_and_zoomable (the source handed from the viewer to the zoom to its host, and the
+scroll's words by it).
+
+Mutations, each applied alone, its tests run, the file put back byte for byte: six, every one caught - Core's three through `swift test`
+(CoverViewerTests), the app's three through pytest (test_ios_cover_viewer.py):
+
+1. An artist's picture scrolled about as a cover - aThreeFingerScrollOverAnArtistsPictureSaysPicture.
+2. Every picture scrolled about as a picture - the same, and aThreeFingerScrollSaysWhereItHasGone.
+3. None (Now Playing's) scrolled about as a picture - the same two.
+4. The host never told the source - test_for_voiceover_the_image_is_named_and_zoomable.
+5. The scroll's words told no source - the same.
+6. The viewer hands the zoom a cover's source, not its own - the same.
+
+Checks run: CoverViewerTests through `swift test` (31, passing); test_ios_cover_viewer.py,
+test_ios_cover_full_size.py and test_source_bytes.py (34, passing). The whole round - the package's `swift test`, both
+unsigned builds, check_project, pyflakes, the full pytest and every sim - ran after U7a-2, on the two commits together
+(U7a-2's "Checks run").
+
+Not verified: nothing ran on the Mac. That VoiceOver posts the scroll's words as the page-scrolled notification says them
+is UIKit's, unchanged; check 866 asks.

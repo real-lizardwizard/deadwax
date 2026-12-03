@@ -160,7 +160,7 @@ struct CoverViewer: View {
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
             CoverZoomer(image: image, label: CoverViewerWords.image(cover.source, album: cover.album, artist: cover.artist),
-                        onDrag: held, onClose: close)
+                        source: cover.source, onDrag: held, onClose: close)
                 .ignoresSafeArea()
                 .opacity(shown ? 1 : 0)
             if image == nil {

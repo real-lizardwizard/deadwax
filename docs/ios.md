@@ -9526,7 +9526,8 @@ same way - see [the Mac app](#the-mac-app), Every cover opens full size. The Mac
   - An Artists list row, Search's artist row and the side panel's artist: their actions (VO-⌘-Space) have **Show
     Picture Full Screen**.
   - An artist page's picture: "Picture of Portishead - show full screen, button".
-  - In the viewer: "Picture of Portishead".
+  - In the viewer: "Picture of Portishead". Zoom in (swipe up), then scroll with three fingers: it says where, as
+    "Showing the top left of the picture" - never "of the cover".
 - **867 A question: Artist Images….** **Not done yet.** On an artist's page, the toolbar's **Artist Images…**: a
   click on one of its pictures still chooses it, and nothing opens full size. Say whether you'd want its pictures to
   open full size too - and if so, how you'd then choose one.

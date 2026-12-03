@@ -21,6 +21,8 @@ import UIKit
 struct CoverZoomer: UIViewRepresentable {
     let image: UIImage?
     let label: String
+    /// (U7a-3, App Design) What the picture is, for the three-finger scroll's words: an artist's "of the picture".
+    let source: CoverSource
     /// How far down the cover is held (points), and whether that is a spring back to rest.
     let onDrag: (_ dragged: CGFloat, _ settling: Bool) -> Void
     let onClose: () -> Void
@@ -33,6 +35,7 @@ struct CoverZoomer: UIViewRepresentable {
         host.onDrag = onDrag
         host.onClose = onClose
         host.scroll.accessibilityLabel = label
+        host.source = source
         host.show(image)
     }
 }
@@ -47,6 +50,8 @@ final class CoverZoomHost: UIView, UIScrollViewDelegate {
     private let panRule = DismissPanRule()
     var onDrag: ((CGFloat, Bool) -> Void)?
     var onClose: (() -> Void)?
+    /// The picture's source, for the three-finger scroll's words (CoverViewerWords.showing).
+    var source: CoverSource?
     /// The size the cover was last fitted to.
     private var fittedFor: CGSize = .zero
     /// Let go to close: the cover stays where it went while the viewer fades.
@@ -266,7 +271,8 @@ final class CoverZoomHost: UIView, UIScrollViewDelegate {
         scroll.setContentOffset(moved, animated: false)
         let middle = lookedAt()
         UIAccessibility.post(notification: .pageScrolled,
-                             argument: CoverViewerWords.showing(across: Double(middle.x), down: Double(middle.y)))
+                             argument: CoverViewerWords.showing(across: Double(middle.x), down: Double(middle.y),
+                                                                of: source))
         return true
     }
 

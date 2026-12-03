@@ -113,6 +113,23 @@ import Testing
         #expect(CoverViewerWords.showing(across: 0.9, down: 0.8) == "Showing the bottom right of the cover")
     }
 
+    /// (U7a-3, App Design) An artist's picture is a picture as VoiceOver scrolls about it, never a cover; every other
+    /// source - an album's, CD art, a track's picture - and none (Now Playing's) still the cover.
+    @Test func aThreeFingerScrollOverAnArtistsPictureSaysPicture() {
+        for picture in [CoverSource.artist("ar-1_0"), .artistFolder(path: "Portishead", kind: "thumb", version: 0)] {
+            #expect(CoverViewerWords.showing(across: 0.1, down: 0.1, of: picture) == "Showing the top left of the picture")
+            #expect(CoverViewerWords.showing(across: 0.5, down: 0.5, of: picture) == "Showing the middle of the picture")
+            #expect(!CoverViewerWords.showing(across: 0.9, down: 0.5, of: picture).contains("cover"))
+        }
+        let covers: [CoverSource?] = [nil, .navidrome("al-1_0"), .folder(path: "Portishead/Dummy", mtime: 1),
+                                      .archive([ArchiveCoverID(.release, "r-1")]),
+                                      .discArt(path: "Portishead/Dummy", file: "disc.jpg"),
+                                      .picture(path: "Portishead/Dummy", file: "01.flac", index: 0)]
+        for cover in covers {
+            #expect(CoverViewerWords.showing(across: 0.5, down: 0.9, of: cover) == "Showing the bottom of the cover")
+        }
+    }
+
     @Test func theFullCoverIsAskedWithNoSize() async throws {
         let (deadwax, transport) = client()
         transport.handle("/deadwax/navidrome/cover/al-1_0") { _ in

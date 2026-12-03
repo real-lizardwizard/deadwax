@@ -296,6 +296,14 @@ def test_for_voiceover_the_image_is_named_and_zoomable():
     # (U7a) by the picture's source: a cover's "Cover of Dummy, by Portishead" as before, CD art's and a track's picture's
     # by their file (CoverViewerWords.image(_:album:artist:), Core's)
     assert "CoverViewerWords.image(cover.source, album: cover.album, artist: cover.artist)" in viewer
+    # (U7a-3, App Design) the three-finger scroll's words by the picture's source - an artist's "of the picture", never
+    # "of the cover" (CoverViewerWords.showing, Core's): the viewer hands the zoom its source, the zoom its host, and the
+    # host's scroll says them by it
+    assert "source: cover.source, onDrag: held, onClose: close)" in " ".join(viewer.split())
+    assert "let source: CoverSource\n" in zoom and "var source: CoverSource?\n" in zoom
+    assert "host.source = source\n" in zoom
+    assert ("CoverViewerWords.showing(across: Double(middle.x), down: Double(middle.y), of: source)"
+            in " ".join(func(zoom, "page").split()))
     # the image inside is no element of its own
     assert "imageView.isAccessibilityElement = false" in zoom
 
