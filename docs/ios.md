@@ -9448,7 +9448,8 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
 - **848 List thumbnails, smallest.** **Not done yet.** View > Row Size > Small. In Albums, in List, click a row's
   20-point cover: the cover opens, and **the row is not selected - a click on the thumbnail no longer selects the
   row**. Click the name: selected, as before. Double-click the name: the album opens. Double-click a thumbnail: the
-  cover opens and the album does not open behind it - say if it ever does.
+  cover opens and the album does not open behind it - say if it ever does. Click a thumbnail in a list nothing has
+  been clicked in yet, close the viewer, then press ↓: does the selection move? Say if it doesn't.
 - **849 Search.** **Not done yet.** Click a result's cover (an album you have, and one you don't): the cover opens.
   **The row is not selected - a click on the thumbnail no longer selects it.** Click the title: selected;
   double-click: as before. Double-click a result's thumbnail: the cover opens, and nothing opens or plays behind it -
