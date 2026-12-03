@@ -437,11 +437,16 @@ def test_find_puts_the_cursor_in_the_sidebars_field():
 
 def test_the_window_comes_back_on_the_page_it_showed():
     library = bare(app_sources()["Library/LibraryView.swift"])
-    assert "if page == nil { show(navigation.macLibraryPage ?? LibraryPages.first(shownOrder)) }" in library
-    assert "if Platform.mac { navigation.macLibraryPage = now }" in library
+    # (3 Dec) each in the part of the body's chain that holds it (test_ios_library_look.py's
+    # test_the_librarys_body_is_one_chain_in_parts_in_its_order holds each part the body's, in order)
+    appearing = library[library.index("    private var appearing: some View {"):library.index("    private var lookedAgain:")]
+    assert "if page == nil { show(navigation.macLibraryPage ?? LibraryPages.first(shownOrder)) }" in appearing
+    page = library[library.index("    private var pageFollowed: some View {"):library.index("    private var personFollowed:")]
+    assert re.search(r"\.onChange\(of: page\) \{ \(_: LibraryPage\?, now: LibraryPage\?\) -> Void in\s+"
+                     r"if Platform\.mac \{ navigation\.macLibraryPage = now \}\s+\}", page)
     # (slice 3) a sidebar row's page shown - written only on the Mac, so never on the iPhone
-    assert ".onChange(of: navigation.macLibraryPage) { (_: LibraryPage?, asked: LibraryPage?) -> Void in" in library
-    assert "if let asked, asked != page { show(LibraryPages.showing(asked, in: shownOrder)) }" in library
+    assert ".onChange(of: navigation.macLibraryPage) { (_: LibraryPage?, asked: LibraryPage?) -> Void in" in page
+    assert "if let asked, asked != page { show(LibraryPages.showing(asked, in: shownOrder)) }" in page
     assert library.count("macLibraryPage") == 3, "written only on the Mac: nil on the iPhone, the first page as before"
 
 

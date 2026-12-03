@@ -721,7 +721,12 @@ def test_the_librarys_row_is_placed_by_the_window_one_way():
     assert "background { ZStack { DWPalette.page LibraryWindowTop(read: read) } .ignoresSafeArea() }" in ground
     uses = [(name, match.start()) for name, code in app.items() for match in re.finditer(r"\.libraryGround\b", code)]
     assert [name for name, _ in uses] == ["Library/LibraryView.swift"], uses
-    assert "ZStack { root } .libraryGround { (reading: LibraryTopRoom.Reading) -> Void in took(reading) }" in _flat(view)
+    # (3 Dec) in the first part of the body's chain (test_ios_library_look.py's
+    # test_the_librarys_body_is_one_chain_in_parts_in_its_order holds each part the body's, in order)
+    assert view.count("    private var grounded: some View {") == 1
+    grounded = view[view.index("    private var grounded: some View {"):view.index("    private var appearing: some View {")]
+    assert ("private var grounded: some View { ZStack { root } .libraryGround { (reading: LibraryTopRoom.Reading) -> Void "
+            "in took(reading) }") in _flat(grounded)
     assert "libraryGround" not in row and "func libraryGround(" in top
     # the reader's three moments - put in a window, laid out, its safe area changed - each ask for a reading SOON: never
     # one now, inside UIKit's layout pass

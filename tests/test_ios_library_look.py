@@ -967,8 +967,10 @@ def test_a_chosen_all_stays_all_when_deadwax_drops_out():
     sides = flat(body(view, "private var sides: Bool"))
     assert "online: reachability.online, chosen: chosenSide)" in sides
     assert re.search(r"private var side: LibrarySide \{ LibraryPages\.side\(chosenSide, sides: sides\) \}", view)
-    # the side changing (a tap of Yours | All, never deadwax dropping out) keeps the page where that side has it
-    changed = view[view.index(".onChange(of: side) {"):]
+    # the side changing (a tap of Yours | All, never deadwax dropping out) keeps the page where that side has it - (3 Dec)
+    # in the body's last part (test_the_librarys_body_is_one_chain_in_parts_in_its_order)
+    changed = body(view, "    private var personFollowed: some View {")
+    changed = changed[changed.index(".onChange(of: side) {"):]
     changed = changed[:changed.index(".onChange(of: server.signInOver")]
     assert "show(LibraryPages.showing(page, in: shownOrder))" in changed
     # deadwax coming back with Yours' Albums still Downloaded: All's Albums is the collection's all the same
@@ -1119,3 +1121,61 @@ def test_a_playlists_row_takes_two_lines_at_the_accessibility_sizes():
     assert "@Environment(\\.dynamicTypeSize) private var typeSize" in playlists
     row = flat(body(bare(source("Library/LibraryTiles.swift")), "struct LibraryListRow<"))
     assert "var lines = 1" in row and ".lineLimit(lines)" in row
+
+
+# ----------------------------------------------------------------------------- the body's chain, in parts (3 Dec)
+
+#? (3 Dec - notes/ios.md "LibraryView type-checks in time on Xcode 26 (3 Dec)") LibraryView's body is one chain of
+#? modifiers drawn in parts, so that Xcode 26's solver type-checks each on its own: each part the one before it with
+#? its own modifiers after. Every modifier of the chain, in the chain's order, by the part that holds it - the tests
+#? that read an observer (here, test_ios_random_pull.py, test_ios_server_settings.py, test_ios_palette.py and
+#? test_ios_mac.py) read it in its part, and this holds that every part is the body's, once
+LIBRARY_CHAIN = (
+    ("grounded", ("ZStack { root }", ".libraryGround", ".appSheet(isPresented: $settingUp)",
+                  ".onChange(of: navidromeAnswers)", ".onChange(of: serverSettings.flow.saving)", ".background")),
+    ("appearing", ("grounded", ".onAppear", ".task")),
+    ("lookedAgain", ("appearing", ".onChange(of: navigation.tab)", ".onChange(of: scenePhase)",
+                     ".onChange(of: navigation.library.count)", ".onChange(of: reachability.pathKnown)",
+                     ".onChange(of: reachability.online)")),
+    ("pageFollowed", ("lookedAgain", ".onChange(of: page)", ".onChange(of: navigation.macLibraryPage)")),
+    ("personFollowed", ("pageFollowed", ".onChange(of: server.person)", ".onChange(of: library.scope)",
+                        ".onChange(of: server.access.hasLibrary)", ".onChange(of: side)",
+                        ".onChange(of: server.signInOver == nil)")),
+)
+
+
+def test_the_librarys_body_is_one_chain_in_parts_in_its_order():
+    view = bare(source("Library/LibraryView.swift"))
+    view = view[view.index("struct LibraryView<Desk: View>: View {"):view.index("extension LibraryView where Desk == EmptyView")]
+    # the body is the last part, and nothing else
+    assert view.count("var body: some View {") == 1
+    drawn = body(view, "    var body: some View {")
+    assert flat(drawn) == f" var body: some View {{ {LIBRARY_CHAIN[-1][0]} }}", drawn
+    # the parts right after it, in the chain's order, one after the other; each declared once and named once more - by
+    # the part after it, or the body - so a part is drawn only in the chain
+    after = view.index(drawn) + len(drawn)
+    for name, links in LIBRARY_CHAIN:
+        opening = f"    private var {name}: some View {{"
+        assert view.count(opening) == 1, name
+        assert view[after:view.index(opening)].strip() == "", f"{name}: not next in the chain"
+        part = body(view, opening)
+        after = view.index(part) + len(part)
+        assert len(re.findall(rf"\b{name}\b", view)) == 2, name
+        # its first line the part before it (the root's ZStack for the first), then its own modifiers - each at the
+        # chain's indent, their closures' insides deeper
+        inside = part[len(opening):-1]
+        first = re.findall(r"^ {8}(\S.*)$", inside, re.M)
+        assert first == [links[0]], (name, first)
+        own = re.findall(r"^ {12}(\.\w+(?:\([^)\n]*\))?)", inside, re.M)
+        assert own == list(links[1:]), (name, own)
+        assert not re.findall(r"^ {9,11}\S|^ {13,15}\.", inside, re.M), name
+    # the chain whole: 19 modifiers on the root, the observers among them in the order they were attached before 3 Dec
+    chain = [link for _, links in LIBRARY_CHAIN for link in links[1:]]
+    assert len(chain) == 19 and len(set(chain)) == 19
+    observers = [link for link in chain if link.startswith(".onChange(") or link in (".onAppear", ".task")]
+    assert observers == [
+        ".onChange(of: navidromeAnswers)", ".onChange(of: serverSettings.flow.saving)", ".onAppear", ".task",
+        ".onChange(of: navigation.tab)", ".onChange(of: scenePhase)", ".onChange(of: navigation.library.count)",
+        ".onChange(of: reachability.pathKnown)", ".onChange(of: reachability.online)", ".onChange(of: page)",
+        ".onChange(of: navigation.macLibraryPage)", ".onChange(of: server.person)", ".onChange(of: library.scope)",
+        ".onChange(of: server.access.hasLibrary)", ".onChange(of: side)", ".onChange(of: server.signInOver == nil)"]
