@@ -800,6 +800,14 @@ next peer regardless". He chose "Stricter" for "as good a match".
   Tests in requests.sim.cjs (the four names, the slskd wording, another kind, a finished row, equal and begins-with,
   the card drawing it once); three mutations failed it - begins-with narrowed to equal, the damaged notice held to
   safeWords, the names not taken out. The apps follow the same two rules in U2c (ios).
+- **The damage is said even when the notice is hidden (2.1.68; App Design, from the second review of U2c).** 2.1.67
+  hid the slskd-down notice "the error says the damage" - but the error went through `jobErrorWords`, so a peer
+  called FLAC_HUNTER, refused while slskd was down, read "It stopped, and deadwax couldn't say why." until slskd
+  answered. `noticeIsError` now also holds for a hidden notice of kind "damaged" that begins with the error, and
+  `noticeReason` gives the row's reason: the notice's sentence where it may be shown, else the error as sent - the
+  server's own damaged sentence, never through `plumbing`. A hidden notice of another kind is still no reason.
+  `jobErrorWords` is untouched. Tests in requests.sim.cjs; two mutations failed it (the "damaged" clause dropped, the
+  kind test dropped).
 - **Fixture changed:** `tests/test_organizer.py`'s `write_minimal_flac` said 44,100 samples and held none, which now
   reads (rightly) as cut short. It says 0, "unknown", and mutagen still round-trips it. The test that holds a whole
   plan to the dict it was at 2.1.37 gains the plan's new keys, `damaged: []`, `songs` and (third review)

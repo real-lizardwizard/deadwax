@@ -421,7 +421,7 @@ On a download that has stopped, the message is said once: where it says what the
 other source, or while the next sources are being asked), it is the red line, and nothing is repeated above
 it. It is shown whatever the people sharing are called - a name in capitals, or one that reads like an error,
 hides nothing. The one message a listener isn't shown is the one about slskd not being reached; the red line
-still says the copy was damaged.
+still says the copy was damaged and why, in the same words.
 
 How the new source compares is one of four, the first that applies:
 

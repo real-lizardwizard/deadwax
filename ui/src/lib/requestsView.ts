@@ -364,9 +364,11 @@ function jobRow(job: DownloadJob, input: RequestsInput, now: number): RequestRow
     row.reason = why.text || (job.status === 'cancelled' ? 'Cancelled' : 'It stopped without saying why')
     row.reasonTell = why.tell
     row.reasonDetail = why.detail
-    //? (2.1.67) a notice that says what the error says is the reason, as sent - said once, in the reason's red
-    if (noticeIsError(job)) {
-      row.reason = noticeText(job.notice) ?? row.reason
+    //? (2.1.67) a notice that says what the error says is the reason, as sent - said once, in the reason's red;
+    //? (2.1.68) where that notice is hidden for naming slskd, the error it begins with, as sent
+    const said = noticeReason(job)
+    if (said) {
+      row.reason = said
       row.reasonTell = false
       row.reasonDetail = null
     }
@@ -431,12 +433,25 @@ export function noticeText(notice: DownloadJob['notice']): string | null {
 /**
  * (2.1.67) The notice says what the error says: its sentence begins with the error's words (a final full stop
  * dropped) - the two equal with no other source, and "…, and the sources asked next wouldn't send it; asking the
- * next." while it moves. Said once then, as the row's reason. False where the notice may not be shown.
+ * next." while it moves. Said once then, as the row's reason (noticeReason). (2.1.68) A damaged copy's notice that
+ * may not be shown (it names slskd) still begins with the error, the server's own damaged sentence - so it counts
+ * too; a notice of any other kind only where it may be shown.
  */
 export function noticeIsError(job: Pick<DownloadJob, 'notice' | 'error'>): boolean {
-  const text = noticeText(job.notice)
+  const text = (job.notice?.text ?? '').trim()
   const error = (job.error ?? '').trim().replace(/\.$/, '')
-  return !!text && !!error && text.startsWith(error)
+  if (!job.notice || !text || !error || !text.startsWith(error)) return false
+  return job.notice.kind === 'damaged' || noticeText(job.notice) !== null
+}
+
+/**
+ * (2.1.68) The reason of a row whose notice is its error: the notice's sentence where it may be shown, else the
+ * error as sent - the damaged sentence the hidden notice begins with, which never goes through `plumbing` either
+ * (a peer called FLAC_HUNTER while slskd is down read "It stopped, and deadwax couldn't say why."). Null otherwise.
+ */
+export function noticeReason(job: Pick<DownloadJob, 'notice' | 'error'>): string | null {
+  if (!noticeIsError(job)) return null
+  return noticeText(job.notice) ?? (job.error ?? '').trim()
 }
 
 function pendingRow(pending: PendingDownload, personal = false): RequestRow {
