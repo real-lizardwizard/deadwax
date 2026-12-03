@@ -734,6 +734,16 @@ final class EditAlbumModel {
         }
     }
 
+    /// (U4a) One issue's It's fine, the Mac's Needs a look box's: that issue alone marked fine - the server adds it to
+    /// those already accepted (deadwax 2.1.70; before it, the stored set was replaced). Any mark also sets the album's
+    /// reviewed_at, so a new import stops counting as new once one issue is marked.
+    func markFine(issue: String) async {
+        guard let album else { return }
+        await mark(failed: EditWords.markFineFailed) { client in
+            _ = try await client.markFine(path: album.path, issues: [issue])
+        }
+    }
+
     /// Ask about it again: every mark on the folder taken away.
     func askAgain() async {
         guard let album else { return }

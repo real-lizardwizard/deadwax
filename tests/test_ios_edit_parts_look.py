@@ -131,7 +131,11 @@ def test_each_tabs_action_is_in_its_foot():
     # sentence is the tab's own row, test_the_macs_delete_says_what_goes_and_who_holds_it_whole)
     assert ("part == .delete ? EditAlbumPage.deleteFoot(model.deletion.summary) : EditAlbumPage.Words.foot(part)"
             in flat(kept(source(FOOTER))))
-    assert ".lineLimit(2) .fixedSize(horizontal: false, vertical: true) .help(note)" in footer
+    # (U4a) the line the most pressing thing to say (EditFoot), the tab's own when there is none - two lines at most,
+    # whole on the pointer
+    assert (".foregroundStyle(Self.colour(said.tone)) .lineLimit(2) .fixedSize(horizontal: false, vertical: true) "
+            ".help(said.words)") in footer
+    assert "case .artwork, .lyrics, .delete: return EditFoot.Line(words: note, tone: .plain)" in footer
     drawing = (Path.home() / "Desktop/Code/deadwax-plans/mac-redesign/Main.dc.html")
     if drawing.exists():
         words = drawing.read_text(encoding="utf-8")
@@ -255,8 +259,13 @@ def test_each_write_is_the_models_own_and_sends_no_plan():
     phone = flat(body(bare(source(TAGS)), "struct EditTagsView: View {"))
     # Tags' Apply: the model's applyTags in the tap, nothing awaited before it, on as the phone's is
     gate = ".disabled(!tags.canApply || model.writing || model.marking)"
-    assert "Button { Task { await model.applyTags() } } label:" in footer and gate in footer
+    assert "Button { Task { await model.applyTags() } } label:" in footer
     assert "Task { await model.applyTags() }" in phone and gate in phone
+    # (U4a) the Mac's the same rule, one function its button reads (U4b's ⌘S reads it too)
+    assert ("private func tagsApplyOff(_ tags: TagsModel) -> Bool { !tags.canApply || model.writing || model.marking }"
+            in footer)
+    assert ".buttonStyle(DWButtonStyle(kind: .pri)) .disabled(tagsApplyOff(tags))" in footer
+    assert footer.count("tagsApplyOff(") == 2
     # Revert: every field typed over put back as the files say, by Revert's button alone
     assert ("Button(EditAlbumPage.Words.revert.titled) { for key in tags.draft.keys.sorted() { tags.revert(key) } } "
             ".buttonStyle(DWButtonStyle()) .disabled(!tags.unsaved || tags.flow.applying)") in footer

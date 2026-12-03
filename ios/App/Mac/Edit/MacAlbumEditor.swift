@@ -85,24 +85,29 @@ struct MacAlbumEditor<Bar: View>: View {
         let edit = Managing.albumEdit(server.access.permissions)
         let tabs = EditAlbumPage.tabs(editors: edit.editors, delete: edit.delete)
         let showing = EditAlbumPage.shown(tab, in: tabs)
-        VStack(alignment: .leading, spacing: 0) {
-            MacEditHeader(model: model, album: album, beside: layout.headerBeside) { bar }
-            waits
-            if !tabs.isEmpty {
-                MacFolderTabs(tabs: tabs, words: { (part: AlbumEdit.Part) -> String in part.label },
-                              chosen: Binding(get: { showing }, set: { (part: AlbumEdit.Part) -> Void in tab = part }),
-                              spoken: EditAlbumPage.Words.parts)
-            }
-            ScrollView {
-                tabContent(showing, album: album, editors: edit.editors)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(DWPalette.panel)
-            // (R10's review) the foot is the tab's: Release's Revert and Apply only with Edit albums, as the tab and the
-            // phone's foot are gated - (R11) Tags' Revert and Apply, Delete's Delete permanently (with Look after the
-            // library), Artwork's and Lyrics' line alone
-            if showing != .release || edit.editors {
-                MacEditFooter(model: model, album: album, part: showing, queue: queue)
+        // (U4a) the foot's Show brings Release's What Apply does into the tab's scroll's view
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            VStack(alignment: .leading, spacing: 0) {
+                MacEditHeader(model: model, album: album, beside: layout.headerBeside) { bar }
+                waits
+                if !tabs.isEmpty {
+                    MacFolderTabs(tabs: tabs, words: { (part: AlbumEdit.Part) -> String in part.label },
+                                  chosen: Binding(get: { showing }, set: { (part: AlbumEdit.Part) -> Void in tab = part }),
+                                  spoken: EditAlbumPage.Words.parts)
+                }
+                ScrollView {
+                    tabContent(showing, album: album, editors: edit.editors)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DWPalette.panel)
+                // (R10's review) the foot is the tab's: Release's Revert and Apply only with Edit albums, as the tab and
+                // the phone's foot are gated - (R11) Tags' Revert and Apply, Delete's Delete permanently (with Look after
+                // the library), Artwork's and Lyrics' line alone
+                if showing != .release || edit.editors {
+                    MacEditFooter(model: model, album: album, part: showing, queue: queue) {
+                        proxy.scrollTo(MacReleaseTab.whatApplyDoes, anchor: .top)
+                    }
+                }
             }
         }
     }

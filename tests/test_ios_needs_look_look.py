@@ -493,8 +493,9 @@ def test_a_refused_mark_is_said_on_every_tab_in_queue_mode():
                              ".foregroundStyle(DWPalette.redChipText) .fixedSize(horizontal: false, vertical: true) "
                              ".frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading) } ViewThatFits(")
     editor = flat(bare(source(EDITOR)))
+    # (U4a) its Show bringing Release's What Apply does into the scroll's view
     assert ("if showing != .release || edit.editors { MacEditFooter(model: model, album: album, part: showing, "
-            "queue: queue) }") in editor
+            "queue: queue) { proxy.scrollTo(MacReleaseTab.whatApplyDoes, anchor: .top) } }") in editor
     tab = flat(bare(source(TAB)))
     assert "if model.queue == nil, let failure = model.markFailure { ErrorNote(text: failure) }" in tab
     assert tab.count("model.markFailure") == 1
@@ -540,9 +541,10 @@ def test_the_queue_foot_fits_every_editor():
     assert queued.endswith(".padding(.vertical, MacEditFootLook.side) .frame(minHeight: 48) }")
     # the line never cut - whole on one line in the first way, wrapping in the others, measured as nothing wide so the
     # way chosen is the one whose buttons fit - and whole on the pointer and to VoiceOver (a Text says itself whole)
+    # (U4a) what the foot says (EditFoot), and Show after it while it says the problems
     assert flat(body(footer, "private var line: some View {")) == (
-        "private var line: some View { Text(note) .font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t3) "
-        ".help(note) }")
+        "private var line: some View { let said = self.said return HStack(spacing: 8) { Text(said.words) "
+        ".font(Typeface.Mac.text(.small)) .foregroundStyle(Self.colour(said.tone)) .help(said.words) showing(said) } }")
     assert flat(body(footer, "private var wrapped: some View {")) == (
         "private var wrapped: some View { line .fixedSize(horizontal: false, vertical: true) "
         ".frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading) }")
@@ -611,6 +613,23 @@ def test_the_queue_foot_fits_every_editor():
         "Apply to all 10 tracks")
     assert narrowest < ten <= opening, ten
     assert 2 * side + revert + gap + _mac_primary("Apply to all 10 tracks") <= narrowest
+    # (U4a, App Design's answer 2) Show after the problems' line - only if it fits at the narrowest, in queue mode, with
+    # the widest words: the last way, the line a line of its own, its words whole and Show beside them. A small button
+    # is 12, medium, 8 either side (DWLook's smallButtonPadding), and fixed - the words wrap before it would be cut
+    assert "smallButtonPadding: 8," in core("DWLook.swift") and "case .smallButton: return .small" in typeface
+    footer_show = flat(body(footer, "@ViewBuilder private func showing(_ said: EditFoot.Line) -> some View {"))
+    assert ".buttonStyle(DWButtonStyle(size: .small)) .accessibilityLabel(EditRelease.Words.showSpoken) .fixedSize()" in (
+        footer_show)
+    show = fonts.words(_said("EditRelease.swift", "show"), 12, "medium") + 2 * 8
+    assert re.search(r'"\\\(AlbumInfo\.grouped\(count\)\) problem\\\(count == 1 \? "" : "s"\) - see What Apply Does"',
+                     core("EditRelease.swift"))
+    widest = "1,234 problems - see What Apply Does"
+    assert not fonts.lacks(widest, "MPLUS1-Regular") and not fonts.lacks("Show", "MPLUS1-Medium")
+    assert 2 * side + fonts.words(widest, 12) + gap + show <= narrowest
+    # ...and outside queue mode the foot stays one row of 48 (Release's Revert and Apply beside the line, two lines of
+    # it at most): at the narrowest, up to 999 problems say themselves whole on two lines beside Show
+    room = narrowest - 2 * side - gap - show - least - (revert + gap + apply)
+    assert max(fonts.words("999 problems - see", 12), fonts.words("What Apply Does", 12)) <= room, room
 
 
 def test_each_struct_keeps_its_own_doc():

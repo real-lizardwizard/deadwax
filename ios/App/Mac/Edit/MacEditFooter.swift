@@ -25,12 +25,22 @@ import SwiftUI
 /// (R12's review) Queue mode's foot is laid out to fit (`queued`): its line, It's fine and the tab's actions on one line
 /// when the whole of each fits, else the line over the two, else each on a line of its own - so nothing is cut, down to
 /// the narrowest editor (378, the side panel open at 1280). A mark refused is said in it, over them, on every tab.
+///
+/// (U4a - notes/ios.md "The Mac editor's foot (U4a)"; App Design's answer 2, MacEditorRelease.dc.html) Under Release
+/// and Tags its line is the most pressing thing to say (EditFoot): the apply's error and the preview's failure in red,
+/// the last apply's own problems in amber, the result in green, the plan's problems as a count in amber with Show -
+/// the tab brought to What Apply does, which still says every one - then "Working out what Apply would do…", else the
+/// tab's own line; in queue mode in place of Apply moving on only when there is something to say. Its whole words on
+/// the pointer and to VoiceOver; still one row of 48. Apply's rule on each tab is one function the button reads
+/// (`releaseApplyOff`, `tagsApplyOff`).
 struct MacEditFooter: View {
     let model: EditAlbumModel
     let album: ScanAlbum
     let part: AlbumEdit.Part
     /// (R12) Queue mode, the host's - nil from anywhere but Needs a look.
     var queue: MacEditQueue? = nil
+    /// (U4a) Show, beside the problems' line: the tab brought to What Apply does (the editor's scroll, its host's).
+    var show: () -> Void = {}
 
     @Environment(ServerModel.self) private var server
 
@@ -40,12 +50,14 @@ struct MacEditFooter: View {
                 queued
             } else {
                 HStack(spacing: 8) {
-                    Text(note)
+                    let said = self.said
+                    Text(said.words)
                         .font(Typeface.Mac.text(.small))
-                        .foregroundStyle(DWPalette.t3)
+                        .foregroundStyle(Self.colour(said.tone))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .help(note)
+                        .help(said.words)
+                    showing(said)
                     Spacer(minLength: 8)
                     actions
                 }
@@ -123,12 +135,17 @@ struct MacEditFooter: View {
         .frame(minHeight: 48)
     }
 
-    /// The tab's line, in queue mode: Apply moving on under Release, else the tab's own.
+    /// The tab's line, in queue mode: (U4a) what there is to say, else Apply moving on under Release, else the tab's
+    /// own; Show after it while it says the problems.
     private var line: some View {
-        Text(note)
-            .font(Typeface.Mac.text(.small))
-            .foregroundStyle(DWPalette.t3)
-            .help(note)
+        let said = self.said
+        return HStack(spacing: 8) {
+            Text(said.words)
+                .font(Typeface.Mac.text(.small))
+                .foregroundStyle(Self.colour(said.tone))
+                .help(said.words)
+            showing(said)
+        }
     }
 
     /// The line over the foot's buttons: wrapping at the foot's width - measured as nothing wide (`idealWidth: 0`), so
@@ -144,6 +161,47 @@ struct MacEditFooter: View {
     private var note: String {
         if part == .release, queue?.nav.on == true { return NeedsLookPage.movesOnLine }
         return part == .delete ? EditAlbumPage.deleteFoot(model.deletion.summary) : EditAlbumPage.Words.foot(part)
+    }
+
+    /// (U4a) What the foot's line says: under Release and Tags the most pressing of what came of the preview and the
+    /// apply (EditFoot), else - and under Artwork, Lyrics and Delete - the tab's line, `note`.
+    private var said: EditFoot.Line {
+        switch part {
+        case .release:
+            guard let retag = model.retag else { return EditFoot.Line(words: note, tone: .plain) }
+            return EditFoot.releaseLine(applyError: retag.applyError, previewError: retag.previewError,
+                                        appliedProblems: retag.appliedProblems, applied: retag.applied,
+                                        plan: retag.currentPlan, planning: retag.flow.planning, line: note)
+        case .tags:
+            guard let tags = model.tags else { return EditFoot.Line(words: note, tone: .plain) }
+            // working out only with something typed to work out, and nothing that refuses it (MacTagsTab's preview)
+            return EditFoot.tagsLine(applyError: tags.applyError, previewError: tags.previewError, applied: tags.applied,
+                                     plan: tags.currentPlan,
+                                     planning: tags.flow.planning && !tags.body.edits.isEmpty && tags.problems.isEmpty,
+                                     line: note)
+        case .artwork, .lyrics, .delete:
+            return EditFoot.Line(words: note, tone: .plain)
+        }
+    }
+
+    /// The line's colour: the error's, the warning's, the result's - else the foot's own.
+    private static func colour(_ tone: EditFoot.Tone) -> Color {
+        switch tone {
+        case .plain: return DWPalette.t3
+        case .error: return DWPalette.redChipText
+        case .warning: return DWPalette.amberText
+        case .done: return DWPalette.greenText
+        }
+    }
+
+    /// (U4a) Show, after the problems' line: What Apply does brought into view - where every problem is said.
+    @ViewBuilder private func showing(_ said: EditFoot.Line) -> some View {
+        if said.shows {
+            Button(EditRelease.Words.show.titled, action: show)
+                .buttonStyle(DWButtonStyle(size: .small))
+                .accessibilityLabel(EditRelease.Words.showSpoken)
+                .fixedSize()
+        }
     }
 
     /// (R12) It's fine as it is, in queue mode: the album's outstanding issues marked fine - (R12's review) with Edit
@@ -198,7 +256,7 @@ struct MacEditFooter: View {
                     .frame(minWidth: 72)
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
-            .disabled(!retag.canApply || model.tagsApplying || model.getting || model.deleting)
+            .disabled(releaseApplyOff(retag))
         }
     }
 
@@ -223,7 +281,18 @@ struct MacEditFooter: View {
             .frame(minWidth: 72)
         }
         .buttonStyle(DWButtonStyle(kind: .pri))
-        .disabled(!tags.canApply || model.writing || model.marking)
+        .disabled(tagsApplyOff(tags))
+    }
+
+    /// (U4a) Release's Apply off - its button's one rule: the preview not the one Apply would send, or another write
+    /// running (the phone's ReleaseFoot's own gate).
+    private func releaseApplyOff(_ retag: RetagModel) -> Bool {
+        !retag.canApply || model.tagsApplying || model.getting || model.deleting
+    }
+
+    /// (U4a) Tags' Apply off - its button's one rule: nothing Apply may write yet, or a write or a mark running.
+    private func tagsApplyOff(_ tags: TagsModel) -> Bool {
+        !tags.canApply || model.writing || model.marking
     }
 }
 

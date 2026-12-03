@@ -169,6 +169,15 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | EditAlbumPage.Words.selectAll | Select all | Select All |
 | EditAlbumPage.Words.showChanges | Show every change | Show Every Change |
 | EditAlbumPage.Words.title | Title | Title |
+| EditAlbumPage.Words.tracks | Tracks | Tracks |
+| EditRelease.Words.itsFine | It's fine | It's Fine |
+| EditRelease.Words.itsLength | Its length | Its Length |
+| EditRelease.Words.show | Show | Show |
+| EditRelease.Words.showAllTracks | Show all tracks | Show All Tracks |
+| EditRelease.Words.showMore | Show 2 more releases | Show 2 More Releases |
+| EditRelease.Words.showMore | Show 7 more releases | Show 7 More Releases |
+| EditRelease.Words.showMore | Show 1,234 more releases | Show 1,234 More Releases |
+| EditRelease.Words.yourFile | Your file | Your File |
 | EditWords.album | Album | Album |
 | EditWords.artist | Artist | Artist |
 | EditWords.changes | Changes | Changes |
