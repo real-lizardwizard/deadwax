@@ -446,11 +446,12 @@ extension View {
         modifier(CoverPresenting())
     }
 
-    /// (U7a) A cover standing alone - the album page's, Get's, the editor's: a click opens it full size, and it is
-    /// VoiceOver's button, "Cover of Dummy - show full screen" (FullSizeClick).
+    /// (U7a) A cover standing alone - the album page's, Get's, the editor's, (U7a-3) an artist page's picture: a click
+    /// opens it full size, and it is VoiceOver's button, "Cover of Dummy - show full screen", "Picture of Portishead -
+    /// show full screen" (FullSizeClick).
     func opensFullSize(_ source: CoverSource, album: String, artist: String) -> some View {
         modifier(FullSizeClick(source: source, album: album, artist: artist,
-                               spoken: CoverViewerWords.open(source, album: album)))
+                               spoken: CoverViewerWords.open(source, album: album, artist: artist)))
     }
 
     /// (U7a) A cover inside a row: its click opens it full size, and neither selects nor opens the row; for VoiceOver,
@@ -475,6 +476,12 @@ extension View {
     /// (MacTileCover).
     func tileCoverOpens(_ source: CoverSource, album: String, artist: String) -> some View {
         modifier(MacTileCover(source: source, album: album, artist: artist))
+    }
+
+    /// (U7a-3) An artist's tile, their round picture `side` across at its top: the picture's click laid over it, and its
+    /// VoiceOver button (MacArtistTile).
+    func artistTileOpens(_ source: CoverSource, artist: String, side: CGFloat) -> some View {
+        modifier(MacArtistTile(source: source, artist: artist, side: side))
     }
 
     /// (Slice 2) A playlist's row: its page's •••'s items on a right-click (MacRightClick.swift).
@@ -914,6 +921,11 @@ extension View {
 
     /// (U7a) The Mac's alone: a tile's tap opens its album, as before.
     func tileCoverOpens(_ source: CoverSource, album: String, artist: String) -> some View {
+        self
+    }
+
+    /// (U7a-3) The Mac's alone: an artist's tile's tap opens the artist, as before.
+    func artistTileOpens(_ source: CoverSource, artist: String, side: CGFloat) -> some View {
         self
     }
 

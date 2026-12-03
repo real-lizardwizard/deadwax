@@ -19,7 +19,7 @@ import Foundation
 /// (U7a - notes/ios.md "U7a: every cover on the Mac opens full size (3 Dec)") On the Mac every cover opens it at a click,
 /// any picture (CoverSource): `opens` takes the source, and the size line (CoverViewerWords.size) names the file's own
 /// pixels, " · Preview" by `preview`. (U7a-1b) The Archive's front shows its 1200 at once and its original over it as it
-/// lands (`archiveStandIn`, `archiveAsked`, `archiveOriginalWait`).
+/// lands (`archiveStandIn`, `archiveAsked`, `archiveOriginalWait`). (U7a-3) An artist's picture too, the same way.
 ///
 /// Distances are points, speeds points a second, downward positive (UIKit's).
 public enum CoverZoom {
@@ -213,13 +213,22 @@ public enum CoverViewerWords {
     }
 
     /// (U7a) A cover standing alone, as a button: an album's by its name, CD art by its file, a track's picture as
-    /// "Picture 1 of 03 Roads.flac - show full screen".
-    public static func open(_ source: CoverSource, album: String) -> String {
+    /// "Picture 1 of 03 Roads.flac - show full screen" - (U7a-3) and an artist's picture by their name, "Picture of
+    /// Portishead - show full screen" (James: "Yes, artists too").
+    public static func open(_ source: CoverSource, album: String, artist: String) -> String {
         switch source {
         case .discArt(_, let file): return open(file: file)
         case .picture(_, let file, let index): return open(file: picture(index: index, file: file))
+        case .artist, .artistFolder: return open(file: picture(of: artist))
         case .navidrome, .folder, .archive: return open(album: album)
         }
+    }
+
+    /// (U7a-3) An artist's picture, as the viewer's image: "Picture of Portishead" - "Picture of the artist" for one that
+    /// names none.
+    public static func picture(of artist: String) -> String {
+        let name = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        return "Picture of \(name.isEmpty ? "the artist" : name)"
     }
 
     /// (U7a) A picture inside a track, as the viewer's image: "Picture 1 of 03 Roads.flac" - `index` the server's, from 0.
@@ -228,11 +237,12 @@ public enum CoverViewerWords {
     }
 
     /// (U7a) What the viewer names its picture: an album's cover as `image(album:artist:)`, CD art by its file's name, a
-    /// track's picture as `picture(index:file:)`.
+    /// track's picture as `picture(index:file:)` - (U7a-3) an artist's as `picture(of:)`.
     public static func image(_ source: CoverSource, album: String, artist: String) -> String {
         switch source {
         case .discArt(_, let file): return file.trimmingCharacters(in: .whitespacesAndNewlines)
         case .picture(_, let file, let index): return picture(index: index, file: file)
+        case .artist, .artistFolder: return picture(of: artist)
         case .navidrome, .folder, .archive: return image(album: album, artist: artist)
         }
     }
@@ -241,8 +251,25 @@ public enum CoverViewerWords {
     /// action on it, not a stop of its own. As App Design gave it.
     public static let showFullScreen = "Show Cover Full Screen"
 
+    /// (U7a-3) A row's VoiceOver action for its artist's picture: as App Design gave it.
+    public static let showPictureFullScreen = "Show Picture Full Screen"
+
+    /// (U7a-3) A row's VoiceOver action for its picture: an artist's `showPictureFullScreen`, every other
+    /// `showFullScreen`.
+    public static func action(for source: CoverSource) -> String {
+        source.isArtist ? showPictureFullScreen : showFullScreen
+    }
+
     /// (U7a) The pointer's tooltip over a cover that opens: GetResults.seeCover's words.
     public static let help = GetResults.seeCover
+
+    /// (U7a-3) The pointer's tooltip over an artist's picture that opens.
+    public static let pictureHelp = "See the picture full size"
+
+    /// (U7a-3) The pointer's tooltip over a picture that opens: an artist's `pictureHelp`, every other `help`.
+    public static func help(for source: CoverSource) -> String {
+        source.isArtist ? pictureHelp : help
+    }
 
     /// (U7a) " · Preview", after the size.
     public static let preview = "Preview"
@@ -295,15 +322,22 @@ public enum CoverViewerWords {
 ///   ArchiveCover tries them - at CoverZoom.archiveStandIn first, then (U7a-1b) the one that answered as it was
 ///   uploaded, CoverZoom.archiveAsked;
 /// - `discArt`: a CD art picture beside the tracks (`/library/disc_art`);
-/// - `picture`: a picture inside a track (`/library/tracks/picture`), `index` the server's, from 0.
+/// - `picture`: a picture inside a track (`/library/tracks/picture`), `index` the server's, from 0;
+/// - (U7a-3) `artist`: an artist's picture by Navidrome's id for it (`artist.coverArt`) - Navidrome's as it holds it,
+///   asked with no size as an album's cover is;
+/// - (U7a-3) `artistFolder`: a picture in the artist's folder (`/library/artist/art`, sent whole), of `kind` ("thumb",
+///   the square the artist page draws), `version` the count of writes to that folder (ArtistFolderVersions), so one
+///   written again under the same name is asked again.
 public enum CoverSource: Sendable, Equatable, Hashable {
     case navidrome(String)
     case folder(path: String, mtime: Double)
     case archive([ArchiveCoverID])
     case discArt(path: String, file: String)
     case picture(path: String, file: String, index: Int)
+    case artist(String)
+    case artistFolder(path: String, kind: String, version: Int)
 
-    /// It names a picture: no id, path, file or front left blank.
+    /// It names a picture: no id, path, file, kind or front left blank.
     public var names: Bool {
         switch self {
         case .navidrome(let id): return Self.filled(id)
@@ -311,11 +345,22 @@ public enum CoverSource: Sendable, Equatable, Hashable {
         case .archive(let covers): return covers.contains { Self.filled($0.mbid) }
         case .discArt(let path, let file): return Self.filled(path) && Self.filled(file)
         case .picture(let path, let file, let index): return Self.filled(path) && Self.filled(file) && index >= 0
+        case .artist(let id): return Self.filled(id)
+        case .artistFolder(let path, let kind, _): return Self.filled(path) && Self.filled(kind)
+        }
+    }
+
+    /// (U7a-3) An artist's picture - round wherever it is drawn, and named as theirs ("Picture of Portishead"), never as
+    /// a cover.
+    public var isArtist: Bool {
+        switch self {
+        case .artist, .artistFolder: return true
+        case .navidrome, .folder, .archive, .discArt, .picture: return false
         }
     }
 
     /// One string for the picture, for the full size kept to open it again (FullCovers): a folder's with its picture's
-    /// modified time, so a replaced picture is asked again.
+    /// modified time, so a replaced picture is asked again - (U7a-3) an artist's folder's with its count of writes.
     public var key: String {
         switch self {
         case .navidrome(let id): return "navidrome|\(id)"
@@ -323,6 +368,8 @@ public enum CoverSource: Sendable, Equatable, Hashable {
         case .archive(let covers): return "archive|" + covers.map { "\($0.kind.rawValue)/\($0.mbid)" }.joined(separator: ",")
         case .discArt(let path, let file): return "discArt|\(file)|\(path)"
         case .picture(let path, let file, let index): return "picture|\(index)|\(file)|\(path)"
+        case .artist(let id): return "artist|\(id)"
+        case .artistFolder(let path, let kind, let version): return "artistFolder|\(version)|\(kind)|\(path)"
         }
     }
 
@@ -335,8 +382,8 @@ public enum CoverSource: Sendable, Equatable, Hashable {
 public enum CoverShown: Sendable, Equatable {
     /// The picture drawn where it was clicked: no file came (deadwax out of reach, or one past 30 MB).
     case drawn
-    /// A file deadwax sent whole: Navidrome's cover, the folder's picture, CD art, a track's picture - or the Archive's
-    /// original.
+    /// A file deadwax sent whole: Navidrome's cover, the folder's picture, CD art, a track's picture, (U7a-3) an
+    /// artist's picture, Navidrome's or their folder's - or the Archive's original.
     case file
     /// The Archive's 1200 (CoverZoom.archiveStandIn), standing in: its original is being asked, or didn't come.
     case standIn

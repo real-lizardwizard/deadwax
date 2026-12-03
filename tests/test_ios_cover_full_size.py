@@ -11,7 +11,8 @@ cover VoiceOver's button, a row's its named action, a tile's cover its own butto
 editor's pictures moved from FullCoverView to the one viewer on the Mac (the phone's editor keeps it), and the viewer
 taking any picture by its source, with the size line the Mac's alone. Core's rules (CoverZoom.opens, the preview rule,
 the words, DeadwaxClient.fullPicture and, since U7a-1b, archiveOriginal) are held by CoverViewerTests.swift. Nothing here was seen on the Mac: docs/ios.md's
-checks 845 on ask James.
+checks 845 on ask James. (U7a-3 - James: "Yes, artists too") An artist's picture opens the same way, round and named
+as theirs: test_artist_pictures_open_too and its neighbours; checks 861 on.
 """
 
 import re
@@ -56,7 +57,7 @@ HELPERS = {
     "coverPresenter()": "modifier(CoverPresenting())",
     "opensFullSize(_ source: CoverSource, album: String, artist: String)":
         "modifier(FullSizeClick(source: source, album: album, artist: artist, "
-        "spoken: CoverViewerWords.open(source, album: album)))",
+        "spoken: CoverViewerWords.open(source, album: album, artist: artist)))",
     "coverClick(_ source: CoverSource, album: String, artist: String)":
         "modifier(FullSizeClick(source: source, album: album, artist: artist, spoken: nil))",
     "coverAction(_ source: CoverSource, album: String, artist: String)":
@@ -65,6 +66,9 @@ HELPERS = {
         "modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side, inset: inset))",
     "tileCoverOpens(_ source: CoverSource, album: String, artist: String)":
         "modifier(MacTileCover(source: source, album: album, artist: artist))",
+    # (U7a-3) an artist's tile: the Artists Grid's, Similar Artists'
+    "artistTileOpens(_ source: CoverSource, artist: String, side: CGFloat)":
+        "modifier(MacArtistTile(source: source, artist: artist, side: side))",
 }
 
 
@@ -119,7 +123,9 @@ def test_every_cover_view_says_what_it_shows():
                         (APP / "Shared" / "ArchiveCover.swift", "image"),
                         (APP / "Edit" / "LibraryScanModel.swift", "shown"),
                         (APP / "Edit" / "ArtworkLyricsPages.swift", "image"),
-                        (APP / "Mac" / "Edit" / "MacTagsTab.swift", "image")):
+                        (APP / "Mac" / "Edit" / "MacTagsTab.swift", "image"),
+                        # (U7a-3) the square in an artist's folder, the artist page's
+                        (APP / "Artist" / "ArtistToolsModel.swift", "shown")):
         assert code(path).count(f".preference(key: ShownCover.self, value: {value})") == 1, path.name
     shown = body(code(SHOWN), "struct ShownCover: PreferenceKey {")
     assert "static let defaultValue: UIImage? = nil" in shown
@@ -128,7 +134,7 @@ def test_every_cover_view_says_what_it_shows():
 
 def test_only_a_cover_shown_takes_the_click():
     click = code(CLICK)
-    for name in ("FullSizeClick", "FullSizeAction", "MacLeadingCover", "MacTileCover"):
+    for name in ("FullSizeClick", "FullSizeAction", "MacLeadingCover", "MacTileCover", "MacArtistTile"):
         part = body(click, f"struct {name}: ViewModifier {{")
         assert "let opens = showCover != nil && CoverZoom.opens(source, shown: shown != nil, kept: false)" in part, name
         assert ".onPreferenceChange(ShownCover.self) { (now: UIImage?) -> Void in shown = now }" in part, name
@@ -138,14 +144,14 @@ def test_only_a_cover_shown_takes_the_click():
     # the cover's own click: taken while it shows a picture (a child's tap beats its row's), given back while not
     own = body(click, "struct FullSizeClick: ViewModifier {")
     assert ".gesture(TapGesture().onEnded { open() }, including: opens ? .all : .subviews)" in own
-    assert ".help(opens ? CoverViewerWords.help : " in own
+    assert ".help(opens ? CoverViewerWords.help(for: source) : " in own
     # standing alone, VoiceOver's button, hidden while it shows nothing; inside a row, the row's action
     assert (".accessibilityElement(children: .ignore) .accessibilityLabel(spoken) .accessibilityAddTraits(.isButton) "
             ".accessibilityAction { open() } .accessibilityHidden(!opens)") in own
     action = body(click, "struct FullSizeAction: ViewModifier {")
-    assert "if opens { Button(CoverViewerWords.showFullScreen) {" in action
+    assert "if opens { Button(CoverViewerWords.action(for: source)) {" in action
     # laid over a row or a tile, outside its .disabled - taking no click while the cover shows nothing
-    for name in ("MacLeadingCover", "MacTileCover"):
+    for name in ("MacLeadingCover", "MacTileCover", "MacArtistTile"):
         assert ".allowsHitTesting(opens)" in body(click, f"struct {name}: ViewModifier {{"), name
 
 
@@ -173,7 +179,7 @@ def test_a_tiles_cover_opens_and_its_play_button_still_plays():
     assert "let size = CGFloat(MacLook.coverPlaySize)" in play
     assert ".padding(.leading, CGFloat(MacLook.coverPlayInset)) .padding(.bottom, CGFloat(MacLook.coverPlayInset))" in play
     # the tile's VoiceOver: its own button beside the tile's, named by the viewer's words
-    assert ".accessibilityLabel(CoverViewerWords.open(source, album: album))" in cover
+    assert ".accessibilityLabel(CoverViewerWords.open(source, album: album, artist: artist))" in cover
     assert ".accessibilityHidden(!opens)" in cover
 
 
@@ -231,8 +237,8 @@ SITES = [
     ("Mac/Settings/MacDownloadedPage.swift", "AlbumRightClick(route: route(row)) .concat(FullSizeAction("),
     ("Library/LibraryTiles.swift", ".leadingCoverClick(.navidrome(album.coverArt ?? \"\"), album: album.name ?? \"\", "
      "artist: album.artist ?? \"\", side: LibraryLook.rowCover) .coverAction("),
-    ("Mac/Search/MacSearchPage.swift", ".coverClick(cover, album: row.title, artist: row.cells.artist)"),
-    ("Mac/Search/MacSearchPage.swift", ".coverAction(cover, album: row.title, artist: row.cells.artist)"),
+    ("Mac/Search/MacSearchPage.swift", ".coverClick(cover, album: row.title, artist: coverArtist)"),
+    ("Mac/Search/MacSearchPage.swift", ".coverAction(cover, album: row.title, artist: coverArtist)"),
     ("Mac/Requests/MacRequestsPage.swift", ".coverClick(.archive(addresses), album: row.title, artist: row.artist)"),
     ("Mac/Requests/MacRequestsPage.swift", ".coverAction(.archive(row.cover.map {"),
     ("Mac/Artist/MacArtistPage.swift", ".coverClick(.navidrome(id ?? \"\"), album: album, artist: artist)"),
@@ -302,6 +308,106 @@ def test_a_dimmed_queue_songs_cover_opens():
     leading = body(code(CLICK), "struct MacLeadingCover: ViewModifier {")
     assert ".allowsHitTesting(opens) .accessibilityHidden(true) .padding(.leading, inset) }" in leading
     assert "var inset: CGFloat = 0" in leading
+
+
+# ----------------------------------------------------------------------------- (U7a-3) artist pictures
+
+ARTIST_SITES = [
+    # the Artists page, List: the picture's click, and the row's action through the list's menu, as Albums in List
+    ("Mac/Library/MacArtistsPage.swift", "ArtistPicture(id: artist.coverArt, side: CGFloat(rowSize.cover), "
+     "pixels: CoverSize.row) .accessibilityHidden(true) "
+     ".coverClick(.artist(artist.coverArt ?? \"\"), album: \"\", artist: artist.name ?? \"\")"),
+    ("Mac/Library/MacArtistsPage.swift", "ArtistPinRightClick(artist: artist) .concat(FullSizeAction(source: "
+     ".artist(artist.coverArt ?? \"\"), album: \"\", artist: artist.name ?? \"\"))"),
+    # the Artists page, Grid: laid over the tile's picture, after its label, inside its right-click
+    ("Mac/Library/MacArtistsPage.swift", ".accessibilityLabel(artist.name ?? \"\") "
+     ".artistTileOpens(.artist(artist.coverArt ?? \"\"), artist: artist.name ?? \"\", side: CGFloat(MacFrame.tileMin)) "
+     ".modifier(ArtistPinRightClick(artist: artist))"),
+    ("Mac/Library/MacArtistsPage.swift", "ArtistPicture(id: artist.coverArt, side: CGFloat(MacFrame.tileMin), "
+     "pixels: CoverSize.tile)"),
+    # an artist page's picture: told their name
+    ("Mac/Artist/MacArtistPage.swift", "ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, "
+     "side: Drawn.picture, pixels: CoverSize.tile, name: model.name)"),
+    # the side panel's artist: the picture's click, the element's action
+    ("Player/MacPanels.swift", "let picture = CoverSource.artist(artist.preview?.coverArt ?? \"\")"),
+    ("Player/MacPanels.swift", "ArtistPicture(id: artist.preview?.coverArt, side: DockLook.picture, "
+     "pixels: CoverSize.tile) .coverClick(picture, album: \"\", artist: name)"),
+    ("Player/MacPanels.swift", ".accessibilityElement(children: .combine) .coverAction(picture, album: \"\", "
+     "artist: name)"),
+    # Search's artist rows: their picture, named by the row's title
+    ("Mac/Search/MacSearchPage.swift", "case .cover(let cover, let round): return round ? .artist(cover ?? \"\") : "
+     ".navidrome(cover ?? \"\")"),
+    ("Mac/Search/MacSearchPage.swift", "if case .cover(_, round: true) = row.picture { return row.title } "
+     "return row.cells.artist"),
+    ("Mac/Search/MacSearchPage.swift", ".coverClick(cover, album: row.title, artist: coverArtist)"),
+    ("Mac/Search/MacSearchPage.swift", ".coverAction(cover, album: row.title, artist: coverArtist)"),
+    # Similar Artists: the shared tile, outside its Button and its .disabled
+    ("Artist/SimilarArtistsSection.swift", ".accessibilityAction { if !dimmed { open() } } "
+     ".artistTileOpens(.artist(tile.coverArt ?? \"\"), artist: tile.name, side: side) }"),
+]
+
+
+def test_artist_pictures_open_too():
+    # (U7a-3 - James, 3 Dec: "Yes, artists too") question 14's places, each its picture's click - the Mac's alone
+    for name, site in ARTIST_SITES:
+        assert site in code(APP / name), f"{name}: {site}"
+    # Similar Artists' tile: after its Button's .disabled and its one element, so a dimmed tile's picture shown opens and
+    # the tile reads as it did
+    similar = body(code(APP / "Artist" / "SimilarArtistsSection.swift"), "struct SimilarArtistTile: View {")
+    assert similar.index(".disabled(dimmed)") < similar.index(".accessibilityElement(children: .ignore)") \
+        < similar.index(".artistTileOpens(")
+    assert "Button(action: open)" in similar
+    # MusicBrainz's artist draws the person mark - no picture, nothing to open, and nothing added
+    mb = code(APP / "Search" / "MBArtistView.swift")
+    assert "ArtistPicture(id: nil, side: Self.pictureSide, pixels: CoverSize.hero)" in mb
+    assert ".artist(" not in mb and ".artistFolder(" not in mb
+    # Artist Images…'s sheet: its pictures are choices - untouched (check 867 asks James)
+    sheet = code(APP / "Artist" / "ArtistImagesSheet.swift")
+    for word in ("coverClick", "opensFullSize", "coverAction", "artistTileOpens", "FullSize", "showCover"):
+        assert word not in sheet, word
+
+
+def test_an_artist_pages_picture_opens_the_one_drawn():
+    # the folder's square when the page draws it (asked again by its count of writes), else Navidrome's - its click on
+    # the picture whichever it is, named by the name the Mac's page gives; the phone's top unchanged
+    hero = body(code(APP / "Artist" / "ArtistView.swift"), "struct ArtistHeroPicture: View {")
+    assert "var name = " in hero
+    assert ("let square = managing.square(navidrome: coverArt, written: { (path: String) -> Int in version(path) })"
+            in hero)
+    assert ("Group { if let square { ArtistFolderPicture(path: square, kind: \" \", square: true, round: true) "
+            ".frame(width: side, height: side) .clipShape(Circle()) .accessibilityHidden(true) } else { "
+            "ArtistPicture(id: coverArt, side: side, pixels: pixels) } } .opensFullSize(square.map { (path: String) -> "
+            "CoverSource in .artistFolder(path: path, kind: \" \", version: version(path)) } ?? .artist(coverArt ?? \"\"), "
+            "album: \"\", artist: name)") in hero
+    assert ("private func version(_ path: String) -> Int { server.client.map { ArtistFolderVersions.shared.version($0, "
+            "path: path) } ?? 0 }") in hero
+    phone = code(APP / "Artist" / "ArtistView.swift")
+    assert "ArtistHeroPicture(managing: managing, coverArt: model.coverArt, side: ArtistDrawn.phonePictureSide," in phone
+    assert "name:" not in phone[phone.index("ArtistHeroPicture(managing: managing,"):][:200]
+    # the square says what it shows, so only a picture drawn opens
+    folder = body(code(APP / "Artist" / "ArtistToolsModel.swift"), "struct ArtistFolderPicture: View {")
+    assert "let shown = image ?? (key.isEmpty ? nil : ArtistPictureCache.shared.cached(key))" in folder
+    assert ".accessibilityHidden(true) .preference(key: ShownCover.self, value: shown) .task(id: key) {" in folder
+
+
+def test_an_artists_picture_takes_the_click_on_its_circle():
+    click = code(CLICK)
+    # inside a row or standing alone: the circle, so the square's corners are the row's
+    own = body(click, "struct FullSizeClick: ViewModifier {")
+    assert ".contentShape(source.isArtist ? AnyShape(Circle()) : AnyShape(Rectangle()))" in own
+    # a tile's: the circle at its top, as wide as the tile draws the picture, centred; its own VoiceOver button
+    tile = body(click, "struct MacArtistTile: ViewModifier {")
+    assert ".transformPreference(ShownCover.self) { (value: inout UIImage?) -> Void in value = nil }" in tile
+    assert (".overlay(alignment: .top) { Color.clear .frame(width: side, height: side) .contentShape(Circle()) "
+            ".onTapGesture { open() } .help(CoverViewerWords.help(for: source)) .allowsHitTesting(opens) "
+            ".accessibilityElement(children: .ignore) "
+            ".accessibilityLabel(CoverViewerWords.open(source, album: \"\", artist: artist)) "
+            ".accessibilityAddTraits(.isButton) .accessibilityAction { open() } .accessibilityHidden(!opens) }") in tile
+    assert "CoverOpening.open(showCover, source, album: \"\", artist: artist, shown: shown)" in tile
+    # every tooltip and row action by its source: an artist's "See the picture full size", "Show Picture Full Screen"
+    assert "CoverViewerWords.help)" not in click and "CoverViewerWords.help :" not in click
+    assert "showFullScreen" not in click
+    assert click.count("CoverViewerWords.help(for: source)") == 4
 
 
 def test_rows_and_their_lists_are_untouched():

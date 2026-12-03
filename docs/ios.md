@@ -567,8 +567,14 @@ The rest of the differences:
   already: its own size, no Preview, and nothing more is fetched. Closing the cover stops the fetch. With VoiceOver a
   cover on its own is a button - "Cover of Dummy - show full screen" ("disc1.jpg - show full screen" for CD art,
   "Picture 1 of 03 Roads.flac - show full screen" for a picture in a track) - a Grid tile's cover a button of its own
-  before the tile's, and a list row's cover its row's action, **Show Cover Full Screen**. Artists' pictures and
-  playlists' covers don't open. The phone is as it was.
+  before the tile's, and a list row's cover its row's action, **Show Cover Full Screen**. **Artists' pictures open
+  too**, the same way: the Artists page's (in Grid and in List), an artist page's own, the side panel's, Search's artist
+  rows and Similar Artists'. In Grid and in Similar Artists the name under the picture opens the artist, and a click
+  just beside the circle does too. Each opens as large as deadwax has it - Navidrome's picture of them as Navidrome
+  holds it, or the square Artist Images… saved in their folder - so its own size, with no Preview. With VoiceOver it
+  is "Picture of Portishead - show full screen", and a row's action **Show Picture Full Screen**. An artist you don't
+  have shows the person mark, which opens nothing, and Artist Images…'s pictures are still chosen by a click.
+  Playlists' covers don't open. The phone is as it was.
 - **A cover's play button.** In Grid - the Library's Albums, and Downloaded's covers while deadwax can't be reached -
   holding the pointer over an album shows a small square **▶** at its cover's bottom-left. It's dimmed, and a click
   on it does nothing, until the album's songs have come (asked for as the pointer rests, as a right-click's are);
@@ -9382,6 +9388,49 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
   - a row's tap is as it was;
   - Now Playing's cover opens as before, with no size line;
   - Edit album's Artwork cover opens the fitted picture that a tap closes, as before.
+
+#### Artist pictures open full size too (861-868)
+
+Until now a click on an artist's picture in the Artists Grid opened the artist. Now it shows the picture; click the
+name to open the artist.
+
+James's "Yes, artists too" (3 Dec): an artist's picture on the Mac opens full size in the same viewer as a cover, the
+same way - see [the Mac app](#the-mac-app), Every cover opens full size. The Mac on macOS 15 or later, any deadwax.
+
+- **861 The Artists Grid.** **Not done yet.** In the Library's Artists, in Grid, click an artist's picture. It fills
+  the window on black, with ✕ at the top right. Close it, then click the artist's name under the picture: their page
+  opens. Click just beside the circle, inside the tile: their page opens. Right-click the picture: Pin or Unpin, as
+  before. An artist with no picture (the person mark): a click on it opens their page, as before.
+- **862 The Artists list.** **Not done yet.** In Artists, in List, click a row's picture: it opens. **The row is not
+  selected - a click on the picture no longer selects it.** Click the name: selected; double-click: their page. View >
+  Row Size > Small, then Large: the picture still opens, and a click just beside it (in the row) selects.
+- **863 An artist's page and the side panel.** **Not done yet.** On an artist's page, click their picture at the top:
+  it opens. If you look after the library, save a new square in Artist Images…, then click the picture again: the new
+  one opens. Select an artist in Artists with the side panel's Info showing, and click their picture there: it opens,
+  and **Go to artist** still goes to their page.
+- **864 Search and Similar Artists.** **Not done yet.** In Search, an artist of yours: click their picture in the row -
+  it opens, and the row isn't selected. An artist you don't have (from MusicBrainz, the person mark): a click selects,
+  as before. On an artist's page, Similar Artists: click the picture of one of yours - it opens; click their name -
+  their page. One you don't have (the person mark): a click opens their MusicBrainz page, as before. **See All**'s
+  tiles: the same.
+- **865 Full size.** **Not done yet.** Open an artist's picture: the line at the bottom says its own pixels, with no
+  "· Preview". Say the size you see for two or three artists - it says how large the pictures Navidrome has are. An
+  artist you don't have, from Search: their page shows the person mark, and a click on it does nothing.
+- **866 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5).
+  - An Artists Grid tile is two stops: "Picture of Portishead - show full screen", and the artist. Say which comes
+    first. Similar Artists' tiles: the same.
+  - An Artists list row, Search's artist row and the side panel's artist: their actions (VO-⌘-Space) have **Show
+    Picture Full Screen**.
+  - An artist page's picture: "Picture of Portishead - show full screen, button".
+  - In the viewer: "Picture of Portishead".
+- **867 A question: Artist Images….** **Not done yet.** On an artist's page, the toolbar's **Artist Images…**: a
+  click on one of its pictures still chooses it, and nothing opens full size. Say whether you'd want its pictures to
+  open full size too - and if so, how you'd then choose one.
+- **868 Both phones and the Mac.** **Not done yet.** On the Mac: 861 to 867. On Green Anole, then on Ethan's phone
+  (or "not done yet"):
+  - an artist's tile and row open the artist, as before;
+  - an artist page's picture does nothing new;
+  - Similar Artists' tiles open the artist, as before.
 
 ## What it can't do yet
 

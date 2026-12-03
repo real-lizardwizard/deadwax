@@ -355,17 +355,25 @@ struct MacSearchTableRow: View {
                 Button(SongSearch.disclosureHint(open: disclosure.open)) { disclosure.toggle() }
             }
         }
-        // (U7a) its cover's VoiceOver action, Show Cover Full Screen
-        .coverAction(cover, album: row.title, artist: row.cells.artist)
+        // (U7a) its cover's VoiceOver action, Show Cover Full Screen - (U7a-3) an artist's, Show Picture Full Screen
+        .coverAction(cover, album: row.title, artist: coverArtist)
     }
 
-    /// (U7a) Where the row's cover is whole: a library album's, Navidrome's; one you don't have, the Archive's front. An
-    /// artist's picture names none - artists' pictures are not in U7a - so it opens nothing.
+    /// (U7a) Where the row's cover is whole: a library album's, Navidrome's; one you don't have, the Archive's front -
+    /// (U7a-3) an artist's picture (the round one), Navidrome's for them. A MusicBrainz artist's row draws the person mark
+    /// and names none, so it opens nothing.
     private var cover: CoverSource {
         switch row.picture {
         case .archive(let group): return .archive(ArchiveCoverID.addresses(release: nil, group: group))
-        case .cover(let cover, let round): return .navidrome(round ? "" : cover ?? "")
+        case .cover(let cover, let round): return round ? .artist(cover ?? "") : .navidrome(cover ?? "")
         }
+    }
+
+    /// (U7a-3) Whose the picture is, for the viewer's words: an artist's row is the artist, its title; any other row's
+    /// cover is its artist cell's.
+    private var coverArtist: String {
+        if case .cover(_, round: true) = row.picture { return row.title }
+        return row.cells.artist
     }
 
     private var name: some View {
@@ -388,7 +396,7 @@ struct MacSearchTableRow: View {
             picture(side)
                 .accessibilityHidden(true)
                 // (U7a) a click on the cover shown opens it full size, and doesn't select the row
-                .coverClick(cover, album: row.title, artist: row.cells.artist)
+                .coverClick(cover, album: row.title, artist: coverArtist)
             Text(row.title)
                 .font(Typeface.Mac.text(.base))
                 .lineLimit(1)

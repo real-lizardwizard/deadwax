@@ -807,7 +807,7 @@ def test_the_mac_artists_band_never_moves_above_about():
     assert "return HStack(alignment: .nameLines, spacing: Drawn.bandGap) {" in band
     assert "alignment: .center" not in band
     assert ("ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, side: Drawn.picture, pixels: "
-            "CoverSize.tile) .alignmentGuide(.nameLines) { (picture: ViewDimensions) -> CGFloat in "
+            "CoverSize.tile, name: model.name) .alignmentGuide(.nameLines) { (picture: ViewDimensions) -> CGFloat in "
             "picture[VerticalAlignment.center] - Drawn.pictureDrop }") in band
     assert (".alignmentGuide(.nameLines) { (lines: ViewDimensions) -> CGFloat in lines[VerticalAlignment.center] }"
             in band)

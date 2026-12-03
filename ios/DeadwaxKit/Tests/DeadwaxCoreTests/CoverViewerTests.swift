@@ -247,13 +247,80 @@ import Testing
         for album in albums {
             #expect(CoverViewerWords.image(album, album: "Dummy", artist: "Portishead") == "Cover of Dummy, by Portishead")
         }
-        #expect(CoverViewerWords.open(.navidrome("al-1_0"), album: "Dummy") == "Cover of Dummy - show full screen")
-        #expect(CoverViewerWords.open(.folder(path: "a", mtime: 1), album: "") == "Cover of the album - show full screen")
-        #expect(CoverViewerWords.open(.discArt(path: "a", file: "disc1.jpg"), album: "Dummy") == "disc1.jpg - show full screen")
-        #expect(CoverViewerWords.open(.picture(path: "a", file: "03 Roads.flac", index: 0), album: "Dummy")
-            == "Picture 1 of 03 Roads.flac - show full screen")
+        #expect(CoverViewerWords.open(.navidrome("al-1_0"), album: "Dummy", artist: "Portishead")
+            == "Cover of Dummy - show full screen")
+        #expect(CoverViewerWords.open(.folder(path: "a", mtime: 1), album: "", artist: "")
+            == "Cover of the album - show full screen")
+        #expect(CoverViewerWords.open(.discArt(path: "a", file: "disc1.jpg"), album: "Dummy", artist: "Portishead")
+            == "disc1.jpg - show full screen")
+        #expect(CoverViewerWords.open(.picture(path: "a", file: "03 Roads.flac", index: 0), album: "Dummy",
+                                      artist: "Portishead") == "Picture 1 of 03 Roads.flac - show full screen")
         #expect(CoverViewerWords.showFullScreen == "Show Cover Full Screen")
         #expect(CoverViewerWords.help == "See the cover full size" && CoverViewerWords.help == GetResults.seeCover)
+    }
+
+    // MARK: (U7a-3) artist pictures too
+
+    @Test func anArtistsPictureOpensAsACoverDoesAndIsNamedAsTheirs() {
+        let pictures: [CoverSource] = [.artist("ar-1_0"), .artistFolder(path: "Portishead", kind: "thumb", version: 0)]
+        for picture in pictures {
+            #expect(picture.names && picture.isArtist)
+            // only a picture shown opens, as a cover's
+            #expect(CoverZoom.opens(picture, shown: true, kept: false))
+            #expect(!CoverZoom.opens(picture, shown: false, kept: false))
+            // James's word (3 Dec), App Design's words: the button, the viewer's image, the row's action, the tooltip
+            #expect(CoverViewerWords.open(picture, album: "Dummy", artist: "Portishead")
+                == "Picture of Portishead - show full screen")
+            #expect(CoverViewerWords.image(picture, album: "Dummy", artist: "Portishead") == "Picture of Portishead")
+            #expect(CoverViewerWords.action(for: picture) == "Show Picture Full Screen")
+            #expect(CoverViewerWords.help(for: picture) == "See the picture full size")
+        }
+        #expect(CoverViewerWords.picture(of: "  ") == "Picture of the artist")
+        #expect(CoverViewerWords.open(.artist("ar-1_0"), album: "", artist: "") == "Picture of the artist - show full screen")
+        // an artist with no picture of theirs - the person mark, MusicBrainz's artist, one you don't have: none opens
+        let blanks: [CoverSource] = [.artist(""), .artist(" "), .artistFolder(path: "", kind: "thumb", version: 1),
+                                     .artistFolder(path: "Portishead", kind: " ", version: 1)]
+        for blank in blanks {
+            #expect(!blank.names)
+            #expect(!CoverZoom.opens(blank, shown: true, kept: true))
+        }
+        // every cover is still a cover: its words, action and tooltip as before
+        let covers: [CoverSource] = [.navidrome("al-1_0"), .folder(path: "a", mtime: 1),
+                                     .archive([ArchiveCoverID(.release, "a")]), .discArt(path: "a", file: "disc1.jpg"),
+                                     .picture(path: "a", file: "b.flac", index: 0)]
+        for cover in covers {
+            #expect(!cover.isArtist)
+            #expect(CoverViewerWords.action(for: cover) == "Show Cover Full Screen")
+            #expect(CoverViewerWords.help(for: cover) == "See the cover full size")
+        }
+    }
+
+    @Test func anArtistsPictureIsAskedWholeAndCapped() async throws {
+        let (deadwax, transport) = client()
+        // Navidrome's: the viewer's own request for a cover, with no size - Navidrome's picture as it holds it
+        let navidrome = deadwax.fullPictureRequests(.artist("ar-1_0"))
+        #expect(navidrome.map(\.url) == [deadwax.fullCoverRequest(coverID: "ar-1_0").url])
+        #expect(navidrome.first?.url.query == nil)
+        // their folder's: the file whole, of its kind
+        let folder = deadwax.fullPictureRequests(.artistFolder(path: "Portishead", kind: "thumb", version: 3))
+        #expect(folder.map(\.url) == [deadwax.artistArtRequest(folder: "Portishead", kind: "thumb").url])
+        for request in navidrome + folder {
+            #expect(request.method == "GET" && request.headers["Accept"] == "image/*")
+            #expect(request.mostBytes == CoverZoom.fullMostBytes)
+        }
+        // each waited for as the pages ask it: Navidrome's on the transport's own wait, the folder's on its route's
+        #expect(navidrome.first?.timeout == nil)
+        #expect(folder.first?.timeout == deadwax.artistArtRequest(folder: "Portishead", kind: "thumb").timeout)
+        // the folder's request the artist page draws with is unchanged, with no limit
+        #expect(deadwax.artistArtRequest(folder: "Portishead", kind: "thumb").mostBytes == nil)
+        // a file whole, never a front of the Archive's: no original is asked after it
+        transport.handle("/deadwax/library/artist/art") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/jpeg"], body: Data([0xFF, 0xD8]))
+        }
+        #expect(try await deadwax.fullPicture(.artistFolder(path: "Portishead", kind: "thumb", version: 0))
+            == FullPicture(bytes: Data([0xFF, 0xD8]), front: nil))
+        // none in the folder (404): nil, never thrown
+        #expect(try await deadwax.fullPicture(.artist("ar-gone")) == nil)
     }
 
     @Test func eachPictureIsAskedWholeAndCappedAtThirtyMegabytes() {
@@ -406,9 +473,13 @@ import Testing
         let sources: [CoverSource] = [.navidrome("a"), .folder(path: "a", mtime: 1), .folder(path: "a", mtime: 2),
                                       .archive([ArchiveCoverID(.release, "a")]), .archive([ArchiveCoverID(.releaseGroup, "a")]),
                                       .discArt(path: "a", file: "b"), .picture(path: "a", file: "b", index: 0),
-                                      .picture(path: "a", file: "b", index: 1)]
+                                      .picture(path: "a", file: "b", index: 1), .artist("a"),
+                                      .artistFolder(path: "a", kind: "thumb", version: 0),
+                                      .artistFolder(path: "a", kind: "thumb", version: 1),
+                                      .artistFolder(path: "a", kind: "fanart", version: 1)]
         let keys = sources.map(\.key)
-        // a folder's picture replaced (a new modified time) is asked again
+        // a folder's picture replaced (a new modified time) is asked again - (U7a-3) an artist's folder's written again
+        // (a new count of writes) too, and an artist's picture is never an album's cover of the same id
         #expect(Set(keys).count == keys.count)
     }
 }

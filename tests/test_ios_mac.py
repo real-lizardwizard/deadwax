@@ -163,7 +163,9 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                    r"coverAction\(_ source: CoverSource, album: String, artist: String\)",
                    r"leadingCoverClick\(_ source: CoverSource, album: String, artist: String, side: CGFloat,\s*"
                    r"inset: CGFloat = 0\)",
-                   r"tileCoverOpens\(_ source: CoverSource, album: String, artist: String\)"):
+                   r"tileCoverOpens\(_ source: CoverSource, album: String, artist: String\)",
+                   # (U7a-3) an artist's tile
+                   r"artistTileOpens\(_ source: CoverSource, artist: String, side: CGFloat\)"):
         assert re.search(r"func " + helper + r" -> some View \{\s*self\s*\}", phone), helper
         assert re.search(r"func " + helper + r" -> some View \{", mac), helper
     assert re.search(r"static func dialogCancel\(\) -> some View \{\s*EmptyView\(\)\s*\}", phone)

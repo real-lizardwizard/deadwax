@@ -220,7 +220,8 @@ public struct DeadwaxClient: Sendable {
     /// (U7a) Any picture the cover viewer shows, as large as deadwax has it (CoverSource): each source's own route, asked
     /// with no size - the Archive's fronts at CoverZoom.archiveStandIn, one request for each in turn (U7a-1b: the 1200
     /// shown at once; the original is `archiveOriginalRequest`) - and every one read no further than
-    /// `CoverZoom.fullMostBytes`, the folder's picture, CD art and a track's picture included (App Design's answer 11).
+    /// `CoverZoom.fullMostBytes`, the folder's picture, CD art and a track's picture included (App Design's answer 11) -
+    /// (U7a-3) and an artist's picture: Navidrome's by the viewer's own request for a cover, their folder's whole.
     public func fullPictureRequests(_ source: CoverSource) -> [HTTPRequest] {
         let asked: [HTTPRequest]
         switch source {
@@ -234,6 +235,10 @@ public struct DeadwaxClient: Sendable {
             asked = [libraryDiscArtRequest(path: path, file: file)]
         case .picture(let path, let file, let index):
             asked = [trackPictureRequest(path: path, file: file, index: index)]
+        case .artist(let coverID):
+            asked = [fullCoverRequest(coverID: coverID)]
+        case .artistFolder(let path, let kind, _):
+            asked = [artistArtRequest(folder: path, kind: kind)]
         }
         return asked.map { (request: HTTPRequest) -> HTTPRequest in
             var capped = request

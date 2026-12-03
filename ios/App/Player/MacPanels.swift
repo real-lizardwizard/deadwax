@@ -656,10 +656,13 @@ private struct DockArtistInfo: View {
     var body: some View {
         let name = artist.preview?.name ?? ""
         let count = ArtistWords.albumCountLine(artist.preview?.albumCount, place: "")
+        let picture = CoverSource.artist(artist.preview?.coverArt ?? "")
         ScrollView {
             VStack(alignment: .leading, spacing: DockLook.gap) {
                 HStack(alignment: .top, spacing: DockLook.gap) {
                     ArtistPicture(id: artist.preview?.coverArt, side: DockLook.picture, pixels: CoverSize.tile)
+                        // (U7a-3) a click on the picture shown opens it full size
+                        .coverClick(picture, album: "", artist: name)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(name)
                             .font(DockType.title)
@@ -675,6 +678,8 @@ private struct DockArtistInfo: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityElement(children: .combine)
+                // (U7a-3) one element: the picture is its action, Show Picture Full Screen
+                .coverAction(picture, album: "", artist: name)
                 HStack(spacing: DockLook.headerGap) {
                     Spacer(minLength: 0)
                     Button(MacDock.Words.goToArtist.titled) { navigation.open(.artist(artist)) }

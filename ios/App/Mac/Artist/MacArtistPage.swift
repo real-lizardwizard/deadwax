@@ -351,7 +351,7 @@ struct MacArtistPage: View {
         // changes its height as it comes and goes, and the picture, the name and the chips stay where they are
         return HStack(alignment: .nameLines, spacing: Drawn.bandGap) {
             ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, side: Drawn.picture,
-                              pixels: CoverSize.tile)
+                              pixels: CoverSize.tile, name: model.name)
                 .alignmentGuide(.nameLines) { (picture: ViewDimensions) -> CGFloat in
                     picture[VerticalAlignment.center] - Drawn.pictureDrop
                 }

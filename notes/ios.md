@@ -31526,3 +31526,159 @@ together (U7a-3's "Checks run").
 
 Nothing ran on the Mac. That an overlay laid outside a `.disabled` view takes a click on Catalyst (relied on for the
 tiles too, 858) and that it lands on the cover, not the row's words, at Small, Standard and Large: check 851 asks.
+
+## U7a-3: artist pictures open full size too (3 Dec)
+
+deadwax-plans/u7a-build.md "James's word on artist pictures (3 Dec) - U7a-3". App Design asked "Should artist pictures
+on the Mac open full size at a click too, or album art only?"; James: **"Yes, artists too"**. Its own commit, after
+U7a-1, U7a-1b and the queue's; the one review covers all of U7a's.
+
+### What it does
+
+On the Mac a click on an artist's picture opens it in the one viewer (CoverViewer), as a cover's does, by the same rules:
+only a picture shown opens (the person mark, or one still loading, keeps the old click); on a tile or row the rest keeps
+today's click, so a tile's name opens the artist; a row's picture neither selects nor opens its row. The phone is as it
+was: every new click is Platform's Mac half.
+
+| site | how | VoiceOver |
+| --- | --- | --- |
+| the Artists page, List (MacArtistsPage's cell 0) | `coverClick` on the picture | the row's action, via MacColumnList's `menu` (`ArtistPinRightClick(...).concat(FullSizeAction(...))`, as Albums in List) |
+| the Artists page, Grid (the tile's Button) | `artistTileOpens` (MacArtistTile), after the tile's label, inside ArtistPinRightClick | its own button beside the tile's |
+| an artist page's picture (ArtistHeroPicture, MacArtistPage's band) | `opensFullSize` inside ArtistHeroPicture, its `name` given by the Mac's page | VoiceOver's button |
+| the side panel's artist (DockArtistInfo) | `coverClick` on the picture | `coverAction` on the combined element, as Album Info's header |
+| Search's artist rows (MacSearchPage's name cell) | the row's `cover` now `.artist` for a round picture | the row's `coverAction` |
+| Similar Artists (SimilarArtistTile, shared - the page's row and See All) | `artistTileOpens`, outside the tile's Button and its `.disabled` | its own button |
+| MusicBrainz's artist (MBArtistView) | nothing: it draws the person mark, no picture | - |
+
+Core (CoverViewer.swift): CoverSource's `.artist(String)` (Navidrome's id for the artist's picture, `artist.coverArt`)
+and `.artistFolder(path:kind:version:)` (a picture in their folder, `version` ArtistFolderVersions' count of writes, so
+one written again under the same name is asked again - FullCovers' key); `isArtist`; DeadwaxClient.fullPictureRequests
+asking Navidrome's with no size (fullCoverRequest) and the folder's whole (artistArtRequest), both capped at 30 MB. The
+words: `CoverViewerWords.picture(of:)` ("Picture of Portishead", "Picture of the artist" for none), `open(_:album:artist:)`
+(now told the artist: "Picture of Portishead - show full screen"), `image` ("Picture of Portishead"), `action(for:)`
+("Show Picture Full Screen", every cover's still "Show Cover Full Screen"), `help(for:)` ("See the picture full size").
+
+The app: MacArtistTile (MacCoverClick.swift) - the circle at the tile's top, `side` across, laid over the tile as
+MacTileCover is (no ▶ to leave out); FullSizeClick's content shape the circle for an artist's picture (`source.isArtist`)
+so a click in the square's corners is the row's; FullSizeAction's and every tooltip's words by the source;
+ArtistFolderPicture publishing ShownCover (it drew without saying what it showed); ArtistHeroPicture's source the
+folder's square when it draws that, else Navidrome's.
+
+### Where each artist picture comes from, and its largest size (for App Design)
+
+- **Navidrome's picture of the artist** (`Artist.coverArt`, an `ar-` id, through `/deadwax/navidrome/cover/{id}` -
+  ArtistPicture's LibraryCover): every site but the artist page's own square. Drawn at 128 (a row: the Artists list,
+  Search) or 400 (a tile: the Artists Grid, Similar Artists, the side panel; the Mac's artist page). Full size: the same
+  route with no size, which deadwax passes to getCoverArt as none - Navidrome's picture as Navidrome holds it, unresized.
+  That is the original as far as deadwax can ask: what it is (an artist.* in their folder, or a picture Navidrome got
+  from elsewhere) and how large is Navidrome's, and nothing here has seen one. Check 865 asks the sizes.
+- **Their folder's square** (`/deadwax/library/artist/art?artist=<folder>&kind=thumb`, ArtistFolderPicture): the
+  artist page's picture, once Artist images… wrote one while the app runs or where Navidrome has none
+  (ArtistManaged.square). deadwax sends the file whole (src/routes/library.py `artist_art`, load_artist_art); the page
+  draws it decoded to 900 (ArtistPictureCache). Full size: the same request, whole - the original.
+- **The artist-picture relay** (`/deadwax/library/artist/picture`): Artist images…'s candidates alone
+  (RelayedArtistPicture) - out of U7a-3 with the sheet.
+- **An artist you don't have** (MusicBrainz's artist page, a Similar Artist not yours, a MusicBrainz artist's row in
+  Search): no picture at all, the person mark. **The missing route**: deadwax has no picture of an artist outside the
+  library - Artist images…'s look (Wikidata/Commons, TheAudioDB) is Edit albums', for a folder of theirs, and keeps
+  nothing. Reported, not built; the server isn't changed.
+
+So every picture that opens is a file deadwax sent whole: the size line says its own pixels, never "· Preview" - unless
+none came (deadwax out of reach, one past 30 MB), when the picture drawn stands in with "· Preview" by U7a-1b's rule
+(CoverShown.drawn). No full-size route is missing for a picture the app shows.
+
+### Decided here (beyond the brief's words)
+
+1. **The tooltip says "See the picture full size"** over an artist's picture (`CoverViewerWords.pictureHelp`): App
+   Design gave the button's and the action's words; "See the cover full size" over a face would be wrong.
+2. **The circle takes the click, not its square** (FullSizeClick's shape by `isArtist`, MacArtistTile's
+   `.contentShape(Circle())`): an artist's picture is round everywhere (test_round_stays_round), so the corners
+   outside it are the row's or the tile's - in Grid a click beside the circle opens the artist.
+3. **Search's artist row names the artist by its title**: its artist cell is "" (SearchTable.cells), so the viewer's
+   words would have been "Picture of the artist".
+4. **Similar Artists' click is on the shared tile**, so See All's tiles have it too. A dimmed tile is one you don't
+   have while deadwax can't be reached, which draws the person mark: nothing to open either way.
+5. **ArtistHeroPicture is told the name** (`name`, "" by default): the phone's call is unchanged and its picture opens
+   nothing.
+6. **MusicBrainz's artist: nothing built** - it has no picture to open (above).
+7. **Left as it is**: VoiceOver's three-finger scroll inside the viewer still says "Showing the middle of the cover"
+   (CoverViewerWords.showing, CoverZoomView's, shared with Now Playing) for an artist's picture too. Artist Images…'s
+   sheet is untouched (its pictures are choices); check 867 asks James. Playlists' covers stay out.
+
+### Tests
+
+CoverViewerTests.swift: anArtistsPictureOpensAsACoverDoesAndIsNamedAsTheirs, anArtistsPictureIsAskedWholeAndCapped (new);
+theSizeLineAndTheNewWords (open told the artist), eachSourceKeepsItsFullSizeUnderItsOwnKey (the two new sources).
+tests/test_ios_cover_full_size.py: test_artist_pictures_open_too (every site, Similar Artists' click outside its
+`.disabled`, MusicBrainz's artist and Artist images… untouched), test_an_artist_pages_picture_opens_the_one_drawn (the
+hero's source, its name, the square's ShownCover), test_an_artists_picture_takes_the_click_on_its_circle (FullSizeClick's
+shape, MacArtistTile whole, every tooltip and action by its source) - new; HELPERS (artistTileOpens; opensFullSize's
+words told the artist), the four click views' list with MacArtistTile, Search's rows' `coverArtist`, ShownCover's list
+with ArtistToolsModel.swift. Pins moved: test_ios_mac.py (the phone half's artistTileOpens), test_ios_lastfm_a2.py
+(SimilarArtistTile's body ends with its click), test_ios_lastfm_a4.py (the band's ArtistHeroPicture with `name`),
+test_ios_library_look.py (the Artists list's menu with its action), test_ios_mac_rows.py (the list's picture then its
+click), test_ios_mac_halves.py (the digests of ArtistHeroPicture and MacArtistPage.band, moved on purpose: the
+picture's click and its name).
+
+### Mutations
+
+Thirty, each applied alone to the source, its tests run, the file put back and compared byte for byte - every one
+caught.
+
+Core (CoverViewerTests, through `swift test`):
+
+1. An artist's picture never names one - anArtistsPictureOpensAsACoverDoesAndIsNamedAsTheirs.
+2. Their folder's names one with no kind - the same.
+3. Their folder's picture not an artist's (`isArtist`) - the same.
+4. Their folder's key without its count of writes - eachSourceKeepsItsFullSizeUnderItsOwnKey.
+5. An artist's key an album cover's - the same.
+6. An artist's button named as an album's - anArtistsPictureOpensAsACoverDoesAndIsNamedAsTheirs.
+7. An artist's picture named as an album's cover - the same.
+8. A row's action always the cover's - the same.
+9. The tooltip always the cover's - the same.
+10. No name: no "the artist" - the same.
+11. Navidrome's picture of them asked at a size - anArtistsPictureIsAskedWholeAndCapped.
+12. Their folder's asked by the album folder's route - the same.
+
+The app (test_ios_cover_full_size.py and the pins above):
+
+13. A tile's picture clicked on its square - test_an_artists_picture_takes_the_click_on_its_circle.
+14. A picture in a row clicked on its square - the same.
+15. A tile's picture's tooltip the cover's - the same.
+16. A row's action always Show Cover Full Screen - the same, and test_only_a_cover_shown_takes_the_click.
+17. A tile's picture shown not stopped at the tile (another click above would read it) - the same.
+18. The Grid's tile without its picture's click - test_artist_pictures_open_too.
+19. The Grid's picture's click outside its right-click - the same.
+20. The list's row's action on no picture - the same.
+21. The list's picture without its click - the same, and test_each_lists_cover_is_one_size_the_size_chosen.
+22. Search's artist rows open nothing - the same.
+23. Search's artist named by their (empty) artist cell - the same.
+24. An artist page's picture always Navidrome's - test_an_artist_pages_picture_opens_the_one_drawn.
+25. Their folder's square never asked again (version 0) - the same.
+26. Their folder's square says nothing it shows - the same, and test_every_cover_view_says_what_it_shows.
+27. The Mac's artist page tells the picture no name - test_artist_pictures_open_too.
+28. Similar Artists' tile without its picture's click - the same, and test_a_tile_is_one_element_with_no_right_click.
+29. Similar Artists' picture's click under the tile's `.disabled` - the same.
+30. The side panel's artist without its action - test_artist_pictures_open_too.
+
+### Checks run
+
+The whole round, on the tree committed (the merge, U7a-1b, the queue's commit and this one together), after every
+mutation was put back:
+
+- `swift test` of the whole package (DeadwaxKit): 2961 tests (runs of 12, 2781 and 168), all passing; the six known
+  issues are StreamingATaggedCopyTests' own `withKnownIssue`, as before.
+- Both unsigned builds, through build-locked.sh: the Mac Catalyst Release arm64 build and the iPhone Debug build, BUILD
+  SUCCEEDED, with no warning but AppIntents' metadata line.
+- ios/scripts/check_project.py: ok.
+- pyflakes on src and tests: clean.
+- The full pytest: 6964 passed, 1 skipped.
+- Every sim (100), Node 22: all passing.
+
+### Not verified
+
+Nothing ran on the Mac, a phone or a Simulator. So: that the circle takes the click and its corners don't (861, 862);
+that MacArtistTile's circle sits on the Grid's picture, centred in a tile wider than it, and on Similar Artists' (861,
+864); the VoiceOver stops and their order (866); how large Navidrome's pictures of artists are, and whether Navidrome
+sends one unresized at all for a picture it got from elsewhere (865); a square saved in Artist images… opening as the
+new one (863).
