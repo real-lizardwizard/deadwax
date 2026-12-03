@@ -271,11 +271,12 @@ def test_an_artist_is_their_listeners_their_page_their_top_songs_similar_artists
 
 
 def test_the_parts_are_asked_at_once(env):
-    """Each part waits 0.4 s at Last.fm: one after the other would take 1.6, two at a time 0.8."""
-    env.fake.slow = {method: 0.4 for method in METHODS}
+    """Each part waits 1.0 s at Last.fm: at once is about 1.0, two at a time 2.0, one after the other 4.0 - so a slow
+    runner has 0.8 s of room under the bound."""
+    env.fake.slow = {method: 1.0 for method in METHODS}
     began = time.monotonic()
     got = ask(env, mbid=TAME)
-    assert time.monotonic() - began < 0.75
+    assert time.monotonic() - began < 1.8
     assert got["top_songs"] and got["listeners"] and got["similar"] and got["top_albums"]
 
 

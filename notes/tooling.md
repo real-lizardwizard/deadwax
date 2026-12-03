@@ -134,6 +134,10 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   twice took longer than 0.3 s themselves (ios 8482a61a's run, 2 Dec: `listeners` None on Python 3.12, `top_songs`
   None on 3.14), so the tests failed with nothing wrong. They now set 1.5 s, hold the late part 3.0 s and expect the
   answer inside 2.5 s: the same three facts, with over a second either side. Tests only; nothing a user could notice.
+  **(2.1.69) The two "asked at once" tests were missed then** and one failed the same way on ios 30983778's run
+  (3 Dec, Python 3.12: 0.713 s against a 0.7 s bound, with two 0.4 s parts). Both now hold each part back 1.0 s and
+  expect the answer inside 1.8 s - at once is about 1.0, the next worse way 2.0. `grep -n "monotonic() - " tests/`
+  before calling a sweep like this done.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license
