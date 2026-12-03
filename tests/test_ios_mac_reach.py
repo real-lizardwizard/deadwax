@@ -8,7 +8,9 @@ each device's look on its own device is who names them - three zones (the build 
     DesktopFrame, MacSidebarView, PlayerBar, MacPanels, and Platform's Mac half. A phone file that named one would put
     the Mac's look on the phone. So are the redesign's Mac pieces declared elsewhere: Typeface's Mac namespace,
     DWCorners' Mac half, and Core's MacLook (the sizes), MacTable (the lists) and MacInFront (the page in front).
-    App/Look, both devices', names none of them either: what it draws on the phone would be the Mac's.
+    App/Look, both devices', names none of them either: what it draws on the phone would be the Mac's. One is named
+    from a file both devices draw, by decision (U3b's review): Core's MacQueue, the Mac's queue's rules, from the
+    Queue's own file (RULES_FROM_SHARED) - any other file naming it is a decision made there, not a gap.
   - The phone's: App/Phone's types and modifiers - and Typeface's Phone namespace, DWCorners' phone half and Core's
     PhoneLook and PhonePieceWords - are never named from App/Mac, the Mac's frame files, Platform's Mac half or
     App/Look.
@@ -36,6 +38,8 @@ FRAME_FILES = {"Root/DesktopFrame.swift", "Root/MacSidebarView.swift", "Player/P
 #? (R9) one Mac name a phone file names, each once, inside its `if Platform.mac {` (held below): the sign-in's dialog,
 #? drawn where the phone draws its one screen (RootView's signIn(reason:why:))
 NAMED_FROM_THE_PHONES = {"Root/RootView.swift": "MacSignIn"}
+#? (U3b) Core's MacQueue (MacTable's rules under the queue's names, no look) from the Queue's file, both devices'
+RULES_FROM_SHARED = {"UpNext/UpNextScreen.swift": "MacQueue"}
 
 
 def _load(name: str):
@@ -93,9 +97,10 @@ def mac_names(folder: Path = MAC) -> set[str]:
     return names
 
 
-#? the redesign's own Mac pieces declared outside App/Mac: Core's sizes, lists and page in front - and Typeface's and
-#? DWCorners' Mac halves, matched as `Typeface.Mac` and `DWCorners.Mac` (Typeface and DWCorners are the phone's too)
-REDESIGN_ELSEWHERE = {"MacLook", "MacTable", "MacInFront"}
+#? the redesign's own Mac pieces declared outside App/Mac: Core's sizes, lists, page in front and (U3b) the queue's
+#? rules - and Typeface's and DWCorners' Mac halves, matched as `Typeface.Mac` and `DWCorners.Mac` (Typeface and
+#? DWCorners are the phone's too)
+REDESIGN_ELSEWHERE = {"MacLook", "MacTable", "MacInFront", "MacQueue"}
 #? the phone's own pieces declared outside App/Phone: Core's sizes - and Typeface's and DWCorners' phone halves
 PHONE_ELSEWHERE = {"PhoneLook", "PhonePieceWords", "PhoneBackRule"}
 
@@ -132,7 +137,7 @@ def reach_problems(sources: dict[str, str]) -> list[str]:
             continue
         if not the_macs(name):
             left += [f"{name}: {found.group(0)}" for found in mac.finditer(code)
-                     if found.group(0) != NAMED_FROM_THE_PHONES.get(name)]
+                     if found.group(0) not in (NAMED_FROM_THE_PHONES.get(name), RULES_FROM_SHARED.get(name))]
         if the_macs(name) or name.startswith("Look/"):
             left += [f"{name}: {found.group(0)}" for found in phone.finditer(code)]
     return left
@@ -183,7 +188,8 @@ def test_the_reach_matcher_catches_a_phone_file_naming_the_mac():
     pattern = reach_pattern(names)
     for planted in ("Text(x).foregroundStyle(MacPalette.t2)", "view.macStatus(items)", "MacToolbar { }",
                     "Text(x).font(Typeface.Mac.text(.base))", ".frame(height: CGFloat(MacLook.rowHeight))",
-                    "let striped = MacTable.stripes(lines)", "var front = MacInFront<UUID, Int>()"):
+                    "let striped = MacTable.stripes(lines)", "var front = MacInFront<UUID, Int>()",
+                    "let order = MacQueue.rows(past: keys, view)"):
         assert pattern.search(bare(planted + "\n")), planted
     # a phone file planted with one is caught by the test itself
     sources = app_sources()
@@ -221,6 +227,16 @@ def test_the_reach_catches_each_zone_out_of_place():
         assert reach_problems(planted_sources), (name, planted)
     mac_half = sources[PLATFORM].replace("\n#else\n", "\n    let planted = PhoneLook.strip\n#else\n", 1)
     assert reach_problems({**sources, PLATFORM: mac_half})
+    # (U3b's review) Core's MacQueue: named from the Queue's own file by decision (RULES_FROM_SHARED) - anywhere else
+    # outside the Mac's own files it is caught, a phone file's and App/Look's included, and the Queue's file may name
+    # no other Mac piece for it
+    queue = bare(sources["UpNext/UpNextScreen.swift"])
+    assert {found.group(0) for found in reach_pattern(mac_names()).finditer(queue)} == {"MacQueue"}
+    for name in ("Phone/PhoneCard.swift", "Player/NowPlayingView.swift", "Look/DWChip.swift", "Library/LibraryView.swift"):
+        planted_sources = {**sources, name: sources[name] + "\nlet planted = MacQueue.rows(past: [], view)\n"}
+        assert reach_problems(planted_sources) == [f"{name}: MacQueue"], name
+    assert reach_problems({**sources, "UpNext/UpNextScreen.swift": sources["UpNext/UpNextScreen.swift"]
+                           + "\nlet planted = MacTable.stripes(lines)\n"}) == ["UpNext/UpNextScreen.swift: MacTable"]
     # a phone piece on a phone screen, or the look anywhere, is no problem of the reach's (drawn nowhere yet is
     # test_ios_phone_look.py's)
     for name, planted in (("Player/NowPlayingView.swift", "PhoneLook.strip"), ("Library/LibraryView.swift", "DWPalette.t2"),

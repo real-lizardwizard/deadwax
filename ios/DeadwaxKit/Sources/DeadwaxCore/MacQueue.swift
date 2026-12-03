@@ -52,8 +52,13 @@ public enum MacQueue {
     }
 
     /// The key Delete takes out with `selected` selected: its own, while it is a song to come still drawn - else none
-    /// (nothing selected, History's row, a song played before, or a row gone), and Delete does nothing.
-    public static func removing(_ selected: Row?, in view: UpNextView) -> Int? {
+    /// (nothing selected, History's row, a song played before, or a row gone), and Delete does nothing. (After review,
+    /// App Design's ruling of 3 Dec) And only with the pointer over the queue (`pointerOver`): with it anywhere else -
+    /// on an album's tile, the player bar - Delete takes nothing out, whatever the keyboard's focus. A guard chosen
+    /// because nobody could run the app to see where the keyboard really goes; to be looked at again after James's
+    /// checks. A right-click's Remove and VoiceOver's are not Delete and don't ask this.
+    public static func removing(_ selected: Row?, in view: UpNextView, pointerOver: Bool) -> Int? {
+        guard pointerOver else { return nil }
         guard case .entry(let key)? = selected, toCome(view).contains(key) else { return nil }
         return key
     }
@@ -75,15 +80,24 @@ public enum MacQueue {
         }
     }
 
-    /// The song selected after Delete (or Remove on the row selected) took `removed` out: the song to come now in its
-    /// place, or the new last one when it was the last - so a second Delete takes the next one out, and the selection
-    /// never lands on the song playing that way. None with none left. `before` and `now` are the songs to come
-    /// (`toCome`) as drawn before the removal and after it; a removal the queue holds for the next song (a song's last
-    /// moments) leaves `removed` drawn until then - the next one is selected all the same, as if it had gone.
-    public static func afterRemoving(_ removed: Int, before: [Int], now: [Int]) -> Int? {
+    /// The song selected after Delete (or Remove on the row selected) took `removed` out: the next song to come after it
+    /// that is still to come, or - none after it left - the new last one - so a second Delete takes the next one out,
+    /// and the selection never lands on the song playing that way. None with none left. `before` and `now` are the songs
+    /// to come (`toCome`) as drawn before the removal and after it. (After review) Chosen by key, never by place: in a
+    /// song's last moments the queue holds a removal for the next song, the row still drawn meanwhile, so `takenOut` -
+    /// the keys taken out since the rows last changed - are passed by as if gone; and the queue catching up with the
+    /// player first (a song begun, the rows shifting up) moves nothing.
+    public static func afterRemoving(_ removed: Int, before: [Int], now: [Int], takenOut: Set<Int>) -> Int? {
         guard let at = before.firstIndex(of: removed) else { return nil }
-        let left = now.contains(removed) ? before.filter { $0 != removed } : now
-        guard !left.isEmpty else { return nil }
-        return left[min(at, left.count - 1)]
+        let out = takenOut.union([removed])
+        let left = now.filter { !out.contains($0) }
+        //? the first song after it, as drawn before, still to come
+        if let next = before[(at + 1)...].first(where: { left.contains($0) }) { return next }
+        //? none after it left: the song now after the last one before it that is (a song from past the hundred drawn,
+        //? come into view in its place), else that one - the new last; with none before it either, the first left
+        guard let prior = before[..<at].last(where: { left.contains($0) }), let place = left.firstIndex(of: prior) else {
+            return left.first
+        }
+        return place + 1 < left.count ? left[place + 1] : prior
     }
 }

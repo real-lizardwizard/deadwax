@@ -38,16 +38,28 @@ struct MacQueueTests {
     @Test func onlyTheSongsToComeAreTakenOutExactlyEditsRows() {
         #expect(MacQueue.toCome(Self.view) == [10, 11, 4, 5, 6])
         for key in [10, 11, 4, 5, 6] {
-            #expect(MacQueue.removing(.entry(key), in: Self.view) == key)
+            #expect(MacQueue.removing(.entry(key), in: Self.view, pointerOver: true) == key)
         }
         // History's, the songs played before, nothing selected, a row gone: Delete does nothing
-        #expect(MacQueue.removing(.entry(1), in: Self.view) == nil)
-        #expect(MacQueue.removing(.entry(2), in: Self.view) == nil)
-        #expect(MacQueue.removing(.past("p-new"), in: Self.view) == nil)
-        #expect(MacQueue.removing(nil, in: Self.view) == nil)
-        #expect(MacQueue.removing(.entry(99), in: Self.view) == nil)
+        #expect(MacQueue.removing(.entry(1), in: Self.view, pointerOver: true) == nil)
+        #expect(MacQueue.removing(.entry(2), in: Self.view, pointerOver: true) == nil)
+        #expect(MacQueue.removing(.past("p-new"), in: Self.view, pointerOver: true) == nil)
+        #expect(MacQueue.removing(nil, in: Self.view, pointerOver: true) == nil)
+        #expect(MacQueue.removing(.entry(99), in: Self.view, pointerOver: true) == nil)
         // nor the song playing, were it ever selected
-        #expect(MacQueue.removing(.entry(3), in: Self.view) == nil)
+        #expect(MacQueue.removing(.entry(3), in: Self.view, pointerOver: true) == nil)
+    }
+
+    @Test func deleteTakesNothingOutWithThePointerAwayFromTheQueue() {
+        // (after review, App Design's ruling of 3 Dec) a song to come selected, the pointer on an album's tile or the
+        // player bar: Delete takes nothing out - every row, every selection
+        for key in MacQueue.toCome(Self.view) {
+            #expect(MacQueue.removing(.entry(key), in: Self.view, pointerOver: false) == nil)
+            #expect(MacQueue.removing(.entry(key), in: Self.view, pointerOver: true) == key)
+        }
+        for selected in [nil, MacQueue.Row.entry(1), .past("p-new"), .entry(99)] {
+            #expect(MacQueue.removing(selected, in: Self.view, pointerOver: false) == nil)
+        }
     }
 
     // MARK: the keys
@@ -108,36 +120,84 @@ struct MacQueueTests {
     @Test func theSelectionGoesToTheRowThatTookItsPlace() {
         let before = [10, 11, 4, 5, 6]
         // Playing Next's last: the list's first slides up into its place
-        #expect(MacQueue.afterRemoving(11, before: before, now: [10, 4, 5, 6]) == 4)
-        #expect(MacQueue.afterRemoving(10, before: before, now: [11, 4, 5, 6]) == 11)
+        #expect(MacQueue.afterRemoving(11, before: before, now: [10, 4, 5, 6], takenOut: []) == 4)
+        #expect(MacQueue.afterRemoving(10, before: before, now: [11, 4, 5, 6], takenOut: []) == 11)
         // the last: the new last
-        #expect(MacQueue.afterRemoving(6, before: before, now: [10, 11, 4, 5]) == 5)
+        #expect(MacQueue.afterRemoving(6, before: before, now: [10, 11, 4, 5], takenOut: []) == 5)
         // a song past the hundred drawn comes into view in its place: that one
-        #expect(MacQueue.afterRemoving(6, before: before, now: [10, 11, 4, 5, 7]) == 7)
+        #expect(MacQueue.afterRemoving(6, before: before, now: [10, 11, 4, 5, 7], takenOut: []) == 7)
         // the only one: nothing - never the song playing or History's
-        #expect(MacQueue.afterRemoving(10, before: [10], now: []) == nil)
+        #expect(MacQueue.afterRemoving(10, before: [10], now: [], takenOut: []) == nil)
         // a row not among them: nothing
-        #expect(MacQueue.afterRemoving(99, before: before, now: before) == nil)
+        #expect(MacQueue.afterRemoving(99, before: before, now: before, takenOut: []) == nil)
     }
 
     @Test func deleteAgainTakesTheNextOneOut() {
         var drawn = [10, 11, 4, 5, 6]
         var selected: Int? = 11
         var taken: [Int] = []
-        while let key = selected {
+        // (after review) a Delete for each row and one more, never `while`: a rule that bounces fails, never hangs
+        for _ in 0...drawn.count {
+            guard let key = selected else { break }
             let before = drawn
             drawn.removeAll { $0 == key }
             taken.append(key)
-            selected = MacQueue.afterRemoving(key, before: before, now: drawn)
+            selected = MacQueue.afterRemoving(key, before: before, now: drawn, takenOut: [])
         }
         #expect(taken == [11, 4, 5, 6, 10])
+        #expect(selected == nil)
         #expect(drawn.isEmpty)
     }
 
     @Test func aRemovalHeldForTheNextSongStillMovesTheSelectionOn() {
         // in a song's last moments the queue holds the edit until the next song: the row is still drawn meanwhile
         let before = [10, 11, 4]
-        #expect(MacQueue.afterRemoving(11, before: before, now: before) == 4)
-        #expect(MacQueue.afterRemoving(4, before: before, now: before) == 11)
+        #expect(MacQueue.afterRemoving(11, before: before, now: before, takenOut: []) == 4)
+        #expect(MacQueue.afterRemoving(4, before: before, now: before, takenOut: []) == 11)
+    }
+
+    @Test func deleteAgainAndAgainWhileTheRemovalsAreHeldPassesThoseTakenOut() {
+        // (after review) Playing Next 10, 11, 4 in a song's last moments, 11 selected: every removal held, every row
+        // still drawn - Delete takes 11 and selects 4, then 4 and selects 10, then 10 and selects nothing. Never one
+        // already taken out (which bounced the selection between 11 and 4, and 10 was never reached)
+        let drawn = [10, 11, 4]
+        var takenOut: Set<Int> = []
+        var selected: Int? = 11
+        var taken: [Int] = []
+        var chosen: [Int?] = []
+        // a Delete for each row and one more, never `while`: the bouncing rule fails here, never hangs
+        for _ in 0...drawn.count {
+            guard let key = selected else { break }
+            takenOut.insert(key)
+            taken.append(key)
+            selected = MacQueue.afterRemoving(key, before: drawn, now: drawn, takenOut: takenOut)
+            chosen.append(selected)
+        }
+        #expect(taken == [11, 4, 10])
+        #expect(chosen == [4, 10, nil])
+        // the same from the list's head: 10, then 11, then 4
+        var fromHead: [Int?] = []
+        var gone: Set<Int> = []
+        var at: Int? = 10
+        for _ in 0...drawn.count {
+            guard let key = at else { break }
+            gone.insert(key)
+            at = MacQueue.afterRemoving(key, before: drawn, now: drawn, takenOut: gone)
+            fromHead.append(at)
+        }
+        #expect(fromHead == [11, 4, nil])
+    }
+
+    @Test func theQueueCatchingUpFirstMovesNothing() {
+        // (after review) Delete on 11 as the song playing ends: the queue catches up with the player first - 10 begins,
+        // leaving the songs to come - and then takes 11 out. The rows shifted up one: the song after 11 (4) is
+        // selected by its key, never the one now in 11's place (5)
+        let before = [10, 11, 4, 5]
+        #expect(MacQueue.afterRemoving(11, before: before, now: [4, 5], takenOut: []) == 4)
+        // the last song, the rows shifted: the new last, by key
+        #expect(MacQueue.afterRemoving(5, before: before, now: [11, 4], takenOut: []) == 4)
+        // a removal still held across the catch-up (11 taken out before, still drawn): passed by
+        #expect(MacQueue.afterRemoving(4, before: [11, 4, 5], now: [11, 4, 5], takenOut: [11]) == 5)
+        #expect(MacQueue.afterRemoving(5, before: [11, 4, 5], now: [11, 4, 5], takenOut: [11, 4]) == nil)
     }
 }

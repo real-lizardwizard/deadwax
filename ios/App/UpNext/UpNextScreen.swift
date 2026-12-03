@@ -68,11 +68,12 @@ import SwiftUI
 /// colours) and gives the queue the keyboard; a double-click or Return plays it - a song to come jumped to, History's
 /// and an older song's rolled back to, the calls their taps make on the phone - and ↑ ↓ Home End move the selection.
 /// Delete, or a right-click's Remove, takes a song to come out at once (no question, as Edit's (-) asked none) and the
-/// selection goes to the song now in its place; the rows Edit left fixed (the song playing, History's, the older songs)
-/// have no Remove and Delete leaves them. A song to come drags to move within its group (`onMove`, outside Edit on the
-/// Mac alone), with no handle drawn. VoiceOver's Move up, Move down and Remove stay each song to come's actions. The
-/// queue's keys are heard only while it has the keyboard: Space and the player's own keys are never its. The phone's
-/// queue is exactly as it was: Edit, its (-), its handles, a tap that plays.
+/// selection goes to the next song to come after it - Delete (after review, App Design's ruling of 3 Dec) only with the
+/// pointer over the queue's list, a guard to be looked at again after James's checks; the rows Edit left fixed (the song
+/// playing, History's, the older songs) have no Remove and Delete leaves them. A song to come drags to move within its
+/// group (`onMove`, outside Edit on the Mac alone), with no handle drawn. VoiceOver's Move up, Move down and Remove stay
+/// each song to come's actions. The queue's keys are heard only while it has the keyboard: Space and the player's own
+/// keys are never its. The phone's queue is exactly as it was: Edit, its (-), its handles, a tap that plays.
 ///
 /// THE QUEUE'S COVERS (2 Dec - iphone-redesign.md "Changed 1 Dec: the queue's rows have covers and more room",
 /// iQueueCovers.dc.html; mac-redesign.md "Decided 1 Dec: the Mac's queue has covers too"; notes/ios.md "The queue's
@@ -109,6 +110,14 @@ struct UpNextScreen: View {
     @State private var picked: MacQueue.Row?
     /// (U3b) The Mac's queue has the keyboard: a click on a row gives it, and its keys are heard only then.
     @FocusState private var keys: Bool
+    /// (U3b, after review - App Design's ruling of 3 Dec) The pointer is over the Mac's queue's list (its onHover): Delete
+    /// takes a song out only then, never with the pointer on an album's tile or the player bar. A guard chosen because
+    /// nobody could run the app to see where the keyboard really goes - to be looked at again after James's checks.
+    @State private var pointerOver = false
+    /// (U3b, after review) The songs to come the Mac's queue took out since its rows last changed: in a song's last
+    /// moments the queue holds a removal for the next song, the row still drawn meanwhile - so the selection after a
+    /// Delete passes them by (MacQueue.afterRemoving) and Delete again takes the next one out, never one already gone.
+    @State private var takenOut: Set<Int> = []
     /// The entry a roll-back moved to (a tap above the card): its change of song keeps the scroll where it is - nothing
     /// above the row tapped changed, so the card is where the row was, under the finger.
     @State private var holdAt: Int?
@@ -351,8 +360,10 @@ struct UpNextScreen: View {
                     .contentMargins(.bottom, room(space.size.height, view), for: .scrollContent)
                     .environment(\.editMode, .constant(editing ? .active : .inactive))
                     //? (U3b) the Mac's keys, heard while the queue has the keyboard (a click on a row gives it): ↑ ↓ Home
-                    //? End and Return, the Mac's lists' own (listKeys), and Delete (deleteKey). None on the phone
-                    .modifier(MacQueueKeys(phone: phone, focused: $keys, press: { (key: ListKey) -> KeyPress.Result in
+                    //? End and Return, the Mac's lists' own (listKeys), and Delete (deleteKey) - (after review) Delete
+                    //? only with the pointer over this list (`pointerOver`). None on the phone
+                    .modifier(MacQueueKeys(phone: phone, focused: $keys, over: $pointerOver,
+                                           press: { (key: ListKey) -> KeyPress.Result in
                         pressed(key, order: order, card: card, past: past, proxy: proxy)
                     }, delete: deleted))
                     //? (app 0.8) an older page on its way: over the list's top, so nothing in it moves
@@ -403,8 +414,10 @@ struct UpNextScreen: View {
                     }
                     .onChange(of: editing) { _, _ in toCard(proxy) }
                     //? (U3b) the Mac's selection follows the rows: kept while its row is drawn, else none - never
-                    //? another row in its place (MacTable.kept), a played row (now the card) included
+                    //? another row in its place (MacTable.kept), a played row (now the card) included. (After review)
+                    //? The rows changed: whatever was taken out has gone, or is drawn again as the queue now is
                     .onChange(of: order) { _, now in
+                        takenOut = []
                         let kept = MacQueue.kept(picked, in: now)
                         if kept != picked { picked = kept }
                     }
@@ -991,18 +1004,21 @@ struct UpNextScreen: View {
     /// on the same row, so a double-click is a select and one play, never two. VoiceOver reads it as one element - its
     /// words, its download state, selected when it is - its action playing it. While deadwax can't be reached a song not
     /// on this Mac is dimmed (`.look`) and won't play (`playable`), but is still selected - and a song to come moved and
-    /// taken out, as Edit's rows were.
+    /// taken out, as Edit's rows were. (After review) VoiceOver reads it as dimmed then, as the row's button was before
+    /// U3b: the element alone is disabled - the clicks are outside it, and so are a song to come's Move and Remove
+    /// (macRow's actions), so those stay whole.
     private func macActs<Label: View>(_ label: Label, _ me: MacQueue.Row, said: String, songID: String,
                                       play: @escaping () -> Void) -> some View {
         label
             .modifier(UpNextDownload(songID: songID, part: .look))
-            .onTapGesture { click(MacQueue.clicked(me, count: 1), play: play) }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { click(MacQueue.clicked(me, count: 2), play: play) })
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(said)
             .accessibilityAddTraits(picked == me ? [.isButton, .isSelected] : .isButton)
             .modifier(UpNextDownload(songID: songID, part: .words))
             .accessibilityAction { play() }
+            .disabled(!playable(songID))
+            .onTapGesture { click(MacQueue.clicked(me, count: 1), play: play) }
+            .simultaneousGesture(TapGesture(count: 2).onEnded { click(MacQueue.clicked(me, count: 2), play: play) })
     }
 
     /// (U3b) A click on a row of the Mac's queue: the keyboard the queue's, the row selected - and, a double-click, played.
@@ -1025,28 +1041,28 @@ struct UpNextScreen: View {
 
     /// (U3b) Whether a row of the Mac's queue plays: not while deadwax can't be reached and its song isn't on this Mac -
     /// the dim's own rule (UpNextDownload), as its click did nothing then before.
-    private func playable(_ track: QueueTrack) -> Bool {
-        reachability.online || downloads.state(track.id).isHere
+    private func playable(_ songID: String) -> Bool {
+        reachability.online || downloads.state(songID).isHere
     }
 
     /// (U3b) A song to come played - its double-click, Return or VoiceOver's action: the phone's tap's own call (playRow's
     /// jump), made then and there with nothing awaited; focus to what plays next once the card is back at the top.
     private func playToCome(_ row: UpNextRow) {
-        guard playable(row.track) else { return }
+        guard playable(row.track.id) else { return }
         let next = Self.next(after: row.key, in: player.upNext)
         if player.jump(to: row.key) { focusAtCard = next.map { .row($0.key) } ?? noRow }
     }
 
     /// (U3b) History's row played again: historyRow's jump - the playing point rolled back to it.
     private func playAgain(_ row: UpNextRow) {
-        guard playable(row.track) else { return }
+        guard playable(row.track.id) else { return }
         guard player.jump(to: row.key) else { return }
         rolledTo(row.track)
     }
 
     /// (U3b) An older song played again: pastRow's roll-back.
     private func playPast(_ row: PastRow) {
-        guard playable(row.track) else { return }
+        guard playable(row.track.id) else { return }
         let handed = PlayHistory.brought(history.plays, queue: player.queue, key: row.key, setting: player.normalization)
         guard player.rollBack(handed.rows, floor: handed.floor) else { return }
         rolledTo(row.track)
@@ -1106,10 +1122,11 @@ struct UpNextScreen: View {
     }
 
     /// (U3b) Delete on the Mac's queue while it has the keyboard (Platform's deleteKey): the song to come selected taken
-    /// out (`macRemove`) - with nothing selected, or a row Edit left fixed (History's, an older song's), nothing.
+    /// out (`macRemove`) - with nothing selected, or a row Edit left fixed (History's, an older song's), nothing. (After
+    /// review, App Design's ruling of 3 Dec) And nothing with the pointer anywhere but over the queue (`pointerOver`).
     private func deleted() -> KeyPress.Result {
         let view = player.upNext
-        guard let key = MacQueue.removing(picked, in: view) else { return .ignored }
+        guard let key = MacQueue.removing(picked, in: view, pointerOver: pointerOver) else { return .ignored }
         let list = view.list?.rows ?? []
         if let at = view.added.firstIndex(where: { $0.key == key }) {
             macRemove(view.added[at], at: at, in: view.added)
@@ -1121,14 +1138,18 @@ struct UpNextScreen: View {
 
     /// (U3b) A song to come taken out on the Mac - Delete, its right-click's Remove, VoiceOver's Remove: at once, with no
     /// question (as Edit's (-)), said and focused as Edit's removal is (`remove`); and, the row selected, the selection
-    /// to the song now in its place, else the new last (MacQueue.afterRemoving) - so Delete again takes the next out, and
-    /// the selection never lands on the song playing that way.
+    /// to the next song to come after it, else the new last (MacQueue.afterRemoving) - so Delete again takes the next
+    /// out, and the selection never lands on the song playing that way. (After review) Every song taken out is kept in
+    /// `takenOut` until the rows change, so a removal the queue holds for the next song - its row still drawn - is passed
+    /// by.
     private func macRemove(_ row: UpNextRow, at index: Int, in rows: [UpNextRow]) {
         let before = MacQueue.toCome(player.upNext)
         let selected = picked == .entry(row.key)
         remove(row, at: index, in: rows)
+        takenOut.insert(row.key)
         guard selected else { return }
-        picked = MacQueue.afterRemoving(row.key, before: before, now: MacQueue.toCome(player.upNext)).map(MacQueue.Row.entry)
+        picked = MacQueue.afterRemoving(row.key, before: before, now: MacQueue.toCome(player.upNext), takenOut: takenOut)
+            .map(MacQueue.Row.entry)
     }
 
     /// Where VoiceOver's focus goes with no row left to go to: Done on the phone; (U3b) the Mac's queue has no Done - its
@@ -1371,7 +1392,8 @@ private struct UpNextDownload: ViewModifier {
         /// A row whose tap plays (the list's, Playing Next's, History's): dimmed, disabled, said.
         case row
         /// An Edit row's words and mark - and (U3b) a row of the Mac's queue: dimmed only - its minus and the List's
-        /// handle stay whole; the Mac's row is still selected, moved and taken out, and won't play (`playable`).
+        /// handle stay whole; the Mac's row is still selected, moved and taken out, and won't play (`playable`) - read as
+        /// dimmed by macActs' own `.disabled`, on its element alone.
         case look
         /// An Edit row's one element - and (U3b) a row of the Mac's queue: said only.
         case words
@@ -1470,10 +1492,14 @@ private struct QueueListLook: ViewModifier {
 /// (U3b) The Mac's queue's keys - its list taking the keyboard as the Mac's lists do (MacColumnList's, an artist page's):
 /// focusable with no ring, given the keyboard by a click on a row (`focused`), and while it has it ↑ ↓ Home End and
 /// Return (Platform's listKeys) and Delete (Platform's deleteKey). Nothing else is its - Space and the player's keys are
-/// never heard here. The phone's list exactly as before: no focus, no keys.
+/// never heard here. (After review, App Design's ruling of 3 Dec) And whether the pointer is over this list (`over`, its
+/// own onHover - nothing window-wide): Delete takes a song out only then. The first list whose keys are hosted on a
+/// SwiftUI List - every other Mac list hosts them on a ScrollView's LazyVStack (notes/ios.md, "The keyboard, and
+/// Escape"). The phone's list exactly as before: no focus, no keys, no hover.
 private struct MacQueueKeys: ViewModifier {
     let phone: Bool
     let focused: FocusState<Bool>.Binding
+    let over: Binding<Bool>
     let press: (ListKey) -> KeyPress.Result
     let delete: () -> KeyPress.Result
 
@@ -1487,6 +1513,7 @@ private struct MacQueueKeys: ViewModifier {
                 .focusEffectDisabled()
                 .listKeys(press)
                 .deleteKey(delete)
+                .onHover { (inside: Bool) -> Void in over.wrappedValue = inside }
         }
     }
 }

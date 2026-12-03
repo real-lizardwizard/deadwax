@@ -2762,13 +2762,14 @@ Playing** puts it away). The web app calls it Up Next:
   and ↓ move the selection a row at a time, past the song playing, which is never selected; Home and End (or ⌘↑ and
   ⌘↓) go to the top and the bottom; with nothing selected, ↓ picks the first song to come and ↑ the last you've
   played. **Delete** (⌫, or ⌦) takes the selected song out at once, with no question - as Edit's minus does - and
-  selects the song that took its place (the new last one, at the end), so Delete again takes the next. A
+  selects the next song (the new last one, at the end), so Delete again takes the next. Delete works only with the
+  pointer over the Queue's list: with it anywhere else - over the albums, the player bar - Delete takes nothing out. A
   **right-click** on a song to come has one item, **Remove**, which does the same. Drag a song to come up or down to
   move it within its group, with no handle. What you've played and the song playing can't be moved or taken out:
   Delete leaves them, and they have no right-click. The keys are the Queue's only after a click in it - Space and
   the player's keys work as everywhere - and Escape puts the panel away. While deadwax can't be reached, a dimmed song
   can still be selected, moved and taken out, but doesn't play. With VoiceOver each song to come keeps Move up, Move
-  down and Remove among its actions.
+  down and Remove among its actions, and a song that can't play offline is read as dimmed.
 - It closes by itself once nothing is queued.
 - **Downloads**: a song asked for shows the same mark as on its album's page, at the end of its line -
   grey filled for on the phone, dotted while waiting, a ring while it downloads, amber when it didn't
@@ -9216,13 +9217,21 @@ Queue (View > Queue).
   (the oldest song you've played that's loaded), End or ⌘↓ to the last song. Double-click a song to play it, then
   press ↓ straight away: the first song to come is lit; press ↑ instead: the song just before the one playing. Now
   click a song in the Library's List and press ↓: the Library's selection moves, not the Queue's. While the Queue has
-  the keyboard, Space still pauses and plays, and ⌘→ and ⌘← still skip.
-- **826 Delete.** **Not done yet.** Click a song under Playing Next and press Delete (⌫): it's gone at once, with no
-  question, and the song that took its place is lit. Press Delete again: that one goes too, and so on - when the last
-  song of the list goes, the new last song is lit, and the lit row never lands on the song playing. Try ⌦ (fn-⌫): the
-  same. With a song you've played lit, Delete does nothing; with nothing lit (just after a double-click), nothing.
-  ⌘⌫ (or ⇧, ⌥ or ⌃ with ⌫) doesn't take a song out. Is taking a song out with Delete too easy to do by mistake? Say if
-  it ever took one you didn't mean.
+  the keyboard, Space still pauses and plays, and ⌘→ and ⌘← still skip. If the keys do nothing at all, say so -
+  that's worth knowing.
+- **826 Delete.** **Not done yet.** Keep the pointer over the Queue's songs throughout, unless a step says otherwise.
+  Click a song under Playing Next and press Delete (⌫): it's gone at once, with no question, and the next song is lit.
+  Press Delete again: that one goes too, and so on - when the last song of the list goes, the new last song is lit,
+  and the lit row never lands on the song playing. Try ⌦ (fn-⌫): the same. With a song you've played lit, Delete
+  does nothing; with nothing lit (just after a double-click), nothing. ⌘⌫ (or ⇧, ⌥ or ⌃ with ⌫) doesn't take a song
+  out. Now the pointer: click a song under Playing Next, move the pointer onto the Albums grid without clicking and
+  press ⌫: nothing is taken out of the Queue. Move the pointer back over the Queue's songs and press ⌫: the lit song
+  goes. Click another song in the Queue, then click an album tile in the grid and press ⌫: nothing is taken out.
+  Last, with four songs under Playing Next, wait for the last few seconds of the song playing, click the second and
+  press ⌫ three times quickly: the second, third and fourth go, each once - none comes back, and the lit row doesn't
+  jump back and forth - and the first plays next as normal. Is taking a song out with Delete too easy to do by
+  mistake? Say if it ever took one you didn't mean. If Delete does nothing at all, even with the pointer over the
+  Queue, say so - that's worth knowing.
 - **827 Right-click Remove.** **Not done yet.** Right-click a song under Playing Next, and one in the album's list: a
   menu with one item, **Remove** - choose it: the song's gone at once, no question. Right-click a song you've played,
   and the song playing: no menu at all. Right-click a song that isn't lit while another is: it's removed and the lit
@@ -9238,13 +9247,15 @@ Queue (View > Queue).
   Press Escape with a song lit: the panel goes away at once, as from any tab. With the cursor in the Library's Find,
   Escape belongs to the field, as before.
 - **830 Offline.** **Not done yet.** With Wi-Fi off, a song that isn't downloaded on this Mac is dimmed. Click it: it's
-  lit. Double-click it or press Return: nothing plays. Delete and Remove still take it out, and a drag still moves it
-  (if 828 drags at all).
+  lit. Double-click it or press Return: nothing plays. Delete (with the pointer over the Queue) and Remove still take
+  it out, and a drag still moves it (if 828 drags at all).
 - **831 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5) and move through the Queue. A song to come reads
   "{title}, play now", a song you've played "{title}, play again", the lit one as selected. Open a song to come's
   actions (VO-⌘-Space): "Move {title} up" (not on the first of its group), "Move {title} down" (not on the last) and
   "Remove {title}", as in Edit before; Remove takes it out and VoiceOver says "{title} removed" and moves to the next
-  song (to **Shuffle** when none is left). VO-Space on a song plays it.
+  song (to **Shuffle** when none is left). VO-Space on a song plays it. Then with Wi-Fi off: a song that isn't
+  downloaded on this Mac is read as dimmed, and its actions still have Move up, Move down and Remove - Remove takes it
+  out. Say if it isn't read as dimmed, or if its actions are gone.
 - **832 Both phones and the Mac.** **Not done yet.** On the Mac: 823 to 831. On Green Anole, then on Ethan's phone (or
   "not done yet"): the phone's Queue is exactly as it was - a tap plays a song, **Edit** at the top gives each row its
   handle and red minus, **Done** ends it, and nothing is selected by a tap.

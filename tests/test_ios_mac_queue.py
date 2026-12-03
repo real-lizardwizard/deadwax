@@ -6,11 +6,15 @@ and 9 and its pins in deadwax-plans/u3-build.md): the dock's Queue works as the 
     in the lists' own selection colours; a double-click or Return plays it - the calls the phone's taps make, in the
     click, nothing awaited - and a double-click plays once. ↑ ↓ Home End move the selection (MacTable's rules).
   - Delete, or a right-click's one item, Remove, takes a song to come out at once - no question - through
-    `player.remove(key:)`, the selection going to the row now in its place. What moves or comes out is exactly what
-    Edit allowed: the song playing, History's and the older songs' rows stay fixed, with no Remove at all.
+    `player.remove(key:)`, the selection going to the next song to come after it (by key, past any removal the queue
+    still holds). What moves or comes out is exactly what Edit allowed: the song playing, History's and the older
+    songs' rows stay fixed, with no Remove in any form. (After review, App Design's ruling of 3 Dec) Delete only with
+    the pointer over the queue's list - its own onHover, nothing window-wide; the right-click's Remove and VoiceOver's
+    aren't Delete and don't ask.
   - A song to come drags to move (`onMove`, outside Edit on the Mac alone), no handle drawn.
   - The queue's keys only while it has the keyboard, through Platform's helpers; Escape is the panel's own key.
-  - VoiceOver keeps Move up, Move down and Remove as each song to come's actions.
+  - VoiceOver keeps Move up, Move down and Remove as each song to come's actions; offline, a song not on this Mac
+    reads as dimmed with them still offered.
   - The phone's queue exactly as it was: Edit, its (-), its tap (its phone-only parts by digest in
     test_ios_dock_look.py).
 
@@ -97,6 +101,14 @@ def test_a_click_selects_and_a_double_click_plays_once():
     assert ".onTapGesture { click(MacQueue.clicked(me, count: 1), play: play) }" in acts
     assert ".simultaneousGesture(TapGesture(count: 2).onEnded { click(MacQueue.clicked(me, count: 2), play: play) })" in acts
     assert acts.count("click(") == 2 and "onTapGesture(count:" not in queue
+    #? (after review) the whole of it, as `click` is: a Button (or a NavigationLink, a tap of its own) around the label
+    #? would make a single click play - the row is its label, one element, and its two gestures, nothing else
+    assert acts == ("label .modifier(UpNextDownload(songID: songID, part: .look)) .accessibilityElement(children: .ignore) "
+                    ".accessibilityLabel(said) .accessibilityAddTraits(picked == me ? [.isButton, .isSelected] : "
+                    ".isButton) .modifier(UpNextDownload(songID: songID, part: .words)) .accessibilityAction { play() } "
+                    ".disabled(!playable(songID)) .onTapGesture { click(MacQueue.clicked(me, count: 1), play: play) } "
+                    ".simultaneousGesture(TapGesture(count: 2).onEnded { click(MacQueue.clicked(me, count: 2), play: "
+                    "play) })"), acts
     click = flat(member(queue, "private func click"))
     assert click == ("keys = true switch click { case .select(let row): picked = row case .open(let row): picked = row "
                      "play() }"), click
@@ -116,13 +128,13 @@ def test_a_click_selects_and_a_double_click_plays_once():
 def test_every_play_is_the_phones_own_call_made_in_the_click():
     queue = code(QUEUE)
     #? a song to come: playRow's jump; History's: historyRow's; an older song's: pastRow's roll-back
-    assert ("guard playable(row.track) else { return } let next = Self.next(after: row.key, in: player.upNext) "
+    assert ("guard playable(row.track.id) else { return } let next = Self.next(after: row.key, in: player.upNext) "
             "if player.jump(to: row.key) { focusAtCard = next.map { .row($0.key) } ?? noRow }") == flat(
         member(queue, "private func playToCome"))
     assert flat(member(queue, "private func playAgain")) == (
-        "guard playable(row.track) else { return } guard player.jump(to: row.key) else { return } rolledTo(row.track)")
+        "guard playable(row.track.id) else { return } guard player.jump(to: row.key) else { return } rolledTo(row.track)")
     assert flat(member(queue, "private func playPast")) == (
-        "guard playable(row.track) else { return } let handed = PlayHistory.brought(history.plays, queue: player.queue, "
+        "guard playable(row.track.id) else { return } let handed = PlayHistory.brought(history.plays, queue: player.queue, "
         "key: row.key, setting: player.normalization) guard player.rollBack(handed.rows, floor: handed.floor) else { "
         "return } rolledTo(row.track)")
     #? nothing awaited before any of them: the click, the key and the action call straight through
@@ -133,7 +145,7 @@ def test_every_play_is_the_phones_own_call_made_in_the_click():
         for awaited in ("await", "Task", "async", "DispatchQueue"):
             assert awaited not in text, (name, awaited)
     #? offline, a song not on this Mac doesn't play - the dim's own rule
-    assert flat(member(queue, "private func playable")) == "reachability.online || downloads.state(track.id).isHere"
+    assert flat(member(queue, "private func playable")) == "reachability.online || downloads.state(songID).isHere"
     dim = flat(member(queue, "private struct UpNextDownload: ViewModifier".replace("private ", "")))
     assert "let notHere = !reachability.online && !state.isHere" in dim
     #? VoiceOver's default action plays it too
@@ -160,9 +172,10 @@ def test_the_keys_are_heard_only_while_the_queue_has_the_keyboard():
     queue = code(QUEUE)
     keys = flat(member(queue, "private struct MacQueueKeys: ViewModifier".replace("private ", "")))
     assert ("if phone { content } else { content .focusable() .focused(focused) .focusEffectDisabled() "
-            ".listKeys(press) .deleteKey(delete) }") in keys
+            ".listKeys(press) .deleteKey(delete) .onHover { (inside: Bool) -> Void in over.wrappedValue = inside } }") in keys
     body = queue_body()
-    assert (".modifier(MacQueueKeys(phone: phone, focused: $keys, press: { (key: ListKey) -> KeyPress.Result in "
+    assert (".modifier(MacQueueKeys(phone: phone, focused: $keys, over: $pointerOver, press: { (key: ListKey) -> "
+            "KeyPress.Result in "
             "pressed(key, order: order, card: card, past: past, proxy: proxy) }, delete: deleted))") in body
     #? a click gives the queue the keyboard; nothing else does
     assert queue.count("keys = true") == 1 and "keys = true" in member(queue, "private func click")
@@ -185,15 +198,15 @@ def test_delete_and_remove_take_out_a_song_to_come_at_once():
     queue = code(QUEUE)
     deleted = flat(member(queue, "private func deleted"))
     #? with nothing selected, or a row Edit left fixed, nothing (Core's MacQueue.removing: the songs to come alone)
-    assert deleted.startswith("let view = player.upNext guard let key = MacQueue.removing(picked, in: view) else { "
-                              "return .ignored }"), deleted
+    assert deleted.startswith("let view = player.upNext guard let key = MacQueue.removing(picked, in: view, "
+                              "pointerOver: pointerOver) else { return .ignored }"), deleted
     assert "macRemove(view.added[at], at: at, in: view.added)" in deleted and "macRemove(list[at], at: at, in: list)" in deleted
     #? both through Edit's own removal - player.remove(key:), said and focused as it was - and no question asked
     remove = flat(member(queue, "private func macRemove"))
     assert remove == ("let before = MacQueue.toCome(player.upNext) let selected = picked == .entry(row.key) "
-                      "remove(row, at: index, in: rows) guard selected else { return } picked = "
-                      "MacQueue.afterRemoving(row.key, before: before, now: MacQueue.toCome(player.upNext))"
-                      ".map(MacQueue.Row.entry)"), remove
+                      "remove(row, at: index, in: rows) takenOut.insert(row.key) guard selected else { return } picked "
+                      "= MacQueue.afterRemoving(row.key, before: before, now: MacQueue.toCome(player.upNext), takenOut: "
+                      "takenOut) .map(MacQueue.Row.entry)"), remove
     assert "player.remove(key: row.key)" in flat(member(queue, "private func remove"))
     for asks in (".confirmationDialog(", ".alert(", "role: .destructive"):
         assert asks not in queue, asks
@@ -203,9 +216,22 @@ def test_delete_and_remove_take_out_a_song_to_come_at_once():
                     "macRemove(row, at: index, in: rows) }"), item
     assert queue.count(".macContextMenu") == 1
     assert ".macContextMenu { removeItem(row, at: index, in: rows) }" in flat(member(queue, "private func macRow"))
-    for fixed in ("private func macHistoryRow", "private func macPastRow", "private func macPlaying",
-                  "private func macActs"):
-        assert "macContextMenu" not in member(queue, fixed) and "removeItem" not in member(queue, fixed), fixed
+    #? (after review) the rows Edit left fixed - History's, the older songs', the song playing's - offer no Remove in
+    #? any form: no right-click, no VoiceOver action (Remove, or any action of their own), no removal called, no swipe;
+    #? macActs, every row's, adds only VoiceOver's play. Read from their members and from where the body draws them
+    body = queue_body()
+    drawn = body[body.index("ForEach(Array(past.enumerated())"):body.index("if view.repeatOne")]
+    assert "macPastRow(row)" in drawn and "macHistoryRow(row)" in drawn and "macPlaying(playing)" in drawn
+    removals = ("macContextMenu", "contextMenu", "removeItem", "macRemove", "remove(row, at", "player.remove",
+                "UpNextWords.remove", "accessibilityActions", "accessibilityAction(named", "swipeActions", "onDelete")
+    for name, text in (("private func macHistoryRow", member(queue, "private func macHistoryRow")),
+                       ("private func macPastRow", member(queue, "private func macPastRow")),
+                       ("private func macPlaying", member(queue, "private func macPlaying")),
+                       ("private func macActs", member(queue, "private func macActs")),
+                       ("the body's rows above the songs to come", drawn)):
+        for removal in removals:
+            assert removal not in text, (name, removal)
+    assert flat(member(queue, "private func macActs")).count("accessibilityAction") == 1
     assert ".disabled(" not in item
     words = (CORE / "UpNextView.swift").read_text(encoding="utf-8")
     assert 'public static let removeItem = "Remove"' in words
@@ -215,7 +241,14 @@ def test_delete_and_remove_take_out_a_song_to_come_at_once():
 def test_the_selection_follows_the_rows():
     body = queue_body()
     #? kept while its row is drawn, else none - never another row in its place (MacTable.kept)
-    assert ".onChange(of: order) { _, now in let kept = MacQueue.kept(picked, in: now) if kept != picked { picked = kept } }" in body
+    assert (".onChange(of: order) { _, now in takenOut = [] let kept = MacQueue.kept(picked, in: now) if kept != picked "
+            "{ picked = kept } }") in body
+    #? (after review) the songs taken out since the rows last changed: added by every removal of the Mac's, forgotten
+    #? when the rows change - so a removal the queue holds for the next song is passed by (Core's afterRemoving, by key)
+    queue = code(QUEUE)
+    assert "@State private var takenOut: Set<Int> = []" in queue
+    assert queue.count("takenOut.insert(") == 1 and "takenOut.insert(row.key)" in member(queue, "private func macRemove")
+    assert queue.count("takenOut = ") == 1
     #? the lists' rules reached through Core's MacQueue (the very same - DeadwaxKit's MacQueueTests): UpNextScreen is both
     #? devices' file, and names no MacTable (test_ios_mac_reach.py's zones)
     assert "MacTable" not in reach.bare((APP / QUEUE).read_text(encoding="utf-8"))
@@ -282,3 +315,55 @@ def test_the_selected_row_is_in_the_lists_own_colours():
         "private func macRow", "private func macHistoryRow", "private func macPastRow", "private func macActs",
         "private func removeItem", "struct MacQueueKeys: ViewModifier"))
     assert dock.old_look(drawn) == []
+
+
+# ----------------------------------------------------------------------------- after review: Delete and the pointer
+
+def test_delete_takes_a_song_out_only_with_the_pointer_over_the_queue():
+    #? App Design's ruling of 3 Dec: Delete removes the selected row only while the pointer is over the queue - an
+    #? onHover on the queue's own list in the panel's Queue tab, nothing window-wide; anywhere else Delete does nothing
+    queue = code(QUEUE)
+    assert "@State private var pointerOver = false" in queue
+    keys = flat(member(queue, "private struct MacQueueKeys: ViewModifier".replace("private ", "")))
+    assert ".onHover { (inside: Bool) -> Void in over.wrappedValue = inside }" in keys
+    #? the one hover in the file, the Mac's alone (the phone's branch is `content`), on the List the keys are on
+    assert queue.count(".onHover") == 1 and keys.count("if phone { content } else {") == 1
+    assert "over: $pointerOver" in queue_body() and queue.count("$pointerOver") == 1
+    #? nothing else sets it, and Delete alone asks it - through Core's rule, which refuses a removal with the pointer
+    #? away (MacQueueTests' deleteTakesNothingOutWithThePointerAwayFromTheQueue)
+    assert "pointerOver = " not in queue.replace("@State private var pointerOver = false", "")
+    assert re.findall(r"\bpointerOver\b", queue).count("pointerOver") == 4, re.findall(r"\bpointerOver\b", queue)
+    assert "MacQueue.removing(picked, in: view, pointerOver: pointerOver)" in flat(member(queue, "private func deleted"))
+    core = flat((CORE / "MacQueue.swift").read_text(encoding="utf-8"))
+    assert ("public static func removing(_ selected: Row?, in view: UpNextView, pointerOver: Bool) -> Int? { guard "
+            "pointerOver else { return nil }") in core
+    #? unguarded: the right-click's Remove and VoiceOver's (macRemove), and the keys that take nothing out
+    for name in ("private func macRemove", "private func removeItem", "private func macRow", "private func pressed",
+                 "private func play("):
+        assert "pointerOver" not in member(queue, name.rstrip("(")), name
+
+
+# ----------------------------------------------------------------------------- after review: VoiceOver offline
+
+def test_a_song_not_on_this_mac_reads_as_dimmed_offline_with_move_and_remove_still_offered():
+    queue = code(QUEUE)
+    acts = flat(member(queue, "private func macActs"))
+    #? the element disabled - read as dimmed, as the row's button (UpNextDownload's `.row`) was before U3b - by the dim's
+    #? own rule; its default action inside it, so it no longer offers a play that does nothing
+    element = acts.index(".accessibilityElement(children: .ignore)")
+    default = acts.index(".accessibilityAction { play() }")
+    disabled = acts.index(".disabled(!playable(songID))")
+    assert element < default < disabled, acts
+    #? the clicks outside it, so a dimmed row is still selected
+    assert disabled < acts.index(".onTapGesture {") < acts.index(".simultaneousGesture(")
+    #? a song to come's Move up, Move down and Remove are macRow's, added outside macActs - never under its `.disabled`
+    row = flat(member(queue, "private func macRow"))
+    assert row.index("return macActs(") < row.index(".accessibilityActions {"), row
+    assert ".disabled(" not in row
+    #? the one `.disabled` of the Mac's rows, and the dim's rule the same as the plays'
+    mac = "".join(member(queue, name) for name in ("private func macRow", "private func macHistoryRow",
+                                                    "private func macPastRow", "private func macActs"))
+    assert mac.count(".disabled(") == 1
+    assert flat(member(queue, "private func playable")) == "reachability.online || downloads.state(songID).isHere"
+    dim = flat(member(queue, "struct UpNextDownload: ViewModifier"))
+    assert "case .row: content .opacity(notHere ? Palette.off : 1) .disabled(notHere)" in dim
