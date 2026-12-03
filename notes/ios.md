@@ -789,6 +789,138 @@ patch before Search's slice 2. The web doesn't change.
   MockTransport's. How long the chain takes from James's server, what an outage really answers (a 503, a hang, a
   404), and the phone drawing them (slice 2) are unwatched.
 
+### The Archive's original (2.1.72)
+
+The apps' full-size cover viewer (iPhone and Mac; its app side lands later, on `ios`) could get a MusicBrainz
+pressing's cover only as the Archive's 1200 px thumbnail. `GET /deadwax/coverart/{kind}/{mbid}?size=full` now passes
+on the front AS IT WAS UPLOADED: the Archive's bare `/{kind}/{mbid}/front`. The default is still `250`, and nothing
+about 250, 500 and 1200 changed - their cap (4 MB), deadline (20 s), the ask's 7 s, the six turns, PENDING_MAX, the
+keeping and every answer. Two lines they share were touched: `_pending()` leaves originals out of the thumbnails'
+count, and `Front.etag` is worked out once a Front (a `cached_property`) instead of at each read - the same tag.
+
+What an original keeps of the relay, unchanged: `release` or `release-group` only, MBID_PATTERN, every redirect
+checked by `on_the_archive()` and at most FRONT_REDIRECTS of them, only an image type passed on, `Accept-Encoding:
+identity` on every hop and an encoded answer refused unread, the bytes counted as they come off the wire, a deadline
+on the whole fetch, 404 / 502 / 504 with WORDS and `no-store`, a 200 with an ETag of its bytes and COVER_CACHE,
+GuardMedia's headers, never gzipped. Any other `size` is a 422 before anything is asked (`Full`, `original`, `max`…).
+
+What is its own (src/api/coverart_endpoint.py FRONT_ORIGINAL = "full", kept out of FRONT_SIZES, which stay the sizes
+the folder holds; src/coverart_cache.py `CoverRelay._original()`):
+
+- **The cap**: FRONT_ORIGINAL_MAX_BYTES, 30 MB - the apps' own cap for an original cover from Navidrome. A
+  Content-Length past it is refused unread, a body refused as soon as it passes. `front()` picks the cap and the
+  deadline by size and hands the cap to `_follow()`; both are read at each call.
+- **Never kept.** `_original()` never reads the folder and `_fetch()` never puts an original in it: nothing in
+  `deadwax-covers`, nothing counted in KEPT_MAX_BYTES, the folder not even made by an ask for one. One 15 MB
+  original would push a hundred thumbnails out. Its bytes live from the fetch to the answers sent.
+
+The five things left to decide here, and what was chosen:
+
+1. **Memory: ORIGINALS_AT_ONCE = 2, a turn of their own.** A second semaphore beside the thumbnails' six (one pair
+   per event loop), so at most two originals are being read - 60 MB - whatever the thumbnails are doing, and neither
+   kind waits on the other: a Search list filling the six doesn't hold the viewer up, and two originals don't hold a
+   list up. ORIGINALS_PENDING_MAX = 8 under way at most (fetching or waiting a turn), counted apart from PENDING_MAX;
+   one more is a 502 at once, nothing remembered, said once in the log. One waiting holds nothing, and couldn't be
+   answered anyway once the two ahead of it had used its ask's wait, so the queue is short. Asks at once for one
+   original share one fetch (single flight, the same `_flights` table under the key `(kind, mbid, "full")`), and
+   are handed the same `Front` - one copy between them. **What isn't bounded by a count**, said plainly as the
+   pictures' relay says it: (a) for a moment as a fetch hands over, its bytearray and the `bytes` made of it both
+   exist (one fetch at a time - it is one thread); (b) an answer being SENT holds its original until the phone has
+   read it - uvicorn writes the body to the connection in one piece, and h11 copies it - so a phone reading slowly,
+   or gone quiet, keeps up to 30 MB alive until its connection ends. Holding a turn through the send would bound
+   that, and was not done: a phone that walks out of range mid-download would then hold one of two turns for as
+   long as TCP takes to give up, which is worse than 30 MB for that long.
+2. **Time: the fetch has 60 s, and the ask waits for it.** FRONT_ORIGINAL_DEADLINE_SECONDS = 60 for the whole fetch,
+   every hop and the body (httpx's 10 s between pieces, 5 to connect, as the thumbnails'). For a thumbnail a slow
+   fetch costs that ask its answer (ANSWER_SECONDS, 7) and the NEXT ask finds the cover kept; for an original
+   nothing is kept, so an ask that gave up early would throw the fetch's work away every time. So the ask waits
+   ORIGINAL_ANSWER_SECONDS = 75: the fetch's whole minute, and a quarter of one for its turn (the turn's wait is
+   outside the fetch's deadline, as the thumbnails' is - the deadline is the Archive's). An ask past 75 s is a 504
+   with nothing remembered. **A client that goes away**: uvicorn does not cancel a handler when its client
+   disconnects (src/routes/download.py `unless_abandoned` is the same finding, v0.9.2), so the ask would wait on, and
+   the fetch would read up to 30 MB for nobody while holding one of two turns - a person flicking through covers
+   would queue their own viewer behind fetches they had left. The route hands the relay `request.is_disconnected`
+   (no middleware: the app's are plain ASGI, which is what lets that work), a waiting ask looks every
+   GONE_CHECK_SECONDS (1), and leaves when its client has gone; **a fetch is cancelled when its last ask leaves** -
+   by going, or by giving up at 75 s - counted per fetch in `_asking`. Nothing is remembered of a fetch cancelled. A
+   fetch being cancelled is never joined (`task.cancelling()`): the next ask starts its own.
+3. **What is remembered: the thumbnails' memory, under the original's own key, with one exception.** A 404 for
+   MISS_SECONDS and a failure for FAILED_SECONDS, keyed `(kind, mbid, "full")` - per size, as each thumbnail size's
+   is (tests pin that, and it was left alone: a 404 for `front` does mean no front at all, but the viewer opens on a
+   cover the app is already showing, so there is little to save by spreading it). An outage holds in both
+   directions - one an original finds (unreachable, 429, 5xx) holds every cover not kept for OUTAGE_SECONDS, and one
+   a thumbnail finds answers an original 502 at once: an outage is an outage. **The exception: an original that was
+   too slow (ArchiveSlow) holds only itself.** Megabytes from a slow archive.org running out a minute say little
+   about whether a 41 KB thumbnail can be had, and holding every cover for 30 s each time a big scan is slow would
+   make the viewer break Search. (It is every ArchiveSlow, a connect timeout too: one rule. A thumbnail asked next
+   finds a real outage for itself.) A slow original's 504 is still remembered FAILED_SECONDS, so a retry inside
+   half a minute is a 504 at once rather than another minute.
+4. **The phone's caching: the same ETag and Cache-Control, and a 304 from the tag alone.** The 200 carries an ETag
+   of its bytes and COVER_CACHE (private, a week) as a thumbnail's does. Nothing is kept to answer a conditional ask
+   from, so after each fetch the relay remembers the original's TAG - a 26-character string per original, in memory
+   (`_tags`, at most REMEMBERED) - and `original_tag()` gives it back while it is trusted: FRESH_SECONDS, 30 days,
+   as long as a kept thumbnail is answered without asking. The route checks it first: an If-None-Match naming it is
+   a 304 with the Archive not asked. Dropped when the Archive answers 404. **Its limits**: a restart forgets every
+   tag (James's server restarts at each push to main), and after that - or after 30 days, or for a tag deadwax
+   never saw - the original is fetched to answer: still a 304 when its bytes are the same, so the phone downloads
+   nothing, but deadwax does. Keeping tags across restarts would be a cache built for this, and wasn't. And a 304
+   from memory can be up to 30 days behind a front an editor has changed, as a kept thumbnail can.
+5. **Buffered, not streamed.** Passing the body through as it arrives would have kept deadwax's memory flat and the
+   phone's progress moving, and it breaks three things: the ETag is of the bytes, which aren't known until the last
+   one; the cap, once a 200 has gone out, can only cut the connection instead of answering 502; and one fetch can't
+   be shared by two asks without a tee. So an original is read whole, bounded by the cap and the two turns, and then
+   sent. The price is the phone's: no byte arrives until deadwax has them all (below).
+
+**For the app** (nothing calls `size=full` yet):
+
+- **Wait longer than 75 s for this one ask.** `URLSessionTransport`'s 8 s (`timeoutIntervalForRequest`) would end it
+  while deadwax is still reading, since nothing is sent until the whole original is in. And CANCEL the request when
+  the viewer closes or moves on: that is what stops deadwax's fetch (within a second or so) and frees its turn.
+- **Fall back to `size=1200` on anything but a 200**: a 502 is also "this original is a PDF" (the Archive takes
+  them; its thumbnails are always JPEGs) or "it is past 30 MB", a 504 "archive.org was too slow for it".
+- An original can be a PNG, a GIF or a WebP as well as a JPEG; the type is the answer's Content-Type.
+
+**Verified, and not**
+
+- **pytest** (tests/test_coverart_relay.py "the original", and tests/test_coverart_client.py for ArchiveFronts asked
+  directly): the address (`front`, both kinds, the three hops, identity and the agent on each); each cap its own in
+  both directions, declared, counted and at the cap (small patched caps - nothing allocates 30 MB); nothing new in
+  the folder, its total unchanged, the folder not made, every ask fetching again; nothing of an original reachable
+  in memory once answered (a weak reference to its Front dies; no flight, no ask, one tag); waited for past a
+  thumbnail's wait and deadline; its own deadline a 504 that holds nothing else; the ask's own wait, and the fetch
+  stopped after it; two at once over six; turns apart in both directions; the pending caps apart; one fetch and one
+  Front for five asks; a client gone (alone: fetch cancelled, nothing remembered, the turn free; one of two: the
+  fetch kept; a fetch being cancelled never joined; through the route, with `Request.is_disconnected` said by hand);
+  a thumbnail's ask never looking for its client; a waiting ask a 502 when deadwax stops; 404 and its memory per
+  size; eight redirects off the Archive refused and unfollowed; six non-image types (a PDF) refused with the 1200
+  still served; an encoded original refused unread; an outage held both ways; a connect timeout a 504; a fault in
+  deadwax a 502; the 304 from the tag alone (weak, listed, `*`), per original, forgotten at a restart (then fetched
+  to answer 304), after FRESH_SECONDS, and at a 404; GuardMedia's headers and no gzip; the 422s. No deadline in them
+  is asserted with less than 1.5 s either side (notes/tooling.md, 2.1.66), and nothing waits a fixed few
+  milliseconds for a thing to have happened (`until()` looks until it has).
+- **Mutations, by hand** - thirty-three, each applied alone to a clean copy, the two files run, the source put
+  back and compared: the original asked as `front-full`; either kind under the other's cap; the declared length
+  unchecked; the bytes uncounted; the original put in the folder; the original answered by the thumbnails' rules;
+  its Front kept by the relay; either kind under the other's deadline; the ask waiting only ANSWER_SECONDS; a slow
+  original holding every cover; originals on the thumbnails' turns; three at once; the two kinds counted together;
+  no pending cap; every ask its own fetch; a fetch nobody waits for carrying on; the ask never looking; the fetch
+  cancelled when ANY ask leaves; a fetch being cancelled joined; the route not handing over its client; the ask
+  with no wait of its own; the route never answering from the tag; the tag trusted for ever; a 404 leaving the tag;
+  one tag for every original; the tag never remembered; redirects followed anywhere; any size taken; any type
+  passed on; an original's outage holding nothing; a thumbnail's ask looking for its client. Each fails at least one
+  test - several of them only after ten seconds or the ask's whole wait, since what they break is a wait ending.
+- **A real uvicorn (0.40.0, h11 - what the image runs), by hand, on 127.0.0.1**, the app from `start()` with a held
+  fake for the Archive and raw sockets for clients: a client that closed its connection mid-wait had its fetch
+  stopped 0.5 s later (inside GONE_CHECK_SECONDS), nothing remembered; of two clients on one original, the one that
+  stayed got its 200 (ETag, COVER_CACHE, nosniff, no Content-Encoding) after the other left; an If-None-Match naming
+  the tag was a 304 with nothing asked. httptools isn't installed here or in the image, so only h11 was seen.
+- **Not seen**: **nothing here has talked to the real Archive.** That `/{kind}/{mbid}/front` answers 307 to
+  `archive.org/download/mbid-<release>/mbid-<release>-<image>.jpg` and on to one of its servers is the Archive's
+  documentation and the shape of the thumbnails' chain seen on 2026-11-14 - the fake is built from that, not from an
+  answer. How big originals really are, how long archive.org takes to send 20 MB to James's server (whether 60 s is
+  enough is a guess), whether it sends them unencoded as it does thumbnails, and the viewer drawing one are
+  unwatched. No 30 MB body has been through it: the tests' are kilobytes.
+
 ## The artist pictures' relay (2.1.32)
 
 Phase 8's server change B (notes/ios-specs/phase8-managing.md on `ios`, sections 4 and 12, decision 1): the app's

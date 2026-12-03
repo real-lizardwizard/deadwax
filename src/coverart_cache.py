@@ -39,6 +39,27 @@ served longest ago go first, until the folder is back under TRIM_TO of it; one t
 and not kept, and none is written when the disk has less than player_cache.DISK_SPARE_BYTES to spare. Which was served
 when is kept in memory; after a start, the folder's files are ordered by when each was fetched.
 
+THE ORIGINAL (2.1.72, `size=full` - the front as it was uploaded, for the apps' full-size cover viewer). An original
+is megabytes where a thumbnail is kilobytes, so `CoverRelay._original()` answers it by rules of its own:
+
+  - NEVER KEPT: not read from the folder, not written to it, not counted in its 128 MB - one 15 MB original would push
+    a hundred thumbnails out. Its bytes live from the fetch to the answers sent; only its ETag is remembered, in
+    memory, as long as a kept thumbnail is trusted (FRESH_SECONDS), so a phone that still holds the original is told
+    so (the route's 304) without the Archive being asked. A restart forgets the tags.
+  - A TURN OF ITS OWN: ORIGINALS_AT_ONCE (2) fetch at once, apart from the thumbnails' six, so neither kind waits on
+    the other and at most two originals (FRONT_ORIGINAL_MAX_BYTES each) are being read; ORIGINALS_PENDING_MAX under
+    way at most, fetching or waiting, one more a 502 at once with nothing remembered. Counted apart from PENDING_MAX.
+  - THE ASK WAITS FOR THE FETCH: ORIGINAL_ANSWER_SECONDS, longer than the fetch's own deadline
+    (FRONT_ORIGINAL_DEADLINE_SECONDS) - nothing is kept, so an ask that gave up at the thumbnails' ANSWER_SECONDS
+    would throw the fetch's work away every time. Asks at once for one original share one fetch.
+  - A FETCH NOBODY WAITS FOR IS CANCELLED: uvicorn doesn't cancel a handler whose client has gone, so a waiting ask
+    looks every GONE_CHECK_SECONDS (`gone`, the route's request.is_disconnected) and leaves when it has; the fetch
+    stops when its last ask leaves, by going or by giving up, and its turn is the next original's. Nothing is
+    remembered of a fetch cancelled.
+  - WHAT IS REMEMBERED is the thumbnails' own, under the original's own key: a 404 for MISS_SECONDS, a failure for
+    FAILED_SECONDS, and an outage's hold in both directions - except that an original too slow holds only itself, as
+    a big upload from a slow archive.org says little about the Archive's thumbnails.
+
 ERRORS DEGRADE: a folder that can't be used (said once) or a disk that fails only means covers are fetched from the
 Archive each time; a fault in deadwax while fetching is a 502 with its traceback in the log, never an answer that
 hangs. What the Archive answered goes to deadwax's own log at info level - never the event log a listener's page reads.
@@ -56,11 +77,12 @@ import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from src import player_cache
-from src.api.coverart_endpoint import (FRONT_KINDS, FRONT_MAX_BYTES, FRONT_SIZES, MIME_EXTENSIONS, ArchiveDown,
-                                       ArchiveFronts, ArchiveRefused, ArchiveSlow, archive_fronts)
+from src.api.coverart_endpoint import (FRONT_KINDS, FRONT_MAX_BYTES, FRONT_ORIGINAL, FRONT_SIZES, MIME_EXTENSIONS,
+                                       ArchiveDown, ArchiveFronts, ArchiveRefused, ArchiveSlow, archive_fronts)
 from src.config import Config
 from src.logger import logger
 
@@ -82,7 +104,22 @@ FETCHING_AT_ONCE = 6
 #? The fetches under way, running or waiting their turn: a Search list of fifty fits, queued six at a time. Past it
 #? an ask for a cover not kept and not already being fetched is a 502 at once, and nothing is remembered of it.
 PENDING_MAX = 64
-#? misses and failures remembered at most, the oldest forgotten first
+#? (2.1.72) The originals (`size=full`) fetched at once, a turn apart from the thumbnails' six: each can hold
+#? FRONT_ORIGINAL_MAX_BYTES (30 MB) while it is read, so two are 60 MB being read at most, and a Search list filling
+#? the six never keeps the cover viewer waiting, nor the viewer a list.
+ORIGINALS_AT_ONCE = 2
+#? The originals under way, fetching or waiting their turn - counted apart from PENDING_MAX. One waiting holds nothing
+#? and can't be answered once the two ahead of it have used its ask's wait, so the queue is short: past it an ask is a
+#? 502 at once, nothing remembered.
+ORIGINALS_PENDING_MAX = 8
+#? How long an ask for an original waits: all of the fetch's own deadline (FRONT_ORIGINAL_DEADLINE_SECONDS, 60) and a
+#? quarter of a minute for its turn. Nothing of an original is kept, so giving up before the fetch would throw its
+#? work away every time; the apps wait longer than this for it.
+ORIGINAL_ANSWER_SECONDS = 75.0
+#? how often an ask waiting for an original looks whether anybody is still there to answer (src/routes/download.py's
+#? DISCONNECT_CHECK_SECONDS is the same idea)
+GONE_CHECK_SECONDS = 1.0
+#? misses and failures remembered at most, the oldest forgotten first - and originals' tags
 REMEMBERED = 4096
 #? a .part a stopped process left behind is cleared when the folder is first used, once it is this old
 LEFTOVER_SECONDS = 600
@@ -109,9 +146,10 @@ class Front:
     data: bytes
     mime: str
 
-    @property
+    @cached_property
     def etag(self) -> str:
-        #? of the bytes, as json_etag's: the same cover kept, fetched again, or never kept gives the same tag
+        #? of the bytes, as json_etag's: the same cover kept, fetched again, or never kept gives the same tag. Worked
+        #? out once a Front (2.1.72): an original's 30 MB is hashed on a worker thread, and not again by the route
         return '"' + hashlib.blake2b(self.data, digest_size=12).hexdigest() + '"'
 
 
@@ -332,15 +370,26 @@ class CoverRelay:
         self._failures: "OrderedDict[Key, tuple[float, int]]" = OrderedDict()
         self._down_until = 0.0
         self._flights: dict[Key, asyncio.Task] = {}
-        #? the turns at the Archive (FETCHING_AT_ONCE), one per event loop - a semaphore waited on belongs to its loop
-        self._turns: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore] | None = None
+        #? the turns at the Archive, one set per event loop - a semaphore waited on belongs to its loop: the
+        #? thumbnails' (FETCHING_AT_ONCE), then the originals' (ORIGINALS_AT_ONCE)
+        self._turns: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore, asyncio.Semaphore] | None = None
         #? said once while the fetches under way are at PENDING_MAX, again after they drain
         self._said_full = False
+        #? the same, of the originals and ORIGINALS_PENDING_MAX
+        self._said_originals = False
+        #? an original's fetch -> how many asks wait for it: at none, it is cancelled
+        self._asking: dict[asyncio.Task, int] = {}
+        #? an original's key -> (until when, its ETag): all that is remembered of one once it is answered
+        self._tags: "OrderedDict[Key, tuple[float, str]]" = OrderedDict()
 
-    async def answer(self, kind: str, mbid: str, size: str) -> Answer:
-        if kind not in FRONT_KINDS or size not in FRONT_SIZES:
+    async def answer(self, kind: str, mbid: str, size: str, gone=None) -> Answer:
+        """The answer for one front. `gone` is an original's alone (`size` FRONT_ORIGINAL): awaited now and then while
+        the ask waits, and true once nobody is there to answer - the route's request.is_disconnected."""
+        if kind not in FRONT_KINDS or (size not in FRONT_SIZES and size != FRONT_ORIGINAL):
             raise ValueError(f"not a front the relay passes on: {kind} at {size}")
         key = (kind, mbid, size)
+        if size == FRONT_ORIGINAL:
+            return await self._original(key, gone)
         try:
             kept = await asyncio.to_thread(self.kept.get, key)
         except Exception as e:
@@ -366,6 +415,52 @@ class CoverRelay:
         except TimeoutError:
             return Answer(504)
 
+    async def _original(self, key: Key, gone) -> Answer:
+        """An ask for the front as it was uploaded (2.1.72). Nothing is read from the folder or kept in it; the ask
+        waits for the whole fetch, shared with any other ask for the same original, and leaves when its client has
+        gone - the fetch cancelled once nobody waits for it, since nothing of it would be kept."""
+        held = self._held(key)
+        if held is not None:
+            return held
+        task = self._original_flight(key)
+        if task is None:
+            #? too many under way: nothing remembered, so it is asked again once they drain
+            return Answer(502)
+        self._asking[task] = self._asking.get(task, 0) + 1
+        loop = asyncio.get_running_loop()
+        until = loop.time() + ORIGINAL_ANSWER_SECONDS
+        try:
+            while not task.done():
+                left = until - loop.time()
+                if left <= 0:
+                    return Answer(504)
+                await asyncio.wait({task}, timeout=left if gone is None else min(left, GONE_CHECK_SECONDS))
+                if not task.done() and gone is not None and await gone():
+                    #? nobody reads this answer
+                    return Answer(504)
+        finally:
+            waiting = self._asking[task] - 1
+            if waiting:
+                self._asking[task] = waiting
+            else:
+                del self._asking[task]
+                if not task.done():
+                    task.cancel()
+        #? cancelled under it: deadwax stopping
+        return Answer(502) if task.cancelled() else task.result()
+
+    def original_tag(self, kind: str, mbid: str) -> str | None:
+        """The ETag of this original as deadwax last fetched it, while that is still trusted (FRESH_SECONDS, as a kept
+        thumbnail is) - or None: fetch it. What lets the route answer a phone that holds it, the Archive not asked."""
+        key = (kind, mbid, FRONT_ORIGINAL)
+        remembered = self._tags.get(key)
+        if remembered is None:
+            return None
+        if remembered[0] > self.clock():
+            return remembered[1]
+        del self._tags[key]
+        return None
+
     def _held(self, key: Key) -> Answer | None:
         """What is remembered of this cover - or of the Archive, while an outage holds - or None: ask it."""
         now = self.clock()
@@ -383,9 +478,11 @@ class CoverRelay:
             return Answer(502)
         return None
 
-    def _pending(self, loop: asyncio.AbstractEventLoop) -> int:
-        """The fetches under way on this event loop, running or waiting their turn."""
-        return sum(1 for task in self._flights.values() if not task.done() and task.get_loop() is loop)
+    def _pending(self, loop: asyncio.AbstractEventLoop, originals: bool = False) -> int:
+        """The fetches under way on this event loop, running or waiting their turn: the thumbnails', or the
+        originals' - each counted against its own cap, never the other's."""
+        return sum(1 for key, task in self._flights.items()
+                   if (key[2] == FRONT_ORIGINAL) is originals and not task.done() and task.get_loop() is loop)
 
     def _flight(self, key: Key) -> asyncio.Task | None:
         """The fetch of this cover under way, or a new one - or None when PENDING_MAX are under way already. A task left
@@ -405,30 +502,52 @@ class CoverRelay:
         task.add_done_callback(lambda done, key=key: self._landed(key, done))
         return task
 
+    def _original_flight(self, key: Key) -> asyncio.Task | None:
+        """The fetch of this original under way, or a new one - or None when ORIGINALS_PENDING_MAX are under way
+        already. One being cancelled (its last ask has just left) is never joined: a new one takes its place."""
+        loop = asyncio.get_running_loop()
+        task = self._flights.get(key)
+        if task is not None and not task.done() and not task.cancelling() and task.get_loop() is loop:
+            return task
+        if self._pending(loop, originals=True) >= ORIGINALS_PENDING_MAX:
+            if not self._said_originals:
+                self._said_originals = True
+                logger.info(f"covers: {ORIGINALS_PENDING_MAX} full-size covers are being fetched from the Archive "
+                            f"already - more are answered 502 until they are")
+            return None
+        task = loop.create_task(self._fetch(key))
+        self._flights[key] = task
+        task.add_done_callback(lambda done, key=key: self._landed(key, done))
+        return task
+
     def _landed(self, key: Key, task: asyncio.Task) -> None:
         if self._flights.get(key) is task:
             del self._flights[key]
         if self._said_full and self._pending(task.get_loop()) < PENDING_MAX:
             self._said_full = False
+        if self._said_originals and self._pending(task.get_loop(), originals=True) < ORIGINALS_PENDING_MAX:
+            self._said_originals = False
         if not task.cancelled():
             #? _fetch answers every failure itself; this only keeps asyncio from saying "never retrieved"
             task.exception()
 
-    def _turn(self) -> asyncio.Semaphore:
-        """This event loop's turns at the Archive."""
+    def _turn(self, original: bool = False) -> asyncio.Semaphore:
+        """This event loop's turns at the Archive: the thumbnails', or the originals' own."""
         loop = asyncio.get_running_loop()
         if self._turns is None or self._turns[0] is not loop:
-            self._turns = (loop, asyncio.Semaphore(FETCHING_AT_ONCE))
-        return self._turns[1]
+            self._turns = (loop, asyncio.Semaphore(FETCHING_AT_ONCE), asyncio.Semaphore(ORIGINALS_AT_ONCE))
+        return self._turns[2 if original else 1]
 
     async def _fetch(self, key: Key) -> Answer:
         kind, mbid, size = key
+        original = size == FRONT_ORIGINAL
         try:
             #? the wait for a turn is outside the fetch, and so outside its deadline
-            async with self._turn():
+            async with self._turn(original):
                 got = await self.fronts.front(kind, mbid, size)
         except ArchiveSlow as e:
-            return self._failed(key, 504, str(e), outage=True)
+            #? an original too slow holds only itself: megabytes from a slow archive.org aren't an outage
+            return self._failed(key, 504, str(e), outage=not original)
         except ArchiveDown as e:
             return self._failed(key, 502, str(e), outage=True)
         except ArchiveRefused as e:
@@ -440,12 +559,20 @@ class CoverRelay:
         if got is None:
             self._failures.pop(key, None)
             self._remember(self._misses, key, self.clock() + MISS_SECONDS)
-            await self._quietly(self.kept.drop, key)
+            if original:
+                self._tags.pop(key, None)
+            else:
+                await self._quietly(self.kept.drop, key)
             return Answer(404)
         front = Front(*got)
         self._failures.pop(key, None)
         self._misses.pop(key, None)
-        await self._quietly(self.kept.put, key, front)
+        if original:
+            #? never kept (the module's words): only its tag, worked out off the event loop - it can be 30 MB
+            tag = await asyncio.to_thread(lambda: front.etag)
+            self._remember(self._tags, key, (self.clock() + FRESH_SECONDS, tag))
+        else:
+            await self._quietly(self.kept.put, key, front)
         return Answer(200, front)
 
     @staticmethod

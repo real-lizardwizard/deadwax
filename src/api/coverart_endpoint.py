@@ -253,10 +253,17 @@ def extension_for(mime: str) -> str:
 # fetch, every hop and the body, has FRONT_DEADLINE_SECONDS. Three outcomes kept apart, as the AutoEq client keeps
 # them: a front, a 404 (the Archive has none: None), and a failure that says whether it looks like an outage
 # (ArchiveDown, ArchiveSlow) or belongs to this one answer (ArchiveRefused).
+#
+# (2.1.72) And the front as it was uploaded - `size=full`, the Archive's bare `front` - for the apps' full-size cover
+# viewer: the same client, hosts and checks, with a cap and a deadline of its own (FRONT_ORIGINAL_MAX_BYTES,
+# FRONT_ORIGINAL_DEADLINE_SECONDS), since an original is megabytes where a thumbnail is kilobytes.
 
-#? the kinds and sizes the Archive answers `front-<size>` for - the route takes only these
+#? the kinds and sizes the Archive answers `front-<size>` for - the route takes only these, and FRONT_ORIGINAL
 FRONT_KINDS = ("release", "release-group")
 FRONT_SIZES = ("250", "500", "1200")
+#? (2.1.72) the route's `size=full`: the Archive's bare `front`, the upload itself - never one of FRONT_SIZES, which
+#? are the sizes src/coverart_cache.py keeps on disk
+FRONT_ORIGINAL = "full"
 
 #? Every host a front may come from. The Archive answers with a redirect to archive.org, which redirects again to one
 #? of its own servers (ia800101.us.archive.org and the like) - so these two, archive.org's servers, and nothing else.
@@ -265,9 +272,16 @@ ARCHIVE_SUFFIX = ".archive.org"
 
 #? A 1200px thumbnail is a few hundred KB; past this it isn't a cover a phone should be sent
 FRONT_MAX_BYTES = 4 << 20
+#? (2.1.72) An original is whatever was uploaded - a scan can be tens of MB. 30 MB is the apps' own cap for an
+#? original cover from Navidrome; past it the viewer keeps the 1200px thumbnail.
+FRONT_ORIGINAL_MAX_BYTES = 30 << 20
 #? The whole fetch: every redirect and the body. The route waits less (src/coverart_cache.py ANSWER_SECONDS) - a
 #? slow Archive costs that ask its answer, not the fetch, whose cover the next ask finds kept.
 FRONT_DEADLINE_SECONDS = 20.0
+#? (2.1.72) The whole fetch of an original: archive.org is slow and an original is large, and nothing of it is kept,
+#? so the ask waits for all of it (src/coverart_cache.py ORIGINAL_ANSWER_SECONDS) rather than giving up early and
+#? throwing the fetch's work away every time.
+FRONT_ORIGINAL_DEADLINE_SECONDS = 60.0
 #? The Archive's chain is two or three hops (a release group's front is a release's, then archive.org, then its server)
 FRONT_REDIRECTS = 5
 #? between pieces, and to connect: an Archive that isn't there fails in seconds, not at the deadline
@@ -304,10 +318,13 @@ class ArchiveRefused(Exception):
 
 
 def front_address(kind: str, mbid: str, size: str) -> str:
-    """The Archive's address for a front at a thumbnail size. `kind`, `mbid` and `size` are the route's, already
-    checked: one of FRONT_KINDS, a lowercase UUID, one of FRONT_SIZES."""
-    if kind not in FRONT_KINDS or size not in FRONT_SIZES:
+    """The Archive's address for a front at a thumbnail size, or (FRONT_ORIGINAL) as it was uploaded - the bare
+    `front`. `kind`, `mbid` and `size` are the route's, already checked: one of FRONT_KINDS, a lowercase UUID, one of
+    FRONT_SIZES or FRONT_ORIGINAL."""
+    if kind not in FRONT_KINDS or (size not in FRONT_SIZES and size != FRONT_ORIGINAL):
         raise ValueError(f"not a front the relay asks for: {kind} at {size}")
+    if size == FRONT_ORIGINAL:
+        return f"{BASE_URL}/{kind}/{mbid}/front"
     return f"{BASE_URL}/{kind}/{mbid}/front-{size}"
 
 
@@ -337,18 +354,21 @@ class ArchiveFronts:
         self._client = None
 
     async def front(self, kind: str, mbid: str, size: str) -> tuple[bytes, str] | None:
-        """The front's bytes and type, None when the Archive has none - or ArchiveDown, ArchiveSlow, ArchiveRefused."""
-        what = f"the {kind} {mbid}'s front at {size}px"
+        """The front's bytes and type, None when the Archive has none - or ArchiveDown, ArchiveSlow, ArchiveRefused.
+        `size` is one of FRONT_SIZES, or FRONT_ORIGINAL for the upload itself, under its own cap and deadline."""
+        original = size == FRONT_ORIGINAL
+        what = f"the {kind} {mbid}'s front " + ("as it was uploaded" if original else f"at {size}px")
         address = httpx.URL(front_address(kind, mbid, size))
-        #? read at each call, so the tests can shorten it
-        deadline = FRONT_DEADLINE_SECONDS
+        #? both read at each call, so the tests can shorten them
+        deadline = FRONT_ORIGINAL_DEADLINE_SECONDS if original else FRONT_DEADLINE_SECONDS
+        most = FRONT_ORIGINAL_MAX_BYTES if original else FRONT_MAX_BYTES
         try:
             async with asyncio.timeout(deadline):
-                return await self._follow(address, what)
+                return await self._follow(address, what, most)
         except TimeoutError as e:
             raise ArchiveSlow(f"the Cover Art Archive took more than {deadline:g} s for {what}") from e
 
-    async def _follow(self, address: httpx.URL, what: str) -> tuple[bytes, str] | None:
+    async def _follow(self, address: httpx.URL, what: str, most: int) -> tuple[bytes, str] | None:
         headers = {"User-Agent": CoverArtClient.user_agent(), "Accept-Encoding": IDENTITY}
         for _ in range(FRONT_REDIRECTS + 1):
             host = address.host
@@ -379,15 +399,15 @@ class ArchiveFronts:
                                              f"{response.headers.get('content-encoding')!r}, though it was asked for "
                                              f"as it is")
                     declared = response.headers.get("content-length") or ""
-                    if declared.isdigit() and int(declared) > FRONT_MAX_BYTES:
+                    if declared.isdigit() and int(declared) > most:
                         raise ArchiveRefused(f"{what} was refused: {_amount(int(declared))}, past "
-                                             f"{_amount(FRONT_MAX_BYTES)}")
+                                             f"{_amount(most)}")
                     body = bytearray()
                     #? identity or nothing (sent_as_it_is, above), so nothing is decoded: what is counted is what came
                     async for piece in response.aiter_bytes():
                         body += piece
-                        if len(body) > FRONT_MAX_BYTES:
-                            raise ArchiveRefused(f"{what} was refused: more than {_amount(FRONT_MAX_BYTES)}")
+                        if len(body) > most:
+                            raise ArchiveRefused(f"{what} was refused: more than {_amount(most)}")
                     if not body:
                         raise ArchiveRefused(f"{host} answered {what} with nothing")
                     return bytes(body), mime

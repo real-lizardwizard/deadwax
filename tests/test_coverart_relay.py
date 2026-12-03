@@ -17,15 +17,24 @@ outage's hold, and a refusal that holds nothing else; one fetch for asks at once
 without asking, after a restart too, its folder private, its bound kept by the covers served longest ago; a kept
 cover too old answered at once and refreshed behind it; the ETag and its 304; GuardMedia's headers and no gzip. The
 route decided in tests/test_logins.py ROUTES, and a signed-out ask refused with logins on, are there.
+
+And (2.1.72) the original, `size=full` - the Archive's bare `front`, for the apps' full-size viewer - in its own
+section near the end: the address, its own cap (the thumbnails' unmoved), never on disk nor in memory once answered,
+its own deadline and the ask that waits for it, two at a time on turns of their own, one fetch for asks at once, a
+fetch nobody waits for stopped, what is remembered, the 304 from the tag alone. The fake Archive answers an original
+as its documentation says it does - `front` to `archive.org/download/mbid-<release>/mbid-<release>-<image>.jpg` - which
+nobody has seen by hand as the thumbnails' chain was.
 """
 
 import asyncio
+import gc
 import gzip
 import os
 import re
 import stat
 import sys
 import time
+import weakref
 from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -92,7 +101,8 @@ class Archive:
             return self.instead(request)
         host, path = request.url.host, request.url.path
         if host == "coverartarchive.org":
-            found = re.fullmatch(r"/(release|release-group)/([0-9a-f-]{36})/front-(250|500|1200)", path)
+            #? `front` alone is the upload itself (2.1.72): its image's own name, where a thumbnail's ends _thumb<size>
+            found = re.fullmatch(r"/(release|release-group)/([0-9a-f-]{36})/front(?:-(250|500|1200))?", path)
             if not found:
                 return httpx.Response(400, text="Bad request")
             kind, mbid, size = found.groups()
@@ -101,18 +111,18 @@ class Archive:
             if release is None:
                 return httpx.Response(404, headers={"content-type": "text/html; charset=utf-8"},
                                       text="<html><body>No cover art found.</body></html>")
-            return httpx.Response(307, headers={"location": f"https://archive.org/download/mbid-{release}/"
-                                                            f"mbid-{release}-{IMAGE}_thumb{size}.jpg"},
+            image = f"mbid-{release}-{IMAGE}_thumb{size}.jpg" if size else f"mbid-{release}-{IMAGE}.jpg"
+            return httpx.Response(307, headers={"location": f"https://archive.org/download/mbid-{release}/{image}"},
                                   text="See: ...")
         if host == "archive.org" and path.startswith("/download/"):
             return httpx.Response(302, headers={"location": f"https://{SERVER}/0/items/{path[len('/download/'):]}",
                                                 "content-type": "image/jpeg"})
         if host == SERVER:
-            found = re.fullmatch(r"/0/items/mbid-([0-9a-f-]{36})/mbid-\1-\d+_thumb(250|500|1200)\.jpg", path)
+            found = re.fullmatch(r"/0/items/mbid-([0-9a-f-]{36})/mbid-\1-\d+(?:_thumb(250|500|1200))?\.jpg", path)
             if found:
                 mbid, size = found.groups()
                 return httpx.Response(200, headers={"content-type": "image/jpeg"},
-                                      content=jpeg(size, self.releases.get(mbid, 1)))
+                                      content=jpeg(size or "full", self.releases.get(mbid, 1)))
         return httpx.Response(404, text="not here")
 
     def hosts(self) -> list[str]:
@@ -249,7 +259,8 @@ def test_250_is_what_is_asked_unless_another_size_is_given(env):
     assert env.archive.asked()[0].endswith("/front-250")
 
 
-@pytest.mark.parametrize("size", ["full", "0", "100", "2000", "0250", "250px", "-1", ""])
+@pytest.mark.parametrize("size", ["0", "100", "2000", "0250", "250px", "-1", "", "Full", "FULL", "original", "front",
+                                  "full ", "max"])
 def test_any_other_size_is_refused_with_422(env, size):
     assert cover(env, size=size).status_code == 422
     assert env.archive.requests == []
@@ -585,6 +596,7 @@ class CountedFronts:
         self.pause = pause
         self.held: asyncio.Event | None = None
         self.asked: list[str] = []
+        self.sizes: list[str] = []
         self.now = 0
         self.most = 0
 
@@ -593,6 +605,7 @@ class CountedFronts:
 
     async def front(self, kind: str, mbid: str, size: str):
         self.asked.append(mbid)
+        self.sizes.append(size)
         self.now += 1
         self.most = max(self.most, self.now)
         try:
@@ -1032,3 +1045,707 @@ def test_covers_go_out_under_the_media_guard_and_are_never_gzipped(env):
     assert "sandbox" in answer.headers["content-security-policy"]
     assert "content-encoding" not in answer.headers
     assert answer.headers["content-length"] == str(len(jpeg("250")))
+
+
+# ----------------------------------------------------------------- the original (2.1.72)
+#? `size=full`: the front as it was uploaded, for the apps' full-size cover viewer. Megabytes where a thumbnail is
+#? kilobytes - so a cap, a deadline and turns of its own, and never kept
+
+FULL = "full"
+
+
+async def drained(relay: CoverRelay) -> None:
+    """Every fetch under way finished or cancelled, and seen to have landed (a fetch already cancelled when this is
+    asked needs one more turn of the loop for that)."""
+    await settled(relay)
+    await asyncio.sleep(0)
+
+
+async def until(happened, within: float = 10.0) -> None:
+    """Wait for something that is about to happen, however slow the machine - a look every few milliseconds, and a
+    failure only if it never does. (A fixed sleep before the look is what fails on a slow runner: notes/tooling.md.)"""
+    began = time.monotonic()
+    while not happened():
+        assert time.monotonic() - began < within, "never happened"
+        await asyncio.sleep(0.005)
+
+
+def test_the_original_is_asked_as_the_bare_front_and_passed_on(env):
+    answer = cover(env, size=FULL)
+
+    assert answer.status_code == 200
+    assert answer.content == jpeg("full")
+    assert answer.headers["content-type"] == "image/jpeg"
+    assert answer.headers["cache-control"] == route.COVER_CACHE
+    assert answer.headers["etag"] == Front(jpeg("full"), "image/jpeg").etag
+    #? `front`, no size: the upload itself - through the same three hops, each checked
+    assert env.archive.asked() == [f"coverartarchive.org/release/{RELEASE}/front",
+                                   f"archive.org/download/mbid-{RELEASE}/mbid-{RELEASE}-{IMAGE}.jpg",
+                                   f"{SERVER}/0/items/mbid-{RELEASE}/mbid-{RELEASE}-{IMAGE}.jpg"]
+    assert all(request.headers["accept-encoding"] == "identity" for request in env.archive.requests)
+    assert all(request.headers["user-agent"] == f"deadwax/{__version__}" for request in env.archive.requests)
+
+
+def test_a_release_groups_original_is_the_archives_own_pick(env):
+    answer = cover(env, "release-group", GROUP, size=FULL)
+
+    assert answer.status_code == 200 and answer.content == jpeg("full")
+    assert env.archive.asked()[0] == f"coverartarchive.org/release-group/{GROUP}/front"
+
+
+def test_the_addresses_asked_are_exactly_these():
+    assert E.front_address("release", RELEASE, "full") == f"https://coverartarchive.org/release/{RELEASE}/front"
+    assert E.front_address("release-group", GROUP, "full") == f"https://coverartarchive.org/release-group/{GROUP}/front"
+    assert E.front_address("release", RELEASE, "500") == f"https://coverartarchive.org/release/{RELEASE}/front-500"
+    #? the original is no thumbnail size: the sizes kept on disk are still the three
+    assert E.FRONT_SIZES == ("250", "500", "1200") and E.FRONT_ORIGINAL == "full"
+    for kind, size in (("release", "huge"), ("release", ""), ("release", "front"), ("release", "Full"),
+                       ("artist", "full"), ("release", "full/../x")):
+        with pytest.raises(ValueError):
+            E.front_address(kind, RELEASE, size)
+
+
+def test_the_relay_takes_only_the_three_sizes_and_the_original(tmp_path):
+    relay = relay_over(tmp_path, CountedFronts())
+    for kind, size in (("release", "huge"), ("release", "Full"), ("artist", "full")):
+        with pytest.raises(ValueError):
+            asyncio.run(relay.answer(kind, RELEASE, size))
+
+
+def test_the_original_goes_out_under_the_media_guard_and_is_never_gzipped(env):
+    answer = env.client.get(f"/deadwax/coverart/release/{RELEASE}", params={"size": FULL},
+                            headers={"Accept-Encoding": "gzip"})
+
+    assert answer.status_code == 200
+    assert answer.headers["x-content-type-options"] == "nosniff"
+    assert "sandbox" in answer.headers["content-security-policy"]
+    assert "content-encoding" not in answer.headers
+    assert answer.headers["content-length"] == str(len(jpeg("full")))
+
+
+# ---- its own cap
+
+def test_the_caps_are_30_mb_for_an_original_and_still_4_for_a_thumbnail():
+    assert E.FRONT_ORIGINAL_MAX_BYTES == 30 << 20
+    assert E.FRONT_MAX_BYTES == 4 << 20
+
+
+def test_an_original_declared_past_its_cap_is_refused_unread(env, monkeypatch):
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_MAX_BYTES", 10_000)
+    stream = Pieces([b"x" * 1000] * 20)
+    env.archive.instead = lambda request: httpx.Response(
+        200, headers={"content-type": "image/jpeg", "content-length": "20000"}, stream=stream)
+
+    assert cover(env, size=FULL).status_code == 502
+    assert stream.taken == 0
+
+
+def test_an_original_that_runs_past_its_cap_is_refused_as_soon_as_it_does(env, monkeypatch):
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_MAX_BYTES", 10_000)
+    stream = Pieces([b"x" * 1000] * 50)
+    env.archive.instead = lambda request: httpx.Response(200, headers={"content-type": "image/jpeg"}, stream=stream)
+
+    assert cover(env, size=FULL).status_code == 502
+    #? the eleventh piece passes the cap: nothing after it is read
+    assert stream.taken == 11
+
+
+def test_an_original_at_its_cap_is_passed_on(env, monkeypatch):
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_MAX_BYTES", 10_000)
+    env.archive.instead = lambda request: httpx.Response(200, headers={"content-type": "image/jpeg"},
+                                                         stream=Pieces([b"x" * 1000] * 10))
+    answer = cover(env, size=FULL)
+    assert answer.status_code == 200 and len(answer.content) == 10_000
+
+
+def test_an_original_may_be_bigger_than_a_thumbnail_may(env, monkeypatch):
+    """The thumbnails' cap isn't the original's: 20 KB past a 10 KB thumbnail cap is an original passed on - and the
+    same 20 KB asked as a thumbnail is refused, declared or not."""
+    monkeypatch.setattr(E, "FRONT_MAX_BYTES", 10_000)
+    env.archive.instead = lambda request: httpx.Response(200, headers={"content-type": "image/jpeg"},
+                                                         stream=Pieces([b"x" * 1000] * 20))
+
+    answer = cover(env, size=FULL)
+    assert answer.status_code == 200 and len(answer.content) == 20_000
+    assert cover(env, size="1200").status_code == 502
+    assert cover(env, mbid=OTHER, size="250").status_code == 502
+
+
+def test_the_originals_cap_isnt_the_thumbnails(env, monkeypatch):
+    """...and the other way: a small cap on originals leaves a thumbnail its own."""
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_MAX_BYTES", 10_000)
+    env.archive.instead = lambda request: httpx.Response(200, headers={"content-type": "image/jpeg"},
+                                                         stream=Pieces([b"x" * 1000] * 20))
+
+    assert cover(env, size="1200").status_code == 200
+    assert cover(env, size=FULL).status_code == 502
+
+
+# ---- never kept
+
+def test_an_original_is_never_kept_on_disk_and_each_ask_fetches_it(env):
+    #? a thumbnail kept first: the folder is there, with one cover in it
+    assert cover(env, size="250").status_code == 200
+    kept, total = kept_names(env), env.app.state.coverart.kept.total
+    assert kept == [f"release_{RELEASE}_250.jpg"] and total == len(jpeg("250"))
+
+    assert cover(env, size=FULL).status_code == 200
+    assert cover(env, "release-group", GROUP, size=FULL).status_code == 200
+    asked = len(env.archive.requests)
+
+    #? nothing new in the folder - no cover, no half-written one - and nothing counted against its 128 MB
+    assert sorted(os.listdir(env.folder)) == kept
+    assert env.app.state.coverart.kept.total == total
+
+    #? so the next ask goes to the Archive again
+    answer = cover(env, size=FULL)
+    assert answer.status_code == 200 and answer.content == jpeg("full")
+    assert len(env.archive.requests) == asked + 3
+    assert sorted(os.listdir(env.folder)) == kept
+
+
+def test_an_original_doesnt_make_the_folder(env):
+    assert cover(env, size=FULL).status_code == 200
+    assert not env.folder.exists()
+
+
+def test_nothing_of_an_original_stays_in_memory_once_it_is_answered(tmp_path):
+    """Its bytes live from the fetch to the answer: afterwards the relay holds no fetch, no ask, and only the tag."""
+    relay = relay_over(tmp_path, CountedFronts())
+
+    async def go():
+        answer = await relay.answer("release", mbid_of(1), FULL)
+        assert answer.status == 200 and answer.front.data == jpeg("full")
+        tag = answer.front.etag
+        front = weakref.ref(answer.front)
+        del answer
+        await drained(relay)
+        return front, tag
+
+    front, tag = asyncio.run(go())
+    gc.collect()
+
+    assert front() is None
+    assert relay._flights == {} and relay._asking == {}
+    assert [remembered[1] for remembered in relay._tags.values()] == [tag]
+    assert relay.kept.total == 0 and not (tmp_path / "covers").exists()
+
+
+# ---- its own time
+
+def test_an_original_has_a_minute_and_its_ask_waits_longer_than_that():
+    assert E.FRONT_ORIGINAL_DEADLINE_SECONDS == 60.0
+    #? the ask waits for the whole fetch, where a thumbnail's gives up early for the phone's sake
+    assert C.ORIGINAL_ANSWER_SECONDS > E.FRONT_ORIGINAL_DEADLINE_SECONDS > E.FRONT_DEADLINE_SECONDS > C.ANSWER_SECONDS
+    #? and looks for its client more often than it would wait
+    assert 0 < C.GONE_CHECK_SECONDS < C.ANSWER_SECONDS
+
+
+def test_an_original_is_waited_for_past_everything_a_thumbnail_is_given(env, monkeypatch):
+    """The thumbnails' wait and deadline shortened to nothing much, and an Archive 1.2 s over its three hops: the
+    original comes all the same, since neither is its own - and a thumbnail then is the 504 it always was."""
+    monkeypatch.setattr(C, "ANSWER_SECONDS", 0.1)
+    monkeypatch.setattr(E, "FRONT_DEADLINE_SECONDS", 0.1)
+    env.archive.delay = 0.4
+
+    answer = cover(env, size=FULL)
+    assert answer.status_code == 200 and answer.content == jpeg("full")
+
+    assert cover(env, mbid=OTHER, size="250").status_code == 504
+    settle(env)
+
+
+def test_the_originals_own_deadline_is_a_504_that_holds_only_itself(env, monkeypatch):
+    """Megabytes from a slow archive.org aren't an outage: the original is a 504, remembered a while as any failure
+    is, and a thumbnail not kept is asked as ever - where a thumbnail too slow holds them all."""
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_DEADLINE_SECONDS", 1.0)
+    env.archive.delay = 4.0
+
+    began = time.monotonic()
+    answer = cover(env, size=FULL)
+
+    assert answer.status_code == 504
+    assert answer.json()["detail"] == route.WORDS[504]
+    assert answer.headers["cache-control"] == "no-store"
+    #? at its deadline (1 s), long before the first hop would have answered (4 s)
+    assert time.monotonic() - began < 2.5
+    assert env.archive.hosts() == ["coverartarchive.org"]
+
+    #? the second was for that fetch alone: the ones below aren't to be lost to a slow machine (notes/tooling.md)
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_DEADLINE_SECONDS", 60.0)
+    env.archive.delay = 0.0
+    #? remembered for its own half minute...
+    assert cover(env, size=FULL).status_code == 504
+    assert len(env.archive.requests) == 1
+    #? ...and nothing else held
+    assert cover(env, mbid=OTHER, size="250").status_code == 200
+    assert env.app.state.coverart._down_until == 0.0
+    env.clock.now += C.FAILED_SECONDS + 1
+    assert cover(env, size=FULL).status_code == 200
+
+
+def test_an_ask_gives_up_at_its_own_wait_and_a_fetch_nobody_waits_for_is_stopped(tmp_path, monkeypatch):
+    """ORIGINAL_ANSWER_SECONDS, when the turn and the fetch together outlast it: a 504, nothing remembered - and
+    with nobody waiting, the fetch cancelled rather than finished for nothing."""
+    monkeypatch.setattr(C, "ORIGINAL_ANSWER_SECONDS", 1.0)
+    fronts = CountedFronts()
+    relay = relay_over(tmp_path, fronts)
+
+    async def go():
+        fronts.hold()
+        began = time.monotonic()
+        answer = await asyncio.wait_for(relay.answer("release", mbid_of(1), FULL), 10)
+        assert answer.status == 504 and time.monotonic() - began < 2.5
+        await until(lambda: fronts.now == 0)
+        await drained(relay)
+        assert relay._flights == {} and relay._asking == {}
+        assert relay._failures == {} and relay._misses == {} and relay._down_until == 0.0
+
+        #? asked again as ever (its whole wait back: the second was for the ask above alone)
+        monkeypatch.setattr(C, "ORIGINAL_ANSWER_SECONDS", 75.0)
+        fronts.held = None
+        assert (await relay.answer("release", mbid_of(1), FULL)).status == 200
+        assert fronts.asked == [mbid_of(1), mbid_of(1)]
+
+    asyncio.run(go())
+
+
+# ---- turns of its own
+
+def test_at_most_two_originals_are_fetched_at_once(tmp_path):
+    assert C.ORIGINALS_AT_ONCE == 2
+    fronts = CountedFronts(pause=0.02)
+    relay = relay_over(tmp_path, fronts)
+
+    async def six():
+        return await asyncio.gather(*(relay.answer("release", mbid_of(n), FULL) for n in range(6)))
+
+    answers = asyncio.run(six())
+
+    assert [answer.status for answer in answers] == [200] * 6
+    assert len(fronts.asked) == 6 and set(fronts.sizes) == {"full"}
+    assert fronts.most == 2
+
+
+def test_originals_and_thumbnails_wait_only_on_their_own_kind(tmp_path, monkeypatch):
+    """A Search list filling the thumbnails' turns doesn't keep the viewer waiting, nor two originals a list."""
+    monkeypatch.setattr(C, "FETCHING_AT_ONCE", 1)
+    fronts = CountedFronts()
+    relay = relay_over(tmp_path, fronts)
+
+    async def go():
+        fronts.hold()
+        #? the one thumbnail turn taken, and a second thumbnail waiting for it
+        thumbnails = [asyncio.create_task(relay.answer("release", mbid_of(n), "250")) for n in (1, 2)]
+        await until(lambda: fronts.asked == [mbid_of(1)])
+
+        #? two originals are asked at once all the same - and a third waits for one of THEIR two turns
+        originals = [asyncio.create_task(relay.answer("release", mbid_of(n), FULL)) for n in (11, 12, 13)]
+        await until(lambda: len(fronts.asked) == 3)
+        await asyncio.sleep(0.05)
+        assert fronts.asked == [mbid_of(1), mbid_of(11), mbid_of(12)]
+        assert fronts.sizes == ["250", "full", "full"]
+
+        fronts.held.set()
+        answers = await asyncio.gather(*thumbnails, *originals)
+        assert [answer.status for answer in answers] == [200] * 5
+        assert sorted(fronts.asked) == sorted(mbid_of(n) for n in (1, 2, 11, 12, 13))
+
+    asyncio.run(go())
+
+
+def test_originals_under_way_are_counted_apart_from_thumbnails(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "ORIGINALS_PENDING_MAX", 2)
+    monkeypatch.setattr(C, "PENDING_MAX", 1)
+    fronts = CountedFronts()
+    relay = relay_over(tmp_path, fronts)
+
+    async def go():
+        fronts.hold()
+        originals = [asyncio.create_task(relay.answer("release", mbid_of(n), FULL)) for n in (11, 12)]
+        await until(lambda: len(fronts.asked) == 2)
+
+        #? a third original: a 502 at once, the Archive not asked, nothing remembered of it
+        began = time.monotonic()
+        third = await relay.answer("release", mbid_of(13), FULL)
+        assert third.status == 502 and time.monotonic() - began < 1.5
+        assert mbid_of(13) not in fronts.asked
+        assert relay._failures == {} and relay._misses == {} and relay._down_until == 0.0
+
+        #? two originals under way are none of the thumbnails' one: a thumbnail is taken...
+        thumbnail = asyncio.create_task(relay.answer("release", mbid_of(1), "250"))
+        await until(lambda: mbid_of(1) in fronts.asked)
+        #? ...and fills its own cap, which is none of the originals': one already under way is still joined
+        assert (await relay.answer("release", mbid_of(2), "250")).status == 502
+        joined = asyncio.create_task(relay.answer("release", mbid_of(11), FULL))
+        await asyncio.sleep(0.01)
+        assert not joined.done()
+
+        fronts.held.set()
+        answers = await asyncio.gather(*originals, thumbnail, joined)
+        assert [answer.status for answer in answers] == [200] * 4
+        await drained(relay)
+
+        #? drained: the third is asked as ever
+        assert (await relay.answer("release", mbid_of(13), FULL)).status == 200
+        assert fronts.asked.count(mbid_of(11)) == 1 and fronts.asked.count(mbid_of(13)) == 1
+
+    asyncio.run(go())
+
+
+def test_the_originals_pending_cap_answers_502_through_the_route(env, monkeypatch):
+    monkeypatch.setattr(C, "ORIGINALS_PENDING_MAX", 0)
+    answer = cover(env, size=FULL)
+    assert answer.status_code == 502 and answer.headers["cache-control"] == "no-store"
+    assert env.archive.requests == []
+    #? the thumbnails' cap is its own
+    assert cover(env, size="250").status_code == 200
+
+
+def test_asks_at_once_for_one_original_share_one_fetch(env):
+    env.archive.delay = 0.05
+    relay = env.app.state.coverart
+
+    async def five():
+        return await asyncio.gather(*(relay.answer("release", RELEASE, FULL) for _ in range(5)))
+
+    answers = env.client.portal.call(five)
+
+    assert [answer.status for answer in answers] == [200] * 5
+    assert all(answer.front.data == jpeg("full") for answer in answers)
+    assert env.archive.hosts() == ["coverartarchive.org", "archive.org", SERVER]
+    #? one fetch, and one copy of it between them
+    assert len({id(answer.front) for answer in answers}) == 1
+    assert relay._flights == {} and relay._asking == {}
+
+
+# ---- nobody waiting
+
+class Gone:
+    """Whether an ask's client has gone - the route's request.is_disconnected, said by hand."""
+
+    def __init__(self):
+        self.now = False
+        self.looked = 0
+
+    async def __call__(self) -> bool:
+        self.looked += 1
+        return self.now
+
+
+def test_a_fetch_whose_only_ask_has_gone_is_cancelled(tmp_path, monkeypatch):
+    """uvicorn doesn't cancel a handler whose client disconnects: the ask looks, leaves, and takes its fetch with it,
+    as nothing of it would be kept - nothing remembered, and the turn free for the next."""
+    monkeypatch.setattr(C, "GONE_CHECK_SECONDS", 0.02)
+    monkeypatch.setattr(C, "ORIGINALS_AT_ONCE", 1)
+    fronts = CountedFronts()
+    relay = relay_over(tmp_path, fronts)
+
+    async def go():
+        fronts.hold()
+        gone = Gone()
+        ask = asyncio.create_task(relay.answer("release", mbid_of(1), FULL, gone=gone))
+        #? still there: looked at again and again, and still waiting
+        await until(lambda: gone.looked > 2)
+        assert not ask.done() and fronts.now == 1
+
+        gone.now = True
+        assert (await ask).status == 504
+        await until(lambda: fronts.now == 0)
+        await drained(relay)
+        assert relay._flights == {} and relay._asking == {}
+        assert relay._failures == {} and relay._misses == {} and relay._down_until == 0.0
+
+        #? its one turn is free: the next original is asked at once
+        fronts.held = None
+        assert (await relay.answer("release", mbid_of(2), FULL)).status == 200
+
+    asyncio.run(go())
+
+
+def test_a_fetch_is_kept_while_anybody_still_waits_for_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "GONE_CHECK_SECONDS", 0.02)
+    fronts = CountedFronts()
+    relay = relay_over(tmp_path, fronts)
+
+    async def go():
+        fronts.hold()
+        leaving, staying = Gone(), Gone()
+        first = asyncio.create_task(relay.answer("release", mbid_of(1), FULL, gone=leaving))
+        second = asyncio.create_task(relay.answer("release", mbid_of(1), FULL, gone=staying))
+        await until(lambda: leaving.looked and staying.looked and fronts.now == 1)
+
+        leaving.now = True
+        assert (await first).status == 504
+        looked = staying.looked
+        await until(lambda: staying.looked > looked + 1)
+        #? the one fetch carries on for the ask that is still there
+        assert fronts.now == 1 and not second.done()
+
+        fronts.held.set()
+        answer = await second
+        assert answer.status == 200 and answer.front.data == jpeg("full")
+        assert fronts.asked == [mbid_of(1)]
+
+    asyncio.run(go())
+
+
+def test_a_fetch_being_cancelled_is_never_joined(tmp_path, monkeypatch):
+    """The last ask has just left and its fetch is on its way out: the next ask starts one of its own."""
+    monkeypatch.setattr(C, "GONE_CHECK_SECONDS", 0.02)
+    fronts = CountedFronts()
+    relay = relay_over(tmp_path, fronts)
+
+    async def go():
+        fronts.hold()
+        gone = Gone()
+        gone.now = True
+        assert (await relay.answer("release", mbid_of(1), FULL, gone=gone)).status == 504
+        #? no time between them: the first fetch has been told to stop, and hasn't yet
+        assert any(task.cancelling() and not task.done() for task in relay._flights.values())
+        fronts.held.set()
+        answer = await relay.answer("release", mbid_of(1), FULL)
+        assert answer.status == 200
+        assert fronts.asked == [mbid_of(1), mbid_of(1)]
+
+    asyncio.run(go())
+
+
+def test_the_route_looks_for_its_client_and_stops_the_fetch_when_it_has_gone(env, monkeypatch):
+    """Through the route: request.is_disconnected is what the relay is given. (TestClient still reads the answer
+    nobody would.) Nothing is remembered, so the original is asked as ever afterwards."""
+    from starlette.requests import Request
+
+    gone = Gone()
+    gone.now = True
+
+    async def is_disconnected(self) -> bool:
+        return await gone()
+
+    monkeypatch.setattr(Request, "is_disconnected", is_disconnected)
+    monkeypatch.setattr(C, "GONE_CHECK_SECONDS", 0.05)
+    env.archive.delay = 4.0
+
+    began = time.monotonic()
+    assert cover(env, size=FULL).status_code == 504
+    #? long before the first hop would have answered
+    assert time.monotonic() - began < 2.5
+    settle(env)
+    assert gone.looked >= 1
+    assert env.archive.hosts() == ["coverartarchive.org"]
+    assert env.app.state.coverart._flights == {}
+
+    gone.now = False
+    env.archive.delay = 0.0
+    assert cover(env, size=FULL).status_code == 200
+
+
+def test_a_thumbnails_ask_never_looks_for_its_client(env, monkeypatch):
+    """The thumbnails' asks are as they were: no look, and a fetch that carries on to be kept."""
+    from starlette.requests import Request
+
+    async def is_disconnected(self) -> bool:
+        raise AssertionError("a thumbnail's ask looked for its client")
+
+    monkeypatch.setattr(Request, "is_disconnected", is_disconnected)
+    assert cover(env, size="250").status_code == 200
+
+
+def test_a_waiting_ask_is_a_502_when_deadwax_stops(tmp_path):
+    fronts = CountedFronts()
+    relay = relay_over(tmp_path, fronts)
+
+    async def go():
+        fronts.hold()
+        ask = asyncio.create_task(relay.answer("release", mbid_of(1), FULL))
+        await until(lambda: fronts.now == 1)
+        await relay.stop()
+        assert (await ask).status == 502
+        assert fronts.now == 0 and relay._asking == {}
+
+    asyncio.run(go())
+
+
+# ---- what is remembered
+
+def test_an_original_the_archive_has_none_of_is_a_404_remembered_briefly(env):
+    answer = cover(env, mbid=BARE, size=FULL)
+    assert answer.status_code == 404
+    assert answer.json()["detail"] == route.WORDS[404]
+    assert answer.headers["cache-control"] == "no-store"
+    assert env.archive.asked() == [f"coverartarchive.org/release/{BARE}/front"]
+
+    for _ in range(20):
+        assert cover(env, mbid=BARE, size=FULL).status_code == 404
+    assert len(env.archive.requests) == 1
+
+    #? its own memory, as each size's is: a thumbnail of the same release is asked for itself
+    env.archive.releases[BARE] = 1
+    assert cover(env, mbid=BARE, size="250").status_code == 200
+    env.clock.now += C.MISS_SECONDS + 1
+    assert cover(env, mbid=BARE, size=FULL).status_code == 200
+
+
+@pytest.mark.parametrize("location", [
+    "https://example.com/cover.jpg",
+    "https://archive.org.example.com/cover.jpg",
+    "https://coverartarchive.org:8443/cover.jpg",
+    "https://user@archive.org/download/x.jpg",
+    "http://127.0.0.1/cover.jpg",
+    "http://169.254.169.254/latest/meta-data/",
+    "file:///etc/passwd",
+    "//example.com/cover.jpg",
+])
+def test_an_originals_redirect_off_the_archives_hosts_is_refused_and_never_followed(env, location):
+    env.archive.instead = lambda request: httpx.Response(307, headers={"location": location})
+
+    answer = cover(env, size=FULL)
+
+    assert answer.status_code == 502
+    assert answer.headers["cache-control"] == "no-store"
+    assert env.archive.hosts() == ["coverartarchive.org"]
+
+
+@pytest.mark.parametrize("content_type", ["application/pdf", "text/html; charset=utf-8", "image/svg+xml", "image/tiff",
+                                          "application/octet-stream", ""])
+def test_an_original_that_isnt_an_image_deadwax_passes_on_is_refused(env, content_type):
+    """The Archive takes PDFs, and a front can be one: a 502 for the original, its own alone - the 1200 thumbnail, a
+    JPEG always, is still there to ask for."""
+    headers = {"content-type": content_type} if content_type else {}
+
+    def answer(request):
+        if request.url.path.endswith("/front"):
+            return httpx.Response(200, headers=headers, content=b"%PDF-1.7 " * 500)
+        return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=jpeg("1200"))
+
+    env.archive.instead = answer
+    got = cover(env, size=FULL)
+
+    assert got.status_code == 502 and b"%PDF" not in got.content
+    assert cover(env, size="1200").status_code == 200
+
+
+def test_an_original_encoded_anyway_is_refused_unread(env):
+    stream = Pieces([gzip.compress(gzip.compress(bytes(16 << 20)))])
+    env.archive.instead = lambda request: httpx.Response(
+        200, headers={"content-type": "image/jpeg", "content-encoding": "gzip"}, stream=stream)
+
+    assert cover(env, size=FULL).status_code == 502
+    assert stream.taken == 0
+
+
+@pytest.mark.parametrize("trouble", [
+    raises(httpx.ConnectError("no route to host")),
+    lambda request: httpx.Response(503, text="Service Unavailable"),
+    lambda request: httpx.Response(429, text="Too Many Requests"),
+])
+def test_an_outage_an_original_finds_holds_the_thumbnails_too_and_the_other_way(env, trouble):
+    """An outage is an outage, whichever kind of ask found it."""
+    env.archive.instead = trouble
+
+    assert cover(env, size=FULL).status_code == 502
+    assert len(env.archive.requests) == 1
+    #? a thumbnail not kept: a 502 at once, the Archive not asked
+    assert cover(env, mbid=OTHER, size="250").status_code == 502
+    assert len(env.archive.requests) == 1
+
+    env.clock.now += max(C.OUTAGE_SECONDS, C.FAILED_SECONDS) + 1
+    #? and one a thumbnail finds holds an original
+    assert cover(env, mbid=OTHER, size="250").status_code == 502
+    assert len(env.archive.requests) == 2
+    answer = cover(env, mbid=GROUP, size=FULL)
+    assert answer.status_code == 502 and answer.json()["detail"] == route.WORDS[502]
+    assert len(env.archive.requests) == 2
+
+    env.clock.now += max(C.OUTAGE_SECONDS, C.FAILED_SECONDS) + 1
+    env.archive.instead = None
+    assert cover(env, size=FULL).status_code == 200
+
+
+def test_an_archive_that_hangs_at_connect_is_a_504_for_an_original(env):
+    env.archive.instead = raises(httpx.ConnectTimeout("timed out"))
+    assert cover(env, size=FULL).status_code == 504
+
+
+def test_a_fault_in_deadwax_is_a_502_for_an_original_too(env, monkeypatch):
+    async def broken(kind, mbid, size):
+        raise KeyError("a bug")
+
+    monkeypatch.setattr(archive_fronts, "front", broken)
+    assert cover(env, size=FULL).status_code == 502
+
+
+# ---- the tag
+
+def original(env, etag: str | None = None, mbid: str = RELEASE) -> httpx.Response:
+    return cover(env, mbid=mbid, size=FULL, headers={"If-None-Match": etag} if etag else None)
+
+
+def test_a_phone_that_holds_the_original_is_a_304_without_the_archive_asked(env):
+    first = original(env)
+    etag = first.headers["etag"]
+    asked = len(env.archive.requests)
+    assert etag == Front(jpeg("full"), "image/jpeg").etag
+
+    for header in (etag, f"W/{etag}", f'"other", {etag}', "*"):
+        again = original(env, header)
+        assert again.status_code == 304, header
+        assert again.content == b"" and again.headers["etag"] == etag
+        assert again.headers["cache-control"] == route.COVER_CACHE
+    #? from the tag alone: 30 MB isn't fetched to say "you have it"
+    assert len(env.archive.requests) == asked
+
+    #? a tag that isn't it, or none: the original, fetched for this ask
+    assert original(env, '"other"').status_code == 200
+    assert original(env).status_code == 200
+    assert len(env.archive.requests) == asked + 6
+
+
+def test_the_tag_is_this_originals_alone(env):
+    etag = original(env).headers["etag"]
+    asked = len(env.archive.requests)
+
+    #? another release's original, and this one's thumbnail, are fetched and answered for themselves
+    assert original(env, etag, mbid=OTHER).status_code == 304      # the same bytes in this fake, once fetched
+    assert len(env.archive.requests) == asked + 3
+    assert cover(env, size="250", headers={"If-None-Match": etag}).status_code == 200
+
+
+def test_a_restart_forgets_the_tag_and_the_original_is_fetched_to_answer(env):
+    etag = original(env).headers["etag"]
+    asked = len(env.archive.requests)
+    restart(env)
+
+    #? still a 304 - the bytes are the same - but only after fetching them
+    again = original(env, etag)
+    assert again.status_code == 304 and again.content == b""
+    assert len(env.archive.requests) == asked + 3
+    #? ...which remembers it again
+    assert original(env, etag).status_code == 304
+    assert len(env.archive.requests) == asked + 3
+
+
+def test_the_tag_is_trusted_as_long_as_a_kept_thumbnail_is(env):
+    etag = original(env).headers["etag"]
+    asked = len(env.archive.requests)
+    env.archive.releases[RELEASE] = 2      # an editor uploaded a better front
+
+    env.clock.now += C.FRESH_SECONDS - 60
+    assert original(env, etag).status_code == 304
+    assert len(env.archive.requests) == asked
+
+    env.clock.now += 120
+    newer = original(env, etag)
+    assert newer.status_code == 200 and newer.content == jpeg("full", 2)
+    assert newer.headers["etag"] != etag
+    assert original(env, newer.headers["etag"]).status_code == 304
+    assert original(env, etag).status_code == 200
+
+
+def test_an_original_the_archive_no_longer_has_forgets_its_tag(env):
+    etag = original(env).headers["etag"]
+    del env.archive.releases[RELEASE]
+
+    assert original(env).status_code == 404
+    assert original(env, etag).status_code == 404
+    assert env.app.state.coverart.original_tag("release", RELEASE) is None

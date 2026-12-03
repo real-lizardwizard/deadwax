@@ -26,6 +26,15 @@ seconds rather than keeping the app waiting, and the app can draw the empty cove
 cover**, it needs deadwax's container to reach `coverartarchive.org` and `archive.org`. Nothing
 changes for the web app, which loads those covers from the Archive itself.
 
+deadwax 2.1.72 adds the cover as it was uploaded to that route, for the app's full-size cover
+viewer: the Archive's original, where the largest it passed on before was the 1200-pixel copy. An
+original can be tens of megabytes, so deadwax fetches one only when it's asked for, passes it on and
+keeps nothing of it. It never goes into `deadwax-covers` and doesn't count against its 128 MB. It
+can take a while: deadwax gives the Archive up to a minute for one, fetches two at a time, and stops
+fetching one as soon as nobody is waiting for it. An original over 30 MB, or one that isn't a
+picture (the Archive takes PDFs too), isn't passed on, and the 1200-pixel copy is still there for
+the app to show. Nothing changes for the smaller covers, or for the web app.
+
 deadwax 2.1.32 adds the route the app's **Artist images…** will draw its pictures from. The pictures
 it offers are on other sites (Wikimedia Commons, TheAudioDB and fanart.tv), so deadwax fetches each
 one when the app asks for it and passes it on, keeping nothing. It fetches only from those sites'
