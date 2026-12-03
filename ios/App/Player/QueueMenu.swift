@@ -160,8 +160,15 @@ struct QueueMenu<Label: View>: View {
 /// The ••• menu's items (the Mac app, slice 2): the one list, drawn by the ••• (QueueMenu, above) and - on the Mac - by
 /// a right-click on the same row, tile or page (Platform's `macContextMenu`, MacRightClick.swift), so the two can never
 /// offer different things. Nothing for a nil request, which leaves a right-click with no menu, as the ••• is dimmed.
+///
+/// (Play in one action, U3a - App Design's answer 6, 3 Dec) Drawn by a Mac right-click (`rightClick`), its Add to a
+/// Playlist is a submenu of your playlists (PlaylistSubmenu, PlaylistPicker.swift) in place of the item that opens the
+/// sheet; the phone's •••, its long press and the Mac's •••s, toolbar and player-bar buttons keep the sheet, the place
+/// New and the duplicates question live. Every other item is the same either way, in the same order.
 struct QueueMenuItems: View {
     let request: QueueMenuRequest?
+    /// (U3a) Drawn by a right-click on the Mac: Add to a Playlist is a submenu.
+    var rightClick = false
 
     @Environment(PlayerModel.self) private var player
     @Environment(DownloadModel.self) private var downloads
@@ -178,8 +185,13 @@ struct QueueMenuItems: View {
                         player.addToQueue(pick, album: request.album)
                     }
                     if reachability.online, !request.gone, !request.pick.tracks.isEmpty {
-                        Button(PlaylistWords.addToAPlaylistRow.titled, systemImage: PlaylistWords.addSymbol) {
-                            navigation.playlistPick = PlaylistPickRequest(PlaylistPick(request.pick))
+                        if rightClick {
+                            // (U3a) the Mac's right-click: your playlists in a submenu, New Playlist… under them
+                            PlaylistSubmenu(pick: PlaylistPick(request.pick))
+                        } else {
+                            Button(PlaylistWords.addToAPlaylistRow.titled, systemImage: PlaylistWords.addSymbol) {
+                                navigation.playlistPick = PlaylistPickRequest(PlaylistPick(request.pick))
+                            }
                         }
                     }
                     if let seed = request.radioSong, reachability.online, !request.gone, server.access.lastfm == .on {
@@ -231,5 +243,58 @@ struct QueueMenuItems: View {
                 }
             }
         }
+    }
+}
+
+/// Play in one action (U3a, 3 Dec - notes/ios.md "Play in one action (U3a)"; App Design's answer 2): Play and Shuffle,
+/// the first two items of an album's menu wherever it is shown away from its page - every album list's right-click on
+/// the Mac (AlbumRightClick: the Albums grid and list, an artist's albums you have, Search, Downloaded) and the phone's
+/// long press (AlbumLongPress) - then a divider, then the menu's items as they are (QueueMenuItems), in their order.
+/// Never in the album page's own ••• or its hero's right-click, which have Play and Shuffle beside them.
+///
+/// Dimmed until the songs are in hand - `album` nil while it is asked for (Loading under them), or none of its songs
+/// playable (PlayInOneAction.songs, the album page's own rule: offline, or gone from the collection, those here) - and
+/// then played in the tap, nothing awaited first: Play from the first song in order, Shuffle shuffled, each
+/// PlayerModel.play as the album page's own Play and Shuffle call it.
+struct AlbumPlayItems: View {
+    /// The album as answered, its songs with it - nil while it is asked for.
+    let album: Album?
+    /// deadwax calls it gone with songs of it here (the page's goneButHere): those alone play.
+    var gone = false
+
+    @Environment(PlayerModel.self) private var player
+    @Environment(DownloadModel.self) private var downloads
+    @Environment(Reachability.self) private var reachability
+
+    var body: some View {
+        let songs = playable
+        Button(PlaylistWords.play.titled, systemImage: PlayInOneAction.playSymbol) {
+            play(shuffle: false)
+        }
+        .disabled(songs.isEmpty)
+        Button(ShuffleWords.shuffle.titled, systemImage: PlayInOneAction.shuffleSymbol) {
+            play(shuffle: true)
+        }
+        .disabled(songs.isEmpty)
+        Divider()
+    }
+
+    /// What they play: the album's songs - offline, or gone from the collection, those here.
+    private var playable: [Song] {
+        guard let album else { return [] }
+        return PlayInOneAction.songs(album.song ?? [], online: reachability.online, gone: gone, here: downloads.isHere)
+    }
+
+    /// Play, or Shuffle: in the tap, the songs in hand.
+    private func play(shuffle: Bool) {
+        Self.play(album, songs: playable, shuffle: shuffle, player: player)
+    }
+
+    /// The one play of Play in one action - these items', the Mac's cover button's and a tile's VoiceOver actions
+    /// (AlbumRightClick): `songs` (the album's playable ones, in hand) as the album, from the first song, or shuffled
+    /// from any. Nothing awaited: called in the tap, it calls the player at once; nothing in hand, nothing.
+    static func play(_ album: Album?, songs: [Song], shuffle: Bool, player: PlayerModel) {
+        guard let album, !songs.isEmpty else { return }
+        player.play(songs: songs, album: album, at: shuffle ? nil : 0, shuffle: shuffle)
     }
 }

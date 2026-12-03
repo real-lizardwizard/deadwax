@@ -47,6 +47,11 @@ struct LibraryTile: View {
                     .overlay(alignment: .topLeading) {
                         if isNew { LibraryNewMark().padding(6) }
                     }
+                    // (U3a) the Mac's play button, at the cover's bottom-left while the pointer is over the tile (its
+                    // right-click gives it, AlbumRightClick) - nothing on the phone
+                    .overlay(alignment: .bottomLeading) {
+                        TileCoverPlay()
+                    }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(album.name ?? "")
                         .font(Typeface.subheadline.weight(.semibold))
@@ -68,8 +73,11 @@ struct LibraryTile: View {
         .buttonStyle(.plain)
         .disabled(dimmed)
         .accessibilityLabel(LibraryTile.spoken(album, isNew: isNew, download: download, notHere: dimmed))
-        // (the Mac app, slice 2) the album page's ••• on a right-click; nothing on the iPhone
-        .albumRightClick(AlbumRoute(album))
+        // (the Mac app, slice 2) the album page's ••• on a right-click - (U3a) Play and Shuffle first, and the play
+        // button on the cover while the pointer is over the tile
+        .albumRightClick(AlbumRoute(album), tile: true)
+        // (U3a) the phone's long press: the same items, Play and Shuffle first; a tap still opens the album
+        .albumLongPress(AlbumRoute(album))
     }
 
     /// What VoiceOver says of a tile or a row, in the order the web's button reads: the title, the artist, its download
@@ -204,8 +212,10 @@ struct LibraryRow: View {
         .buttonStyle(.plain)
         .disabled(dimmed)
         .accessibilityLabel(LibraryTile.spoken(album, isNew: isNew, download: download, notHere: dimmed))
-        // (the Mac app, slice 2) the album page's ••• on a right-click; nothing on the iPhone
+        // (the Mac app, slice 2) the album page's ••• on a right-click - (U3a) Play and Shuffle first
         .albumRightClick(AlbumRoute(album))
+        // (U3a) the phone's long press: the same items, Play and Shuffle first; a tap still opens the album
+        .albumLongPress(AlbumRoute(album))
     }
 }
 

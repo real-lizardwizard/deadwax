@@ -210,7 +210,9 @@ struct MacSidebarView: View {
             if !folds.playlists {
                 row(.playlists, current: current, at: at)
                 ForEach(listed, id: \.id) { (playlist: Playlist) in
+                    // (U3a, App Design's answer 5) the Playlists page's own right-click: the playlist's •••
                     row(.playlist(playlist.id), words: playlist.name, current: current, at: at)
+                        .playlistRightClick(PlaylistRoute(playlist))
                 }
             }
         }

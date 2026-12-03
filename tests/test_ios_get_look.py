@@ -384,9 +384,12 @@ def drawn_words(name: str) -> set[str]:
 #? settings group 28 -> 30, Downloads 57 -> 62. No word went, none came. (After review) a setting's revert is titled
 #? around its value where it is made (ServerSettings.revertTitled) and drawn as given, so the group's button words are
 #? read as `asIs ? words : words.titled` beside `words.titled` - 30 -> 31, the same words.
+#? (Play in one action, U3a, 3 Dec) the picker's file holds the Mac right-click's Add to a Playlist submenu
+#? (PlaylistSubmenu) too, and it draws three words the sheet doesn't: a playlist's own name as its row, New Playlist…
+#? titled, and Loading while the list is nil - 16 -> 19. None of the sheet's went.
 WORDS = {
     STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MANUAL: 6, MB_ARTIST: 12, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
-    DOWNLOADS: 62, ROOT: 1, PICKER: 16,
+    DOWNLOADS: 62, ROOT: 1, PICKER: 19,
 }
 SAID = {
     STORE: {"status.title", "status.lines[at]", "notes[at]", "words.done", "words.unanswered", "refused",
@@ -404,6 +407,7 @@ SAID = {
     DOWNLOADS: {"DownloadWords.storageLimit", "DownloadWords.downloadOver", "chosen.name.titled", "chosen.note",
                 "downloads.storageLimit.label.titled", "DownloadWords.nothingYetHeadline"},
     SETTINGS: {"setting.key", "Self.chosen(choices", "ServerSettings.locked"},
+    PICKER: {"playlist.name", "PlaylistWords.newPlaylistRow.titled", "AlbumPageLines.loading"},
 }
 
 

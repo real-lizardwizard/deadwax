@@ -404,8 +404,8 @@ def test_album_info_is_loud_only_where_the_info_tab_opens_it():
 
 def test_the_album_pages_album_info_sheet_stays_quiet():
     """(Info sorted's review - App Design's ruling of 2 Dec) Outside the Info tab Album info keeps the Mac's small grey
-    title: an album page's Album info sheet, from its ••• (AlbumView) or a right-click (MacRightClick), asks for no
-    `loud`, and AlbumInfoList is quiet unless asked."""
+    title: an album page's Album info sheet, from its ••• (AlbumView) or a right-click (MacRightClick) - (U3a) or the
+    phone's long press (AlbumLongPress) - asks for no `loud`, and AlbumInfoList is quiet unless asked."""
     album = code(ALBUM_INFO)
     assert "var loud = false" in member(album, "struct AlbumInfoList: View")
     sheet = member(album, "struct AlbumInfoSheet: View")
@@ -413,9 +413,10 @@ def test_the_album_pages_album_info_sheet_stays_quiet():
     assert "loud" not in sheet
     presented = {path.relative_to(APP).as_posix(): calls(code(path), "AlbumInfoSheet")
                  for path in sorted(APP.rglob("*.swift")) if calls(code(path), "AlbumInfoSheet")}
-    assert presented == {"Album/AlbumView.swift": ["album: album"], "Shared/MacRightClick.swift": ["album: album"]}, \
-        presented
-    for path in (APP / "Album" / "AlbumView.swift", APP / "Shared" / "MacRightClick.swift"):
+    assert presented == {"Album/AlbumView.swift": ["album: album"], "Shared/MacRightClick.swift": ["album: album"],
+                         "Shared/AlbumLongPress.swift": ["album: album"]}, presented
+    for path in (APP / "Album" / "AlbumView.swift", APP / "Shared" / "MacRightClick.swift",
+                 APP / "Shared" / "AlbumLongPress.swift"):
         assert "AlbumInfoSheet(album: album) .macSheet()" in flat(code(path)), path
 
 

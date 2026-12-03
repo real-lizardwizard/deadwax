@@ -983,9 +983,11 @@ struct SearchRowView: View {
             link(AppRoute.album(AlbumRoute(album)), line, round: false, cover: album.coverArt,
                  dimmed: dims(album: album.id))
                 .albumRightClick(AlbumRoute(album))
+                // (U3a) the phone's long press: the album's ••• items, Play and Shuffle first
+                .albumLongPress(AlbumRoute(album))
         case .song(let song):
             songRow(song, line)
-                .macContextMenu { QueueMenuItems(request: menu(song)) }
+                .macContextMenu { QueueMenuItems(request: menu(song), rightClick: true) }
         case .group(let group):
             groupRow(group, line)
         case .mbArtist(let match):

@@ -78,4 +78,15 @@ public enum MacLook {
     public static let bigKeySize: Double = 46
     /// .tog: Shuffle's and Repeat's toggles.
     public static let toggleSize: Double = 30
+
+    // MARK: a Grid tile's play button (U3a)
+
+    /// (Play in one action, U3a - App Design's answer 3 of 3 Dec; notes/ios.md "Play in one action (U3a)") The play
+    /// button on a Grid tile's cover while the pointer is over it (MacCoverPlay): a square this wide, this far in from the
+    /// cover's left and bottom edges, the player bar's Play glyph this size, on the page's ground at this opacity. No
+    /// dw.css rule or drawing has it: these are the answer's own numbers.
+    public static let coverPlaySize: Double = 28
+    public static let coverPlayInset: Double = 6
+    public static let coverPlayGlyph: Double = 12
+    public static let coverPlayGround: Double = 0.85
 }

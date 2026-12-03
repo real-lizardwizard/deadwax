@@ -30060,3 +30060,159 @@ On the final tree, all on this Mac (Xcode 27.2, Swift 6.4.2):
 - Behaviour: no test runs the app. That nothing it does changed rests on the diff only adding lines around the chain's
   own (the parts' declarations and names), and on the chain test above; nothing ran on a phone, a Simulator or the Mac
   app.
+
+## Play in one action (U3a)
+
+The usability audit's "do first 7", play in one action, built as App Design answered it on 3 Dec
+(deadwax-plans/u3-build.md, "App Design's answers (3 Dec)" - the spec, James's to overrule; "U3a: what to build"). Built
+on ios at 5dbce7ac. U3b, the Mac's queue without Edit (answer 8), is a build of its own; the phone's queue is left
+exactly as it is (answer 9). The guide's parts: docs/ios.md's The Library ("Touch and hold an album"), the Mac app's
+right-click, Add to a Playlist and cover's play button bullets, Add to a playlist; its checks 810-821.
+
+### What it does
+
+- **Play and Shuffle first** (answer 2), in every album menu shown away from its page: the Mac's right-click on every
+  album list - the Albums grid and list, an artist's albums you have (MacArtistPage's discography, DiscographyRightClick),
+  Search, Settings > Downloaded - all AlbumRightClick; and the phone's long press. Then a divider, then the •••'s items as
+  they were, in their order (AlbumPlayItems, QueueMenu.swift). Never on the album page's own ••• or its hero (neither
+  names AlbumPlayItems): its toolbar and hero have Play and Shuffle beside them. Dimmed until the songs are in hand; then
+  played in the tap, the player's existing call (PlayerModel.play, called not changed): Play from the first song in
+  order, Shuffle shuffled. What they take is the album page's own rule, Core's PlayInOneAction.songs (OfflineAlbum's
+  songs here, offline or for an album gone from the collection) - one call, AlbumPlayItems.play, for the items, the
+  button and the actions.
+- **The cover's play button** (answer 3), on the Mac's Grid tiles: MacCoverPlay (App/Mac/Library), a 28 pt square at
+  the cover's bottom-left, 6 in from each edge, the page's ground (DWPalette.bg) at 85% under the player bar's Play glyph
+  (SharpSymbol(.play)) in the accent at 12 - MacLook.coverPlaySize, coverPlayInset, coverPlayGlyph, coverPlayGround,
+  the four tokens added (where the Mac's other tokens live; no dw.css rule or drawing has them - test_ios_mac_look.py's
+  LOOK_FROM_ANSWERS holds them). Drawn while the pointer is over the tile; the fetch is the right-click's own, on its
+  250 ms rest; dimmed and inert until the songs are in hand, with no spinner; a click then plays from the first song.
+  Not an accessibility element of its own (`.accessibilityHidden(true)`): the tile's actions gain Play and Shuffle once
+  the songs are in hand.
+- **The sidebar's playlists** (answer 5): each row has the Playlists page's own PlaylistRightClick, unchanged.
+- **Add to a Playlist as a submenu** (answer 6), in the Mac's right-click menus only - an album's, a song's (the seven
+  song rows' `macContextMenu`s), a playlist's: QueueMenuItems' `rightClick` draws PlaylistSubmenu (PlaylistPicker.swift)
+  in place of the item that opens the sheet. Its rows are PlaylistRules.picker's, then a divider, then New Playlist…,
+  which opens the sheet with New playlist's name open (PlaylistMenuAdd.making). While the list is nil: Loading, and the
+  list is asked for - at each album's and playlist's right-click rest while none is in hand, as the sidebar asks it at
+  each sign-in. While a write is out (PlaylistsModel.writes, the sheet's): every row and New Playlist… dimmed. A row's
+  add sends `.ask`; the answer goes through Core's PlaylistMenuAdd (the sheet's own flow, mode `.ask`): written, the
+  notice; some there already, nothing written, the sheet opens on its question (PlaylistPickRequest(flow) -
+  PlaylistPickerModel(flow:), VoiceOver taken to the question); refused, the notice says why. A duplicate is never
+  skipped, nor added twice, without being asked. The phone's •••, its long press and the Mac's •••s, toolbars and player
+  bar keep the sheet.
+- **The phone's long press** (answer 7): iOS's own `.contextMenu`, through a new modifier (AlbumLongPress, Shared;
+  Platform's `albumLongPress`, the iPhone half's, `self` on the Mac), on LibraryTile, LibraryRow, ArtistAlbumRow and
+  Search's album rows - nowhere else. It holds the album page's ••• items (QueueMenuRequest.album: Add to Queue, Add to
+  a Playlist… - the sheet, as the phone's ••• - the download items, Pin, Album Info, Edit Album for an admin) with Play
+  and Shuffle first. The press starts the fetch (below); the menu reads Loading under dimmed Play and Shuffle until the
+  songs arrive. A tap still opens the album; the Library's pull is the scroll view's and untouched.
+
+### The long press, taken back
+
+Slice 2's "Decided here (beyond the plan's words)" (The Mac app, slice 2) said "The iPhone had no long press on any of
+these rows ... the iPhone gets none". **App Design took it back on 3 Dec, on the usability audit James released**: it
+was a builder's decision beyond the plan's words, not James's; the audit asks for a long press, and the plan has it
+(u3-build.md, answer 7). So the decided tests that pinned "none" change on that word: test_ios_mac.py's
+PHONE_LONG_PRESSES gains AlbumLongPress.swift's one `.contextMenu`, its new ALBUM_LONG_PRESSES holds the four views, and
+test_ios_mac_reach.py's PHONE_BODIES gains `albumLongPress` - the one Platform helper with a body on the iPhone that
+wasn't the iPhone's before the Mac. `albumRightClick`'s iPhone half is still `self`.
+
+### Answers 4 and 10: done before
+
+- **4, an artist's right-click: Pin only, as now.** Done by Pins (this file's "Pins in the apps (27 Nov)": the Library's
+  Artists rows' ArtistPinRightClick, PinMenuItem). Nothing built here; the guide's "Artists have no right-click menu",
+  stale since Pins, now says an artist's row has Pin or Unpin alone.
+- **10, Info: nothing more.** Done by R16 (this file's "The panel review, R16: the Mac's dock tabs (2026-11-26)").
+  Nothing built here.
+
+### How it is built
+
+- Core: PlayInOneAction.swift (what Play and Shuffle take, their symbols), PlaylistFlows.swift's PlaylistMenuAdd (the
+  submenu's add answered, refused, New Playlist…), MacLook's four tokens. DeadwaxKit's PlayInOneActionTests.
+- MacRightClick.swift: the album's ask moved out of AlbumRightClick into AlbumMenuAsk (an @Observable class, word for
+  word what the modifier did: the stamp, the kept answer meanwhile, gone-but-here, let go for another person or a
+  write), shared by the right-click and the long press; the file's private Stamp, Asking and `resting` became MenuStamp,
+  MenuAsking and `menuRest`, the long press naming them too. AlbumRightClick: Play and Shuffle first, `rightClick: true`,
+  `cover` (a tile's - Platform's Mac half sets it to MacCoverPlay, as an AnyView closure, SearchTableDesk's way, since a
+  Shared file may not name the Mac's types), the tile's actions, and the playlists asked at the rest. PlaylistRightClick:
+  `rightClick: true` and the same ask.
+- The button reaches the cover through the environment (`coverPlay`, set by AlbumRightClick while the pointer is over the
+  tile) and the cover's own overlay (TileCoverPlay, LibraryTile's cover at `.bottomLeading`).
+
+### Decided here (beyond the brief's words)
+
+- **The button is in the cover's overlay, not measured.** The first try laid it over the tile from an anchor preference
+  on the cover; test_ios_pins_look.py's "the Library's pages read no layout" (LibraryTiles.swift is one) refused it. So
+  the cover draws whatever its right-click hands down through the environment: nothing on the phone, nothing on the Mac
+  while the pointer is elsewhere.
+- **Inert, not disabled.** The button sits inside the tile's own button (the cover is in its label): a disabled inner
+  button would pass the click to the tile, opening the album - and the answer says it does nothing. So it is an enabled
+  button whose click is dropped while the songs aren't in hand (`guard play.ready`), dimmed by DWPalette.off.
+- **Grid tiles are LibraryTile alone**: the Mac's Albums grid (MacAlbumsPage), and AlbumsScreen's grid on the Mac -
+  Downloaded's while deadwax can't be reached (the Mac's Settings > Downloaded is a column list, MacDownloadedPage, with
+  no grid of its own). An artist's albums are never tiles on the Mac (MacArtistPage's discography is a column list), so
+  no artist tile has a button: there is none to draw it on.
+- **The press's fetch.** A `.simultaneousGesture(LongPressGesture)` beside the tap and the scroll, its pressing state
+  (`@GestureState`, watched for 1 s, longer than the rest) keyed into the right-click's own task: a finger held 250 ms
+  starts the ask, not called off when it lifts - so a scroll touching a tile asks nothing. Whether iOS's own menu
+  interaction cancels the gesture before the rest is over is the phone's to say (812).
+- **The long press's request is the album page's ••• (QueueMenuRequest.album)**, as the Mac's right-click: Edit album
+  for an admin, Album info as its own sheet (SHEET_ROOTS and test_ios_info_sorted.py count it).
+- **A song row's submenu** has no rest to ask the list at: it relies on the sidebar's ask at each sign-in, so right
+  after one it may read Loading until the list comes (check 820).
+- **VoiceOver's Play and Shuffle on a tile** come once the songs are in hand - and they are asked at the pointer's rest,
+  which VoiceOver's cursor doesn't make; a tile the pointer never rested on has no such actions yet (check 817).
+
+### Tests
+
+- New: tests/test_ios_play_in_one_action.py (15) - Play and Shuffle first in the away menus only and never on the page's
+  ••• or hero, the album page's rule, every play the existing call in the tap, the button (Grid tiles alone, the
+  right-click's rest and ask, dimmed and inert, tokens only, no element of its own, the tile's actions), the submenu
+  (its rows, Loading and the ask, busy, `.ask`, the question opening the sheet), the long press (the four views, the one
+  modifier, the •••'s items, the gesture beside the tap and the scroll, the rest). DeadwaxKit's PlayInOneActionTests
+  (8): the songs taken online, offline and gone, the page's rule, the symbols, the submenu's add written, asked,
+  refused and New Playlist….
+- Moved, each with its fact where it is held now: test_ios_mac.py's platform test (`albumRightClick`'s signature with
+  `tile`, the Mac half's MacCoverPlay, `albumLongPress`'s two halves), the right-click test (`rightClick: true` in
+  every right-click, PLAYLIST_ROWS with the sidebar, PHONE_LONG_PRESSES and ALBUM_LONG_PRESSES, the ask's pins now on
+  AlbumMenuAsk and AlbumLongPress), SHEET_ROOTS (AlbumLongPress's Album info); test_ios_mac_reach.py's PHONE_BODIES;
+  test_ios_mac_look.py's MacLook set (LOOK_FROM_ANSWERS); test_ios_info_sorted.py's Album info sheets;
+  test_ios_search_look.py's and test_ios_lastfm_a3.py's song right-click (`rightClick: true`), Search's long press;
+  test_ios_get_look.py's picker words (16 -> 19: the submenu's playlist name, New Playlist… and Loading, held in SAID);
+  tests/fixtures/ios_titled_sites.txt, written again by its own switch - six new titled sites, each a word the table
+  already holds (Play and Shuffle in AlbumPlayItems and the right-click's actions, the submenu's Add to a Playlist and
+  New Playlist…).
+- Mutations, each failing a test and each reverted exactly (cmp against the copy): Play dropped from the right-click's
+  menu (test_play_and_shuffle_open_every_album_menu_away_from_its_page); AlbumPlayItems added to the ••• (QueueMenu)
+  (that test and test_never_on_the_album_pages_own_menu_or_hero); the button's `guard play.ready` removed
+  (test_the_play_button_is_dimmed_and_inert_until_the_songs_are_in_hand); the submenu's add sent `.skip`
+  (test_the_submenus_add_asks_and_a_question_opens_the_sheet); `.albumLongPress` added to AlbumsScreen's tiles
+  (test_the_phones_long_press_is_on_the_four_views_alone and test_ios_mac.py's right-click test).
+
+### Checks run
+
+On this commit's tree, from ios's tip 5dbce7ac:
+
+- `swift test` (build-locked.sh, a scratch of its own): exit 0 - 12 tests in 1 suite; 2726 tests in 276 suites; 168
+  tests in 21 suites with the 6 known issues.
+- Both unsigned builds (coord-gate.sh's commands, CODE_SIGNING_ALLOWED=NO): the iPhone's (Debug, generic iOS) and the
+  Mac's (Release, Catalyst arm64) BUILD SUCCEEDED, each with only the appintents warning they had before. The Mac's
+  first try failed on Platform's one-line `tile ? MacCoverPlay.drawn : nil` (the type checker gave up on it); it is a
+  `var` and an `if` now.
+- check_project: ok. pyflakes over src and tests: clean.
+- The full pytest: 6844 passed, 1 skipped. Its first run failed two pins this note lists under Moved (the picker's
+  words, the titled sites), each a count or list the change grew, not a word lost.
+- Every sim on Node 22: 100 run, 0 failed.
+- No diff to the project file, ios/Config, the engine or the queue (UpNextScreen.swift, MacPanels.swift), the server
+  or the version.
+
+### Not verified
+
+- **Nothing ran on a phone, a Simulator or the Mac app.** The phone's long press at all: that the gesture beside iOS's
+  menu starts the ask, that taps, scrolls and the Library's pull are as before (813), and **whether an open menu redraws
+  as the songs land - not verified**, the device check 812.
+- The cover's button on the Mac: its look over light and dark covers, that a click on it is the inner button's on
+  Catalyst (playing, or while dimmed nothing - never the album opening), that the rest of the cover still opens the
+  album (817).
+- The submenu as Catalyst draws a Menu inside a context menu; the sheet opening on its question from a closing menu
+  (818); VoiceOver's actions on a tile (817).

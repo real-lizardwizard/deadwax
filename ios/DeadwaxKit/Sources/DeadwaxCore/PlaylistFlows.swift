@@ -174,6 +174,47 @@ public struct PlaylistPickerFlow: Sendable {
     }
 }
 
+// MARK: Add to a Playlist, the Mac's right-click submenu
+
+/// (Play in one action, U3a - App Design's answer 6, 3 Dec) Add to a Playlist as a submenu of the Mac's right-click
+/// menus: its rows add with no sheet up, so what an answer does is decided here, the sheet's own flow doing it. The add
+/// is sent `.ask`, as the sheet's list sends it:
+/// - written: the notice says what was added (the sheet's words);
+/// - some there already, nothing written: the sheet opens on the question (`sheet`, the flow with its question) - a
+///   duplicate is never skipped, nor added twice, without being asked;
+/// - refused: the notice says why, and a playlist gone (a 404) is let go.
+/// New Playlist… opens the sheet with its New open (`making`).
+public enum PlaylistMenuAdd {
+    /// What a row's add answered does: the sheet to open on its question, or what is said.
+    public struct Answered: Sendable {
+        /// The flow the sheet opens with, its question set - nil when nothing is asked.
+        public let sheet: PlaylistPickerFlow?
+        public let said: PlaylistPickerFlow.Said
+    }
+
+    /// The add answered.
+    public static func answered(_ answer: PlaylistAddAnswer, pick: PlaylistPick, to playlist: Playlist) -> Answered {
+        var flow = PlaylistPickerFlow(pick: pick)
+        let said = flow.answered(answer, mode: .ask, to: playlist)
+        return Answered(sheet: flow.question == nil ? nil : flow, said: said)
+    }
+
+    /// The add refused, or lost: said in the notice, no sheet being up.
+    public static func failed(_ error: any Error, pick: PlaylistPick, to playlist: Playlist,
+                              admin: Bool) -> PlaylistPickerFlow.Said {
+        var flow = PlaylistPickerFlow(pick: pick)
+        flow.shown = false
+        return flow.failed(error, to: playlist, admin: admin)
+    }
+
+    /// New Playlist…: the sheet, New playlist's name open in its row's place.
+    public static func making(_ pick: PlaylistPick) -> PlaylistPickerFlow {
+        var flow = PlaylistPickerFlow(pick: pick)
+        flow.making = true
+        return flow
+    }
+}
+
 // MARK: a playlist's page, Edit
 
 /// A playlist page's Edit (PlaylistPage.tsx): offered only once this page's own ask has answered (`fresh`) - never from

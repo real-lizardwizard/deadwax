@@ -604,8 +604,11 @@ def test_a_row_is_one_element_for_voiceover_its_buttons_its_actions():
     assert screen.count(".accessibilityElement(children: .combine) .accessibilityLabel(spoken(line))") >= 4
     # the one right-click of a song's, the one of an album's
     code = bare(source(SCREEN))
-    assert code.count(".macContextMenu { QueueMenuItems(request: menu(song)) }") == 1
+    assert code.count(".macContextMenu { QueueMenuItems(request: menu(song), rightClick: true) }") == 1
     assert code.count(".albumRightClick(") == 1
+    # (U3a) and the phone's long press of an album's row, the same items with Play and Shuffle first
+    assert code.count(".albumLongPress(") == 1
+    assert ".albumRightClick(AlbumRoute(album)) .albumLongPress(AlbumRoute(album))" in flat(code)
 
 
 def test_the_macs_table_draws_search_screens_own_rows():

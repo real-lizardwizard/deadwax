@@ -1029,8 +1029,10 @@ private struct ArtistAlbumRow: View {
         .accessibilityAction {
             if !dimmed { open() }
         }
-        // (the Mac app, slice 2) the album page's ••• on a right-click; nothing on the iPhone
+        // (the Mac app, slice 2) the album page's ••• on a right-click - (U3a) Play and Shuffle first - and (U3a) the
+        // phone's long press, the same items; a tap still opens the album
         .albumRightClick(AlbumRoute(id: row.albumId, name: row.title, coverArt: row.coverArt))
+        .albumLongPress(AlbumRoute(id: row.albumId, name: row.title, coverArt: row.coverArt))
     }
 }
 

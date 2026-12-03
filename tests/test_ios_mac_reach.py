@@ -229,8 +229,9 @@ def test_the_reach_catches_each_zone_out_of_place():
 
 
 #? Platform's iPhone half: the helpers that were the iPhone's own before the Mac, each with its body as it was
-#? (test_ios_mac.py holds each exactly); every other is `self`, or does nothing
-PHONE_BODIES = {"pullToRefresh", "searchField", "dialogCancel", "power", "keepDisplayOn"}
+#? (test_ios_mac.py holds each exactly); every other is `self`, or does nothing. (U3a, App Design's answer 7 of 3 Dec)
+#? And one new, the phone's own: an album's tile or row's long press (AlbumLongPress) - `self` on the Mac
+PHONE_BODIES = {"pullToRefresh", "searchField", "dialogCancel", "power", "keepDisplayOn", "albumLongPress"}
 
 
 def test_platforms_iphone_half_does_nothing_new():

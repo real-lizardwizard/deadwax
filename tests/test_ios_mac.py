@@ -125,7 +125,9 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
     # (slice 2) every helper the Mac's alone: the view itself on the iPhone - no key, no menu, no long press added
     for helper in (r"refreshCommand\(_ action: @escaping @MainActor @Sendable \(\) async -> Void\)",
                    r"macContextMenu<Items: View>\(@ViewBuilder _ items: \(\) -> Items\)",
-                   r"albumRightClick\(_ route: AlbumRoute\)", r"playlistRightClick\(_ route: PlaylistRoute\)",
+                   # (U3a) a Grid tile's too (`tile`): its cover's play button, the Mac's alone
+                   r"albumRightClick\(_ route: AlbumRoute, tile: Bool = false\)",
+                   r"playlistRightClick\(_ route: PlaylistRoute\)",
                    r"escapeCloses\(_ on: @autoclosure \(\) -> Bool = true\)", r"returnCancels\(\)",
                    # (the Mac redesign, R1) Return on a redesigned dialog's one action, ← and → on the Mac's own
                    # controls
@@ -165,6 +167,16 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                      r"refreshCommand\(action\)\s*\}", mac)
     assert re.search(r"func refreshCommand\([^)]*\)[^{]*\{\s*modifier\(MacRefreshing\(action: action\)\)\s*\}", mac)
     assert re.search(r"func macContextMenu<[^{]*\{\s*contextMenu\(menuItems: items\)\s*\}", mac)
+    # (U3a) a Grid tile's right-click draws the Mac's play button on its cover; a row's none
+    assert re.search(r"func albumRightClick\(_ route: AlbumRoute, tile: Bool = false\) -> some View \{\s*"
+                     r"var click = AlbumRightClick\(route: route\)\s*if tile \{\s*"
+                     r"click\.cover = \{ \(play: CoverPlay\) -> AnyView in MacCoverPlay\.drawn\(play\) \}\s*\}\s*"
+                     r"return modifier\(click\)\s*\}", mac)
+    # (U3a, App Design's answer 7 of 3 Dec) the phone's long press on its album tiles and rows - the one helper the
+    # phone's alone that the Mac doesn't draw: nothing on the Mac, which has the right-click
+    assert re.search(r"func albumLongPress\(_ route: AlbumRoute\) -> some View \{\s*"
+                     r"modifier\(AlbumLongPress\(route: route\)\)\s*\}", phone)
+    assert re.search(r"func albumLongPress\(_ route: AlbumRoute\) -> some View \{\s*self\s*\}", mac)
     # (the review) Escape's and the window's conditions are autoclosures: read on the Mac alone, never on the iPhone
     assert re.search(r"func escapeCloses\([^{]*\{\s*keyboardShortcut\(on\(\) \? \.cancelAction : nil\)\s*\}", mac)
     assert re.search(r"func macSheet\(\) -> some View \{\s*modifier\(MacSheet\(\)\)\s*\}", mac)
@@ -458,17 +470,24 @@ def test_the_window_comes_back_on_the_page_it_showed():
 SONG_ROWS = {"Album/TrackRow.swift": 1, "Library/SongsScreen.swift": 1, "Playlists/PlaylistView.swift": 1,
              "Search/SearchScreen.swift": 1, "Artist/TopSongsSection.swift": 1, "Mac/Album/MacAlbumPage.swift": 2,
              "Mac/Album/MacPlaylistPage.swift": 1}
-#? an album's tile or row: the album page's •••; a playlist's row: its page's
+#? an album's tile or row: the album page's •••; a playlist's row: its page's - (U3a, App Design's answer 5) the
+#? sidebar's playlist rows too, the Playlists page's own PlaylistRightClick
 ALBUM_TILES = {"Library/LibraryTiles.swift": 2, "Search/SearchScreen.swift": 1, "Artist/ArtistView.swift": 1}
-PLAYLIST_ROWS = {"Playlists/PlaylistsScreen.swift": 1}
+PLAYLIST_ROWS = {"Playlists/PlaylistsScreen.swift": 1, "Root/MacSidebarView.swift": 1}
+#? (U3a, App Design's answer 7 of 3 Dec) the phone's long press on an album: the four views it names - LibraryTile,
+#? LibraryRow, ArtistAlbumRow, Search's album rows - each through Platform's albumLongPress (AlbumLongPress.swift)
+ALBUM_LONG_PRESSES = {"Library/LibraryTiles.swift": 2, "Search/SearchScreen.swift": 1, "Artist/ArtistView.swift": 1}
 #? (R8's review) a request's row on the Mac: RequestAction's, the list its buttons and its ••• are
 REQUEST_ROWS = "Mac/Requests/MacRequestsPage.swift"
 #? the phone's own long presses, from before: the EQ's Back to AutoEq and the event log's Copy - a right-click there too;
 #? (R3b's review) and the phone's EQ groups' three, the List's swipes and long press there (a filter's Delete, Other
 #? outputs' Rename and Forget, Correction's Back to AutoEq's) - drawn only on the phone. (R17) The Mac's EQ page draws
 #? two of its own, a right-click there: Correction's Back to AutoEq's, as its List's row had, and a filter's Delete, its
-#? List's swipe; and the presets' page (both devices'), Your presets' Rename and Delete - the List's swipe there
-PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 5, "EQ/EQPresetsScreen.swift": 1, "Manage/EventLogScreen.swift": 1}
+#? List's swipe; and the presets' page (both devices'), Your presets' Rename and Delete - the List's swipe there.
+#? (U3a, App Design's answer 7 of 3 Dec, taking back slice 2's "the iPhone's tiles and rows get none") an album's tile
+#? or row on the phone: its •••'s items, Play and Shuffle first (AlbumLongPress, on ALBUM_LONG_PRESSES' four views)
+PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 5, "EQ/EQPresetsScreen.swift": 1, "Manage/EventLogScreen.swift": 1,
+                      "Shared/AlbumLongPress.swift": 1}
 #? (Pins, 27 Nov) the pins' two right-clicks, each through Platform's helper and each one item: an artist's row's Pin or
 #? Unpin - the artist page's •••'s own item (PinMenuItem) - and a sidebar pin's Unpin
 PIN_RIGHT_CLICKS = {"Shared/PinControls.swift": r"PinMenuItem\(target: \.artistRow\(artist\)\)",
@@ -484,13 +503,19 @@ def test_a_right_click_is_the_menus_own_items():
     assert "QueueMenuItems(request: request)" in queue and "Button(" not in queue, "the ••• draws the items, and only them"
     items = menu[menu.index("struct QueueMenuItems: View {"):]
     assert "Button(AddToQueue.words.titled, systemImage: AddToQueue.symbol)" in items
-    # no context menu but these, each with the items - and the phone's own two long presses, exactly as they were
+    # no context menu but these, each with the items - and the phone's own two long presses, exactly as they were.
+    # (U3a) Every right-click's Add to a Playlist the submenu (`rightClick: true`); the phone's long press the •••'s
+    # own, the sheet
     for name, text in app.items():
         code = bare(text)
         if name == PLATFORM:
             assert code.count("contextMenu(") == 1
         elif name == "Shared/MacRightClick.swift":
-            assert code.count(".contextMenu {") == 2 and code.count("QueueMenuItems(request: request)") == 2
+            assert code.count(".contextMenu {") == 2
+            assert code.count("QueueMenuItems(request: request, rightClick: true)") == 2 == code.count("QueueMenuItems(")
+        elif name == "Shared/AlbumLongPress.swift":
+            assert code.count(".contextMenu {") == 1 == PHONE_LONG_PRESSES[name]
+            assert code.count("QueueMenuItems(") == 1 and "QueueMenuItems(request: request)" in code
         else:
             assert code.count("contextMenu") == PHONE_LONG_PRESSES.get(name, 0), \
                 f"{name}: a right-click only through Platform's helpers"
@@ -511,34 +536,56 @@ def test_a_right_click_is_the_menus_own_items():
         if uses:
             found[name] = len(uses)
             for use in uses:
-                shape = PIN_RIGHT_CLICKS.get(name, r"QueueMenuItems\(request: menu(\(song\))?\)")
+                shape = PIN_RIGHT_CLICKS.get(name, r"QueueMenuItems\(request: menu(\(song\))?, rightClick: true\)")
                 assert re.fullmatch(shape, use), f"{name}: {use}"
     assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS}
     tiles = {name: bare(text).count(".albumRightClick(") for name, text in app.items() if name != PLATFORM}
     assert {name: n for name, n in tiles.items() if n} == ALBUM_TILES
     rows = {name: bare(text).count(".playlistRightClick(") for name, text in app.items() if name != PLATFORM}
     assert {name: n for name, n in rows.items() if n} == PLAYLIST_ROWS
+    # (U3a) the sidebar's: each listed playlist's row, the Playlists page's own right-click
+    sidebar = re.sub(r"\s+", " ", bare(app["Root/MacSidebarView.swift"]))
+    assert ("ForEach(listed, id: \\.id) { (playlist: Playlist) in row(.playlist(playlist.id), words: playlist.name, "
+            "current: current, at: at) .playlistRightClick(PlaylistRoute(playlist)) }") in sidebar
+    presses = {name: bare(text).count(".albumLongPress(") for name, text in app.items() if name != PLATFORM}
+    assert {name: n for name, n in presses.items() if n} == ALBUM_LONG_PRESSES
     # the album's and the playlist's ••• are built in one place, for the page's bar and the right-click alike
     album = bare(app["Album/AlbumView.swift"])
     assert "QueueMenuRequest.album(album, gone: model.goneButHere" in album
     playlist = bare(app["Playlists/PlaylistView.swift"])
     assert "QueueMenuRequest.playlist(model.answer, name: model.name, songs: model.songs)" in playlist
     clicks = bare(app["Shared/MacRightClick.swift"])
-    # (the review) the album page's gone-but-here carried, never a fixed false
-    assert "QueueMenuRequest.album(album, gone: gone," in clicks and "gone: false," not in clicks.split("func request(")[1][:200]
+    presser = bare(app["Shared/AlbumLongPress.swift"])
+    # (the review) the album page's gone-but-here carried, never a fixed false - (U3a) the phone's long press's too
+    for code in (clicks, presser):
+        assert "QueueMenuRequest.album(album, gone: gone," in code and "gone: false," not in code.split("func request(")[1][:200]
     assert "downloads.keptAlbum(had.id) != nil, downloads.here(had.song ?? []).count > 0" in clicks
     # (the review) asked again at every rest, the answer in hand kept for what it was asked for alone: who, the album's id
-    # now (an apply's new one), its writes - a playlist's changes here
+    # now (an apply's new one), its writes - a playlist's changes here. (U3a) The album's ask is AlbumMenuAsk's, the
+    # right-click's and the phone's long press's alike, each on the same rest
     assert "let id = navigation.albumId(route.id)" in clicks
-    assert "Stamp(person: server.person, id: id, writes: navigation.albumWrites[id] ?? 0)" in clicks
-    assert "Stamp(person: server.person, id: route.id, writes: changes)" in clicks
+    assert "MenuStamp(person: server.person, id: id, writes: navigation.albumWrites[id] ?? 0)" in clicks
+    assert "MenuStamp(person: server.person, id: route.id, writes: changes)" in clicks
     assert ".onChange(of: playlists.lastChange)" in clicks and "if change?.id == route.id { changes += 1 }" in clicks
-    assert clicks.count(".task(id: Asking(over: over, stamp: stamp)) {") == 2
-    assert clicks.count("guard over, !asking else { return }") == 2, "every rest asks again, not only the first"
-    assert clicks.count("guard person == server.person, stamp == asked") == 4
+    assert "let menuRest: Duration = .milliseconds(250)" in clicks
+    assert clicks.count(".task(id: MenuAsking(over: over, stamp: stamp)) {") == 2
+    assert presser.count(".task(id: MenuAsking(over: pressing, stamp: stamp)) {") == 1
+    for code, n in ((clicks, 2), (presser, 1)):
+        assert code.count("try? await Task.sleep(for: menuRest)") == n
+    for code in (clicks, presser):
+        assert code.count("let stamp = AlbumMenuAsk.stamp(route, server: server, navigation: navigation)") == 1
+        assert code.count("ask.rested(route, server: server, reachability: reachability, downloads: downloads,") == 1
+        assert "let shown = ask.shown(stamp, downloads: downloads)" in code
+    # every rest asks again, not only the first
+    assert clicks.count("guard over, !ask.asking else { return }") == 1 == clicks.count("guard over, !asking else { return }")
+    assert presser.count("guard pressing, !ask.asking else { return }") == 1
+    assert clicks.count("guard person == server.person, stamp == asked") == 2
+    assert clicks.count("guard person == server.person, Self.stamp(route, server: server, navigation: navigation) == asked") == 2
     assert clicks.count("let shown = answered == stamp ? ") == 2
     # (the review) Loading whenever an answer can come - not only once the rest is over
-    assert clicks.count("} else if shown == nil, !nothing, reachability.online, server.client != nil {") == 2
+    assert clicks.count("} else if shown == nil, !nothing, reachability.online, server.client != nil {") == 1
+    for code in (clicks, presser):
+        assert code.count("} else if shown.album == nil, !shown.nothing, reachability.online, server.client != nil {") == 1
     assert "asking {" not in clicks.replace("!asking {", "")
     assert "QueueMenuRequest.playlist(shown, name: shown.playlist.name, songs: shown.songs)" in clicks
     assert "navigation.editingPlaylist != route.id" in clicks
@@ -764,6 +811,8 @@ SHEET_ROOTS = {
     #? (R3) Now Playing's one sheet (its Queue, Info and EQ) and Add to a playlist - its three sheets were one each
     "Player/NowPlayingView.swift": 2, "Playlists/PlaylistsScreen.swift": 1, "Root/MainTabs.swift": 3,
     "Search/GroupView.swift": 2, "Shared/MacRightClick.swift": 1,
+    #? (U3a) the phone's long press on an album's tile or row: Album info, from its menu
+    "Shared/AlbumLongPress.swift": 1,
     #? (manual search, slice A1) Search Soulseek, from Requests' first row
     "Requests/RequestsScreen.swift": 1,
     #? (slice 3) the desktop frame's: MainTabs' three over the frame - (its review) the EQ the bar's too, never a second.
