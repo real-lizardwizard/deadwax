@@ -478,10 +478,10 @@ struct AlbumView<Desk: View>: View {
     private var kept: KeptAnswers<Album>.Stamp { KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library) }
 
     /// What Play and Shuffle take: the album's songs - offline, or with the album gone from the collection, its songs on
-    /// this phone, in its order.
+    /// this phone, in its order. (U3a's review) The one rule, Core's PlayInOneAction.songs, that an album's menus away
+    /// from its page and the Mac's cover button take too - the same songs in the same order as before.
     private var playable: [Song] {
-        guard !reachability.online || model.goneButHere else { return model.songs }
-        return OfflineAlbum.playable(model.songs, here: downloads.isHere)
+        PlayInOneAction.songs(model.songs, online: reachability.online, gone: model.goneButHere, here: downloads.isHere)
     }
 
     /// Play, Shuffle and a row's tap: the album's songs, as the album, from `index` (nil with Shuffle: any song

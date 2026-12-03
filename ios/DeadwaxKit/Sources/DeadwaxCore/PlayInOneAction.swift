@@ -3,8 +3,9 @@ import Foundation
 /// Play in one action (U3a, 3 Dec - notes/ios.md "Play in one action (U3a)"; the usability audit's "do first 7", as App
 /// Design answered it): Play and Shuffle, the first two items of an album's menu wherever it is shown away from its page
 /// - every album list's right-click on the Mac, the phone's long press on its album tiles and rows - and the Mac's play
-/// button on a Grid tile's cover while the pointer is over it. They play what the album page's own Play and Shuffle play
-/// (AlbumView's `playable`), held here so the menus, the button and the page can't drift.
+/// button on a Grid tile's cover while the pointer is over it. They play what the album page's own Play and Shuffle play:
+/// `songs` is the rule all of them call - the page's `playable` (AlbumView) included, since U3a's review - so the menus,
+/// the button and the page can't drift.
 public enum PlayInOneAction {
     /// Play's symbol in a menu: the SF Symbol of the player's own Play glyph (SharpGlyph.play's template).
     public static let playSymbol = SharpGlyph.play.template

@@ -122,7 +122,12 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                      r"refreshable\(action: action\)\s*\}", phone)
     assert re.search(r"func macWindow\(_ menus: MacCommands\) -> some Scene \{\s*self\s*\}", phone)
     assert re.search(r"static func launching\(\) \{\}", phone)
-    # (slice 2) every helper the Mac's alone: the view itself on the iPhone - no key, no menu, no long press added
+    # (slice 2) every helper the Mac's alone: the view itself on the iPhone - no key, no menu, no long press added.
+    # (U3a's review) One exception since 3 Dec: `albumLongPress`, the phone's long press on its album tiles and rows
+    # (App Design's answer 7), asserted on its own below - the one long press the iPhone's half adds, and it adds it
+    # through AlbumLongPress alone
+    assert "LongPressGesture" not in phone and "onLongPressGesture" not in phone
+    assert phone.count("AlbumLongPress(") == 1
     for helper in (r"refreshCommand\(_ action: @escaping @MainActor @Sendable \(\) async -> Void\)",
                    r"macContextMenu<Items: View>\(@ViewBuilder _ items: \(\) -> Items\)",
                    # (U3a) a Grid tile's too (`tile`): its cover's play button, the Mac's alone
@@ -568,24 +573,29 @@ def test_a_right_click_is_the_menus_own_items():
     assert "MenuStamp(person: server.person, id: route.id, writes: changes)" in clicks
     assert ".onChange(of: playlists.lastChange)" in clicks and "if change?.id == route.id { changes += 1 }" in clicks
     assert "let menuRest: Duration = .milliseconds(250)" in clicks
-    assert clicks.count(".task(id: MenuAsking(over: over, stamp: stamp)) {") == 2
+    # (U3a's review) an album's keyed on the pointer or, a Grid tile's, VoiceOver's focus (`resting`); a playlist's on
+    # the pointer
+    assert clicks.count(".task(id: MenuAsking(over: resting, stamp: stamp)) {") == 1
+    assert clicks.count(".task(id: MenuAsking(over: over, stamp: stamp)) {") == 1
     assert presser.count(".task(id: MenuAsking(over: pressing, stamp: stamp)) {") == 1
     for code, n in ((clicks, 2), (presser, 1)):
         assert code.count("try? await Task.sleep(for: menuRest)") == n
-    for code in (clicks, presser):
+    # (U3a's review) the right-click's twice: its rest, and a Grid tile's VoiceOver action before the songs are in hand
+    for code, n in ((clicks, 2), (presser, 1)):
         assert code.count("let stamp = AlbumMenuAsk.stamp(route, server: server, navigation: navigation)") == 1
-        assert code.count("ask.rested(route, server: server, reachability: reachability, downloads: downloads,") == 1
+        assert code.count("ask.rested(route, server: server, reachability: reachability, downloads: downloads,") == n
         assert "let shown = ask.shown(stamp, downloads: downloads)" in code
     # every rest asks again, not only the first
-    assert clicks.count("guard over, !ask.asking else { return }") == 1 == clicks.count("guard over, !asking else { return }")
+    assert clicks.count("guard resting, !ask.asking else { return }") == 1 == clicks.count("guard over, !asking else { return }")
     assert presser.count("guard pressing, !ask.asking else { return }") == 1
     assert clicks.count("guard person == server.person, stamp == asked") == 2
     assert clicks.count("guard person == server.person, Self.stamp(route, server: server, navigation: navigation) == asked") == 2
     assert clicks.count("let shown = answered == stamp ? ") == 2
     # (the review) Loading whenever an answer can come - not only once the rest is over
     assert clicks.count("} else if shown == nil, !nothing, reachability.online, server.client != nil {") == 1
-    for code in (clicks, presser):
-        assert code.count("} else if shown.album == nil, !shown.nothing, reachability.online, server.client != nil {") == 1
+    # (U3a's review) and the right-click's VoiceOver action says Loading on the same condition
+    for code, n in ((clicks, 2), (presser, 1)):
+        assert code.count("} else if shown.album == nil, !shown.nothing, reachability.online, server.client != nil {") == n
     assert "asking {" not in clicks.replace("!asking {", "")
     assert "QueueMenuRequest.playlist(shown, name: shown.playlist.name, songs: shown.songs)" in clicks
     assert "navigation.editingPlaylist != route.id" in clicks
@@ -1201,10 +1211,13 @@ def test_the_sidebar_is_mac_sidebars_rows():
                  "@AppStorage(MacSidebar.sideKey)", "@AppStorage(MacSidebar.foldedKey)", "@AppStorage(LibraryPages.storageKey)",
                  "RequestWords.badgeText(requests.badgeCount)", "queueCount.count.value",
                  ".onAppear { queueCount.shows(.sidebar) }", ".onDisappear { queueCount.hides(.sidebar) }",
-                 ".task(id: server.person) { await playlists.ask(fresh: false) }",
                  ".onChange(of: server.person) { (_: Int, _: Int) -> Void in queueCount.shows(.sidebar) }",
                  "row(.settings, current: current, at: at)"):
         assert rule in sidebar, rule
+    # the playlists asked for each person - (U3a's review) and again as deadwax comes back, as the pins are
+    assert (".task(id: PinsAsk(person: server.person, online: reachability.online)) { guard reachability.online else { "
+            "return } await playlists.ask(fresh: false) }") in re.sub(r"\s+", " ", sidebar)
+    assert ".task(id: server.person)" not in sidebar
     #? (the Mac redesign, R1) drawn as the canvas draws it: the wordmark, the well's field, text rows with no glyphs - 26
     #? tall, in the selection's colours where you are - the counts' badges, the Library's switch a segmented control
     for drawn in ("Text(MacSidebar.Words.brand)", ".font(Typeface.Mac.text(.brand).weight(.bold))",

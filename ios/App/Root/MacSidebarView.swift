@@ -94,8 +94,13 @@ struct MacSidebarView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(MacSidebar.Words.sections)
         // (slice 3's review) asked again for each person: the sidebar stays on screen while someone else signs in over
-        // the app, and their reset lets go of the last one's playlists and of every page counted as showing
-        .task(id: server.person) { await playlists.ask(fresh: false) }
+        // the app, and their reset lets go of the last one's playlists and of every page counted as showing - (U3a's
+        // review) and again as deadwax comes back, as the pins are: a launch while it couldn't be reached left no list,
+        // and a song's right-click submenu read Loading until something else asked
+        .task(id: PinsAsk(person: server.person, online: reachability.online)) {
+            guard reachability.online else { return }
+            await playlists.ask(fresh: false)
+        }
         // (Pins) asked for each person, and again as deadwax comes back
         .task(id: PinsAsk(person: server.person, online: reachability.online)) {
             pins.ask(fresh: false, online: reachability.online)

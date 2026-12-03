@@ -91,10 +91,19 @@ def test_never_on_the_album_pages_own_menu_or_hero():
     for opening in ("struct QueueMenu<Label: View>: View {", "struct QueueMenuItems: View {"):
         part = body(menu, opening)
         assert "AlbumPlayItems" not in part and "PlayInOneAction" not in part, opening
-    # the page's own ••• is QueueMenu, its hero's right-click the •••'s items: neither names them
+        # (the review) nor a Play or Shuffle of their own, written without AlbumPlayItems: no such words, and the
+        # player called only as the items always called it - Add to Queue, Start Radio
+        for played in ("PlaylistWords.play", "ShuffleWords.shuffle", "play.fill", "\"shuffle\"", "player.play("):
+            assert played not in part, (opening, played)
+        assert re.findall(r"\bplayer\.(\w+)\(", part) == (["addToQueue", "startRadio"] if "Items" in opening else []), \
+            opening
+    # the page's own ••• is QueueMenu, its hero's right-click the •••'s items: neither names them - (the review) the page
+    # takes the one rule, PlayInOneAction.songs, for its own Play and Shuffle, and nothing else of Play in one action
     for name in ("Album/AlbumView.swift", "Album/AlbumHero.swift", "Mac/Album/MacAlbumPage.swift"):
         text = code(name)
-        assert "AlbumPlayItems" not in text and "PlayInOneAction" not in text, name
+        assert "AlbumPlayItems" not in text, name
+        assert text.count("PlayInOneAction") == (1 if name == "Album/AlbumView.swift" else 0), name
+        assert "PlayInOneAction.playSymbol" not in text and "PlayInOneAction.shuffleSymbol" not in text, name
     hero = flat(code("Mac/Album/MacAlbumPage.swift"))
     assert ".macContextMenu { QueueMenuItems(request: menu, rightClick: true) }" in hero
 
@@ -105,9 +114,10 @@ def test_they_take_what_the_album_pages_play_takes():
             "reachability.online, gone: gone, here: downloads.isHere)") in items
     rule = flat(bare((CORE / "PlayInOneAction.swift").read_text(encoding="utf-8")))
     assert "guard !online || gone else { return songs } return OfflineAlbum.playable(songs, here: here)" in rule
-    page = flat(code("Album/AlbumView.swift"))
-    assert ("guard !reachability.online || model.goneButHere else { return model.songs } return "
-            "OfflineAlbum.playable(model.songs, here: downloads.isHere)") in page
+    # (the review) the album page's own `playable` is the rule's call: the menus, the button and the page take one rule
+    page = flat(body(code("Album/AlbumView.swift"), "private var playable: [Song] {"))
+    assert page == ("private var playable: [Song] { PlayInOneAction.songs(model.songs, online: reachability.online, "
+                    "gone: model.goneButHere, here: downloads.isHere) }")
     # the cover's button and the tile's actions: the same rule, the album page's gone-but-here carried
     clicks = flat(body(code(CLICKS), "struct AlbumRightClick: ViewModifier {"))
     assert ("PlayInOneAction.songs(shown.album?.song ?? [], online: reachability.online, gone: shown.gone, "
@@ -162,14 +172,43 @@ def test_the_play_button_waits_on_the_right_clicks_own_ask():
     # shown while the pointer is over the tile, given whether the songs are in hand
     assert (".environment(\\.coverPlay, over ? cover?(CoverPlay(ready: !songs.isEmpty, play: { play(shown, shuffle: "
             "false) })) : nil)") in clicks
-    # the rest and the ask are the right-click's: one task, on the hover, the 250 ms rest
-    assert clicks.count(".task(id: MenuAsking(over: over, stamp: stamp)) {") == 1
+    # the rest and the ask are the right-click's: one task, on the hover (or VoiceOver's focus), the 250 ms rest
+    assert clicks.count(".task(id: MenuAsking(over: resting, stamp: stamp)) {") == 1
+    assert "let resting = over || (cover != nil && focused)" in clicks
     assert ".onHover { (inside: Bool) -> Void in over = inside }" in clicks
     assert "try? await Task.sleep(for: menuRest)" in clicks
     # the button asks nothing of its own, and shows no spinner
     button = code(COVER)
     for asked in ("client", "await", "Task", "ask", "ProgressView", "onAppear", ".task"):
         assert asked not in button, asked
+
+
+def test_one_ask_at_a_time():
+    """(The review) A rest while an ask is out asks nothing more: AlbumMenuAsk.rested's own guard, whoever rests -
+    the pointer, VoiceOver's focus, the phone's finger, a VoiceOver action before the songs are in hand."""
+    rested = flat(body(code(CLICKS), "func rested(_ route: AlbumRoute, server: ServerModel, reachability: Reachability,"))
+    assert ("navigation: AppNavigation) { guard !asking else { return } asking = true let asked = Self.stamp(route, "
+            "server: server, navigation: navigation) Task { @MainActor in await ask(asked,") in rested
+    assert "asking = false } }" in rested
+    assert "@ObservationIgnored private(set) var asking = false" in code(CLICKS)
+
+
+def test_the_play_button_is_its_square_alone():
+    """(The review) MacCoverPlay's body as one string: its click is its own square's - the frame, its ground and its
+    shape the glyph's, the inset padding outside the button's shape - so a click on the cover anywhere else still
+    opens the album."""
+    button = flat(body(code(COVER), "var body: some View {"))
+    assert button == (
+        "var body: some View { let size = CGFloat(MacLook.coverPlaySize) Button { guard play.ready else { return } "
+        "play.play() } label: { SharpSymbol(.play) .font(Typeface.symbol(size: CGFloat(MacLook.coverPlayGlyph))) "
+        ".foregroundStyle(DWPalette.acc) .frame(width: size, height: size) "
+        ".background(DWPalette.bg.opacity(MacLook.coverPlayGround), in: DWCorners.buttonShape) "
+        ".contentShape(DWCorners.buttonShape) .opacity(play.ready ? 1 : DWPalette.off) } .buttonStyle(.plain) "
+        ".accessibilityHidden(true) .padding(.leading, CGFloat(MacLook.coverPlayInset)) "
+        ".padding(.bottom, CGFloat(MacLook.coverPlayInset)) }"), button
+    # the overlay that holds it fills nothing: the cover's bottom-left, the button its own size
+    for grows in ("maxWidth", "maxHeight", ".infinity", "GeometryReader", ".frame(minWidth"):
+        assert grows not in code(COVER), grows
 
 
 def test_the_play_button_is_dimmed_and_inert_until_the_songs_are_in_hand():
@@ -209,8 +248,49 @@ def test_the_play_button_is_no_accessibility_element_the_tiles_actions_are():
     button = flat(body(code(COVER), "var body: some View {"))
     assert ".accessibilityHidden(true)" in button
     clicks = flat(body(code(CLICKS), "struct AlbumRightClick: ViewModifier {"))
-    assert (".accessibilityActions { if cover != nil, !songs.isEmpty { Button(PlaylistWords.play.titled) { "
-            "play(shown, shuffle: false) } Button(ShuffleWords.shuffle.titled) { play(shown, shuffle: true) } } }") in clicks
+    # (the review - App Design's ruling, 3 Dec) a Grid tile's Play and Shuffle always offered, whatever is in hand
+    assert (".accessibilityActions { if cover != nil { Button(PlaylistWords.play.titled) { spoken(shown, shuffle: "
+            "false) } Button(ShuffleWords.shuffle.titled) { spoken(shown, shuffle: true) } } }") in clicks
+    actions = clicks[clicks.index(".accessibilityActions {"):clicks.index(".accessibilityFocused(")]
+    assert "songs" not in actions and "isEmpty" not in actions and "ready" not in actions
+
+
+def test_voiceovers_focus_on_a_tile_starts_the_ask():
+    """(The review - App Design's ruling, 3 Dec) VoiceOver never hovers: its focus landing on a Grid tile starts the
+    pointer's ask - the same task, the same 250 ms rest, the same one ask (AlbumMenuAsk)."""
+    clicks = flat(body(code(CLICKS), "struct AlbumRightClick: ViewModifier {"))
+    assert "@AccessibilityFocusState private var focused: Bool" in clicks
+    # observed on the tile's own element, where its actions are - nothing restructured
+    assert ".accessibilityActions {" in clicks and ".accessibilityFocused($focused) .onHover {" in clicks
+    assert clicks.count(".accessibilityFocused(") == 1 and clicks.count("focused") == 3
+    # the focus feeds the hover's one task: keyed on it, and asking only while it holds
+    assert ("let resting = over || (cover != nil && focused) content") in clicks
+    assert (".task(id: MenuAsking(over: resting, stamp: stamp)) { guard resting, !ask.asking else { return } "
+            "try? await Task.sleep(for: menuRest) guard !Task.isCancelled else { return } ask.rested(route,") in clicks
+    # never shown the button for it: the pointer's alone
+    assert ".environment(\\.coverPlay, over ? cover?(" in clicks
+
+
+def test_a_voiceover_choice_before_the_songs_says_loading_and_plays_nothing():
+    """(The review - App Design's ruling, 3 Dec) Chosen before the songs are in hand, the tile's Play or Shuffle says
+    the menu's Loading (Notice.announce) and plays nothing, as the random pull's action does when it can't arm - and
+    asks, as that one looks again; with the songs in hand it plays in the action."""
+    clicks = body(code(CLICKS), "struct AlbumRightClick: ViewModifier {")
+    spoken = flat(body(clicks, "private func spoken(_ shown: AlbumMenuAsk.Shown, shuffle: Bool) {"))
+    assert spoken == (
+        "private func spoken(_ shown: AlbumMenuAsk.Shown, shuffle: Bool) { if !playable(shown).isEmpty { "
+        "play(shown, shuffle: shuffle) } else if shown.album == nil, !shown.nothing, reachability.online, "
+        "server.client != nil { Notice.announce(AlbumPageLines.loading) ask.rested(route, server: server, "
+        "reachability: reachability, downloads: downloads, navigation: navigation) } else { "
+        "Notice.announce(RandomPullWords.nothingHere(Platform.device)) } }"), spoken
+    # Loading exactly when the menu says it
+    menu = flat(clicks)
+    assert ("} else if shown.album == nil, !shown.nothing, reachability.online, server.client != nil { "
+            "AlbumPlayItems(album: nil) Text(AlbumPageLines.loading) }") in menu
+    # the play is the button's, nothing awaited; the random pull's action is the model
+    assert "await" not in spoken and "Task" not in spoken
+    pull = flat(body(code("Library/LibraryView.swift"), "private func playRandomAsked() {"))
+    assert "Notice.announce(RandomPullWords.line(.idle, band: band, device: Platform.device)) retryRandom() return" in pull
 
 
 # ----------------------------------------------------------------------------- Add to a Playlist, a submenu
@@ -257,7 +337,9 @@ def test_the_submenus_rows():
     # the list asked for while none is in hand: at each right-click's rest, as the sidebar asks it at each sign-in
     clicks = flat(code(CLICKS))
     assert clicks.count("if reachability.online, playlists.list == nil { Task { await playlists.ask(fresh: false) } }") == 2
-    assert ".task(id: server.person) { await playlists.ask(fresh: false) }" in flat(code("Root/MacSidebarView.swift"))
+    # (the review) and again as deadwax comes back: a launch it couldn't be reached at no longer leaves Loading
+    assert (".task(id: PinsAsk(person: server.person, online: reachability.online)) { guard reachability.online else { "
+            "return } await playlists.ask(fresh: false) }") in flat(code("Root/MacSidebarView.swift"))
 
 
 def test_the_submenus_add_asks_and_a_question_opens_the_sheet():

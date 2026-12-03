@@ -22,7 +22,8 @@ import SwiftUI
 //   dimmed until the songs are in hand, played in the click. Never on the album page's own ••• or its hero.
 // - a Grid tile's (Platform's `albumRightClick(_:tile:)`): the play button on its cover while the pointer is over it,
 //   on this rest and this ask (`cover`, drawn by the Mac's MacCoverPlay), and the tile's VoiceOver actions Play and
-//   Shuffle once the songs are in hand.
+//   Shuffle - (the review, App Design's ruling of 3 Dec) always offered, VoiceOver's focus on the tile starting the
+//   same ask on the same rest, an action before the songs are in hand saying Loading and playing nothing.
 // - Add to a Playlist is a submenu in every right-click (QueueMenuItems' `rightClick`, PlaylistSubmenu) - its list asked
 //   for at the rest while none is in hand.
 // - The earlier "the iPhone's tiles and rows have no long press" is taken back (answer 7): the phone's long press on its
@@ -179,6 +180,9 @@ struct AlbumRightClick: ViewModifier {
     /// The answer in hand, and what it was asked for.
     @State private var ask = AlbumMenuAsk()
     @State private var over = false
+    /// (U3a's review - App Design's ruling, 3 Dec) VoiceOver's focus on the tile: a Grid tile's songs are asked for as it
+    /// lands there, on the pointer's rest - VoiceOver never hovers.
+    @AccessibilityFocusState private var focused: Bool
     /// Album info, from the menu: its sheet over the tile's page, as the album page's is over it.
     @State private var info: Album?
 
@@ -186,6 +190,8 @@ struct AlbumRightClick: ViewModifier {
         let stamp = AlbumMenuAsk.stamp(route, server: server, navigation: navigation)
         let shown = ask.shown(stamp, downloads: downloads)
         let songs = playable(shown)
+        // the pointer over the tile or row - or (a Grid tile's) VoiceOver's focus on it: either starts the one ask
+        let resting = over || (cover != nil && focused)
         content
             // (U3a) the tile's play button on its cover (TileCoverPlay), while the pointer is over the tile - dimmed and
             // inert until the songs are in hand
@@ -200,16 +206,18 @@ struct AlbumRightClick: ViewModifier {
                     Text(AlbumPageLines.loading)
                 }
             }
-            // (U3a) the tile's VoiceOver actions: Play and Shuffle, as its right-click has them, once the songs are in
+            // (U3a) the tile's VoiceOver actions: Play and Shuffle, as its right-click has them - (the review, App
+            // Design's ruling) always offered, played once the songs are in hand, Loading said until then
             .accessibilityActions {
-                if cover != nil, !songs.isEmpty {
-                    Button(PlaylistWords.play.titled) { play(shown, shuffle: false) }
-                    Button(ShuffleWords.shuffle.titled) { play(shown, shuffle: true) }
+                if cover != nil {
+                    Button(PlaylistWords.play.titled) { spoken(shown, shuffle: false) }
+                    Button(ShuffleWords.shuffle.titled) { spoken(shown, shuffle: true) }
                 }
             }
+            .accessibilityFocused($focused)
             .onHover { (inside: Bool) -> Void in over = inside }
-            .task(id: MenuAsking(over: over, stamp: stamp)) {
-                guard over, !ask.asking else { return }
+            .task(id: MenuAsking(over: resting, stamp: stamp)) {
+                guard resting, !ask.asking else { return }
                 try? await Task.sleep(for: menuRest)
                 guard !Task.isCancelled else { return }
                 ask.rested(route, server: server, reachability: reachability, downloads: downloads,
@@ -237,6 +245,22 @@ struct AlbumRightClick: ViewModifier {
     /// (U3a) The button's click and the actions: the menu's own play (AlbumPlayItems.play), the songs in hand.
     private func play(_ shown: AlbumMenuAsk.Shown, shuffle: Bool) {
         AlbumPlayItems.play(shown.album, songs: playable(shown), shuffle: shuffle, player: player)
+    }
+
+    /// (U3a's review - App Design's ruling, 3 Dec) A Grid tile's VoiceOver Play or Shuffle, always offered, as the random
+    /// pull's VoiceOver action is (LibraryView's playRandomAsked): with the songs in hand, played in the action, nothing
+    /// awaited; while they are still to come - the menu's Loading - that word said, nothing played, and the ask made
+    /// should VoiceOver's focus not have made it yet (as the pull's action looks again); with none to come (deadwax
+    /// can't be reached and none of the album is here, or it is gone), the random pull's words for nothing to play here.
+    private func spoken(_ shown: AlbumMenuAsk.Shown, shuffle: Bool) {
+        if !playable(shown).isEmpty {
+            play(shown, shuffle: shuffle)
+        } else if shown.album == nil, !shown.nothing, reachability.online, server.client != nil {
+            Notice.announce(AlbumPageLines.loading)
+            ask.rested(route, server: server, reachability: reachability, downloads: downloads, navigation: navigation)
+        } else {
+            Notice.announce(RandomPullWords.nothingHere(Platform.device))
+        }
     }
 }
 

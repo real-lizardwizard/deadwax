@@ -28,14 +28,6 @@ struct PlayInOneActionTests {
         #expect(PlayInOneAction.songs([], online: true, gone: false, here: { _ in true }).isEmpty)
     }
 
-    @Test func theAlbumPagesOwnRule() {
-        // the same songs as the album page's Play takes offline (OfflineAlbum.playable)
-        let here: Set<String> = ["a", "c"]
-        let page = OfflineAlbum.playable(Self.songs, here: { here.contains($0) })
-        let menu = PlayInOneAction.songs(Self.songs, online: false, gone: false, here: { here.contains($0) })
-        #expect(menu == page)
-    }
-
     @Test func theSymbolsAreThePlayersOwn() {
         #expect(PlayInOneAction.playSymbol == SharpGlyph.play.template)
         #expect(PlayInOneAction.playSymbol == "play.fill")

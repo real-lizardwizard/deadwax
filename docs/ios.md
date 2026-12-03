@@ -528,16 +528,18 @@ The rest of the differences:
 - **Add to a Playlist** in a right-click is a submenu: your playlists, as the sheet lists them (the one changed last
   first, only those you can change), then a line, then **New Playlist…**, which opens the sheet with a new playlist's
   name ready to type. Choose a playlist and the songs are added, and the app says so ("Added 11 songs to Late
-  night"); if some are in it already, nothing is added yet and the sheet opens on its question - **Add Them Again**,
-  **Skip those 3**, or **Cancel** - so nothing is ever skipped, or added twice, without your say. While an add is on
-  its way every playlist in it is dimmed. Until deadwax has listed your playlists it says **Loading**: right-click
-  again. The **•••** menus, the toolbars' **Add to a Playlist…** and the player bar's still open the sheet.
+  night"); if any are in it already, nothing is added yet and the sheet opens on its question, as
+  [Add to a playlist](#add-to-a-playlist) has it - when some of them are, **Add Them All** or **Skip those 3**; when
+  all of them are, **Add Them Again** or **Cancel** - so nothing is ever skipped, or added twice, without your say.
+  While an add is on its way every playlist in it is dimmed. Until deadwax has listed your playlists it says
+  **Loading**: right-click again. The **•••** menus, the toolbars' **Add to a Playlist…** and the player bar's still open the sheet.
 - **A cover's play button.** In Grid - the Library's Albums, and Downloaded's covers while deadwax can't be reached -
   holding the pointer over an album shows a small square **▶** at its cover's bottom-left. It's dimmed, and a click
   on it does nothing, until the album's songs have come (asked for as the pointer rests, as a right-click's are);
   then a click plays the album from its first song. A click anywhere else on the cover still opens the album. It
-  goes when the pointer leaves. VoiceOver doesn't read it on its own: the album's actions have **Play** and
-  **Shuffle** once its songs have come.
+  goes when the pointer leaves. VoiceOver doesn't read it on its own: a Grid album's actions always have **Play**
+  and **Shuffle**. Its songs are asked for as VoiceOver lands on it, as the pointer's rest asks them; chosen before
+  they've come, either says "Loading" and plays nothing - try again in a moment.
 - **Row Size.** **View > Row Size** sets how tall the rows are in every list the Mac draws as its own: **Small** - as
   they've always been, rows 30 points tall with a cover 20 across - **Medium** (40, with a cover of 28) or **Large**
   (52, with a cover of 40). The one in use is ticked. **Make Bigger** ⌘+ and **Make Smaller** ⌘− go one size at a time
@@ -9015,7 +9017,7 @@ Design's, which James hasn't seen yet - say if any read wrong.
 - **792 Both phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 780 to 788, and
   790.
 
-#### Play in one action (810-821)
+#### Play in one action (810-822)
 
 The usability audit's "play in one action", as App Design answered it on 3 Dec (see [The Library](#the-library) and
 [the Mac app](#the-mac-app)): an album played, or added to a playlist, from its menu without opening its page - and a
@@ -9056,9 +9058,7 @@ phone on iOS 18 or later, the Mac on macOS 15 or later.
   small square **▶** at the cover's bottom-left, 6 points in, purple on the page's dark ground. Is it legible over a
   light cover and a dark one? Move straight onto it and click at once: dimmed, nothing happens (the album doesn't open
   either). Wait a moment, then click it: the album plays from its first song, the page stays where it is. Click the
-  cover anywhere else: the album opens. Move the pointer off: the button goes. In List: no button. With VoiceOver
-  (⌘F5), on a cover whose songs have come, the actions (VO-⌘-Space) offer **Play** and **Shuffle**; the button itself
-  is never read.
+  cover anywhere else: the album opens. Move the pointer off: the button goes. In List: no button. (VoiceOver: 821.)
 - **818 Add to a Playlist as a submenu.** **Not done yet.** On the Mac, right-click an album, a song and a playlist:
   **Add to a Playlist** opens a submenu of your playlists (the one changed last first), a line, **New Playlist…**.
   Choose a playlist the songs aren't in: they're added, and the app says so, with no sheet. Choose one they're all in
@@ -9070,9 +9070,15 @@ phone on iOS 18 or later, the Mac on macOS 15 or later.
 - **820 Busy, and not yet listed.** **Not done yet.** On the Mac, choose a playlist in a right-click's submenu and at
   once right-click again: while that add is on its way every playlist in the submenu, and New Playlist…, is dimmed.
   Right after signing in as someone else, right-click a song at once: the submenu says **Loading** until their
-  playlists have come - right-click again.
-- **821 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 810 to
-  815. On the Mac: 816 to 820.
+  playlists have come - right-click again. Quit the app, open it with deadwax out of reach (Wi-Fi off), then bring
+  deadwax back: a moment after the banner goes, right-click a song - the submenu lists your playlists, not Loading.
+- **821 VoiceOver on a cover.** **Not done yet.** On the Mac, turn VoiceOver on (⌘F5) and move to an album in the
+  Library's Albums in Grid you haven't hovered. Open its actions (VO-⌘-Space): **Play** and **Shuffle** are there at
+  once, before anything has come. Choose **Play** straight away: VoiceOver says "Loading" and nothing plays. Wait a
+  moment and choose **Play** again: the album plays from its first song. **Shuffle** the same way, shuffled. The play
+  button on the cover is never read on its own.
+- **822 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 810 to
+  815. On the Mac: 816 to 821.
 
 ## What it can't do yet
 

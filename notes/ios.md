@@ -14566,6 +14566,8 @@ Platform.swift's, and is the view itself (or EmptyView) on the iPhone.
 
 - **The iPhone had no long press on any of these rows** (songs, albums, playlists, artists): so the right-click is
   the Mac's alone, and the iPhone gets none.
+  (Taken back for album tiles and rows, 3 Dec: App Design's answer 7 on the released audit gave the phone iOS's own
+  long press there - see "## Play in one action (U3a)", "The long press, taken back". The words above are history.)
 - **Album tiles and rows** take the album page's ••• (the tile has none of its own), less Refresh; **playlists** the
   playlist page's. **Artists get no right-click**: an artist's row has no •••, and the artist page's ••• is an
   admin's managing (Artist images…, Move albums…), drawn from the page's own facts.
@@ -30067,7 +30069,7 @@ The usability audit's "do first 7", play in one action, built as App Design answ
 (deadwax-plans/u3-build.md, "App Design's answers (3 Dec)" - the spec, James's to overrule; "U3a: what to build"). Built
 on ios at 5dbce7ac. U3b, the Mac's queue without Edit (answer 8), is a build of its own; the phone's queue is left
 exactly as it is (answer 9). The guide's parts: docs/ios.md's The Library ("Touch and hold an album"), the Mac app's
-right-click, Add to a Playlist and cover's play button bullets, Add to a playlist; its checks 810-821.
+right-click, Add to a Playlist and cover's play button bullets, Add to a playlist; its checks 810-822 (821 since the review).
 
 ### What it does
 
@@ -30161,7 +30163,8 @@ wasn't the iPhone's before the Mac. `albumRightClick`'s iPhone half is still `se
 - **A song row's submenu** has no rest to ask the list at: it relies on the sidebar's ask at each sign-in, so right
   after one it may read Loading until the list comes (check 820).
 - **VoiceOver's Play and Shuffle on a tile** come once the songs are in hand - and they are asked at the pointer's rest,
-  which VoiceOver's cursor doesn't make; a tile the pointer never rested on has no such actions yet (check 817).
+  which VoiceOver's cursor doesn't make; a tile the pointer never rested on has no such actions yet (check 817). (Changed
+  by App Design's ruling: see "After review (3 Dec)" below.)
 
 ### Tests
 
@@ -30215,4 +30218,103 @@ On this commit's tree, from ios's tip 5dbce7ac:
   Catalyst (playing, or while dimmed nothing - never the album opening), that the rest of the cover still opens the
   album (817).
 - The submenu as Catalyst draws a Menu inside a context menu; the sheet opening on its question from a closing menu
-  (818); VoiceOver's actions on a tile (817).
+  (818); VoiceOver's actions on a tile (821, since the review).
+
+### After review (3 Dec)
+
+898f24c8 was reviewed ("merge after one docs fix"), and App Design ruled on the builder's departures
+(deadwax-plans/u3-build.md, "U3a: App Design on the builder's departures" - **James's to overrule**). One commit on top,
+in this order:
+
+**The review's findings**
+1. **The guide's submenu bullet** (docs/ios.md, the Mac app's Add to a Playlist) gave one question's buttons from two:
+   "Add Them Again, Skip those 3, or Cancel". Now as PlaylistChanges.swift's duplicateQuestion and the guide's own Add to
+   a playlist say: some there already, **Add Them All** or **Skip those 3**; all of them, **Add Them Again** or
+   **Cancel** - and it links that section.
+2. **"The iPhone gets none"** (The Mac app, slice 2's Decided here) keeps its words, as history, with a pointer to "The
+   long press, taken back" above.
+3. **test_ios_mac.py's "no long press added"** names `albumLongPress` as the one exception, asserted on its own: the
+   iPhone's half has no LongPressGesture of its own, and names AlbumLongPress once.
+4. **One rule, not two.** PlayInOneAction's doc said it held the album page's rule "so they can't drift" while AlbumView
+   kept its own `playable`. Chosen: **AlbumView's `playable` is now `PlayInOneAction.songs(model.songs, online:
+   reachability.online, gone: model.goneButHere, here: downloads.isHere)`** - the same songs in the same order (the
+   rule's body was the page's word for word), so the doc is true. test_ios_pull_to_shuffle.py's "phone-only exactly when
+   the hero's Shuffle takes only the songs on this phone" reads the call and the rule's guard now. Core's
+   `theAlbumPagesOwnRule` compared OfflineAlbum.playable with a call that is OfflineAlbum.playable - **dropped**; what it
+   meant is held by the Python test that the page calls the rule, and by onlineEverySongOfTheAlbum and
+   offlineOrGoneOnlyThoseHereInTheAlbumsOrder (PlayInOneActionTests is 7 now).
+5. **The sidebar's playlists asked again as deadwax comes back.** `.task(id: server.person)` asked once per person, so
+   a launch while deadwax couldn't be reached left no list, and a song's right-click submenu read Loading until
+   something else asked. Its key is now **`PinsAsk(person: server.person, online: reachability.online)`** - the pins'
+   own, on the line below it - and it asks only while online (`guard reachability.online else { return }`): no doomed ask
+   at going offline. Check 820 has the launch.
+6. **What the tests would have missed** - each now pinned, and each mutation run (below): the cover button's click area
+   grown (MacCoverPlay's whole body pinned as one string, and no `maxWidth`, `maxHeight`, `.infinity`, GeometryReader or
+   `minWidth` in its file: a click on the cover outside the square still opens the album); AlbumMenuAsk.rested's own
+   `guard !asking` (test_one_ask_at_a_time); a Play item written straight into QueueMenuItems without AlbumPlayItems
+   (QueueMenu and QueueMenuItems name no Play or Shuffle words or symbols, never `player.play(`, and call the player
+   only as Add to Queue and Start Radio).
+
+**App Design's ruling (James's to overrule)**
+- **Accepted as built:** no button on artist tiles; "Downloaded's grid" as the Albums grid while deadwax can't be
+  reached, with Settings > Downloaded getting the menu and no button; "inert" as a guard; the song rows' submenu using
+  the list asked at sign-in (with fix 5); the ask renamed and moved (MenuStamp, MenuAsking, menuRest, AlbumMenuAsk); the
+  four MacLook tokens.
+- **Changed: a Grid tile's VoiceOver Play and Shuffle.** As built they came only once the songs were in hand, and
+  VoiceOver never hovers. Now (AlbumRightClick, MacRightClick.swift):
+  - the tile's actions are **always** Play and Shuffle (`if cover != nil`, nothing about the songs);
+  - VoiceOver's focus on the tile starts the pointer's ask: `@AccessibilityFocusState private var focused`, bound by
+    `.accessibilityFocused($focused)` on the tile's own element - the one its actions are on, so nothing was
+    restructured - and `let resting = over || (cover != nil && focused)` keys the hover's one task
+    (`MenuAsking(over: resting, stamp:)`): the same 250 ms rest, the same one ask (AlbumMenuAsk.rested's guard);
+  - an action (`spoken`) with the songs in hand plays in the action (AlbumPlayItems.play, nothing awaited). Before them -
+    exactly when the menu says Loading (no album in hand, deadwax not said to have none, online, a client) - it says
+    AlbumPageLines.loading through `Notice.announce` and plays nothing, and makes the ask should focus not have made it
+    yet, as the random pull's action (playRandomAsked) says its line and looks again.
+  - **Decided here:** with no songs to come - deadwax out of reach and none of the album here, or it is gone with
+    none here - "Loading" would be untrue, so it says the random pull's RandomPullWords.nothingHere ("Nothing on this
+    Mac to play") and plays nothing.
+  - Only a Grid tile's (`cover != nil`), as the ruling's words: a list's row, an artist's album, Search's have no
+    VoiceOver actions of their own, as before (their right-click menu is VoiceOver's to open - not checked here).
+- **The phone's long press under VoiceOver: not the same code path, so unchanged.** AlbumLongPress has no VoiceOver
+  actions and observes no focus: VoiceOver reaches it through iOS's own context menu, whose first items are Play and
+  Shuffle (dimmed over Loading until the songs land, as for a finger). Whether VoiceOver's way into that menu passes
+  through the LongPressGesture that starts the ask (a double-tap and hold should; the actions rotor wouldn't) is a
+  device question, not answered here. The phone's tiles get none of the Mac's actions (Platform's iPhone half draws no
+  AlbumRightClick).
+- **Check 821** (VoiceOver on a cover) is new, Not done yet; the last check, Both phones and the Mac, is 822; 817 lost
+  its VoiceOver sentence to it.
+
+**Tests, moved and added**
+- test_ios_play_in_one_action.py, 19 now: new test_one_ask_at_a_time, test_the_play_button_is_its_square_alone,
+  test_voiceovers_focus_on_a_tile_starts_the_ask, test_a_voiceover_choice_before_the_songs_says_loading_and_plays_nothing;
+  test_never_on_the_album_pages_own_menu_or_hero holds no Play of the •••'s own and lets AlbumView name
+  PlayInOneAction once (the rule); test_they_take_what_the_album_pages_play_takes reads the page's call; the button's
+  task key `resting`; the actions' always; the sidebar's key.
+- test_ios_mac.py: the platform test's exception (finding 3); the right-click test's two tasks (`resting`, a playlist's
+  `over`), its two `ask.rested` and two Loading conditions in MacRightClick (the rest's and the action's); the sidebar's
+  task as PinsAsk. test_ios_pull_to_shuffle.py: the page's call and the rule's guard.
+- Mutations, each failing its test, each put back byte for byte (a script compared the files): the button's
+  `.frame(maxWidth: .infinity, maxHeight: .infinity)` and its `.contentShape` dropped (test_the_play_button_is_its_square_alone);
+  rested's `guard !asking` removed (test_one_ask_at_a_time); a `Button("Play")` calling `player.play(` written into
+  QueueMenuItems (test_never_on_the_album_pages_own_menu_or_hero); the actions back to `if cover != nil, !songs.isEmpty`
+  (test_the_play_button_is_no_accessibility_element_the_tiles_actions_are); `let resting = over`
+  (test_voiceovers_focus_on_a_tile_starts_the_ask); the Loading announcement removed, and the action playing before
+  its check (test_a_voiceover_choice_before_the_songs_says_loading_and_plays_nothing, both); the sidebar's key back to
+  `server.person` (test_the_submenus_rows, test_ios_mac.py's test_the_sidebar_is_mac_sidebars_rows).
+
+**Checks run, on this commit's tree**
+- `swift test` (build-locked.sh, its own scratch): exit 0 - 12 tests in 1 suite; 2725 tests in 276 suites (one fewer:
+  theAlbumPagesOwnRule dropped); 168 tests in 21 suites with the 6 known issues.
+- Both unsigned builds (dd-u3a-ios, dd-u3a-mac, CODE_SIGNING_ALLOWED=NO): BUILD SUCCEEDED, each with only the
+  appintents warning.
+- check_project: ok. pyflakes over src and tests: clean.
+- The full pytest: 6848 passed, 1 skipped (four more than 898f24c8's 6844: the new tests above).
+- Every sim on Node 22: 100 run, 0 failed.
+
+**Still not verified** - nothing ran on a phone, a Simulator or the Mac app:
+- whether `@AccessibilityFocusState` on a Catalyst tile follows VoiceOver's cursor at all (if it doesn't, the action's
+  own ask still asks, and a second try plays), and the actions list itself (821);
+- the phone's long press under VoiceOver (above), its open menu redrawing as the songs land (812);
+- the offline launch then reconnect, a song's submenu listing your playlists (820);
+- everything "Not verified" above still is.
