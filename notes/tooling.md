@@ -138,6 +138,16 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   (3 Dec, Python 3.12: 0.713 s against a 0.7 s bound, with two 0.4 s parts). Both now hold each part back 1.0 s and
   expect the answer inside 1.8 s - at once is about 1.0, the next worse way 2.0. `grep -n "monotonic() - " tests/`
   before calling a sweep like this done.
+  **(2.1.71) A third kind, not a deadline on an answer: a WAIT the test shortens.** Main's 2.1.66 publish run
+  (47027514409, python 3.14) failed `test_a_neighbour_whose_reads_run_out_of_time_costs_one_wait_in_a_while` with
+  `(1, 1, 2)` for (asked, lines, etags), and so published no image (2.1.67 did, an hour later). The test sets
+  `album_context.CONTEXT_SECONDS` to 0.5 s so the stalled neighbour (song-1) costs half a second, but that wait is
+  every neighbour's: when the file was made again the OTHER side's reads (song-3) took longer than 0.5 s on the
+  runner, the file was made without that side too, and it was a different file. GitHub's log says so itself ("resampled
+  without the song after it"). Reproduced here by holding song-3's reads 0.6 s on the remake: the same assertion, the
+  same two warnings. Nothing wrong in player_cache: the app waits 10 s, and a make that loses a side is kept under the
+  plan without it by design. Both tests that shorten the wait now use 1.5 s (the stalled reads stay at 3 s), and the
+  0.6 s stall passes. Before shortening a wait in a test, ask what else waits on it.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license

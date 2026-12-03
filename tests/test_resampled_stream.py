@@ -563,7 +563,9 @@ def test_a_neighbour_whose_reads_run_out_of_time_costs_one_wait_in_a_while(upstr
     state, _ = upstream
     album = serving(state, files)
     client.get(stream("song-1", "mp4"))
-    monkeypatch.setattr(album_context, "CONTEXT_SECONDS", 0.5)
+    #? 1.5 s, not 0.5 (2.1.71): the wait is every neighbour's, and on a slow machine the OTHER side's
+    #? reads once took longer than 0.5 s - the file was then made without that side too, a different file
+    monkeypatch.setattr(album_context, "CONTEXT_SECONDS", 1.5)
     reads = {"song-1": 0}
 
     async def handle(request):
@@ -646,7 +648,9 @@ def test_a_slow_neighbour_costs_a_warm_up_one_wait_not_the_song_change_another(u
     state, _ = upstream
     album = serving(state, files)
     client.get(stream("song-1", "mp4"))
-    monkeypatch.setattr(album_context, "CONTEXT_SECONDS", 0.5)
+    #? 1.5 s, not 0.5 (2.1.71): the wait is every neighbour's, and on a slow machine the OTHER side's
+    #? reads once took longer than 0.5 s - the file was then made without that side too, a different file
+    monkeypatch.setattr(album_context, "CONTEXT_SECONDS", 1.5)
 
     async def handle(request):
         wanted = request.headers.get("range") or ""
