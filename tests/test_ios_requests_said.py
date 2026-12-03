@@ -20,6 +20,9 @@ Held here, the Swift read as text as the other look tests read it (DeadwaxKit's 
 - After review (App Design's three rulings, 2 Dec): a damaged copy's notice is held only to the word slskd, its
   sources' names taken out first; a notice that begins with the error's words is the reason line, drawn once; and no
   time left once files have failed.
+- Second review (App Design's ruling, 2 Dec): a damaged copy's notice kept off the row that begins with the error still
+  says the damage - the red reason is the error as sent, never ErrorWords' words for it; a notice of any other kind
+  kept off the row is no reason.
 """
 
 import importlib.util
@@ -86,6 +89,13 @@ def test_the_fixture_holds_every_case_the_apps_draw_apart():
     assert down["notice"]["text"].startswith(down["error"][:-1]) and "slskd" not in down["error"]
     named = rows["names that read as plumbing, moved on"]
     assert named["status"] == "queued" and named["notice"]["to"] == named["username"] == "SoundError"
+    # (second review) FLAC_HUNTER's copy refused while slskd couldn't be reached: its error reads as plumbing
+    hunter = rows["FLAC_HUNTER's copy damaged while slskd couldn't be reached"]
+    assert hunter["status"] == "failed" and hunter["username"] == hunter["notice"]["from"] == "FLAC_HUNTER"
+    assert hunter["error"] == "The copy from FLAC_HUNTER was damaged (extra data after the end of 2 of 11 songs)."
+    assert hunter["notice"]["text"].startswith(hunter["error"][:-1])
+    assert "slskd couldn't be reached to ask the next source" in hunter["notice"]["text"]
+    assert hunter["alternatives_left"] == 1 and hunter["next_source"]["lead"]
     waiting = rows["moved by hand after a damaged copy, waiting"]
     assert waiting["status"] == "queued" and waiting["queue_position"] == 4 and "notice" not in waiting
     assert waiting["earlier_sources"][0]["damaged"]
@@ -184,15 +194,41 @@ def test_a_notice_that_is_the_error_is_drawn_once():
     # with the notice (trimmed already) unit for unit, no case folded - and then the reason line IS the notice, with
     # nothing to tell or fold under it
     requests = flat(bare(core("Requests.swift")))
-    assert "return (text, section == .attention && beginsWithError(text, error: job.error))" in requests
+    assert ("guard section == .attention, noticeIsError(sent, text: text, shown: shown != nil, error: job.error) else "
+            "{ return shown.map { (text: $0, reason: nil) } }") in requests
     assert "let text = JSText.trim(sent.text)" in requests
     begins = body(requests, "static func beginsWithError(_ text: String, error: String?) -> Bool {")
     assert ('var words = JSText.trim(error ?? "") if words.hasSuffix(" ") { words.removeLast() } '
             "guard !text.isEmpty, !words.isEmpty else { return false } "
             "return text.utf16.starts(with: words.utf16)") in begins
     assert not re.search(r"lowercased|caseInsensitive|==", begins)
-    assert ("if notice.reason { row.reason = notice.text row.reasonTell = false row.reasonDetail = nil }"
-            in requests)
+    assert ("if let reason = notice.reason { row.noticeIsReason = notice.text != nil row.reason = reason "
+            "row.reasonTell = false row.reasonDetail = nil }") in requests
+
+
+def test_a_damaged_notice_kept_off_the_row_still_says_the_damage():
+    # (second review - App Design's ruling, 2 Dec) the web's noticeIsError and noticeReason (2.1.68): a notice that
+    # begins with the error is the error where it is drawn, or - kept off the row - where it is a damaged copy's; the
+    # reason is then the notice where it is drawn, else the error as sent, trimmed, its full stop kept - never through
+    # ErrorWords.jobErrorWords, which is untouched
+    requests = flat(bare(core("Requests.swift")))
+    notice = body(requests, "public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String?, "
+                            "reason: String?)? {")
+    assert 'return (shown, shown ?? JSText.trim(job.error ?? ""))' in notice
+    assert "ErrorWords" not in notice
+    is_error = body(requests, "static func noticeIsError(_ notice: DownloadNotice, text: String, shown: Bool, "
+                              "error: String?) -> Bool {")
+    assert is_error.endswith('{ guard beginsWithError(text, error: error) else { return false } '
+                             'return notice.kind == " " || shown }')
+    assert 'return notice.kind == "damaged" || shown' in kept(core("Requests.swift"))
+    # a notice kept off the row is never drawn as the reason: no notice, so the phone's red line and the Mac's
+    # Progress say the reason
+    assert "row.noticeIsReason = notice.text != nil" in requests
+    # jobErrorWords is as it was: the error a reason that isn't the notice's goes through it, unchanged
+    assert "let why = ErrorWords.jobErrorWords(job.error)" in requests
+    rows = cases()
+    hunter = rows["FLAC_HUNTER's copy damaged while slskd couldn't be reached"]
+    assert "FLAC_HUNTER" in hunter["error"] and "slskd" not in hunter["error"]
 
 
 def test_a_damaged_copys_notice_is_held_only_to_the_word_slskd():
@@ -200,9 +236,10 @@ def test_a_damaged_copys_notice_is_held_only_to_the_word_slskd():
     # taken out, it names slskd - the word, in any case; a notice of any other kind is held to ErrorWords.safeWords -
     # the web's noticeText (2.1.67) exactly
     requests = flat(bare(core("Requests.swift")))
-    notice = body(requests, "public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String, "
-                            "reason: Bool)? {")
-    assert "guard !text.isEmpty, !noticeHidden(sent, text: text) else { return nil }" in notice
+    notice = body(requests, "public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String?, "
+                            "reason: String?)? {")
+    assert ("guard !text.isEmpty else { return nil } let shown: String? = noticeHidden(sent, text: text) ? nil : text"
+            in notice)
     assert "plumbing" not in notice
     hidden = body(requests, "static func noticeHidden(_ notice: DownloadNotice, text: String) -> Bool {")
     assert 'guard notice.kind == " " else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }' in hidden

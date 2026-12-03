@@ -50,6 +50,7 @@ import Testing
         #expect(Set(said.keys) == ["moved on, downloading", "no other source", "a stop, and a weaker next source",
                                    "the next ones asked wouldn't send it", "moved by hand after a damaged copy, waiting",
                                    "slskd couldn't be reached", "names that read as plumbing, moved on",
+                                   "FLAC_HUNTER's copy damaged while slskd couldn't be reached",
                                    "an older server's row"])
         let moved = try Self.job("moved on, downloading")
         #expect(moved.quality == DownloadQuality(words: "FLAC 16/44.1"))
@@ -418,17 +419,89 @@ import Testing
         #expect(sent.hasSuffix(". slskd couldn't be reached to ask the next source; it asks again shortly."))
         let row = try Self.row(job)
         #expect(row.notice == nil && !row.noticeIsReason)
-        // the red reason says the damage, as now - and Another source is still there
+        // the red reason says the damage - (second review) its error as sent, nothing to tell, nothing folded - and
+        // Another source is still there, the next source with it
         #expect(row.section == .attention && row.reason == job.error && row.nextPeer != nil)
         #expect(row.reason == "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs).")
+        #expect(!row.reasonTell && row.reasonDetail == nil)
         #expect(!RequestSpoken.card(row, runs: false, gets: true).contains("slskd"))
         #expect(!RequestSpoken.row(row, runs: false, gets: true).contains("slskd"))
-        #expect(RequestNote.of(row, gets: true)?.notice == nil)
+        let note = try #require(RequestNote.of(row, gets: true))
+        #expect(note.notice == nil && !note.red && note.lead == "Next: sofaking \u{00B7} FLAC 16/44.1 \u{00B7} 100%")
+        #expect(RequestWords.nextLine(row, gets: true)?.lead == note.lead)
         // the word, in any case
         for said in ["slskd", "SLSKD", "Slskd"] {
             #expect(try Self.damagedNotice("The copy from glassbeads was damaged (1 of 3 songs is cut short). \(said) "
                 + "couldn't be reached to ask the next source; it asks again shortly.") == nil, "\(said)")
         }
+    }
+
+    // (second review - App Design's ruling, 2 Dec) a damaged copy's notice kept off the row still says the damage
+
+    @Test func aDamagedNoticeKeptOffTheRowStillSaysTheDamage() throws {
+        // FLAC_HUNTER's copy refused while slskd couldn't be reached, as the server's poller wrote it: the notice kept
+        // off the row (it names slskd), and the red reason its error as sent - not ErrorWords' words for it, which the
+        // name in capitals with an underscore makes "It stopped, and deadwax couldn't say why."
+        let job = try Self.job("FLAC_HUNTER's copy damaged while slskd couldn't be reached")
+        let error = try #require(job.error)
+        let sent = try #require(job.notice?.text)
+        #expect(error == "The copy from FLAC_HUNTER was damaged (extra data after the end of 2 of 11 songs).")
+        #expect(sent.hasPrefix(String(error.dropLast())) && sent.contains("slskd couldn't be reached"))
+        #expect(ErrorWords.jobErrorWords(error).text == "It stopped, and deadwax couldn't say why.")
+        let row = try Self.row(job)
+        #expect(row.section == .attention && row.notice == nil && !row.noticeIsReason)
+        #expect(row.reason == error && !row.reasonTell && row.reasonDetail == nil)
+        // said once where the reason goes - the phone's red line, the Mac's Progress - with no notice line, and the
+        // next source still beside Another source
+        for runs in [false, true] {
+            #expect(RequestSpoken.reason(row, runs: runs) == error)
+            let card = RequestSpoken.card(row, runs: runs, gets: true)
+            #expect(Self.count(error, in: card) == 1 && !card.contains("slskd") && !card.contains(ErrorWords.tell))
+            let spoken = RequestSpoken.row(row, runs: runs, gets: true)
+            #expect(Self.count(error, in: spoken) == 1 && !spoken.contains("slskd"))
+        }
+        let note = try #require(RequestNote.of(row, gets: true))
+        #expect(note.notice == nil && !note.red && note.lead == "Next: sofaking \u{00B7} FLAC 16/44.1 \u{00B7} 100%")
+        #expect(row.nextPeer != nil)
+    }
+
+    @Test func aNoticeKeptOffTheRowIsTheReasonOnlyForADamagedCopy() throws {
+        let error = "The copy from FLAC_HUNTER was damaged (2 of 5 songs are cut short)."
+        let text = "The copy from FLAC_HUNTER was damaged (2 of 5 songs are cut short). slskd couldn't be reached to "
+            + "ask the next source; it asks again shortly."
+        func refused(_ kind: String?, error: String?, status: String = "failed") throws -> RequestRow {
+            try Self.row(DownloadJob(id: 19, status: status, artist: "A", album: "B", username: "FLAC_HUNTER",
+                                     error: error, alternativesLeft: 1,
+                                     notice: DownloadNotice(text: text, kind: kind, from: "FLAC_HUNTER")))
+        }
+        // a damaged copy's: the error as sent - trimmed, its full stop kept - with nothing to tell or fold
+        let damaged = try refused("damaged", error: "  " + error + "\n")
+        #expect(damaged.notice == nil && !damaged.noticeIsReason)
+        #expect(damaged.reason == error && !damaged.reasonTell && damaged.reasonDetail == nil)
+        // one of another kind kept off the row (none is sent today) is no reason: the error is ErrorWords', its
+        // plumbing check and all
+        let words = ErrorWords.jobErrorWords(error)
+        #expect(words.text == "It stopped, and deadwax couldn't say why." && words.tell)
+        for kind in ["moved", nil] {
+            let other = try refused(kind, error: error)
+            #expect(other.notice == nil && !other.noticeIsReason, "\(kind ?? "nil")")
+            #expect(other.reason == words.text && other.reasonTell == words.tell && other.reasonDetail == words.detail,
+                    "\(kind ?? "nil")")
+        }
+        // the web's own case (requests.sim.cjs, 2.1.68): the error keeps the listener's words
+        let elsewhere = try Self.row(DownloadJob(id: 21, status: "failed", artist: "A", album: "B", username: "b",
+                                                 error: "Check SLSKD_URL",
+                                                 notice: DownloadNotice(text: "Check SLSKD_URL. Then try again.",
+                                                                        kind: "moved", from: "a", to: "b")))
+        let kept = try #require(elsewhere.reason)
+        #expect(elsewhere.notice == nil && !kept.contains("SLSKD_URL"))
+        // a damaged copy's that doesn't begin with the error, or with none: ErrorWords' words, as before
+        let apart = try refused("damaged", error: "the peer refused to send it")
+        #expect(apart.reason == ErrorWords.jobErrorWords("the peer refused to send it").text)
+        #expect(try refused("damaged", error: nil).reason == "It stopped without saying why")
+        // a row still coming has no reason line: nothing
+        let coming = try refused("damaged", error: error, status: "queued")
+        #expect(coming.section == .waiting && coming.notice == nil && coming.reason == nil)
     }
 
     @Test func aPeerWhoseNameHasSlskdInItIsStillDrawn() throws {

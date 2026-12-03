@@ -30012,7 +30012,89 @@ Mac app.
 - The red reason line carrying the whole "…, and the sources asked next wouldn't send it; asking the next." message,
   wrapped whole at the accessibility text sizes, with no grey copy under it; and the Mac's note in red with the
   Progress cell empty (804, 805).
-- The slskd-down card: only the red line saying the damage, Another source still there - never seen on a real
-  slskd outage (804).
+- The slskd-down card: no grey message - the red line saying the damage, the next source, and the buttons (Another
+  source is still offered, so next_source rides with it) - never seen on a real slskd outage (804).
 - The data line and the Mac's Progress saying "2 failed" with no time left (801).
 - VoiceOver saying a refused card's message once (807).
+
+### Second review (2 Dec)
+
+The review of the after-review commit found all three rulings matching the web, and the two departures sound (the
+section rule can't be told apart from the web's on any row the server sends). Two things were left, both App
+Design's rulings - **James's to overrule** - built in one more commit. Still app 0.13 (13), no server change;
+`__version__`, the engine and audio files, the project file, ios/Config, src/ and ui/ have no diff.
+ErrorWords.jobErrorWords is untouched. The web's half is main's 2.1.68 (c5ad6a93, by App Design: requestsView.ts
+`noticeIsError` widened, `noticeReason` new, with requests.sim.cjs's cases); the app's rule is read from it and
+matches it exactly - `kind === 'damaged' || noticeText(notice) !== null` after the begins-with test is
+`notice.kind == "damaged" || shown`, and `noticeText(notice) ?? (error ?? '').trim()` is `shown ?? JSText.trim(error)`.
+
+- **A damaged notice kept off the row still says the damage** (`RequestWords.notice`, `noticeIsError`, `jobRow`).
+  FLAC_HUNTER's copy refused while slskd couldn't be reached: the notice names slskd, so it is kept off the row, and
+  begins-with never applied - so the red reason went through jobErrorWords, whose plumbing check makes "The copy from
+  FLAC_HUNTER was damaged (…)." into "It stopped, and deadwax couldn't say why." Now:
+  - **The notice is the error** (`noticeIsError`, the web's noticeIsError): it begins with the error's words
+    (`beginsWithError`, as before - both trimmed, one final full stop dropped from the error, a non-empty error, a
+    plain prefix), and it is a damaged copy's (whose one wording kept off the row is the slskd one) or it is drawn.
+    A notice of any other kind kept off the row is no reason: its row's error goes to jobErrorWords, as before.
+  - **The reason** (`notice`'s `reason`, the web's noticeReason): the notice where it is drawn; otherwise the error as
+    sent, trimmed, its full stop kept - never through jobErrorWords. No "Tell whoever runs deadwax.", nothing folded
+    (`reasonTell` false, `reasonDetail` nil), and no notice line either way.
+  - `noticeIsReason` stays "the notice drawn is the reason" - true only with a notice drawn. A notice kept off the row
+    leaves `row.notice` nil and `noticeIsReason` false, so the reason is drawn where any reason is: the phone's red
+    line, the Mac's Progress cell (in red) - and on the Mac the note holds only the next source. (Setting it true with
+    no notice would have emptied the Mac's Progress cell with nothing in the note to say it.)
+  - Still on Needs attention only, as the after-review departure: a row still coming has no reason line.
+  - So FLAC_HUNTER's copy refused while slskd is down reads "The copy from FLAC_HUNTER was damaged (extra data after
+    the end of 2 of 11 songs)." in red; the ordinary slskd-down row reads its own damaged sentence the same way, as
+    sent, rather than through the error words (the same words on that row, which hold no plumbing).
+  - No device check for the FLAC_HUNTER case: Core's tests and the fixture (made by the server's own poller) hold it.
+- **Check 804 made true**: the slskd-down card is still offered Another source (alternatives_left 1) and has a
+  next_source, so it shows the red line, the next source, and the buttons - not "only the red line and the buttons".
+  docs/ios.md's 804 and its "What happened" bullet say so; "Not verified, after review" above is corrected to match.
+
+#### Tests, second review
+
+- Fixture: one more case from the server's own poller - "FLAC_HUNTER's copy damaged while slskd couldn't be reached"
+  (FLAC_HUNTER's copy refused as damaged, the fake slskd's enqueue answering with slskd_endpoint's own `slskd_down`
+  as sofaking is asked: failed, the notice the slskd wording, alternatives_left 1, a next source). The eight earlier
+  cases are byte for byte as they were.
+- Core RequestsSaidTests (28 to 30): aDamagedNoticeKeptOffTheRowStillSaysTheDamage (the fixture's row: no notice,
+  `noticeIsReason` false, the reason the error as sent - which jobErrorWords makes "It stopped, and deadwax couldn't
+  say why." - nothing to tell or fold, said once on the card and the Mac's row with and without detail, the Mac's note
+  only the next source); aNoticeKeptOffTheRowIsTheReasonOnlyForADamagedCopy (built rows, the web's strings: a damaged
+  copy's with an error sent with spaces round it - the reason trimmed, its full stop kept; one of kind "moved" and one
+  of none, kept off, the error jobErrorWords' with its tell; the web's own "Check SLSKD_URL" case, its reason the
+  listener's words; a damaged copy's not beginning with the error, and one with none, as before; a row still coming,
+  no reason). Changed: theSlskdWordingIsKeptOffTheRow - nothing to tell or fold, and the next source in the note and
+  the card; the decode test's case list.
+- pytest tests/test_ios_requests_said.py (12 to 13): the fixture's new case; the reason rule read from the source -
+  `noticeIsError`'s body whole, `notice`'s fallback the error trimmed with no ErrorWords in it, `noticeIsReason` only
+  with a notice drawn, jobErrorWords' call as it was (new); the drawn-once and held-to-slskd tests on the new code.
+
+#### Mutations, second review
+
+Each alone, Requests.swift copied first and compared byte for byte after it was put back; Core's Requests suites and
+tests/test_ios_requests_said.py with tests/test_ios_requests_look.py run on each, on the final code. Every one caught:
+
+| mutation | caught by |
+| --- | --- |
+| the "damaged" clause dropped (`noticeIsError` returning `shown`: drawn notices only, as before) | Core: aDamagedNoticeKeptOffTheRowStillSaysTheDamage, aNoticeKeptOffTheRowIsTheReasonOnlyForADamagedCopy; pytest: a damaged notice kept off the row still says the damage |
+| the kind test dropped (`noticeIsError` returning true: any notice kept off the row counts) | Core: aNoticeKeptOffTheRowIsTheReasonOnlyForADamagedCopy; pytest: a damaged notice kept off the row still says the damage |
+| the hidden one's reason through jobErrorWords (`shown ?? ErrorWords.jobErrorWords(job.error).text`) | Core: aDamagedNoticeKeptOffTheRowStillSaysTheDamage, aNoticeKeptOffTheRowIsTheReasonOnlyForADamagedCopy; pytest: a damaged notice kept off the row still says the damage |
+| the hidden one's reason untrimmed (`shown ?? (job.error ?? "")`) | Core: aNoticeKeptOffTheRowIsTheReasonOnlyForADamagedCopy; pytest: a damaged notice kept off the row still says the damage |
+| `noticeIsReason` set with no notice drawn (`row.noticeIsReason = true`) | Core: aDamagedNoticeKeptOffTheRowStillSaysTheDamage, aNoticeKeptOffTheRowIsTheReasonOnlyForADamagedCopy, theSlskdWordingIsKeptOffTheRow; pytest: a damaged notice kept off the row still says the damage, a notice that is the error is drawn once |
+
+#### Checks run, second review
+
+On the final tree: Core's whole suite (`swift test`, macOS: 2748 tests in 276 suites, 168 in 21 with the audio suites'
+6 known issues, 12 - none failed; RequestsSaidTests 30); tests/ (pytest, 6841 passed, 1 skipped); every sim on Node 22
+(100, none failed); pyflakes over src, tests and ios/scripts/requests_said_answers.py; ios/scripts/check_project.py
+("ok"); the iPhone app built unsigned (generic/platform=iOS) and the Mac app (Mac Catalyst, arm64), each with only the
+usual appintentsmetadataprocessor warning. The project file, ios/Config, the engine and audio files, src/, ui/,
+`__version__` (2.1.65) and the app's version (0.13, 13) have no diff; main is not merged in. Nothing was run on a
+phone, a Simulator or the Mac app.
+
+#### Not verified, second review - a device's to say
+
+- Everything under "Not verified, after review" still stands, its slskd-down line as corrected.
+- The FLAC_HUNTER case needs none: it reads as the ordinary slskd-down card does.

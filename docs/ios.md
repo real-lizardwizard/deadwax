@@ -2344,7 +2344,8 @@ reads as it did before). On a card still downloading, waiting or needing attenti
   stopped, or begins with it ("… and there is no other source.", "…, and the sources asked next wouldn't send it;
   asking the next."), the red line is the message, once. The one message not shown on the card is the one saying
   slskd couldn't be reached to ask the next source - that's for whoever runs deadwax, in the event log; the red line
-  says the damage, and deadwax asks again by itself.
+  says the damage ("The copy from … was damaged (…)."), the next source is under it as on any card offering
+  **Another Source**, and deadwax asks again by itself.
 - **The next source**, on a card needing attention, between the reason and the buttons - only where **Another
   Source** is offered, so only with **Get albums**: deadwax's own words for it, "Next: sofaking · MP3 320 · 91%" and
   under it, in grey, how it compares - "A weaker match: MP3 320, was FLAC 16/44.1 · match 91%, was 100% …" or "Same
@@ -9056,7 +9057,8 @@ seen yet - say if any read wrong.
   under it. One whose next sources wouldn't send it ("…, and the sources asked next wouldn't send it; asking the
   next.") the same: the whole message is its red line, once - not its first half in red with the whole of it in
   grey under it. If slskd itself can't be reached while it asks (the event log says "slskd couldn't be reached to ask
-  the next source"), the card has no grey message: only the red "The copy from … was damaged (…)." and the buttons.
+  the next source"), the card has no grey message: only the red "The copy from … was damaged (…)." line, the next
+  source, and the buttons.
 - **805 The Mac's rows.** **Not done yet.** On the Mac, a download's Progress reads "3 of 11 · 6 min left" (hold the
   pointer over it for "3 of 11 files · 6 min left"). A row with deadwax's message or a next source has a note under
   its cells, from the album's name to the end of the Speed column, wrapped whole: a click anywhere on the row, the

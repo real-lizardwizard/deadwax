@@ -17,6 +17,9 @@ case is one row the apps draw differently:
   the one wording the apps keep off the row, its red reason saying the damage;
 - (after review) names that read as plumbing, moved on: FLAC_HUNTER's copy damaged, now coming from SoundError, which
   is missing "Trial and Error" - the server's own sentence, which ErrorWords.plumbing alone would have hidden;
+- (second review) FLAC_HUNTER's copy damaged while slskd couldn't be reached: the notice kept off the row, and the
+  error, which ErrorWords' plumbing check would turn into "It stopped, and deadwax couldn't say why.", the red reason
+  as sent;
 - an older server's row: the first case without what U2c reads, as a server before damaged downloads sends it.
 
 Written to
@@ -204,6 +207,15 @@ async def cases(store: JobStore, slskd: Slskd) -> dict[str, int]:
                                  quality=FLAC_16, source={"has_free_slot": True, "queue_length": 0})
     await poller._refuse_damaged(slskd, store, await store.get_job(job), damaged(11, 1))
     made["names that read as plumbing, moved on"] = job
+
+    # (second review) FLAC_HUNTER's copy damaged while slskd couldn't be reached, as sofaking is asked
+    slskd.down = True
+    job = await store.create_job("FLAC_HUNTER", f"share\\{FOLDERS['FLAC_HUNTER']}", files_of("FLAC_HUNTER"),
+                                 release("hunter-down"), [alternative("sofaking")], quality=FLAC_16,
+                                 source={"has_free_slot": True, "queue_length": 0})
+    await poller._refuse_damaged(slskd, store, await store.get_job(job), damaged(11, 2))
+    slskd.down = False
+    made["FLAC_HUNTER's copy damaged while slskd couldn't be reached"] = job
     return made
 
 

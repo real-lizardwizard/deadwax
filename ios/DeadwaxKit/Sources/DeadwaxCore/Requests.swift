@@ -526,7 +526,8 @@ public struct RequestRow: Sendable, Equatable, Identifiable {
     /// (RequestWords.notice). Nil for none, and on a done row.
     public var notice: String?
     /// (U2c) The notice is the row's error, or begins with it (after review: RequestWords.beginsWithError) - the row's
-    /// red reason line is then the notice, as sent, and it is drawn there, once.
+    /// red reason line is then the notice, as sent, and it is drawn there, once. Never for a notice kept off the row
+    /// (second review): a damaged copy's that is the error leaves only the reason, the error as sent.
     public var noticeIsReason: Bool = false
     /// (U2c) The source Another source would move it to, as deadwax describes it - set only where Another source is
     /// (`nextPeer`); drawn only for someone who can Get (RequestWords.nextLine).
@@ -943,24 +944,42 @@ public enum RequestWords {
         return rest == 0 ? "\(hours) hr left" : "\(hours) hr \(rest) min left"
     }
 
-    /// The notice as a row draws it: the server's sentence as sent - never titled - on a row still going or stopped; a
-    /// done row is as it was, and one `noticeHidden` keeps off the row is none. `reason`: on a row needing attention,
-    /// it begins with the row's error (`beginsWithError`) - it says the error and more - so it is the row's red reason
-    /// line, drawn once, there.
-    public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String, reason: Bool)? {
+    /// The notice as a row draws it: `text`, the server's sentence as sent - never titled - on a row still going or
+    /// stopped; a done row is as it was, and one `noticeHidden` keeps off the row has none. `reason`: on a row needing
+    /// attention whose notice is its error (`noticeIsError`), what its red reason line says, once - the web's
+    /// noticeReason (main's 2.1.68): the notice where it is drawn (it says the error and more), else the error as sent,
+    /// trimmed, its full stop kept - never through ErrorWords.jobErrorWords, which would hide a FLAC_HUNTER's damage.
+    /// Nil for no notice at all.
+    public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String?, reason: String?)? {
         guard let sent = job.notice, section != .done else { return nil }
         let text = JSText.trim(sent.text)
-        guard !text.isEmpty, !noticeHidden(sent, text: text) else { return nil }
-        return (text, section == .attention && beginsWithError(text, error: job.error))
+        guard !text.isEmpty else { return nil }
+        let shown: String? = noticeHidden(sent, text: text) ? nil : text
+        guard section == .attention, noticeIsError(sent, text: text, shown: shown != nil, error: job.error) else {
+            return shown.map { (text: $0, reason: nil) }
+        }
+        return (shown, shown ?? JSText.trim(job.error ?? ""))
+    }
+
+    /// (U2c, second review - App Design's ruling, 2 Dec; James's to overrule) Whether a notice is the row's error -
+    /// the web's requestsView.ts noticeIsError (main's 2.1.68, c5ad6a93), its rule exactly: it begins with the error's
+    /// words (`beginsWithError`), and it is a damaged copy's - whose one wording kept off the row is the slskd one:
+    /// "The copy from FLAC_HUNTER was damaged (…). slskd couldn't be reached to ask the next source; …" still says the
+    /// damage, in its error's words - or it is drawn (`shown`). A notice of any other kind kept off the row leaves the
+    /// error to jobErrorWords.
+    static func noticeIsError(_ notice: DownloadNotice, text: String, shown: Bool, error: String?) -> Bool {
+        guard beginsWithError(text, error: error) else { return false }
+        return notice.kind == "damaged" || shown
     }
 
     /// (U2c, after review - App Design's ruling 1, 2 Dec; James's to overrule) Whether a notice is kept off the row -
     /// the web's requestsView.ts noticeText (2.1.67), its rule exactly. A damaged copy's - the one kind deadwax sends -
     /// is drawn as sent unless, its `from` and then its `to` name taken out of it, it names slskd (the word, in any
     /// case): "… slskd couldn't be reached to ask the next source; it asks again shortly." is the event log's, and the
-    /// row's red reason says the damage. Nothing else of ErrorWords.plumbing is asked of it: a peer named FLAC_HUNTER
-    /// or SoundError, or a song called "Trial and Error" in the comparison, is the server's own sentence, a listener's
-    /// words. A notice of any other kind is held to ErrorWords.safeWords, as every server sentence is.
+    /// row's red reason says the damage, the error as sent (`noticeIsError`). Nothing else of ErrorWords.plumbing is
+    /// asked of it: a peer named FLAC_HUNTER or SoundError, or a song called "Trial and Error" in the comparison, is
+    /// the server's own sentence, a listener's words. A notice of any other kind is held to ErrorWords.safeWords, as
+    /// every server sentence is.
     static func noticeHidden(_ notice: DownloadNotice, text: String) -> Bool {
         guard notice.kind == "damaged" else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }
         //? the names out first (the web's split(name).join('')): a peer whose own name has slskd in it is still drawn
@@ -1207,10 +1226,11 @@ public enum RequestWords {
             if let size = job.totalSize, size.isFinite, size > 0 { row.size = said(Sources.size(size)) }
             if let notice = self.notice(job, section: section) {
                 row.notice = notice.text
-                row.noticeIsReason = notice.reason
-                if notice.reason {
-                    //? (after review) it says the error and more: only it is drawn, as sent, where the reason goes
-                    row.reason = notice.text
+                if let reason = notice.reason {
+                    //? (after review) it says the error and more: only it is drawn, as sent, where the reason goes -
+                    //? (second review) or, kept off the row, the error is, as sent: nothing to tell, nothing folded
+                    row.noticeIsReason = notice.text != nil
+                    row.reason = reason
                     row.reasonTell = false
                     row.reasonDetail = nil
                 }
