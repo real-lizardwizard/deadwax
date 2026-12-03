@@ -31,11 +31,14 @@ public enum RandomAlbumPick {
 
     /// The albums a pick may be, each once: any but the one playing (`playing`) and the last one played (`last`) - and,
     /// for a library too small to keep both, any but the one playing (two albums: the other, each time), and with only the
-    /// one playing, it.
-    public static func choices(_ ids: [String], playing: String?, last: String?) -> [String] {
+    /// one playing, it. (Second review) `passing`, an album just passed over (its ask failed, or it came back with no
+    /// songs), is avoided too, but gives way first: picked again before the last played or the one playing would be.
+    public static func choices(_ ids: [String], playing: String?, last: String?, passing: String? = nil) -> [String] {
         var seen = Set<String>()
         let all = ids.filter { seen.insert($0).inserted }
         let fresh = all.filter { $0 != playing && $0 != last }
+        let notPassing = fresh.filter { $0 != passing }
+        if !notPassing.isEmpty { return notPassing }
         if !fresh.isEmpty { return fresh }
         let notPlaying = all.filter { $0 != playing }
         if !notPlaying.isEmpty { return notPlaying }
@@ -44,8 +47,9 @@ public enum RandomAlbumPick {
 
     /// One of the choices by plain chance - no weighting by plays: `random(n)` an index under n (the system's generator in
     /// the app, a fixed one in a test). Nil with no albums at all.
-    public static func pick(_ ids: [String], playing: String?, last: String?, random: (Int) -> Int) -> String? {
-        let choices = self.choices(ids, playing: playing, last: last)
+    public static func pick(_ ids: [String], playing: String?, last: String?, passing: String? = nil,
+                            random: (Int) -> Int) -> String? {
+        let choices = self.choices(ids, playing: playing, last: last, passing: passing)
         guard !choices.isEmpty else { return nil }
         return choices[min(max(random(choices.count), 0), choices.count - 1)]
     }
@@ -139,8 +143,8 @@ public struct RandomAlbumAhead: Sendable, Equatable {
     /// the album playing: the pick kept while it may still be played (still among the albums, from the same place, not
     /// the one playing, not failed, not old), else a new one made. Its songs come from `inHand` at once (offline: those on
     /// this phone), or are asked (the Ask returned) - deadwax is never asked for a downloaded pick. While the albums
-    /// aren't in hand a pick from elsewhere is kept, never shown (`band`), until they are. `retrying`: the one try after a
-    /// failure (`failed`), which leaves no further try.
+    /// aren't in hand a pick from elsewhere is kept, never shown (`band`), until they are - but not one that has begun
+    /// playing. `retrying`: the one try after a failure (`failed`), which leaves no further try.
     public mutating func look(from: AlbumList, albums: [IndexAlbum]?, playing: String?, now: Double,
                               random: (Int) -> Int, inHand: (IndexAlbum) -> (Album, [Song])?,
                               retrying: Bool = false) -> Ask? {
@@ -149,6 +153,9 @@ public struct RandomAlbumAhead: Sendable, Equatable {
         self.playing = playing
         emptyAnswers = 0
         if !retrying { triedAgain = false }
+        // (second review) a pick that has begun playing is let go even while the albums aren't in hand - shown, it
+        // would play again what is playing; with them in hand `keeps` says so, but for the only album there is
+        if albums == nil, let kept = pick, kept.album.id == playing { pick = nil }
         guard let albums else { return nil }
         if let kept = pick, kept.from == from, !kept.failed, now - kept.at < Double(ShuffleAhead.freshSeconds),
            RandomAlbumPick.keeps(kept.album.id, albums.map(\.id), playing: playing) {
@@ -248,14 +255,14 @@ public struct RandomAlbumAhead: Sendable, Equatable {
     public func face(_ phase: PullShuffle.Phase) -> RandomPullBand { shown.face(phase) }
 
     /// A new pick, the one there was let go - never counted as the last played. `passing`: an album just passed over
-    /// (it failed, or came back with no songs), not picked again straight away while there is another.
+    /// (it failed, or came back with no songs), not picked again straight away - but (second review) the first to give
+    /// way in a small library, before the last played and the one playing (RandomAlbumPick.choices).
     private mutating func pickAgain(playing: String?, now: Double, random: (Int) -> Int,
                                     inHand: (IndexAlbum) -> (Album, [Song])?, passing: String? = nil) -> Ask? {
         pick = nil
         guard let from, let albums else { return nil }
-        var ids = albums.map(\.id)
-        if let passing, ids.contains(where: { $0 != passing }) { ids.removeAll { $0 == passing } }
-        guard let id = RandomAlbumPick.pick(ids, playing: playing, last: last, random: random),
+        guard let id = RandomAlbumPick.pick(albums.map(\.id), playing: playing, last: last, passing: passing,
+                                            random: random),
               let album = albums.first(where: { $0.id == id }) else { return nil }
         serial += 1
         var made = Pick(album: album, from: from, serial: serial, at: now, answer: nil, songs: nil, failed: false)

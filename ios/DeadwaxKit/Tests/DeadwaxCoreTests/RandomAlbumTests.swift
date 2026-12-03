@@ -553,4 +553,111 @@ import Testing
                                   inHand: Self.nothingInHand)
         #expect(replaced?.album == "c" && ahead.last == "a", "never a straight back: it is the last the pull played")
     }
+
+    // MARK: second review
+
+    /// A pick whose songs are in hand, released: the album played, and the next pick's ask.
+    private static func played(_ ahead: inout RandomAlbumAhead, _ albums: [IndexAlbum], first: Int,
+                               then: Int) throws -> RandomAlbumAhead.Ask {
+        let madeAsk = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 0, random: { _ in first },
+                                 inHand: Self.nothingInHand)
+        let ask = try #require(madeAsk)
+        _ = ahead.answered(ask, album: Self.answer(albums.first { $0.id == ask.album }!, songs: 2), now: 1,
+                           random: { _ in 0 }, inHand: Self.nothingInHand)
+        let madeTaken = ahead.take(now: 2, random: { _ in then }, inHand: Self.nothingInHand)
+        return try #require(madeTaken?.next)
+    }
+
+    @Test func aRetryInTwoAlbumsNeverPicksTheOnePlaying() throws {
+        // [a, b]: the pull plays b (the last, and playing); the next pick, a, fails - its retry is a again, never b
+        let albums = [Self.index("a"), Self.index("b")]
+        var ahead = RandomAlbumAhead()
+        let next = try Self.played(&ahead, albums, first: 1, then: 0)
+        #expect(ahead.last == "b" && next.album == "a")
+        ahead.failed(next)
+        let madeRetry = ahead.look(from: .scope(.yours), albums: albums, playing: "b", now: 7, random: { _ in 0 },
+                                   inHand: Self.nothingInHand, retrying: true)
+        let retry = try #require(madeRetry)
+        #expect(retry.album == "a", "the failed album gives way before the one playing")
+        _ = ahead.answered(retry, album: Self.answer(albums[0], songs: 2), now: 8, random: { _ in 0 },
+                           inHand: Self.nothingInHand)
+        #expect(ahead.band.armable && ahead.pick?.album.id == "a")
+    }
+
+    @Test func aRetryInThreeAlbumsNeverPicksTheLastPlayed() throws {
+        // [a, b, c]: the pull played c (the last), b was started from its page (playing); a fails - its retry is a
+        // again, never c, the album the pull last played
+        let albums = [Self.index("a"), Self.index("b"), Self.index("c")]
+        var ahead = RandomAlbumAhead()
+        let next = try Self.played(&ahead, albums, first: 2, then: 1)
+        #expect(ahead.last == "c" && next.album == "b")
+        // b played from its page: replaced - by a, the only album neither playing nor the last
+        let madeA = ahead.look(from: .scope(.yours), albums: albums, playing: "b", now: 3, random: { _ in 0 },
+                               inHand: Self.nothingInHand)
+        let a = try #require(madeA)
+        #expect(a.album == "a")
+        ahead.failed(a)
+        let madeRetry = ahead.look(from: .scope(.yours), albums: albums, playing: "b", now: 8, random: { _ in 1 },
+                                   inHand: Self.nothingInHand, retrying: true)
+        let retry = try #require(madeRetry)
+        #expect(retry.album == "a", "the failed album gives way before the last played")
+        // with a fourth album, the one passed over is not asked straight again
+        let four = albums + [Self.index("d")]
+        ahead.failed(retry)
+        let madeOther = ahead.look(from: .scope(.yours), albums: four, playing: "b", now: 9, random: { _ in 0 },
+                                   inHand: Self.nothingInHand)
+        #expect(madeOther?.album == "d")
+    }
+
+    @Test func anEmptyAlbumGivesWayBeforeTheLastPlayedAndThePlaying() throws {
+        // [a, b, c]: the pull played c, b plays; a comes back with no songs - asked again, never c or b, until the
+        // tries are spent
+        let albums = [Self.index("a"), Self.index("b"), Self.index("c")]
+        var ahead = RandomAlbumAhead()
+        _ = try Self.played(&ahead, albums, first: 2, then: 1)
+        let madeA = ahead.look(from: .scope(.yours), albums: albums, playing: "b", now: 3, random: { _ in 0 },
+                               inHand: Self.nothingInHand)
+        var ask = try #require(madeA)
+        #expect(ask.album == "a")
+        for at in 1..<RandomAlbumAhead.tries {
+            let madeNext = ahead.answered(ask, album: Self.answer(albums[0], songs: 0), now: Double(3 + at),
+                                          random: { _ in 1 }, inHand: Self.nothingInHand)
+            ask = try #require(madeNext)
+            #expect(ask.album == "a", "the empty album gives way before the last played and the one playing")
+        }
+        let gaveUp = ahead.answered(ask, album: nil, now: 9, random: { _ in 1 }, inHand: Self.nothingInHand)
+        #expect(gaveUp == nil && ahead.stalled)
+        // the rule itself: passing gives way first, then the last played, then the one playing
+        #expect(RandomAlbumPick.choices(["a", "b", "c"], playing: "b", last: "c", passing: "a") == ["a"])
+        #expect(RandomAlbumPick.choices(["a", "b"], playing: "b", last: "b", passing: "a") == ["a"])
+        #expect(RandomAlbumPick.choices(["a", "b", "c", "d"], playing: "b", last: "c", passing: "a") == ["d"])
+        #expect(RandomAlbumPick.choices(["a", "b"], playing: "a", last: "b", passing: "b") == ["b"])
+        #expect(RandomAlbumPick.choices(["a"], playing: "a", last: "a", passing: "a") == ["a"])
+    }
+
+    @Test func aPickThatBeginsPlayingIsLetGoWhileTheAlbumsAreAsked() throws {
+        let albums = [Self.index("a"), Self.index("b"), Self.index("c")]
+        var ahead = RandomAlbumAhead()
+        let madeAsk = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 0, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        let ask = try #require(madeAsk)
+        _ = ahead.answered(ask, album: Self.answer(albums[0], songs: 2), now: 1, random: { _ in 0 },
+                           inHand: Self.nothingInHand)
+        #expect(ahead.band.armable)
+        // the side's albums being asked again (not in hand), and a started from its page: never offered, never played
+        let waiting = ahead.look(from: .scope(.yours), albums: nil, playing: "a", now: 2, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        #expect(waiting == nil && ahead.pick == nil && ahead.band == .finding && !ahead.band.armable)
+        let early = ahead.take(now: 3, random: { _ in 0 }, inHand: Self.nothingInHand)
+        #expect(early == nil)
+        // the albums back: another
+        let back = ahead.look(from: .scope(.yours), albums: albums, playing: "a", now: 4, random: { _ in 0 },
+                              inHand: Self.nothingInHand)
+        #expect(back != nil && back?.album != "a")
+        // one not playing is kept while they're asked, as before
+        let kept = ahead.pick?.serial
+        _ = ahead.look(from: .scope(.yours), albums: nil, playing: "a", now: 5, random: { _ in 0 },
+                       inHand: Self.nothingInHand)
+        #expect(ahead.pick?.serial == kept)
+    }
 }

@@ -1005,9 +1005,11 @@ page](#an-albums-page)). With **Reduce Motion** on, the band's words change at o
 On the Mac, the Library's pages keep the shuffle pull they had (see [Shuffling your library](#shuffling-your-library)).
 
 **VoiceOver** doesn't read the band. Instead each page of the Library that has the pull has an action, **Play a
-Random Album** (swipe up or down to it): it plays the album a release would, from its first song, in order. When none
-is ready it says why - "Finding an album…", "No albums here to play" or "Nothing on this iPhone to play" - and plays
-nothing. ••• > Shuffle is there too.
+Random Album**: it plays the album a release would, from its first song, in order. When none is ready it says why -
+"Finding an album…", "No albums here to play" or "Nothing on this iPhone to play" - and plays nothing. The action is
+set on the page's scrolling list, not on each row: whether VoiceOver offers it as you swipe up or down on a row (or
+only somewhere else, or not at all) hasn't been seen on a phone yet - check 790 finds out. ••• > Shuffle is there
+too.
 
 ### Shuffling your library
 
@@ -8883,9 +8885,10 @@ Design's, which James hasn't seen yet - say if any read wrong.
   the band may say "Finding an album…" for a moment, without a tick - let go then and nothing plays, and the band
   shows nothing purple as the page settles. Pull past the line and push back up before letting go: nothing plays, and
   the next pull shows the same album. When a pick fails - open the Library just as WireGuard connects, or with deadwax
-  stopped for a moment - the band says "Finding an album…": within a few seconds of deadwax answering again it shows
-  an album by itself, and starting a pull or ••• > Refresh tries again at once. It never stays on "Finding an
-  album…" while deadwax answers.
+  stopped for a moment - the band says "Finding an album…", and the phone tries once more about five seconds later
+  while the Library is on screen: if deadwax answers by then, an album shows by itself. If that try fails too, the
+  band stays on "Finding an album…" until you start a pull or use ••• > Refresh, which try again at once (so does
+  going to another tab and back, or the app coming back to the front).
 - **784 Started some other way.** **Not done yet.** Note the album the band shows, push back without playing it, open
   that album and tap **Play**, then go back to the Library and pull: a different album - and not the album the pull
   played before it either.
@@ -8902,11 +8905,13 @@ Design's, which James hasn't seen yet - say if any read wrong.
 - **789 Shuffle in the •••.** **Not done yet.** On the Library, ••• > **Shuffle** still shuffles your whole library (on
   All, all music; offline, **Shuffle Downloads** the songs on the phone). On the Mac, the Library's toolbar
   **Shuffle** does too.
-- **790 VoiceOver.** **Not done yet.** With VoiceOver on, on Albums, swipe to a row and swipe up or down through its
-  actions: **Play a Random Album** is among them. Double-tap it: an album plays from its first song, in order, as a
-  release would - nothing new on the screen, and no new item in the •••. On Playlists, Artists (and Songs with logins
-  off) the same. Offline with nothing downloaded, it says "Nothing on this iPhone to play" and plays nothing; on a
-  side with no albums, "No albums here to play".
+- **790 VoiceOver.** **Not done yet.** The action is set on each page's scrolling list, not on its rows, and whether
+  VoiceOver hands it to the rows is what this check finds out. With VoiceOver on, on Albums, swipe to a row and swipe
+  up or down through its actions: say whether **Play a Random Album** is among them - and if not, whether it's offered
+  anywhere on the page (the list itself, a note, the count), or not at all. Where it is, double-tap it: an album plays
+  from its first song, in order, as a release would - nothing new on the screen, and no new item in the •••. On
+  Playlists, Artists (and Songs with logins off) the same. Offline with nothing downloaded, it says "Nothing on this
+  iPhone to play" and plays nothing; on a side with no albums, "No albums here to play".
 - **791 The Mac's pull, as it was.** **Not done yet.** On the Mac (macOS 15 or later), with logins off, open Songs in
   the Library and pull down on the trackpad, a good way past the top: the shuffle ring, "Pull to shuffle", the purple
   disc and "Release to shuffle" - let go and your library plays shuffled, as before. The same on Albums set to

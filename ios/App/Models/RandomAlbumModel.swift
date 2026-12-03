@@ -1,6 +1,7 @@
 import DeadwaxCore
 import Foundation
 import Observation
+import UIKit
 
 /// The Library's pull's album (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)"; App Design's rule,
 /// iphone-redesign.md "Changed 27 Nov: a pull on the Library plays a random album"): Core's RandomAlbumAhead kept here,
@@ -100,13 +101,16 @@ final class RandomAlbumModel {
     }
 
     /// The ask failed: tried once more after a short wait (RandomAlbumAhead.retryAfter) - `again`, which looks only
-    /// while the Library shows - unless another pick was made meanwhile, or this was that one more try.
+    /// while the Library shows - unless another pick was made meanwhile, or this was that one more try. (Second review)
+    /// Nor with the app in the background, read as the wait ends: `again` holds the Library's view as it was, its
+    /// scenePhase with it.
     private func failed(_ ask: RandomAlbumAhead.Ask, again: @escaping () -> Void) {
         let tryAgain = change { (ahead: inout RandomAlbumAhead) -> Bool in ahead.failed(ask) }
         guard tryAgain else { return }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(RandomAlbumAhead.retryAfter))
-            guard let self, self.ahead.pick?.serial == ask.serial, self.ahead.stalled else { return }
+            guard let self, self.ahead.pick?.serial == ask.serial, self.ahead.stalled,
+                  UIApplication.shared.applicationState != .background else { return }
             again()
         }
     }

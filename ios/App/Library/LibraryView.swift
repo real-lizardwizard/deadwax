@@ -540,8 +540,15 @@ struct LibraryView<Desk: View>: View {
     /// VoiceOver's Play a Random Album, or (`retrying`) the one try after a failed ask's wait (RandomAlbumModel) - only
     /// while the Library shows and the pick has failed. The band keeps saying "Finding an album…" meanwhile.
     private func retryRandom(retrying: Bool = false) {
-        guard onScreen, randomAlbum.stalled else { return }
+        guard onScreenNow, randomAlbum.stalled else { return }
         lookRandom(retrying: retrying)
+    }
+
+    /// (Second review) `onScreen` as it is at the moment: the wait's `again` holds this view as it was when the pick
+    /// was looked at, and its scenePhase with it - so only the navigation is read here (an object, live), and the app
+    /// in the background is read by RandomAlbumModel as the wait ends (`failed`).
+    private var onScreenNow: Bool {
+        navigation.tab == .library && navigation.library.isEmpty
     }
 
     /// (2 Dec) A downloaded album's kept answer and its songs on this phone, in its order (OfflineAlbum.playable, as its

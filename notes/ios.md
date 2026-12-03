@@ -29374,3 +29374,82 @@ have no diff. Nothing was run on a phone, a Simulator or the Mac app.
   album by itself after it (783).
 - The Mac's pull, as it was (791): rebuilt from the calls the pages made before f64f97c0 and read back by the tests,
   never pulled on a trackpad.
+
+### Second review (2 Dec)
+
+The second review of da3653b1 found one real bug, confirmed by a probe, and four smaller things; one commit after it.
+Still app 0.13 (13), no server change; `__version__`, the engine and audio files, the project file and ui/ have no
+diff.
+
+- **A retry picked the album playing, or the last played (the bug).** `pickAgain` took `passing` - the album whose
+  ask failed, or came back empty - out of the albums before `RandomAlbumPick.pick` applied its rules, so in a small
+  library those rules gave way instead of it. With [a, b], the pull played b (last and playing), the next pick a
+  failed, and the 5 s retry, left with [b], picked b: the band offered the album already playing, and nothing replaced
+  it, since the watch looks only when the album playing changes. With [a, b, c], c played by the pull and b started
+  from its page, a failing retried into c. The empty-answer path had the same order. Now `passing` is one more
+  preference inside `choices`, after the playing and last rules: the order of giving way is the album passed over
+  first, then the last played, then the one playing - so with two albums never the one playing, with one that one,
+  and when only the failed album avoids both, it is asked again. `pick` and `choices` take `passing` (nil by default,
+  so `keeps` and the rest are as they were); `pickAgain` hands it on rather than filtering.
+- **Check 783 promised more than the code.** It said the band would never stay on "Finding an album…" while deadwax
+  answers. The code tries once by itself, 5 s after a failure (and a look follows any change the watch sees); if that
+  try fails with deadwax still reached (an error status), nothing asks again until a pull starts, ••• > Refresh, or the
+  tab or the app comes back - and a give-up after `tries` empty albums has no timed try at all. No behaviour changed:
+  the check now says what the code does, as the random-album part above it already did.
+- **The timed retry read a stale scene.** The wait's `again` closure holds the LibraryView value it was made with,
+  and `@Environment(\.scenePhase)` with it, so `onScreen` there was the phase of that moment, not the retry's: it
+  could fire in the background (one ask, harmless), or be held back in the front by a copy made in the background.
+  `retryRandom` now checks `onScreenNow` - the navigation alone, an object read live - and RandomAlbumModel's wait
+  checks `UIApplication.shared.applicationState != .background` as it ends, as PullShuffleView, LyricsModel and
+  DownloadModel read it (the model imports UIKit as they do; LibraryView may not - test_ios_palette's "the Library's
+  row is placed by the window one way" keeps UIKit out of it, which the first try here ran into). `onScreen` itself,
+  read in the body, is unchanged.
+- **A kept pick skipped the playing check while the side's albums weren't in hand** (`guard let albums` came before
+  the keep test). `look` now lets go a pick that has begun playing even then: shown, it would play again what is
+  playing. With the albums in hand `keeps` already said so, but for the only album there is - which, let go here, is
+  simply picked and asked again once they are. A pick not playing is still kept while they're asked.
+- **VoiceOver's action stays on each page's scroll view.** The pages' rows share no modifier or wrapper to carry it:
+  Albums draws LibraryTile and LibraryRow (and PlaceRow on Downloaded), Artists ArtistRow, PinnedArtistRow and
+  LibraryListRow, Songs SongRow, Playlists its own rows, and each page its notes (ShelfNote, EmptyLibraryNote,
+  ErrorNote, RefreshProblemNote, NothingDownloadedNote) - SongRow, ShelfNote and ErrorNote drawn on other screens
+  too, where the action must not be. The one thing every row and note on a page shares is the page's stack inside the
+  scroll view, itself a container: moving the action there would leave the same question open. So it stays where it
+  was, and docs/ios.md's VoiceOver paragraph and check 790 now say plainly that it is set on the page's list, and
+  whether VoiceOver offers it from a row - or only somewhere else, or not at all - is what the check finds out.
+
+#### Tests, second review
+
+- Core RandomAlbumTests (23 to 27): aRetryInTwoAlbumsNeverPicksTheOnePlaying (case A: the retry is a, then armed with
+  it), aRetryInThreeAlbumsNeverPicksTheLastPlayed (case B: a again, never c; with a fourth album, the one passed over
+  isn't asked straight again), anEmptyAlbumGivesWayBeforeTheLastPlayedAndThePlaying (the empty-answer path: a asked
+  until the tries are spent, never c or b; and `choices`' order of giving way, case by case),
+  aPickThatBeginsPlayingIsLetGoWhileTheAlbumsAreAsked (never offered or played while the albums are asked; another
+  once they're back; one not playing still kept).
+- pytest: tests/test_ios_random_pull.py's failed-pick test holds `retryRandom`'s `onScreenNow` (the navigation alone)
+  and the model's wait reading the app's state as it ends.
+
+#### Mutations, second review
+
+Each alone, put back byte for byte, as before:
+
+| mutation | caught by |
+| --- | --- |
+| `passing` taken out of the albums first again (da3653b1's `pickAgain`) | Core: aRetryInTwoAlbumsNeverPicksTheOnePlaying, aRetryInThreeAlbumsNeverPicksTheLastPlayed, anEmptyAlbumGivesWayBeforeTheLastPlayedAndThePlaying |
+| `passing` ahead of the playing and last rules inside `choices` | Core: 16 of the suite's tests, the four new ones among them (one stopping on an unwrap) |
+| a pick that began playing kept while the albums are asked (the let-go removed) | Core: aPickThatBeginsPlayingIsLetGoWhileTheAlbumsAreAsked |
+| the retry reading the captured `onScreen` again | pytest: a failed pick is looked at again |
+| the wait's background check removed | pytest: a failed pick is looked at again |
+
+#### Checks run, second review
+
+On the final tree: Core's whole suite (`swift test`, macOS: 2714 tests in 274 suites, 168 in 21 with the audio suites' 6 known issues, 12 - none failed; RandomAlbumTests 27); tests/ (pytest, 6821 passed, 1 skipped); every sim on
+Node 22 (100, none failed); pyflakes over src and tests; ios/scripts/check_project.py ("ok"); the iPhone app built unsigned
+(generic/platform=iOS) and the Mac app (Mac Catalyst, arm64), each with only the usual appintentsmetadataprocessor warning. The project file, `__version__` (2.1.65)
+and the app's version (0.13, 13) have no diff. Nothing was run on a phone, a Simulator or the Mac app.
+
+#### Not verified, second review - a device's to say
+
+- Everything under "Not verified, after review" still stands; check 790 now asks outright where VoiceOver offers the
+  action.
+- `applicationState` at the retry: read on the main actor as the wait ends, as the app's other readers read it - never
+  seen with the app going to the background inside the 5 s.

@@ -179,7 +179,11 @@ def test_a_failed_pick_is_looked_at_again():
     # a pull starting (the band's view, as the pull leaves idle), VoiceOver's action, ••• > Refresh - and the one
     # try after a failed ask's wait - look again; only while the Library shows and the pick has failed
     retry = flat(func(library, "retryRandom"))
-    assert retry == "guard onScreen, randomAlbum.stalled else { return } lookRandom(retrying: retrying)"
+    assert retry == "guard onScreenNow, randomAlbum.stalled else { return } lookRandom(retrying: retrying)"
+    # (second review) read at the moment the wait ends: the closure holds this view as it was, its scenePhase with it -
+    # so here the navigation alone (an object, read live), and the app's own state in the model as the wait ends
+    now = flat(declared(library, "private var onScreenNow: Bool {"))
+    assert now == "navigation.tab == .library && navigation.library.isEmpty"
     band = code(BAND)
     view = declared(band, "struct RandomPullBandView: View {")
     assert flat(".onChange(of: phase == .idle) { (_: Bool, idle: Bool) -> Void in if !idle { pull.began() } }") \
@@ -194,7 +198,8 @@ def test_a_failed_pick_is_looked_at_again():
     assert failed == ("let tryAgain = change { (ahead: inout RandomAlbumAhead) -> Bool in ahead.failed(ask) } "
                       "guard tryAgain else { return } Task { [weak self] in "
                       "try? await Task.sleep(for: .seconds(RandomAlbumAhead.retryAfter)) "
-                      "guard let self, self.ahead.pick?.serial == ask.serial, self.ahead.stalled else { return } "
+                      "guard let self, self.ahead.pick?.serial == ask.serial, self.ahead.stalled, "
+                      "UIApplication.shared.applicationState != .background else { return } "
                       "again() }")
     send = func(model, "send")
     assert "failed(ask, again: again)" in send and "self?.failed(ask, again: again)" in send
