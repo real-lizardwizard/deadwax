@@ -292,6 +292,45 @@ def test_ignoring_an_album_the_store_has_never_seen_still_works(tmp_path):
     assert asyncio.run(store.album_reviews())["never/seen"]["ignored_issues"] == ["no_art"]
 
 
+def test_marking_another_issue_fine_keeps_the_ones_marked_before(tmp_path):
+    """
+    (2.1.70) A client sends the issues it showed as outstanding. Marked fine for no_art, the album
+    later has no_release too and lists only that: marking it sent ["no_release"], the write replaced
+    the stored list, and no_art came back to the queue. The store adds instead.
+    """
+    store = review_store(tmp_path)
+    asyncio.run(store.ignore_album_issues("a/one", ["no_art"]))
+    first = asyncio.run(store.album_reviews())["a/one"]["ignored_at"]
+
+    assert asyncio.run(store.ignore_album_issues("a/one", ["no_release"])) is True
+    review = asyncio.run(store.album_reviews())["a/one"]
+    assert review["ignored_issues"] == ["no_art", "no_release"]
+    assert review["ignored_at"] >= first
+
+    #? the same one again, and nothing at all: neither takes a mark away
+    asyncio.run(store.ignore_album_issues("a/one", ["no_art"]))
+    asyncio.run(store.ignore_album_issues("a/one", []))
+    assert asyncio.run(store.album_reviews())["a/one"]["ignored_issues"] == ["no_art", "no_release"]
+
+    #? only "Ask about it again" does, and it takes every one - a mark after it starts from none
+    asyncio.run(store.unignore_album("a/one"))
+    asyncio.run(store.ignore_album_issues("a/one", ["no_tracks"]))
+    assert asyncio.run(store.album_reviews())["a/one"]["ignored_issues"] == ["no_tracks"]
+
+
+def test_a_stored_list_that_cant_be_read_counts_as_none_marked(tmp_path):
+    """As album_reviews() reads it: a hand-edited or truncated value means nothing is ignored."""
+    store = review_store(tmp_path)
+    asyncio.run(store.ignore_album_issues("a/one", ["no_art"]))
+
+    for broken in ("not json", '{"no_art": true}', "null", '[1, "no_art", null]'):
+        with store._connect() as connection:
+            connection.execute("UPDATE album_review SET ignored_issues = ? WHERE album_path = 'a/one'", (broken,))
+        assert asyncio.run(store.ignore_album_issues("a/one", ["no_release"])) is True
+        kept = ["no_art", "no_release"] if broken.startswith("[") else ["no_release"]
+        assert asyncio.run(store.album_reviews())["a/one"]["ignored_issues"] == kept, broken
+
+
 def test_unignoring_puts_an_album_back_without_losing_its_history(tmp_path):
     store = review_store(tmp_path)
     asyncio.run(store.record_albums_seen([{"path": "a/one"}], source="import"))
