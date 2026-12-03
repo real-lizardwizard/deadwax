@@ -522,6 +522,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | UpNextWords.edit | Edit | Edit |
 | UpNextWords.history | History | History |
 | UpNextWords.playingNext | Playing Next | Playing Next |
+| UpNextWords.removeItem | Remove | Remove |
 | UpNextWords.shuffle | Shuffle | Shuffle |
 | UpNextWords.tryAgain | Try again | Try Again |
 | Whose.button | Add to my library | Add to My Library |

@@ -462,7 +462,9 @@ menus and keys, and these differences.
   Escape closes it too (not **Sources** while its search words are changed and not yet searched).
   With the window 1280 points wide or more the panel is a column of its own and the page narrows beside it; narrower,
   it lies over the page's right edge. Either way the page, the sidebar and the bar still answer. The Queue is the
-  phone's, Lyrics the lines Now Playing shows on the phone, lit as they're sung, and the EQ the phone's EQ for the
+  phone's, worked as the Mac's other lists are and with no Edit - a click selects a song, a double-click or Return
+  plays it, Delete or a right-click's **Remove** takes it out, a drag moves it (see [Queue](#queue)) - Lyrics the
+  lines Now Playing shows on the phone, lit as they're sung, and the EQ the phone's EQ for the
   output playing now, every control working there, drawn the Mac's way (see [EQ](#eq)); its Import… opens its preview over the window, and a shared
   or opened EQ file (File > Import EQ File…, Open With, a file dropped on the window) shows the EQ tab with its preview
   over it - the Mac has one EQ. **Info** is about what you've selected - an album's row selected in a list shows its
@@ -2727,7 +2729,8 @@ Playing** puts it away). The web app calls it Up Next:
   album - or "Still to Play" for several albums', up to 100 of them, then "And 380 more songs." Under it, what
   comes after: "Then Mezzanine again from the top." with Repeat All ("Then Mezzanine again, in a new
   order." with Shuffle on too), or "Nothing after this song." at the last song with Repeat off.
-- **Tap a song** to play it now, even from a pause. Nothing is taken out: tap a song further down the
+- **Tap a song** (on the Mac, double-click it - a click selects it, below) to play it now, even from a pause.
+  Nothing is taken out: tap a song further down the
   album and the songs between stay where they are, behind it - playing song 5, tap song 8, and Previous
   plays 7, then 6, as on the album - and Playing Next stays next, after it. Tap one in Playing Next and
   the songs added above it are behind it the same way. The Queue puts the song playing back at the top
@@ -2746,13 +2749,27 @@ Playing** puts it away). The web app calls it Up Next:
   with Repeat All on, it counts what's listed - the rest of this time through, not every time after it. Where the
   three don't fit on one line, the time left goes under the two. On the Mac the time left is at the left of the
   foot of the panel's Queue tab.
-- **Edit** gives each row a handle to drag it by and a red minus button that takes it out at once,
+- **Edit**, on the phone, gives each row a handle to drag it by and a red minus button that takes it out at once,
   one tap a song. A song moves within its own group (Playing Next, or the album's), and each change is
   made as you make it. What you've played isn't shown while you edit. **Done** ends Edit. Outside Edit, a row can't be swiped away, so a song isn't
   lost by accident. Inside Edit iOS has no swipe-to-delete, so the minus takes a song out with one
   tap - and there's no undo, so a quick double tap takes out the song that moves up under your finger
   too. With VoiceOver, each row's actions have Move up, Move down and Remove; with Voice Control, say
   "Show grid" to reach a minus.
+- **On the Mac there's no Edit** (since 3 Dec): the side panel's Queue works like the Mac's other lists. **A click
+  selects a song - it doesn't play it** - lighting its row in the lists' purple, and gives the Queue the keyboard;
+  **a double-click or Return plays it** (one you've played, goes back to it, as a tap does on the phone), once. ↑
+  and ↓ move the selection a row at a time, past the song playing, which is never selected; Home and End (or ⌘↑ and
+  ⌘↓) go to the top and the bottom; with nothing selected, ↓ picks the first song to come and ↑ the last you've
+  played. **Delete** (⌫, or ⌦) takes the selected song out at once, with no question - as Edit's minus does - and
+  selects the next song (the new last one, at the end), so Delete again takes the next. Delete works only with the
+  pointer over the Queue's list: with it anywhere else - over the albums, the player bar - Delete takes nothing out. A
+  **right-click** on a song to come has one item, **Remove**, which does the same. Drag a song to come up or down to
+  move it within its group, with no handle. What you've played and the song playing can't be moved or taken out:
+  Delete leaves them, and they have no right-click. The keys are the Queue's only after a click in it - Space and
+  the player's keys work as everywhere - and Escape puts the panel away. While deadwax can't be reached, a dimmed song
+  can still be selected, moved and taken out, but doesn't play. With VoiceOver each song to come keeps Move up, Move
+  down and Remove among its actions, and a song that can't play offline is read as dimmed.
 - It closes by itself once nothing is queued.
 - **Downloads**: a song asked for shows the same mark as on its album's page, at the end of its line -
   grey filled for on the phone, dotted while waiting, a ring while it downloads, amber when it didn't
@@ -7962,7 +7979,8 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
   a title or a **Done** across its top: its page starts right under the panel's tabs. **Escape** still puts the
   panel away from any tab, the EQ's too, and so do the View keys and a click on the open tab, as before.
   - While you're typing in a field (the Library's Find, say), Escape belongs to the field, as before.
-  - In the Queue's **Edit**, the first Escape ends Edit and the next one puts the panel away.
+  - In the Queue's **Edit**, the first Escape ends Edit and the next one puts the panel away. (Since 3 Dec the Mac's
+    Queue has no Edit: check its Escape with 829 instead.)
   - The EQ keeps its old bar for now, with its **•••** (Rename…) and **Done**, on every page: its own redraw comes
     next. Check that **•••** > **Rename…** still renames the output.
 - **618 Info, a song.** **Not done yet.** (Since 2 Dec the facts line, the Properties group and Album info's place are
@@ -7987,7 +8005,8 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
   - You see their round picture, their name large and bold, a line counting their albums, and **Go to Artist**.
   - Under those is the same About as on the artist's own page: the description and its source.
   - There's no Play or Shuffle here yet, because the panel doesn't have the artist's songs to hand.
-- **621 The Queue.** **Not done yet.**
+- **621 The Queue.** **Not done yet.** (Since 3 Dec the Mac's Queue has no **Edit**, and its rows work as the Mac's
+  lists do: check the top row and the rows' clicks with 823 to 831 instead, the rest here.)
   - **The top row:** **Shuffle**, **Repeat** and **Autoplay** (when Last.fm is on) are small buttons, lit purple
     while on. Then **History** and **Clear**, and **Edit** at the right. When the three toggles leave no room,
     History and Clear fold into a **•••** menu.
@@ -9173,6 +9192,74 @@ phone on iOS 18 or later, the Mac on macOS 15 or later.
   button on the cover is never read on its own.
 - **822 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 810 to
   815. On the Mac: 816 to 821.
+
+#### The Mac's queue without Edit (823-832)
+
+The usability audit's "the queue without Edit", as App Design answered it on 3 Dec (see [Queue](#queue)): on the Mac
+the side panel's Queue has no **Edit** or **Done** any more, and its songs work like a row of the Mac's other lists.
+**This changes what a click does there.** The phone's Queue is not changed. Any deadwax; the Mac on macOS 15 or later.
+Have an album playing with two or three songs added (Add to Queue), and a few songs played before it. Open the panel's
+Queue (View > Queue).
+
+- **823 A click selects - it doesn't play any more.** **Not done yet.** **Until now a single click on a song in the
+  Mac's Queue played it. Now it doesn't.** Click once on a song under Playing Next: the music you were hearing goes on
+  as it was, and the row lights in the same purple as a selected row in the Library's List - its title and its grey
+  line turn light on it. Click another song: that one is lit instead, never two. Click a song you've played (above the
+  song playing): it's lit the same way, and still nothing plays. Click the song playing: nothing happens. Say if a
+  single click ever starts a song. The song playing's row is purple too, as it always was: is the lit song easy to
+  tell from it? Say if not.
+- **824 A double-click, or Return, plays it.** **Not done yet.** Double-click a song under Playing Next: it plays from
+  its start, at once, and once - it doesn't start, then start again. Previous plays the songs it skipped, as a tap does
+  on the phone. Click a song in the album's list and press Return: it plays. Double-click a song you've played: it
+  plays again from there, as tapping it does on the phone, and the rows under it come back as songs to come.
+- **825 The arrow keys.** **Not done yet.** Click a song, then press ↓ and ↑: the lit row moves one song at a time,
+  across the song playing (which is never lit), and the list scrolls to keep it in view. Home or ⌘↑ goes to the top
+  (the oldest song you've played that's loaded), End or ⌘↓ to the last song. Double-click a song to play it, then
+  press ↓ straight away: the first song to come is lit; press ↑ instead: the song just before the one playing. Now
+  click a song in the Library's List and press ↓: the Library's selection moves, not the Queue's. While the Queue has
+  the keyboard, Space still pauses and plays, and ⌘→ and ⌘← still skip. If the keys do nothing at all, say so -
+  that's worth knowing.
+- **826 Delete.** **Not done yet.** Keep the pointer over the Queue's songs throughout, unless a step says otherwise.
+  Click a song under Playing Next and press Delete (⌫): it's gone at once, with no question, and the next song is lit.
+  Press Delete again: that one goes too, and so on - when the last song of the list goes, the new last song is lit,
+  and the lit row never lands on the song playing. Try ⌦ (fn-⌫): the same. With a song you've played lit, Delete
+  does nothing; with nothing lit (just after a double-click), nothing. ⌘⌫ (or ⇧, ⌥ or ⌃ with ⌫) doesn't take a song
+  out. Now the pointer: click a song under Playing Next, move the pointer onto the Albums grid without clicking and
+  press ⌫: nothing is taken out of the Queue. Move the pointer back over the Queue's songs and press ⌫: the lit song
+  goes. Click another song in the Queue, then click an album tile in the grid and press ⌫: nothing is taken out.
+  Last, with four songs under Playing Next, wait for the last few seconds of the song playing, click the second and
+  press ⌫ three times quickly: the second, third and fourth go, each once - none comes back, and the lit row doesn't
+  jump back and forth - and the first plays next as normal. Is taking a song out with Delete too easy to do by
+  mistake? Say if it ever took one you didn't mean. If Delete does nothing at all, even with the pointer over the
+  Queue, say so - that's worth knowing.
+- **827 Right-click Remove.** **Not done yet.** Right-click a song under Playing Next, and one in the album's list: a
+  menu with one item, **Remove** - choose it: the song's gone at once, no question. Right-click a song you've played,
+  and the song playing: no menu at all. Right-click a song that isn't lit while another is: it's removed and the lit
+  one stays lit.
+- **828 Drag to move - the app can't tell if this works.** **Not done yet.** On the trackpad, press on a song under
+  Playing Next and drag it up or down (and with a mouse, if you have one): does it lift and move, staying within
+  Playing Next, and stay where you let go - the Queue then playing in that order? The same in the album's list. There's
+  no handle to drag by: if the row won't move at all, or the list scrolls instead, say so - App Design then decides on a
+  handle. A song you've played, and the song playing, don't drag.
+- **829 No Edit, and Escape.** **Not done yet.** The Queue's top row: **Shuffle**, **Repeat** (and **Autoplay**, with a
+  Last.fm key) at the left, **History** and **Clear** at the right - no **Edit** or **Done**. With Autoplay on and
+  Repeat set to Repeat One, History and Clear still fit on the row (they used to fold into a **•••** beside Done).
+  Press Escape with a song lit: the panel goes away at once, as from any tab. With the cursor in the Library's Find,
+  Escape belongs to the field, as before.
+- **830 Offline.** **Not done yet.** With Wi-Fi off, a song that isn't downloaded on this Mac is dimmed. Click it: is it
+  lit (selected)? Say if it isn't - the arrow keys reach it either way. Double-click it or press Return: nothing plays.
+  Delete (with the pointer over the Queue) and Remove still take it out, and a drag still moves it (if 828 drags at
+  all).
+- **831 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5) and move through the Queue. A song to come reads
+  "{title}, play now", a song you've played "{title}, play again", the lit one as selected. Open a song to come's
+  actions (VO-⌘-Space): "Move {title} up" (not on the first of its group), "Move {title} down" (not on the last) and
+  "Remove {title}", as in Edit before; Remove takes it out and VoiceOver says "{title} removed" and moves to the next
+  song (to **Shuffle** when none is left). VO-Space on a song plays it. Then with Wi-Fi off: a song that isn't
+  downloaded on this Mac is read as dimmed, and its actions still have Move up, Move down and Remove - Remove takes it
+  out. Say if it isn't read as dimmed, or if its actions are gone.
+- **832 Both phones and the Mac.** **Not done yet.** On the Mac: 823 to 831. On Green Anole, then on Ethan's phone (or
+  "not done yet"): the phone's Queue is exactly as it was - a tap plays a song, **Edit** at the top gives each row its
+  handle and red minus, **Done** ends it, and nothing is selected by a tap.
 
 ## What it can't do yet
 

@@ -30693,3 +30693,346 @@ in this order:
 - the phone's long press under VoiceOver (above), its open menu redrawing as the songs land (812);
 - the offline launch then reconnect, a song's submenu listing your playlists (820);
 - everything "Not verified" above still is.
+
+## The Mac's queue without Edit (U3b)
+
+The usability audit's "the queue without Edit", built as App Design answered it on 3 Dec (deadwax-plans/u3-build.md:
+"App Design's answers (3 Dec)", answer 8, and answer 9 - the phone's queue is NOT changed; the draft "U3b - the Mac's
+queue without Edit"; and "U3b: App Design's word and pins (3 Dec)", which win where they differ - **all James's to
+overrule**). Built on ios at 12ebed93. The guide's parts: docs/ios.md's side panel bullet (The Mac app), the Queue's
+"On the Mac there's no Edit" bullet, and checks 823-832 (617 and 621 point to them).
+
+### What it does
+
+- **No Edit or Done in the Mac's queue.** The dock's header is Shuffle, Repeat and Autoplay at the left, History and
+  Clear at the right (macTop, a DockHeader with its leading side alone). `editing` is the phone's alone now: the one
+  place it turns on is the phone's top, so the Mac's List is never in Edit.
+- **A click selects - it used to play.** Every row of the Mac's queue but the song playing's (the songs to come,
+  History's, the older songs above it) is a Mac list's row (`macActs`, MacColumnList's two gestures and Core's
+  MacTable.clicked): a click selects it - one row at a time, `picked: MacQueue.Row?`, no multi-select - and gives the
+  queue the keyboard; a double-click plays it, once (the first click is the same select on the same row, then one
+  play). Drawn as MacColumnList's `.row.on` (DockQueueRow's `selected`: selbg, selbd, selt).
+- **Return plays the row selected**, ↑ ↓ Home End (and ⌘↑ ⌘↓) move the selection, the list scrolled to keep it in view
+  (Platform's listKeys; Core's MacQueue.moved, MacTable.returned). Playing is the calls the phone's taps make, in the
+  click or the key, nothing awaited: a song to come `player.jump(to:)` (playRow's), History's the same jump and its
+  roll-back's words (historyRow's), an older song's `PlayHistory.brought` and `player.rollBack` (pastRow's).
+- **Delete** (⌫ or ⌦, no modifier held - Platform's new `deleteKey`) takes the song to come selected out at once;
+  with nothing selected, or History's or an older song selected, it does nothing (Core's MacQueue.removing). A
+  **right-click** on a song to come has one item, **Remove** (UpNextWords.removeItem, "minus.circle" - the symbol
+  Edit's rows drew); History's, the older songs' and the song playing's rows have no right-click at all, never a
+  dimmed Remove. Both - and VoiceOver's Remove - go through `macRemove`, which is Edit's own `remove` (`player.remove(
+  key:)`, "{title} removed" said, focus to the next row) with no question, as Edit's (-) asked none; then, if the row
+  removed was the one selected, the selection goes to the row that took its place, or the new last row if the last
+  was removed (Core's MacQueue.afterRemoving) - so Delete again takes the next, and the selection never lands on the
+  song playing that way. A right-click's Remove on a row not selected leaves the selection where it was. **Since the
+  review (below), Delete only with the pointer over the queue's list**, and the selection after it is chosen by key.
+- **The drag.** A song to come drags to move within its group: `mover`'s guard is `editing || !phone`, so the List's
+  `onMove` has its action on the Mac outside Edit, with no handle drawn (Album.dc.html draws none). **Whether
+  Catalyst's List answers a pointer's drag outside Edit is not verified** - see "The drag" below.
+- **What moves or comes out is exactly what Edit allowed**: the songs to come (Playing Next's, the list's, Autoplay's),
+  each within its group. The song playing, History's rows and the older songs stay fixed: one `onMove` (the songs to
+  come's ForEach), Remove only on macRow, MacQueue.removing only the songs to come.
+- **VoiceOver**: each song to come keeps "Move {title} up", "Move {title} down" (each not at its group's end) and
+  "Remove {title}" among its actions, as Edit's rows had them; every row is one element read as before ("{title}, play
+  now", "{title}, play again") with its download state, `.isSelected` while selected, its default action playing it.
+- **Offline**, a song not on this Mac is dimmed (UpNextDownload's `.look`), still selected, moved and taken out - as
+  Edit's rows were offline - but never played (`playable`, the dim's own rule). Since the review, read as dimmed too.
+- **The phone's queue is exactly as it was** (answer 9): Edit, its (-), its handles, its tap. Its phone-only members
+  are byte for byte (test_ios_dock_look.py's PHONE_DIGESTS and PHONE_HALVES, editRow's phone half among them,
+  unchanged); the shared body routes the older and History rows `if phone { pastRow / historyRow } else { macPastRow /
+  macHistoryRow }`, and the rows to come `if !phone { macRow } else if editing { editRow } else { playRow }`.
+
+### App Design's word of 3 Dec: what changed that was decided before
+
+- **The Mac's queue loses Edit.** R16 ("The panel review, R16: the Mac's dock tabs") drew Edit and Done in the dock's
+  header, with Done holding Escape while in Edit (`.escapeCloses(editing && …)`, `.dockHoldsEscape(editing)`). Both go
+  with Edit (answer 8). R16's red (-) on the Mac's Edit rows (editRow's Mac branch) goes too: editRow is the phone's
+  alone.
+- **A click in the Mac's queue selects** where it played (the phone's queue, in the side panel since "The Mac app,
+  slice 3: the desktop frame", kept the phone's tap: a click played). App Design named it as the change James should
+  hear about: check 823 is written so he can't miss it, and the coordinator carries a plain line to back-home.md.
+- **Escape's holders**: test_ios_mac.py's ESCAPES and GUARDED_ESCAPES lose UpNextScreen (it has no `.escapeCloses` at
+  all now), and the owners' loop loses the Queue's line; Sources' hold (R19) is untouched. The exemption "every
+  toolbar Cancel or Close has Escape (Up Next's is Edit)" is gone - the Queue has neither.
+- **James's "leave it edit only"** ("Up Next: one tap to take a song out", above) **is kept for the phone**: removing
+  there stays in Edit, with its (-). His reason was that a song is never lost by a stray swipe. On the Mac, neither way
+  out can be stray: a right-click's Remove is a right-click and then a choice from its menu; Delete needs a row
+  selected by a click, the queue to have the keyboard (that same click), and the bare key - no scroll, drag or passing
+  pointer reaches either - and since the review the pointer over the queue's list too (App Design's ruling: below).
+  App Design's view that this meets his reason is **his to overrule**; the alternative - a click still plays,
+  right-click Remove only, no Delete - is one small change (macActs' click back to playing, and MacQueueKeys without
+  its `deleteKey`).
+
+### The keyboard, and Escape
+
+- **How the queue takes the keyboard: a click on one of its rows.** The List is focusable with no ring
+  (`MacQueueKeys`: `.focusable().focused($keys).focusEffectDisabled()`, the modifiers MacColumnList uses), and `click`
+  sets `keys = true`. Before that click the queue hears no key; a click in another list (the Library's) takes the
+  keyboard there. **This is the first time the keys are hosted on a SwiftUI List.** Every precedent hosts them on a
+  ScrollView's LazyVStack - MacColumnList, MacRequestsPage, MacSearchPage, MacArtistPage - and on Catalyst a List is a
+  collection view with focus of its own, which may take the keys first. Unverified (checks 825 and 826 ask). App
+  Design (3 Dec): if the keys don't reach the queue at all, the fix is hosting them the way MacColumnList does, as its
+  own small slice - not pre-empted here.
+- **Only its own keys**: listKeys (↑ ↓ Home End Return, ⌘↑ ⌘↓) and deleteKey (⌫ ⌦ with no ⌘ ⇧ ⌥ ⌃). Space, ⌘→ ⌘←
+  and the rest are the menus' (MacCommands) and are never the queue's: nothing in UpNextScreen calls onKeyPress or
+  keyboardShortcut itself.
+- **Escape now**: nothing in the queue holds it, so it is the panel's own key (MacPanel's DockEscapeKey through
+  MacFrame.escape, `.panel`): Escape in the Queue puts the panel away, whatever is selected, as on every other tab;
+  with the cursor in a field (the Library's Find), the field's, as before. Escape doesn't clear the selection first -
+  a Mac list's Escape doesn't either, and the pins ask for none.
+
+### The drag (the brief's first stop)
+
+The brief: try whether `onMove` answers a mouse drag outside Edit on Catalyst; if it doesn't, or that can't be told
+without running the app, stop before building a handle. **It can't be told here**: the builder may not launch or quit
+James's app, no Simulator is used, and neither a build nor a source test shows a gesture. So **no handle was built**:
+`onMove`'s action is set on the Mac outside Edit (the board's design - no handle drawn) and the drag is James's check
+828 ("the app can't tell if this works"). If the row doesn't lift and move under a pointer, App Design decides on a
+handle at the row's end. (Unverified background, not a finding: SwiftUI's List has taken drags to reorder outside
+Edit on iOS since 16; whether Catalyst's collection view starts one from a pointer's press and drag is the question.)
+App Design (3 Dec), after the review: no handle; check 828 is James's; if the rows don't lift, App Design rules on a
+handle then.
+
+### Decided here (beyond the brief's words)
+
+- **With nothing selected, ↓ selects the first song to come and ↑ the last row above the song playing** (History's
+  last, else the older songs'), not the list's ends: MacTable's rule "where it fits" - the queue opens at the song
+  playing, so those are the rows in view. Home and End are the ends; with a selection, MacTable.moved exactly (Core's
+  MacQueueTests hold both). **Confirmed by App Design (3 Dec)**: the song playing is the queue's natural origin.
+- **The song playing is never selected** (it isn't among MacQueue.rows): a selected row that becomes the song playing (a
+  double-click, Return, a song's end) leaves nothing selected (MacTable.kept), and ↓ then picks the next song to come.
+- **A removal held for the next song** (QueueController holds an edit in a song's last moments, so the row is still
+  drawn) still moves the selection on: MacQueue.afterRemoving reads the rows before, without the one removed. (The
+  review found the second Delete in that window went wrong - fixed: "After review (U3b, 3 Dec)" below.)
+- **The Mac's plays are members of their own** (playToCome, playAgain, playPast) making the phone's rows' calls - the
+  phone's playRow, historyRow and pastRow are digest-pinned (PHONE_DIGESTS), so they couldn't be shared without
+  re-pinning the phone; test_ios_mac_queue.py holds the Mac's to the same calls.
+- **VoiceOver's fallback on the Mac is Shuffle** (`noRow`), where Clear sends it: the Mac has no Done to go to. The
+  phone's is Done, as before.
+- **The selected row and the song playing's row share the selection's tokens** (selbg, selbd, selt): the selected row
+  is MacColumnList's `.row.on` as the pins ask ("the lists' own colours"), and the song playing's card has been on the
+  selection's ground since R16. The card is taller (44) and under its own Playing heading; check 823 asks James whether
+  the two are easy to tell apart. **App Design (3 Dec): kept for this build**, and check 823's question stays. If James
+  can't tell them apart, the ready answer is that the playing card keeps the filled ground and the selection becomes
+  the border alone - not built now.
+- **The header**: with Done gone, History and Clear fit beside the toggles for every word they can say today (the
+  widest, Shuffle, Repeat One and Autoplay, 337 of the panel's 376 - test_ios_dock_look.py works it out), so R16's •••
+  is drawn by none of them at 400; ViewThatFits keeps it as the fallback.
+- **Platform.swift is a third file** beyond the brief's two: a key reaches a view only through Platform's helpers
+  (test_ios_mac.py), so Delete is a new one, `deleteKey` - the Mac's ⌫ and ⌦ with no modifier; `self` on the phone.
+- **DockHeader is called `DockHeader(leading: { … })`**: with no trailing side, a bare trailing closure is ambiguous
+  between DockHeader's two one-sided inits (the Mac build said so).
+- **The double-click is a TapGesture(count: 2), not MacColumnList's SpatialTapGesture**: the queue's rows hold no
+  button of their own, so there is no column whose double-click is someone else's.
+- **The lists' rules reach the queue through Core's MacQueue.** MacTable is one of the Mac's pieces that only the Mac's
+  own files may name (test_ios_mac_reach.py's zones: "MacTable (the lists)"), and UpNextScreen is both devices' file -
+  the first run of the reach test said so. So MacQueue gives the queue its own names for the very same rules (`Key`,
+  `Click`, `clicked`, `kept`, `returned` - each MacTable's, one line) and UpNextScreen names MacQueue alone; the zone
+  rule is untouched (MacTable brings no look: it is the lists' rules). For App Design if it would rather the queue's
+  Mac half moved into a Mac file - a larger change, its private state shared across files.
+
+### Tests
+
+- New: tests/test_ios_mac_queue.py (10) - no Edit on the Mac and the phone's kept, a click selects and a double-click
+  plays once, every play the phone's own call in the click, Return and the arrows, the keys only while the queue has
+  the keyboard (and Platform's deleteKey, both halves), Delete and Remove on the songs to come alone with no question,
+  the selection following the rows, the drag with no handle, VoiceOver's actions, the selected row in the lists'
+  colours and the Mac's new members in tokens only (and UpNextScreen naming no MacTable). DeadwaxKit's MacQueueTests
+  (9): the rows (never the song playing), nothing playing, only the songs to come taken out, the keys with and without
+  a selection, a click, Return and a change of rows as MacTable's own, the selection after a Delete, Delete again, a
+  held removal.
+- Moved, each with its fact where it is held now: test_ios_dock_look.py - the docstring, the Escape test (the Queue
+  holds no Escape; macTop ends at its ground), the rows test (rowLabel's `selected`, no macWords in editRow), the plays
+  test (the Mac's `?? noRow`), the phone's Edit minus read from editRow's phone half (and no `} else {` in editRow), the
+  header-width test without Edit/Done (every combination now fits unfolded; the widest fits without Done and didn't
+  with it); test_ios_mac.py - Platform's helper list (`deleteKey`), the right-click test (QUEUE_RIGHT_CLICKS: the
+  Queue's Remove, its own one item), ESCAPES, GUARDED_ESCAPES, the cancellation exemption, the owners' loop (and the
+  Queue named as holding none); test_ios_queue_covers.py - rowLabel's signature, the Mac's History and older rows'
+  default line, DockQueueRow's words in selt while selected, macWords with `selected`; test_ios_nowplaying_pages_look.py
+  - `DockHeader(leading: {`. The Title Case table gains UpNextWords.removeItem (titlecase.md written again by its own
+  switch, one row), and tests/fixtures/ios_titled_sites.txt by its own: Edit/Done's titled site 2 -> 1 (the phone's),
+  Remove's one new site.
+
+### Mutations
+
+Each failed its test, and each was put back byte for byte (a script compared the files):
+
+1. A click plays as well as selecting (`play()` in `click`'s `.select`) - test_a_click_selects_and_a_double_click_plays_once.
+2. The double-click as a tap gesture of its own, playing beside the click's select (`.onTapGesture(count: 2) { play() }`)
+   - the same test.
+3. Remove on History's rows (a `.macContextMenu` on macHistoryRow) - test_delete_and_remove_take_out_a_song_to_come_at_once
+   and test_ios_mac.py's test_a_right_click_is_the_menus_own_items.
+4. Remove asks first (an `.alert` on macRow) - test_delete_and_remove_take_out_a_song_to_come_at_once.
+5. The selection left where it was after a Delete (macRemove's `picked = MacQueue.afterRemoving(…)` dropped) - the
+   same test.
+6. The drag back to Edit alone (`guard editing else { return nil }`) - test_a_song_to_come_drags_on_the_mac_with_no_handle.
+7. The Queue holds Escape again (`.dockHoldsEscape(true)` on macTop) - test_ios_mac.py's
+   test_escape_presses_close_and_return_never_confirms and test_ios_dock_look.py's
+   test_escape_is_the_panels_own_key_through_the_one_owner.
+8. The queue's keys on the phone too (`content.listKeys(press)` in MacQueueKeys' phone branch) -
+   test_the_keys_are_heard_only_while_the_queue_has_the_keyboard.
+9. Delete with a modifier held (deleteKey's modifier guard dropped, so ⌘⌫ took a song out) - the same test.
+10. Return selects rather than plays (`picked = row` for `play(row, past: past)`) -
+    test_return_plays_and_the_arrows_move_the_selection.
+11. Core: the selection after a Delete goes to the row before (`left[max(at - 1, 0)]`) - MacQueueTests'
+    theSelectionGoesToTheRowThatTookItsPlace, deleteAgainTakesTheNextOneOut and
+    aRemovalHeldForTheNextSongStillMovesTheSelectionOn.
+12. Core: Delete takes History's rows out too (MacQueue.removing without its `toCome` guard) -
+    onlyTheSongsToComeAreTakenOutExactlyEditsRows.
+13. Core: with nothing selected, the list's ends (MacTable.moved alone) -
+    withNothingSelectedTheRowsEitherSideOfTheSongPlaying.
+
+
+### Checks run
+
+- `swift test` (DeadwaxKit, on the Mac): exit 0 - 12 tests in 1 suite, 2764 in 278 suites (MacQueueTests' 9 among
+  them), and 168 in 21 suites with 6 known issues (DamagedCopyTests' own withKnownIssue,
+  streamingATaggedCopyAsItArrivesLosesItsLastPacket - nothing this touches).
+- Both unsigned builds (build-locked.sh, `CODE_SIGNING_ALLOWED=NO`), the Mac (Catalyst) and the iPhone: BUILD
+  SUCCEEDED, with one warning each: appintentsmetadataprocessor's "Metadata extraction skipped", which every build
+  gives. (The Mac's first build failed on `DockHeader {` - see "Decided here".)
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- The full pytest: 6871 passed, 1 skipped (exit 0). (A first run of the iOS tests alone found test_ios_mac_reach.py's
+  two failures - MacTable named in UpNextScreen - fixed by MacQueue's names.)
+- Every sim (`ui/test/*.sim.cjs`, a writable TMPDIR): 100 run, 0 failed.
+- The 13 mutations above.
+
+### Not verified
+
+Nothing ran on the Mac app, a phone or a Simulator (the brief forbids launching James's app; no Simulator is used). So
+none of these has been seen, and checks 823-832 are James's:
+
+- The drag (828): whether Catalyst's List lifts a row under a pointer outside Edit.
+- A click and a double-click on Catalyst's List rows: that the click selects without the List's own selection or
+  highlight interfering, and the double-click plays once.
+- The keyboard: that a click gives the queue the keyboard, ↑ ↓ Home End Return and Delete reach it, Space and the
+  player's shortcuts still pass through to the menus, and Escape puts the panel away with the List focused.
+- VoiceOver on the Mac: Move up, Move down and Remove offered, the selected row read as selected.
+- Whether the selected row and the song playing's card are easy to tell apart (they share the selection's tokens).
+- The phone's queue unchanged on a phone (the source digests say so; check 832 looks).
+
+### After review (U3b, 3 Dec)
+
+U3b's review found the pins held in the source and the phone byte for byte unchanged, and asked for six things; App
+Design then ruled on Delete staying armed, in place of the sixth (a check of where ⌫ goes after a click elsewhere).
+All in one commit on top of U3b's.
+
+- **Delete again in a song's last moments.** In the last ~2.5 s the queue holds a removal for the next song
+  (QueueController's heldEdit) and the row stays drawn, so `before` still held rows already taken out: with Playing
+  Next 10, 11, 4 and 11 selected, Delete took 11 and selected 4 (right), the next took 4 and selected 11 - already
+  taken out, still drawn - and every Delete after removed nothing while the selection bounced between 11 and 4; 10
+  was never reached. Now UpNextScreen keeps the keys taken out since `order` last changed (`takenOut`: added by every
+  removal of the Mac's - Delete, the right-click's Remove, VoiceOver's - and emptied by `.onChange(of: order)`), and
+  MacQueue.afterRemoving(_:before:now:takenOut:) leaves them out and picks **by key**: the first song after the one
+  removed, as drawn before, that is still to come; none after it left, the song now after the last one before it
+  that is (one from past the hundred drawn), else that one - the new last. So the queue catching up with the player
+  first (catchUp() moves the song playing on, the rows shift up) moves nothing: 11 removed as 10 begins selects 4,
+  never 5 in 11's old place. The three Deletes now take 11, 4 and 10, and leave nothing selected.
+  - *Residual, not built*: "since the rows last changed" assumes a held removal is made at the next song change,
+    which the rows changing then forgets. If the engine refused it again after a song change, the rows would change
+    with the removal still held, and that key would be offered again - QueueController makes held edits at the join,
+    when no next song is scheduled yet, so this isn't expected to happen.
+- **Delete only with the pointer over the queue** (App Design's ruling, 3 Dec). An `.onHover` on the queue's own
+  List in the panel's Queue tab - MacQueueKeys', the Mac's branch alone, nothing window-wide - sets `pointerOver`;
+  `deleted()` asks Core's `MacQueue.removing(_:in:pointerOver:)`, which refuses a removal with the pointer away. With
+  the pointer anywhere else - an album's tile, the player bar - ⌫ takes nothing out (`.ignored`: nothing else in the
+  app takes Delete). Unguarded: the right-click's Remove (the pointer is there by definition), VoiceOver's Remove, and
+  ↑ ↓ Home End and Return, none of which takes anything out. **A guard chosen because nobody could run the app to see
+  where the keyboard really goes** - a click on an album's tile may or may not take the keyboard from the queue's List
+  on Catalyst - to be looked at again after James's checks (826 asks both halves). The hover is on the List, not the
+  dock's header: the pointer over Shuffle or Clear is not over the queue.
+- **VoiceOver offline.** U3b's rows offered an enabled default action that did nothing for a song not on this Mac,
+  where before U3b the row's button read as dimmed (UpNextDownload's `.row`, `.disabled`). Now macActs disables its
+  element alone, `.disabled(!playable(songID))` after the accessibility modifiers: read as dimmed, its default action
+  inside it. The clicks are attached outside it, so a dimmed row is still selected; a song to come's Move up, Move
+  down and Remove are macRow's, added outside macActs, so they stay offered; the drag is the List's. `playable` takes
+  the song's id now. **Unverified**: that SwiftUI reads a disabled element as dimmed while offering custom actions
+  added outside it, and that the clicks outside a disabled view still land - checks 830 and 831.
+- **The reach guard names MacQueue.** test_ios_mac_reach.py had no word for it, so any file could name it unnoticed.
+  It is now one of the Mac's pieces (REDESIGN_ELSEWHERE), named from the Queue's own file by decision
+  (RULES_FROM_SHARED, one line saying why: MacTable's rules under the queue's names, no look); any other file naming
+  it - a phone file's, App/Look's - fails, and the Queue's file may name no other Mac piece.
+- **Two test gaps closed.** History's, the older songs' and the song playing's rows offer no Remove in any form - no
+  right-click, no VoiceOver action, no removal called, read from their members and from where the body draws them;
+  macActs adds only VoiceOver's play. And macActs is pinned whole, as `click` is, so a Button around its label (a
+  single click playing) fails.
+- **The keys on a List** ("The keyboard, and Escape", above): the first time, every precedent a ScrollView's
+  LazyVStack; App Design's answer if they don't reach the queue is MacColumnList's hosting, its own slice.
+
+#### App Design's other answers (3 Dec)
+
+- **The drag**: no handle; check 828 is James's. If rows don't lift, App Design rules on a handle then.
+- **If the keys don't reach the queue at all**: the fix is hosting them the way MacColumnList does, as its own small
+  slice - not pre-empted.
+- **The arrows with nothing selected** (↓ the first song to come, ↑ the last row before the song playing):
+  confirmed - the song playing is the queue's natural origin.
+- **The selected row and the playing card sharing selbg/selbd**: kept for this build; check 823's question stays. If
+  James can't tell them apart, the ready answer is that the playing card keeps the filled ground and the selection
+  becomes the border alone. Not built now.
+
+#### Tests
+
+- DeadwaxKit's MacQueueTests 9 -> 12: deleteTakesNothingOutWithThePointerAwayFromTheQueue (every row, every
+  selection), deleteAgainAndAgainWhileTheRemovalsAreHeldPassesThoseTakenOut ([10, 11, 4], 11 selected: 4, 10, then
+  nothing; and from the head: 11, 4, nothing), theQueueCatchingUpFirstMovesNothing (a shift of one: by key; the last
+  song; a removal still held across it). The existing calls gain `pointerOver: true` and `takenOut: []`.
+- tests/test_ios_mac_queue.py 10 -> 12: test_delete_takes_a_song_out_only_with_the_pointer_over_the_queue (the one
+  hover, on the List, the Mac's; `pointerOver` set by it alone and asked by Delete alone, through Core's guard; the
+  unguarded ways named) and test_a_song_not_on_this_mac_reads_as_dimmed_offline_with_move_and_remove_still_offered
+  (the order inside macActs; Move and Remove outside it; one `.disabled` in the Mac's rows). Moved: macActs pinned
+  whole; playable by id; MacQueueKeys with its hover and the `over:` binding; deleted's pointer; macRemove's
+  `takenOut`; the order change forgetting it; the rows Edit left fixed with no Remove in any form.
+- tests/test_ios_mac_reach.py: the docstring, REDESIGN_ELSEWHERE, RULES_FROM_SHARED, the matcher's planted MacQueue,
+  and MacQueue planted in a phone file, Now Playing, App/Look and the Library - each caught - and MacTable planted in
+  the Queue's file caught.
+
+#### Mutations
+
+Each failed its test, and each was put back byte for byte:
+
+1. Delete without the pointer guard (deleted() asks Core with `pointerOver: true`) -
+   test_delete_and_remove_take_out_a_song_to_come_at_once,
+   test_delete_takes_a_song_out_only_with_the_pointer_over_the_queue.
+2. No hover on the queue's list - the pointer test, test_the_keys_are_heard_only_while_the_queue_has_the_keyboard.
+3. The songs taken out never recorded (no `takenOut.insert`) - the Delete test, test_the_selection_follows_the_rows.
+4. Never forgotten when the rows change (no `takenOut = []`) - test_the_selection_follows_the_rows.
+5. A Button around macActs' label, so a single click plays - test_a_click_selects_and_a_double_click_plays_once.
+6. VoiceOver's Remove on History's rows - test_delete_and_remove_take_out_a_song_to_come_at_once.
+7. Offline rows not read as dimmed (macActs' `.disabled` dropped) - the click test, and
+   test_a_song_not_on_this_mac_reads_as_dimmed_offline_with_move_and_remove_still_offered.
+8. The whole row disabled offline, Move and Remove with it (`.disabled` on macRow instead) - the same two.
+9. The reach guard without MacQueue's decision (RULES_FROM_SHARED emptied) -
+   test_app_mac_is_named_only_from_the_macs_frame, test_the_reach_catches_each_zone_out_of_place.
+10. MacQueue out of REDESIGN_ELSEWHERE - test_the_reach_catches_each_zone_out_of_place,
+    test_the_reach_matcher_catches_a_phone_file_naming_the_mac.
+11. Core: Delete with the pointer away (removing's guard dropped) - deleteTakesNothingOutWithThePointerAwayFromTheQueue.
+12. Core: the selection after a Delete by place again (U3b's rule) -
+    deleteAgainAndAgainWhileTheRemovalsAreHeldPassesThoseTakenOut, theQueueCatchingUpFirstMovesNothing.
+13. Core: the songs taken out not passed by (`takenOut` ignored) - the same two.
+
+Mutation 12's first run hung rather than failed: the held-window test then looped with `while let`, and under the old
+rule the selection never comes to nil. It was stopped (the file restored by the script), and the two loops that
+could do that (that test's, and U3b's deleteAgainTakesTheNextOneOut) are bounded now - a Delete for each row and one
+more - so a rule that bounces fails. The rerun is the result above.
+
+#### Checks run
+
+- `swift test` (DeadwaxKit), after the loops were bounded: exit 0 - 12 tests in 1 suite, 2767 in 278 suites (the 12
+  MacQueueTests among them), and 168 in 21 suites with DamagedCopyTests' 6 known issues, as before.
+- Both unsigned builds, the Mac (Catalyst) and the iPhone: BUILD SUCCEEDED, each with only the appintents metadata
+  warning every build gives.
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- pytest: every iOS test (`-k ios`) 1352 passed, 1 skipped; and test_ios_mac_queue, test_ios_mac_reach,
+  test_ios_dock_look, test_ios_mac, test_ios_queue_covers, test_ios_nowplaying_pages_look, test_ios_title_case,
+  test_source_bytes and test_ios_settings_look on their own after the last edit, 153 passed. The full suite was not
+  run again (U3b's was 6871 passed, 1 skipped; this commit touches only the iOS app, Core, two tests, the guide and
+  these notes).
+- Every sim: 100 run, 0 failed.
+- The 13 mutations above.
+
+#### Not verified
+
+Nothing ran on the Mac app, a phone or a Simulator, so beside U3b's own list: the hover (does `.onHover` on a List
+fire on Catalyst - if not, Delete does nothing at all, and 826 says so), where the keyboard goes after a click on an
+album's tile, the dimmed reading and its actions offline (830, 831), and the three Deletes in a song's last seconds
+(826) - Core's tests hold the rule, not the timing.

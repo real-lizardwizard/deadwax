@@ -852,7 +852,6 @@ Shared/PinControls.swift | PinWords.unpin | table: PinWords.unpin
 Shared/Platform.swift | QueuePickWords.cancel | table: QueuePickWords.cancel
 Shared/SheetLook.swift | text | component
 UpNext/UpNextScreen.swift | (editing ? UpNextWords.done : UpNextWords.edit) | table: UpNextWords.done
-UpNext/UpNextScreen.swift | (editing ? UpNextWords.done : UpNextWords.edit) | table: UpNextWords.done
 UpNext/UpNextScreen.swift | LastfmWords.autoplay | table: LastfmWords.autoplay
 UpNext/UpNextScreen.swift | LastfmWords.autoplay | table: LastfmWords.autoplay
 UpNext/UpNextScreen.swift | LastfmWords.autoplay | table: LastfmWords.autoplay
@@ -865,6 +864,7 @@ UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
 UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
 UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
 UpNext/UpNextScreen.swift | UpNextWords.history | table: UpNextWords.history
+UpNext/UpNextScreen.swift | UpNextWords.removeItem | table: UpNextWords.removeItem
 UpNext/UpNextScreen.swift | UpNextWords.shuffle | table: UpNextWords.shuffle
 UpNext/UpNextScreen.swift | UpNextWords.shuffle | table: UpNextWords.shuffle
 UpNext/UpNextScreen.swift | UpNextWords.tryAgain | table: UpNextWords.tryAgain

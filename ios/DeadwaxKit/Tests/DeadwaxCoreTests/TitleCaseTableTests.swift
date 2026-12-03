@@ -412,6 +412,7 @@ struct TitleCaseTableTests {
         ("UpNextWords.edit", [UpNextWords.edit]),
         ("UpNextWords.history", [UpNextWords.history]),
         ("UpNextWords.playingNext", [UpNextWords.playingNext]),
+        ("UpNextWords.removeItem", [UpNextWords.removeItem]),
         ("UpNextWords.shuffle", [UpNextWords.shuffle]),
         ("UpNextWords.tryAgain", [UpNextWords.tryAgain]),
         ("Whose.button", AlbumMine.Action.allCases.flatMap { (a: AlbumMine.Action) in [false, true].map { Whose.button(a, busy: $0) } }),

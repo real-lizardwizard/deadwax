@@ -4,8 +4,9 @@ panel-review.md's checks 617-624). James, 26 Nov: "on mac, if i go to "info" nex
 rounded." No slice had redrawn the inside of the dock's tabs; this holds what R16 drew there:
 
   - No tab's page has a system bar, a title or a Done; Escape still puts the panel away - MacPanel's own key, through
-    MacFrame.escape, the one owner - standing aside while a page holds Escape itself (the Queue's Done in Edit,
-    and - R19 - Sources while its words are edited, as its Close's Escape did). (R16's review) The EQ alone kept its
+    MacFrame.escape, the one owner - standing aside while a page holds Escape itself (R19: Sources while its words are
+    edited, as its Close's Escape did; the Queue's Done in Edit held it too, until U3b took Edit off the Mac's queue).
+    (R16's review) The EQ alone kept its
     bar, root and pages, until R17 drew its header: its root's ••• (Rename…, Back to AutoEq's) is in that header now,
     beside Output and EQ on.
   - DockHeader and DockBack, the dock's two pieces R17 and R19 build on: a row of `.btn.sm`s, and `‹ <where you came
@@ -15,8 +16,8 @@ rounded." No slice had redrawn the inside of the dock's tabs; this holds what R1
   - Every play an existing PlayerModel call made in the click, nothing awaited first.
   - The lit line follows the song in the dock as on the phone, with no Follow button.
   - The phone's Queue and Info as R3b drew them: their phone-only parts pinned by digest, as at 8696ce8a.
-  - The Queue's header fits the panel's 400: History and Clear fold into a ••• only where the three toggles leave
-    them no room.
+  - The Queue's header fits the panel's 400: History and Clear fold into a ••• only where the toggles leave them no
+    room - (U3b) with no Edit or Done beside them, none of today's words leave them none.
 """
 
 import hashlib
@@ -151,11 +152,14 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
                  ".onDisappear { holds?.hold(holder, false) }"):
         assert part in holds, part
     assert "PreferenceKey" not in panels
-    #? the Queue's Done in Edit - and (R19) Sources only while its words are edited, held in MacSourcesTab
-    #? (tests/test_ios_get_look.py): R16's whole-tab hold gone from MacPanel
-    queue = flat(member(code(source(QUEUE)), "private func macTop"))
-    assert (".escapeCloses(editing && MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == "
-            ".panel) } .background(DWPalette.panel) .dockHoldsEscape(editing)") in queue
+    #? (R19) Sources only while its words are edited, held in MacSourcesTab (tests/test_ios_get_look.py): R16's
+    #? whole-tab hold gone from MacPanel. (U3b) The Queue holds it no more: the Mac's queue has no Edit, so no Done to
+    #? end it - Escape in the Queue is the panel's own key, putting the panel away (tests/test_ios_mac_queue.py)
+    queue = code(source(QUEUE))
+    assert ".dockHoldsEscape" not in queue and ".escapeCloses" not in queue
+    top = flat(member(queue, "private func macTop"))
+    assert top.strip().startswith("let clearable = !view.added.isEmpty return DockHeader(leading: {")
+    assert top.strip().endswith("}) .background(DWPalette.panel)"), top[-120:]
     page = flat(member(panels, "var page: some View"))
     assert "case .sources: MacSourcesTab() }" in page and "MacSourcesTab() .dockHoldsEscape" not in page
     assert ".dockHoldsEscape(get.request.search.edited)" in flat(code(source("Mac/Search/MacSourcesTab.swift")))
@@ -300,11 +304,12 @@ def test_the_docks_rows_follow_row_size():
             ".contentShape(Rectangle())") in queue_row
     song_row = flat(member(panels, "struct DockSongRow: View"))
     assert ".padding(.horizontal, DockLook.rowSide) .dockRowHeight() .overlay(alignment: .bottom)" in song_row
-    #? and the Queue draws its rows, out of Edit and in it, as DockQueueRow on the Mac
+    #? and the Queue draws its rows as DockQueueRow on the Mac - (U3b) every one through rowLabel, the selected one
+    #? marked: the Mac has no Edit row any more
     queue = code(source(QUEUE))
     assert flat(member(queue, "private func macWords")).count("DockQueueRow(") == 1
-    assert "macWords(track, artistAlone: artistAlone)" in flat(member(queue, "private func rowLabel"))
-    assert "macWords(row.track, artistAlone: artistAlone)" in flat(member(queue, "private func editRow"))
+    assert "macWords(track, artistAlone: artistAlone, selected: selected)" in flat(member(queue, "private func rowLabel"))
+    assert "macWords" not in flat(member(queue, "private func editRow"))
 
 def test_every_play_is_an_existing_call_made_in_the_click():
     tools = flat(member(code(source(ALBUM_INFO)), "private func macTools"))
@@ -322,6 +327,8 @@ def test_every_play_is_an_existing_call_made_in_the_click():
     #? the Queue's and Lyrics' plays are as they were
     queue = flat(code(source(QUEUE)))
     assert "if player.jump(to: row.key) { focusAtCard = next.map { .row($0.key) } ?? .done }" in queue
+    #? (U3b) and the Mac's, its double-click's and Return's: the same call, VoiceOver's fallback Shuffle (no Done there)
+    assert "if player.jump(to: row.key) { focusAtCard = next.map { .row($0.key) } ?? noRow }" in queue
     lyrics = flat(member(code(source(LYRICS)), "private func playFrom"))
     assert "player.seek(to: time) if !player.isPlaying { player.toggle() }" in lyrics
 
@@ -423,10 +430,11 @@ def test_the_phones_queue_and_info_are_as_r3b_drew_them():
     look = flat(member(queue, "struct QueueListLook: ViewModifier"))
     assert ("if phone { content .listStyle(.plain) .scrollContentBackground(.hidden) .listSectionSpacing(0) "
             ".environment(\\.defaultMinListRowHeight, 0) } else {") in look
-    #? the phone's Edit row's minus as R3b drew it
+    #? the phone's Edit row's minus as R3b drew it - (U3b) the phone's alone: the Mac's red (-) went with its Edit
     edit = flat(member(queue, "private func editRow"))
     assert (".foregroundStyle(.white, .red) .font(Typeface.symbol(.title3)) .frame(minWidth: 44, minHeight: 44)"
-            in edit[:edit.index("} else {")])
+            in phone_half(queue, "private func editRow", "if phone {"))
+    assert "} else {" not in edit and "redChipText" not in edit
 
 
 
@@ -515,19 +523,18 @@ def test_the_queues_header_fits_the_dock():
     more = 2 * SMALL_PADDING + SYMBOL * SMALL_BUTTON
     for autoplay in (False, True):
         for said in repeats:
-            for edit in ("Edit", "Done"):
-                toggles = [small_button("Shuffle"), small_button(said)] + ([small_button("Autoplay")] if autoplay else [])
-                full = sum(toggles) + small_button("History") + small_button("Clear") + small_button(edit)
-                full += gap * (len(toggles) + 2)
-                folded = sum(toggles) + more + small_button(edit) + gap * (len(toggles) + 1)
-                #? folded always fits; unfolded where it can
-                assert folded <= room, (autoplay, said, edit, folded)
-                if not autoplay:
-                    assert full <= room, (said, edit, full)
-    #? with Autoplay and "Repeat one" the five don't fit: the ••• is what the dock draws then
+            toggles = [small_button("Shuffle"), small_button(said)] + ([small_button("Autoplay")] if autoplay else [])
+            full = sum(toggles) + small_button("History") + small_button("Clear") + gap * (len(toggles) + 1)
+            folded = sum(toggles) + more + gap * len(toggles)
+            #? (U3b) with no Edit or Done beside them, unfolded fits every time - and folded, the fallback, too
+            assert full <= room, (autoplay, said, full)
+            assert folded <= room, (autoplay, said, folded)
+    #? the widest - Autoplay and "Repeat one" - did not fit beside Done (R16's ••• was drawn then); with Edit gone it
+    #? does: the ••• stays as ViewThatFits' fallback, drawn by none of today's words at the panel's 400
     widest = (small_button("Shuffle") + small_button("Repeat one") + small_button("Autoplay") + small_button("History")
-              + small_button("Clear") + small_button("Done") + 5 * gap)
-    assert widest > room, widest
+              + small_button("Clear"))
+    assert widest + 4 * gap <= room < widest + small_button("Done") + 5 * gap, widest
     top = flat(member(code(source(QUEUE)), "private func macTop"))
+    assert "Edit" not in top and "Done" not in top and "editing" not in top and "trailing:" not in top
     assert top.index("ViewThatFits(in: .horizontal) {") < top.index("Button(UpNextWords.history.titled)") < top.index("Menu {")
     assert "Image(systemName: \"ellipsis\") .accessibilityLabel(QueuePageWords.more)" in top

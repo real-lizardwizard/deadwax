@@ -262,10 +262,15 @@ def test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps():
     assert body.count("macHeading(Self.titledHeading(list.title)) rows(whole.rows, part: 0..<own, artistAlone: alone) {") == 1
     assert body.count("artistAlone:") == 2
     assert "artistAlone: Bool = false," in flat(re.search(r"private func rows\([^{]*\{", queue).group(0))
-    #? History's and the older songs' rows are never under an album's heading: their rowLabel's default
+    #? History's and the older songs' rows are never under an album's heading: their rowLabel's default - (U3b) the
+    #? Mac's too, which pass only whether they are selected
     for row in ("private func historyRow", "private func pastRow"):
         assert "rowLabel(row.track) }" in flat(member(queue, row)), row
-    assert "private func rowLabel(_ track: QueueTrack, artistAlone: Bool = false)" in queue
+    assert "macActs(rowLabel(row.track, selected: picked == .entry(row.key))," in flat(member(queue, "private func macHistoryRow"))
+    assert "macActs(rowLabel(row.track, selected: picked == .past(row.key))," in flat(member(queue, "private func macPastRow"))
+    assert ("macActs(rowLabel(row.track, artistAlone: artistAlone, selected: picked == .entry(row.key)),"
+            in flat(member(queue, "private func macRow")))
+    assert "private func rowLabel(_ track: QueueTrack, artistAlone: Bool = false, selected: Bool = false)" in queue
     #? one line for both apps: the artist alone there, "Artist · Album" everywhere else - data, no words of its own
     assert flat(member(queue, "private func rowLine")) == (
         "artistAlone ? track.artist : UpNextWords.songLine(artist: track.artist, album: track.album)")
@@ -322,18 +327,21 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
         member(code(QUEUE), "private func macPlaying"))
     #? the title over its line - always two lines now (Small put them side by side) - then the mark and the length
     assert ("VStack(alignment: .leading, spacing: 1) { titleText if !line.isEmpty { lineText } } .frame(maxWidth: "
-            ".infinity, alignment: .leading) mark Text(length) .font(DockType.smallReadout) .foregroundStyle(DWPalette.t2) "
+            ".infinity, alignment: .leading) mark Text(length) .font(DockType.smallReadout) "
+            ".foregroundStyle(selected ? DWPalette.selt : DWPalette.t2) "
             ".frame(width: DockLook.lengthWidth, alignment: .trailing)") in row
     assert "rowSize != .small" not in row and "layoutPriority" not in row
+    #? (U3b) its words in the lists' selection colours while it is the row selected, as MacColumnList's `.row.on`
     assert flat(member(panels, "private var titleText: some View")).startswith(
-        "Text(title) .font(DockType.words) .foregroundStyle(DWPalette.head)")
+        "Text(title) .font(DockType.words) .foregroundStyle(selected ? DWPalette.selt : DWPalette.head)")
     assert flat(member(panels, "private var lineText: some View")).startswith(
-        "Text(line) .font(DockType.small) .foregroundStyle(DWPalette.t2)")
-    #? each Queue row drawn by it, out of Edit and in it, its line every row's (`rowLine`: the artist alone under the
-    #? album's own heading - App Design's rule, test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps)
+        "Text(line) .font(DockType.small) .foregroundStyle(selected ? DWPalette.selt : DWPalette.t2)")
+    #? each Queue row drawn by it, its line every row's (`rowLine`: the artist alone under the album's own heading -
+    #? App Design's rule, test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps) - (U3b) and whether
+    #? it is the row selected; the Mac has no Edit rows
     assert flat(member(code(QUEUE), "private func macWords")) == (
         "DockQueueRow(cover: track.coverArt, title: track.title, line: rowLine(track, artistAlone: artistAlone), "
-        "length: AboutCard.trackTime(track.duration)) { UpNextSongMark(songID: track.id) }")
+        "length: AboutCard.trackTime(track.duration), selected: selected) { UpNextSongMark(songID: track.id) }")
 
 
 def test_the_macs_queue_rows_have_no_number_column():
