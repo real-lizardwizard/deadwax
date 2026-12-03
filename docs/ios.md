@@ -557,13 +557,17 @@ The rest of the differences:
   a double-click on them opens or plays as before. Only a cover that's showing opens: an empty face, or one still
   loading, does what the tile or row does. A dimmed album (not on this Mac while deadwax can't be reached) still opens
   a cover it shows. In a sheet - Album Info, Compare covers, a file's every tag - the cover opens over the sheet,
-  which stays. At the bottom, on the black, the picture's own size: "3000 × 3000" - or "1200 × 1200 · Preview" for a
-  pressing's front from the Cover Art Archive, which deadwax can't yet give at its original size (nothing while the
-  picture is still coming; if it can't come, the size of the one shown, with "· Preview"). With VoiceOver a cover on
-  its own is a button - "Cover of Dummy - show full screen" ("disc1.jpg - show full screen" for CD art, "Picture 1 of
-  03 Roads.flac - show full screen" for a picture in a track) - a Grid tile's cover a button of its own before the
-  tile's, and a list row's cover its row's action, **Show Cover Full Screen**. Artists' pictures and playlists' covers
-  don't open. The phone is as it was.
+  which stays. At the bottom, on the black, the picture's own size: "3000 × 3000" (nothing while the picture is still
+  coming; if it can't come, the size of the one shown, with "· Preview"). A front from the Cover Art Archive - Get's,
+  Search's and Requests' covers of albums you don't have - shows its 1200-pixel copy at once, "1200 × 1200 · Preview",
+  then the original as it was uploaded over it when deadwax has fetched it, which can take up to a minute (deadwax
+  2.1.72 or later). If the original doesn't come - the Archive is away or too slow, or it's over 30 MB or not a
+  picture - the 1200 stays, with "· Preview". A front the Archive has only smaller than 1200 is its whole picture
+  already: its own size, no Preview, and nothing more is fetched. Closing the cover stops the fetch. With VoiceOver a
+  cover on its own is a button - "Cover of Dummy - show full screen" ("disc1.jpg - show full screen" for CD art,
+  "Picture 1 of 03 Roads.flac - show full screen" for a picture in a track) - a Grid tile's cover a button of its own
+  before the tile's, and a list row's cover its row's action, **Show Cover Full Screen**. Artists' pictures and
+  playlists' covers don't open. The phone is as it was.
 - **A cover's play button.** In Grid - the Library's Albums, and Downloaded's covers while deadwax can't be reached -
   holding the pointer over an album shows a small square **▶** at its cover's bottom-left. It's dimmed, and a click
   on it does nothing, until the album's songs have come (asked for as the pointer rests, as a right-click's are);
@@ -9301,8 +9305,8 @@ album.
 
 The usability audit's "every cover opens full size", as App Design answered it on 3 Dec (see [the Mac
 app](#the-mac-app), Every cover opens full size): a click on any album's cover on the Mac shows it in one zoomable
-viewer, and **a click on a list's thumbnail no longer selects its row**. Any deadwax (until deadwax can give a
-pressing's front at its original size, the Cover Art Archive's covers say "Preview"); the Mac on macOS 15 or later.
+viewer, and **a click on a list's thumbnail no longer selects its row**. Any deadwax (the Cover Art Archive's
+originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · Preview"); the Mac on macOS 15 or later.
 856, and 855's lines for Release's Cover box, come with a later build: Release's covers don't open yet.
 
 - **845 The Grid's covers.** **Not done yet.** In the Library's Albums, in Grid, click a cover. It fills the window
@@ -9317,8 +9321,13 @@ pressing's front at its original size, the Cover Art Archive's covers say "Previ
   - with the side panel open, Escape closes the cover first and the panel stays;
   - Space plays and pauses the song beneath, and doesn't move the cover.
 - **847 Full size, and preview.** **Not done yet.** Open a cover you know is large: the line at the bottom says its
-  own pixels (say "3000 × 3000"). In Search, open an album you don't have: "1200 × 1200 · Preview". While the picture
-  is still coming, no line. Say if the line is hard to read, or sits on the cover.
+  own pixels (say "3000 × 3000"). While the picture is still coming, no line. Say if the line is hard to read, or sits
+  on the cover.
+  - In Search, open the cover of an album you don't have, then Get's cover of one: at once "1200 × 1200 · Preview";
+    wait - it can take up to a minute - and the original goes over it, its line its own size with no Preview (or stays
+    "1200 × 1200" with no Preview if that's all the Archive has). **If it stays on "Preview"**, say which album, and
+    roughly how long you waited.
+  - Open one, then close it within a few seconds, and open it again: it starts again, and nothing is stuck.
 - **848 List thumbnails, smallest.** **Not done yet.** View > Row Size > Small. In Albums, in List, click a row's
   20-point cover: the cover opens, and **the row is not selected - a click on the thumbnail no longer selects the
   row**. Click the name: selected, as before. Double-click the name: the album opens. Double-click a thumbnail: the

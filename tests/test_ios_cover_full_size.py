@@ -10,7 +10,7 @@ view itself on the phone), every place the Mac draws a cover outside the Release
 cover VoiceOver's button, a row's its named action, a tile's cover its own button with the ▶ left to play - the
 editor's pictures moved from FullCoverView to the one viewer on the Mac (the phone's editor keeps it), and the viewer
 taking any picture by its source, with the size line the Mac's alone. Core's rules (CoverZoom.opens, the preview rule,
-the words, DeadwaxClient.fullPicture) are held by CoverViewerTests.swift. Nothing here was seen on the Mac: docs/ios.md's
+the words, DeadwaxClient.fullPicture and, since U7a-1b, archiveOriginal) are held by CoverViewerTests.swift. Nothing here was seen on the Mac: docs/ios.md's
 checks 845 on ask James.
 """
 
@@ -301,12 +301,48 @@ def test_the_viewer_takes_any_picture_by_its_source():
     assert "if drawn == nil, cover.navidrome, let kept = KeptCovers.shared.url(for: cover.coverID) {" in load
     assert "let key = FullCovers.key(client, cover.source)" in load
     assert ("if cover.navidrome { bytes = try? await client.fullCover(coverID: cover.coverID) } else { "
-            "bytes = try? await client.fullPicture(cover.source) }") in load
-    assert "filePixels = FullCovers.pixels(bytes)" in load
+            "let picture = try? await client.fullPicture(cover.source) bytes = picture?.bytes front = picture?.front }") in load
+    # (U7a-1b) every picture but the Archive's is a file whole, kept and shown as before
+    assert ("guard let front else { FullCovers.shared.keep(bytes, for: key) await show(bytes, as: .file) return }") in load
+    show = body(viewer, "private func show(_ bytes: Data, as shown: CoverShown) async {")
+    assert "full = decoded filePixels = FullCovers.pixels(bytes) fileShown = shown" in show
     # the file's own pixels, from its header, turned as its orientation says
     pixels = body(viewer, "nonisolated static func pixels(_ bytes: Data) -> CGSize? {")
     assert "kCGImagePropertyPixelWidth" in pixels and "kCGImagePropertyOrientation" in pixels
     assert ">= 5" in pixels
+
+
+def test_the_archives_original_goes_over_its_1200():
+    # (U7a-1b - deadwax 2.1.72's size=full; notes/ios.md "U7a-1b: the Archive's original") the 1200 at once, standing in,
+    # the size line said at once; then the original - only when the 1200 may be it made smaller, one ask, of the front
+    # that answered - put over it as it lands and kept as the last one opened; anything else leaves the 1200
+    viewer = code(VIEWER)
+    load = body(viewer, "private func load() async {")
+    stand_in = load.index("await show(bytes, as: .standIn) asked = true")
+    rule = load.index("CoverZoom.asksOriginal(standInLongSide: Int(max(pixels.width, pixels.height))) else { return }")
+    ask = load.index("let ask = Task { try? await client.archiveOriginal(front) } originalAsk = ask")
+    waited = load.index("let original = await withTaskCancellationHandler { await ask.value } onCancel: { ask.cancel() }")
+    over = load.index("guard !Task.isCancelled, !closing, let original else { return } "
+                      "FullCovers.shared.keep(original, for: key) await show(original, as: .file)")
+    assert stand_in < rule < ask < waited < over
+    # one ask: no loop around it, and nothing else asks the original
+    assert load.count("archiveOriginal(") == 1 and viewer.count("archiveOriginal(") == 1
+    assert "while " not in load and "for " not in load[stand_in:]
+    # the 1200 itself is never kept as the full size: only a file whole, or the original
+    assert load.count("FullCovers.shared.keep(") == 2
+    # called off as the viewer closes - before its fade - and with the view (its task cancelled)
+    close = body(viewer, "private func close() {")
+    assert close.index("closing = true") < close.index("originalAsk?.cancel()") < close.index("withAnimation(Self.fade)")
+    assert "@State private var originalAsk: Task<Data?, Never>?" in viewer
+    assert ".task { await load() }" in viewer
+    # one viewer per cover: another cover is another view, its asks called off with the one before
+    assert ("CoverViewer(cover: cover) { CoverViewing.put(nil, into: viewing) } .id(cover.id) .macSheet()") in viewer
+    # Core's: the stand-in quick on the transport's own wait, the original waited for, capped, never kept on disk
+    client = code(CORE / "DeadwaxClient.swift")
+    assert "covers.map { archiveCoverRequest($0, size: CoverZoom.archiveStandIn) }" in client
+    original = body(client, "public func archiveOriginalRequest(_ cover: ArchiveCoverID) -> HTTPRequest {")
+    assert "built.timeout = CoverZoom.archiveOriginalWait" in original
+    assert "built.mostBytes = CoverZoom.fullMostBytes" in original
 
 
 def test_the_size_line_is_the_macs_and_on_the_black():
@@ -314,8 +350,9 @@ def test_the_size_line_is_the_macs_and_on_the_black():
     line = body(viewer, "private var sizeLine: String? {")
     # the Mac's alone, nothing while the full size is asked
     assert "guard Platform.mac, asked else { return nil }" in line
-    assert "preview: CoverZoom.preview(cover.source, width: width, height: height, file: true)" in line
-    assert "preview: CoverZoom.preview(cover.source, width: width, height: height, file: false)" in line
+    # (U7a-1b) the file's by what it is (a file whole, or the Archive's 1200 standing in); the cover drawn always a preview
+    assert "preview: CoverZoom.preview(fileShown, width: width, height: height)" in line
+    assert "preview: CoverZoom.preview(.drawn, width: width, height: height)" in line
     assert "CoverViewerWords.size(width: width, height: height," in line
     drawn = viewer[viewer.index("if let line = sizeLine {"):]
     drawn = drawn[:drawn.index("}") + 1]

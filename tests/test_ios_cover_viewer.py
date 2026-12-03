@@ -312,8 +312,11 @@ def test_it_shows_the_cover_drawn_then_the_full_size():
     # deadwax asked only while it can be reached, with no size
     assert "guard reachability.online, let client = server.client else { return }" in load
     assert "try? await client.fullCover(coverID: cover.coverID)" in load
-    # decoded off the main thread, no larger than Core's cap
-    assert "Task.detached(priority: .userInitiated) { FullCovers.decode(bytes) }" in load
+    # decoded off the main thread, no larger than Core's cap - (U7a-1b) in `show`, which every file the viewer gets
+    # goes through: the one kept, Navidrome's, any other picture's, the Archive's 1200 and its original
+    show = func(viewer, "show")
+    assert "Task.detached(priority: .userInitiated) { FullCovers.decode(bytes) }" in show
+    assert load.count("await show(") == 4
     decode = func(viewer, "decode")
     assert "kCGImageSourceThumbnailMaxPixelSize: CoverZoom.decodeSize(longest: max(width, height))" in decode
     assert "kCGImageSourceCreateThumbnailWithTransform: true" in decode

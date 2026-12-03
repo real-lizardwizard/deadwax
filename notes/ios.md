@@ -31366,3 +31366,103 @@ So none of this has been seen, and checks 845-860 are James's:
 - The size line's legibility on the black, and the pixels of a JPEG with an EXIF orientation (847).
 - That an empty Text keeps a tile's name line a line high, so an album with no name and no artist still has words to
   click (relied on, not measured).
+
+## U7a-1b: the Archive's original, the app's half (3 Dec)
+
+deadwax-plans/u7a-build.md "The Archive's original: the app's half (3 Dec)", on main's 2.1.72 ("The Archive's original
+(2.1.72)" above; src/routes/coverart.py's docstring). Its own commit after U7a-1, with ios merged in (946011c8) for
+the route. The covers U7a-1 opens from the Cover Art Archive - Get's, Search's and Requests' albums you don't have,
+Compare covers' pressing - now show the front as it was uploaded; U7a-2's pressing covers use it as built.
+
+**What it does.** The viewer shows the picture drawn where it was clicked at once, then the Archive's 1200 as before
+(now named `CoverZoom.archiveStandIn`, on the transport's own 8 s: deadwax keeps its thumbnails, so it is quick), with
+"1200 × 1200 · Preview" under it straight away; then asks `size=full` (`ArchiveCoverSize.full`, `CoverZoom.archiveAsked`)
+of the front that answered the 1200 - `DeadwaxClient.fullPicture` now says which (`FullPicture.front`) - and puts the
+original over it as it lands, its line its own pixels with no Preview. The same 30 MB cap (`mostBytes`, so a capped
+read: never on the covers' disk) and the same 4096 decode as every full-size picture.
+
+**Decided here:**
+
+1. **What "Preview" means with `full` asked: the 1200 standing in** - while its original is asked, and after, when it
+   didn't come. `CoverZoom.preview` now takes what is shown (`CoverShown`): `.drawn` (no file came) always a preview,
+   `.file` (anything deadwax sent whole - the Archive's original included) never, `.standIn` by the exact-1200 rule. So
+   the line reads "1200 × 1200 · Preview" from the moment the 1200 is in, and either becomes the original's size or
+   stays - which is what James's check reports on.
+2. **The original is asked only when the 1200 may be it made smaller** (`CoverZoom.asksOriginal`: the stand-in exactly
+   1200 on its long side). One under 1200 is the original's own pixels - the Archive never enlarges - so asking would
+   fetch up to 30 MB, hold one of deadwax's two turns and show the same picture. Such a front shows its own size, no
+   Preview, as it did in U7a-1.
+3. **The wait: 90 s** (`CoverZoom.archiveOriginalWait`, on the request - its own URLSession's idle timeout and the
+   request's, through CappedRead), past deadwax's ORIGINAL_ANSWER_SECONDS (75): deadwax sends no byte until it has the
+   whole original. tests/test_ios_contract.py holds it past the server's constant.
+4. **Called off three ways**: `close()` cancels the ask at once, before its fade (`originalAsk`); the view's `.task`
+   going with the viewer cancels it (`withTaskCancellationHandler`); and the viewer is `.id(cover.id)`, so another
+   cover is another view and the first one's ask goes with it. CappedRead cancels its URLSession task on a Task's
+   cancel; deadwax notices the client gone within a second and stops its fetch.
+5. **No fallback asked, no retry.** A 404, 502 or 504 for `full` is nil (`archiveOriginal`), and the 1200 stays: the
+   fallback is the 1200 already shown, so nothing more is asked. Thrown (the transport failing, or the ask called off)
+   is the same to the viewer. Asked once per opening; never from a loop.
+6. **Kept: the last original opened, as today** (FullCovers, up to 10 MB, under the source's key) - never the 1200
+   standing in, so a cover whose original didn't come is asked again the next time it is opened (deadwax remembers a
+   failure for FAILED_SECONDS, a slow one too, so an opening within half a minute is answered at once). No ETag kept,
+   no If-None-Match sent ("build no more").
+
+**Departure from notes "For the app" (2.1.72)**: those said "fall back to `size=1200` on anything but a 200". The
+viewer has the 1200 already - it is asked first, as the stand-in - so nothing is asked again: App Design's "a 404, 502
+or 504 for `full` leaves the 1200 on screen".
+
+**Tests.** CoverViewerTests.swift: theArchivesFrontIsAPreviewOnlyAtExactlyTheSizeAsked (rewritten for CoverShown),
+theOriginalIsAskedOnlyWhenTheStandInMayBeTheOriginalMadeSmaller, theOriginalIsAskedAsUploadedWaitedForAndCapped,
+anythingButTheOriginalLeavesTheStandIn, anOriginalPastThirtyMegabytesIsRefused, anOriginalCalledOffIsThrownNotAnswered;
+theFirstFrontThatAnswersIsTheOneShown and eachPictureIsAskedWholeAndCappedAtThirtyMegabytes moved for FullPicture and
+the stand-in. tests/test_ios_contract.py: `ArchiveCoverSize.full` against the route's Literal and FRONT_ORIGINAL, and
+test_the_viewer_waits_for_the_archives_original_longer_than_deadwax_does. tests/test_ios_cover_full_size.py:
+test_the_archives_original_goes_over_its_1200, and the viewer's and the size line's pins moved.
+
+### Mutations
+
+Twenty, each applied alone to a clean copy, its tests run, the source put back and compared byte for byte - every one
+caught.
+
+Core (CoverViewerTests):
+
+1. The original's wait under deadwax's 75 s (60) - theOriginalIsAskedAsUploadedWaitedForAndCapped.
+2. The original asked whatever the stand-in's size (`asksOriginal` true) -
+   theOriginalIsAskedOnlyWhenTheStandInMayBeTheOriginalMadeSmaller.
+3. The stand-in always a preview - theArchivesFrontIsAPreviewOnlyAtExactlyTheSizeAsked.
+4. A file whole said as a preview - the same.
+5. The original taken from any answer (its 200 guard dropped) - anythingButTheOriginalLeavesTheStandIn.
+6. The original on the transport's own wait (no `timeout`) - theOriginalIsAskedAsUploadedWaitedForAndCapped.
+7. The original's request uncapped (no `mostBytes`) - the same, and anOriginalPastThirtyMegabytesIsRefused.
+8. An original from a transport that read it all let through (its own cap dropped) -
+   anOriginalPastThirtyMegabytesIsRefused.
+9. The front that answered never said - theFirstFrontThatAnswersIsTheOneShown.
+10. The stand-in asked at 500 - eachPictureIsAskedWholeAndCappedAtThirtyMegabytes.
+11. The original asked at 1200 - anythingButTheOriginalLeavesTheStandIn.
+
+The app and the contract (test_ios_cover_full_size.py, test_ios_cover_viewer.py; test_ios_contract.py):
+
+12. Closing doesn't call the original off - test_the_archives_original_goes_over_its_1200.
+13. One view for every cover (`.id(cover.id)` dropped) - the same.
+14. The 1200 kept as the full size - the same.
+15. The original asked whatever the 1200's size - the same.
+16. The 1200 said as a file whole (no Preview) - the same.
+17. The original asked again when it didn't come - the same.
+18. The size line said only once the original is in (`asked = true` dropped after the stand-in) - the same.
+19. `ArchiveCoverSize.full` named otherwise ("original") - test_the_cover_relay_is_asked_for_a_kind_and_a_size_it_takes.
+20. The original's wait deadwax's own (75) - test_the_viewer_waits_for_the_archives_original_longer_than_deadwax_does.
+
+### Checks run
+
+Before this commit, on its own tree: `swift test --filter CoverViewerTests` (28 tests, all passing);
+test_ios_cover_full_size.py, test_ios_cover_viewer.py and test_ios_contract.py (passing, after the decode's pin moved
+to `show`); the Mac Catalyst Release arm64 build, unsigned, BUILD SUCCEEDED (run again once the mutations had been put
+back - an earlier one may have compiled one of them). The whole round - swift test, both unsigned builds,
+check_project, pyflakes, the full pytest and every sim - ran after U7a-3, on the commits together (U7a-3's "Checks run").
+
+### Not verified
+
+Nothing ran on the Mac, and nothing here has talked to the real Archive (nor has deadwax's side): how long an original
+really takes, whether 90 s is enough on James's network, that closing the viewer mid-wait stops deadwax's fetch (the
+cancel reaching URLSession, URLSession closing the connection, deadwax seeing it), and how the original going over the
+1200 looks. Check 847 asks, and what to report if a cover stays on "Preview": which album, and how long he waited.

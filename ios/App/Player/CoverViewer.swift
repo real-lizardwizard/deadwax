@@ -19,7 +19,9 @@ extension View {
     /// never on the cover; `onDismiss` once it is gone (the EQ sheet a shared file waited for).
     func coverViewer(_ viewing: Binding<ViewedCover?>, onDismiss: @escaping () -> Void) -> some View {
         appCover(item: viewing, onDismiss: onDismiss) { (cover: ViewedCover) in
+            // (U7a-1b) one viewer per cover: another cover is another view, so this one's asks are called off with it
             CoverViewer(cover: cover) { CoverViewing.put(nil, into: viewing) }
+                .id(cover.id)
                 .macSheet()
         }
     }
@@ -115,6 +117,9 @@ private struct CoverOpens: ViewModifier {
 /// size from its own route (DeadwaxClient.fullPicture), capped and decoded as Navidrome's is. And the size line at the
 /// bottom, on the black: the file's own pixels ("3000 × 3000", " · Preview" by Core's rule) - nothing while it is asked,
 /// the cover drawn's (a preview) if it never came. Mac only: the phone's Now Playing viewer is as it was.
+///
+/// (U7a-1b) The Archive's front: its 1200 at once ("1200 × 1200 · Preview"), then its original as it was uploaded, put
+/// over it as it lands - asked once, waited for CoverZoom.archiveOriginalWait, and called off as the viewer closes.
 struct CoverViewer: View {
     let cover: ViewedCover
     let done: () -> Void
@@ -127,6 +132,11 @@ struct CoverViewer: View {
     @State private var asked = false
     /// (U7a) The full size's file's own pixels, read from its header (turned the way it says): the size line's.
     @State private var filePixels: CGSize?
+    /// (U7a-1b) What that file is: one deadwax sent whole, or the Archive's 1200 standing in for its original.
+    @State private var fileShown = CoverShown.file
+    /// (U7a-1b) The Archive's original while it is asked - called off as the viewer closes, which is what stops
+    /// deadwax's fetch (it looks for a client gone about once a second).
+    @State private var originalAsk: Task<Data?, Never>?
     /// How far down a finger holds the cover.
     @State private var dragged: CGFloat = 0
     /// In: faded in once it opens, out as it closes.
@@ -206,19 +216,20 @@ struct CoverViewer: View {
 
     /// (U7a) The size line (App Design's answer 6), the Mac's alone: nothing while the full size is asked; then the file's
     /// own pixels, " · Preview" when it may not be the original (CoverZoom.preview) - or, with no file come (deadwax out
-    /// of reach, or one past 30 MB), the cover drawn's, which is a preview.
+    /// of reach, or one past 30 MB), the cover drawn's, which is a preview. (U7a-1b) The Archive's 1200 says its size
+    /// with " · Preview" as soon as it stands in, while its original is asked, and keeps it if that doesn't come.
     private var sizeLine: String? {
         guard Platform.mac, asked else { return nil }
         if let filePixels {
             let width = Int(filePixels.width), height = Int(filePixels.height)
             return CoverViewerWords.size(width: width, height: height,
-                                         preview: CoverZoom.preview(cover.source, width: width, height: height, file: true))
+                                         preview: CoverZoom.preview(fileShown, width: width, height: height))
         }
         guard let drawn else { return nil }
         let width = Int((drawn.size.width * drawn.scale).rounded()), height = Int((drawn.size.height * drawn.scale).rounded())
         guard width > 0, height > 0 else { return nil }
         return CoverViewerWords.size(width: width, height: height,
-                                     preview: CoverZoom.preview(cover.source, width: width, height: height, file: false))
+                                     preview: CoverZoom.preview(.drawn, width: width, height: height))
     }
 
     /// A finger holding the cover down - followed as it goes, eased back as it springs back.
@@ -234,6 +245,8 @@ struct CoverViewer: View {
     private func close() {
         guard !closing else { return }
         closing = true
+        // (U7a-1b) the Archive's original no longer waited for: deadwax stops fetching it
+        originalAsk?.cancel()
         withAnimation(Self.fade) {
             shown = false
         } completion: {
@@ -268,22 +281,49 @@ struct CoverViewer: View {
         }
         guard reachability.online, let client = server.client else { return }
         let key = FullCovers.key(client, cover.source)
-        var bytes = FullCovers.shared.bytes(for: key)
-        if bytes == nil {
-            if cover.navidrome {
-                bytes = try? await client.fullCover(coverID: cover.coverID)
-            } else {
-                // (U7a) any other picture: its own route, read no further than 30 MB as Navidrome's is
-                bytes = try? await client.fullPicture(cover.source)
-            }
-            guard !Task.isCancelled else { return }
-            if let bytes { FullCovers.shared.keep(bytes, for: key) }
+        if let kept = FullCovers.shared.bytes(for: key) {
+            await show(kept, as: .file)
+            return
         }
-        guard let bytes else { return }
+        var bytes: Data?
+        var front: ArchiveCoverID?
+        if cover.navidrome {
+            bytes = try? await client.fullCover(coverID: cover.coverID)
+        } else {
+            // (U7a) any other picture: its own route, read no further than 30 MB as Navidrome's is
+            let picture = try? await client.fullPicture(cover.source)
+            bytes = picture?.bytes
+            front = picture?.front
+        }
+        guard !Task.isCancelled, let bytes else { return }
+        guard let front else {
+            FullCovers.shared.keep(bytes, for: key)
+            await show(bytes, as: .file)
+            return
+        }
+        // (U7a-1b) the Archive's: its 1200 at once, standing in - then, when that may be the original made smaller, the
+        // original asked of the front that answered (one ask, waited for as long as deadwax waits, called off as the
+        // viewer closes) and put over it as it lands. Anything but a 200 leaves the 1200 and its " · Preview".
+        await show(bytes, as: .standIn)
+        asked = true
+        guard let pixels = filePixels,
+              CoverZoom.asksOriginal(standInLongSide: Int(max(pixels.width, pixels.height))) else { return }
+        let ask = Task { try? await client.archiveOriginal(front) }
+        originalAsk = ask
+        let original = await withTaskCancellationHandler { await ask.value } onCancel: { ask.cancel() }
+        originalAsk = nil
+        guard !Task.isCancelled, !closing, let original else { return }
+        FullCovers.shared.keep(original, for: key)
+        await show(original, as: .file)
+    }
+
+    /// A file decoded off the main thread and put over what is drawn, its own pixels the size line's: `shown` what it is.
+    private func show(_ bytes: Data, as shown: CoverShown) async {
         let decoded = await Task.detached(priority: .userInitiated) { FullCovers.decode(bytes) }.value
         guard !Task.isCancelled, let decoded else { return }
         full = decoded
         filePixels = FullCovers.pixels(bytes)
+        fileShown = shown
     }
 
     private static func pixels(_ image: UIImage) -> Double {

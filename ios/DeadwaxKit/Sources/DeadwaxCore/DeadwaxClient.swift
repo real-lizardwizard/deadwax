@@ -218,9 +218,9 @@ public struct DeadwaxClient: Sendable {
     }
 
     /// (U7a) Any picture the cover viewer shows, as large as deadwax has it (CoverSource): each source's own route, asked
-    /// with no size - the Archive's fronts at CoverZoom.archiveAsked, one request for each in turn - and every one read
-    /// no further than `CoverZoom.fullMostBytes`, the folder's picture, CD art and a track's picture included (App
-    /// Design's answer 11).
+    /// with no size - the Archive's fronts at CoverZoom.archiveStandIn, one request for each in turn (U7a-1b: the 1200
+    /// shown at once; the original is `archiveOriginalRequest`) - and every one read no further than
+    /// `CoverZoom.fullMostBytes`, the folder's picture, CD art and a track's picture included (App Design's answer 11).
     public func fullPictureRequests(_ source: CoverSource) -> [HTTPRequest] {
         let asked: [HTTPRequest]
         switch source {
@@ -229,7 +229,7 @@ public struct DeadwaxClient: Sendable {
         case .folder(let path, _):
             asked = [libraryArtRequest(path: path)]
         case .archive(let covers):
-            asked = covers.map { archiveCoverRequest($0, size: CoverZoom.archiveAsked) }
+            asked = covers.map { archiveCoverRequest($0, size: CoverZoom.archiveStandIn) }
         case .discArt(let path, let file):
             asked = [libraryDiscArtRequest(path: path, file: file)]
         case .picture(let path, let file, let index):
@@ -245,14 +245,42 @@ public struct DeadwaxClient: Sendable {
     /// (U7a) That picture's bytes: the first of its requests deadwax answers with one (200) - nil when none does (no
     /// picture, the Archive away, a front it has none of); `HTTPTooLarge` past `CoverZoom.fullMostBytes`, from the
     /// transport as it reads, or here from a transport that read it all. Only the transport failing is thrown besides.
-    public func fullPicture(_ source: CoverSource) async throws -> Data? {
-        for request in fullPictureRequests(source) {
+    /// (U7a-1b) With the front that answered, for the Archive's: its original is asked of that one.
+    public func fullPicture(_ source: CoverSource) async throws -> FullPicture? {
+        let fronts: [ArchiveCoverID?]
+        if case .archive(let covers) = source { fronts = covers } else { fronts = [nil] }
+        for (request, front) in zip(fullPictureRequests(source), fronts) {
             let response = try await send(request)
             guard response.status == 200 else { continue }
             guard CoverZoom.reads(bytes: response.body.count) else { throw HTTPTooLarge(most: CoverZoom.fullMostBytes) }
-            return response.body
+            return FullPicture(bytes: response.body, front: front)
         }
         return nil
+    }
+
+    /// (U7a-1b) The Archive's front as it was uploaded (deadwax 2.1.72's `size=full`, CoverZoom.archiveAsked), for the
+    /// full-size viewer: waited for `CoverZoom.archiveOriginalWait` - deadwax sends nothing until it has the whole of it
+    /// - and read no further than `CoverZoom.fullMostBytes`, as every full-size picture is. Never kept on disk (a capped
+    /// read is not a cover CoverDisk takes) and sent with no validator: the app keeps the last one opened (FullCovers).
+    public func archiveOriginalRequest(_ cover: ArchiveCoverID) -> HTTPRequest {
+        var built = request(Routes.archiveCover, path: ["kind": cover.kind.rawValue, "mbid": cover.mbid],
+                            query: [("size", CoverZoom.archiveAsked)])
+        built.headers["Accept"] = "image/*"
+        built.timeout = CoverZoom.archiveOriginalWait
+        built.mostBytes = CoverZoom.fullMostBytes
+        return built
+    }
+
+    /// (U7a-1b) That original's bytes - nil for anything but a 200: deadwax answers 404 (no front), 502 (the Archive
+    /// away, a front past 30 MB or no picture - a PDF) or 504 (the Archive too slow) and falls back to nothing itself;
+    /// the 1200 the viewer shows already stays. `HTTPTooLarge` past `CoverZoom.fullMostBytes`; the transport failing,
+    /// or the ask called off (the viewer closed - which is what stops deadwax's fetch), is thrown. Asked once, never
+    /// again on its own.
+    public func archiveOriginal(_ cover: ArchiveCoverID) async throws -> Data? {
+        let response = try await send(archiveOriginalRequest(cover))
+        guard response.status == 200 else { return nil }
+        guard CoverZoom.reads(bytes: response.body.count) else { throw HTTPTooLarge(most: CoverZoom.fullMostBytes) }
+        return response.body
     }
 
     /// A cover's bytes, or `.unchanged` when the copy kept (its ETag `ifNoneMatch`) is still the cover - deadwax

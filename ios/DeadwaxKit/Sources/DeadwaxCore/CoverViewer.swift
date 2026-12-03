@@ -18,7 +18,8 @@ import Foundation
 ///
 /// (U7a - notes/ios.md "U7a: every cover on the Mac opens full size (3 Dec)") On the Mac every cover opens it at a click,
 /// any picture (CoverSource): `opens` takes the source, and the size line (CoverViewerWords.size) names the file's own
-/// pixels, " · Preview" by `isPreview`.
+/// pixels, " · Preview" by `preview`. (U7a-1b) The Archive's front shows its 1200 at once and its original over it as it
+/// lands (`archiveStandIn`, `archiveAsked`, `archiveOriginalWait`).
 ///
 /// Distances are points, speeds points a second, downward positive (UIKit's).
 public enum CoverZoom {
@@ -65,10 +66,19 @@ public enum CoverZoom {
         return shown || kept
     }
 
-    /// (U7a) The Archive's front the viewer asks deadwax's relay for: its 1200, the most the relay gives (`size` is 250,
-    /// 500 or 1200) until it gives the original (App Design's answer 5, on main) - then the original's size here, and
-    /// `isPreview` no longer applies to the Archive's.
-    public static let archiveAsked = ArchiveCoverSize.hero
+    /// (U7a-1b) The Archive's front the viewer asks deadwax's relay for, full size: the original, as it was uploaded
+    /// (deadwax 2.1.72's `size=full`) - asked once its 1200 stands in, and only when that 1200 may be the original made
+    /// smaller (`asksOriginal`).
+    public static let archiveAsked = ArchiveCoverSize.full
+
+    /// (U7a-1b) The Archive's front the viewer shows first, at once: its 1200, quick (deadwax keeps its thumbnails) -
+    /// standing in while the original is asked, and staying, " · Preview", when the original doesn't come.
+    public static let archiveStandIn = ArchiveCoverSize.hero
+
+    /// (U7a-1b) How long the viewer waits for the Archive's original (seconds): longer than deadwax waits for it (src/
+    /// coverart_cache.py ORIGINAL_ANSWER_SECONDS, 75 - the fetch's 60 and its turn), since deadwax sends nothing until it
+    /// has the whole of it; the transport's own 8 would end every ask. tests/test_ios_contract.py holds it past deadwax's.
+    public static let archiveOriginalWait: Double = 90
 
     /// (U7a) The Archive's front asked at `asked` that came `archiveLongSide` pixels along its longer side may be a
     /// preview: the Archive never enlarges, so one under the size asked is the original itself; one at it exactly may be
@@ -77,14 +87,23 @@ public enum CoverZoom {
         archiveLongSide == asked
     }
 
-    /// (U7a) The size line's " · Preview", for a picture `width` by `height` pixels from `source`: `file` true for the file
-    /// deadwax sent - a preview only when it is the Archive's at exactly the size asked; false for the cover drawn where
-    /// it was clicked, standing in because the file never came (deadwax out of reach, or past `fullMostBytes`) - always a
-    /// preview.
-    public static func preview(_ source: CoverSource, width: Int, height: Int, file: Bool) -> Bool {
-        guard file else { return true }
-        guard case .archive = source else { return false }
-        return isPreview(archiveLongSide: max(width, height), asked: archiveAsked)
+    /// (U7a-1b) Whether the viewer asks for the Archive's original once its stand-in came `standInLongSide` pixels along
+    /// its longer side: only when the stand-in may be the original made smaller - one under 1200 is the original's own
+    /// pixels already, and asking would fetch up to 30 MB to show the same picture.
+    public static func asksOriginal(standInLongSide: Int) -> Bool {
+        isPreview(archiveLongSide: standInLongSide, asked: archiveStandIn)
+    }
+
+    /// (U7a-1b) The size line's " · Preview", for what the viewer shows, `width` by `height` pixels: the cover drawn
+    /// where it was clicked, standing in because no file came, always is one; a file deadwax sent whole never is; the
+    /// Archive's 1200 standing in is one by the exact-1200 rule - while its original is asked, and after, when it
+    /// didn't come (a 404, 502 or 504, or no answer in `archiveOriginalWait`).
+    public static func preview(_ shown: CoverShown, width: Int, height: Int) -> Bool {
+        switch shown {
+        case .drawn: return true
+        case .file: return false
+        case .standIn: return isPreview(archiveLongSide: max(width, height), asked: archiveStandIn)
+        }
     }
 
     /// (U7a) The size line's room under it, above the window's bottom edge (points) - the Mac's alone.
@@ -273,7 +292,8 @@ public enum CoverViewerWords {
 /// - `navidrome`: a library album's cover, by Navidrome's cover id - Now Playing's and the player bar's, as before;
 /// - `folder`: the album folder's own picture (`/library/art`), by its path and the picture's modified time;
 /// - `archive`: a pressing's or an album's front from the Cover Art Archive, through deadwax's relay, tried in turn as
-///   ArchiveCover tries them - at CoverZoom.archiveAsked;
+///   ArchiveCover tries them - at CoverZoom.archiveStandIn first, then (U7a-1b) the one that answered as it was
+///   uploaded, CoverZoom.archiveAsked;
 /// - `discArt`: a CD art picture beside the tracks (`/library/disc_art`);
 /// - `picture`: a picture inside a track (`/library/tracks/picture`), `index` the server's, from 0.
 public enum CoverSource: Sendable, Equatable, Hashable {
@@ -308,5 +328,28 @@ public enum CoverSource: Sendable, Equatable, Hashable {
 
     private static func filled(_ text: String) -> Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+/// (U7a-1b) What the viewer shows of a picture, for the size line's " · Preview" (CoverZoom.preview).
+public enum CoverShown: Sendable, Equatable {
+    /// The picture drawn where it was clicked: no file came (deadwax out of reach, or one past 30 MB).
+    case drawn
+    /// A file deadwax sent whole: Navidrome's cover, the folder's picture, CD art, a track's picture - or the Archive's
+    /// original.
+    case file
+    /// The Archive's 1200 (CoverZoom.archiveStandIn), standing in: its original is being asked, or didn't come.
+    case standIn
+}
+
+/// (U7a-1b) A picture's file as the viewer gets it first (DeadwaxClient.fullPicture): its bytes, and for the Archive's
+/// the front that answered - whose original the viewer asks next (DeadwaxClient.archiveOriginal), nil for every other.
+public struct FullPicture: Sendable, Equatable {
+    public let bytes: Data
+    public let front: ArchiveCoverID?
+
+    public init(bytes: Data, front: ArchiveCoverID?) {
+        self.bytes = bytes
+        self.front = front
     }
 }

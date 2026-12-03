@@ -203,22 +203,33 @@ import Testing
     }
 
     @Test func theArchivesFrontIsAPreviewOnlyAtExactlyTheSizeAsked() {
-        #expect(CoverZoom.archiveAsked == ArchiveCoverSize.hero && CoverZoom.archiveAsked == 1200)
+        // (U7a-1b) the 1200 stands in; the original is what is asked full size
+        #expect(CoverZoom.archiveStandIn == ArchiveCoverSize.hero && CoverZoom.archiveStandIn == 1200)
+        #expect(CoverZoom.archiveAsked == ArchiveCoverSize.full && CoverZoom.archiveAsked == "full")
         // the Archive never enlarges: under 1200 is the original itself, exactly 1200 may be one made smaller
         #expect(CoverZoom.isPreview(archiveLongSide: 1200, asked: 1200))
         #expect(!CoverZoom.isPreview(archiveLongSide: 1199, asked: 1200))
         #expect(!CoverZoom.isPreview(archiveLongSide: 545, asked: 1200))
-        let front = CoverSource.archive([ArchiveCoverID(.releaseGroup, "b1392450-e666-3926-a536-22c65f834433")])
-        #expect(CoverZoom.preview(front, width: 1200, height: 1200, file: true))
-        #expect(CoverZoom.preview(front, width: 1200, height: 900, file: true))
-        #expect(!CoverZoom.preview(front, width: 538, height: 545, file: true))
-        // deadwax's own files are the originals it has, whatever their size - a folder's 500 x 500 is no preview
-        #expect(!CoverZoom.preview(.folder(path: "a", mtime: 1), width: 500, height: 500, file: true))
-        #expect(!CoverZoom.preview(.navidrome("al-1_0"), width: 1200, height: 1200, file: true))
-        #expect(!CoverZoom.preview(.discArt(path: "a", file: "disc1.jpg"), width: 1200, height: 1200, file: true))
+        // the 1200 standing in - its original being asked, or not come - is a preview by that rule
+        #expect(CoverZoom.preview(.standIn, width: 1200, height: 1200))
+        #expect(CoverZoom.preview(.standIn, width: 1200, height: 900))
+        #expect(!CoverZoom.preview(.standIn, width: 538, height: 545))
+        // a file deadwax sent whole is the original it has, whatever its size - a folder's 500 x 500, the Archive's own
+        // original at exactly 1200 - never a preview
+        #expect(!CoverZoom.preview(.file, width: 500, height: 500))
+        #expect(!CoverZoom.preview(.file, width: 1200, height: 1200))
         // the cover drawn, standing in for a file that never came, always is one
-        #expect(CoverZoom.preview(.navidrome("al-1_0"), width: 1024, height: 1024, file: false))
-        #expect(CoverZoom.preview(.folder(path: "a", mtime: 1), width: 240, height: 240, file: false))
+        #expect(CoverZoom.preview(.drawn, width: 1024, height: 1024))
+        #expect(CoverZoom.preview(.drawn, width: 240, height: 240))
+    }
+
+    @Test func theOriginalIsAskedOnlyWhenTheStandInMayBeTheOriginalMadeSmaller() {
+        // exactly 1200: maybe made smaller - asked
+        #expect(CoverZoom.asksOriginal(standInLongSide: 1200))
+        // under it: the original's own pixels already - 30 MB not fetched to show the same picture
+        #expect(!CoverZoom.asksOriginal(standInLongSide: 1199))
+        #expect(!CoverZoom.asksOriginal(standInLongSide: 500))
+        #expect(!CoverZoom.asksOriginal(standInLongSide: 0))
     }
 
     @Test func theSizeLineAndTheNewWords() {
@@ -265,9 +276,11 @@ import Testing
                 #expect(request.mostBytes == CoverZoom.fullMostBytes)
             }
         }
-        // the Navidrome cover's is the viewer's own request, as before; the Archive's at 1200, the most the relay gives
+        // the Navidrome cover's is the viewer's own request, as before; the Archive's at 1200, its stand-in (U7a-1b: the
+        // original is its own request, archiveOriginalRequest), on the transport's own wait
         #expect(deadwax.fullPictureRequests(.navidrome("al-1_0")).first?.url == deadwax.fullCoverRequest(coverID: "al-1_0").url)
         #expect(deadwax.fullPictureRequests(.archive([release])).first?.url.query == "size=1200")
+        #expect(deadwax.fullPictureRequests(.archive([release])).first?.timeout == nil)
         #expect(deadwax.fullPictureRequests(.folder(path: "Portishead/Dummy (1994)", mtime: 12)).first?.url
             == deadwax.libraryArtRequest(path: "Portishead/Dummy (1994)").url)
         #expect(deadwax.fullPictureRequests(.discArt(path: "a", file: "disc1.jpg")).first?.url
@@ -286,13 +299,88 @@ import Testing
         transport.handle("/deadwax/coverart/release-group/\(group.mbid)") { _ in
             HTTPResponse(status: 200, headers: ["Content-Type": "image/jpeg"], body: Data([0xFF, 0xD8, 0xFF]))
         }
-        // the pressing has no front (404): the album's is asked next
-        #expect(try await deadwax.fullPicture(.archive([release, group])) == Data([0xFF, 0xD8, 0xFF]))
+        // the pressing has no front (404): the album's is asked next - and (U7a-1b) said, its original asked of it
+        #expect(try await deadwax.fullPicture(.archive([release, group]))
+            == FullPicture(bytes: Data([0xFF, 0xD8, 0xFF]), front: group))
         #expect(transport.sent.map(\.url.path) == ["/deadwax/coverart/release/\(release.mbid)",
                                                     "/deadwax/coverart/release-group/\(group.mbid)"])
         // none answers: nil, never thrown
         #expect(try await deadwax.fullPicture(.archive([release])) == nil)
         #expect(try await deadwax.fullPicture(.folder(path: "gone", mtime: 1)) == nil)
+        // every other picture names no front
+        transport.handle("/deadwax/library/art") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/png"], body: Data([0x89, 0x50]))
+        }
+        #expect(try await deadwax.fullPicture(.folder(path: "a", mtime: 1)) == FullPicture(bytes: Data([0x89, 0x50]), front: nil))
+    }
+
+    // MARK: (U7a-1b) the Archive's original
+
+    @Test func theOriginalIsAskedAsUploadedWaitedForAndCapped() {
+        let (deadwax, _) = client()
+        let release = ArchiveCoverID(.release, "6f5a0b8c-0d3c-4a5e-9b0b-2a4f0e1c7d11")
+        let group = ArchiveCoverID(.releaseGroup, "b1392450-e666-3926-a536-22c65f834433")
+        for front in [release, group] {
+            let request = deadwax.archiveOriginalRequest(front)
+            #expect(request.method == "GET" && request.headers["Accept"] == "image/*")
+            #expect(request.url.path == "/deadwax/coverart/\(front.kind.rawValue)/\(front.mbid)")
+            #expect(request.url.query == "size=full")
+            // waited for longer than deadwax waits (75 s: the fetch's 60 and its turn) - the transport's own 8 would end it
+            #expect(request.timeout == CoverZoom.archiveOriginalWait && CoverZoom.archiveOriginalWait > 75)
+            // read no further than any full-size picture, and never sent with a validator
+            #expect(request.mostBytes == CoverZoom.fullMostBytes)
+            #expect(request.headers["If-None-Match"] == nil)
+            // a capped read: never a cover the covers' disk keeps
+            #expect(!CoverDisk.takes(request))
+        }
+    }
+
+    @Test func anythingButTheOriginalLeavesTheStandIn() async throws {
+        let (deadwax, transport) = client()
+        let front = ArchiveCoverID(.release, "6f5a0b8c-0d3c-4a5e-9b0b-2a4f0e1c7d11")
+        for status in [404, 502, 504, 500] {
+            transport.handle("/deadwax/coverart/release/\(front.mbid)") { request in
+                request.url.query == "size=full"
+                    ? HTTPResponse(status: status, body: Data(#"{"detail":"no"}"#.utf8))
+                    : HTTPResponse(status: 200, headers: ["Content-Type": "image/jpeg"], body: Data([0xFF, 0xD8]))
+            }
+            // no fallback asked here (deadwax has none either): nil, and the 1200 shown stays
+            #expect(try await deadwax.archiveOriginal(front) == nil)
+        }
+        #expect(transport.sent.count == 4 && transport.sent.allSatisfy { $0.url.query == "size=full" })
+        transport.handle("/deadwax/coverart/release/\(front.mbid)") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/png"], body: Data([0x89, 0x50, 0x4E, 0x47]))
+        }
+        #expect(try await deadwax.archiveOriginal(front) == Data([0x89, 0x50, 0x4E, 0x47]))
+        // asked once each time: never again on its own
+        #expect(transport.sent.count == 5)
+    }
+
+    @Test func anOriginalPastThirtyMegabytesIsRefused() async throws {
+        let (deadwax, transport) = client()
+        let front = ArchiveCoverID(.releaseGroup, "b1392450-e666-3926-a536-22c65f834433")
+        let most = CoverZoom.fullMostBytes
+        transport.handle("/deadwax/coverart/release-group/\(front.mbid)") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/jpeg"], body: Data(count: most + 1))
+        }
+        await #expect(throws: HTTPTooLarge(most: most)) { try await deadwax.archiveOriginal(front) }
+        transport.handle("/deadwax/coverart/release-group/\(front.mbid)") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/jpeg"], body: Data(count: most))
+        }
+        #expect(try await deadwax.archiveOriginal(front)?.count == most)
+        // the app's transport calls it off as it reads, and that is said as itself too
+        let server = try ServerAddress.parse("192.168.3.20:8090").get()
+        let calledOff = DeadwaxClient(server: server, session: nil, transport: CalledOff(), device: .mac)
+        await #expect(throws: HTTPTooLarge(most: most)) { try await calledOff.archiveOriginal(front) }
+    }
+
+    @Test func anOriginalCalledOffIsThrownNotAnswered() async throws {
+        // the viewer closing calls the ask off - the transport's cancel is thrown, never taken for a missing front
+        let server = try ServerAddress.parse("192.168.3.20:8090").get()
+        let cancelled = DeadwaxClient(server: server, session: nil, transport: Cancelled(), device: .mac)
+        await #expect(throws: CancellationError.self) {
+            try await cancelled.archiveOriginal(ArchiveCoverID(.release, "6f5a0b8c-0d3c-4a5e-9b0b-2a4f0e1c7d11"))
+        }
     }
 
     @Test func aPicturePastThirtyMegabytesIsRefused() async throws {
@@ -305,7 +393,7 @@ import Testing
             HTTPResponse(status: 200, headers: ["Content-Type": "image/png"], body: Data(count: most))
         }
         await #expect(throws: HTTPTooLarge(most: most)) { try await deadwax.fullPicture(.folder(path: "a", mtime: 1)) }
-        #expect(try await deadwax.fullPicture(.discArt(path: "a", file: "disc1.jpg"))?.count == most)
+        #expect(try await deadwax.fullPicture(.discArt(path: "a", file: "disc1.jpg"))?.bytes.count == most)
         // the app's transport calls it off as it reads, and that is said as itself too
         let server = try ServerAddress.parse("192.168.3.20:8090").get()
         let calledOff = DeadwaxClient(server: server, session: nil, transport: CalledOff(), device: .mac)
@@ -329,5 +417,12 @@ import Testing
 private struct CalledOff: HTTPTransport {
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
         throw HTTPTooLarge(most: request.mostBytes ?? 0)
+    }
+}
+
+/// (U7a-1b) A transport whose every ask is called off, as the app's is when the viewer closes mid-ask.
+private struct Cancelled: HTTPTransport {
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        throw CancellationError()
     }
 }
