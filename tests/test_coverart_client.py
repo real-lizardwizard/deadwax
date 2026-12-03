@@ -8,6 +8,9 @@ user agent is built from the contact and the running version rather than typed b
 Archive that couldn't be reached or answered badly a 502 - which a run of Get covers counts apart.
 
 Driven through httpx's MockTransport, so these exercise the real client with no network.
+
+And, last (2.1.72), the cover relay's own client - ArchiveFronts, whose tests are tests/test_coverart_relay.py - asked
+directly for the front as it was uploaded: the address, its cap and its deadline, each apart from the thumbnails'.
 """
 
 import asyncio
@@ -18,6 +21,7 @@ import pytest
 from fastapi import HTTPException
 
 from src import __version__
+from src.api import coverart_endpoint as E
 from src.api.coverart_endpoint import BASE_URL, CoverArtClient, cover_art_path
 from src.config import Config
 
@@ -282,3 +286,128 @@ def test_the_cover_route_follows_the_1200_fallbacks_answer(cover_route, monkeypa
     with pytest.raises(HTTPException) as refused:
         get_cover(cover_route, monkeypatch, pdf_then(fallback))
     assert (refused.value.status_code, refused.value.detail) == (status, detail)
+
+
+# ---------------------------------------------------------------- the relay's client, asked for the original (2.1.72)
+#? ArchiveFronts (the cover relay's fetch) asked directly, with no app around it: the front as it was uploaded is the
+#? bare `front`, under a cap and a deadline of its own - the thumbnails' unmoved
+
+RELAY_MBID = "30702389-5c67-4438-9ea0-2351c8de0f1d"
+
+
+def relay_front(handler, size: str, kind: str = "release"):
+    """ArchiveFronts.front against a fake Archive: what it returned - or the exception it raised - and each request."""
+    seen: list[httpx.Request] = []
+
+    async def record(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        answer = handler(request)
+        return await answer if asyncio.iscoroutine(answer) else answer
+
+    async def go():
+        fronts = E.ArchiveFronts()
+        fronts._client = httpx.AsyncClient(transport=httpx.MockTransport(record), follow_redirects=False)
+        try:
+            return await fronts.front(kind, RELAY_MBID, size)
+        except Exception as e:
+            return e
+        finally:
+            await fronts.close_client()
+
+    return asyncio.run(go()), seen
+
+
+class Undeclared(httpx.AsyncByteStream):
+    """A body a thousand bytes at a time, its length not declared - so it is the counting that refuses it."""
+
+    def __init__(self, count: int):
+        self.count = count
+
+    async def __aiter__(self):
+        for _ in range(self.count // 1000):
+            yield b"x" * 1000
+
+
+def sized(count: int):
+    return lambda request: httpx.Response(200, headers={"content-type": "image/png"}, stream=Undeclared(count))
+
+
+@pytest.mark.parametrize("kind, size, path", [
+    ("release", "full", f"/release/{RELAY_MBID}/front"),
+    ("release-group", "full", f"/release-group/{RELAY_MBID}/front"),
+    ("release", "1200", f"/release/{RELAY_MBID}/front-1200"),
+    ("release-group", "250", f"/release-group/{RELAY_MBID}/front-250"),
+])
+def test_the_relays_client_asks_the_bare_front_for_the_original(kind, size, path):
+    got, seen = relay_front(jpeg, size, kind)
+
+    assert got == (JPEG, "image/jpeg")
+    assert [(request.url.host, request.url.path) for request in seen] == [("coverartarchive.org", path)]
+    assert seen[0].headers["accept-encoding"] == "identity"
+
+
+def test_the_relays_client_gives_the_original_30_mb_and_a_minute():
+    assert (E.FRONT_ORIGINAL_MAX_BYTES, E.FRONT_MAX_BYTES) == (30 << 20, 4 << 20)
+    assert (E.FRONT_ORIGINAL_DEADLINE_SECONDS, E.FRONT_DEADLINE_SECONDS) == (60.0, 20.0)
+
+
+def test_the_relays_client_counts_an_original_against_its_own_cap(monkeypatch):
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_MAX_BYTES", 10_000)
+
+    #? past the original's cap: refused as it is counted - and the same bytes as a thumbnail, under its 4 MB, pass
+    refused, _ = relay_front(sized(20_000), "full")
+    assert isinstance(refused, E.ArchiveRefused) and "more than" in str(refused)
+    assert relay_front(sized(20_000), "1200")[0] == (b"x" * 20_000, "image/png")
+    assert relay_front(sized(10_000), "full")[0] == (b"x" * 10_000, "image/png")
+
+
+def test_the_relays_client_counts_a_thumbnail_against_its_own_cap(monkeypatch):
+    monkeypatch.setattr(E, "FRONT_MAX_BYTES", 10_000)
+
+    assert isinstance(relay_front(sized(20_000), "1200")[0], E.ArchiveRefused)
+    assert relay_front(sized(20_000), "full")[0] == (b"x" * 20_000, "image/png")
+
+
+def test_the_relays_client_refuses_an_original_declared_past_its_cap(monkeypatch):
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_MAX_BYTES", 10_000)
+
+    def declared(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "image/jpeg", "content-length": "10001"},
+                              content=b"x" * 10_001)
+
+    refused, _ = relay_front(declared, "full")
+    assert isinstance(refused, E.ArchiveRefused) and "past" in str(refused)
+
+
+@pytest.mark.parametrize("location", ["https://example.com/original.jpg", "http://127.0.0.1/original.jpg",
+                                      "https://archive.org.example.com/original.jpg"])
+def test_the_relays_client_follows_an_original_only_to_the_archives_hosts(location):
+    refused, seen = relay_front(lambda request: httpx.Response(307, headers={"location": location}), "full")
+
+    assert isinstance(refused, E.ArchiveRefused)
+    assert [request.url.host for request in seen] == ["coverartarchive.org"]
+
+
+def test_the_relays_client_keeps_its_three_outcomes_for_an_original():
+    def pdf(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "application/pdf"}, content=b"%PDF" + b"\x00" * 4096)
+
+    assert relay_front(lambda request: httpx.Response(404), "full")[0] is None
+    assert isinstance(relay_front(lambda request: httpx.Response(503), "full")[0], E.ArchiveDown)
+    assert isinstance(relay_front(unreachable, "full")[0], E.ArchiveDown)
+    assert isinstance(relay_front(pdf, "full")[0], E.ArchiveRefused)
+
+
+def test_the_relays_client_gives_an_original_its_own_deadline(monkeypatch):
+    """An Archive a second late with everything, against three seconds for an original and a hundredth for a
+    thumbnail: the original comes - the thumbnails' deadline isn't its own - and a thumbnail is slow, the original's
+    not being its own either. A second of room each side of both."""
+    monkeypatch.setattr(E, "FRONT_ORIGINAL_DEADLINE_SECONDS", 3.0)
+    monkeypatch.setattr(E, "FRONT_DEADLINE_SECONDS", 0.01)
+
+    async def late(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(1.0)
+        return jpeg(request)
+
+    assert relay_front(late, "full")[0] == (JPEG, "image/jpeg")
+    assert isinstance(relay_front(late, "250")[0], E.ArchiveSlow)
