@@ -139,6 +139,8 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                    r"returnPresses\(\)", r"arrowKeys\(_ move: @escaping \(Int\) -> KeyPress\.Result\)",
                    # (R8's review) a table's ↑ ↓ Home End and Return, the Mac's alone
                    r"listKeys\(_ press: @escaping \(ListKey\) -> KeyPress\.Result\)",
+                   # (U3b) the Mac's queue's Delete - the phone's queue takes a song out in Edit
+                   r"deleteKey\(_ press: @escaping \(\) -> KeyPress\.Result\)",
                    # (R1's review) a launch screen's name for the window
                    r"namesWindow\(_ name: String\?\)",
                    r"findField\(_ focused: FocusState<Bool>\.Binding\)",
@@ -497,6 +499,9 @@ PHONE_LONG_PRESSES = {"EQ/EQScreen.swift": 5, "EQ/EQPresetsScreen.swift": 1, "Ma
 #? Unpin - the artist page's •••'s own item (PinMenuItem) - and a sidebar pin's Unpin
 PIN_RIGHT_CLICKS = {"Shared/PinControls.swift": r"PinMenuItem\(target: \.artistRow\(artist\)\)",
                     "Root/MacSidebarView.swift": r"PinUnpinItem\(pin: pin\)"}
+#? (U3b, App Design's answer 8 of 3 Dec) a song to come in the Mac's queue: Remove, its one item - not a song's menu (the
+#? queue's rows have no •••); History's and the older songs' rows none (tests/test_ios_mac_queue.py)
+QUEUE_RIGHT_CLICKS = {"UpNext/UpNextScreen.swift": r"removeItem\(row, at: index, in: rows\)"}
 
 
 def test_a_right_click_is_the_menus_own_items():
@@ -541,9 +546,10 @@ def test_a_right_click_is_the_menus_own_items():
         if uses:
             found[name] = len(uses)
             for use in uses:
-                shape = PIN_RIGHT_CLICKS.get(name, r"QueueMenuItems\(request: menu(\(song\))?, rightClick: true\)")
+                shape = (PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS).get(
+                    name, r"QueueMenuItems\(request: menu(\(song\))?, rightClick: true\)")
                 assert re.fullmatch(shape, use), f"{name}: {use}"
-    assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS}
+    assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS}
     tiles = {name: bare(text).count(".albumRightClick(") for name, text in app.items() if name != PLATFORM}
     assert {name: n for name, n in tiles.items() if n} == ALBUM_TILES
     rows = {name: bare(text).count(".playlistRightClick(") for name, text in app.items() if name != PLATFORM}
@@ -615,13 +621,13 @@ ESCAPES = {
     "Manage/PeopleSheets.swift": 3, "Manage/ServerSettingsGroupScreen.swift": 1, "Player/CoverViewer.swift": 1,
     "Player/MacPanels.swift": 1, "Root/MacSidebarView.swift": 1,
     "Player/NowPlayingView.swift": 1, "Playlists/PlaylistPicker.swift": 2, "Playlists/PlaylistView.swift": 1,
-    "Search/PressingPickerSheet.swift": 1, "UpNext/UpNextScreen.swift": 1,
+    "Search/PressingPickerSheet.swift": 1,
     #? (the redesign, R10) the Mac's Edit album: the Done of the sheet a part still today's page opens in - (its
     #? review) the editor's own, MacAlbumEditor's, which the page and R12's MacNeedsALook host. (R11) Compare covers'
     #? alone now - and the Tags tab's own, a file's every tag
     "Mac/Edit/MacAlbumEditor.swift": 1, "Mac/Edit/MacTagsTab.swift": 1,
     #? (R16) the dock has no Done: MacPanels' one Escape is the panel's own key (DockEscapeKey), Info has none, and the
-    #? Queue's one is its Done while in Edit
+    #? Queue's one was its Done while in Edit - (U3b) none since: the Mac's queue has no Edit, the phone's no Escape
     #? (credits C2) a song's Info as a sheet, from an album page's song row: its bar's Done (songInfoBar), never Info's
     "Info/SongInfo.swift": 1,
 }
@@ -642,8 +648,8 @@ GUARDED_ESCAPES = {
     "Playlists/PlaylistPicker.swift": ["!(model.making && nameTyped))", "escapes && blank)"],
     #? (slice 3, and its review) the main window's Escape has one owner, MacFrame.escape's: a field with the cursor (the
     #? sidebar's search, a page's), then the side panel's Done, then the page's - a playlist's Edit, its Cancel
-    #? (R16) the panel's own key, while no page in the dock holds Escape; the Queue's Done only while in Edit
-    "UpNext/UpNextScreen.swift": ["editing && MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == .panel)"],
+    #? (R16) the panel's own key, while no page in the dock holds Escape - (U3b) the Queue's Done, which held it in
+    #? Edit, gone with the Mac's Edit
     "Player/MacPanels.swift": ["!held && MacFrame.escape(typing: TextEditing.shared.typing,"],
     "Playlists/PlaylistView.swift": ["MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == .page)"],
     #? the sidebar's clear button: Escape empties the field only while it has the cursor
@@ -664,9 +670,8 @@ def test_escape_presses_close_and_return_never_confirms():
         count = code.count(".escapeCloses(")
         if count:
             found[name] = count
-        # every toolbar Cancel or Close has Escape (Up Next's is Edit: its Done has it)
-        if name != "UpNext/UpNextScreen.swift":
-            assert code.count("placement: .cancellationAction") <= count, f"{name}: a sheet's Close without Escape"
+        # every toolbar Cancel or Close has Escape - (U3b) the Queue's exception gone: it has neither
+        assert code.count("placement: .cancellationAction") <= count, f"{name}: a sheet's Close without Escape"
         # every dialog's Cancel is pressed by Return - a dialog the system draws a Cancel for gets one on the Mac
         dialogs = code.count(".confirmationDialog(")
         assert dialogs == code.count(".returnCancels()") + code.count("Platform.dialogCancel()"), name
@@ -692,13 +697,15 @@ def test_escape_presses_close_and_return_never_confirms():
             assert any(each.startswith(guard) for each in found), f"{name}: {guard}"
     # (slice 3's review) the main window's owners, each through the one rule - the only Escapes not inside a sheet
     rule = "MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == "
-    #? (R16) the panel's through its own key in MacPanel, the Queue's Edit's Done before it while editing
-    for name, held, owner in (("UpNext/UpNextScreen.swift", "editing && ", ".panel"),
-                              ("Player/MacPanels.swift", "!held && ", ".panel"),
+    #? (R16) the panel's through its own key in MacPanel - (U3b) the Queue's Edit's Done no longer before it: Escape in
+    #? the Queue puts the panel away, as on every other tab
+    for name, held, owner in (("Player/MacPanels.swift", "!held && ", ".panel"),
                               ("Playlists/PlaylistView.swift", "", ".page")):
         flat = re.sub(r"\s+", " ", bare(app[name]))
         assert flat.count(".escapeCloses(" + held + rule + owner + ")") == 1, name
     assert ".escapeCloses(" not in bare(app["Info/InfoView.swift"]), "(R16) Info's Escape is the dock's"
+    queue = bare(app["UpNext/UpNextScreen.swift"])
+    assert ".escapeCloses(" not in queue and ".dockHoldsEscape(" not in queue, "(U3b) the Queue's Escape is the dock's"
     picker = bare(app["Playlists/PlaylistPicker.swift"])
     assert "typed: Platform.mac ? $nameTyped : nil" in picker, "the iPhone's picker told nothing"
     assert ".onChange(of: blank, initial: true) { (_: Bool, now: Bool) -> Void in typed?.wrappedValue = !now }" in picker

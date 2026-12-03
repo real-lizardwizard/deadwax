@@ -224,10 +224,10 @@ def test_the_queues_rows_and_foot_on_the_phone():
     #? (R3b's review) the Mac's at the dock's left, as the status bar's words are
     assert "HStack(spacing: 0) {\n            QueueTimeLeftLine(view: view)\n            Spacer(minLength: 0)\n        }" in member(
         queue, "private func macFoot")
-    #? (R16) the Mac's dock keeps its List, its bar gone: Edit (Done in it, Escape's then) and History and Clear in the
-    #? dock's header - tests/test_ios_dock_look.py holds it
+    #? (R16) the Mac's dock keeps its List, its bar gone: History and Clear in the dock's header - (U3b) and no Edit
+    #? there any more, its header's leading side alone - tests/test_ios_dock_look.py holds it
     mac = member(queue, "private func macTop")
-    assert "DockHeader {" in mac and "Button(UpNextWords.clear.titled, action: clear)" in mac
+    assert "DockHeader(leading: {" in mac and "Button(UpNextWords.clear.titled, action: clear)" in mac
     assert "placement:" not in queue
 
 

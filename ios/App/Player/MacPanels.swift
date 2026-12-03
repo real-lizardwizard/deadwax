@@ -23,8 +23,9 @@ import SwiftUI
 /// its pages DockBack. The panel closes with Escape - this view's own key (DockEscapeKey), through MacFrame.escape, the
 /// main window's one owner, as the dock's old Done's key had it - with
 /// the tab's View key, or (R19) a click on the open tab (MacDock.clicked). A page that has an Escape of its own for now
-/// says so (`dockHoldsEscape`), and the panel's key stands aside while it does: the Queue's Done in Edit, and (R19)
-/// Sources while its words are edited - its open tab's click doing nothing then too.
+/// says so (`dockHoldsEscape`), and the panel's key stands aside while it does: (R19) Sources while its words are
+/// edited - its open tab's click doing nothing then too. (U3b, 3 Dec) The Queue held it while in Edit, for its Done;
+/// the Mac's Queue has no Edit now, so Escape there is the panel's, as on every other tab.
 struct MacPanel: View {
     let tab: MacDock.Tab
 
@@ -299,9 +300,9 @@ extension View {
         modifier(DockBackTop(words: words))
     }
 
-    /// (R16) This page in the dock holds Escape itself while `held` - a Done of its own pressed by it (the Queue's in
-    /// Edit), or (R19) Sources' edited words, which putting the panel away would lose - so the panel's own key stands
-    /// aside: never two buttons for one key, never words thrown away unasked.
+    /// (R16) This page in the dock holds Escape itself while `held` - (R19) Sources' edited words, which putting the
+    /// panel away would lose (the Queue's Done in Edit held it too, until U3b took Edit off the Mac's Queue) - so the
+    /// panel's own key stands aside: never two buttons for one key, never words thrown away unasked.
     func dockHoldsEscape(_ held: Bool = true) -> some View {
         modifier(DockHoldsEscape(held: held))
     }
@@ -469,6 +470,8 @@ struct DockSongRow: View {
 /// 40 tall (it was View ▸ Row Size's, 30 at Small) - and Large's 52 with its 40 cover where Row Size is Large, so the
 /// Queue never shrinks below the lists beside it. The cover is CoverImage's, the app's one cover cache's, as the song
 /// playing's is (UpNextScreen's `cover` says how it loads), hidden from VoiceOver: the row says what it said before.
+/// (U3b - the Mac's queue without Edit, 3 Dec) `selected`: the row a click selected, drawn as the Mac's lists draw theirs
+/// (MacColumnList's `.row.on`): the selection's fill, its edge inset, every word in the selection's colour.
 struct DockQueueRow<Mark: View>: View {
     /// The song's cover id - the one the song playing's cover, Now Playing's and the lock screen's are asked by.
     let cover: String?
@@ -476,6 +479,7 @@ struct DockQueueRow<Mark: View>: View {
     /// "" for none (a song with neither an artist nor an album).
     let line: String
     let length: String
+    var selected = false
     @ViewBuilder let mark: Mark
 
     @Environment(\.macRowSize) private var rowSize
@@ -497,19 +501,27 @@ struct DockQueueRow<Mark: View>: View {
                 mark
                 Text(length)
                     .font(DockType.smallReadout)
-                    .foregroundStyle(DWPalette.t2)
+                    .foregroundStyle(selected ? DWPalette.selt : DWPalette.t2)
                     .frame(width: DockLook.lengthWidth, alignment: .trailing)
             }
         }
         .padding(.horizontal, DockLook.rowSide)
         .frame(height: max(DockLook.queueRow, CGFloat(rowSize.rowHeight)))
         .contentShape(Rectangle())
+        .background {
+            if selected {
+                // .row.on: the selection's fill, its edge inset (box-shadow: inset 0 0 0 1px var(--selbd))
+                Rectangle()
+                    .fill(DWPalette.selbg)
+                    .overlay(Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1))
+            }
+        }
     }
 
     private var titleText: some View {
         Text(title)
             .font(DockType.words)
-            .foregroundStyle(DWPalette.head)
+            .foregroundStyle(selected ? DWPalette.selt : DWPalette.head)
             .lineLimit(1)
             .help(title)
     }
@@ -517,7 +529,7 @@ struct DockQueueRow<Mark: View>: View {
     private var lineText: some View {
         Text(line)
             .font(DockType.small)
-            .foregroundStyle(DWPalette.t2)
+            .foregroundStyle(selected ? DWPalette.selt : DWPalette.t2)
             .lineLimit(1)
             .help(line)
     }

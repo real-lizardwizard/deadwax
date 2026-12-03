@@ -585,6 +585,16 @@ extension View {
         }
     }
 
+    /// (U3b) Delete on a list the Mac draws for itself while it has the keyboard's focus (the Queue's songs to come,
+    /// MacQueue): `press`, which says whether it took it. The Delete key (⌫) and forward delete (⌦) alone - a press
+    /// with a modifier held (⌘⌫, ⌥⌫...) isn't the list's.
+    func deleteKey(_ press: @escaping () -> KeyPress.Result) -> some View {
+        onKeyPress(keys: [.delete, .deleteForward]) { (key: KeyPress) -> KeyPress.Result in
+            guard key.modifiers.intersection([.command, .shift, .option, .control]).isEmpty else { return .ignored }
+            return press()
+        }
+    }
+
     /// (Slice 7) The rows selected in a SelectingList: Edit > Copy (⌘C) copies them and Select All (⌘A) selects every
     /// row of `ids` - the system's own two items, never a second ⌘C of deadwax's - `text` what Copy puts on the
     /// clipboard for a selection (nil: Copy dimmed - as it is with no selected row still among `ids`). A view drawing
@@ -926,6 +936,11 @@ extension View {
 
     /// The Mac's alone: the iPhone draws none of the Mac's lists.
     func listKeys(_ press: @escaping (ListKey) -> KeyPress.Result) -> some View {
+        self
+    }
+
+    /// The Mac's alone: the phone's Queue takes a song out in Edit, with its (-).
+    func deleteKey(_ press: @escaping () -> KeyPress.Result) -> some View {
         self
     }
 

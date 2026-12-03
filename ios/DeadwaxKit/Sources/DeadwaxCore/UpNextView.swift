@@ -190,6 +190,11 @@ public enum UpNextWords {
     public static func moveUp(_ title: String) -> String { "Move \(title) up" }
     public static func moveDown(_ title: String) -> String { "Move \(title) down" }
     public static func remove(_ title: String) -> String { "Remove \(title)" }
+    /// (U3b - the Mac's queue without Edit, App Design's answer 8 of 3 Dec) A song to come's right-click on the Mac, its
+    /// one item: takes it out at once, as Delete does and Edit's (-) did - VoiceOver's action keeps its own name
+    /// (`remove`). Its symbol is the minus Edit's rows drew.
+    public static let removeItem = "Remove"
+    public static let removeSymbol = "minus.circle"
 
     /// What VoiceOver is told after each change.
     public static func shuffleSaid(_ on: Bool) -> String { on ? "Shuffle on" : "Shuffle off" }
