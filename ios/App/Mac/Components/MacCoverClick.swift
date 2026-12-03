@@ -97,15 +97,18 @@ struct FullSizeAction: ViewModifier {
 }
 
 /// A row that is one button with its cover at its leading edge, `side` square and centred down it (Platform's
-/// `leadingCoverClick` - the Library's rows, an artist's Top Songs, All Songs): the cover's click laid over the button
-/// rather than inside it, so a row dimmed and disabled - deadwax out of reach, the album not on this Mac - still opens
-/// its cover shown (App Design's answer 8: looking isn't playing). Taking no click while the cover shows none; hidden
-/// from VoiceOver (the row's element has the action, `coverAction`).
+/// `leadingCoverClick` - the Library's rows, an artist's Top Songs, All Songs; and the side panel's Queue, `inset` its
+/// padding in from the edge): the cover's click laid over the button rather than inside it, so a row dimmed and
+/// disabled - deadwax out of reach, the album not on this Mac - still opens its cover shown (App Design's answer 8:
+/// looking isn't playing). Taking no click while the cover shows none; hidden from VoiceOver (the row's element has the
+/// action, `coverAction`).
 struct MacLeadingCover: ViewModifier {
     let source: CoverSource
     let album: String
     let artist: String
     let side: CGFloat
+    /// How far in from the row's leading edge the cover sits: its padding (0 for a cover at the edge).
+    var inset: CGFloat = 0
 
     @Environment(\.showCover) private var showCover
     @State private var shown: UIImage?
@@ -122,6 +125,7 @@ struct MacLeadingCover: ViewModifier {
                     .help(CoverViewerWords.help)
                     .allowsHitTesting(opens)
                     .accessibilityHidden(true)
+                    .padding(.leading, inset)
             }
     }
 }

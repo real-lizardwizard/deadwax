@@ -115,12 +115,13 @@ def test_a_click_selects_and_a_double_click_plays_once():
     #? one row at a time: the selection is one optional row, never a set
     assert "@State private var picked: MacQueue.Row?" in queue
     assert "Set<MacQueue.Row>" not in queue and "List(selection:" not in queue
-    #? every row of the Mac's queue - to come, History's, the older songs' - is a macActs row; the song playing's isn't
+    #? every row of the Mac's queue - to come, History's, the older songs' - is a macActs row; the song playing's isn't -
+    #? (U7a) its cover's click laid over it from outside (macCover, test_ios_cover_full_size.py)
     for row, said, play in (("private func macRow", "UpNextWords.playNow(title)", "playToCome(row)"),
                             ("private func macHistoryRow", "UpNextWords.playAgain(row.track.title)", "playAgain(row)"),
                             ("private func macPastRow", "UpNextWords.playAgain(row.track.title)", "playPast(row)")):
         drawn = flat(member(queue, row))
-        assert drawn.startswith("macActs(") or "return macActs(" in drawn, row
+        assert drawn.startswith("macCover(macActs(") or "return macCover(macActs(" in drawn, row
         assert f"said: {said}" in drawn and f"{{ {play} }}" in drawn, row
     assert "macActs" not in member(queue, "private func macPlaying")
 
@@ -358,7 +359,7 @@ def test_a_song_not_on_this_mac_reads_as_dimmed_offline_with_move_and_remove_sti
     assert disabled < acts.index(".onTapGesture {") < acts.index(".simultaneousGesture(")
     #? a song to come's Move up, Move down and Remove are macRow's, added outside macActs - never under its `.disabled`
     row = flat(member(queue, "private func macRow"))
-    assert row.index("return macActs(") < row.index(".accessibilityActions {"), row
+    assert row.index("return macCover(macActs(") < row.index(".accessibilityActions {"), row
     assert ".disabled(" not in row
     #? the one `.disabled` of the Mac's rows, and the dim's rule the same as the plays'
     mac = "".join(member(queue, name) for name in ("private func macRow", "private func macHistoryRow",

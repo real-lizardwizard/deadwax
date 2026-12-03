@@ -31274,6 +31274,8 @@ is as it was.
 - **Answer 8 isn't met in two places.** The queue's rows are disabled whole by macActs (`.disabled(!playable)`,
   U3b's, pinned) while deadwax is out of reach and the song isn't on this Mac: their covers don't open then. And Needs
   a look's whole list is `.disabled` while a write runs or deadwax is out of reach. Both left as they are; 851 asks.
+  (App Design, 3 Dec: the queue's cover now opens - "U7a: App Design on U7a-1 - a queue song's cover opens offline
+  too"; Needs a look's accepted as it is.)
 - The size line also shows on the player bar's viewer on the Mac (it is Mac-wide, answer 6). Check 847 looks.
 - E7's lost "Front cover" (4 above).
 
@@ -31466,3 +31468,61 @@ Nothing ran on the Mac, and nothing here has talked to the real Archive (nor has
 really takes, whether 90 s is enough on James's network, that closing the viewer mid-wait stops deadwax's fetch (the
 cancel reaching URLSession, URLSession closing the connection, deadwax seeing it), and how the original going over the
 1200 looks. Check 847 asks, and what to report if a cover stays on "Preview": which album, and how long he waited.
+
+## U7a: App Design on U7a-1 - a queue song's cover opens offline too (3 Dec)
+
+deadwax-plans/u7a-build.md "App Design on U7a-1 (3 Dec)". Its own commit, after U7a-1b and before U7a-3.
+
+**The queue (App Design: "looking isn't playing").** U7a-1 left the queue's rows as U3b made them: macActs disables a
+song not on this Mac while deadwax can't be reached (`.disabled(!playable(songID))`), and DockQueueRow's cover click sat
+inside that, so the song's cover didn't open (U7a's "For App Design", answer 8's first gap). Now the cover's click is
+laid over the whole row from outside macActs, as a dimmed tile's and a dimmed list row's are:
+
+- UpNextScreen's `macCover(_:_:)` wraps each of macRow, macHistoryRow and macPastRow's `macActs(...)`, adding
+  `.modifier(DockQueueCover(...))` then the row's `coverAction` (moved there from each row). Being outside, it is
+  outside macActs' `.disabled`, its click (select) and its double-click (play): a click on the cover neither selects
+  nor plays, whether the row is dimmed or not.
+- DockQueueCover (MacPanels.swift, beside DockQueueRow) reads the Row Size and lays Platform's `leadingCoverClick` at
+  the cover's side - `DockQueueRow.coverSide(_:)`, the one function the row draws its cover by too - and `inset` the
+  row's own padding (DockLook.rowSide). The Row Size is read in MacPanels, not the Queue's shared file:
+  test_ios_mac_rows.py keeps it to the Mac's files, the frame, the menus and MacPanels.
+- `leadingCoverClick` and MacLeadingCover gained `inset: CGFloat = 0` (a `.padding(.leading, inset)` on the overlay);
+  every other caller's cover is at its row's edge and passes none.
+- DockQueueRow lost its own `.coverClick` and the album and artist it was told for it; macWords no longer passes them.
+
+Nothing else of the row changed: macActs is as U3b left it (one `.disabled` among the Mac's rows, the dim's rule the
+plays'), so a dimmed song still doesn't play, keeps its dimmed look and VoiceOver's "dimmed", and its title still
+selects it; Move and Remove are still macRow's, outside the `.disabled`. With VoiceOver the cover's overlay is hidden
+and the row's element has Show Cover Full Screen, as before - though on a dimmed row that element is disabled, so
+whether VoiceOver offers the action there is not known (not seen).
+
+**Needs a look's busy list: accepted as it is.** The list is held (`.disabled`) only while a write runs, so a cover
+that doesn't open for that moment is fine (App Design, 3 Dec).
+
+**Compare covers' presenter and its two Mac panes stay in U7a-1**; U7a-2 is the Cover box's two covers, the pressing
+covers and check 856. Check 851 now says a dimmed song's cover opens, and what the row still does.
+
+### Tests
+
+tests/test_ios_cover_full_size.py `test_a_dimmed_queue_songs_cover_opens` (new): macCover's whole body; macActs as it
+was, with no cover in it; each of the three rows wrapped by macCover and with no cover click of its own; DockQueueRow
+with none, its coverSide and its padding; DockQueueCover reading the Row Size and laying the click at the row's cover;
+MacLeadingCover's inset. Pins moved: test_ios_cover_full_size.py (HELPERS' signature, SITES' queue entries, the row
+count), test_ios_queue_covers.py (DockQueueRow's cover with no click, coverSide, macWords without the album),
+test_ios_mac_queue.py (the rows as `macCover(macActs(`), test_ios_mac.py (the phone half's signature).
+
+### Mutations
+
+Each applied alone, its tests run, the source put back and compared byte for byte - MUTATION_RESULTS
+
+### Checks run
+
+Before this commit: test_ios_cover_full_size.py, test_ios_queue_covers.py, test_ios_mac_queue.py, test_ios_mac.py,
+test_ios_mac_rows.py, test_ios_dock_look.py and test_ios_mac_reach.py (127, passing); the Mac Catalyst Release arm64
+build, unsigned, BUILD SUCCEEDED, after the mutations were put back. The whole round ran after U7a-3, on the commits
+together (U7a-3's "Checks run").
+
+### Not verified
+
+Nothing ran on the Mac. That an overlay laid outside a `.disabled` view takes a click on Catalyst (relied on for the
+tiles too, 858) and that it lands on the cover, not the row's words, at Small, Standard and Large: check 851 asks.

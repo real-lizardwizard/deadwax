@@ -307,7 +307,9 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
         assert number == value and where.startswith("Album.dc.html"), (name, number, where)
     panels = code(PANELS)
     row = flat(member(panels, "struct DockQueueRow<Mark: View>: View"))
-    assert "let side = max(DockLook.queueCover, CGFloat(rowSize.cover))" in row
+    assert "let side = Self.coverSide(rowSize)" in row
+    assert "static func coverSide(_ rowSize: MacRowSize) -> CGFloat { max(DockLook.queueCover, CGFloat(rowSize.cover)) }" \
+        in row
     assert ".padding(.horizontal, DockLook.rowSide) .frame(height: max(DockLook.queueRow, CGFloat(rowSize.rowHeight))) " \
            ".contentShape(Rectangle())" in row
     assert ".dockRowHeight()" not in row, "40 at least, not Row Size's 30"
@@ -317,12 +319,12 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
     drawn_row = {size: (max(MAC_DRAWN["queueRow"], height), max(MAC_DRAWN["queueCover"], side))
                  for size, (height, side) in sizes.items()}
     assert drawn_row == {"small": (40, 28), "medium": (40, 28), "large": (52, 40)}, drawn_row
-    #? its cover, 10 from its words (the panel's `.f.grow` gap, the song playing's too), square, unheard - (U7a) a click
-    #? on it its own, opening it full size (test_ios_cover_full_size.py)
+    #? its cover, 10 from its words (the panel's `.f.grow` gap, the song playing's too), square, unheard - (U7a) its
+    #? click laid over the row from the Queue, outside the row's `.disabled` (test_ios_cover_full_size.py,
+    #? test_a_dimmed_queue_songs_cover_opens)
     assert ("HStack(spacing: DockLook.rowSide) { CoverImage(id: cover, size: side, standIn: true) .frame(width: side, "
             "height: side) "
-            ".clipShape(DWCorners.coverShape) .accessibilityHidden(true) "
-            ".coverClick(.navidrome(cover ?? \"\"), album: album, artist: artist) HStack(alignment: line.isEmpty ? "
+            ".clipShape(DWCorners.coverShape) .accessibilityHidden(true) HStack(alignment: line.isEmpty ? "
             ".firstTextBaseline : .center, spacing: DockLook.factGap) {") in row
     assert ("HStack(spacing: DockLook.rowSide) { CoverImage(id: playing.coverArt, size: DockLook.playingCover, "
             "standIn: true)") in flat(
@@ -340,10 +342,10 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
         "Text(line) .font(DockType.small) .foregroundStyle(selected ? DWPalette.selt : DWPalette.t2)")
     #? each Queue row drawn by it, its line every row's (`rowLine`: the artist alone under the album's own heading -
     #? App Design's rule, test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps) - (U3b) and whether
-    #? it is the row selected; the Mac has no Edit rows - (U7a) and its album and artist, for the cover's viewer
+    #? it is the row selected; the Mac has no Edit rows
     assert flat(member(code(QUEUE), "private func macWords")) == (
         "DockQueueRow(cover: track.coverArt, title: track.title, line: rowLine(track, artistAlone: artistAlone), "
-        "length: AboutCard.trackTime(track.duration), selected: selected, album: track.album, artist: track.artist) "
+        "length: AboutCard.trackTime(track.duration), selected: selected) "
         "{ UpNextSongMark(songID: track.id) }")
 
 

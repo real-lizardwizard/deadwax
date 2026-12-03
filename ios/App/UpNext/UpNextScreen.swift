@@ -967,12 +967,10 @@ struct UpNextScreen: View {
     /// ("{title}, play now") with Edit's Move up, Move down and Remove among its actions.
     private func macRow(_ row: UpNextRow, index: Int, rows: [UpNextRow], artistAlone: Bool) -> some View {
         let title = row.track.title
-        return macActs(rowLabel(row.track, artistAlone: artistAlone, selected: picked == .entry(row.key)),
-                       .entry(row.key), said: UpNextWords.playNow(title), songID: row.track.id) {
+        return macCover(macActs(rowLabel(row.track, artistAlone: artistAlone, selected: picked == .entry(row.key)),
+                                .entry(row.key), said: UpNextWords.playNow(title), songID: row.track.id) {
             playToCome(row)
-        }
-        // (U7a) its cover's VoiceOver action, Show Cover Full Screen - a click on the cover opens it (DockQueueRow)
-        .coverAction(.navidrome(row.track.coverArt ?? ""), album: row.track.album, artist: row.track.artist)
+        }, row.track)
         .macContextMenu { removeItem(row, at: index, in: rows) }
         .accessibilityActions {
             //? disabled at the group's ends, as Edit's are: an end has only the other way
@@ -990,23 +988,19 @@ struct UpNextScreen: View {
     /// VoiceOver's action (`playAgain`, historyRow's jump) - never moved or taken out, as Edit left it: no right-click,
     /// and Delete leaves it.
     private func macHistoryRow(_ row: UpNextRow) -> some View {
-        macActs(rowLabel(row.track, selected: picked == .entry(row.key)), .entry(row.key),
-                said: UpNextWords.playAgain(row.track.title), songID: row.track.id) {
+        macCover(macActs(rowLabel(row.track, selected: picked == .entry(row.key)), .entry(row.key),
+                         said: UpNextWords.playAgain(row.track.title), songID: row.track.id) {
             playAgain(row)
-        }
-        // (U7a) its cover's VoiceOver action
-        .coverAction(.navidrome(row.track.coverArt ?? ""), album: row.track.album, artist: row.track.artist)
+        }, row.track)
         .modifier(QueuePhoneRow(phone: phone))
     }
 
     /// (U3b) An older song above History in the Mac's queue: as History's row (`playPast`, pastRow's roll-back).
     private func macPastRow(_ row: PastRow) -> some View {
-        macActs(rowLabel(row.track, selected: picked == .past(row.key)), .past(row.key),
-                said: UpNextWords.playAgain(row.track.title), songID: row.track.id) {
+        macCover(macActs(rowLabel(row.track, selected: picked == .past(row.key)), .past(row.key),
+                         said: UpNextWords.playAgain(row.track.title), songID: row.track.id) {
             playPast(row)
-        }
-        // (U7a) its cover's VoiceOver action
-        .coverAction(.navidrome(row.track.coverArt ?? ""), album: row.track.album, artist: row.track.artist)
+        }, row.track)
         .modifier(QueuePhoneRow(phone: phone))
     }
 
@@ -1030,6 +1024,17 @@ struct UpNextScreen: View {
             .disabled(!playable(songID))
             .onTapGesture { click(MacQueue.clicked(me, count: 1), play: play) }
             .simultaneousGesture(TapGesture(count: 2).onEnded { click(MacQueue.clicked(me, count: 2), play: play) })
+    }
+
+    /// (U7a - App Design on U7a-1, 3 Dec: "looking isn't playing") A row of the Mac's queue's cover: its click laid over
+    /// the row from outside everything macActs adds - its `.disabled` above all, so a song not on this Mac while deadwax
+    /// can't be reached still opens its cover shown, as a dimmed tile's does - and outside its click and double-click, so
+    /// a click on the cover neither selects nor plays the row. Nothing else of the row changes: it doesn't play, it keeps
+    /// its dimmed look, its words' clicks and its right-click. The cover's own VoiceOver action is the row's element's.
+    private func macCover<Row: View>(_ row: Row, _ track: QueueTrack) -> some View {
+        row
+            .modifier(DockQueueCover(source: .navidrome(track.coverArt ?? ""), album: track.album, artist: track.artist))
+            .coverAction(.navidrome(track.coverArt ?? ""), album: track.album, artist: track.artist)
     }
 
     /// (U3b) A click on a row of the Mac's queue: the keyboard the queue's, the row selected - and, a double-click, played.
@@ -1241,8 +1246,7 @@ struct UpNextScreen: View {
     private func macWords(_ track: QueueTrack, artistAlone: Bool, selected: Bool) -> some View {
         DockQueueRow(cover: track.coverArt, title: track.title,
                      line: rowLine(track, artistAlone: artistAlone),
-                     length: AboutCard.trackTime(track.duration), selected: selected,
-                     album: track.album, artist: track.artist) {
+                     length: AboutCard.trackTime(track.duration), selected: selected) {
             UpNextSongMark(songID: track.id)
         }
     }

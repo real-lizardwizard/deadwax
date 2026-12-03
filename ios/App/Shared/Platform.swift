@@ -464,10 +464,11 @@ extension View {
         modifier(FullSizeAction(source: source, album: album, artist: artist))
     }
 
-    /// (U7a) A row that is one button, its cover `side` square at its leading edge: the cover's click laid over it, so a
-    /// dimmed row's cover shown still opens (MacLeadingCover).
-    func leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat) -> some View {
-        modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side))
+    /// (U7a) A row that is one button, its cover `side` square at its leading edge (`inset` in from it): the cover's click
+    /// laid over it, so a dimmed row's cover shown still opens (MacLeadingCover).
+    func leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat,
+                           inset: CGFloat = 0) -> some View {
+        modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side, inset: inset))
     }
 
     /// (U7a) A Grid tile: its cover's click laid over its square, the ▶ left to play, and its VoiceOver button
@@ -906,7 +907,8 @@ extension View {
     }
 
     /// (U7a) The Mac's alone.
-    func leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat) -> some View {
+    func leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat,
+                           inset: CGFloat = 0) -> some View {
         self
     }
 

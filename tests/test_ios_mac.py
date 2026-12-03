@@ -161,7 +161,8 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                    r"opensFullSize\(_ source: CoverSource, album: String, artist: String\)",
                    r"coverClick\(_ source: CoverSource, album: String, artist: String\)",
                    r"coverAction\(_ source: CoverSource, album: String, artist: String\)",
-                   r"leadingCoverClick\(_ source: CoverSource, album: String, artist: String, side: CGFloat\)",
+                   r"leadingCoverClick\(_ source: CoverSource, album: String, artist: String, side: CGFloat,\s*"
+                   r"inset: CGFloat = 0\)",
                    r"tileCoverOpens\(_ source: CoverSource, album: String, artist: String\)"):
         assert re.search(r"func " + helper + r" -> some View \{\s*self\s*\}", phone), helper
         assert re.search(r"func " + helper + r" -> some View \{", mac), helper

@@ -480,23 +480,24 @@ struct DockQueueRow<Mark: View>: View {
     let line: String
     let length: String
     var selected = false
-    /// (U7a) The song's album and artist: what the cover viewer names the cover opened by a click on it.
-    var album = ""
-    var artist = ""
     @ViewBuilder let mark: Mark
 
     @Environment(\.macRowSize) private var rowSize
 
+    /// (U7a - App Design on U7a-1, 3 Dec) The cover's side at a Row Size: 28, Large's 40 - for its click too
+    /// (DockQueueCover), laid over the row from outside the row's `.disabled`.
+    static func coverSide(_ rowSize: MacRowSize) -> CGFloat {
+        max(DockLook.queueCover, CGFloat(rowSize.cover))
+    }
+
     var body: some View {
-        let side = max(DockLook.queueCover, CGFloat(rowSize.cover))
+        let side = Self.coverSide(rowSize)
         HStack(spacing: DockLook.rowSide) {
             //? (the queue's covers come sooner, 2 Dec) a larger size held drawn while its own comes - the queue's rows'
             CoverImage(id: cover, size: side, standIn: true)
                 .frame(width: side, height: side)
                 .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
-                // (U7a) a click opens it full size, and neither selects nor plays the row (its action is the row's)
-                .coverClick(.navidrome(cover ?? ""), album: album, artist: artist)
             HStack(alignment: line.isEmpty ? .firstTextBaseline : .center, spacing: DockLook.factGap) {
                 VStack(alignment: .leading, spacing: 1) {
                     titleText
@@ -537,6 +538,24 @@ struct DockQueueRow<Mark: View>: View {
             .foregroundStyle(selected ? DWPalette.selt : DWPalette.t2)
             .lineLimit(1)
             .help(line)
+    }
+}
+
+/// (U7a - App Design on U7a-1, 3 Dec: "looking isn't playing") A queue row's cover's click, which the Queue lays over
+/// the whole row from outside macActs (UpNextScreen's `macCover`) - outside its `.disabled` above all, so a song not on
+/// this Mac while deadwax can't be reached still opens its cover shown - at the cover's own side at the Row Size and the
+/// row's padding in from its edge. The Row Size read here, the dock's, never by the Queue's shared file. The Mac's alone
+/// (`leadingCoverClick` draws nothing on the iPhone).
+struct DockQueueCover: ViewModifier {
+    let source: CoverSource
+    let album: String
+    let artist: String
+
+    @Environment(\.macRowSize) private var rowSize
+
+    func body(content: Content) -> some View {
+        content.leadingCoverClick(source, album: album, artist: artist,
+                                  side: DockQueueRow<EmptyView>.coverSide(rowSize), inset: DockLook.rowSide)
     }
 }
 

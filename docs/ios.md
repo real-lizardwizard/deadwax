@@ -555,8 +555,9 @@ The rest of the differences:
   **A click on a cover no longer does what its tile or row does.** In Grid the album's name and artist, under the
   cover, open the album; in a list a click on a thumbnail doesn't select the row - its words and other columns do, and
   a double-click on them opens or plays as before. Only a cover that's showing opens: an empty face, or one still
-  loading, does what the tile or row does. A dimmed album (not on this Mac while deadwax can't be reached) still opens
-  a cover it shows. In a sheet - Album Info, Compare covers, a file's every tag - the cover opens over the sheet,
+  loading, does what the tile or row does. A dimmed album or song (not on this Mac while deadwax can't be reached) still
+  opens a cover it shows - in the side panel's Queue too, where the song stays dimmed and still doesn't play. In a
+  sheet - Album Info, Compare covers, a file's every tag - the cover opens over the sheet,
   which stays. At the bottom, on the black, the picture's own size: "3000 × 3000" (nothing while the picture is still
   coming; if it can't come, the size of the one shown, with "· Preview"). A front from the Cover Art Archive - Get's,
   Search's and Requests' covers of albums you don't have - shows its 1200-pixel copy at once, "1200 × 1200 · Preview",
@@ -9340,7 +9341,8 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
 - **851 The queue.** **Not done yet.** In the side panel's Queue, click the playing song's cover: it opens. Click a
   coming song's cover: it opens. **The row is not selected - a click on the thumbnail no longer selects it** - and a
   double-click on the thumbnail doesn't play it. Click its title: selected; double-click: plays. With Wi-Fi off, a
-  dimmed song's cover (one not on this Mac): say whether a click opens it - it may not.
+  dimmed song (one not on this Mac): **a click on its cover opens it**. The row stays dimmed: a double-click on its
+  title doesn't play it, a click on the title still selects it, and right-click still offers Move and Remove.
 - **852 Artists and the other lists.** **Not done yet.** On an artist page, click a cover in Top Songs, Most Played
   and the albums: each opens. **None of those rows is selected or played - a click on the thumbnail no longer selects
   the row.** The same on an artist's Top Songs page, an artist you don't have, All Songs, Settings > Downloads and

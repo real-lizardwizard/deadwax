@@ -61,8 +61,8 @@ HELPERS = {
         "modifier(FullSizeClick(source: source, album: album, artist: artist, spoken: nil))",
     "coverAction(_ source: CoverSource, album: String, artist: String)":
         "modifier(FullSizeAction(source: source, album: album, artist: artist))",
-    "leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat)":
-        "modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side))",
+    "leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat, inset: CGFloat = 0)":
+        "modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side, inset: inset))",
     "tileCoverOpens(_ source: CoverSource, album: String, artist: String)":
         "modifier(MacTileCover(source: source, album: album, artist: artist))",
 }
@@ -218,7 +218,11 @@ SITES = [
      ".coverAction(cover, album: album.name ?? \"\", artist: album.artist ?? \"\")"),
     ("UpNext/UpNextScreen.swift", ".coverClick(cover, album: playing.album, artist: playing.artist)"),
     ("UpNext/UpNextScreen.swift", ".coverAction(cover, album: playing.album, artist: playing.artist)"),
-    ("Player/MacPanels.swift", ".coverClick(.navidrome(cover ?? \"\"), album: album, artist: artist)"),
+    ("UpNext/UpNextScreen.swift", ".modifier(DockQueueCover(source: .navidrome(track.coverArt ?? \"\"), "
+     "album: track.album, artist: track.artist)) "
+     ".coverAction(.navidrome(track.coverArt ?? \"\"), album: track.album, artist: track.artist)"),
+    ("Player/MacPanels.swift", "content.leadingCoverClick(source, album: album, artist: artist, "
+     "side: DockQueueRow<EmptyView>.coverSide(rowSize), inset: DockLook.rowSide)"),
     ("Mac/Library/MacAlbumsPage.swift", ".coverClick(.navidrome(album.coverArt ?? \"\"), album: album.name ?? \"\", "
      "artist: album.artist ?? \"\")"),
     ("Mac/Library/MacAlbumsPage.swift", "AlbumRightClick(route: AlbumRoute(album)) .concat(FullSizeAction("),
@@ -253,15 +257,51 @@ SITES = [
 def test_every_cover_on_the_mac_opens_full_size():
     for name, site in SITES:
         assert site in code(APP / name), f"{name}: {site}"
-    # the queue's rows: each their cover's action (the playing card's above), MacPanels' row told the album
+    # the queue's rows: each their cover's click and action (macCover - test_a_dimmed_queue_songs_cover_opens), the
+    # playing card's above
     queue = code(APP / "UpNext" / "UpNextScreen.swift")
-    assert queue.count(".coverAction(.navidrome(row.track.coverArt ?? \"\"), album: row.track.album, "
-                       "artist: row.track.artist)") == 3
-    assert "album: track.album, artist: track.artist) {" in queue
+    assert queue.count("macCover(macActs(") == 3 and queue.count(", row.track)") == 3
     # the Release tab is U7a-2's
     assert "ShownCover" not in code(APP / "Mac" / "Edit" / "MacReleaseTab.swift")
     for helper in ("opensFullSize", "coverClick", "coverAction"):
         assert helper not in code(APP / "Mac" / "Edit" / "MacReleaseTab.swift"), helper
+
+
+def test_a_dimmed_queue_songs_cover_opens():
+    # (App Design on U7a-1, 3 Dec: "looking isn't playing") a song of the queue not on this Mac while deadwax can't be
+    # reached is dimmed and disabled by macActs, and its cover shown still opens: the cover's click is laid over the row
+    # from outside macActs - its `.disabled`, its click and its double-click - as a dimmed tile's is. Nothing else of
+    # the row changes: macActs is as U3b left it
+    queue = code(APP / "UpNext" / "UpNextScreen.swift")
+    cover = body(queue, "private func macCover<Row: View>(_ row: Row, _ track: QueueTrack) -> some View {")
+    assert cover.replace(" ", "") == (
+        "privatefuncmacCover<Row:View>(_row:Row,_track:QueueTrack)->someView{row"
+        ".modifier(DockQueueCover(source:.navidrome(track.coverArt??\"\"),album:track.album,artist:track.artist))"
+        ".coverAction(.navidrome(track.coverArt??\"\"),album:track.album,artist:track.artist)}")
+    acts = body(queue, "private func macActs<Label: View>(")
+    assert ".disabled(!playable(songID)) .onTapGesture {" in acts
+    for word in ("cover", "Cover", "FullSize"):
+        assert word not in acts, word
+    for row in ("private func macRow(", "private func macHistoryRow(", "private func macPastRow("):
+        drawn = body(queue, row)
+        assert "macCover(macActs(" in drawn and drawn.index("macCover(macActs(") < drawn.index(", row.track)"), row
+        assert "coverAction" not in drawn and "coverClick" not in drawn, row
+    # the row itself draws no click on its cover any more: the overlay's, at the row's own padding and the cover's side
+    # at the Row Size - both the row's own, one function (the Row Size read in MacPanels, test_ios_mac_rows.py)
+    panels = code(APP / "Player" / "MacPanels.swift")
+    laid = body(panels, "struct DockQueueCover: ViewModifier {")
+    assert "@Environment(\\.macRowSize) private var rowSize" in laid
+    assert ("content.leadingCoverClick(source, album: album, artist: artist, "
+            "side: DockQueueRow<EmptyView>.coverSide(rowSize), inset: DockLook.rowSide)") in laid
+    row = body(panels, "struct DockQueueRow<Mark: View>: View {")
+    assert "coverClick" not in row and "FullSize" not in row
+    assert "static func coverSide(_ rowSize: MacRowSize) -> CGFloat { max(DockLook.queueCover, CGFloat(rowSize.cover)) }" \
+        in row
+    assert "let side = Self.coverSide(rowSize) HStack(spacing: DockLook.rowSide) {" in row
+    assert ".padding(.horizontal, DockLook.rowSide)" in row
+    leading = body(code(CLICK), "struct MacLeadingCover: ViewModifier {")
+    assert ".allowsHitTesting(opens) .accessibilityHidden(true) .padding(.leading, inset) }" in leading
+    assert "var inset: CGFloat = 0" in leading
 
 
 def test_rows_and_their_lists_are_untouched():
