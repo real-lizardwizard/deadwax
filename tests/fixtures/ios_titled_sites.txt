@@ -748,9 +748,13 @@ Player/QueueMenu.swift | EditWords.menuItem | table: EditWords.menuItem
 Player/QueueMenu.swift | LastfmWords.startRadio | table: LastfmWords.startRadio
 Player/QueueMenu.swift | LibrarySwitchWords.refresh | table: LibrarySwitchWords.refresh
 Player/QueueMenu.swift | PlaylistWords.addToAPlaylistRow | table: PlaylistWords.addToAPlaylistRow
+Player/QueueMenu.swift | PlaylistWords.play | table: PlaylistWords.play
+Player/QueueMenu.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
 Player/QueueMenu.swift | SongInfoWords.songInfo | table: SongInfoWords.songInfo
 Playlists/PlaylistPicker.swift | PlaylistWords.addToAPlaylist | table: PlaylistWords.addToAPlaylist
+Playlists/PlaylistPicker.swift | PlaylistWords.addToAPlaylist | table: PlaylistWords.addToAPlaylist
 Playlists/PlaylistPicker.swift | PlaylistWords.cancel | table: PlaylistWords.cancel
+Playlists/PlaylistPicker.swift | PlaylistWords.newPlaylistRow | table: PlaylistWords.newPlaylistRow
 Playlists/PlaylistPicker.swift | PlaylistWords.newPlaylistTitle | table: PlaylistWords.newPlaylistTitle
 Playlists/PlaylistPicker.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
 Playlists/PlaylistPicker.swift | adding != nil && adding == asked.no.mode ? PlaylistWords.adding : asked.no.label | table: PlaylistWords.adding
@@ -840,6 +844,8 @@ Shared/MacCommands.swift | MacMenu.Words.repeatMenu | table: MacMenu.Words.repea
 Shared/MacCommands.swift | MacMenu.Words.rowSize | table: MacMenu.Words.rowSize
 Shared/MacCommands.swift | item.words | table: MacMenu.words
 Shared/MacCommands.swift | item.words | table: MacMenu.words
+Shared/MacRightClick.swift | PlaylistWords.play | table: PlaylistWords.play
+Shared/MacRightClick.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
 Shared/PinControls.swift | (state.pinned ? PinWords.pinned : PinWords.pin) | table: PinWords.pinned
 Shared/PinControls.swift | (state.pinned ? PinWords.unpin : PinWords.pin) | table: PinWords.unpin
 Shared/PinControls.swift | PinWords.unpin | table: PinWords.unpin

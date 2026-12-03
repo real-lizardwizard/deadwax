@@ -241,7 +241,7 @@ struct TopSongRow: View {
         // the page's stack's own padding: the purple runs out to the screen's edge
         .addsToQueue(menu, in: .stack(inset: 16))
         // (the Mac app) the row's ••• on a right-click; nothing on the iPhone
-        .macContextMenu { QueueMenuItems(request: menu) }
+        .macContextMenu { QueueMenuItems(request: menu, rightClick: true) }
     }
 
     /// The tap: the top songs you have that play now, from this one - nothing awaited first (the gesture rule).

@@ -230,7 +230,7 @@ struct MacPlaylistPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(Rectangle())
-        .macContextMenu { QueueMenuItems(request: menu) }
+        .macContextMenu { QueueMenuItems(request: menu, rightClick: true) }
     }
 
     private func quiet(_ words: String) -> some View {

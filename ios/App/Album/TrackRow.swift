@@ -122,7 +122,7 @@ struct TrackRow: View {
         .songInfoAction(menu)
         .addsToQueue(menu, in: .list)
         // (the Mac app, slice 2) the row's ••• on a right-click - its own items; nothing on the iPhone
-        .macContextMenu { QueueMenuItems(request: menu) }
+        .macContextMenu { QueueMenuItems(request: menu, rightClick: true) }
     }
 
     /// The row as VoiceOver reads it: (R5's review) its track number first, as before R5, then the title, playing or

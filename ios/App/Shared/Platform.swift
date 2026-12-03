@@ -425,9 +425,19 @@ extension View {
         contextMenu(menuItems: items)
     }
 
-    /// (Slice 2) An album's tile or row: its •••'s items on a right-click (MacRightClick.swift).
-    func albumRightClick(_ route: AlbumRoute) -> some View {
-        modifier(AlbumRightClick(route: route))
+    /// (Slice 2) An album's tile or row: its •••'s items on a right-click (MacRightClick.swift) - (U3a) Play and Shuffle
+    /// first, and a Grid tile's (`tile`) play button on its cover while the pointer is over it (MacCoverPlay).
+    func albumRightClick(_ route: AlbumRoute, tile: Bool = false) -> some View {
+        var click = AlbumRightClick(route: route)
+        if tile {
+            click.cover = { (play: CoverPlay) -> AnyView in MacCoverPlay.drawn(play) }
+        }
+        return modifier(click)
+    }
+
+    /// (U3a) The phone's alone: the Mac's tiles and rows have their right-click.
+    func albumLongPress(_ route: AlbumRoute) -> some View {
+        self
     }
 
     /// (Slice 2) A playlist's row: its page's •••'s items on a right-click (MacRightClick.swift).
@@ -819,8 +829,14 @@ extension View {
     }
 
     /// The Mac's alone.
-    func albumRightClick(_ route: AlbumRoute) -> some View {
+    func albumRightClick(_ route: AlbumRoute, tile: Bool = false) -> some View {
         self
+    }
+
+    /// (Play in one action, U3a - App Design's answer 7 of 3 Dec) An album's tile or row on the phone: iOS's own long
+    /// press, its •••'s items with Play and Shuffle first (AlbumLongPress.swift). A tap still opens the album.
+    func albumLongPress(_ route: AlbumRoute) -> some View {
+        modifier(AlbumLongPress(route: route))
     }
 
     /// The Mac's alone.

@@ -508,15 +508,38 @@ The rest of the differences:
   on its way, and while a sheet is up - unless the page in front inside the sheet has a refresh of its own (Edit
   album's release page).
 - **Right-click** a song, an album or a playlist for the menu its **•••** has: a song's row (on an album, a playlist,
-  All songs or Search) its own •••'s; an album's tile or row (the Library's albums, Search's, an artist's) the album
-  page's •••; a playlist's row its page's •••. Only the page's own Refresh is left out - that's ⌘R on the page.
+  All songs or Search) its own •••'s; an album's tile or row (the Library's albums in Grid or List, Search's, an
+  artist's, Downloaded's) the album page's •••; a playlist's row (Playlists, Downloaded's, and the sidebar's) its
+  page's •••. Only the page's own Refresh is left out - that's ⌘R on the page.
+  An album's right-click, away from its page, starts with **Play** and **Shuffle**, then a line, then the •••'s items
+  in their order: Play plays the album from its first song, Shuffle shuffles it - offline, or for an album deadwax no
+  longer has, only its songs on this Mac, as the album's page does. Both are dimmed until the album's songs have come.
+  They aren't on the album's own page: its •••, and a right-click on the top of it, have neither, as Play and Shuffle
+  are its toolbar's.
   An album's or a playlist's menu needs its songs, which deadwax is asked for each time the pointer rests on it: until
   the first answer the menu says Loading - right-click again - unless the album or playlist is downloaded, when the
   downloaded one's menu shows at once. After Edit album writes to an album, or a change you make to a playlist, the
   menu waits for deadwax's new answer, so it never queues songs that have gone. An album deadwax no longer has but
   that's downloaded on this Mac has its page's menu - Add to Queue and Album info, no Add to a playlist, Edit album or
-  download items. Artists have no right-click menu, as their rows have no •••. The EQ's correction keeps its long-press
-  menu, as a right-click; the event log's lines have none on the Mac (its toolbar's Copy, and ⌘C).
+  download items. An artist's row on the Library's Artists has **Pin** or **Unpin** alone in its right-click (see
+  [Pins](#pins)). The EQ's correction
+  keeps its long-press menu, as a right-click; the event log's lines have none on the Mac (its toolbar's Copy, and
+  ⌘C).
+- **Add to a Playlist** in a right-click is a submenu: your playlists, as the sheet lists them (the one changed last
+  first, only those you can change), then a line, then **New Playlist…**, which opens the sheet with a new playlist's
+  name ready to type. Choose a playlist and the songs are added, and the app says so ("Added 11 songs to Late
+  night"); if any are in it already, nothing is added yet and the sheet opens on its question, as
+  [Add to a playlist](#add-to-a-playlist) has it - when some of them are, **Add Them All** or **Skip those 3**; when
+  all of them are, **Add Them Again** or **Cancel** - so nothing is ever skipped, or added twice, without your say.
+  While an add is on its way every playlist in it is dimmed. Until deadwax has listed your playlists it says
+  **Loading**: right-click again. The **•••** menus, the toolbars' **Add to a Playlist…** and the player bar's still open the sheet.
+- **A cover's play button.** In Grid - the Library's Albums, and Downloaded's covers while deadwax can't be reached -
+  holding the pointer over an album shows a small square **▶** at its cover's bottom-left. It's dimmed, and a click
+  on it does nothing, until the album's songs have come (asked for as the pointer rests, as a right-click's are);
+  then a click plays the album from its first song. A click anywhere else on the cover still opens the album. It
+  goes when the pointer leaves. VoiceOver doesn't read it on its own: a Grid album's actions always have **Play**
+  and **Shuffle**. Its songs are asked for as VoiceOver lands on it, as the pointer's rest asks them; chosen before
+  they've come, either says "Loading" and plays nothing - try again in a moment.
 - **Row Size.** **View > Row Size** sets how tall the rows are in every list the Mac draws as its own: **Small** - as
   they've always been, rows 30 points tall with a cover 20 across - **Medium** (40, with a cover of 28) or **Large**
   (52, with a cover of 40). The one in use is ticked. **Make Bigger** ⌘+ and **Make Smaller** ⌘− go one size at a time
@@ -922,7 +945,16 @@ On the Albums page:
   jumps.
 - **New** marks an album that came into your library and that you haven't opened yet, here or on the
   web app. Opening it clears the mark, on both.
-- **Tap an album** to open its page. Nothing plays from the Library itself, but the pull.
+- **Tap an album** to open its page. Nothing plays from a tap, nor from the Library itself but the pull and the
+  album's own menu.
+- **Touch and hold an album** - a cover, a row, an album on an artist's page or in Search - for its menu, iOS's own:
+  **Play** and **Shuffle** first, then a line, then what the album page's **•••** has, in its order (**Add to Queue**,
+  **Add to a Playlist…**, the download items, **Pin**, **Album Info**, **Edit Album** for someone who may edit
+  albums). Play plays the album from its first song, Shuffle shuffles it - offline, or for an album deadwax no longer
+  has, only its songs on this phone, as the album's page does. The album's songs are asked for as you press, so the
+  menu says **Loading** under a dimmed Play and Shuffle until they come - at once for an album downloaded to this
+  phone; if it's still Loading when it opens, let go and touch and hold it again. **Add to a Playlist…** opens your
+  playlists, as the •••'s does. A tap still opens the album, and the Library's pull still plays a random album.
 
 The list is kept on the phone, so the Library shows at once when the app opens, and is asked for
 again when it's more than a minute old, each time the Library comes into view; ••• > Refresh asks now.
@@ -1537,7 +1569,9 @@ as the web app levels a playlist (Info says "Song volume matching, ..."): a play
 ### Add to a playlist
 
 **Add to a Playlist…** is in every song's and every album's **•••** - an album's page, a playlist's
-page, and each of their songs - and in Now Playing's **•••** for the song playing. It opens your
+page, and each of their songs - in an album's menu when you touch and hold it in the Library, on an artist's page or
+in Search, and in Now Playing's **•••** for the song playing. (On the Mac a right-click has it as a submenu of your
+playlists - see [the Mac app](#the-mac-app).) It opens your
 playlists under what you're adding ("Dummy · 11 songs", "Roads · Portishead"), the one changed last
 at the top - only the ones you can change: never one shared with you, or one Navidrome made from a
 file. **Tap one**: it closes, and the app says what happened ("Added 11 songs to Late night").
@@ -9076,6 +9110,69 @@ seen yet - say if any read wrong.
   the message once.
 - **808 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 800 to
   804, and 807's phone part. On the Mac: 805, 806 and 807's Mac part.
+
+#### Play in one action (810-822)
+
+The usability audit's "play in one action", as App Design answered it on 3 Dec (see [The Library](#the-library) and
+[the Mac app](#the-mac-app)): an album played, or added to a playlist, from its menu without opening its page - and a
+long press on the phone's albums, which "the iPhone gets no long press" had left out until now. Any deadwax; the
+phone on iOS 18 or later, the Mac on macOS 15 or later.
+
+- **810 The phone's long press.** **Not done yet.** In the Library, on Albums in Grid, touch and hold a cover: iOS's
+  own menu, with the cover lifted - **Play** and **Shuffle** at the top, a line, then **Add to Queue**, **Add to a
+  Playlist…**, the download items, **Pin**, **Album Info** (and **Edit Album** for an admin), as the album page's
+  **•••** has them. Then the same on a row (Albums in List), on an album of an artist's page, and on an album in
+  Search. Nothing else gets it: an artist's row, a playlist's, a song's - touch and hold one of each: no menu.
+- **811 Play and Shuffle from the long press.** **Not done yet.** Touch and hold an album you haven't opened today and
+  choose **Play**: it plays from its first song, in order - the Queue shows its songs as its page's Play would. Again
+  with **Shuffle**: the same songs, shuffled. Does the music start the moment you tap?
+- **812 Loading, then the songs - the open menu.** **Not done yet.** With a fresh start of the app (so nothing is
+  kept), touch and hold an album that isn't downloaded and keep holding: say what the menu shows as it opens -
+  **Loading** under a dimmed Play and Shuffle, or the album's items already. If it opened on Loading, keep it open a
+  few seconds: does it change by itself to the album's items, with Play and Shuffle lit (the app can't tell whether
+  iOS redraws an open menu - this is the check that says)? If it stays on Loading, let go, then touch and hold it again:
+  the items now. A downloaded album: its items at once, even in Airplane Mode.
+- **813 A tap still opens, the scroll still scrolls.** **Not done yet.** Tap covers and rows quickly in the Library,
+  on an artist's page and in Search: each opens its album, as before, with no menu and no delay. Scroll the Library
+  fast and slowly, starting on a cover: it scrolls as before, and no menu comes up. Pull down on the Library: the
+  random album band, as before (780). Touch and hold, then drag away before the menu opens: nothing opens and nothing
+  plays.
+- **814 Add to a Playlist… from the long press.** **Not done yet.** Touch and hold an album > **Add to a Playlist…**:
+  the sheet of your playlists, as the album's •••'s opens it - add it to one, and the app says so.
+- **815 Offline.** **Not done yet.** In Airplane Mode (WireGuard off), touch and hold a downloaded album: Play and
+  Shuffle play only its songs on this phone. A partly downloaded one: only the songs that are here, in the album's
+  order.
+- **816 The Mac's right-click: Play and Shuffle first.** **Not done yet.** On the Mac, right-click an album in each
+  place: the Library's Albums in Grid and in List, an artist's page (an album of yours), Search, and Settings >
+  Downloaded. Each menu starts with **Play** and **Shuffle**, then a line, then the items as before. Right-click at
+  once on an album you haven't hovered: Play and Shuffle dimmed over **Loading** - right-click again after a moment:
+  both lit, and each plays the album (Play from its first song, Shuffle shuffled). Open an album's page and right-click
+  the top of it, and open its **•••**: neither has Play or Shuffle.
+- **817 The cover's play button.** **Not done yet.** On the Mac's Albums in Grid, hold the pointer over a cover: a
+  small square **▶** at the cover's bottom-left, 6 points in, purple on the page's dark ground. Is it legible over a
+  light cover and a dark one? Move straight onto it and click at once: dimmed, nothing happens (the album doesn't open
+  either). Wait a moment, then click it: the album plays from its first song, the page stays where it is. Click the
+  cover anywhere else: the album opens. Move the pointer off: the button goes. In List: no button. (VoiceOver: 821.)
+- **818 Add to a Playlist as a submenu.** **Not done yet.** On the Mac, right-click an album, a song and a playlist:
+  **Add to a Playlist** opens a submenu of your playlists (the one changed last first), a line, **New Playlist…**.
+  Choose a playlist the songs aren't in: they're added, and the app says so, with no sheet. Choose one they're all in
+  already: the sheet opens on "...are all in Late night already." - **Add Them Again** adds them, **Cancel** goes
+  back to your playlists. Choose **New Playlist…**: the sheet, with the name's field open. The album's toolbar's
+  **Add to a Playlist…**, the player bar's and every **•••**'s still open the sheet.
+- **819 The sidebar's playlists.** **Not done yet.** On the Mac, right-click a playlist in the sidebar: its page's
+  menu - the same as right-clicking its row on Playlists - with **Add to a Playlist** a submenu there too.
+- **820 Busy, and not yet listed.** **Not done yet.** On the Mac, choose a playlist in a right-click's submenu and at
+  once right-click again: while that add is on its way every playlist in the submenu, and New Playlist…, is dimmed.
+  Right after signing in as someone else, right-click a song at once: the submenu says **Loading** until their
+  playlists have come - right-click again. Quit the app, open it with deadwax out of reach (Wi-Fi off), then bring
+  deadwax back: a moment after the banner goes, right-click a song - the submenu lists your playlists, not Loading.
+- **821 VoiceOver on a cover.** **Not done yet.** On the Mac, turn VoiceOver on (⌘F5) and move to an album in the
+  Library's Albums in Grid you haven't hovered. Open its actions (VO-⌘-Space): **Play** and **Shuffle** are there at
+  once, before anything has come. If you choose **Play** before its songs have come, VoiceOver says "Loading" and
+  nothing plays. Wait a moment and choose **Play** again: the album plays from its first song. **Shuffle** the same way, shuffled. The play
+  button on the cover is never read on its own.
+- **822 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 810 to
+  815. On the Mac: 816 to 821.
 
 ## What it can't do yet
 

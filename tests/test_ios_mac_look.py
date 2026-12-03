@@ -384,14 +384,18 @@ LOOK_FROM_CSS = {
 #? and two of the drawings' own inline styles, not dw.css's rules: the side panel (Albums.dc.html's 400px) and Edit an
 #? album's folder list (Main.dc.html's 398px)
 LOOK_FROM_DRAWINGS = {"panelWidth": 400, "folderListWidth": 398}
+#? (U3a) and App Design's answer 3 of 3 Dec, no rule's nor drawing's: a Grid tile's play button (MacCoverPlay) - a 28 pt
+#? square 6 in from the cover's left and bottom edges, the glyph about 12, on the page's ground at about 85%
+LOOK_FROM_ANSWERS = {"coverPlaySize": 28, "coverPlayInset": 6, "coverPlayGlyph": 12, "coverPlayGround": 0.85}
 
 
 def test_mac_look_is_dw_css_size_by_size():
     found = dict(re.findall(r"public static let (\w+): Double = ([0-9.]+)\n", LOOK.read_text(encoding="utf-8")))
-    assert set(found) == set(LOOK_FROM_CSS) | set(LOOK_FROM_DRAWINGS), set(found) ^ (set(LOOK_FROM_CSS) | set(LOOK_FROM_DRAWINGS))
+    every = set(LOOK_FROM_CSS) | set(LOOK_FROM_DRAWINGS) | set(LOOK_FROM_ANSWERS)
+    assert set(found) == every, set(found) ^ every
     for name, (selector, prop) in LOOK_FROM_CSS.items():
         assert float(found[name]) == px(rule(selector)[prop]), f"MacLook.{name} is not {selector}'s {prop}"
-    for name, size in LOOK_FROM_DRAWINGS.items():
+    for name, size in (LOOK_FROM_DRAWINGS | LOOK_FROM_ANSWERS).items():
         assert float(found[name]) == size, name
     # the plan's sizes (the build plan's section 2): sidebar 220, panel 400, bar 66, title 28, toolbar 40, header 24,
     # row 30, group row 26, status 24, tab strip 35, folder list 398, button 26 (small 22), field 24, label 84, keys 34/46

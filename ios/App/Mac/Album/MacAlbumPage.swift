@@ -428,7 +428,7 @@ struct MacAlbumPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(Rectangle())
-        .macContextMenu { QueueMenuItems(request: menu) }
+        .macContextMenu { QueueMenuItems(request: menu, rightClick: true) }
     }
 
     /// The artist: a link to their page in the accent (AlbumHero's rule), the accent unlinked while it may still become
@@ -851,6 +851,6 @@ struct SongRightClick: ViewModifier {
     let menu: QueueMenuRequest
 
     func body(content: Content) -> some View {
-        content.macContextMenu { QueueMenuItems(request: menu) }
+        content.macContextMenu { QueueMenuItems(request: menu, rightClick: true) }
     }
 }

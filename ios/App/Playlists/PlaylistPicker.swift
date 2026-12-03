@@ -5,11 +5,23 @@ import SwiftUI
 struct PlaylistPickRequest: Identifiable {
     let id = UUID()
     let pick: PlaylistPick
+    /// (Play in one action, U3a) Where the sheet opens: on its list, as every ••• and button opens it - or, from the
+    /// Mac's right-click submenu (PlaylistSubmenu), with New playlist's name open, or on the duplicates question a
+    /// submenu's add came back with (Core's PlaylistMenuAdd).
+    let flow: PlaylistPickerFlow
 
     /// nil for no songs (the web's openPicker opens nothing for none).
     init?(_ pick: PlaylistPick) {
         guard !pick.songs.isEmpty else { return nil }
         self.pick = pick
+        flow = PlaylistPickerFlow(pick: pick)
+    }
+
+    /// (U3a) The sheet opened where a flow stands - the submenu's New Playlist…, or its add's question.
+    init?(_ flow: PlaylistPickerFlow) {
+        guard !flow.pick.songs.isEmpty else { return nil }
+        pick = flow.pick
+        self.flow = flow
     }
 }
 
@@ -46,7 +58,8 @@ struct PlaylistPicker: View {
 
     init(request: PlaylistPickRequest) {
         self.request = request
-        _model = State(initialValue: PlaylistPickerModel(pick: request.pick))
+        // (U3a) where the request's flow stands: the list, or the submenu's New Playlist… or question
+        _model = State(initialValue: PlaylistPickerModel(flow: request.flow))
     }
 
     private enum PickerFocus: Hashable {
@@ -88,7 +101,11 @@ struct PlaylistPicker: View {
             // afresh each time it opens
             await playlists.ask(fresh: true)
         }
-        .onAppear { model.shown = true }
+        .onAppear {
+            model.shown = true
+            // (U3a) opened on a submenu add's question: VoiceOver to it, as when the question takes the list's place
+            if model.question != nil { refocus(.question) }
+        }
         .onDisappear { model.shown = false }
         .onChange(of: model.finished) { _, finished in
             if finished { dismiss() }
@@ -282,8 +299,9 @@ private struct PickerRow: View {
 final class PlaylistPickerModel {
     private(set) var flow: PlaylistPickerFlow
 
-    init(pick: PlaylistPick) {
-        flow = PlaylistPickerFlow(pick: pick)
+    /// (U3a) An opening where its request's flow stands - on its list, with New playlist's name open, or on a question.
+    init(flow: PlaylistPickerFlow) {
+        self.flow = flow
     }
 
     var pick: PlaylistPick { flow.pick }
@@ -338,6 +356,86 @@ final class PlaylistPickerModel {
 
     /// What the flow says beyond the sheet: a playlist gone, the notice, VoiceOver.
     private func said(_ said: PlaylistPickerFlow.Said, playlists: PlaylistsModel, player: PlayerModel) {
+        if let gone = said.gone { playlists.gone(gone) }
+        if let notice = said.notice { player.say(notice) }
+        if let announce = said.announce { Notice.announce(announce) }
+    }
+}
+
+/// Add to a Playlist as a submenu (Play in one action, U3a - notes/ios.md "Play in one action (U3a)"; App Design's
+/// answer 6, 3 Dec): the Mac's right-click menus' (an album's, a song's, a playlist's - QueueMenuItems' `rightClick`) in
+/// place of the item that opens the sheet. The phone's •••, its long press and the Mac's •••s, toolbar and player-bar
+/// buttons keep the sheet (PlaylistPicker, above), the place New and the duplicates question live.
+///
+/// - **Its rows** are the sheet's (PlaylistRules.picker: yours and editable, the one changed last first), each by its
+///   name; then a divider and New Playlist…, which opens the sheet with New playlist's name open.
+/// - **While the list hasn't come** (PlaylistsModel.list nil): one Loading row. The list is asked for as each person
+///   signs in (the Mac's sidebar), and again by an album's or a playlist's right-click as it rests (MacRightClick.swift)
+///   while none is in hand. The menu doesn't redraw while open: right-click again.
+/// - **While a write is out** (PlaylistsModel.writes - the sheet's, one at a time across every opening): every row and
+///   New Playlist… dimmed, so nothing is ever added twice.
+/// - **A row's click** adds the songs with `.ask` (PlaylistsModel.add, the sheet's own write) in a task nothing calls
+///   off, and what the answer does is Core's PlaylistMenuAdd: written, the notice says so; some there already, nothing
+///   written, the sheet opens on its question - a duplicate is never skipped, nor added twice, without being asked;
+///   refused, the notice says why, and a playlist gone is let go.
+///
+/// It plays nothing.
+struct PlaylistSubmenu: View {
+    let pick: PlaylistPick
+
+    @Environment(PlaylistsModel.self) private var playlists
+    @Environment(PlayerModel.self) private var player
+    @Environment(ServerModel.self) private var server
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        let busy = playlists.writes.busy
+        Menu {
+            if let list = playlists.list {
+                ForEach(PlaylistRules.picker(list)) { (playlist: Playlist) in
+                    Button(playlist.name) {
+                        add(to: playlist)
+                    }
+                    .disabled(busy)
+                }
+                Divider()
+                Button(PlaylistWords.newPlaylistRow.titled, systemImage: "plus") {
+                    guard !playlists.writes.busy else { return }
+                    navigation.playlistPick = PlaylistPickRequest(PlaylistMenuAdd.making(pick))
+                }
+                .disabled(busy)
+            } else {
+                Text(AlbumPageLines.loading)
+            }
+        } label: {
+            Label(PlaylistWords.addToAPlaylist.titled, systemImage: PlaylistWords.addSymbol)
+        }
+    }
+
+    /// The songs added to `playlist`, `.ask` - one write at a time (none sent while one is out), in a task the menu
+    /// closing never calls off. Written, or refused: said. Some there already: the sheet, on its question.
+    private func add(to playlist: Playlist) {
+        guard !playlists.writes.busy, !pick.songs.isEmpty else { return }
+        let pick = self.pick
+        let admin = server.access.seesDetail
+        Task { @MainActor in
+            do {
+                let answer = try await playlists.add(pick.ids, to: playlist.id, duplicates: .ask)
+                let answered = PlaylistMenuAdd.answered(answer, pick: pick, to: playlist)
+                if let sheet = answered.sheet {
+                    navigation.playlistPick = PlaylistPickRequest(sheet)
+                }
+                said(answered.said)
+            } catch is PlaylistsModel.Superseded {
+                return
+            } catch {
+                said(PlaylistMenuAdd.failed(error, pick: pick, to: playlist, admin: admin))
+            }
+        }
+    }
+
+    /// What the add says beyond the menu: a playlist gone, the notice, VoiceOver - as the sheet's own (PlaylistPickerModel).
+    private func said(_ said: PlaylistPickerFlow.Said) {
         if let gone = said.gone { playlists.gone(gone) }
         if let notice = said.notice { player.say(notice) }
         if let announce = said.announce { Notice.announce(announce) }

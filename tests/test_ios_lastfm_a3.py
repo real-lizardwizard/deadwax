@@ -121,9 +121,9 @@ def test_start_radio_is_in_every_one_song_menu_while_lastfm_is_on_and_deadwax_re
     for name in ("Album/TrackRow.swift", "Library/SongsScreen.swift", "Artist/TopSongsSection.swift",
                  "Playlists/PlaylistView.swift", "Mac/Album/MacAlbumPage.swift", "Mac/Album/MacPlaylistPage.swift"):
         text = code(name)
-        assert ".macContextMenu { QueueMenuItems(request: menu) }" in text, name
+        assert ".macContextMenu { QueueMenuItems(request: menu, rightClick: true) }" in text, name
         assert "startRadio" not in text, name
-    assert ".macContextMenu { QueueMenuItems(request: menu(song)) }" in code("Search/SearchScreen.swift")
+    assert ".macContextMenu { QueueMenuItems(request: menu(song), rightClick: true) }" in code("Search/SearchScreen.swift")
     # Now Playing's •••, for the song playing, after Go to album - its name says so
     now = code(NOW_MENU)
     assert "let radio = song != nil && reachability.online && server.access.lastfm == .on" in now

@@ -928,7 +928,7 @@ private struct PlaylistSongRow: View {
         .addToPlaylistAction(menu)
         .addsToQueue(menu, in: .list)
         // (the Mac app, slice 2) the row's ••• on a right-click; nothing on the iPhone
-        .macContextMenu { QueueMenuItems(request: menu) }
+        .macContextMenu { QueueMenuItems(request: menu, rightClick: true) }
     }
 
     /// The row as VoiceOver reads it: the title, playing or paused, the line, the download state, the time.

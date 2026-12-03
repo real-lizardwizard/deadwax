@@ -122,8 +122,12 @@ def test_what_it_can_do_is_from_the_songs_the_heros_shuffle_takes():
     body = album[album.index("var body: some View {"):]
     assert "let playable = self.playable" in body and "let can = pullCan(playable)" in body
     assert "playable: !playable.isEmpty," in body
-    # phone-only exactly when the hero's Shuffle takes only the songs on this phone
-    assert "guard !reachability.online || model.goneButHere else { return model.songs }" in variable(album, "playable")
+    # phone-only exactly when the hero's Shuffle takes only the songs on this phone - (U3a's review) the page's
+    # `playable` is Core's PlayInOneAction.songs, which takes them all unless offline or gone
+    assert ("PlayInOneAction.songs(model.songs, online: reachability.online, gone: model.goneButHere, "
+            "here: downloads.isHere)") in re.sub(r"\s+", " ", variable(album, "playable"))
+    rule = (REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore" / "PlayInOneAction.swift").read_text(encoding="utf-8")
+    assert "guard !online || gone else { return songs }" in rule
     can = func(album, "pullCan")
     assert re.sub(r"\s+", " ", can).strip() == (
         "ShuffleCan.page(songs: model.songs.count, phoneOnly: !reachability.online || model.goneButHere, "
