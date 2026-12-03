@@ -648,6 +648,34 @@ The rest of the differences:
     Lyrics**; **Delete** what goes, with **Delete Permanently** at the foot and the same question as on the phone.
     While it has changes, or an Apply runs, there's no Back, and another folder, another album's Edit or a tick that
     changes which tracks Tags edits asks **Discard changes?** first.
+  - **Release, on the Mac** (the phone's Release is as it was). **The foot's line** beside Revert and Apply says the
+    most pressing thing: what went wrong with an Apply, or with working out what it would do (red); after an Apply that
+    ended with problems, "1 problem - see What Apply Does" (amber, never green); what an Apply did (green); the
+    problems What Apply Does found, as "2 problems - see What Apply Does" (amber) - the count is always the number of
+    problems What Apply Does lists just then, each once (a problem the Apply ended with that the next preview finds
+    again is one line); "Working out what Apply would do…"; else the tab's own line. Beside a
+    problems line, **Show** scrolls the tab to What Apply Does, where each problem is said in full. Tags' foot says the
+    same, but its problems stay beside its fields. **The pressings** list five, then **Show 7 More Releases** - the
+    folder's own pressing and the one you chose are always shown, and a new search folds the list again. Each pressing
+    is its cover, its title, its facts, and a third line of its label, barcode and - for a set - the tracks on each disc
+    ("3 + 3 + 3 + 2"); the track count stays at the right. The pointer (and VoiceOver) has the whole row, with its
+    status, full date, packaging and disc titles. **Tracks**, under Pressing:
+    the chosen pressing's tracks beside your files, as deadwax paired them - "10 tracks · 10 files · all within 2 s"
+    only when every length was compared, or "… · 2 differ" with only the lines that need a look: a file 3 s or more
+    longer or shorter than its track, in amber with how far ("+4 s"), and "another version?" when it's off by 15 s and
+    8% of the track or more; **No file** for a track none of your files matched; **No track** for a file matched to no
+    track. A length that isn't known (MusicBrainz has none, or your file's couldn't be read) is never counted as a
+    difference: the line says how many, "3 lengths unknown" (or "lengths unknown" when none is known), and **Show All
+    Tracks** - the whole table (#, Title, Length, Your File, Its Length) - shows a dash in its place. "Reading your
+    files…" shows until your files' lengths are in, and again while they're read after an Apply or a gap; if they
+    can't be read, the box says so - with **Look Again**, unless the editor already says it over its tabs with its
+    own: one Look Again on the page. Tags does the same, and Delete says it in words alone, leaving Look Again to the
+    line over the tabs. **What Apply Does** says each tag once: "date 1980 → 2003" when
+    the change is the same on every file, "date 1980 → 2003 on 3 files" when it's the same but only on some of them,
+    "title on 10 files" when it differs from file to file, a MusicBrainz id by its name alone; **Show Every Change**
+    adds each file's list under it. With two or more issues in Needs a Look and
+    Look after the library, each has **It's Fine** at the end of its line, marking that one issue alone (on the Needs
+    a look page too; deadwax 2.1.70 or later keeps the ones marked before). None of this is remembered: another album opens with the list folded, Tracks short and each file's changes shut.
   - **Manage's pages** - Needs a look, Server settings and each of its groups,
     People and a person's page - sit in the middle of the page at the same readable width as an album's, scrolling
     with the pointer anywhere across the page. **Library Care** (In nobody's library with it) and the **event log** are
@@ -3262,11 +3290,17 @@ of 3" and **Skip ›** under its chip. Clicking another album while the run last
 something typed it asks **Discard changes?** first (Keep editing leaves the album open selected), and so does a choice
 in Show or Marked fine, which ends the run - never while an apply is still going or the folder is being read again
 after it. The foot has **It's Fine as It Is** at its left on every tab - it marks fine this album's issues, no other's
-- and under Release says "After Apply, Next album takes its place." while an album follows; once a release is
-applied, the purple **Apply** is **Next Album**. The status bar says how many albums need a look - the number beside
-Needs a look in the sidebar - and how many are marked fine, then Navidrome's note. ⌘R reads the library again. While
-the editor holds something typed, the window can't be closed and the page stays under anything opened over it, as
-Edit an album's does.
+- and, with two or more issues left, Release's Needs a Look box has **It's Fine** at the end of each issue's line,
+which marks that one alone (it needs deadwax 2.1.70 or later: an older deadwax forgets the issues marked fine before).
+Any mark, of one issue or all, also counts as looking at the album: a new download stops being New. The foot under
+Release says what's most pressing, as Edit an album's does (a problem, an error, what an Apply did) - on one line,
+cut short when it's long (the pointer and VoiceOver have it whole, and What Apply Does says every problem), with
+**Show** only while it fits - else "After Apply, Next album takes its place." while an album follows; once a release
+is applied, the purple **Apply** is **Next Album**. When the steps are dimmed because the library or your files
+couldn't be read again, the editor says so over its tabs, whichever is open, with **Look Again**. The status bar says
+how many albums need a look - the number beside Needs a look in the sidebar - and how many are marked fine, then
+Navidrome's note. ⌘R reads the library again. While the editor holds something typed, the window can't be closed and
+the page stays under anything opened over it, as Edit an album's does.
 
 ### Library care
 
@@ -9304,6 +9338,76 @@ Queue (View > Queue).
 - **832 Both phones and the Mac.** **Not done yet.** On the Mac: 823 to 831. On Green Anole, then on Ethan's phone (or
   "not done yet"): the phone's Queue is exactly as it was - a tap plays a song, **Edit** at the top gives each row its
   handle and red minus, **Done** ends it, and nothing is selected by a tap.
+
+#### The Mac editor's foot (833-844)
+
+The Mac's Edit album, its Release tab and its foot, as App Design answered them on 3 Dec (see [The Mac
+app](#the-mac-app), "Release, on the Mac"). The phone's Edit album is not changed. Any deadwax, except 840-842: those
+need deadwax 2.1.70 or later. The Mac on macOS 15 or later, with an account that has Edit albums (and Look after the
+library, for 840-842). Open Settings > Manage > Edit an Album and pick an album matched to a pressing.
+
+- **833 Problems in the foot.** **Not done yet.** In Release, choose a pressing with a different number of tracks
+  from the folder's. Without scrolling, the foot's line says "1 problem - see What Apply Does" (or "2 problems…") in
+  amber, with a small **Show** after it, and Revert and Apply still on one row. Click **Show**: the tab scrolls to
+  What Apply Does, and every problem is there in full ("this release has 12 tracks but the folder has 11 - check it's
+  the right edition"); the number in the foot is the number of problems listed there. Then, with the window 1280 wide
+  and the side panel open (the editor at its narrowest), do the same in Needs a look: the foot stays the height it was
+  before, the line on one line - cut short with "…" if it has to be, its whole words on the pointer - and Show beside
+  it only if both fit. Say if the foot ever grows a row because of what the line says, or if Show is ever cut.
+- **834 A failure in the foot.** **Not done yet.** Stop deadwax on the server (Wi-Fi stays on), then change the Year
+  straight away: the foot says "Working out what Apply would do…", then that the changes couldn't be worked out, in
+  red. (With Wi-Fi off the app knows deadwax is out of reach and never tries, so the foot keeps the tab's own line -
+  that's right too.) Start deadwax again; if you can make an Apply fail (or "not done yet"): its error is in the foot,
+  in red. In Needs a look, the same: a long error stays on one line, cut short, and the foot doesn't grow.
+- **835 The result in the foot.** **Not done yet.** Apply a harmless change (the Edition, say): the foot says what was
+  done in green, with Revert and Apply beside it. An Apply that ended with problems says "1 problem - see What Apply
+  Does" in amber instead - never green. If What Apply Does, worked out again after it, finds the same problem, it is
+  listed once and counted once. In Needs a look, the same, with **Next Album** in Apply's place.
+- **836 The list is capped.** **Not done yet.** Search an album with many releases: five show, then **Show 7 More
+  Releases** (however many are left) in a row of its own. Click it: every one shows, and there's no Show Fewer. Choose
+  one past the fifth, then search again: the list is five again, and the folder's own pressing (marked Current) and
+  the one you chose still show, wherever they are in the list. A search with exactly six shows all six, with no button.
+- **837 The changes are open.** **Not done yet.** Choose a pressing: What Apply Does lists each tag once without a
+  click - "date 1980 → 2003" where every file changes the same way, "date 1980 → 2003 on 3 files" where only some
+  files change and all the same way, "title on 11 files" where they differ, a MusicBrainz id by its name alone. **Show
+  Every Change** adds each file's list under it. Open another album: the list is as it first was, each file's changes
+  shut.
+- **838 Richer pressing rows.** **Not done yet.** Each pressing has a small square cover (or the empty face), its
+  title, its facts, and a third line with its label and barcode where MusicBrainz has them - and, for a set, the tracks
+  on each disc ("3 + 3 + 3 + 2"); a one-disc pressing has no count there, only the one at the right. Every row is the
+  same height, an empty third line included. Rest the pointer on one: its status, full date, packaging and any disc
+  titles are in the words that appear.
+- **839 Your files beside the tracks.** **Not done yet.** Choose a pressing: **Tracks**, under Pressing, says "Reading
+  your files…" for a moment, then "11 tracks · 11 files · all within 2 s" - or "… · 2 differ" with only those lines:
+  a file 3 s or more longer or shorter than its track in amber with its seconds ("+4 s"). **Show All Tracks** opens
+  every track beside its file and both lengths. A pressing with a track you don't have shows it as **No file**; a
+  folder with an extra file shows it as **No track**. Choose a pressing MusicBrainz has no track lengths for: the line
+  says "lengths unknown", never "all within 2 s", and Show All Tracks has a dash for each length ("3 lengths unknown"
+  when only some are missing). Apply: Tracks says "Reading your files…" again until they've been read again - never
+  the verdict from before. Open another album: Tracks is short again. After Apply in Needs a Look, Next Album may
+  stay dimmed a moment longer than before while your files are read again. Say if it ever stays dimmed. Then, in
+  Needs a look, on Artwork of an album with no cover, click **Get Cover** and stop deadwax on the server while it's
+  still getting it (or "not done yet" if it's too quick to catch): ‹, Skip and Next Album stay dimmed, and over the
+  tabs - on Artwork itself, not only on Release - the editor says why, with **Look Again**. Say if the steps are ever
+  dimmed with nothing over the tabs saying why. Whenever Tracks says your files couldn't be read, Release has one
+  **Look Again** - Tracks' own, or the one over the tabs - never two; the same on Tags, and on Delete, which says it
+  in words with the Look Again over the tabs (its own Look Again is only for "Couldn't read that folder."). If that
+  folder's read and the library's both fail at once, Delete shows two Look Agains, one for each read - that's meant.
+- **840 Fine for one issue (deadwax 2.1.70 or later).** **Not done yet.** An album with two issues (Needs a Look at
+  the top of Release): each issue has **It's Fine** at the end of its line. Click one: it reads as marked fine ("Marked
+  fine: …"), the other stays, and the album stays in Needs a look. If the album was New, it no longer is. With one
+  issue left there's no It's Fine on its line - only **It's Fine as It Is** under them (in Needs a look, the foot's).
+- **841 An earlier mark is kept (deadwax 2.1.70 or later).** **Not done yet.** Then mark the other issue fine (with
+  It's Fine as It Is): both read as marked fine, the album leaves Needs a look, and it doesn't come back after ⌘R.
+- **842 The whole album's Fine (deadwax 2.1.70 or later).** **Not done yet.** On another album with two issues, **It's
+  Fine as It Is** (Release's Needs a Look box, or the foot in Needs a look): both are marked, the album leaves, and
+  **Ask About It Again** brings both back.
+- **843 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5). The foot's line is read; Show reads "Show the problems
+  in What Apply does". Each pressing row is read whole - title, facts, label, barcode, status, date, packaging. Each
+  It's Fine says its issue: "Mark Not matched to MusicBrainz fine". Tracks' lines read their cells in order.
+- **844 Both phones and the Mac.** **Not done yet.** On the Mac: 833 to 843. On Green Anole, then on Ethan's phone (or
+  "not done yet"): Edit album is exactly as it was - every pressing listed, no Tracks, no It's Fine on an issue's
+  line, What Apply Does' Show Every Change as before.
 
 #### Every cover on the Mac opens full size (845-860)
 

@@ -11,9 +11,10 @@ import SwiftUI
 /// requests and hands the pages what the rules say. EditAlbumModel holds it, one for each folder it holds, and
 /// carries out Apply.
 ///
-/// Its files are read the first time Tags opens, and again whenever the scan reads the folder again (after a write, a
-/// gap, Look again) - the preview describes the files as they were last read, so a write or a gap waits for that read
-/// before Apply comes back (RetagFlow.needsRead). Only the newest read lands.
+/// Its files are read the first time Tags opens - on the Mac, the first time Release or Tags opens (Release's Tracks
+/// box shows their lengths) - and again whenever the scan reads the folder again (after a write, a gap, Look again) -
+/// the preview describes the files as they were last read, so a write or a gap waits for that read before Apply comes
+/// back (RetagFlow.needsRead). Only the newest read lands.
 @MainActor
 @Observable
 final class TagsModel {
@@ -117,7 +118,9 @@ final class TagsModel {
 
     // MARK: reading the files
 
-    /// Tags opened: the files read, once.
+    /// Tags opened - on the Mac, Release or Tags (U4a: Release's Tracks box shows their lengths): the files read,
+    /// once. A first read never makes the flow wait (RetagFlow.couldNotRead ends only a wait there is), so it holds
+    /// no step in queue mode.
     func start() {
         guard !started else { return }
         started = true
@@ -157,7 +160,7 @@ final class TagsModel {
     /// files read again.
     func albumRead(_ fresh: ScanAlbum) {
         album = fresh
-        // never opened: nothing previewed to wait for - the files are read when Tags opens
+        // never started: nothing previewed to wait for - the files are read when they are first wanted (start)
         guard started else {
             flow.read()
             return

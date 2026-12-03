@@ -26,12 +26,11 @@ struct MacDeleteTab: View {
                     MayHaveFinished(reading: model.scan.reading)
                 }
                 // the library couldn't be read again: nothing is deleted until a read lands, said rather than leaving
-                // Delete off with no reason
-                if model.readBlocking != nil || (delete.mayHaveFinished && model.scan.failure != nil) {
-                    HStack(spacing: 8) {
-                        ReadAgainFailed(model: model)
-                    }
-                    .buttonStyle(DWButtonStyle(size: .small))
+                // Delete off with no reason - (U4a, App Design on the double Look again) in words alone,
+                // ReadAgainFailed's own: the editor says it over its tabs too (EditAlbumModel.readFailedOverTabs),
+                // with the page's one Look again
+                if let failure = model.readBlocking ?? (delete.mayHaveFinished ? model.scan.failure : nil) {
+                    ErrorNote(text: failure)
                 }
                 HStack(alignment: .top, spacing: 12) {
                     FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 120)
@@ -99,6 +98,7 @@ struct MacDeleteTab: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                // the summary's own read: Look again asks it again - a read the editor's waits neither say nor make
                 if let failure = delete.readFailure {
                     ErrorNote(text: failure)
                     Button(EditWords.lookAgain.titled) {

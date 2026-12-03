@@ -85,24 +85,29 @@ struct MacAlbumEditor<Bar: View>: View {
         let edit = Managing.albumEdit(server.access.permissions)
         let tabs = EditAlbumPage.tabs(editors: edit.editors, delete: edit.delete)
         let showing = EditAlbumPage.shown(tab, in: tabs)
-        VStack(alignment: .leading, spacing: 0) {
-            MacEditHeader(model: model, album: album, beside: layout.headerBeside) { bar }
-            waits
-            if !tabs.isEmpty {
-                MacFolderTabs(tabs: tabs, words: { (part: AlbumEdit.Part) -> String in part.label },
-                              chosen: Binding(get: { showing }, set: { (part: AlbumEdit.Part) -> Void in tab = part }),
-                              spoken: EditAlbumPage.Words.parts)
-            }
-            ScrollView {
-                tabContent(showing, album: album, editors: edit.editors)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(DWPalette.panel)
-            // (R10's review) the foot is the tab's: Release's Revert and Apply only with Edit albums, as the tab and the
-            // phone's foot are gated - (R11) Tags' Revert and Apply, Delete's Delete permanently (with Look after the
-            // library), Artwork's and Lyrics' line alone
-            if showing != .release || edit.editors {
-                MacEditFooter(model: model, album: album, part: showing, queue: queue)
+        // (U4a) the foot's Show brings Release's What Apply does into the tab's scroll's view
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            VStack(alignment: .leading, spacing: 0) {
+                MacEditHeader(model: model, album: album, beside: layout.headerBeside) { bar }
+                waits
+                if !tabs.isEmpty {
+                    MacFolderTabs(tabs: tabs, words: { (part: AlbumEdit.Part) -> String in part.label },
+                                  chosen: Binding(get: { showing }, set: { (part: AlbumEdit.Part) -> Void in tab = part }),
+                                  spoken: EditAlbumPage.Words.parts)
+                }
+                ScrollView {
+                    tabContent(showing, album: album, editors: edit.editors)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DWPalette.panel)
+                // (R10's review) the foot is the tab's: Release's Revert and Apply only with Edit albums, as the tab and
+                // the phone's foot are gated - (R11) Tags' Revert and Apply, Delete's Delete permanently (with Look after
+                // the library), Artwork's and Lyrics' line alone
+                if showing != .release || edit.editors {
+                    MacEditFooter(model: model, album: album, part: showing, queue: queue) {
+                        proxy.scrollTo(MacReleaseTab.whatApplyDoes, anchor: .top)
+                    }
+                }
             }
         }
     }
@@ -131,9 +136,12 @@ struct MacAlbumEditor<Bar: View>: View {
     }
 
     /// The waits said over the tabs, as the sheet's root says them: an apply that never answered - (R11) or a Get, on
-    /// any tab - the library that couldn't be read again, with Look again.
+    /// any tab - the library that couldn't be read again, with Look again. (U4a's second look) Tags' read of the files
+    /// too: it holds ‹, Skip and Next album (EditAlbumModel.stepGate), so it is said on every tab - Artwork's and
+    /// Lyrics' after a Get, Release's with no pressing chosen - in Tags' words (EditAlbumModel.readBlocking,
+    /// readFailedOverTabs).
     @ViewBuilder private var waits: some View {
-        let failed = model.scan.failure != nil || model.retag?.flow.readFailed == true
+        let failed = model.readFailedOverTabs
         let unanswered = model.retag?.flow.mayHaveFinished == true || model.unansweredGet != nil
         if unanswered || failed {
             VStack(alignment: .leading, spacing: 6) {

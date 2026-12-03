@@ -178,7 +178,9 @@ struct MacTagsTab: View {
     // MARK: the files read
 
     /// The files reading, or not read - "Reading the files…", the read's failure with Look again (the files' own read's,
-    /// or the scan's that a write waits for) - and an apply that never answered.
+    /// or the scan's that a write waits for) - and an apply that never answered. (U4a, App Design on the double Look
+    /// again) One Look again on the page: while the editor says the failure over its tabs
+    /// (EditAlbumModel.readFailedOverTabs) its words alone here, as Release's Tracks box.
     @ViewBuilder private var readState: some View {
         let failure = tags.readFailure ?? (tags.flow.readFailed ? model.scan.failure ?? EditWords.readFailed : nil)
         if tags.flow.mayHaveFinished || (tags.files == nil && tags.reading) || failure != nil {
@@ -195,14 +197,16 @@ struct MacTagsTab: View {
                 }
                 if let failure {
                     ErrorNote(text: failure)
-                    Button(EditWords.lookAgain.titled) {
-                        Task {
-                            await model.lookUp()
-                            await tags.readFiles()
+                    if !model.readFailedOverTabs {
+                        Button(EditWords.lookAgain.titled) {
+                            Task {
+                                await model.lookUp()
+                                await tags.readFiles()
+                            }
                         }
+                        .buttonStyle(DWButtonStyle(size: .small))
+                        .disabled(!model.online || tags.reading || model.scan.reading)
                     }
-                    .buttonStyle(DWButtonStyle(size: .small))
-                    .disabled(!model.online || tags.reading || model.scan.reading)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

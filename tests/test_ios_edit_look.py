@@ -137,7 +137,12 @@ def test_apply_is_the_sheets_own_and_sends_no_plan():
     assert re.findall(r"public let (\w+):", request) == ["albumPath", "release", "fetchArt"]
     # Apply is off while any other write runs, on both devices alike
     gate = ".disabled(!retag.canApply || model.tagsApplying || model.getting || model.deleting)"
-    assert gate in foot and gate in mac
+    assert gate in foot
+    # (U4a) the Mac's the same rule, one function its button reads (U4b's ⌘S reads it too)
+    assert ("private func releaseApplyOff(_ retag: RetagModel) -> Bool { !retag.canApply || model.tagsApplying || "
+            "model.getting || model.deleting }") in mac
+    assert ".buttonStyle(DWButtonStyle(kind: .pri)) .disabled(releaseApplyOff(retag))" in mac
+    assert mac.count("releaseApplyOff(") == 2
     # the Mac's search field's Return finds releases, never applies
     tab = flat(bare(source(TAB)))
     assert re.findall(r"\.onSubmit \{ ([^}]*?) ?\}", tab) == ["findReleases()"]
@@ -496,8 +501,9 @@ def test_the_macs_foot_is_the_persons_permissions():
     editor = flat(bare(source(EDITOR)))
     assert "case .release: if editors, let retag = model.retag { MacReleaseTab(" in editor
     assert "tabContent(showing, album: album, editors: edit.editors)" in editor
+    # (U4a) its Show bringing Release's What Apply does into the scroll's view
     assert ("if showing != .release || edit.editors { MacEditFooter(model: model, album: album, part: showing, "
-            "queue: queue) }") in editor
+            "queue: queue) { proxy.scrollTo(MacReleaseTab.whatApplyDoes, anchor: .top) } }") in editor
     assert editor.count("MacEditFooter(") == 1
     root = flat(body(bare(source(SHEET)), "struct EditAlbumRoot: View {"))
     assert ("if edit.editors, let retag = model.retag { page.phoneFoot { EditQueueBar.above(queue) { "
