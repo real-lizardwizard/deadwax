@@ -114,9 +114,9 @@ public struct PullShuffle: Sendable, Equatable {
 /// its switch: the whole library, or while deadwax can't be reached every song on this phone - or one album's or
 /// playlist's - its own page: its songs, or only those of it on this phone.
 ///
-/// (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") The Library's pages no longer shuffle: their
-/// pull plays a random album, shown in a band (RandomAlbumAhead, RandomPullWords), and `.library`'s words are drawn
-/// nowhere now - kept, with the device words' snapshot that holds them. `.page` is as it was.
+/// (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") The iPhone's Library pages no longer shuffle:
+/// their pull plays a random album, shown in a band (RandomAlbumAhead, RandomPullWords). (After review, App Design's
+/// ruling) The Mac's borrowed phone pages keep `.library`'s pull, words and all, exactly as before. `.page` is as it was.
 public enum PullShuffleOf: Sendable, Equatable {
     case library
     case page
@@ -213,8 +213,11 @@ public enum RandomPullWords {
     public static let release = "Release to play"
     public static let finding = "Finding an album…"
     public static let noAlbums = "No albums here to play"
+    /// (After review - App Design's ruling, iphone-redesign.md "The random-album pull, ruled 2 Dec from its build")
+    /// VoiceOver's action on a page with the pull: a menu item's words, which the app titles ("Play a Random Album").
+    public static let playRandomAlbum = "Play a random album"
     /// Offline with nothing downloaded - the rule's "this iPhone" (the device named, where `pullHere` says "phone"); the
-    /// Mac has no pull, and would say "this Mac".
+    /// Mac's pull shuffles, and would say "this Mac".
     public static func nothingHere(_ device: Device) -> String {
         "Nothing on this \(device == .mac ? "Mac" : "iPhone") to play"
     }

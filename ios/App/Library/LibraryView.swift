@@ -13,8 +13,9 @@ import SwiftUI
 /// first page of the order, and on it again for a new person; after that, on the one last shown. Pulling a page down
 /// shuffled your library (2.8's PullShuffle; 3.5's graphic); since 2 Dec (notes/ios.md "The Library's pull plays a
 /// random album (2 Dec)") it plays a random album from the side shown, shown in a band before the release
-/// (RandomPullBandView, RandomAlbumModel) - the iPhone's alone. It never refreshes: the Library refreshes itself as it
-/// shows, and the •••'s Refresh asks now.
+/// (RandomPullBandView, RandomAlbumModel) - the iPhone's alone, VoiceOver's way to it an action (Play a Random Album);
+/// the Mac's borrowed phone pages still shuffle (after review, App Design's ruling). It never refreshes: the Library
+/// refreshes itself as it shows, and the •••'s Refresh asks now.
 ///
 /// THE TOP (the squared look, 14 Nov - LibraryTop): James, "the search bar is kinda in the way". Since the redesign's
 /// slice R2b (notes/ios.md "The redesign, slice R2b: the Library's top, one row again"; James, 25 Nov: "The top of the
@@ -360,7 +361,7 @@ struct LibraryView<Desk: View>: View {
                         // identified by the page itself, not its `id` string: scrollPosition(id:) matches the views' ids
                         // against its binding's type, LibraryPage
                         ForEach(order, id: \.self) { (each: LibraryPage) in
-                            pageView(each, albums: list, current: each == shownPage)
+                            pageView(each, albums: list, can: can, current: each == shownPage)
                                 .containerRelativeFrame([.horizontal, .vertical])
                         }
                     }
@@ -468,7 +469,7 @@ struct LibraryView<Desk: View>: View {
     }
 
     @ViewBuilder
-    private func pageView(_ each: LibraryPage, albums: AlbumList, current: Bool) -> some View {
+    private func pageView(_ each: LibraryPage, albums: AlbumList, can: ShuffleCan, current: Bool) -> some View {
         let pulls = current && onScreen
         // (R2b) Yours | All at the end of each page's line, where it shows
         let sides = sideChoice
@@ -476,34 +477,40 @@ struct LibraryView<Desk: View>: View {
         case .albums:
             ZStack {
                 AlbumsScreen(list: albums, page: AlbumsScreen.Page(typed: $findAlbums, current: current,
-                                                                   pull: pull(albumsPull, on: pulls), sides: sides))
+                                                                   pull: pull(albumsPull, on: pulls, can: can),
+                                                                   sides: sides))
                     // another scope (or Downloaded) is another list: its own place in it
                     .id(albums)
             }
         case .playlists:
-            PlaylistsPage(typed: $findPlaylists, current: current, pull: pull(playlistsPull, on: pulls),
+            PlaylistsPage(typed: $findPlaylists, current: current, pull: pull(playlistsPull, on: pulls, can: can),
                           newSheet: $newPlaylist, sides: sides)
         case .artists:
             // (R2) on All, the collection's artists
             ArtistsScreen(page: ArtistsScreen.Page(
-                typed: $findArtists, current: current, pull: pull(artistsPull, on: pulls),
+                typed: $findArtists, current: current, pull: pull(artistsPull, on: pulls, can: can),
                 scope: side.artistsScope, sides: sides))
                 .id(side)
         case .songs:
             SongsScreen(page: SongsScreen.Page(
-                typed: $findSongs, current: current, pull: pull(songsPull, on: pulls), sides: sides))
+                typed: $findSongs, current: current, pull: pull(songsPull, on: pulls, can: can), sides: sides))
         }
     }
 
-    /// (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") A page's pull: on every page of the
-    /// switch, the one random album from the side shown, played in the lift that releases it - nil on the Mac, which has
-    /// no pull (App Design's rule), and on iOS 17, which reads no pull.
-    private func pull(_ state: ShufflePull, on: Bool) -> LibraryPull? {
+    /// (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") A page's pull: on the iPhone, on every
+    /// page of the switch, the one random album from the side shown, played in the lift that releases it (nil on iOS 17,
+    /// which reads no pull). (After review - App Design's ruling, iphone-redesign.md "The random-album pull, ruled 2 Dec
+    /// from its build") On the Mac, its borrowed phone pages keep the Library's Shuffle exactly as before 2 Dec: the
+    /// ring, `.library`'s words, armed by what the Shuffle `can` do, the release the •••'s Shuffle - and nothing random
+    /// is drawn or asked ahead there.
+    private func pull(_ state: ShufflePull, on: Bool, can: ShuffleCan) -> LibraryPagePull? {
+        if Platform.mac { return .shuffle(state: state, can: can, on: on, start: shuffleNow) }
         guard pullsHere else { return nil }
-        return LibraryPull(state: state, random: randomAlbum, on: on, start: playRandom)
+        return .random(LibraryPull(state: state, random: randomAlbum, on: on, start: playRandom,
+                                   began: { retryRandom() }, asked: playRandomAsked))
     }
 
-    /// (2 Dec) The Library's pages pull here: the iPhone, on iOS 18.
+    /// (2 Dec) The Library's pages pull a random album here: the iPhone, on iOS 18.
     private var pullsHere: Bool { !Platform.mac && PullShuffling.available }
 
     /// (2 Dec) Where the pull's album is picked from (Core's RandomAlbumPick.from): while deadwax answers, the side
@@ -516,15 +523,25 @@ struct LibraryView<Desk: View>: View {
     /// (2 Dec) The pull's album looked at again - the Library shown (it appearing, its tab picked, the app back in front
     /// on it, a new person), or what it hangs on changed (RandomPickWatch): kept while it may still be played, else
     /// another picked and its songs asked. The side's albums as the Library holds them, or, offline, the downloaded ones
-    /// with a song here to play - never the side's (Core's RandomAlbumPick.albums).
-    private func lookRandom() {
+    /// with a song here to play - never the side's (Core's RandomAlbumPick.albums). (After review) ••• > Refresh looks
+    /// too; `retrying`, the one try after a failed ask's wait.
+    private func lookRandom(retrying: Bool = false) {
         guard pullsHere else { return }
         let from = randomFrom
         let albums = RandomAlbumPick.albums(from, side: library.albums(side == .all ? .store : library.scope)?.albums,
                                             downloaded: from == .downloaded ? downloads.downloadedAlbums : [],
                                             playable: { (id: String) -> Bool in hereToPlay(id) != nil })
         randomAlbum.look(from: from, albums: albums, playing: player.current?.track.albumId, client: server.client,
-                         player: player, here: { (album: IndexAlbum) -> (Album, [Song])? in hereToPlay(album.id) })
+                         player: player, here: { (album: IndexAlbum) -> (Album, [Song])? in hereToPlay(album.id) },
+                         again: { retryRandom(retrying: true) }, retrying: retrying)
+    }
+
+    /// (After review) The pull's album looked at again after its ask failed, or it was given up on - a pull starting,
+    /// VoiceOver's Play a Random Album, or (`retrying`) the one try after a failed ask's wait (RandomAlbumModel) - only
+    /// while the Library shows and the pick has failed. The band keeps saying "Finding an album…" meanwhile.
+    private func retryRandom(retrying: Bool = false) {
+        guard onScreen, randomAlbum.stalled else { return }
+        lookRandom(retrying: retrying)
     }
 
     /// (2 Dec) A downloaded album's kept answer and its songs on this phone, in its order (OfflineAlbum.playable, as its
@@ -704,10 +721,10 @@ struct LibraryView<Desk: View>: View {
 
     // MARK: doing
 
-    /// The Shuffle - the •••'s tap (and a pull's release, until 2 Dec) - started here, in that call, nothing awaited
-    /// first: the first page in hand played as a library's shuffle at the songs level (2.8) - on All (R2) the
-    /// collection's, All songs' - or, while deadwax can't be reached, every song on this phone shuffled as a playlist's
-    /// Shuffle is (question 22). Nothing when neither can.
+    /// The Shuffle - the •••'s tap (and a pull's release: the iPhone's until 2 Dec, the Mac's still) - started here, in
+    /// that call, nothing awaited first: the first page in hand played as a library's shuffle at the songs level (2.8) -
+    /// on All (R2) the collection's, All songs' - or, while deadwax can't be reached, every song on this phone shuffled
+    /// as a playlist's Shuffle is (question 22). Nothing when neither can.
     private func shuffleNow() {
         switch shuffleCan {
         case .ready:
@@ -732,15 +749,32 @@ struct LibraryView<Desk: View>: View {
     /// as this one is taken, its songs asked now. Nothing when none are in hand.
     private func playRandom() {
         guard let taken = randomAlbum.take(from: randomFrom, client: server.client, player: player,
-                                           here: { (album: IndexAlbum) -> (Album, [Song])? in hereToPlay(album.id) })
+                                           here: { (album: IndexAlbum) -> (Album, [Song])? in hereToPlay(album.id) },
+                                           again: { retryRandom(retrying: true) })
         else { return }
         player.play(songs: taken.songs, album: taken.album, at: 0, shuffle: false)
+    }
+
+    /// (After review - App Design's ruling) VoiceOver's Play a Random Album, on a page with the random pull: with the
+    /// pick's songs in hand, what a release does - the same take and play, in this call, nothing awaited first; without,
+    /// the band's line said ("Finding an album…", "No albums here to play", "Nothing on this iPhone to play") and nothing
+    /// played - and a pick that failed looked at again, as a pull starting does.
+    private func playRandomAsked() {
+        let band = randomAlbum.band
+        guard band.armable else {
+            Notice.announce(RandomPullWords.line(.idle, band: band, device: Platform.device))
+            retryRandom()
+            return
+        }
+        playRandom()
     }
 
     /// The •••'s Refresh: the side's albums, the playlists and the artists asked now, whatever their age - and (slice
     /// 5) the Songs page's first page, once it has been shown - or, while deadwax can't be reached, whether it is back
     /// (a probe at once).
     private func refresh() {
+        // (after review) the pull's album too: a pick that failed, or was given up on, is picked again
+        lookRandom()
         guard reachability.online else {
             reachability.tryNow()
             return

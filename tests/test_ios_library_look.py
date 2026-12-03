@@ -333,7 +333,8 @@ def test_the_switch_moves_the_pager_and_downloaded_is_in_the_more():
     assert "sections.append([albumsPage == .downloaded ? .albums(scope) : .downloaded])" in switch
     more = flat(body(view, "private func more("))
     assert "albumsPage: albums == .downloaded ? .downloaded : .albums" in more
-    # and each page still pulls to shuffle
+    # and each page still pulls - a random album on the iPhone, the Library's Shuffle on the Mac's borrowed pages
+    # (test_ios_random_pull.py)
     for name in ("Library/AlbumsScreen.swift", "Library/ArtistsScreen.swift", "Library/SongsScreen.swift"):
         assert ".pullsToShuffle(" in bare(source(name)), name
 
@@ -973,8 +974,7 @@ def test_a_chosen_all_stays_all_when_deadwax_drops_out():
     # deadwax coming back with Yours' Albums still Downloaded: All's Albums is the collection's all the same
     pager = flat(body(view, "private func pager(albums: AlbumList)"))
     assert "let list = side.albums(albums)" in pager
-    # (2 Dec) no `can:` - the pages' pull plays a random album now, the Shuffle the •••'s alone
-    assert "pageView(each, albums: list, current: each == shownPage)" in pager
+    assert "pageView(each, albums: list, can: can, current: each == shownPage)" in pager
 
 
 def test_all_is_wired_to_the_collections_albums_artists_and_shuffle():

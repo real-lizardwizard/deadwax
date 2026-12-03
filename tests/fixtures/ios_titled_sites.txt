@@ -342,6 +342,7 @@ Library/LibraryView.swift | LibrarySwitchWords.orderTitle | table: LibrarySwitch
 Library/LibraryView.swift | NavidromeGate.setUp | table: NavidromeGate.setUp
 Library/LibraryView.swift | NavidromeGate.tryAgain | table: NavidromeGate.tryAgain
 Library/LibraryView.swift | item.words(personal: personal) | table: LibraryMenuItem.words
+Library/RandomPullBandView.swift | RandomPullWords.playRandomAlbum | table: RandomPullWords.playRandomAlbum
 Library/SongsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Library/SongsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Library/SongsScreen.swift | SongWords.title(personal: personal) | table: SongWords.title

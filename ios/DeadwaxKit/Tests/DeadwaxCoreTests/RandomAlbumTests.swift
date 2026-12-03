@@ -3,9 +3,11 @@ import Testing
 
 /// The Library's pull plays a random album (notes/ios.md "The Library's pull plays a random album (2 Dec)"; App Design's
 /// rule, iphone-redesign.md "Changed 27 Nov: a pull on the Library plays a random album"): which album is picked - never
-/// the one playing, never the last pick, giving way at one album and at two, from the side's albums or the downloaded
-/// ones offline, the chance handed in - and the pick asked ahead: the band's states, its words and the accent, and a pull
-/// that never arms without the album's songs in hand. Every mutating call is made before its `#expect`, never inside one.
+/// the one playing, never the one the pull played last, giving way at one album and at two, from the side's albums or
+/// the downloaded ones offline, the chance handed in - and the pick asked ahead: the band's states, its words and the
+/// accent, and a pull that never arms without the album's songs in hand. (After review) A failed pick tried again, what
+/// the pages draw changed only when it changes, a side change replacing a pick on both sides, a lift with nothing to take,
+/// and "the last" the album played. Every mutating call is made before its `#expect`, never inside one.
 @Suite struct RandomAlbumTests {
     // MARK: helpers
 
@@ -205,7 +207,7 @@ import Testing
         // b began playing some other way: never b
         let playing = ahead.look(from: .scope(.yours), albums: albums, playing: "b", now: 10, random: { _ in 0 },
                                  inHand: Self.nothingInHand)
-        #expect(playing?.album == "a" && ahead.last == "b" && !ahead.band.armable)
+        #expect(playing?.album == "a" && ahead.last == nil && !ahead.band.armable, "b was never played by the pull")
         // an older ask's answer lands: dropped
         _ = ahead.answered(ask, album: Self.answer(albums[1], songs: 4), now: 11, random: { _ in 0 },
                            inHand: Self.nothingInHand)
@@ -215,8 +217,8 @@ import Testing
         #expect(ahead.band.armable)
         // as old as the Shuffle's first page lets one be: picked again
         let old = ahead.look(from: .scope(.yours), albums: albums, playing: "b",
-                             now: 12 + Double(ShuffleAhead.freshSeconds), random: { _ in 0 }, inHand: Self.nothingInHand)
-        #expect(old?.album == "c", "not b (playing), not a (the last pick)")
+                             now: 12 + Double(ShuffleAhead.freshSeconds), random: { _ in 1 }, inHand: Self.nothingInHand)
+        #expect(old != nil && old?.serial != playing?.serial && old?.album == "c", "asked anew, never b (playing)")
         // the other side: from its albums
         let all = [Self.index("x"), Self.index("y")]
         let side = ahead.look(from: .scope(.store), albums: all, playing: "b", now: 700, random: { _ in 0 },
@@ -243,7 +245,9 @@ import Testing
                                        random: { _ in 0 }, inHand: Self.nothingInHand)
         let third = try #require(madeThird)
         let gaveUp = ahead.answered(third, album: nil, now: 3, random: { _ in 0 }, inHand: Self.nothingInHand)
-        #expect(gaveUp == nil && ahead.pick?.failed == true && ahead.band == .finding)
+        #expect(gaveUp == nil && ahead.pick?.failed == true && ahead.stalled && ahead.band == .finding)
+        // each passed over is never "the last": that is the album the pull played
+        #expect(ahead.last == nil)
         let shown = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 4, random: { _ in 0 },
                                inHand: Self.nothingInHand)
         #expect(shown != nil, "picked again as the Library shows")
@@ -372,6 +376,9 @@ import Testing
         #expect(RandomPullWords.facts(artist: "Pink Floyd", year: 1975, songs: 5) == "Pink Floyd · 1975 · 5 songs")
         #expect(RandomPullWords.facts(artist: "Pink Floyd", year: nil, songs: 1) == "Pink Floyd · 1 song")
         #expect(RandomPullWords.facts(artist: "", year: 0, songs: 2) == "2 songs")
+        // (after review) VoiceOver's action: a menu item's words, which the app titles
+        #expect(RandomPullWords.playRandomAlbum == "Play a random album")
+        #expect(RandomPullWords.playRandomAlbum.titled == "Play a Random Album")
         // sentence case, never titled: each word as App Design wrote it
         for word in [RandomPullWords.pull, RandomPullWords.release, RandomPullWords.finding, RandomPullWords.noAlbums,
                      RandomPullWords.nothingHere(.iPhone)] {
@@ -391,5 +398,159 @@ import Testing
                 #expect(!RandomPullWords.accent(phase, band: band), "\(band) \(phase)")
             }
         }
+    }
+
+    // MARK: after review
+
+    @Test func aFailedPickIsTriedOnceMoreThenWaitsForALook() throws {
+        let albums = [Self.index("a"), Self.index("b"), Self.index("c")]
+        var ahead = RandomAlbumAhead()
+        let madeFirst = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 0, random: { _ in 0 },
+                                   inHand: Self.nothingInHand)
+        let first = try #require(madeFirst)
+        #expect(!ahead.stalled)
+        // the ask failed (a cold open over WireGuard): "Finding an album…", nothing arms - and one more try, after a
+        // short wait
+        let tryAgain = ahead.failed(first)
+        #expect(tryAgain && ahead.stalled && ahead.band == .finding && !ahead.band.armable)
+        #expect(RandomAlbumAhead.retryAfter > 0 && RandomAlbumAhead.retryAfter <= 10)
+        // that try: another album, never the one that failed while there is another
+        let madeRetry = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 5, random: { _ in 0 },
+                                   inHand: Self.nothingInHand, retrying: true)
+        let retry = try #require(madeRetry)
+        #expect(retry.album != first.album && !ahead.stalled)
+        // it failed too: no further try of its own - the band waits for a look
+        let tryOnce = ahead.failed(retry)
+        #expect(!tryOnce && ahead.stalled)
+        // a look the person starts - a pull starting, ••• > Refresh, the Library shown - picks again, with its own try
+        let madePulled = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 9, random: { _ in 0 },
+                                    inHand: Self.nothingInHand)
+        let pulled = try #require(madePulled)
+        #expect(!ahead.stalled)
+        let tryAfterPull = ahead.failed(pulled)
+        #expect(tryAfterPull)
+        // its try lands: the songs in hand, and the next failure has its try again
+        let madeLanded = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 14, random: { _ in 0 },
+                                    inHand: Self.nothingInHand, retrying: true)
+        let landed = try #require(madeLanded)
+        _ = ahead.answered(landed, album: Self.answer(albums.first { $0.id == landed.album }!, songs: 2), now: 15,
+                           random: { _ in 0 }, inHand: Self.nothingInHand)
+        #expect(ahead.band.armable && !ahead.stalled)
+        let madeTaken = ahead.take(now: 16, random: { _ in 0 }, inHand: Self.nothingInHand)
+        let next = try #require(madeTaken?.next)
+        let tryNext = ahead.failed(next)
+        #expect(tryNext)
+        // an ask no longer the newest: nothing tried
+        let stale = ahead.failed(first)
+        #expect(!stale)
+        // given up after empty albums in a row: stalled, and a look picks again
+        var empty = RandomAlbumAhead()
+        let madeEmpty = empty.look(from: .scope(.yours), albums: albums, playing: nil, now: 0, random: { _ in 0 },
+                                   inHand: Self.nothingInHand)
+        var ask = try #require(madeEmpty)
+        for at in 1..<RandomAlbumAhead.tries {
+            let madeNext = empty.answered(ask, album: nil, now: Double(at), random: { _ in 0 }, inHand: Self.nothingInHand)
+            ask = try #require(madeNext)
+        }
+        let gaveUp = empty.answered(ask, album: nil, now: 9, random: { _ in 0 }, inHand: Self.nothingInHand)
+        #expect(gaveUp == nil && empty.stalled && empty.band == .finding)
+        let again = empty.look(from: .scope(.yours), albums: albums, playing: nil, now: 10, random: { _ in 0 },
+                               inHand: Self.nothingInHand)
+        #expect(again != nil && !empty.stalled)
+    }
+
+    @Test func aLookThatChangesNothingChangesNothingThePagesDraw() throws {
+        let albums = [Self.index("a"), Self.index("b"), Self.index("c")]
+        var ahead = RandomAlbumAhead()
+        #expect(ahead.shown == RandomAlbumAhead.Shown(), "nothing looked at: Finding, no album played")
+        let madeAsk = ahead.look(from: .scope(.yours), albums: albums, playing: "a", now: 0, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        let ask = try #require(madeAsk)
+        _ = ahead.answered(ask, album: Self.answer(albums[1], songs: 3), now: 1, random: { _ in 0 },
+                           inHand: Self.nothingInHand)
+        let before = ahead.shown
+        #expect(before.band.armable)
+        // a song changing (another album playing, not the pick), the same list looked at again, a minute on: the pick
+        // kept, and what the pages draw the same
+        let songChanged = ahead.look(from: .scope(.yours), albums: albums, playing: "c", now: 30, random: { _ in 2 },
+                                     inHand: Self.nothingInHand)
+        #expect(songChanged == nil && ahead.shown == before)
+        let same = ahead.look(from: .scope(.yours), albums: albums, playing: "c", now: 60, random: { _ in 2 },
+                              inHand: Self.nothingInHand)
+        #expect(same == nil && ahead.shown == before)
+        // the pick starting to play some other way: it changes
+        let replaced = ahead.look(from: .scope(.yours), albums: albums, playing: "b", now: 90, random: { _ in 0 },
+                                  inHand: Self.nothingInHand)
+        #expect(replaced != nil && ahead.shown != before && ahead.shown.band == .finding)
+    }
+
+    @Test func aPickOnBothSidesIsReplacedWhenTheSideChanges() throws {
+        // Yours is within All: the pick, a, is on both sides
+        let yours = [Self.index("a"), Self.index("b")]
+        let all = [Self.index("a"), Self.index("b"), Self.index("c"), Self.index("d")]
+        var ahead = RandomAlbumAhead()
+        let madeAsk = ahead.look(from: .scope(.yours), albums: yours, playing: nil, now: 0, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        let ask = try #require(madeAsk)
+        #expect(ask.album == "a")
+        _ = ahead.answered(ask, album: Self.answer(yours[0], songs: 2), now: 1, random: { _ in 0 },
+                           inHand: Self.nothingInHand)
+        #expect(ahead.band.armable)
+        // All chosen, its albums not in hand yet: Yours' pick is never shown or played there
+        let waiting = ahead.look(from: .scope(.store), albums: nil, playing: nil, now: 2, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        #expect(waiting == nil && ahead.band == .finding && !ahead.band.armable)
+        let early = ahead.take(now: 3, random: { _ in 0 }, inHand: Self.nothingInHand)
+        #expect(early == nil)
+        // back on Yours before All's albums came: its pick, kept, arms at once
+        let back = ahead.look(from: .scope(.yours), albums: yours, playing: nil, now: 3, random: { _ in 1 },
+                              inHand: Self.nothingInHand)
+        #expect(back == nil && ahead.band.armable && ahead.pick?.serial == ask.serial)
+        // All again, its albums in hand: a is among them, and still the pick is made anew, from All - asked again
+        _ = ahead.look(from: .scope(.store), albums: nil, playing: nil, now: 4, random: { _ in 0 },
+                       inHand: Self.nothingInHand)
+        let madeAll = ahead.look(from: .scope(.store), albums: all, playing: nil, now: 4, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        let fromAll = try #require(madeAll)
+        #expect(fromAll.serial != ask.serial && ahead.pick?.from == .scope(.store) && ahead.band == .finding)
+    }
+
+    @Test func aLiftThatPlayedNothingShowsNoAlbum() throws {
+        let albums = [Self.index("a"), Self.index("b"), Self.index("c")]
+        var ahead = RandomAlbumAhead()
+        let madeAsk = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 0, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        let ask = try #require(madeAsk)
+        _ = ahead.answered(ask, album: Self.answer(albums[0], songs: 2), now: 1, random: { _ in 0 },
+                           inHand: Self.nothingInHand)
+        let madeFirst = ahead.take(now: 2, random: { _ in 0 }, inHand: Self.nothingInHand)
+        _ = try #require(madeFirst)
+        #expect(ahead.face(.released) == .album(RandomPullAlbum(id: "a", name: "Album a", coverArt: "al-a",
+                                                                facts: "Artist a · 2 songs")))
+        // the next pick's songs not in hand, and a lift that takes nothing (the band changed under the finger): the page
+        // settles with no album, and no accent
+        let nothing = ahead.take(now: 3, random: { _ in 0 }, inHand: Self.nothingInHand)
+        #expect(nothing == nil && ahead.taken == nil)
+        #expect(ahead.face(.released) == .finding)
+        #expect(!RandomPullWords.accent(.released, band: ahead.face(.released)))
+        #expect(RandomPullWords.line(.released, band: ahead.face(.released), device: .iPhone) == RandomPullWords.finding)
+    }
+
+    @Test func theLastIsTheAlbumThePullPlayed() throws {
+        let albums = [Self.index("a"), Self.index("b"), Self.index("c")]
+        var ahead = RandomAlbumAhead()
+        let madeAsk = ahead.look(from: .scope(.yours), albums: albums, playing: nil, now: 0, random: { _ in 0 },
+                                 inHand: Self.nothingInHand)
+        let ask = try #require(madeAsk)
+        _ = ahead.answered(ask, album: Self.answer(albums[0], songs: 2), now: 1, random: { _ in 0 },
+                           inHand: Self.nothingInHand)
+        // released: a plays, and is the last; the next pick b
+        let madeTaken = ahead.take(now: 2, random: { _ in 0 }, inHand: Self.nothingInHand)
+        let taken = try #require(madeTaken)
+        #expect(taken.album.id == "a" && ahead.last == "a" && taken.next?.album == "b")
+        // b played from its own page: b replaced - and a, played by the pull last, still not picked straight back
+        let replaced = ahead.look(from: .scope(.yours), albums: albums, playing: "b", now: 3, random: { _ in 0 },
+                                  inHand: Self.nothingInHand)
+        #expect(replaced?.album == "c" && ahead.last == "a", "never a straight back: it is the last the pull played")
     }
 }

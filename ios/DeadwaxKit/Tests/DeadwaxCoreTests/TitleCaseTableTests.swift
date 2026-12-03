@@ -335,6 +335,7 @@ struct TitleCaseTableTests {
         ("Pressings.tryAgain", [Pressings.tryAgain]),
         ("QueuePageWords.heading", ["Still to play", "Still to play, again"].map(QueuePageWords.heading)),
         ("QueuePickWords.cancel", [QueuePickWords.cancel]),
+        ("RandomPullWords.playRandomAlbum", [RandomPullWords.playRandomAlbum]),
         ("RequestColumns.title", RequestColumns.Column.allCases.map(RequestColumns.title)),
         ("RequestWords.clearDone", [RequestWords.clearDone]),
         ("RequestWords.gettingAlbums", [RequestWords.gettingAlbums]),

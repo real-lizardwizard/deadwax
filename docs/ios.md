@@ -24,7 +24,7 @@ Phase 4's Library: **playlists** - yours and those shared with you, played as th
 to, edited and deleted on the phone as in the web app, and downloaded to play with no connection, kept in step as they
 change (see [Playlists](#playlists)); the Library's switch - Albums | Playlists | Artists, and Songs with logins off
 (with them on, every song is under All music > All songs), swiped between, in the order you choose - and a pull down
-that shuffles your whole library (see [The Library](#the-library)); **artists** - your artists, and an artist's page
+that plays one random album, shown to you first, with Shuffle in the ••• (see [The Library](#the-library)); **artists** - your artists, and an artist's page
 with their albums, Play and Shuffle, and (with a Last.fm key on deadwax) their listeners and Top Songs (see
 [Artists](#artists)); and **songs** - every song, a page at a time, each
 opening its album (see [Songs](#songs)). **This is app 0.11, Phase 5's Search**: your library and MusicBrainz searched
@@ -985,13 +985,15 @@ whichever page you pull: never a random artist or playlist.
 
 - **From the side you're on**: your library on **Yours**, all music on **All** (without a library of your own, the
   collection's albums).
-- **A new pick each time**: never the album playing now, and never the one it picked last; otherwise plain chance, with
-  no weighting by plays. With only two albums it's never the one playing, and with only one it plays that one even if
-  it's playing.
+- **A new pick each time**: never the album playing now, and never the one the pull played last; otherwise plain
+  chance, with no weighting by plays. With only two albums it's never the one playing, and with only one it plays that
+  one even if it's playing.
 - **Ready before you let go**: the album is picked, and its songs fetched, as the Library comes into view and again
   each time you use the pull, so the music starts the moment you let go. Until its songs are here the band says
-  "Finding an album…" and the pull doesn't tick or play. A pick made more than ten minutes ago is picked again as the
-  Library next comes into view, and one that starts playing some other way is replaced at once.
+  "Finding an album…" and the pull doesn't tick or play. If they couldn't be fetched (deadwax didn't answer, say), it
+  tries again a few seconds later while the Library is on screen, and again as soon as you start a pull or use
+  ••• > Refresh - still "Finding an album…" until they're here. A pick made more than ten minutes ago is picked again
+  as the Library next comes into view, and one that starts playing some other way is replaced at once.
 - **While deadwax can't be reached** it picks from the albums downloaded on this phone and plays the songs of it that
   are here. With nothing downloaded the band says "Nothing on this iPhone to play"; with no albums on the side you're
   on, "No albums here to play" - no cover, and no tick.
@@ -999,13 +1001,27 @@ whichever page you pull: never a random artist or playlist.
 A pull never refreshes the Library: it asks for itself as it comes into view, and ••• > Refresh asks now. The lists
 opened over the Library - Downloaded, Downloaded playlists, and All albums from See All music - still refresh when
 pulled. An album's page and a playlist's still pull to shuffle that album or playlist (see [An album's
-page](#an-albums-page)). With **Reduce Motion** on, the band's words change at once. **VoiceOver** and Switch Control
-don't read the band; ••• > Shuffle is there for them. On **iOS 17** there's no pull. The Mac has no pull.
+page](#an-albums-page)). With **Reduce Motion** on, the band's words change at once. On **iOS 17** there's no pull.
+On the Mac, the Library's pages keep the shuffle pull they had (see [Shuffling your library](#shuffling-your-library)).
+
+**VoiceOver** doesn't read the band. Instead each page of the Library that has the pull has an action, **Play a
+Random Album** (swipe up or down to it): it plays the album a release would, from its first song, in order. When none
+is ready it says why - "Finding an album…", "No albums here to play" or "Nothing on this iPhone to play" - and plays
+nothing. ••• > Shuffle is there too.
 
 ### Shuffling your library
 
-**••• > Shuffle** shuffles your library (the Library's pull did too, until it began playing a random album): **All**'s
-pages shuffle the whole collection.
+**••• > Shuffle** shuffles your library; **All**'s pages shuffle the whole collection. On the phone a pull down on the
+Library plays one random album instead, shown to you first (see [A random album from the
+pull](#a-random-album-from-the-pull)).
+
+**On the Mac** (macOS 15 or later), the Library's pages that are the phone's - Songs without a library of your own,
+and Albums and Artists while Albums is set to Downloaded - still pull to shuffle, as they always have: pull down a
+good way past the top and a ring round the shuffle mark fills, the mark growing and turning, "Pull to shuffle" under
+it. At the line the ring becomes a purple disc and it says "Release to shuffle" - let go then, and your library plays
+shuffled ("Shuffling"). Push back up a little before you let go and it's the ring again; let go before the line and
+nothing plays. Until the shuffle's first songs are here, the ring fills but never turns purple, and says "Getting
+ready…"; while deadwax can't be reached it's "Pull to shuffle your downloads", or "Nothing on this Mac to shuffle".
 
 It's deadwax's shuffle, the web app's Library > Shuffle: every song of your library (of the collection,
 without a library of your own) once, in an order deadwax makes, played from the first. Its first 200
@@ -1024,6 +1040,10 @@ it says why in its place, dimmed - that it couldn't get your songs ready to shuf
 
 While deadwax can't be reached, it shuffles the songs on this phone instead: ••• > **Shuffle Downloads**. With
 nothing downloaded there's no Shuffle in the •••.
+
+Wherever the ring is drawn - the Mac's pages above, and [an album's page](#an-albums-page) and a playlist's: with
+**Reduce Motion** on, the mark doesn't grow, turn or spin; the ring still fills as you pull, and the states change at
+once. **VoiceOver** and Switch Control use the page's **Shuffle** (the Library's ••• > Shuffle); the ring isn't read.
 
 **Downloaded** (in the Library's •••) is every album with a song on this phone, whoever's library it's in, drawn as
 the other lists are: the same orders, Find, headers and index. An album your library is downloading by
@@ -1072,7 +1092,8 @@ Library - see [Set up Navidrome](#set-up-navidrome).
   ("Pull to shuffle the songs on this phone"), or "Nothing on this phone to shuffle" with none. While the album is
   still loading, or couldn't be loaded, the pull shows nothing and plays nothing. A pull doesn't refresh the page any more: ••• >
   **Refresh** does (while deadwax can't be reached, it checks whether it's back), and an album that couldn't be
-  loaded has **Try Again** under why.
+  loaded has **Try Again** under why. With Reduce Motion on, and with VoiceOver, the ring is as on the Mac's Library
+  pages (see [Shuffling your library](#shuffling-your-library)).
 - **About**, under Play and Shuffle (and under Add to my library, and the notes under it, where it has them), above
   the songs: what deadwax says of the album, as on [an artist's page](#artists) but short, so the songs start on the
   first screen - no "About" heading, two lines of the words, then **More** and the link; Wikidata's line shows once
@@ -8840,11 +8861,12 @@ row shows a bigger copy of its cover the app already has, or one that arrives fi
 - **767 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 760
   to 765. On the Mac: 766.
 
-#### The Library's pull plays a random album (780-790)
+#### The Library's pull plays a random album (780-792)
 
 James, 27 Nov: "Also I think pulling down in library should pick a random album to play, not shuffle everything." (see
-[A random album from the pull](#a-random-album-from-the-pull)). Still app 0.13 (13), any deadwax; the phone only, on
-iOS 18 or later. The band's words are App Design's, which James hasn't seen yet - say if any read wrong.
+[A random album from the pull](#a-random-album-from-the-pull)). Still app 0.13 (13), any deadwax; the phone, on iOS 18
+or later - the Mac keeps its shuffle pull (791). The band's words, and VoiceOver's Play a Random Album, are App
+Design's, which James hasn't seen yet - say if any read wrong.
 
 - **780 Yours.** **Not done yet.** On Albums, with Yours chosen, pull down slowly: a band opens above the first row
   with an album's cover, "Pull to play a random album", its name and "artist · year · N songs" under it. At the line
@@ -8857,11 +8879,16 @@ iOS 18 or later. The band's words are App Design's, which James hasn't seen yet 
   shows, play an album - never a playlist or an artist. With logins off (or on a person without a library of their
   own), the Songs page too.
 - **783 A new pick each time.** **Not done yet.** Pull and play an album, then pull again (straight away, and again a
-  few times): each time a different album, never the one playing and never the one just shown. Right after a release,
-  the band may say "Finding an album…" for a moment, without a tick - let go then and nothing plays. Pull past the line
-  and push back up before letting go: nothing plays, and the next pull shows the same album.
+  few times): each time a different album, never the one playing and never the one just played. Right after a release,
+  the band may say "Finding an album…" for a moment, without a tick - let go then and nothing plays, and the band
+  shows nothing purple as the page settles. Pull past the line and push back up before letting go: nothing plays, and
+  the next pull shows the same album. When a pick fails - open the Library just as WireGuard connects, or with deadwax
+  stopped for a moment - the band says "Finding an album…": within a few seconds of deadwax answering again it shows
+  an album by itself, and starting a pull or ••• > Refresh tries again at once. It never stays on "Finding an
+  album…" while deadwax answers.
 - **784 Started some other way.** **Not done yet.** Note the album the band shows, push back without playing it, open
-  that album and tap **Play**, then go back to the Library and pull: a different album.
+  that album and tap **Play**, then go back to the Library and pull: a different album - and not the album the pull
+  played before it either.
 - **785 Offline, with downloads.** **Not done yet.** Turn on Airplane Mode (and WireGuard off), open the Library and
   pull: only albums downloaded on this phone are shown, and the one released plays only its songs that are here.
 - **786 Offline, with nothing downloaded.** **Not done yet.** As 785 on a phone (or as a person) with nothing
@@ -8874,8 +8901,18 @@ iOS 18 or later. The band's words are App Design's, which James hasn't seen yet 
   "Pull to shuffle", "Release to shuffle" - the album plays shuffled, as before. The same on a playlist's page.
 - **789 Shuffle in the •••.** **Not done yet.** On the Library, ••• > **Shuffle** still shuffles your whole library (on
   All, all music; offline, **Shuffle Downloads** the songs on the phone). On the Mac, the Library's toolbar
-  **Shuffle** does too, and its pages have no pull and no band.
-- **790 Both phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 780 to 788.
+  **Shuffle** does too.
+- **790 VoiceOver.** **Not done yet.** With VoiceOver on, on Albums, swipe to a row and swipe up or down through its
+  actions: **Play a Random Album** is among them. Double-tap it: an album plays from its first song, in order, as a
+  release would - nothing new on the screen, and no new item in the •••. On Playlists, Artists (and Songs with logins
+  off) the same. Offline with nothing downloaded, it says "Nothing on this iPhone to play" and plays nothing; on a
+  side with no albums, "No albums here to play".
+- **791 The Mac's pull, as it was.** **Not done yet.** On the Mac (macOS 15 or later), with logins off, open Songs in
+  the Library and pull down on the trackpad, a good way past the top: the shuffle ring, "Pull to shuffle", the purple
+  disc and "Release to shuffle" - let go and your library plays shuffled, as before. The same on Albums set to
+  Downloaded. No band and no random album anywhere on the Mac.
+- **792 Both phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 780 to 788, and
+  790.
 
 ## What it can't do yet
 

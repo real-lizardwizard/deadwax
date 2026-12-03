@@ -29255,3 +29255,122 @@ diff. Nothing was run on a phone, a Simulator or the Mac app.
 - Offline, the downloaded albums' kept answers: an album downloaded but with no kept answer is never picked (785).
 - One album, and two, on a real library (787): built from the rule and Core's tests only.
 - The Mac: nothing drawn, and its borrowed pages no longer pulling - never run there.
+
+### After review (2 Dec)
+
+App Design's two rulings (iphone-redesign.md "The random-album pull, ruled 2 Dec from its build") and the review's
+findings, on f64f97c0, in one commit after it. Still app 0.13 (13), no server change; `__version__`, the engine and
+audio files, the project file and ui/ have no diff. Where this says otherwise, it overrules the sections above: the
+Mac's paragraph in "The Mac, and iOS 17" and the Mac's line under "Not verified", and "nothing draws them `.titled`"
+and the swap in "Words, and Title Case".
+
+- **The Mac's pull, kept (ruling 1).** "The Mac has no pull" was about the band. The Mac's borrowed phone pages
+  (Songs without a library of your own, Albums and Artists while Albums is Downloaded) keep the Library's Shuffle
+  exactly as before f64f97c0: 3.5's ring and `.library`'s words, armed by what the Shuffle `can` do, the release the
+  •••'s `shuffleNow`, the Shuffle asked ahead by ShuffleModel as it was. A page's pull is a `LibraryPagePull`
+  (RandomPullBandView.swift): `.random(LibraryPull)` on the iPhone on iOS 18, `.shuffle(state:can:on:start:)` on the
+  Mac, which makes `PullShuffling(state:can:on:start:)` and draws `PullShuffleGraphic(state:can:)` - the very calls the
+  pages made before - through `LibraryPullGraphic`. LibraryView's `pull(_:on:can:)` makes it, and `pageView` has its
+  `can:` back. Nothing random is drawn or asked ahead on the Mac: `lookRandom` and the watch stay behind `pullsHere`.
+- **VoiceOver's Play a Random Album (ruling 2).** `RandomPullWords.playRandomAlbum`, "Play a random album", beside the
+  band's words in Core, drawn `.titled` ("Play a Random Album") as a menu item's are: Title Case's table took it (the
+  entry in TitleCaseTableTests, Fixtures/words/titlecase.md written by DEADWAX_WORDS_WRITE=titlecase,
+  tests/fixtures/ios_titled_sites.txt by DEADWAX_TITLED_SITES_WRITE=1). `.randomAlbumAction(pull)` puts it on each
+  page's scroll view, right after its `.pullsToShuffle` - the random pull's alone: the Mac's shuffle pull and a page
+  with no pull carry none. It calls LibraryView's `playRandomAsked`: with the band armable, `playRandom`, the release's
+  own take and `player.play(…at: 0, shuffle: false)`, in the action, nothing awaited first; otherwise the band's idle
+  line said (`Notice.announce`: "Finding an album…", "No albums here to play", "Nothing on this iPhone to play"),
+  nothing played, and a failed pick looked at again. Nothing drawn, no ••• item.
+- **A failed pick tried again.** A failed ask (or `tries` empty albums in a row) used to leave "Finding an album…"
+  until something the pick hangs on changed - for good, if nothing did. Now Core's `failed(_:)` answers true the first
+  time since songs were last in hand, and RandomAlbumModel waits `RandomAlbumAhead.retryAfter` (5 s) and calls back
+  LibraryView's `retryRandom(retrying: true)` - only while the Library is on screen and the same pick is still failed
+  (`stalled`); a look `retrying` leaves no further try, so it never loops. A pull starting (the band's `onChange` as
+  the phase leaves idle), VoiceOver's action (`retryRandom()`) and ••• > Refresh (`lookRandom()`, before its own work)
+  look again, each with its one try. A new pick after a failure passes over the album that failed while there is
+  another (`passing`): with `last` no longer set by a replaced pick, it could otherwise come straight back. No new
+  words: the band says "Finding an album…" throughout.
+- **A look that changes nothing redraws nothing.** RandomAlbumModel's `ahead` is `@ObservationIgnored`; the pages
+  observe `shown` (Core's `Shown`: the band, and the album the last release played), written only when it changes
+  (`change`, through which every write goes). Every look used to write the observed `ahead`, so each song change
+  redrew all four pages.
+- **A pick on the other side.** `look` with the side's albums not in hand no longer drops the pick; `band` checks
+  `made.from == from` before anything else, so a pick from the other side is kept but never shown or played, and is
+  replaced as soon as this side's albums are here (back on its own side first, it arms at once). This is what the
+  review's second mutation needed: `look` used to drop the pick whenever the albums weren't in hand, and `band`
+  answered "Finding" before reading the pick, so `made.from == from` could be removed with no test able to notice (an
+  equivalent mutant). aPickOnBothSidesIsReplacedWhenTheSideChanges catches both checks now.
+- **A lift that played nothing shows no album.** `take` with nothing armed clears `taken`, so the page settles showing
+  the band's own state, with no accent, not the album the release before played.
+- **`last` is the album the pull played** - by a release or VoiceOver's action, set in `take` alone. A pick replaced
+  unplayed (it began playing some other way, grew old, failed) used to become `last`, so the album the pull had just
+  played could come up again straight after.
+- **DeviceWordsTests**: the five `nothingHere` keys are in `ownWords` (each snapshot holds its device's own words);
+  the swap reading "this iPhone" as "this Mac" for every key is gone.
+- **Docs**: docs/ios.md's random-album part says VoiceOver's action and the retry; the ring's Reduce Motion and
+  VoiceOver notes are back where the ring still is (the Mac's pages, an album's and a playlist's); Shuffling your
+  library says what the phone's pull does now, Shuffle in the •••, and the Mac's pull as it was (macOS 15 or later);
+  checks 783 and 784 updated, 789 trimmed, 790 (VoiceOver) and 791 (the Mac's pull) new, Both phones now 792; the App
+  0.10 paragraph and the README's iPhone app paragraph (its one phrase) say a pull plays one random album, shown
+  first, Shuffle in the •••.
+
+**Left as built, for App Design** (accepted as a known oddity; the rule allows it): coming back online with the Library
+on screen while the Albums page is still Downloaded, the band offers the side's album at once, over the list of
+downloads - `randomFrom` follows deadwax being reached, the page's list its own setting.
+
+#### Tests, after review
+
+- Core: RandomAlbumTests (23): aFailedPickIsTriedOnceMoreThenWaitsForALook (one try, another album, no second try of
+  its own, a look's own try, songs landing giving the next failure its try, a stale ask tried never, given up after
+  empty albums and a look picking again); aLookThatChangesNothingChangesNothingThePagesDraw (`shown` the same over a
+  song change and a minute on, changed when the pick starts playing); aPickOnBothSidesIsReplacedWhenTheSideChanges
+  (Yours' pick never shown on All, kept and armed back on Yours, made anew from All); aLiftThatPlayedNothingShowsNoAlbum;
+  theLastIsTheAlbumThePullPlayed. thePickIsMadeAgainWhenItCouldNoLongerBe now says a replaced pick isn't `last`, and
+  its stale re-pick may be any album but the one playing; aFailureOrAnEmptyAlbumFindsAnother checks `stalled`;
+  theBandsWords holds "Play a random album" and its titled form.
+- TitleCaseTableTests and its two generated fixtures (above); DeviceWordsTests (`ownWords`, no swap).
+- pytest: tests/test_ios_random_pull.py (11) - each page draws LibraryPullGraphic and carries the action right after
+  its pull; the iPhone's pull and the release's play; VoiceOver's action (its words, the random pull's alone, what it
+  does); a failed pick looked at again (the band's start, Refresh, the one try in the model); the pages observe only
+  `shown`; the Mac's pages keep the Shuffle pull, its ring and words, with nothing random; the rest as before.
+  test_ios_pull_to_shuffle's Library test holds LibraryPullGraphic and the ring's call; test_ios_library_look's
+  pageView call has `can:` back, and its stale comment says what each page's pull is.
+
+#### Mutations, after review
+
+Each alone, by a script that copied the file first and compared it byte for byte after putting it back; Core's
+RandomAlbumTests (`swift test --filter`) on the Core ones, the ios pytest files of the pull (test_ios_random_pull,
+_pull_to_shuffle, _library_look, _mac, _phone_look) on the app's. Every one caught:
+
+| mutation | caught by |
+| --- | --- |
+| `look` keeping a pick from the other side (`kept.from == from` removed) - the review's | Core: aPickOnBothSidesIsReplacedWhenTheSideChanges |
+| `band` showing a pick from the other side (`made.from == from` removed) - the review's | Core: aPickOnBothSidesIsReplacedWhenTheSideChanges (3 issues) |
+| a replaced pick made `last` (pickAgain setting it, as before) | Core: theLastIsTheAlbumThePullPlayed, thePickIsMadeAgainWhenItCouldNoLongerBe, aFailureOrAnEmptyAlbumFindsAnother |
+| a lift that took nothing keeping the album before (`taken = nil` removed) | Core: aLiftThatPlayedNothingShowsNoAlbum |
+| every failure tried again (`guard !triedAgain` removed) | Core: aFailedPickIsTriedOnceMoreThenWaitsForALook |
+| a look leaving the try spent (`if !retrying { triedAgain = false }` removed) | Core: aFailedPickIsTriedOnceMoreThenWaitsForALook |
+| the album that failed picked straight back (`passing` ignored) | Core: aFailedPickIsTriedOnceMoreThenWaitsForALook, aFailureOrAnEmptyAlbumFindsAnother |
+| the Mac given the random album (`pull`'s Mac line removed) | pytest: the Mac's borrowed pages keep the Library's shuffle and nothing random |
+| the action on the Mac's shuffle pull too | pytest: VoiceOver has Play a Random Album on each page with the random pull |
+| no try after the wait | pytest: a failed pick is looked at again |
+| every look writing what the pages observe (`shown = now` always) | pytest: the pages observe only what they draw |
+
+The second needed the band's order changed first (above): on f64f97c0 it was an equivalent mutant.
+
+#### Checks run, after review
+
+On the final tree: Core's whole suite (`swift test`, macOS: 2710 tests in 274 suites, 168 in 21 with the audio suites' 6 known issues, 12 - none failed; RandomAlbumTests 23); tests/ (pytest, 6821 passed, 1 skipped); every sim on
+Node 22 (100, none failed); pyflakes over src and tests; ios/scripts/check_project.py ("ok"); the iPhone app built unsigned
+(generic/platform=iOS) and the Mac app (Mac Catalyst, arm64), each with only the usual appintentsmetadataprocessor
+warning. README.md's diff is its one line. The project file, `__version__` (2.1.65) and the app's version (0.13, 13)
+have no diff. Nothing was run on a phone, a Simulator or the Mac app.
+
+#### Not verified, after review - a device's to say
+
+- VoiceOver's action is on each page's scroll view, not on its rows: that VoiceOver offers it from a row's actions
+  (as check 790 expects) is SwiftUI's carrying a container's action down to its elements, not seen on a phone.
+- The retry's timing over WireGuard: whether 5 s is long enough for a connection coming up, and the band showing an
+  album by itself after it (783).
+- The Mac's pull, as it was (791): rebuilt from the calls the pages made before f64f97c0 and read back by the tests,
+  never pulled on a trackpad.

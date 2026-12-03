@@ -7,9 +7,15 @@ Read from the Swift source, as the other ios tests read theirs: every page of th
 its first row and pulls by it - armed only when the band has an album with its songs in hand; the release plays that
 album from its first song, in order, through the player's own album play, nothing awaited first; the pick is looked at
 as the Library shows and as what it hangs on changes, its songs asked in an unstructured task; offline it is from what
-is on this phone; the band's words are Core's, drawn as they are, never titled, in tokens alone; the Mac has no pull and
-nothing new; an album's and a playlist's own pull still shuffle them; the •••'s Shuffle and the Mac's toolbar Shuffle
-stay. Core's rules (the pick, the ask ahead, the band's states and words) are held by RandomAlbumTests.swift.
+is on this phone; the band's words are Core's, drawn as they are, never titled, in tokens alone; an album's and a
+playlist's own pull still shuffle them; the •••'s Shuffle and the Mac's toolbar Shuffle stay. Core's rules (the pick,
+the ask ahead, the band's states and words) are held by RandomAlbumTests.swift.
+
+(After review - App Design's ruling, iphone-redesign.md "The random-album pull, ruled 2 Dec from its build") The Mac's
+borrowed phone pages keep the Library's Shuffle pull exactly as before, with nothing random drawn or asked ahead there;
+VoiceOver has an action on each page with the random pull, "Play a Random Album" - the release's play, or the band's
+line said; a failed pick is looked at again (a pull starting, ••• > Refresh, one try after a short wait); and the pages
+observe only what they draw, written when it changes.
 """
 
 import importlib.util
@@ -81,20 +87,25 @@ def declared(text: str, opening: str) -> str:
     return block(text, text.index("{", at))
 
 
-def test_every_page_of_the_switch_draws_the_band_and_pulls_by_it():
+def test_every_page_of_the_switch_draws_its_pull_and_pulls_by_it():
     for path, unwrap, pulls in PAGES:
         source = code(path)
-        # the band in the room the pull opens above the first row - the anchor's overlay, from its foot up
-        assert source.count("RandomPullBandView(pull: pull)") == 1, path.name
+        # the pull's graphic - the band, or on the Mac the shuffle's ring (LibraryPullGraphic) - in the room the pull
+        # opens above the first row: the anchor's overlay, from its foot up
+        assert source.count("LibraryPullGraphic(pull: pull)") == 1, path.name
         anchor = source.index(".id(ShelfAnchor.top)")
         overlay = source.index(".overlay(alignment: .bottom) {", anchor)
         drawn = block(source, source.index("{", overlay))
-        assert unwrap in drawn and "RandomPullBandView(pull: pull)" in drawn, path.name
+        assert unwrap in drawn and "LibraryPullGraphic(pull: pull)" in drawn, path.name
         assert ".fixedSize(horizontal: false, vertical: true)" in drawn, path.name
-        # the shuffle's graphic is gone from the Library's pages; the pull is the page's scroll view's, as it was
-        assert "PullShuffleGraphic(" not in source, path.name
+        # neither drawn by the page itself; the pull is the page's scroll view's, as it was - and VoiceOver's action
+        # on that same scroll view, right after it
+        assert "PullShuffleGraphic(" not in source and "RandomPullBandView(" not in source, path.name
         assert source.count(".pullsToShuffle(") == 1 and pulls in source, path.name
-        assert "let pull: LibraryPull?" in source, path.name
+        action = pulls.replace(".pullsToShuffle(", ".randomAlbumAction(").replace("?.pulling)", ")")
+        assert source.count(".randomAlbumAction(") == 1, path.name
+        assert re.search(re.escape(pulls) + r"\s*" + re.escape(action), source), path.name
+        assert "let pull: LibraryPagePull?" in source, path.name
 
 
 def test_the_pull_arms_only_with_the_albums_songs_in_hand():
@@ -104,7 +115,8 @@ def test_the_pull_arms_only_with_the_albums_songs_in_hand():
     view = code(PULL_VIEW)
     shuffling = declared(view, "struct PullShuffling {")
     assert "let ready: Bool" in shuffling and "let can:" not in shuffling
-    # the Library's arms by its band, an album's or a playlist's page by its Shuffle, as it did
+    # the Library's arms by its band, an album's or a playlist's page - and the Mac's borrowed pages - by the
+    # Shuffle, as they did
     assert "self.init(state: state, ready: band.armable, on: on, start: start)" in shuffling
     assert "self.init(state: state, ready: can.starts, on: on, start: start)" in shuffling
     # and the scroll view arms, and releases, by it alone
@@ -121,18 +133,89 @@ def test_the_release_plays_the_album_in_order_with_nothing_awaited():
     ahead = played[:played.index("player.play(")]
     assert "randomAlbum.take(from: randomFrom, client: server.client, player: player," in ahead
     assert not re.search(r"\bawait\b|\bTask\b", ahead), "nothing awaited before the play"
-    # every page's pull starts it
-    made = func(library, "pull")
-    assert "LibraryPull(state: state, random: randomAlbum, on: on, start: playRandom)" in made
+    # every page's pull on the iPhone starts it
+    made = flat(func(library, "pull"))
+    assert ("return .random(LibraryPull(state: state, random: randomAlbum, on: on, start: playRandom, "
+            "began: { retryRandom() }, asked: playRandomAsked))") in made
     page = func(library, "pageView")
     for state in ("albumsPull", "playlistsPull", "artistsPull", "songsPull"):
-        assert f"pull: pull({state}, on: pulls)" in page, state
-    assert "shuffleNow" not in page, "no page's pull shuffles"
+        assert f"pull: pull({state}, on: pulls, can: can)" in page, state
+    assert "shuffleNow" not in page and "playRandom" not in page, "the pull decides, not the page"
     # the model's take: the next pick asked in the same call, unstructured
     model = code(MODEL)
     take = func(model, "take")
     assert "ahead.take(now: Self.now(), random: Self.chance, inHand: inHand)" in take
-    assert "if let next = taken.next { send(next, client: client, player: player, inHand: inHand) }" in take
+    assert ("if let next = taken.next { send(next, client: client, player: player, inHand: inHand, again: again) }"
+            in take)
+
+
+def test_voiceover_has_play_a_random_album_on_each_page_with_the_random_pull():
+    band = code(BAND)
+    # the action: titled words, Core's, on a page whose pull is the random one - none for the Mac's shuffle pull, nor
+    # for a page with no pull; nothing drawn
+    action = flat(declared(band, "func randomAlbumAction(_ pull: LibraryPagePull?) -> some View {"))
+    assert action == ("if case .random(let random) = pull { accessibilityAction(named: "
+                      "Text(RandomPullWords.playRandomAlbum.titled)) { random.asked() } } else { self }")
+    assert band.count(".titled") == 1, "the action's words alone are titled"
+    pull = declared(band, "struct LibraryPull {")
+    assert "let asked: () -> Void" in pull
+    # what it does: a release's play with the pick in hand - the same take and play, in this call, nothing awaited -
+    # else the band's line said, nothing played, and a pick that failed looked at again
+    library = code(LIBRARY)
+    asked = flat(func(library, "playRandomAsked"))
+    assert asked == ("let band = randomAlbum.band guard band.armable else { "
+                     "Notice.announce(RandomPullWords.line(.idle, band: band, device: Platform.device)) retryRandom() "
+                     "return } playRandom()")
+    assert not re.search(r"\bawait\b|\bTask\b", asked)
+    # no new ••• item, and its words Core's, beside the band's
+    assert "playRandomAlbum" not in (CORE / "LibrarySwitch.swift").read_text(encoding="utf-8")
+    assert "playRandomAlbum" not in func(library, "menuItem")
+    words = declared((CORE / "PullShuffle.swift").read_text(encoding="utf-8"), "public enum RandomPullWords {")
+    assert 'public static let playRandomAlbum = "Play a random album"' in words
+
+
+def test_a_failed_pick_is_looked_at_again():
+    library = code(LIBRARY)
+    # a pull starting (the band's view, as the pull leaves idle), VoiceOver's action, ••• > Refresh - and the one
+    # try after a failed ask's wait - look again; only while the Library shows and the pick has failed
+    retry = flat(func(library, "retryRandom"))
+    assert retry == "guard onScreen, randomAlbum.stalled else { return } lookRandom(retrying: retrying)"
+    band = code(BAND)
+    view = declared(band, "struct RandomPullBandView: View {")
+    assert flat(".onChange(of: phase == .idle) { (_: Bool, idle: Bool) -> Void in if !idle { pull.began() } }") \
+        in flat(view)
+    refresh = func(library, "refresh")
+    assert refresh.index("lookRandom()") < refresh.index("guard reachability.online else {")
+    look = flat(func(library, "lookRandom"))
+    assert "again: { retryRandom(retrying: true) }, retrying: retrying)" in look
+    # the model: one try after RandomAlbumAhead.retryAfter, only for the same pick still failed - never a loop
+    model = code(MODEL)
+    failed = flat(func(model, "failed"))
+    assert failed == ("let tryAgain = change { (ahead: inout RandomAlbumAhead) -> Bool in ahead.failed(ask) } "
+                      "guard tryAgain else { return } Task { [weak self] in "
+                      "try? await Task.sleep(for: .seconds(RandomAlbumAhead.retryAfter)) "
+                      "guard let self, self.ahead.pick?.serial == ask.serial, self.ahead.stalled else { return } "
+                      "again() }")
+    send = func(model, "send")
+    assert "failed(ask, again: again)" in send and "self?.failed(ask, again: again)" in send
+
+
+def test_the_pages_observe_only_what_they_draw():
+    model = code(MODEL)
+    # what a look writes is kept where nothing draws it; what the pages draw is written only when it changes
+    assert "@ObservationIgnored private(set) var ahead = RandomAlbumAhead()" in model
+    assert "private(set) var shown = RandomAlbumAhead.Shown()" in model
+    assert "var band: RandomPullBand { shown.band }" in model
+    assert "func face(_ phase: PullShuffle.Phase) -> RandomPullBand { shown.face(phase) }" in model
+    change = flat(func(model, "change"))
+    assert change == "let result = body(&ahead) let now = ahead.shown if now != shown { shown = now } return result"
+    # every change to the pick goes through it: look, take, reset, an answer, a failure
+    assert model.count("(ahead: inout RandomAlbumAhead)") == 5
+    for call in ("look(", "take(", "reset(", "answered(", "failed("):
+        assert not re.search(r"self\.ahead\." + re.escape(call), model), call
+    # the pages read the band through the pull, nothing else of the model
+    for path, _, _ in PAGES:
+        assert not re.search(r"\brandomAlbum\b|\.ahead\b", code(path)), path.name
 
 
 def test_the_pick_is_asked_ahead_as_the_library_shows():
@@ -183,7 +266,7 @@ def test_the_band_draws_cores_words_in_tokens_never_titled():
     assert "CoverImage(id: album.coverArt, size: RandomPullLook.cover)" in view
     assert "Text(album.name)" in view and "Text(album.facts)" in view
     # never titled: prompts and statements, as the pull's words have been
-    assert ".titled" not in band
+    assert ".titled" not in view
     # tokens only
     assert not re.search(r"\bColor\s*\(|0x[0-9a-fA-F]{6}|\.system\(|Font\.(system|custom)|cornerRadius", band)
     assert "DWRule(colour: DWPalette.rowRule)" in view and ".clipShape(DWCorners.coverShape)" in view
@@ -194,7 +277,7 @@ def test_the_band_draws_cores_words_in_tokens_never_titled():
     # the phone's type and the look's pieces drawn here, listed among the phone's slices (test_ios_phone_look.py)
     assert "Library/RandomPullBandView.swift" in phone_look.RANDOM_PULL_PAGES
     assert phone_look.RANDOM_PULL_PAGES <= phone_look.SLICES
-    # VoiceOver doesn't read it, and it takes no touch
+    # VoiceOver doesn't read it (its action is the page's), and it takes no touch
     assert ".accessibilityHidden(true)" in view and ".allowsHitTesting(false)" in view
     # the words live with the pull's, in Core
     core = (CORE / "PullShuffle.swift").read_text(encoding="utf-8")
@@ -204,13 +287,30 @@ def test_the_band_draws_cores_words_in_tokens_never_titled():
         assert said in words, said
 
 
-def test_the_mac_has_no_pull_and_nothing_new():
+def test_the_macs_borrowed_pages_keep_the_librarys_shuffle_and_nothing_random():
     library = code(LIBRARY)
+    # the Mac's pages: the Library's Shuffle pull exactly as before 2 Dec - what the Shuffle can do, the •••'s Shuffle
+    made = flat(func(library, "pull"))
+    assert made.startswith("if Platform.mac { return .shuffle(state: state, can: can, on: on, start: shuffleNow) } "
+                           "guard pullsHere else { return nil }"), made
+    pager = flat(declared(library, "private func pager(albums: AlbumList) -> some View {"))
+    assert "let can = shuffleCan" in pager and "pageView(each, albums: list, can: can, current: each == shownPage)" in pager
+    band = code(BAND)
+    page_pull = flat(declared(band, "enum LibraryPagePull {"))
+    assert "case shuffle(state: ShufflePull, can: ShuffleCan, on: Bool, start: () -> Void)" in page_pull
+    assert ("case .shuffle(let state, let can, let on, let start): return PullShuffling(state: state, can: can, on: on, "
+            "start: start)") in page_pull
+    # its graphic the ring with the Library's words (no `of:`, the default), and no VoiceOver action of the band's
+    graphic = flat(declared(band, "struct LibraryPullGraphic: View {"))
+    assert "case .shuffle(let state, let can, _, _): PullShuffleGraphic(state: state, can: can)" in graphic
+    assert "case .random(let random): RandomPullBandView(pull: random)" in graphic
+    # nothing random drawn or asked ahead on the Mac: the band, the look and the watch are the iPhone's (iOS 18)
     assert "private var pullsHere: Bool { !Platform.mac && PullShuffling.available }" in library
-    assert "guard pullsHere else { return nil }" in func(library, "pull")
+    assert "guard pullsHere else { return }" in func(library, "lookRandom")
+    assert "if pullsHere {" in declared(library, ".background {")
     for path in sorted((APP / "Mac").rglob("*.swift")):
         source = code(path)
-        for word in ("RandomPullBandView", "LibraryPull", "RandomAlbumModel", "pullsToShuffle", "PullShuffleGraphic"):
+        for word in ("RandomPullBandView", "LibraryPull", "RandomAlbumModel", "randomAlbumAction"):
             assert word not in source, f"{path.name} has {word}"
     # the iOS 17 phone reads no pull, and asks nothing ahead for one
     available = declared(code(PULL_VIEW), "static var available: Bool {")

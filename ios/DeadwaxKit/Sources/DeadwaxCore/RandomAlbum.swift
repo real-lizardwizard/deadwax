@@ -6,7 +6,7 @@ import Foundation
 // page of the Library's switch a pull plays an album picked at random from the side shown - your library on Yours, all
 // music on All, the albums downloaded on this phone while deadwax can't be reached - shown in a band above the first row
 // before the release, which plays it from its first song, in order. A new pick each time: never the album playing now,
-// and not the one picked last, but for a library too small to keep both rules. The pick is made, and its songs asked for,
+// and not the one it played last, but for a library too small to keep both rules. The pick is made, and its songs asked for,
 // before the pull can arm - as the Library shows and again after each use, as the Shuffle's first page is asked ahead
 // (ShuffleAhead) - and the pull arms only with them in hand.
 
@@ -29,7 +29,7 @@ public enum RandomAlbumPick {
         }
     }
 
-    /// The albums a pick may be, each once: any but the one playing (`playing`) and the last one picked (`last`) - and,
+    /// The albums a pick may be, each once: any but the one playing (`playing`) and the last one played (`last`) - and,
     /// for a library too small to keep both, any but the one playing (two albums: the other, each time), and with only the
     /// one playing, it.
     public static func choices(_ ids: [String], playing: String?, last: String?) -> [String] {
@@ -72,8 +72,30 @@ public struct RandomAlbumAhead: Sendable, Equatable {
         /// the album's answer, and the songs a release plays, in its order - nil until in hand
         public fileprivate(set) var answer: Album?
         public fileprivate(set) var songs: [Song]?
-        /// its ask failed, or nothing came of it: picked again as the Library next shows
+        /// its ask failed, or nothing came of it: picked again at the next look - the Library shown, a pull starting,
+        /// ••• > Refresh, or the one try after `retryAfter`
         public fileprivate(set) var failed: Bool
+    }
+
+    /// (After review) What a page draws and arms by - the band, and the album the last release played - kept apart from
+    /// what a look writes, so the app can redraw the pages only when it changes (RandomAlbumModel).
+    public struct Shown: Sendable, Equatable {
+        public let band: RandomPullBand
+        /// the album the last release played, drawn while the page settles from it - nil after a lift that played
+        /// nothing
+        public let taken: RandomPullAlbum?
+
+        public init(band: RandomPullBand = .finding, taken: RandomPullAlbum? = nil) {
+            self.band = band
+            self.taken = taken
+        }
+
+        /// The band as a page draws it at `phase`: while a release plays and the page settles, the album it played - the
+        /// next pick shows from the next pull.
+        public func face(_ phase: PullShuffle.Phase) -> RandomPullBand {
+            if phase == .released, let taken { return .album(taken) }
+            return band
+        }
     }
 
     /// The album's songs to ask deadwax for (the album route, as the album page asks).
@@ -93,10 +115,14 @@ public struct RandomAlbumAhead: Sendable, Equatable {
     /// How many albums in a row may come back with no songs before a look gives up until the next one.
     public static let tries = 3
 
+    /// (After review) How long a failed ask waits before it is tried once more, while the Library shows (seconds).
+    public static let retryAfter: Double = 5
+
     public private(set) var pick: Pick?
-    /// The album picked before this one - never picked straight after it but for a small library.
+    /// The album the pull last played - by a release, or VoiceOver's Play a Random Album - never picked straight after
+    /// it but for a small library. A pick replaced unplayed is not it.
     public private(set) var last: String?
-    /// The album the last release played, drawn while the page settles from it.
+    /// The album the last release played, drawn while the page settles from it - nil after a lift that played nothing.
     public private(set) var taken: RandomPullAlbum?
     /// What the pick is made from and the albums there, as last looked at - nil while not in hand.
     private var from: AlbumList?
@@ -104,29 +130,32 @@ public struct RandomAlbumAhead: Sendable, Equatable {
     private var playing: String?
     private var serial = 0
     private var emptyAnswers = 0
+    /// A failed ask has had its one more try since songs were last in hand (or since a look not that try).
+    private var triedAgain = false
 
     public init() {}
 
     /// The Library shown, or something the pick hangs on changed - the side, deadwax reached or not, the albums there,
-    /// the album playing: the pick kept while it may still be played (still among the albums, not the one playing, not
-    /// failed, not old), else a new one made. Its songs come from `inHand` at once (offline: those on this phone), or are
-    /// asked (the Ask returned) - deadwax is never asked for a downloaded pick.
+    /// the album playing: the pick kept while it may still be played (still among the albums, from the same place, not
+    /// the one playing, not failed, not old), else a new one made. Its songs come from `inHand` at once (offline: those on
+    /// this phone), or are asked (the Ask returned) - deadwax is never asked for a downloaded pick. While the albums
+    /// aren't in hand a pick from elsewhere is kept, never shown (`band`), until they are. `retrying`: the one try after a
+    /// failure (`failed`), which leaves no further try.
     public mutating func look(from: AlbumList, albums: [IndexAlbum]?, playing: String?, now: Double,
-                              random: (Int) -> Int, inHand: (IndexAlbum) -> (Album, [Song])?) -> Ask? {
+                              random: (Int) -> Int, inHand: (IndexAlbum) -> (Album, [Song])?,
+                              retrying: Bool = false) -> Ask? {
         self.from = from
         self.albums = albums
         self.playing = playing
         emptyAnswers = 0
-        guard let albums else {
-            // the albums not in hand: a pick from elsewhere goes; one from here waits for them
-            if pick?.from != from { drop() }
-            return nil
-        }
+        if !retrying { triedAgain = false }
+        guard let albums else { return nil }
         if let kept = pick, kept.from == from, !kept.failed, now - kept.at < Double(ShuffleAhead.freshSeconds),
            RandomAlbumPick.keeps(kept.album.id, albums.map(\.id), playing: playing) {
             return nil
         }
-        return pickAgain(playing: playing, now: now, random: random, inHand: inHand)
+        let passing = pick?.failed == true ? pick?.album.id : nil
+        return pickAgain(playing: playing, now: now, random: random, inHand: inHand, passing: passing)
     }
 
     /// The ask's answer: the album's songs in hand - the pull can arm. An answer for an ask no longer the newest is
@@ -141,29 +170,44 @@ public struct RandomAlbumAhead: Sendable, Equatable {
                 pick = made
                 return nil
             }
-            return pickAgain(playing: playing, now: now, random: random, inHand: inHand)
+            return pickAgain(playing: playing, now: now, random: random, inHand: inHand, passing: made.album.id)
         }
         made.answer = album
         made.songs = songs
         pick = made
+        triedAgain = false
         return nil
     }
 
-    /// The ask failed: nothing to arm with until the Library next shows, when another album is picked.
-    public mutating func failed(_ ask: Ask) {
-        guard var made = pick, made.serial == ask.serial else { return }
+    /// The ask failed: nothing to arm with until another look - the Library shown, a pull starting, ••• > Refresh. True
+    /// the first time since songs were last in hand: try once more after `retryAfter`, while the Library shows (a look
+    /// `retrying`); false after that try, or for an ask no longer the newest.
+    @discardableResult
+    public mutating func failed(_ ask: Ask) -> Bool {
+        guard var made = pick, made.serial == ask.serial else { return false }
         made.failed = true
         pick = made
+        guard !triedAgain else { return false }
+        triedAgain = true
+        return true
     }
 
-    /// The release: the album in hand and its songs, to play from the first, in order - and the next pick made now, the
-    /// one taken counted as playing and as the last picked, its songs asked. Nil with no songs in hand (the pull never
-    /// armed).
+    /// (After review) The pick failed or was given up on (`failed`, or `tries` empty albums in a row): the band says
+    /// "Finding an album…" and nothing arms until a look picks again - one the app starts as a pull starts.
+    public var stalled: Bool { pick?.failed == true }
+
+    /// The release (or VoiceOver's Play a Random Album): the album in hand and its songs, to play from the first, in
+    /// order - and the next pick made now, the one taken counted as playing and as the last played, its songs asked. Nil
+    /// with no songs in hand (the pull never armed), and then the page settles showing no album.
     public mutating func take(now: Double, random: (Int) -> Int,
                               inHand: (IndexAlbum) -> (Album, [Song])?) -> Taken? {
         guard let made = pick, let album = made.answer, let songs = made.songs, !songs.isEmpty,
-              case .album(let shown) = band else { return nil }
+              case .album(let shown) = band else {
+            taken = nil
+            return nil
+        }
         taken = shown
+        last = made.album.id
         playing = made.album.id
         emptyAnswers = 0
         let next = pickAgain(playing: made.album.id, now: now, random: random, inHand: inHand)
@@ -179,10 +223,12 @@ public struct RandomAlbumAhead: Sendable, Equatable {
         self.serial = serial
     }
 
-    /// What the band shows: the album picked with its songs in hand; else, with no albums where the pick is made from,
-    /// that there are none (offline, nothing on this phone); else that one is being found.
+    /// What the band shows: the album picked with its songs in hand - from the place the pick is made from now (kept
+    /// while that place's albums are asked again), never a pick kept from the other side while this side's albums
+    /// aren't in hand; else, with no albums where the pick is made from, that there are none (offline, nothing on this
+    /// phone); else that one is being found.
     public var band: RandomPullBand {
-        guard let from, let albums else { return .finding }
+        guard let from else { return .finding }
         if let made = pick, made.from == from, let album = made.answer, let songs = made.songs, !songs.isEmpty {
             let name = (album.name ?? made.album.name).flatMap { $0.isEmpty ? nil : $0 } ?? ""
             return .album(RandomPullAlbum(
@@ -190,28 +236,26 @@ public struct RandomAlbumAhead: Sendable, Equatable {
                 facts: RandomPullWords.facts(artist: album.artist ?? made.album.artist, year: album.year ?? made.album.year,
                                              songs: songs.count)))
         }
+        guard let albums else { return .finding }
         if albums.isEmpty { return from == .downloaded ? .nothingHere : .noAlbums }
         return .finding
     }
 
-    /// The band as a page draws it at `phase`: while a release plays and the page settles, the album it played - the next
-    /// pick shows from the next pull.
-    public func face(_ phase: PullShuffle.Phase) -> RandomPullBand {
-        if phase == .released, let taken { return .album(taken) }
-        return band
-    }
+    /// (After review) What the pages draw: the band and the album the last release played.
+    public var shown: Shown { Shown(band: band, taken: taken) }
 
-    /// The pick let go: the album it was counted as the last picked.
-    private mutating func drop() {
-        if let was = pick?.album.id { last = was }
-        pick = nil
-    }
+    /// The band as a page draws it at `phase` (Shown.face).
+    public func face(_ phase: PullShuffle.Phase) -> RandomPullBand { shown.face(phase) }
 
+    /// A new pick, the one there was let go - never counted as the last played. `passing`: an album just passed over
+    /// (it failed, or came back with no songs), not picked again straight away while there is another.
     private mutating func pickAgain(playing: String?, now: Double, random: (Int) -> Int,
-                                    inHand: (IndexAlbum) -> (Album, [Song])?) -> Ask? {
-        drop()
-        guard let from, let albums,
-              let id = RandomAlbumPick.pick(albums.map(\.id), playing: playing, last: last, random: random),
+                                    inHand: (IndexAlbum) -> (Album, [Song])?, passing: String? = nil) -> Ask? {
+        pick = nil
+        guard let from, let albums else { return nil }
+        var ids = albums.map(\.id)
+        if let passing, ids.contains(where: { $0 != passing }) { ids.removeAll { $0 == passing } }
+        guard let id = RandomAlbumPick.pick(ids, playing: playing, last: last, random: random),
               let album = albums.first(where: { $0.id == id }) else { return nil }
         serial += 1
         var made = Pick(album: album, from: from, serial: serial, at: now, answer: nil, songs: nil, failed: false)
@@ -219,6 +263,7 @@ public struct RandomAlbumAhead: Sendable, Equatable {
             made.answer = answer
             made.songs = songs
             pick = made
+            triedAgain = false
             return nil
         }
         guard case .scope = from else {

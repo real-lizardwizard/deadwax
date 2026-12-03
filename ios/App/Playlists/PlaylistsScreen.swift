@@ -11,7 +11,7 @@ import SwiftUI
 /// to the front on it included), drawn meanwhile from what is in hand; a failure with a list in hand leaves the list and
 /// says so at the top; with none, why, and Try again. Find is the switch's: the playlists whose name holds every word
 /// typed (PlaylistRules.found), From files opened while it finds - or "No playlists match “…”.". A pull shuffled (3.5),
-/// and since 2 Dec plays a random album (RandomPullBandView), never a playlist; it never refreshes; the •••'s Refresh asks now. While deadwax can't be reached nothing is asked: the list in hand draws,
+/// and since 2 Dec plays a random album on the iPhone (RandomPullBandView), never a playlist; it never refreshes; the •••'s Refresh asks now. While deadwax can't be reached nothing is asked: the list in hand draws,
 /// a playlist whose page isn't in hand with a song of it on this phone dimmed (it opens nothing), and with no list the
 /// page says the playlists show once deadwax is back.
 ///
@@ -30,8 +30,9 @@ struct PlaylistsPage: View {
     let typed: Binding<String>
     /// The page the switch shows.
     let current: Bool
-    /// (2 Dec) The page's pull: a random album - nil on the Mac, which has no pull.
-    let pull: LibraryPull?
+    /// (2 Dec) The page's pull: a random album on the iPhone - on the Mac the Library's Shuffle, as before (after
+    /// review); nil on iOS 17.
+    let pull: LibraryPagePull?
     /// New playlist's sheet, while it is up - the bar's + opens it.
     @Binding var newSheet: NewSheet?
     /// (R2b) Yours | All at the end of its line, where it shows.
@@ -70,7 +71,7 @@ struct PlaylistsPage: View {
                             .overlay(alignment: .bottom) {
                                 // (2 Dec) the pull's band, in the room the pull opens above the first row
                                 if let pull {
-                                    RandomPullBandView(pull: pull)
+                                    LibraryPullGraphic(pull: pull)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -80,6 +81,7 @@ struct PlaylistsPage: View {
                     .padding(.bottom, 24)
                 }
                 .pullsToShuffle(pull?.pulling)
+                .randomAlbumAction(pull)
                 .onChange(of: typed.wrappedValue) { _, _ in jump(proxy) }
                 .onChange(of: navigation.libraryScrollToTop) { _, _ in
                     // the Library tab tapped at its root: the page shown goes to its top

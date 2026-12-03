@@ -10,7 +10,7 @@ import SwiftUI
 /// Two ways it is drawn (Phase 4, slice 3b - phase4-library.md 2.8, 3.1). As the Library's Albums page (`page`), under
 /// the switch: the albums alone from the top, their count and then the albums - no rows above them (James: "I like
 /// just opening library to your albums") - with the switch's Find, bar and •••, and a pull that shuffled (3.5) and since
-/// 2 Dec plays a random album (RandomPullBandView), never refreshes. Pushed on the tab's path (All albums, Downloaded - AppRoute.albums, .downloaded): its own title, Find,
+/// 2 Dec plays a random album on the iPhone (RandomPullBandView; the Mac's still shuffles), never refreshes. Pushed on the tab's path (All albums, Downloaded - AppRoute.albums, .downloaded): its own title, Find,
 /// sort and layout, and pull to refresh.
 ///
 /// A scope's list is the model's, shared by every screen of the scope and kept on disk; this screen asks for it as it
@@ -33,8 +33,8 @@ struct AlbumsScreen: View {
         /// The page the switch shows: the tab's tap scrolls it to its top.
         let current: Bool
         /// (2 Dec) Its pull: a random album, shown in the band above the first row and played in the lift that releases
-        /// it - nil on the Mac, which has no pull.
-        let pull: LibraryPull?
+        /// it - the Mac's borrowed page keeping the Library's Shuffle (after review); nil on iOS 17.
+        let pull: LibraryPagePull?
         /// (R2b) Yours | All at the end of its line, where it shows.
         var sides: LibrarySideChoice? = nil
     }
@@ -179,7 +179,7 @@ struct AlbumsScreen: View {
                             .overlay(alignment: .bottom) {
                                 // (2 Dec) the pull's band, in the room the pull opens above the first row
                                 if let pull = page?.pull {
-                                    RandomPullBandView(pull: pull)
+                                    LibraryPullGraphic(pull: pull)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -212,6 +212,7 @@ struct AlbumsScreen: View {
                 }
                 .scrollIndicators(entries.isEmpty ? .automatic : .hidden)
                 .pullsToShuffle(page?.pull?.pulling)
+                .randomAlbumAction(page?.pull)
                 .overlay(alignment: .trailing) {
                     if !entries.isEmpty {
                         ShelfIndexStrip(entries: entries, years: years, momentum: momentum) { group in

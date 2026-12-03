@@ -410,6 +410,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | QueuePageWords.heading | Still to play | Still to Play |
 | QueuePageWords.heading | Still to play, again | Still to Play, Again |
 | QueuePickWords.cancel | Cancel | Cancel |
+| RandomPullWords.playRandomAlbum | Play a random album | Play a Random Album |
 | RequestColumns.title | Album | Album |
 | RequestColumns.title | Artist | Artist |
 | RequestColumns.title | From | From |

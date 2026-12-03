@@ -602,6 +602,11 @@ enum DeviceWords {
             // R11's (notes/ios.md "The redesign, slice R11: Tags, Artwork, Lyrics and Delete"): the Tags line names the
             // phone's ›, which the Mac's rows have none of
             "EditAlbumPage.Words.tagsNote",
+            // (2 Dec, after review - notes/ios.md "The Library's pull plays a random album (2 Dec)") the band's "this
+            // iPhone", as App Design's rule wrote it - listed by name, so no other phone word passes by saying it
+            "RandomPullWords.nothingHere", "RandomPullWords.line(idle, nothingHere)",
+            "RandomPullWords.line(pulling, nothingHere)", "RandomPullWords.line(armed, nothingHere)",
+            "RandomPullWords.line(released, nothingHere)",
         ]
         // a line of the downloads' everyLine (the banned-words checks' list) is no word of its own: one that differs
         // repeats a named word - or one part of one, a banner's line - on both devices, and is held where that is
@@ -631,8 +636,6 @@ enum DeviceWords {
                 .replacingOccurrences(of: "Downloads wait for Wi-Fi - Download over is set to Wi-Fi only.",
                                       with: "Downloads wait for Wi-Fi or Ethernet - Download over is set to Wi-Fi or Ethernet only.")
                 .replacingOccurrences(of: "this phone", with: "this Mac")
-                // (2 Dec) the Library's band names the device, as App Design's rule wrote it
-                .replacingOccurrences(of: "this iPhone", with: "this Mac")
                 .replacingOccurrences(of: "the phone", with: "the Mac")
                 .replacingOccurrences(of: "a phone", with: "a Mac")
                 .replacingOccurrences(of: "iPhone speaker", with: "Mac speakers")
