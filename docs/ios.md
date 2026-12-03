@@ -9356,7 +9356,8 @@ library, for 840-842). Open Settings > Manage > Edit an Album and pick an album 
   tabs - on Artwork itself, not only on Release - the editor says why, with **Look Again**. Say if the steps are ever
   dimmed with nothing over the tabs saying why. Whenever Tracks says your files couldn't be read, Release has one
   **Look Again** - Tracks' own, or the one over the tabs - never two; the same on Tags, and on Delete, which says it
-  in words with the Look Again over the tabs (its own Look Again is only for "Couldn't read that folder.").
+  in words with the Look Again over the tabs (its own Look Again is only for "Couldn't read that folder."). If that
+  folder's read and the library's both fail at once, Delete shows two Look Agains, one for each read - that's meant.
 - **840 Fine for one issue (deadwax 2.1.70 or later).** **Not done yet.** An album with two issues (Needs a Look at
   the top of Release): each issue has **It's Fine** at the end of its line. Click one: it reads as marked fine ("Marked
   fine: …"), the other stays, and the album stays in Needs a look. If the album was New, it no longer is. With one
