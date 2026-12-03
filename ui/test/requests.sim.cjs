@@ -920,8 +920,15 @@ console.log('\nthe cards: taps go to the hook\'s actions, and what each draws')
     ].map((one) => view([one]).sections.attention[0])
     check('a notice that is the error is the reason, as sent, and no notice: equal, and beginning with it',
       rows.slice(0, 2).map((row) => [row.reason, row.notice, row.reasonTell, row.reasonDetail]), [[none.text, null, false, null], [asking.text, null, false, null]])
-    check('...the hidden one leaves the error\'s own reason; an unrelated error keeps its reason and the notice beside it',
-      [rows[2].notice, rows[2].reason === asking.text, rows[3].notice, rows[3].reason === odd[0].text], [null, false, odd[0].text, false])
+    check('...the hidden one (it names slskd): no notice, and the reason the error as sent; an unrelated error keeps its reason and the notice beside it',
+      [rows[2].notice, rows[2].reason, rows[3].notice, rows[3].reason === odd[0].text], [null, `${SAID}.`, odd[0].text, false])
+    //? (2.1.68) the damage is said even then for a peer whose name reads as plumbing
+    const HUNTER = 'The copy from FLAC_HUNTER was damaged (2 of 5 songs are cut short)'
+    const hunterDown = { kind: 'damaged', from: 'FLAC_HUNTER', to: null, moving: true, text: `${HUNTER}. slskd couldn't be reached to ask the next source; it asks again shortly.` }
+    const hunter = view([job('failed', { error: `${HUNTER}.`, notice: hunterDown })]).sections.attention[0]
+    check('...a peer in capitals while slskd is down: the damaged sentence, not "couldn\'t say why"', [hunter.reason, hunter.notice, hunter.reasonTell, hunter.reasonDetail], [`${HUNTER}.`, null, false, null])
+    const elsewhere = view([job('failed', { error: 'Check SLSKD_URL', notice: { kind: 'moved', from: 'a', to: 'b', text: 'Check SLSKD_URL. Then try again.' } })]).sections.attention[0]
+    check('...a hidden notice of another kind is no reason: the error keeps the listener\'s words', [elsewhere.notice, elsewhere.reason.includes('SLSKD_URL')], [null, false])
     const drawn = deep(H.root(Cards.AttentionCard)({ row: rows[1], onRetry() {} }))
     check('...drawn once on the card: no amber line, the sentence in the reason',
       [byClass(drawn, 'app-job-line is-warning').length, all(drawn, (n) => typeof n === 'string' && n.includes('asking the next')).length <= 1, text(drawn).split(SAID).length - 1], [0, true, 1])
