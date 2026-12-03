@@ -81,11 +81,13 @@ public enum EditRelease {
     // MARK: What Apply does, open (answer 4)
 
     /// A tag the preview changes, as the open summary says it: what it was and will be when that is the same on every
-    /// file it changes ("date 1980 → 2003"), how many files when it differs from file to file ("title on 10 files"),
-    /// or - a MusicBrainz id - its name alone.
+    /// file it changes ("date 1980 → 2003") - (U4a's review) and on how many when that isn't every file of the album
+    /// ("date 1980 → 2003 on 3 files"; no count means every file) - how many files when it differs from file to file
+    /// ("title on 10 files"), or - a MusicBrainz id - its name alone.
     public struct TagLine: Sendable, Equatable, Identifiable {
         public enum Said: Sendable, Equatable {
-            case change(from: String, to: String)
+            /// `on`: how many files it changes - nil when that is every file the preview lists.
+            case change(from: String, to: String, on: Int?)
             case files(Int)
             case name
         }
@@ -117,8 +119,18 @@ public enum EditRelease {
             guard let first = all.first, all.allSatisfy({ $0.from == first.from && $0.to == first.to }) else {
                 return TagLine(tag: tag, said: .files(all.count))
             }
-            return TagLine(tag: tag, said: .change(from: first.from, to: first.to))
+            return TagLine(tag: tag, said: .change(from: first.from, to: first.to,
+                                                   on: all.count < plan.files.count ? all.count : nil))
         }
+    }
+
+    // MARK: the problems What Apply does lists (U4a's review)
+
+    /// The problem lines What Apply does shows now, in its order: the last apply's own, then the preview's while it is
+    /// the one in hand and none is being worked out. One list: the box draws it and the foot counts it - never "2
+    /// problems" over a box listing three.
+    public static func problemLines(appliedProblems: [String], plan: RetagPlan?, planning: Bool) -> [String] {
+        appliedProblems + (planning ? [] : plan?.problems ?? [])
     }
 
     // MARK: the tracks beside your files (answer 11)
@@ -135,7 +147,8 @@ public enum EditRelease {
         /// The track's number as Tags writes one ("7", on a set "2-03"); "" for a file with no track.
         public let number: String
         public let title: String
-        /// The track's length and the file's, "4:43" - "" for none.
+        /// The track's length and the file's, "4:43" - (U4a's review) "—" while one isn't known, "" for no track or no
+        /// file.
         public let length: String
         public let file: String
         public let fileLength: String
@@ -159,6 +172,12 @@ public enum EditRelease {
 
         /// The lines the short box shows.
         public var lookAt: [TrackRow] { rows.filter(\.needsALook) }
+
+        /// (U4a's review) The tracks paired with a file, and those of them whose lengths couldn't be compared - one
+        /// side's not known. Never in the short box (a pressing with no lengths would list every line): the verdict
+        /// counts them, and the whole table shows each with a dash.
+        public var paired: Int { rows.filter { $0.kind == .paired }.count }
+        public var unknown: Int { rows.filter { $0.kind == .paired && $0.delta == nil }.count }
     }
 
     /// Each track of `release` in running order, with the file the preview paired it with - the server's own pairing,
@@ -205,9 +224,9 @@ public enum EditRelease {
         return Int(WebText.round(length))
     }
 
-    /// A file's length as the track's is said ("4:05"), or nothing while it isn't known.
+    /// A length as the track's is said ("4:05") - (U4a's review) a dash while it isn't known.
     private static func said(_ seconds: Int?) -> String {
-        seconds.map { (whole: Int) -> String in Format.trackTime(Double(whole)) } ?? ""
+        seconds.map { (whole: Int) -> String in Format.trackTime(Double(whole)) } ?? Words.unknownLength
     }
 
     // MARK: the words
@@ -229,10 +248,12 @@ public enum EditRelease {
         public static func onFiles(_ count: Int) -> String {
             "on \(AlbumInfo.grouped(count)) file\(count == 1 ? "" : "s")"
         }
-        /// A tag line, to VoiceOver - the per-file list's way ("date: 1980, 2003").
+        /// A tag line, to VoiceOver - the per-file list's way ("date: 1980, 2003"; "date: 1980, 2003, on 3 files").
         public static func tagLine(_ line: TagLine) -> String {
             switch line.said {
-            case .change(let from, let to): return "\(line.tag): \(from.isEmpty ? "—" : from), \(to)"
+            case .change(let from, let to, let on):
+                let change = "\(line.tag): \(from.isEmpty ? "—" : from), \(to)"
+                return on.map { (count: Int) -> String in "\(change), \(onFiles(count))" } ?? change
             case .files(let count): return "\(line.tag) \(onFiles(count))"
             case .name: return line.tag
             }
@@ -245,6 +266,8 @@ public enum EditRelease {
         public static let noFile = "No file"
         public static let noTrack = "No track"
         public static let anotherVersion = "another version?"
+        /// (U4a's review) A length not known, in the whole table.
+        public static let unknownLength = "—"
         /// The file's length against the track's, signed: "+4 s", "-3 s".
         public static func difference(_ seconds: Int) -> String { "\(seconds < 0 ? "-" : "+")\(abs(seconds)) s" }
         /// What a line says in the box's last column: its difference (and "another version?"), No file, No track.
@@ -257,13 +280,22 @@ public enum EditRelease {
                 return row.otherVersion ? "\(difference(delta)) \u{00B7} \(anotherVersion)" : difference(delta)
             }
         }
-        /// The box's first line: "10 tracks · 10 files · all within 2 s", "10 tracks · 11 files · 2 differ".
+        /// The box's first line: "10 tracks · 10 files · all within 2 s" - (U4a's review, App Design) only when every
+        /// pair's lengths were compared - else what differs and how many lengths aren't known: "2 differ", "3 lengths
+        /// unknown", "2 differ · 3 lengths unknown", and "lengths unknown" when no pair's is known.
         public static func verdict(_ tracks: Tracks) -> String {
             let differing = tracks.lookAt.count
             let files = "\(AlbumInfo.grouped(tracks.files)) file\(tracks.files == 1 ? "" : "s")"
-            let said = differing == 0 ? "all within \(Tracklist.lengthToleranceSeconds) s"
-                : "\(differing) \(differing == 1 ? "differs" : "differ")"
-            return [EditWords.tracks(tracks.tracks), files, said].joined(separator: " \u{00B7} ")
+            var said: [String] = []
+            if differing > 0 { said.append("\(differing) \(differing == 1 ? "differs" : "differ")") }
+            if tracks.unknown > 0 { said.append(lengthsUnknown(tracks.unknown, of: tracks.paired)) }
+            if said.isEmpty { said.append("all within \(Tracklist.lengthToleranceSeconds) s") }
+            return ([EditWords.tracks(tracks.tracks), files] + said).joined(separator: " \u{00B7} ")
+        }
+        /// "3 lengths unknown" - "lengths unknown" when that is every pair.
+        public static func lengthsUnknown(_ count: Int, of pairs: Int) -> String {
+            count >= pairs ? "lengths unknown"
+                : "\(AlbumInfo.grouped(count)) length\(count == 1 ? "" : "s") unknown"
         }
         /// (answer 2) The foot's line: the plan's problems - and the last apply's - said in What Apply does.
         public static func problems(_ count: Int) -> String {
@@ -299,17 +331,19 @@ public enum EditFoot {
 
     /// Release's: the apply's error; the preview's failure (none being worked out, none in hand); the last apply's own
     /// problems (amber - an apply that ended with problems never reads as a clean result); the result; the plan's
-    /// problems; "Working out what Apply would do…"; else `line`. `plan` is the preview while it is current.
+    /// problems; "Working out what Apply would do…"; else `line`. `plan` is the preview while it is current. (U4a's
+    /// review) A count of problems is every problem line What Apply does shows then (EditRelease.problemLines).
     public static func releaseLine(applyError: String?, previewError: String?, appliedProblems: [String],
                                    applied: String?, plan: RetagPlan?, planning: Bool, line: String) -> Line {
+        let problems = EditRelease.problemLines(appliedProblems: appliedProblems, plan: plan, planning: planning).count
         if let applyError { return Line(words: applyError, tone: .error) }
         if !planning, plan == nil, let previewError { return Line(words: previewError, tone: .error) }
         if !appliedProblems.isEmpty {
-            return Line(words: EditRelease.Words.problems(appliedProblems.count), tone: .warning, shows: true)
+            return Line(words: EditRelease.Words.problems(problems), tone: .warning, shows: true)
         }
         if let applied { return Line(words: applied, tone: .done) }
-        if !planning, let plan, !plan.problems.isEmpty {
-            return Line(words: EditRelease.Words.problems(plan.problems.count), tone: .warning, shows: true)
+        if problems > 0 {
+            return Line(words: EditRelease.Words.problems(problems), tone: .warning, shows: true)
         }
         if planning { return Line(words: EditRelease.Words.working, tone: .plain) }
         return Line(words: line, tone: .plain)

@@ -33,6 +33,10 @@ import SwiftUI
 /// tab's own line; in queue mode in place of Apply moving on only when there is something to say. Its whole words on
 /// the pointer and to VoiceOver; still one row of 48. Apply's rule on each tab is one function the button reads
 /// (`releaseApplyOff`, `tagsApplyOff`).
+///
+/// (U4a's review, App Design) In queue mode what the foot says is never what takes it to two rows: one line, cut short
+/// (its whole words on the pointer and to VoiceOver, What Apply does saying every one), Show dropped before the foot
+/// grows - R12's three ways choosing by the tab's own short line, as they did before U4a. Outside queue mode as built.
 struct MacEditFooter: View {
     let model: EditAlbumModel
     let album: ScanAlbum
@@ -95,7 +99,8 @@ struct MacEditFooter: View {
     /// each a line of their own - worked out with the bundled faces' widths (tests/test_ios_needs_look_look.py) so the
     /// last fits the narrowest editor with every tab's widest words ("Apply to all 1,234 tracks"). The line wraps, never
     /// cut; its whole on the pointer and to VoiceOver too. A mark refused (`markFailure`) is said over them, on whichever
-    /// tab is open - and for a person who has no Release tab, where the tab's own would have said it.
+    /// tab is open - and for a person who has no Release tab, where the tab's own would have said it. (U4a's review) The
+    /// ways choose by the tab's own line; what the foot says is drawn in its room, one line (`line`).
     private var queued: some View {
         VStack(alignment: .leading, spacing: MacEditFootLook.gap) {
             if let failure = model.markFailure {
@@ -108,8 +113,9 @@ struct MacEditFooter: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     fine
+                    // (U4a's review) the tab's line whole, as before; what the foot says takes the room to the actions
                     line
-                        .fixedSize()
+                        .layoutPriority(1)
                     Spacer(minLength: 8)
                     actions
                 }
@@ -137,15 +143,40 @@ struct MacEditFooter: View {
 
     /// The tab's line, in queue mode: (U4a) what there is to say, else Apply moving on under Release, else the tab's
     /// own; Show after it while it says the problems.
+    ///
+    /// (U4a's review, App Design) What the foot says never moves R12's three ways: they choose by the tab's own short
+    /// line (`note`), as they did before U4a, measured here and drawn as nothing - and what is said is drawn over it,
+    /// one line (`status`).
     private var line: some View {
+        Text(note)
+            .font(Typeface.Mac.text(.small))
+            .hidden()
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) { status }
+    }
+
+    /// What the foot says in queue mode: one line, cut short with its whole words on the pointer and to VoiceOver (What
+    /// Apply does still says every one) - Show after it only while both fit, else the line alone.
+    private var status: some View {
         let said = self.said
-        return HStack(spacing: 8) {
-            Text(said.words)
-                .font(Typeface.Mac.text(.small))
-                .foregroundStyle(Self.colour(said.tone))
-                .help(said.words)
-            showing(said)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                saying(said)
+                    .fixedSize()
+                showing(said)
+            }
+            saying(said)
         }
+    }
+
+    /// The status's words in their colour, one line.
+    private func saying(_ said: EditFoot.Line) -> some View {
+        Text(said.words)
+            .font(Typeface.Mac.text(.small))
+            .foregroundStyle(Self.colour(said.tone))
+            .lineLimit(1)
+            .help(said.words)
     }
 
     /// The line over the foot's buttons: wrapping at the foot's width - measured as nothing wide (`idealWidth: 0`), so

@@ -99,17 +99,25 @@ import Testing
                              TagChange(tag: "originaldate", from: "", to: "1980")]),
             file("03.flac", []),
         ])
+        // (U4a's review) the same on every file it changes, but not on every file of the album: on how many - 03.flac
+        // changes nothing
         #expect(EditRelease.tagLines(plan) == [
-            EditRelease.TagLine(tag: "date", said: .change(from: "1980", to: "2003")),
+            EditRelease.TagLine(tag: "date", said: .change(from: "1980", to: "2003", on: 2)),
             EditRelease.TagLine(tag: "title", said: .files(2)),
             EditRelease.TagLine(tag: "musicbrainz_albumid", said: .name),
-            // the same on every file it changes, if only on some
-            EditRelease.TagLine(tag: "originaldate", said: .change(from: "", to: "1980")),
+            EditRelease.TagLine(tag: "originaldate", said: .change(from: "", to: "1980", on: 1)),
         ])
         #expect(EditRelease.Words.onFiles(1) == "on 1 file" && EditRelease.Words.onFiles(10) == "on 10 files")
         #expect(EditRelease.tagLines(plan).map(EditRelease.Words.tagLine)
-                == ["date: 1980, 2003", "title on 2 files", "musicbrainz_albumid", "originaldate: —, 1980"])
+                == ["date: 1980, 2003, on 2 files", "title on 2 files", "musicbrainz_albumid",
+                    "originaldate: —, 1980, on 1 file"])
         #expect(EditRelease.tagLines(RetagPlan()).isEmpty)
+        // on every file of the album: no count
+        let every = RetagPlan(files: [file("01.flac", [TagChange(tag: "date", from: "1980", to: "2003")]),
+                                      file("02.flac", [TagChange(tag: "date", from: "1980", to: "2003")])])
+        #expect(EditRelease.tagLines(every) == [EditRelease.TagLine(tag: "date", said: .change(from: "1980", to: "2003",
+                                                                                                on: nil))])
+        #expect(EditRelease.tagLines(every).map(EditRelease.Words.tagLine) == ["date: 1980, 2003"])
     }
 
     // MARK: the tracks beside your files (answer 11)
@@ -140,9 +148,12 @@ import Testing
         // within 2 s: not a difference (299 against 300); past it: by the second (237 against 240, +3)
         #expect(tracks.rows[0].delta == 1 && !tracks.rows[0].differs)
         #expect(tracks.rows[1].delta == 3 && tracks.rows[1].differs && !tracks.rows[1].otherVersion)
-        // a length unknown on either side is never a difference
-        #expect(tracks.rows[2].delta == nil && !tracks.rows[2].differs && tracks.rows[2].fileLength == "")
-        #expect(tracks.rows[3].delta == nil && !tracks.rows[3].differs && tracks.rows[3].length == "")
+        // a length unknown on either side is never a difference - (U4a's review) a dash in the whole table
+        #expect(tracks.rows[2].delta == nil && !tracks.rows[2].differs && tracks.rows[2].fileLength == "—")
+        #expect(tracks.rows[3].delta == nil && !tracks.rows[3].differs && tracks.rows[3].length == "—")
+        // no file, no track: nothing in its place; a file with no track and no length known: a dash
+        #expect(tracks.rows[6].length == "3:20" && tracks.rows[6].fileLength == "")
+        #expect(tracks.rows[8].length == "" && tracks.rows[8].fileLength == "—")
         // +4 s; +31 s past 15 s - another version
         #expect(tracks.rows[4].delta == 4 && !tracks.rows[4].otherVersion)
         #expect(tracks.rows[5].delta == 31 && tracks.rows[5].otherVersion)
@@ -152,7 +163,45 @@ import Testing
         #expect(tracks.rows[7].file == "bonus.mp3" && tracks.rows[7].number == "" && tracks.rows[7].fileLength == "1:01")
         // the short box: only what needs a look
         #expect(tracks.lookAt.map(\.id) == ["track 2", "track 5", "track 6", "track 7", "file bonus.mp3", "file 12.mp3"])
-        #expect(EditRelease.Words.verdict(tracks) == "7 tracks · 8 files · 6 differ")
+        // (U4a's review) the two pairs whose lengths weren't compared: counted, never listed in the short box
+        #expect(tracks.paired == 6 && tracks.unknown == 2)
+        #expect(EditRelease.Words.verdict(tracks) == "7 tracks · 8 files · 6 differ · 2 lengths unknown")
+    }
+
+    @Test func theVerdictNeverSaysAllWithinUnlessEveryPairWasCompared() {
+        // (U4a's review, App Design) four tracks, each paired: a length not known on one side is no difference - and
+        // never "all within"
+        let release = PageRelease(id: "r", media: [MBMedium(position: 1, tracks: [
+            track("A", 100_000), track("B", 200_000), track("C", 300_000), track("D", 400_000),
+        ])])
+        let plan = RetagPlan(files: [file("a", position: 1, []), file("b", position: 2, []), file("c", position: 3, []),
+                                     file("d", position: 4, [])])
+        func verdict(_ lengths: [String: Double]) -> String {
+            EditRelease.Words.verdict(EditRelease.tracks(release, plan: plan, lengths: lengths))
+        }
+        // every pair compared, none differ
+        #expect(verdict(["a": 100, "b": 201, "c": 299, "d": 400]) == "4 tracks · 4 files · all within 2 s")
+        // one unknown, none differ
+        let one = EditRelease.tracks(release, plan: plan, lengths: ["a": 100, "b": 201, "c": 299])
+        #expect(EditRelease.Words.verdict(one) == "4 tracks · 4 files · 1 length unknown")
+        #expect(one.lookAt.isEmpty && one.unknown == 1 && one.rows[3].fileLength == "—")
+        // some unknown, none differ
+        #expect(verdict(["a": 100, "b": 0]) == "4 tracks · 4 files · 3 lengths unknown")
+        // some differ
+        #expect(verdict(["a": 110, "b": 190, "c": 300, "d": 400]) == "4 tracks · 4 files · 2 differ")
+        // some differ and some unknown
+        #expect(verdict(["a": 110, "b": 190]) == "4 tracks · 4 files · 2 differ · 2 lengths unknown")
+        // none known: your files' read had none - or the pressing has none
+        #expect(verdict([:]) == "4 tracks · 4 files · lengths unknown")
+        let silent = PageRelease(id: "s", media: [MBMedium(position: 1, tracks: [track("A", nil), track("B", nil)])])
+        let none = EditRelease.tracks(silent, plan: RetagPlan(files: [file("a", position: 1, []),
+                                                                       file("b", position: 2, [])]),
+                                      lengths: ["a": 100, "b": 200])
+        #expect(EditRelease.Words.verdict(none) == "2 tracks · 2 files · lengths unknown")
+        #expect(none.lookAt.isEmpty && none.rows.map(\.length) == ["—", "—"])
+        // one differs and every other unknown
+        #expect(verdict(["a": 110]) == "4 tracks · 4 files · 1 differs · 3 lengths unknown")
+        #expect(EditRelease.Words.lengthsUnknown(1_234, of: 2_000) == "1,234 lengths unknown")
     }
 
     @Test func theVerdictSaysAllWithinTwoSecondsWhenNothingNeedsALook() {
@@ -197,7 +246,11 @@ import Testing
                      plan: troubled, planning: false) == EditFoot.Line(words: "Couldn't apply.", tone: .error))
         #expect(said(previewError: "Couldn't work out the changes.", appliedProblems: ["p"], applied: "Done.")
                 == EditFoot.Line(words: "Couldn't work out the changes.", tone: .error))
+        // (U4a's review) the count is every problem line What Apply does shows then: the apply's own and the new
+        // preview's
         #expect(said(appliedProblems: ["p"], applied: "Tagged 10 files.", plan: troubled)
+                == EditFoot.Line(words: "3 problems - see What Apply Does", tone: .warning, shows: true))
+        #expect(said(appliedProblems: ["p"], applied: "Tagged 10 files.", plan: troubled, planning: true)
                 == EditFoot.Line(words: "1 problem - see What Apply Does", tone: .warning, shows: true))
         #expect(said(applied: "Tagged 10 files.", plan: troubled)
                 == EditFoot.Line(words: "Tagged 10 files.", tone: .done))
@@ -210,6 +263,17 @@ import Testing
         #expect(said(previewError: "x", plan: RetagPlan()).words == "the tab's")
         // a plan's problems only while it is the one in hand
         #expect(said(plan: troubled, planning: true).tone == .plain)
+    }
+
+    @Test func theFootCountsTheLinesWhatApplyDoesShows() {
+        // (U4a's review) one list: the box draws it, the foot counts it - the apply's own first, then the preview's
+        // while it is in hand and none is being worked out
+        let plan = RetagPlan(problems: ["A folder is already at X.", "p"])
+        #expect(EditRelease.problemLines(appliedProblems: ["p"], plan: plan, planning: false)
+                == ["p", "A folder is already at X.", "p"])
+        #expect(EditRelease.problemLines(appliedProblems: ["p"], plan: plan, planning: true) == ["p"])
+        #expect(EditRelease.problemLines(appliedProblems: [], plan: nil, planning: false).isEmpty)
+        #expect(EditRelease.problemLines(appliedProblems: [], plan: plan, planning: false) == plan.problems)
     }
 
     @Test func tagsFootSaysNoProblemsLine() {
@@ -229,6 +293,29 @@ import Testing
         #expect(said(plan: plan) == EditFoot.Line(words: "A field left as it is isn’t written.", tone: .plain))
         #expect(EditRelease.Words.problems(1) == "1 problem - see What Apply Does")
         #expect(EditRelease.Words.problems(1_234) == "1,234 problems - see What Apply Does")
+    }
+
+    // MARK: the files' first read (U4a's review)
+
+    @Test func theFilesFirstReadNeverHoldsAStep() {
+        // Release opening reads the files (TagsModel.start) - a fresh flow, no write or gap before it: landing or
+        // failing, it never makes the flow wait for a read, so queue mode's ‹, Skip and Next album stay open
+        var landed = RetagFlow(online: true)
+        landed.read()
+        var failed = RetagFlow(online: true)
+        failed.couldNotRead()
+        for flow in [RetagFlow(online: true), landed, failed] {
+            #expect(!flow.needsRead && !flow.readFailed)
+            #expect(NeedsLook.StepGate(online: true, busy: false, reading: false, needsRead: flow.needsRead,
+                                       deletePending: false).open)
+        }
+        // a write before it does hold a step until the folder is read again
+        var written = RetagFlow(online: true)
+        written.folderChanged()
+        #expect(written.needsRead && !NeedsLook.StepGate(online: true, busy: false, reading: false,
+                                                         needsRead: written.needsRead, deletePending: false).open)
+        written.read()
+        #expect(!written.needsRead)
     }
 
     // MARK: Fine per issue (answer 12)

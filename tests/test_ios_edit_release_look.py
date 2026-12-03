@@ -11,8 +11,11 @@ foot (U4a)"; the board MacEditorRelease.dc.html, the answers in u4-build.md winn
 - A pressing row its cover, three lines and one height; its whole words, with what is never drawn, on the pointer and
   to VoiceOver.
 - Tracks: the chosen pressing's tracks beside your files, as the server paired them, short to what needs a look; the
-  files read as Release opens.
-- What Apply does open, a line per tag; Show every change adds each file's.
+  files read as Release opens. (U4a's review) Never a verdict on a read that no longer describes the files: a failed
+  read says Tags' own words with Look again, one being made or to be made "Reading your files…"; and the first read
+  never holds a step in queue mode.
+- What Apply does open, a line per tag; Show every change adds each file's. (U4a's review) Its problems one list, the
+  one the foot counts.
 - It's fine on each outstanding issue while two or more are left, in both modes; that issue alone sent.
 - The phone as it was.
 
@@ -219,10 +222,10 @@ def test_tracks_sit_beside_your_files():
     assert 'case trackPosition = "track_position"' in kept(core("Retag.swift"))
     assert "@Test func eachTrackBesideTheFileTheServerPairedItWith()" in (
         CORE_TESTS / "EditReleaseTests.swift").read_text(encoding="utf-8")
-    # "Reading your files…" until the lengths are in; the read's failure said as every error is
-    assert ("Text(files == nil ? EditRelease.Words.readingYourFiles : "
+    # "Reading your files…" until the lengths are in, a failed read said as Tags says it -
+    # test_tracks_never_judge_a_read_that_no_longer_describes_the_files
+    assert ("Text(reading ? EditRelease.Words.readingYourFiles : "
             "RetagWords.planningLabel(loadingRelease: retag.flow.loadingRelease))") in box
-    assert "if let failure = model.tags?.readFailure, files == nil { ErrorNote(text: failure) }" in box
     assert said("EditRelease.swift", "readingYourFiles") == "Reading your files…"
     # short: the verdict and the lines that need a look; Show all tracks opens the whole table, one way
     beside = flat(body(tab, "@ViewBuilder private func tracksBeside(_ tracks: EditRelease.Tracks) -> some View {"))
@@ -237,6 +240,94 @@ def test_tracks_sit_beside_your_files():
     assert "voice:" not in beside and "controls:" not in beside
     assert (".frame(height: CGFloat(rowSize.boxHeight(rows: rows.count, headings: 0))) "
             ".scrollBounceBehavior(.basedOnSize)") in beside
+
+
+def _swift(condition: str, state: dict) -> bool:
+    """A Swift condition of `||`, `&&`, `!`, `== nil` and `!= nil` over names, evaluated against `state`."""
+    python = condition.replace("!= nil", " is not None").replace("== nil", " is None")
+    python = python.replace("||", " or ").replace("&&", " and ")
+    python = re.sub(r"!(?=[\w(])", " not ", python)
+    python = re.sub(r"[A-Za-z_][\w.]*", lambda name: name.group(0) if name.group(0) in ("or", "and", "not", "is", "None")
+                    else f"state[{name.group(0)!r}]", python)
+    return bool(eval(python, {"state": state}))  # noqa: S307 - the test's own reading of the app's source
+
+
+def test_tracks_never_judge_a_read_that_no_longer_describes_the_files():
+    # (U4a's review) the files' read failed - the first or a later one, or the scan's a write or a gap waits for: Tags'
+    # own failure words with Look again, never a verdict on the files as they were; the files being read, or to be read
+    # again (after Apply, a Get, a gap) while the new preview lands first: "Reading your files…", never a verdict
+    box = flat(body(bare(source(TAB)), "@ViewBuilder private var tracksBox: some View {"))
+    tags_tab = flat(body(bare(source("Mac/Edit/MacTagsTab.swift")), "@ViewBuilder private var readState: some View {"))
+    # the failure is Tags' own, and so is Look again
+    own = re.search(r"let failure = (tags\.readFailure \?\? \(.*?\)) if", tags_tab).group(1)
+    assert own == "tags.readFailure ?? (tags.flow.readFailed ? model.scan.failure ?? EditWords.readFailed : nil)"
+    assert f"let failure = tags.flatMap {{ (tags: TagsModel) -> String? in {own} }}" in box
+    look_again = ("Button(EditWords.lookAgain.titled) { Task { await model.lookUp() await tags.readFiles() } } "
+                  ".buttonStyle(DWButtonStyle(size: .small)) .disabled(!model.online || tags.reading || "
+                  "model.scan.reading)")
+    assert look_again in tags_tab
+    assert f"if let failure, let tags {{ ErrorNote(text: failure) {look_again} }} else if !reading," in box
+    reading = re.search(r"let reading = tags\.map \{ \(tags: TagsModel\) -> Bool in (.*?) \} \?\? true", box).group(1)
+    shown = re.search(r"if (failure != nil .*?) \{ MacGroupBox", box).group(1)
+    judged = re.search(r"\} else if (!reading), let files = tags\?\.files, let plan \{ tracksBeside\(", box).group(1)
+    assert box.count("tracksBeside(") == 1
+
+    def drawn(**given) -> str:
+        state = {"tags.files": None, "tags.reading": False, "tags.readFailure": None, "tags.flow.needsRead": False,
+                 "tags.flow.readFailed": False, "scan.failure": None, "plan": None, "retag.flow.planning": False}
+        state.update({key.replace("_", "."): value for key, value in given.items()})
+        # Tags' expression, as read above
+        failure = state["tags.readFailure"]
+        if failure is None and state["tags.flow.readFailed"]:
+            failure = state["scan.failure"] if state["scan.failure"] is not None else "Couldn't read the library."
+        state["failure"] = failure
+        state["reading"] = _swift(reading, state)
+        if not _swift(shown, state):
+            return "nothing"
+        if failure is not None:
+            return "failure"
+        if _swift(judged, state) and state["tags.files"] is not None and state["plan"] is not None:
+            return "verdict"
+        return "reading" if state["reading"] else "planning"
+
+    files, plan = ["01.flac"], "a preview"
+    # the first read: out, its preview in first, failed
+    assert drawn(tags_reading=True, retag_flow_planning=True) == "reading"
+    assert drawn(tags_reading=True, plan=plan) == "reading"
+    assert drawn(tags_readFailure="Couldn't read the files.") == "failure"
+    # after Apply (the files as they were still held): a later read failed - the files' own, or the scan's
+    assert drawn(tags_files=files, tags_readFailure="x", tags_flow_needsRead=True, tags_flow_readFailed=True,
+                 plan=plan) == "failure"
+    assert drawn(tags_files=files, tags_flow_needsRead=True, tags_flow_readFailed=True, plan=plan) == "failure"
+    assert drawn(tags_files=files, tags_flow_readFailed=True, scan_failure="deadwax answered 500.",
+                 plan=plan) == "failure"
+    # ...the new preview in before the read: out, or still to be made
+    assert drawn(tags_files=files, tags_reading=True, plan=plan) == "reading"
+    assert drawn(tags_files=files, tags_flow_needsRead=True, plan=plan) == "reading"
+    # read: the verdict with the preview, its working out without one, nothing with neither
+    assert drawn(tags_files=files, plan=plan) == "verdict"
+    assert drawn(tags_files=files, retag_flow_planning=True) == "planning"
+    assert drawn(tags_files=files) == "nothing"
+
+
+def test_the_files_first_read_never_holds_a_step():
+    # (U4a's review) Release opening reads the files (TagsModel.start): a first read never closes ‹, Skip or Next album.
+    # The step gate reads the flows' wait for a read and the scan's own reading - never the files' read itself - and a
+    # first read only lands (flow.read) or fails (flow.couldNotRead, which ends only a wait there is). Core's
+    # theFilesFirstReadNeverHoldsAStep holds the flow's part
+    gate = flat(body(bare(source(MODEL)), "var stepGate: NeedsLook.StepGate {"))
+    assert gate == ("var stepGate: NeedsLook.StepGate { NeedsLook.StepGate(online: online, busy: writing || marking || "
+                    "following > 0, reading: scan.reading, needsRead: retag?.flow.needsRead == true || "
+                    "tags?.flow.needsRead == true, deletePending: unansweredDelete != nil) }")
+    tags = bare(source("Edit/TagsModel.swift"))
+    assert flat(body(tags, "func start() {")) == (
+        "func start() { guard !started else { return } started = true Task { await readFiles() } }")
+    assert re.findall(r"flow\.\w+\(", flat(body(tags, "func readFiles() async {"))) == ["flow.read(",
+                                                                                         "flow.couldNotRead("]
+    assert ("public mutating func couldNotRead() { guard needsRead else { return } readFailed = true }"
+            in flat(bare(core("RetagFlow.swift"))))
+    assert "@Test func theFilesFirstReadNeverHoldsAStep()" in (CORE_TESTS / "EditReleaseTests.swift").read_text(
+        encoding="utf-8")
 
 
 def test_the_tracks_columns_hold_their_words():
@@ -283,6 +374,10 @@ def test_what_apply_does_is_open_a_line_per_tag():
     lines = flat(body(tab, "private func tagLines(_ plan: RetagPlan) -> some View {"))
     assert "ForEach(EditRelease.tagLines(plan)) { (line: EditRelease.TagLine) in" in lines
     assert "case .files(let count): Text(EditRelease.Words.onFiles(count)) case .name: EmptyView()" in lines
+    # (U4a's review) the same change on only some of the album's files: on how many, after what it will be
+    assert "case .change(let from, let to, let on):" in lines
+    assert ('Text(on.map { (count: Int) -> String in "\\(to) \\(EditRelease.Words.onFiles(count))" } ?? to)'
+            in flat(body(kept(source(TAB)), "private func tagLines(_ plan: RetagPlan) -> some View {")))
     assert ".accessibilityElement(children: .ignore) .accessibilityLabel(EditRelease.Words.tagLine(line))" in lines
     # in two columns the board's columns; in one each file's list's own 150 - the longest tag a retag writes fits it
     assert ("frame(width: twoColumns ? MacReleaseLook.tagColumn : MacReleaseLook.narrowTagColumn, alignment: "
@@ -301,6 +396,28 @@ def test_what_apply_does_is_open_a_line_per_tag():
     assert 378 - well < sizes["tagColumn"] + sizes["fromColumn"] + sizes["arrowColumn"] + 20
     assert "public static let twoColumnsFrom: Double = 620" in core("EditAlbumPage.swift")
     assert 620 - well - (sizes["tagColumn"] + sizes["fromColumn"] + sizes["arrowColumn"]) >= 200
+
+
+def test_what_apply_does_lists_the_problems_the_foot_counts():
+    # (U4a's review) one list: What Apply does draws EditRelease.problemLines - the last apply's own, then the
+    # preview's - and the foot's count is that list's (EditFoot.releaseLine counts it; EditReleaseTests'
+    # theFootCountsTheLinesWhatApplyDoesShows)
+    tab = bare(source(TAB))
+    box = flat(body(tab, "private func applyBox(_ plan: RetagPlan?) -> some View {"))
+    assert ("let problems = EditRelease.problemLines(appliedProblems: retag.appliedProblems, plan: plan, "
+            "planning: retag.flow.planning) ForEach(Array(problems.enumerated()), id: \\.offset) { "
+            "(_, problem: String) in Text(RetagWords.problem(problem)).foregroundStyle(DWPalette.amberText) }") in box
+    whole = flat(tab)
+    assert "ForEach(plan.problems" not in whole and "ForEach(retag.appliedProblems" not in whole
+    assert "applyBox(plan)" in whole and "let plan = retag.currentPlan" in whole
+    # the foot hands Core the same three facts
+    assert ("appliedProblems: retag.appliedProblems, applied: retag.applied, plan: retag.currentPlan, "
+            "planning: retag.flow.planning") in flat(bare(source(FOOTER)))
+    release_line = flat(body(bare(core("EditRelease.swift")), "public static func releaseLine("))
+    assert ("let problems = EditRelease.problemLines(appliedProblems: appliedProblems, plan: plan, planning: planning)"
+            ".count") in release_line
+    assert release_line.count("EditRelease.Words.problems(problems)") == 2
+    assert "problems.count" not in release_line.replace("planning: planning).count", "")
 
 
 # ---- It's fine per issue (answer 12)
@@ -343,3 +460,17 @@ def test_the_phone_is_as_it_was():
     callers = sorted(str(path.relative_to(APP)) for path in APP.rglob("*.swift")
                      if re.search(r"(?<!func )markFine\(issue:", bare(path.read_text(encoding="utf-8"))))
     assert callers == [TAB], callers
+    # (U4a's review) the phone reads a folder's files as its Tags pages open, as it did - the list's and a track's -
+    # and nowhere else off the Mac: a phone path starting the read earlier fails here
+    starts = {}
+    for path in sorted(APP.rglob("*.swift")):
+        name = str(path.relative_to(APP))
+        if name.startswith("Mac/"):
+            continue
+        found = re.findall(r"[^\n]*\btags\??\.start\(\)[^\n]*", bare(path.read_text(encoding="utf-8")))
+        if found:
+            starts[name] = [line.strip() for line in found]
+    assert starts == {"Edit/TagsPages.swift": [".task(id: ObjectIdentifier(tags)) { tags.start() }"] * 2}, starts
+    pages = bare(source("Edit/TagsPages.swift"))
+    for view in ("struct TagsListView: View {", "struct TrackPageView: View {"):
+        assert ".task(id: ObjectIdentifier(tags)) { tags.start() }" in body(pages, view), view

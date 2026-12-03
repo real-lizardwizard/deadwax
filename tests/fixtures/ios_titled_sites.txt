@@ -456,6 +456,7 @@ Mac/Edit/MacReleaseTab.swift | EditRelease.Words.showMore(list.hidden) | table: 
 Mac/Edit/MacReleaseTab.swift | EditRelease.Words.yourFile | table: EditRelease.Words.yourFile
 Mac/Edit/MacReleaseTab.swift | EditWords.cover | table: EditWords.cover
 Mac/Edit/MacReleaseTab.swift | EditWords.fields | table: EditWords.fields
+Mac/Edit/MacReleaseTab.swift | EditWords.lookAgain | table: EditWords.lookAgain
 Mac/Edit/MacReleaseTab.swift | EditWords.needsALook | table: EditWords.needsALook
 Mac/Edit/MacReleaseTab.swift | EditWords.whatApplyDoes | table: EditWords.whatApplyDoes
 Mac/Edit/MacReleaseTab.swift | RetagWords.askAgain | table: RetagWords.askAgain

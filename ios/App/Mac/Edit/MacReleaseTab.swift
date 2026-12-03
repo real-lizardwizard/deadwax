@@ -325,21 +325,40 @@ struct MacReleaseTab: View {
     /// thresholds), No file, No track - and Show all tracks for the whole table. The pairing is the server's, the
     /// preview's (`track_position`); the lengths your files' read (TagsModel's, started as Release opens) - "Reading
     /// your files…" until it is in. Shown while a pressing with a tracklist is chosen.
+    ///
+    /// (U4a's review) Never a verdict on a read that no longer describes the files: while a read failed - the files'
+    /// own, or the scan's a write or a gap waits for - Tags' own failure words with Look again (MacTagsTab's
+    /// `readState`); while they are being read, or are to be read again (after Apply, a Get, a gap), "Reading your
+    /// files…".
     @ViewBuilder private var tracksBox: some View {
         if let release = retag.selected?.release, !release.media.flatMap(\.tracks).isEmpty {
             let plan = retag.currentPlan
-            let files = model.tags?.files
-            if files == nil || plan != nil || retag.flow.planning {
+            let tags = model.tags
+            let failure = tags.flatMap { (tags: TagsModel) -> String? in
+                tags.readFailure ?? (tags.flow.readFailed ? model.scan.failure ?? EditWords.readFailed : nil)
+            }
+            let reading = tags.map { (tags: TagsModel) -> Bool in
+                tags.files == nil || tags.reading || tags.flow.needsRead
+            } ?? true
+            if failure != nil || reading || plan != nil || retag.flow.planning {
                 MacGroupBox(legend: EditAlbumPage.Words.tracks) {
                     VStack(alignment: .leading, spacing: 8) {
-                        if let failure = model.tags?.readFailure, files == nil {
+                        if let failure, let tags {
                             ErrorNote(text: failure)
-                        } else if let files, let plan {
+                            Button(EditWords.lookAgain.titled) {
+                                Task {
+                                    await model.lookUp()
+                                    await tags.readFiles()
+                                }
+                            }
+                            .buttonStyle(DWButtonStyle(size: .small))
+                            .disabled(!model.online || tags.reading || model.scan.reading)
+                        } else if !reading, let files = tags?.files, let plan {
                             tracksBeside(EditRelease.tracks(release, plan: plan, lengths: Self.lengths(files)))
                         } else {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small)
-                                Text(files == nil ? EditRelease.Words.readingYourFiles
+                                Text(reading ? EditRelease.Words.readingYourFiles
                                      : RetagWords.planningLabel(loadingRelease: retag.flow.loadingRelease))
                                     .foregroundStyle(DWPalette.t2)
                             }
@@ -561,8 +580,11 @@ struct MacReleaseTab: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                // what the last apply reported, kept on screen while the preview is redone under it
-                ForEach(retag.appliedProblems, id: \.self) { (problem: String) in
+                // what the last apply reported, kept on screen while the preview is redone under it, then the
+                // preview's - (U4a's review) one list, the very one the foot counts (EditRelease.problemLines)
+                let problems = EditRelease.problemLines(appliedProblems: retag.appliedProblems, plan: plan,
+                                                        planning: retag.flow.planning)
+                ForEach(Array(problems.enumerated()), id: \.offset) { (_, problem: String) in
                     Text(RetagWords.problem(problem)).foregroundStyle(DWPalette.amberText)
                 }
                 if let plan, !retag.flow.planning {
@@ -583,12 +605,10 @@ struct MacReleaseTab: View {
         }
     }
 
-    /// The preview in the web's words: its problems, the move or merge and the pause before the rename, nothing to
-    /// change - or how many files would change, and Show every change listing each file's tags old to new.
+    /// The preview in the web's words: (U4a's review: its problems are the box's list, over it) the move or merge and
+    /// the pause before the rename, nothing to change - or how many files would change, and Show every change listing
+    /// each file's tags old to new.
     @ViewBuilder private func preview(_ plan: RetagPlan) -> some View {
-        ForEach(plan.problems, id: \.self) { (problem: String) in
-            Text(RetagWords.problem(problem)).foregroundStyle(DWPalette.amberText)
-        }
         if plan.moves {
             VStack(alignment: .leading, spacing: 2) {
                 Text(RetagWords.moveLabel(plan))
@@ -654,7 +674,7 @@ struct MacReleaseTab: View {
                         .frame(width: twoColumns ? MacReleaseLook.tagColumn : MacReleaseLook.narrowTagColumn,
                                alignment: .leading)
                     switch line.said {
-                    case .change(let from, let to):
+                    case .change(let from, let to, let on):
                         Text(from.isEmpty ? "—" : from)
                             .foregroundStyle(DWPalette.t3)
                             .fixedSize(horizontal: false, vertical: true)
@@ -663,7 +683,8 @@ struct MacReleaseTab: View {
                             .foregroundStyle(DWPalette.t3)
                             .frame(width: twoColumns ? MacReleaseLook.arrowColumn : nil, alignment: .leading)
                             .accessibilityHidden(true)
-                        Text(to)
+                        // (U4a's review) on only some of the album's files: on how many, after it
+                        Text(on.map { (count: Int) -> String in "\(to) \(EditRelease.Words.onFiles(count))" } ?? to)
                             .fixedSize(horizontal: false, vertical: true)
                     case .files(let count):
                         Text(EditRelease.Words.onFiles(count))

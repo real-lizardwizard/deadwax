@@ -383,7 +383,8 @@ final class EditAlbumModel {
         let release = RetagModel(album: found, online: online, admin: admin, client: client)
         retag = release
         release.start()
-        // its files are read the first time Tags opens
+        // its files are read when first wanted: as Tags opens - on the Mac, as Release or Tags opens (Release's
+        // Tracks box shows their lengths)
         tags = TagsModel(album: found, online: online, admin: admin, client: client)
     }
 

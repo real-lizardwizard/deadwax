@@ -31054,10 +31054,11 @@ right-click, MacColumnList's `clicked` hook - is not in this slice.
   what Apply would do…", else the tab's line (`note` - queue mode's "After Apply, Next album takes its place."
   included). The two problems lines carry **Show**, a small button after the words, which scrolls the editor's scroll
   to What Apply does (MacAlbumEditor's ScrollViewReader, the footer's `show`, `applyBox(plan).id(whatApplyDoes)`).
-  The problems are counted in the foot and said only in What Apply does, in the server's own words. Under Tags the same
+  The problems are counted in the foot and said only in What Apply does, in the server's own words - (after review)
+  the count is every problem line What Apply does shows just then (EditRelease.problemLines). Under Tags the same
   order without the problems lines (`tagsLine`); under Artwork, Lyrics and Delete the tab's line as before. Outside
-  queue mode the foot stays one row of 48, its words two lines at most; in queue mode `line` is the words and Show,
-  inside R12's three ways.
+  queue mode the foot stays one row of 48, its words two lines at most; in queue mode (after review) one line drawn in
+  the room of the tab's own line, which R12's three ways choose by - see "After review".
 - **The pressings capped** (answer 3, EditRelease.pressings): five, then **Show N More Releases** (a row of its own,
   plain, in the line's edge), every one once pressed; the folder's own pressing (Retag.isCurrent, by id) and the one
   chosen always shown, each in its place, left out of the count; never exactly one hidden (six show six; eight with the
@@ -31077,14 +31078,17 @@ right-click, MacColumnList's `clicked` hook - is not in this slice.
   file paired with no track is **No track**. A paired line differs past Tracklist.lengthToleranceSeconds (2): amber,
   its signed seconds ("+4 s"), and "another version?" by Tracklist.isOtherVersion (off by 15 s and 8% of the track or
   more). The verdict: "10 tracks · 10 files · all within 2 s" / "… · 2 differ" (the lines that need a look, No file and
-  No track among them). Short by default - the verdict and the lines that need a look; **Show All Tracks** (one way)
-  opens the whole table (#, Title, Length, Your File, Its Length, and the note). The lengths are Tags' read of the
-  files (TagsModel.start(), from Release's `.task`), "Reading your files…" until it's in; its failure said as Tags says
-  it. The table is MacColumnList used as Tags' is: nothing selected or opened, as tall as its lines, its cells read in
-  order.
+  No track among them) - (after review) "all within" only when every pair was compared, else "3 lengths unknown",
+  "2 differ · 3 lengths unknown", "lengths unknown". Short by default - the verdict and the lines that need a look;
+  **Show All Tracks** (one way) opens the whole table (#, Title, Length, Your File, Its Length, and the note), a length
+  not known a dash. The lengths are Tags' read of the files (TagsModel.start(), from Release's `.task`), "Reading your
+  files…" until it's in - (after review) and while they are read again, or are to be; a failed read Tags' words with
+  Look again. The table is MacColumnList used as Tags' is: nothing selected or opened, as tall as its lines, its cells
+  read in order.
 - **What Apply does open** (answer 4, EditRelease.tagLines): each tag the preview changes, once, in the order the files
-  first change it - "date 1980 → 2003" when every changing file changes it the same way, "title on 10 files" when they
-  differ, a `musicbrainz_` tag by its name alone. Show every change adds today's per-file list under it. Never
+  first change it - "date 1980 → 2003" when every changing file changes it the same way ((after review) "… on 3
+  files" when those aren't every file the preview lists), "title on 10 files" when they differ, a `musicbrainz_` tag
+  by its name alone. Show every change adds today's per-file list under it. Never
   remembered: another album (ObjectIdentifier(retag)) opens the list folded, Tracks short and the per-file list shut.
 - **It's Fine per issue** (answer 12): at the end of each outstanding issue's line in Release's Needs a look box, in
   both modes, with Look after the library (as the whole album's) and only while two or more are outstanding;
@@ -31094,9 +31098,9 @@ right-click, MacColumnList's `clicked` hook - is not in this slice.
 
 ### App Design's answer 13, and what a mark does
 
-- **The server keeps what was marked before - from deadwax 2.1.70, App Design's, on main.** In this worktree
-  `Store.ignore_album_issues` still *replaces* `ignored_issues` (src/store.py), so on an older deadwax It's Fine on
-  one issue forgets any issue marked fine before. So no Core union and no `markingFine`: `markFine()` sends the
+- **The server keeps what was marked before - from deadwax 2.1.70** (App Design's; on main, and merged into ios at
+  270f4bb2). Before it `Store.ignore_album_issues` *replaced* `ignored_issues`, so on an older deadwax It's Fine on one
+  issue forgets any issue marked fine before. So no Core union and no `markingFine`: `markFine()` sends the
   outstanding issues as it did, `markFine(issue:)` the one. docs/ios.md's checks 840-842 say "deadwax 2.1.70 or
   later", and the guide's Needs a look says what an older one does.
 - **Any mark sets the album's `reviewed_at`** (the same function): marking one issue fine on a new download also ends
@@ -31108,15 +31112,19 @@ right-click, MacColumnList's `clicked` hook - is not in this slice.
   fields (MacTagsTab's preview) and keep Apply off. Its line is the error, the failure, the result, working out, else
   its own.
 - **The last apply's problems are counted in the plan's words** ("1 problem - see What Apply Does") - they are drawn in
-  What Apply does, over the new preview, as before.
+  What Apply does, over the new preview, as before. (After review, App Design: the count is both together, the lines
+  the box shows.)
 - **The count is grouped** ("1,234 problems", AlbumInfo.grouped), as Show N More Releases' is.
 - **Show fits** (measured in M PLUS 1, test_ios_needs_look_look.py's test_the_queue_foot_fits_every_editor): queue
   mode at the narrowest editor (378), its last way - the line a row of its own - with the widest words, "1,234
-  problems - see What Apply Does": 16 + 222.8 + 8 + Show's 47.6 + 16 = 310.4 of 378. Outside queue mode at 378, with
+  problems - see What Apply Does": 16 + 222.8 + 8 + Show's 47.6 + 16 = 310.4 of 378. (After review, App Design: in
+  queue mode Show is dropped when it and the line don't fit their room, so this no longer holds anything up.) Outside
+  queue mode at 378, with
   Revert and Apply beside it, the words have 118.1 on two lines: up to 999 problems say themselves whole ("12 problems
   - see" 102.3 over "What Apply Does" 98.0); from 1,000 they would be cut with "…", whole on the pointer.
-- **A length unknown on either side is never a difference** - so "all within 2 s" can stand over a line whose file's
-  length the read didn't have (0).
+- **A length unknown on either side is never a difference** - so "all within 2 s" could stand over a line whose
+  file's length the read didn't have (0). (After review, App Design: never - the verdict counts those, see "After
+  review".)
 - **Tracks shows a spinner while the preview is worked out** (it pairs the files), so it reflows as you type, as What
   Apply does does; it is hidden with no plan and nothing under way (a failed preview: What Apply does says it).
 - **The Tracks table's columns** (MacReleaseLook): # 44 (the board's 38 holds "11", not a set's "1-01": 24 + 20 -
@@ -31129,7 +31137,8 @@ right-click, MacColumnList's `clicked` hook - is not in this slice.
   at 378 those leave what it will be nothing (326 of 328), each file's list's own: the tag 150 (the longest a retag
   writes, musicbrainz_releasegroupid, is 149.5), then was → will be inline.
 - **The track count keeps Retag.trackWords** ("11 tracks", "2 discs · 24 tracks"), not the board's "11 trk", and sits
-  on the title's baseline (the readout rule), not centred as the board draws it.
+  on the title's baseline (the readout rule), not centred as the board draws it. (App Design, after review: kept - the
+  board's "trk" is theirs to correct; a set's "4 discs · 11 tracks" beside "3 + 3 + 3 + 2" is fine.)
 - **The summary stays open with Show every change** - the per-file list is added under it, not swapped for it.
 - **Tracks has no `voice:`**: its cells in order are what a voice would have said, and test_ios_artist_look.py's
   test_every_other_list_draws_as_before keeps the asks to the pages that need them.
@@ -31221,8 +31230,139 @@ none of this has been seen, and checks 833-844 are James's:
 
 - The foot: whether Show's scroll lands What Apply does at the top of the tab's scroll (ScrollViewReader over the
   editor, the id inside the tab's ScrollView), and the line's two lines and Show in the 48 row - measured, not seen.
+  (After review) Queue mode's line drawn over the tab's own, hidden: that the first way gives it the room to the
+  actions (`layoutPriority(1)` beside the Spacer), that it cuts with "…" and that Show goes first - not seen.
 - The pressing row: the cover through ArchiveCover at 40, the three lines in 58 (measured from the faces' metrics), the
   empty line's " " keeping the height.
 - Tracks: MacColumnList at the box's height inside the tab's scroll (as Tags' is), the cut cells at the narrowest, and
   the read started from Release on every opening.
 - The hover words and VoiceOver's (843); It's Fine per issue against a real deadwax (840-842 need 2.1.70, on main).
+
+### After review (U4a's review and App Design's word, 3 Dec)
+
+The review found the Tracks box judging a read that no longer described the files, two test gaps, a check whose
+recipe couldn't produce what it asked for, and stale words; App Design then ruled on three held points and two low
+ones. All of it in one commit after 13e343af.
+
+- **Tracks never judges a stale read** (MacReleaseTab's `tracksBox`). Before, the failure showed only while `files`
+  was nil - the first read - with no Look again, and once a later read failed (after Apply, a Get, a gap), or was
+  still out while the new preview landed first, the box drew a verdict on the files as they were ("all within 2 s"
+  against renamed files) while Next Album, ‹, Skip and Delete sat dimmed with nothing on Release saying why. Now,
+  first: whenever `tags.readFailure != nil || tags.flow.readFailed`, Tags' own failure words - the same expression as
+  MacTagsTab's `readState`, the scan's failure when a write's read failed - with Look again (the same button); then,
+  while `tags.files == nil || tags.reading || tags.flow.needsRead`, "Reading your files…"; only then the verdict.
+- **The verdict says what it couldn't compare** (EditRelease.Words.verdict, App Design): "all within 2 s" only when
+  every pair was compared; "2 differ"; "3 lengths unknown"; "2 differ · 3 lengths unknown"; "lengths unknown" when no
+  pair's is known (Tracks' `paired` and `unknown`; Words.lengthsUnknown). An unknown pair is still not listed in the
+  short box (a pressing with no lengths would list every line); the whole table shows "—" for a length not known
+  (Words.unknownLength) - a track's or a file's that is there; "" where there is no track or no file.
+- **Queue mode's foot never grows for what it says** (MacEditFooter, App Design): `line` is the tab's own short line
+  (`note`, as before U4a) drawn hidden, so R12's three ways choose exactly as they did; what EditFoot says is drawn
+  over it (`status`), one line (`saying`: `.lineLimit(1)`, its whole words on `.help` and to VoiceOver, a Text cut
+  short saying itself whole), Show after it only while both fit (a ViewThatFits of the two, then the line alone). The
+  first way gives the line `layoutPriority(1)`, so what is said takes the room up to the actions rather than the short
+  line's width. Outside queue mode as built.
+- **One count, one list** (App Design): EditRelease.problemLines - the last apply's problems, then the preview's while
+  it is in hand and none is being worked out - is what What Apply does draws (its `ForEach`, by offset: the two lists
+  can repeat a line) and what EditFoot.releaseLine counts. Before, the foot counted the apply's alone while the box
+  listed the new preview's too.
+- **A change on only some files says how many** (App Design): TagLine.Said.change carries `on`, the number of files
+  changing it when that isn't every file the preview lists (RetagPlan.files - the server sends one per audio file):
+  "date 1980 → 2003 on 3 files"; no count means every file. VoiceOver: "date: 1980, 2003, on 3 files".
+- **Kept** (App Design): "11 tracks" through Retag.trackWords; no problems line on Tags' foot; the measured Tracks
+  widths.
+- **Stale words**: EditAlbumModel's `hold` and TagsModel's doc, `start()` and `albumRead` said the files are read the
+  first time Tags opens - on the Mac Release opening reads them too. Answer 13's note above no longer says "in this
+  worktree": 2.1.70 is on the ios tip.
+- **Checks**: 834 asked for a red preview failure with Wi-Fi off - but off the network the app knows deadwax is out of
+  reach and never previews (RetagFlow.due), so the foot keeps the tab's line. It now stops deadwax with Wi-Fi on (the
+  request fails while the app still believes deadwax is in reach - Reachability calls it unreachable only after two
+  unanswered requests in a row), and says the Wi-Fi-off case is right too. 833 and 834 ask for the queue foot's one
+  line; 837 for "on 3 files"; 839 for "lengths unknown", the dash, "Reading your files…" after Apply, and App Design's
+  line: "After Apply in Needs a Look, Next Album may stay dimmed a moment longer than before while your files are read
+  again. Say if it ever stays dimmed."
+
+**A known theoretical gap, left as it is (App Design):** a second read of the files that is cancelled leaves
+`needsRead` true with nothing in flight - TagsModel.readFiles returns on a cancellation without `flow.read()` or
+`flow.couldNotRead()`, so the Tracks box would say "Reading your files…" and ‹, Skip and Next Album would stay dimmed
+until something reads the folder again (Look again elsewhere, ⌘R, another album). The reads are unstructured Tasks
+nothing here cancels, so it is theoretical; check 839's line asks James to say if Next Album ever stays dimmed.
+
+**The first read holds no step** (the review's gap): Release opening starts Tags' read (TagsModel.start), and a first
+read only lands (`flow.read()`) or fails (`flow.couldNotRead()`, which ends only a wait there is - `guard needsRead`),
+so `needsRead` stays false on it and the step gate (which reads the flows' `needsRead` and the scan's own `reading`,
+never the files' read itself) stays open.
+
+#### Tests after review
+
+- EditReleaseTests (14 now): theVerdictNeverSaysAllWithinUnlessEveryPairWasCompared (every combination App Design
+  named, one unknown, none known from either side, the dash), theFootCountsTheLinesWhatApplyDoesShows,
+  theFilesFirstReadNeverHoldsAStep (a fresh flow's read landing or failing never waits; a write before it does); the
+  tag lines' counts, the foot's "3 problems" (the apply's and the preview's) and the pairing test's dashes and its
+  "6 differ · 2 lengths unknown".
+- test_ios_edit_release_look.py (12 now): test_tracks_never_judge_a_read_that_no_longer_describes_the_files - the
+  failure and Look again pinned as MacTagsTab's own, then the box's `reading`, shown and verdict conditions read from
+  the source and evaluated over eleven states (the first read out, its preview in first, failed; a later read failed,
+  the scan's failed, with the scan's words; the new preview in before the read, out or still to be made; read with a
+  preview, working one out, neither); test_the_files_first_read_never_holds_a_step (the step gate, start(), readFiles'
+  only flow calls, couldNotRead's guard); test_what_apply_does_lists_the_problems_the_foot_counts; the tag lines'
+  `on`; test_the_phone_is_as_it_was now pins the phone's two `tags.start()` sites (TagsListView's and
+  TrackPageView's), and no other off the Mac.
+- test_ios_needs_look_look.py: test_what_the_foot_says_never_moves_the_queue_foot - the hidden `note`, the overlay,
+  `status` and `saying` pinned, nothing said in the ways themselves; then Release's way at the window's opening (661)
+  and the narrowest editor (378), for both of its short lines, with a long apply error and with "2 problems - see What
+  Apply Does" and Show, each measured as the source measures its line (the identifier in the hidden Text) - the same
+  way each time, where the error measured itself would have moved the opening's first way to its second.
+  test_the_queue_foot_fits_every_editor follows the new `line` and first way; its queue-mode Show fit is dropped (Show
+  is dropped instead).
+- tests/fixtures/ios_titled_sites.txt: Release's own Look again (written again by its own switch).
+
+#### Mutations after review
+
+Each failed its test and was put back byte for byte (each file's digest compared). App-side:
+
+1. The box judging files to be read again (`|| tags.flow.needsRead` dropped) -
+   test_tracks_never_judge_a_read_that_no_longer_describes_the_files.
+2. A failed read said only for the first read (`, tags.files == nil`) - the same test.
+3. A verdict while the files are read again (`!reading,` dropped) - the same test.
+4. Look again never on - the same test.
+5. The ways measuring what the foot says (`Text(said.words)` hidden) - test_what_the_foot_says_never_moves_the_queue_foot.
+6. What the foot says wrapping (no `.lineLimit(1)`) - the same test.
+7. Show kept when it doesn't fit (no ViewThatFits) - the same test.
+8. What the foot says given only the short line's width (no `.layoutPriority(1)`) - the same test.
+9. What Apply does listing the apply's problems alone (`plan: nil`) - test_what_apply_does_lists_the_problems_the_foot_counts.
+10. A change on some files drawn without its count - test_what_apply_does_is_open_a_line_per_tag.
+11. The phone starting the files' read earlier (a `tags.start()` in ReleasePage.swift) - test_the_phone_is_as_it_was.
+12. A step waiting on the files' first read (`|| tags?.reading == true` in the gate) -
+    test_the_files_first_read_never_holds_a_step.
+
+Core, by EditReleaseTests:
+
+13. "All within" with one length unknown (`unknown > 1`) - theVerdictNeverSaysAllWithinUnlessEveryPairWasCompared.
+14. "Lengths unknown" given a count when none is known (`count > pairs`) - the same test.
+15. A track no file reached counted as a length unknown - eachTrackBesideTheFileTheServerPairedItWith and
+    theVerdictSaysAllWithinTwoSecondsWhenNothingNeedsALook.
+16. A length not known drawn as nothing, not a dash - eachTrackBesideTheFileTheServerPairedItWith and
+    theVerdictNeverSaysAllWithinUnlessEveryPairWasCompared.
+17. A change on some files said as on every file (`on: nil`) - whatApplyDoesSaysEachTagOnce.
+18. A change on every file said with a count (`<=`) - the same test.
+19. VoiceOver not told on how many files - the same test.
+20. A plan being worked out again still listed among the problems - theFootCountsTheLinesWhatApplyDoesShows and
+    theFootSaysTheMostPressingThingFirst.
+21. The foot counting the apply's problems alone (as built in 13e343af) - theFootSaysTheMostPressingThingFirst.
+22. A first read's failure making the flow wait (RetagFlow.couldNotRead without its guard) -
+    theFilesFirstReadNeverHoldsAStep.
+
+#### Checks run after review
+
+- `swift test` (DeadwaxKit, through build-locked.sh, its own scratch): exit 0 - 12 tests in 1 suite, 2781 in 279
+  suites (EditReleaseTests' 14 among them), and 168 in 21 suites with DamagedCopyTests' 6 known issues, as before.
+- Both unsigned builds (Mac Catalyst Release, iPhone Debug): BUILD SUCCEEDED, no warning but the appintents metadata
+  one. The project file is unchanged.
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- The full pytest: 6885 passed, 1 skipped, 1 failed - test_navidrome_shuffle.py's
+  test_the_sweep_runs_on_a_timer_and_a_failure_never_stops_it, a 100 ms timer test (one sweep of three in the time,
+  with other full runs and the sims on the machine); untouched here, its file passed alone three times (46 each). A
+  first run of the iOS tests found test_ios_title_case.py's list wanting Release's Look again.
+- Every sim (Node 22, a writable TMPDIR): 100 run, 0 failed - run again after these notes were written.
+- The 22 mutations above.
