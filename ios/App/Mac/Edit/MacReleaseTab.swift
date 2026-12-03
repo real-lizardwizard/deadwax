@@ -329,7 +329,8 @@ struct MacReleaseTab: View {
     /// (U4a's review) Never a verdict on a read that no longer describes the files: while a read failed - the files'
     /// own, or the scan's a write or a gap waits for - Tags' own failure words with Look again (MacTagsTab's
     /// `readState`); while they are being read, or are to be read again (after Apply, a Get, a gap), "Reading your
-    /// files…".
+    /// files…". (U4a's second look, App Design) One Look again on the page: while the editor says the failure over its
+    /// tabs (EditAlbumModel.readFailedOverTabs), the box says its words alone.
     @ViewBuilder private var tracksBox: some View {
         if let release = retag.selected?.release, !release.media.flatMap(\.tracks).isEmpty {
             let plan = retag.currentPlan
@@ -345,14 +346,16 @@ struct MacReleaseTab: View {
                     VStack(alignment: .leading, spacing: 8) {
                         if let failure, let tags {
                             ErrorNote(text: failure)
-                            Button(EditWords.lookAgain.titled) {
-                                Task {
-                                    await model.lookUp()
-                                    await tags.readFiles()
+                            if !model.readFailedOverTabs {
+                                Button(EditWords.lookAgain.titled) {
+                                    Task {
+                                        await model.lookUp()
+                                        await tags.readFiles()
+                                    }
                                 }
+                                .buttonStyle(DWButtonStyle(size: .small))
+                                .disabled(!model.online || tags.reading || model.scan.reading)
                             }
-                            .buttonStyle(DWButtonStyle(size: .small))
-                            .disabled(!model.online || tags.reading || model.scan.reading)
                         } else if !reading, let files = tags?.files, let plan {
                             tracksBeside(EditRelease.tracks(release, plan: plan, lengths: Self.lengths(files)))
                         } else {
@@ -581,10 +584,11 @@ struct MacReleaseTab: View {
                     .accessibilityElement(children: .combine)
                 }
                 // what the last apply reported, kept on screen while the preview is redone under it, then the
-                // preview's - (U4a's review) one list, the very one the foot counts (EditRelease.problemLines)
+                // preview's - (U4a's review) one list, the very one the foot counts (EditRelease.problemLines); (its
+                // second look) each sentence once, so keyed by it
                 let problems = EditRelease.problemLines(appliedProblems: retag.appliedProblems, plan: plan,
                                                         planning: retag.flow.planning)
-                ForEach(Array(problems.enumerated()), id: \.offset) { (_, problem: String) in
+                ForEach(problems, id: \.self) { (problem: String) in
                     Text(RetagWords.problem(problem)).foregroundStyle(DWPalette.amberText)
                 }
                 if let plan, !retag.flow.planning {

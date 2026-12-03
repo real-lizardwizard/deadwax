@@ -13,9 +13,10 @@ foot (U4a)"; the board MacEditorRelease.dc.html, the answers in u4-build.md winn
 - Tracks: the chosen pressing's tracks beside your files, as the server paired them, short to what needs a look; the
   files read as Release opens. (U4a's review) Never a verdict on a read that no longer describes the files: a failed
   read says Tags' own words with Look again, one being made or to be made "Reading your files…"; and the first read
-  never holds a step in queue mode.
+  never holds a step in queue mode. (Its second look) A later read that fails holds the steps, and is said over every
+  tab - the page's one Look again then, the box's words alone.
 - What Apply does open, a line per tag; Show every change adds each file's. (U4a's review) Its problems one list, the
-  one the foot counts.
+  one the foot counts - (its second look) each sentence once.
 - It's fine on each outstanding issue while two or more are left, in both modes; that issue alone sent.
 - The phone as it was.
 
@@ -252,6 +253,14 @@ def _swift(condition: str, state: dict) -> bool:
     return bool(eval(python, {"state": state}))  # noqa: S307 - the test's own reading of the app's source
 
 
+def _over_tabs() -> str:
+    """EditAlbumModel.readFailedOverTabs's condition, its optional chains and `== true` read as plain names."""
+    over = flat(body(bare(source(MODEL)), "var readFailedOverTabs: Bool {"))
+    found = re.fullmatch(r"var readFailedOverTabs: Bool \{ (.*) \}", over)
+    assert found, over
+    return found.group(1).replace("?.", ".").replace(" == true", "")
+
+
 def test_tracks_never_judge_a_read_that_no_longer_describes_the_files():
     # (U4a's review) the files' read failed - the first or a later one, or the scan's a write or a gap waits for: Tags'
     # own failure words with Look again, never a verdict on the files as they were; the files being read, or to be read
@@ -266,7 +275,8 @@ def test_tracks_never_judge_a_read_that_no_longer_describes_the_files():
                   ".buttonStyle(DWButtonStyle(size: .small)) .disabled(!model.online || tags.reading || "
                   "model.scan.reading)")
     assert look_again in tags_tab
-    assert f"if let failure, let tags {{ ErrorNote(text: failure) {look_again} }} else if !reading," in box
+    assert (f"if let failure, let tags {{ ErrorNote(text: failure) if !model.readFailedOverTabs {{ {look_again} }} }} "
+            "else if !reading,") in box
     reading = re.search(r"let reading = tags\.map \{ \(tags: TagsModel\) -> Bool in (.*?) \} \?\? true", box).group(1)
     shown = re.search(r"if (failure != nil .*?) \{ MacGroupBox", box).group(1)
     judged = re.search(r"\} else if (!reading), let files = tags\?\.files, let plan \{ tracksBeside\(", box).group(1)
@@ -328,6 +338,90 @@ def test_the_files_first_read_never_holds_a_step():
             in flat(bare(core("RetagFlow.swift"))))
     assert "@Test func theFilesFirstReadNeverHoldsAStep()" in (CORE_TESTS / "EditReleaseTests.swift").read_text(
         encoding="utf-8")
+
+
+def test_a_failed_read_that_holds_the_steps_is_said_on_every_tab():
+    # (U4a's second look) a read the step gate waits for that fails keeps the wait (RetagFlow.couldNotRead), so ‹, Skip
+    # and Next album stay dimmed: the editor's waits, over every tab, say why - Tags' read as well as the Release's (a
+    # Get on Artwork or Lyrics has the files read again; Release's Tracks box is there only with a pressing chosen), in
+    # Tags' words where its read failed (EditAlbumModel.readBlocking)
+    model = flat(bare(source(MODEL)))
+    gate = flat(body(bare(source(MODEL)), "var stepGate: NeedsLook.StepGate {"))
+    held = re.search(r"needsRead: (.*?), deletePending:", gate).group(1)
+    parts = re.findall(r"(\w+)\?\.flow\.needsRead == true", held)
+    assert parts == ["retag", "tags"] and held == " || ".join(f"{part}?.flow.needsRead == true" for part in parts)
+    assert ("public mutating func couldNotRead() { guard needsRead else { return } readFailed = true }"
+            in flat(bare(core("RetagFlow.swift"))))
+    editor = flat(bare(source(EDITOR)))
+    waits = flat(body(bare(source(EDITOR)), "@ViewBuilder private var waits: some View {"))
+    assert "let failed = model.readFailedOverTabs let unanswered" in waits
+    assert "if unanswered || failed {" in waits
+    assert "if failed { HStack(spacing: 8) { ReadAgainFailed(model: model) }" in waits
+    failed = _over_tabs()
+
+    def shown(**given) -> bool:
+        state = {"scan.failure": None, "retag.flow.readFailed": False, "tags.flow.readFailed": False}
+        state.update({key.replace("_", "."): value for key, value in given.items()})
+        return _swift(failed, state)
+
+    assert not shown()
+    for part in parts:
+        assert shown(**{f"{part}_flow_readFailed": True}), part
+    assert shown(scan_failure="deadwax answered 500.")
+    # over the tabs, whichever is open
+    assert "MacEditHeader(model: model, album: album, beside: layout.headerBeside) { bar } waits" in editor
+    # ...in Tags' words where its read failed, else the scan's
+    assert "if tags?.flow.readFailed == true, let said = tags?.readFailure { return said }" in model
+    assert "failure = model.readBlocking ?? model.scan.failure" in flat(bare(source("Edit/EditAlbumSheet.swift")))
+
+
+def test_one_look_again_on_the_page_for_a_failed_files_read():
+    # (U4a's second look, App Design) a failed read of the files has one Look again on the page, never two: while the
+    # editor's waits say it over the tabs, Release's Tracks box says its words alone; while they don't, the box keeps
+    # its own. The files' FIRST read (Release opening, no write or gap before it: needsRead false) failing is the
+    # second case - RetagFlow.couldNotRead ends only a wait there is, so readFailed stays false and the waits don't
+    # raise it (unless the scan's read failed too, when they say the scan's and theirs reads the files again)
+    box = flat(body(bare(source(TAB)), "@ViewBuilder private var tracksBox: some View {"))
+    assert box.count("Button(EditWords.lookAgain.titled)") == 1
+    assert "if let failure, let tags { ErrorNote(text: failure) if !model.readFailedOverTabs { Button(" in box
+    assert ("public mutating func couldNotRead() { guard needsRead else { return } readFailed = true }"
+            in flat(bare(core("RetagFlow.swift"))))
+    # the waits' Look again reads the scan again, and with it the files (settle -> follow -> TagsModel.albumRead)
+    sheet = flat(bare(source("Edit/EditAlbumSheet.swift")))
+    assert "lookAgain = { Task { await model.lookUp() } }" in sheet
+    model = flat(bare(source(MODEL)))
+    assert "retag?.albumRead(fresh) tags?.albumRead(fresh)" in model
+    assert ("func albumRead(_ fresh: ScanAlbum) { album = fresh guard started else { flow.read() return } "
+            "Task { await readFiles() } }") in flat(bare(source("Edit/TagsModel.swift")))
+    over = _over_tabs()
+    # the waits' Look again, and the box's, each under its own condition as the source has it
+    waits = flat(body(bare(source(EDITOR)), "@ViewBuilder private var waits: some View {"))
+    said_over = re.search(r"let failed = (.*?) let unanswered", waits).group(1)
+    said_in_box = re.search(r"ErrorNote\(text: failure\) if (.*?) \{ Button\(", box).group(1)
+
+    def buttons(**given) -> int:
+        """Look again on the page, Release open with a pressing chosen and the box saying a failure."""
+        state = {"scan.failure": None, "retag.flow.readFailed": False, "tags.flow.readFailed": False}
+        state.update({key.replace("_", "."): value for key, value in given.items()})
+        state["model.readFailedOverTabs"] = _swift(over, state)
+        return int(_swift(said_over, state)) + int(_swift(said_in_box, state))
+
+    def raised(**given) -> bool:
+        state = {"scan.failure": None, "retag.flow.readFailed": False, "tags.flow.readFailed": False}
+        state.update({key.replace("_", "."): value for key, value in given.items()})
+        return _swift(over, state)
+
+    # the first read's failure (tags.readFailure said, the flow not waiting): the waits don't raise it - the box's own
+    assert not raised()
+    # a later read's (after Apply, a Get, a gap - the flow waits, readFailed): the waits' alone
+    assert raised(tags_flow_readFailed=True)
+    # the scan's a write or a gap waits for, said by the box as Tags' words: the waits'
+    assert raised(scan_failure="deadwax answered 500.", tags_flow_readFailed=True)
+    # the first read's failure with the scan's failed too: the waits' (the scan's words; their Look again reads both)
+    assert raised(scan_failure="deadwax answered 500.")
+    for state in ({}, {"tags_flow_readFailed": True}, {"retag_flow_readFailed": True},
+                  {"scan_failure": "x"}, {"scan_failure": "x", "tags_flow_readFailed": True}):
+        assert buttons(**state) == 1, state
 
 
 def test_the_tracks_columns_hold_their_words():
@@ -405,8 +499,16 @@ def test_what_apply_does_lists_the_problems_the_foot_counts():
     tab = bare(source(TAB))
     box = flat(body(tab, "private func applyBox(_ plan: RetagPlan?) -> some View {"))
     assert ("let problems = EditRelease.problemLines(appliedProblems: retag.appliedProblems, plan: plan, "
-            "planning: retag.flow.planning) ForEach(Array(problems.enumerated()), id: \\.offset) { "
-            "(_, problem: String) in Text(RetagWords.problem(problem)).foregroundStyle(DWPalette.amberText) }") in box
+            "planning: retag.flow.planning) ForEach(problems, id: \\.self) { "
+            "(problem: String) in Text(RetagWords.problem(problem)).foregroundStyle(DWPalette.amberText) }") in box
+    # (U4a's second look, App Design) a sentence both say - the apply's problem the new preview finds again - one line
+    # and counted once: Core's rule, so the list can be keyed by it (EditReleaseTests'
+    # aProblemSaidTwiceIsOneLineCountedOnce)
+    assert "@Test func aProblemSaidTwiceIsOneLineCountedOnce()" in (CORE_TESTS / "EditReleaseTests.swift").read_text(
+        encoding="utf-8")
+    assert ("var listed = Set<String>() return (appliedProblems + (planning ? [] : plan?.problems ?? [])).filter { "
+            "(problem: String) -> Bool in listed.insert(problem).inserted }") in flat(
+        body(bare(core("EditRelease.swift")), "public static func problemLines("))
     whole = flat(tab)
     assert "ForEach(plan.problems" not in whole and "ForEach(retag.appliedProblems" not in whole
     assert "applyBox(plan)" in whole and "let plan = retag.currentPlan" in whole

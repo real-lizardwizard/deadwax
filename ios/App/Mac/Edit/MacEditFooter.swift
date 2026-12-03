@@ -117,7 +117,10 @@ struct MacEditFooter: View {
                     line
                         .layoutPriority(1)
                     Spacer(minLength: 8)
+                    // (U4a's second look) whole: the line's priority would squeeze "Applying, waiting for Navidrome" to
+                    // "…" - this way is chosen only when the actions fit whole
                     actions
+                        .fixedSize()
                 }
                 VStack(alignment: .leading, spacing: MacEditFootLook.gap) {
                     wrapped

@@ -250,6 +250,14 @@ final class EditAlbumModel {
         return scan.failure ?? EditWords.readFailed
     }
 
+    /// (U4a's second look) A failed read the Mac editor says over its tabs, with Look again (MacAlbumEditor's waits):
+    /// the scan's, or one Release or Tags waits for - what holds ‹, Skip and Next album is said on whichever tab is
+    /// open. The page's one Look again then: Release's Tracks box says its words without its own. The files' first
+    /// read failing is none of these (RetagFlow.couldNotRead ends only a wait there is): the box keeps its Look again.
+    var readFailedOverTabs: Bool {
+        scan.failure != nil || retag?.flow.readFailed == true || tags?.flow.readFailed == true
+    }
+
     // MARK: opening, and looking again
 
     /// The sheet opened: the bridge and the scan, at once - once.

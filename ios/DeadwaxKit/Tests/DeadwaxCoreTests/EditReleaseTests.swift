@@ -270,10 +270,25 @@ import Testing
         // while it is in hand and none is being worked out
         let plan = RetagPlan(problems: ["A folder is already at X.", "p"])
         #expect(EditRelease.problemLines(appliedProblems: ["p"], plan: plan, planning: false)
-                == ["p", "A folder is already at X.", "p"])
+                == ["p", "A folder is already at X."])
         #expect(EditRelease.problemLines(appliedProblems: ["p"], plan: plan, planning: true) == ["p"])
         #expect(EditRelease.problemLines(appliedProblems: [], plan: nil, planning: false).isEmpty)
         #expect(EditRelease.problemLines(appliedProblems: [], plan: plan, planning: false) == plan.problems)
+    }
+
+    @Test func aProblemSaidTwiceIsOneLineCountedOnce() {
+        // (U4a's second look, App Design) the apply's problem the new preview finds again: one line, where it first
+        // came - the apply's place - and the foot counts it once
+        let again = "this release has 12 tracks but the folder has 11 - check it's the right edition"
+        let plan = RetagPlan(problems: ["A folder is already at X.", again])
+        #expect(EditRelease.problemLines(appliedProblems: [again], plan: plan, planning: false)
+                == [again, "A folder is already at X."])
+        #expect(EditRelease.problemLines(appliedProblems: [again, again], plan: nil, planning: false) == [again])
+        #expect(EditRelease.problemLines(appliedProblems: [], plan: RetagPlan(problems: [again, again]),
+                                         planning: false) == [again])
+        let foot = EditFoot.releaseLine(applyError: nil, previewError: nil, appliedProblems: [again], applied: nil,
+                                        plan: plan, planning: false, line: "the tab's")
+        #expect(foot == EditFoot.Line(words: "2 problems - see What Apply Does", tone: .warning, shows: true))
     }
 
     @Test func tagsFootSaysNoProblemsLine() {

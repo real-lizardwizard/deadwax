@@ -31366,3 +31366,81 @@ Core, by EditReleaseTests:
   first run of the iOS tests found test_ios_title_case.py's list wanting Release's Look again.
 - Every sim (Node 22, a writable TMPDIR): 100 run, 0 failed - run again after these notes were written.
 - The 22 mutations above.
+
+### After the second look (U4a, 3 Dec)
+
+The reviewer's second look at the after-review commit found what it was asked to do held, with one regression and one
+gap, both fixed here; App Design said yes to both fixes, and changed two of the points left alone.
+
+- **Queue mode's first way squeezed "Applying…" to "…"** (MacEditFooter.swift `queued`). The after-review commit gave
+  the foot's `line` `.layoutPriority(1)` and a `maxWidth: .infinity` frame; a stack offers its first in priority all
+  but the others' least, and the buttons hold their size (DWButtonBody) but Release's `Text(applying)` - one line, not
+  fixed - does not, so in an editor about 795 wide or more an apply showed the spinner and "…" where "Applying,
+  waiting for Navidrome" fitted before. The first way's `actions` are now `.fixedSize()`: safe, since ViewThatFits
+  chooses that way only when the actions fit whole. Pinned in test_ios_needs_look_look.py (both foot tests), with the
+  Applying words' one line and no fixing.
+- **A failed second read of the files held ‹, Skip and Next album with nothing saying why** - on Artwork and Lyrics,
+  and on Release with no pressing chosen (the Tracks box is there only with one, and the editor's waits counted only
+  the scan's failure and the Release's). A Get that writes calls `tags?.folderChanged()`; when that read failed, Tags'
+  wait stayed (RetagFlow.couldNotRead keeps `needsRead`), the step gate stayed shut, and Artwork said nothing. The
+  editor's waits now count Tags' failure too, through one condition, `EditAlbumModel.readFailedOverTabs` (the scan's
+  failure, or the Release's or Tags' `flow.readFailed`), so ReadAgainFailed says `readBlocking` (Tags' own words
+  first) with Look again, over whichever tab is open. App Design: whatever holds the steps is said on the page the
+  person is on, on every tab. test_a_failed_read_that_holds_the_steps_is_said_on_every_tab reads the step gate's waits
+  (`retag`, `tags`) from EditAlbumModel and checks the condition says each one's failure.
+- **A problem said twice is one line, counted once** (App Design, was a low point). An Apply that ended with a problem
+  the next preview finds again listed it twice and counted 2. `EditRelease.problemLines` now keeps each sentence once,
+  where it first came (the apply's place), so the foot's count follows by itself; What Apply does' list is keyed by the
+  sentence (`ForEach(problems, id: \.self)`) rather than by place. EditReleaseTests'
+  aProblemSaidTwiceIsOneLineCountedOnce (and theFootCountsTheLinesWhatApplyDoesShows, whose pair is now one).
+- **One Look again on the page for a failed read of the files** (App Design, was a low point). While the editor's waits
+  say the failure (`readFailedOverTabs`), Release's Tracks box says its words with no button of its own; while they
+  don't, it keeps its Look again. **The files' first read failing** (Release opening, no write or gap before it,
+  `needsRead` false) **is the second case**: RetagFlow.couldNotRead ends only a wait there is, so `readFailed` stays
+  false and the widened waits don't raise it - the box keeps its Look again. Only if the scan's read failed too do the
+  waits show (the scan's words), and their Look again (lookUp, then settle -> follow -> TagsModel.albumRead) reads the
+  files again with it. test_one_look_again_on_the_page_for_a_failed_files_read counts the page's Look agains, each
+  under its condition as the source has it, in five states.
+- **Still two Look agains, not changed (the ruling named the Tracks box):** Tags' own `readState` (MacTagsTab.swift)
+  keeps its Look again while the waits show, so Tags' second read failing - now said over the tabs too - has two on
+  the Tags tab; and MacDeleteTab.swift's ReadAgainFailed shows whenever `readBlocking` is said, which the waits always
+  say too - two on Delete for the Release's failed read since R11, and for Tags' since this widening. Raised with the
+  coordinator.
+- **Left as they are (App Design), noted:** the hidden note wraps in the second and third ways, so a one-line status
+  sits in a two-line box (cosmetic); and "Reading your files…" shows in the Tracks box during every later read, not
+  only the first.
+- **Check 839** gains two lines: Get Cover on Artwork in Needs a look with deadwax stopped mid-Get - the steps stay
+  dimmed and the editor says why over the tabs - and "say if the steps are ever dimmed with nothing over the tabs
+  saying why"; then one Look again on Release whenever Tracks says the files couldn't be read. By hand the first goes
+  through the scan's failure (said before this fix too): Tags' read failing alone, after a scan that landed, can't be
+  staged - the server answers an unreadable folder or file with an empty list, not an error, and the two reads run
+  back to back. The tests hold that case. 835 says a problem found again is listed and counted once.
+
+#### Mutations after the second look
+
+Each broken, a test seen failing, the file restored byte for byte:
+
+- the first way's actions not fixed; the fixing moved to the second way instead: both foot tests in
+  test_ios_needs_look_look.py fail;
+- `readFailedOverTabs` without Tags' failure; on Tags' `reading` instead of its failure; without the Release's; the
+  waits back on their own condition without Tags': test_a_failed_read_that_holds_the_steps_is_said_on_every_tab fails
+  each time (and, but for the Release's, test_one_look_again_on_the_page_for_a_failed_files_read);
+- the box's Look again always (two on the page), and only while the waits say it (none for a first read):
+  test_tracks_never_judge_a_read_that_no_longer_describes_the_files and the one-Look-again test fail;
+- the problems keyed by place again: test_what_apply_does_lists_the_problems_the_foot_counts fails;
+- Core (EditReleaseTests, through build-locked.sh): problemLines without its dedupe (the pair listed and counted
+  twice) - aProblemSaidTwiceIsOneLineCountedOnce and theFootCountsTheLinesWhatApplyDoesShows fail; each kept at
+  its last place rather than its first - the same two fail; the preview's dropped only where the apply said it (a
+  list's own pair through) - aProblemSaidTwiceIsOneLineCountedOnce fails. Each compiled.
+
+#### Checks run after the second look
+
+- `swift test` (DeadwaxKit, through build-locked.sh, its own scratch): exit 0 - 12 tests in 1 suite, 2782 in 279
+  suites (EditReleaseTests' 15 among them), and 168 in 21 suites with DamagedCopyTests' 6 known issues, as before.
+- Both unsigned builds (Mac Catalyst Release, iPhone Debug): BUILD SUCCEEDED, no warning but the appintents metadata
+  one. The project file is unchanged.
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- Every iOS pytest file and test_source_bytes.py (test_ios_settings_look and test_ios_needs_look_look among them):
+  1357 passed, 1 skipped. The full pytest was not run (the merge gate runs it).
+- Every sim (Node 22, a writable TMPDIR): 100 run, 0 failed.
+- The 12 mutations above (9 the app's, 3 Core's), each caught.

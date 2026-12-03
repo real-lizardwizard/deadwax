@@ -610,7 +610,8 @@ The rest of the differences:
     most pressing thing: what went wrong with an Apply, or with working out what it would do (red); after an Apply that
     ended with problems, "1 problem - see What Apply Does" (amber, never green); what an Apply did (green); the
     problems What Apply Does found, as "2 problems - see What Apply Does" (amber) - the count is always the number of
-    problems What Apply Does lists just then; "Working out what Apply would do…"; else the tab's own line. Beside a
+    problems What Apply Does lists just then, each once (a problem the Apply ended with that the next preview finds
+    again is one line); "Working out what Apply would do…"; else the tab's own line. Beside a
     problems line, **Show** scrolls the tab to What Apply Does, where each problem is said in full. Tags' foot says the
     same, but its problems stay beside its fields. **The pressings** list five, then **Show 7 More Releases** - the
     folder's own pressing and the one you chose are always shown, and a new search folds the list again. Each pressing
@@ -625,7 +626,8 @@ The rest of the differences:
     difference: the line says how many, "3 lengths unknown" (or "lengths unknown" when none is known), and **Show All
     Tracks** - the whole table (#, Title, Length, Your File, Its Length) - shows a dash in its place. "Reading your
     files…" shows until your files' lengths are in, and again while they're read after an Apply or a gap; if they
-    can't be read, the box says so with **Look Again**. **What Apply Does** says each tag once: "date 1980 → 2003" when
+    can't be read, the box says so - with **Look Again**, unless the editor already says it over its tabs with its
+    own: one Look Again on the page. **What Apply Does** says each tag once: "date 1980 → 2003" when
     the change is the same on every file, "date 1980 → 2003 on 3 files" when it's the same but only on some of them,
     "title on 10 files" when it differs from file to file, a MusicBrainz id by its name alone; **Show Every Change**
     adds each file's list under it. With two or more issues in Needs a Look and
@@ -3251,10 +3253,11 @@ Any mark, of one issue or all, also counts as looking at the album: a new downlo
 Release says what's most pressing, as Edit an album's does (a problem, an error, what an Apply did) - on one line,
 cut short when it's long (the pointer and VoiceOver have it whole, and What Apply Does says every problem), with
 **Show** only while it fits - else "After Apply, Next album takes its place." while an album follows; once a release
-is applied, the purple **Apply** is **Next Album**. The status bar says how many albums need a look - the number beside
-Needs a look in the sidebar - and how many are marked fine, then Navidrome's note. ⌘R reads the library again. While
-the editor holds something typed, the window can't be closed and the page stays under anything opened over it, as
-Edit an album's does.
+is applied, the purple **Apply** is **Next Album**. When the steps are dimmed because the library or your files
+couldn't be read again, the editor says so over its tabs, whichever is open, with **Look Again**. The status bar says
+how many albums need a look - the number beside Needs a look in the sidebar - and how many are marked fine, then
+Navidrome's note. ⌘R reads the library again. While the editor holds something typed, the window can't be closed and
+the page stays under anything opened over it, as Edit an album's does.
 
 ### Library care
 
@@ -9313,7 +9316,8 @@ library, for 840-842). Open Settings > Manage > Edit an Album and pick an album 
   in red. In Needs a look, the same: a long error stays on one line, cut short, and the foot doesn't grow.
 - **835 The result in the foot.** **Not done yet.** Apply a harmless change (the Edition, say): the foot says what was
   done in green, with Revert and Apply beside it. An Apply that ended with problems says "1 problem - see What Apply
-  Does" in amber instead - never green. In Needs a look, the same, with **Next Album** in Apply's place.
+  Does" in amber instead - never green. If What Apply Does, worked out again after it, finds the same problem, it is
+  listed once and counted once. In Needs a look, the same, with **Next Album** in Apply's place.
 - **836 The list is capped.** **Not done yet.** Search an album with many releases: five show, then **Show 7 More
   Releases** (however many are left) in a row of its own. Click it: every one shows, and there's no Show Fewer. Choose
   one past the fifth, then search again: the list is five again, and the folder's own pressing (marked Current) and
@@ -9336,7 +9340,12 @@ library, for 840-842). Open Settings > Manage > Edit an Album and pick an album 
   says "lengths unknown", never "all within 2 s", and Show All Tracks has a dash for each length ("3 lengths unknown"
   when only some are missing). Apply: Tracks says "Reading your files…" again until they've been read again - never
   the verdict from before. Open another album: Tracks is short again. After Apply in Needs a Look, Next Album may
-  stay dimmed a moment longer than before while your files are read again. Say if it ever stays dimmed.
+  stay dimmed a moment longer than before while your files are read again. Say if it ever stays dimmed. Then, in
+  Needs a look, on Artwork of an album with no cover, click **Get Cover** and stop deadwax on the server while it's
+  still getting it (or "not done yet" if it's too quick to catch): ‹, Skip and Next Album stay dimmed, and over the
+  tabs - on Artwork itself, not only on Release - the editor says why, with **Look Again**. Say if the steps are ever
+  dimmed with nothing over the tabs saying why. Whenever Tracks says your files couldn't be read, Release has one
+  **Look Again** - Tracks' own, or the one over the tabs - never two.
 - **840 Fine for one issue (deadwax 2.1.70 or later).** **Not done yet.** An album with two issues (Needs a Look at
   the top of Release): each issue has **It's Fine** at the end of its line. Click one: it reads as marked fine ("Marked
   fine: …"), the other stays, and the album stays in Needs a look. If the album was New, it no longer is. With one

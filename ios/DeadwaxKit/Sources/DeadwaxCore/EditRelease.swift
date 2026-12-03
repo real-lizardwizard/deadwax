@@ -128,9 +128,13 @@ public enum EditRelease {
 
     /// The problem lines What Apply does shows now, in its order: the last apply's own, then the preview's while it is
     /// the one in hand and none is being worked out. One list: the box draws it and the foot counts it - never "2
-    /// problems" over a box listing three.
+    /// problems" over a box listing three. (U4a's second look, App Design) A sentence said twice - the apply's problem
+    /// the new preview finds again - is one line, where it first came, and counted once.
     public static func problemLines(appliedProblems: [String], plan: RetagPlan?, planning: Bool) -> [String] {
-        appliedProblems + (planning ? [] : plan?.problems ?? [])
+        var listed = Set<String>()
+        return (appliedProblems + (planning ? [] : plan?.problems ?? [])).filter { (problem: String) -> Bool in
+            listed.insert(problem).inserted
+        }
     }
 
     // MARK: the tracks beside your files (answer 11)

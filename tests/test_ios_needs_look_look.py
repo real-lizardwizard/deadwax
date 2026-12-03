@@ -535,7 +535,7 @@ def test_the_queue_foot_fits_every_editor():
     footer = bare(source(FOOTER))
     queued = flat(body(footer, "private var queued: some View {"))
     assert ("ViewThatFits(in: .horizontal) { HStack(spacing: 8) { fine line .layoutPriority(1) Spacer(minLength: 8) "
-            "actions } "
+            "actions .fixedSize() } "
             "VStack(alignment: .leading, spacing: MacEditFootLook.gap) { wrapped HStack(spacing: 8) { fine "
             "Spacer(minLength: 8) actions } } VStack(alignment: .leading, spacing: MacEditFootLook.gap) { wrapped fine "
             "HStack(spacing: 8) { Spacer(minLength: 0) actions } } }") in queued
@@ -654,7 +654,13 @@ def test_what_the_foot_says_never_moves_the_queue_foot():
     # to the actions
     queued = flat(body(footer, "private var queued: some View {"))
     assert "said" not in queued and "showing" not in queued and "status" not in queued
-    assert "HStack(spacing: 8) { fine line .layoutPriority(1) Spacer(minLength: 8) actions }" in queued
+    assert "HStack(spacing: 8) { fine line .layoutPriority(1) Spacer(minLength: 8) actions .fixedSize() }" in queued
+    # (U4a's second look) ...and the actions whole beside it: a stack offers its first in priority all but the others'
+    # least, and Release's "Applying, waiting for Navidrome" is one line and not fixed - beside the line it would be
+    # squeezed to "…" where it fitted before. The way is chosen only when the actions fit whole
+    release = flat(body(footer, "@ViewBuilder private func release(_ retag: RetagModel) -> some View {"))
+    assert ("ProgressView().controlSize(.small) Text(applying) .font(Typeface.Mac.text(.small)) "
+            ".foregroundStyle(DWPalette.t2) .lineLimit(1) .help(applying)") in release
     # outside queue mode as built: the line and Show beside the actions, two lines at most
     assert "if queue != nil { queued } else { HStack(spacing: 8) { let said = self.said Text(said.words)" in flat(footer)
 

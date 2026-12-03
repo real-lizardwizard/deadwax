@@ -136,9 +136,12 @@ struct MacAlbumEditor<Bar: View>: View {
     }
 
     /// The waits said over the tabs, as the sheet's root says them: an apply that never answered - (R11) or a Get, on
-    /// any tab - the library that couldn't be read again, with Look again.
+    /// any tab - the library that couldn't be read again, with Look again. (U4a's second look) Tags' read of the files
+    /// too: it holds ‹, Skip and Next album (EditAlbumModel.stepGate), so it is said on every tab - Artwork's and
+    /// Lyrics' after a Get, Release's with no pressing chosen - in Tags' words (EditAlbumModel.readBlocking,
+    /// readFailedOverTabs).
     @ViewBuilder private var waits: some View {
-        let failed = model.scan.failure != nil || model.retag?.flow.readFailed == true
+        let failed = model.readFailedOverTabs
         let unanswered = model.retag?.flow.mayHaveFinished == true || model.unansweredGet != nil
         if unanswered || failed {
             VStack(alignment: .leading, spacing: 6) {
