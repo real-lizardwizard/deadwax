@@ -1,0 +1,523 @@
+{
+ "made_from": "GET /deadwax/download/jobs over poller._refuse_damaged and retry_next_peer (ios/scripts/requests_said_answers.py)",
+ "tracking_enabled": true,
+ "cases": [
+  {
+   "name": "moved on, downloading",
+   "row": {
+    "attempt": 3,
+    "id": 1,
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "username": "sofaking",
+    "directory": "share\\Portishead - Dummy",
+    "status": "downloading",
+    "error": null,
+    "created_at": "2026-12-02T10:00:00+00:00",
+    "updated_at": "2026-12-02T10:00:00+00:00",
+    "release_mbid": "u2c-moved",
+    "release_group_mbid": "u2c-dummy",
+    "edition": null,
+    "outcome": null,
+    "queue_position": null,
+    "progress": 30.871818181818185,
+    "state": "Completed, Succeeded",
+    "speed": 0,
+    "bytes_transferred": 102940137,
+    "files_done": 3,
+    "files_total": 11,
+    "files_failed": 0,
+    "failure_reason": null,
+    "matched": true,
+    "quality": {
+     "formats": [
+      "flac"
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "words": "FLAC 16/44.1"
+    },
+    "total_size": 333447169,
+    "earlier_sources": [
+     {
+      "username": "blueberry_jam",
+      "directory": "share\\Dummy"
+     },
+     {
+      "username": "glassbeads",
+      "directory": "share\\Dummy (1994) [FLAC]",
+      "damaged": "extra data after the end of 3 of 11 songs"
+     }
+    ],
+    "notice": {
+     "kind": "damaged",
+     "text": "The copy from glassbeads was damaged (extra data after the end of 3 of 11 songs). Now coming from sofaking, as good a match: same quality, songs and edition.",
+     "from": "glassbeads",
+     "to": "sofaking",
+     "reason": "extra data after the end of 3 of 11 songs",
+     "verdict": "as_good",
+     "match": "as good a match",
+     "differences": [],
+     "summary": "Same quality, songs and edition as glassbeads.",
+     "lead": "Next: sofaking \u00b7 FLAC 16/44.1 \u00b7 100%",
+     "facts": {
+      "username": "sofaking",
+      "directory": "share\\Portishead - Dummy",
+      "quality": "FLAC 16/44.1",
+      "grade": {
+       "lossless": true,
+       "depth": 16,
+       "rate": 44100,
+       "bitrate": null
+      },
+      "songs": 11,
+      "of": 11,
+      "missing": [],
+      "missing_keys": [],
+      "files": 11,
+      "extra": 0,
+      "edition": [],
+      "size": 333447169,
+      "score": 1.0,
+      "signals": {
+       "title_match": 1.0,
+       "track_count": 1.0,
+       "edition": 1.0,
+       "format": 1.0
+      },
+      "free_slot": true,
+      "queue": 0,
+      "speed": null
+     },
+     "was": {
+      "username": "glassbeads",
+      "directory": "share\\Dummy (1994) [FLAC]",
+      "quality": "FLAC 16/44.1",
+      "grade": {
+       "lossless": true,
+       "depth": 16,
+       "rate": 44100,
+       "bitrate": null
+      },
+      "songs": 11,
+      "of": 11,
+      "missing": [],
+      "missing_keys": [],
+      "files": 11,
+      "extra": 0,
+      "edition": [],
+      "size": 333447169,
+      "score": 1.0,
+      "signals": {
+       "title_match": 1.0,
+       "track_count": 1.0,
+       "edition": 1.0,
+       "format": 1.0
+      },
+      "free_slot": true,
+      "queue": 0,
+      "speed": null
+     },
+     "at": 1764669600.0
+    }
+   }
+  },
+  {
+   "name": "no other source",
+   "row": {
+    "attempt": 1,
+    "id": 2,
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "username": "glassbeads",
+    "directory": "share\\Dummy (1994) [FLAC]",
+    "status": "failed",
+    "error": "The copy from glassbeads was damaged (extra data after the end of 1 of 11 songs) and there is no other source.",
+    "created_at": "2026-12-02T10:00:00+00:00",
+    "updated_at": "2026-12-02T10:00:00+00:00",
+    "release_mbid": "u2c-none",
+    "release_group_mbid": "u2c-dummy",
+    "edition": null,
+    "outcome": "failed",
+    "queue_position": null,
+    "progress": 0.0,
+    "state": null,
+    "speed": 0,
+    "bytes_transferred": 0,
+    "files_done": 0,
+    "files_total": 11,
+    "matched": false,
+    "alternatives_left": 0,
+    "quality": {
+     "formats": [
+      "flac"
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "words": "FLAC 16/44.1"
+    },
+    "total_size": 333447169,
+    "earlier_sources": [],
+    "notice": {
+     "kind": "damaged",
+     "text": "The copy from glassbeads was damaged (extra data after the end of 1 of 11 songs) and there is no other source.",
+     "from": "glassbeads",
+     "to": null,
+     "reason": "extra data after the end of 1 of 11 songs",
+     "at": 1764669600.0
+    }
+   }
+  },
+  {
+   "name": "a stop, and a weaker next source",
+   "row": {
+    "attempt": 1,
+    "id": 3,
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "username": "glassbeads",
+    "directory": "share\\Dummy (1994) [FLAC]",
+    "status": "failed",
+    "error": "the peer refused to send it",
+    "created_at": "2026-12-02T10:00:00+00:00",
+    "updated_at": "2026-12-02T10:00:00+00:00",
+    "release_mbid": "u2c-weaker",
+    "release_group_mbid": "u2c-dummy",
+    "edition": null,
+    "outcome": "failed",
+    "queue_position": null,
+    "progress": 0.0,
+    "state": null,
+    "speed": 0,
+    "bytes_transferred": 0,
+    "files_done": 0,
+    "files_total": 11,
+    "matched": false,
+    "alternatives_left": 1,
+    "quality": {
+     "formats": [
+      "flac"
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "words": "FLAC 16/44.1"
+    },
+    "total_size": 333447169,
+    "earlier_sources": [],
+    "next_source": {
+     "username": "sofaking",
+     "directory": "share\\Portishead - Dummy",
+     "replaces": "glassbeads",
+     "lead": "Next: sofaking \u00b7 MP3 320 \u00b7 91%",
+     "verdict": "weaker",
+     "match": "a weaker match",
+     "differences": [
+      {
+       "what": "quality",
+       "now": "MP3 320",
+       "was": "FLAC 16/44.1",
+       "kind": "worse",
+       "words": "MP3 320, was FLAC 16/44.1"
+      },
+      {
+       "what": "score",
+       "now": "match 91%",
+       "was": "100%",
+       "kind": "worse",
+       "words": "match 91%, was 100% (format 45, was 100)"
+      },
+      {
+       "what": "start",
+       "now": "5th in their queue",
+       "was": "a free slot",
+       "kind": null,
+       "words": "5th in their queue, the first had a free slot"
+      }
+     ],
+     "detail": "MP3 320, was FLAC 16/44.1 \u00b7 match 91%, was 100% (format 45, was 100) \u00b7 5th in their queue, the first had a free slot",
+     "notes": [],
+     "summary": "A weaker match: MP3 320, was FLAC 16/44.1 \u00b7 match 91%, was 100% (format 45, was 100) \u00b7 5th in their queue, the first had a free slot.",
+     "facts": {
+      "username": "sofaking",
+      "directory": "share\\Portishead - Dummy",
+      "quality": "MP3 320",
+      "grade": {
+       "lossless": false,
+       "depth": null,
+       "rate": null,
+       "bitrate": 320
+      },
+      "songs": 11,
+      "of": 11,
+      "missing": [],
+      "missing_keys": [],
+      "files": 11,
+      "extra": 0,
+      "edition": [],
+      "size": 333447169,
+      "score": 0.9143,
+      "signals": {
+       "title_match": 1.0,
+       "track_count": 1.0,
+       "edition": 1.0,
+       "format": 0.45
+      },
+      "free_slot": false,
+      "queue": 4,
+      "speed": null
+     },
+     "was": {
+      "username": "glassbeads",
+      "directory": "share\\Dummy (1994) [FLAC]",
+      "quality": "FLAC 16/44.1",
+      "grade": {
+       "lossless": true,
+       "depth": 16,
+       "rate": 44100,
+       "bitrate": null
+      },
+      "songs": 11,
+      "of": 11,
+      "missing": [],
+      "missing_keys": [],
+      "files": 11,
+      "extra": 0,
+      "edition": [],
+      "size": 333447169,
+      "score": 1.0,
+      "signals": {
+       "title_match": 1.0,
+       "track_count": 1.0,
+       "edition": 1.0,
+       "format": 1.0
+      },
+      "free_slot": true,
+      "queue": 0,
+      "speed": null
+     }
+    }
+   }
+  },
+  {
+   "name": "the next ones asked wouldn't send it",
+   "row": {
+    "attempt": 4,
+    "id": 4,
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "username": "glassbeads",
+    "directory": "share\\Dummy (1994) [FLAC]",
+    "status": "failed",
+    "error": "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs).",
+    "created_at": "2026-12-02T10:00:00+00:00",
+    "updated_at": "2026-12-02T10:00:00+00:00",
+    "release_mbid": "u2c-asking",
+    "release_group_mbid": "u2c-dummy",
+    "edition": null,
+    "outcome": "failed",
+    "queue_position": null,
+    "progress": 0.0,
+    "state": null,
+    "speed": 0,
+    "bytes_transferred": 0,
+    "files_done": 0,
+    "files_total": 11,
+    "matched": false,
+    "alternatives_left": 1,
+    "quality": {
+     "formats": [
+      "flac"
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "words": "FLAC 16/44.1"
+    },
+    "total_size": 333447169,
+    "earlier_sources": [],
+    "notice": {
+     "kind": "damaged",
+     "text": "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs), and the sources asked next wouldn't send it; asking the next.",
+     "from": "glassbeads",
+     "to": null,
+     "reason": "extra data after the end of 2 of 11 songs",
+     "moving": true,
+     "at": 1764669600.0
+    },
+    "next_source": {
+     "username": "slowpeer",
+     "directory": "share\\Portishead - Dummy [FLAC]",
+     "replaces": "glassbeads",
+     "lead": "Next: slowpeer \u00b7 FLAC 16/44.1 \u00b7 100%",
+     "verdict": "as_good",
+     "match": "as good a match",
+     "differences": [],
+     "detail": "same quality, songs and edition",
+     "notes": [],
+     "summary": "Same quality, songs and edition as glassbeads.",
+     "facts": {
+      "username": "slowpeer",
+      "directory": "share\\Portishead - Dummy [FLAC]",
+      "quality": "FLAC 16/44.1",
+      "grade": {
+       "lossless": true,
+       "depth": 16,
+       "rate": 44100,
+       "bitrate": null
+      },
+      "songs": 11,
+      "of": 11,
+      "missing": [],
+      "missing_keys": [],
+      "files": 11,
+      "extra": 0,
+      "edition": [],
+      "size": 333447169,
+      "score": 1.0,
+      "signals": {
+       "title_match": 1.0,
+       "track_count": 1.0,
+       "edition": 1.0,
+       "format": 1.0
+      },
+      "free_slot": true,
+      "queue": 0,
+      "speed": null
+     },
+     "was": {
+      "username": "glassbeads",
+      "directory": "share\\Dummy (1994) [FLAC]",
+      "quality": "FLAC 16/44.1",
+      "grade": {
+       "lossless": true,
+       "depth": 16,
+       "rate": 44100,
+       "bitrate": null
+      },
+      "songs": 11,
+      "of": 11,
+      "missing": [],
+      "missing_keys": [],
+      "files": 11,
+      "extra": 0,
+      "edition": [],
+      "size": 333447169,
+      "score": 1.0,
+      "signals": {
+       "title_match": 1.0,
+       "track_count": 1.0,
+       "edition": 1.0,
+       "format": 1.0
+      },
+      "free_slot": true,
+      "queue": 0,
+      "speed": null
+     }
+    }
+   }
+  },
+  {
+   "name": "moved by hand after a damaged copy, waiting",
+   "row": {
+    "attempt": 3,
+    "id": 5,
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "username": "thirdpeer",
+    "directory": "share\\Portishead Dummy FLAC",
+    "status": "queued",
+    "error": null,
+    "created_at": "2026-12-02T10:00:00+00:00",
+    "updated_at": "2026-12-02T10:00:00+00:00",
+    "release_mbid": "u2c-waiting",
+    "release_group_mbid": "u2c-dummy",
+    "edition": null,
+    "outcome": null,
+    "queue_position": 4,
+    "progress": 0.0,
+    "state": "Queued, Remotely",
+    "speed": 0,
+    "bytes_transferred": 0,
+    "files_done": 0,
+    "files_total": 11,
+    "files_failed": 0,
+    "failure_reason": null,
+    "matched": true,
+    "quality": {
+     "formats": [
+      "flac"
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "words": "FLAC 16/44.1"
+    },
+    "total_size": 333447169,
+    "earlier_sources": [
+     {
+      "username": "glassbeads",
+      "directory": "share\\Dummy (1994) [FLAC]",
+      "damaged": "extra data after the end of 3 of 11 songs"
+     },
+     {
+      "username": "sofaking",
+      "directory": "share\\Portishead - Dummy"
+     }
+    ]
+   }
+  },
+  {
+   "name": "an older server's row",
+   "row": {
+    "attempt": 3,
+    "id": 1,
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "username": "sofaking",
+    "directory": "share\\Portishead - Dummy",
+    "status": "downloading",
+    "error": null,
+    "created_at": "2026-12-02T10:00:00+00:00",
+    "updated_at": "2026-12-02T10:00:00+00:00",
+    "release_mbid": "u2c-moved",
+    "release_group_mbid": "u2c-dummy",
+    "edition": null,
+    "outcome": null,
+    "queue_position": null,
+    "progress": 30.871818181818185,
+    "state": "Completed, Succeeded",
+    "speed": 0,
+    "bytes_transferred": 102940137,
+    "files_done": 3,
+    "files_total": 11,
+    "files_failed": 0,
+    "failure_reason": null,
+    "matched": true
+   }
+  }
+ ]
+}

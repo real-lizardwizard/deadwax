@@ -29744,3 +29744,164 @@ and the app's version (0.13, 13) have no diff. Nothing was run on a phone, a Sim
   action.
 - `applicationState` at the retry: read on the main actor as the wait ends, as the app's other readers read it - never
   seen with the app going to the background inside the 5 s.
+
+## Requests say what happened (U2c)
+
+usability-plan.md's U2, its app half: Requests' rows say what deadwax did of itself - a damaged copy refused, and
+where the download comes from now - and, before Another source is pressed, the source it would move to; and every row
+still going or stopped says its quality, size and, downloading, its time left. The design is damaged-downloads.md; the
+brief, ~/Desktop/Code/deadwax-plans/u2c-build.md, whose "The spec (App Design, 2 Dec)" decides placement and words.
+Built on ios at 7af32137 (the Library's pull plays a random album merged). Both apps. No server change: U2b (main's
+2.1.59-2.1.63, merged into ios at f018b6c1) already sends every field in `/jobs`. Still app 0.13 (13); `__version__`
+(2.1.65), the engine and audio files, the project file (synchronized folders), ios/Config, src/ and ui/ have no diff.
+Checks 800-808 in docs/ios.md.
+
+What is James's and what is App Design's: "is the next peer as good of a match" is his question, which the next
+source's line answers; the placement, the order of the lines, the colours and the app's own words are App Design's
+(its spec of 2 Dec), which he hasn't seen. App Design's answers: "Use it anyway" dropped (nothing waits on a weaker
+source since "move to the next peer regardless"), "Other sources" on a failed row dropped from U2c, the Mac's "Last
+read" not riding here.
+
+### What was built
+
+**Core, pure, tested on Linux.**
+
+- **Requests.swift**: `DownloadJob` reads `quality`, `total_size`, `earlier_sources`, `notice` and `next_source`,
+  each optional and leniently (`looseField`, `looseList`): an older server's row, or a field of an odd shape, reads as
+  none and the row is read as before. `DownloadQuality` (`words`), `EarlierSource` (`username`, `directory`,
+  `damaged`), `DownloadNotice` (`kind`, `text`, `from`, `to`, `reason`, `moving`, `verdict`, `lead`) and `NextSource`
+  (`username`, `directory`, `replaces`, `lead`, `verdict`, `match`, `summary`, `detail`) read only what the app draws
+  or may - the rest of what the server sends (`differences`, `notes`, `facts`, `was`) is left unread.
+- `RequestRow` gained `quality`, `size`, `earlier`, `timeLeft`, `progressLeft` (the Mac's Progress words with the
+  time left), `notice`, `noticeIsReason` and `next` (`NextLine`: `lead`, `summary`); `facts` ("FLAC 16/44.1 · 318
+  MB", either alone, nil with neither) and `dataLine` (the phone's data line with the time left last) are computed.
+  `row.data` is left as it was, so the web-parity vectors (RequestsVectorTests) have no diff.
+- **RequestWords**, its "(U2c)" section: `earlierLead` ("Earlier:"), `damaged(_:because:)` ("glassbeads (damaged:
+  …)"), `earlier(_:noticeFrom:)` - the earlier line's three rules: oldest first; a damaged one with its reason unless
+  it is the notice's `from`, which says it already; nil when the only name is that one (a blank name is skipped) -
+  `timeLeft(size:bytes:speed:)` - (size - bytes) / speed, only with a size and a speed above 0 and bytes known; "under a
+  minute left" under 60 s, else whole minutes rounded up, "6 min left", "1 hr left", "1 hr 20 min left" -
+  `notice(_:section:)` - the server's sentence as sent (trimmed), never on a done row nor one with deadwax's plumbing
+  in it (`ErrorWords.plumbing`, the web's noticeWords rule), and whether it is the row's error too (Needs attention,
+  its text the error's) - and `nextLine(_:gets:)`, the next source only where Another source is offered (`row.nextPeer`
+  and Get albums).
+- `jobRow`: the time left in the downloading branch only - not filing, not cancelling, at the very speed the data line
+  says (`input.speeds`, measured here); the next source after `nextPeer` is set, only when it is; quality, size, the
+  notice and the earlier line on every row but a done one, the earlier line taking the notice's `from` only when the
+  notice is drawn on the row.
+- **RequestFilter.swift**: `RequestColumns.progressText` (the files short, the time left after: "3 of 11 · 6 min
+  left") and `progressHelp` (whole: "3 of 11 files · 6 min left"); the note's extent, `noteLeading` (the album's words'
+  left edge: 10 + the cover + 8) and `noteWidth` (to the end of the Speed column), `noteBelow`; the selected line's
+  `selectedAbove` and `selectedSide`. `RequestNote.of(_:gets:)` - the Mac's row note: nil with no notice and no next
+  source (the row as tall as before); the notice in red where it is the error. `RequestSelected.of(_:)` - the
+  selected download's line, nil with no row or a done one: "Dummy · Portishead · from glassbeads", the facts, then
+  which try and the earlier line. `RequestSpoken.row` (the Mac's VoiceOver) says the facts after who it's from, a
+  download's time left after its files, then the note (the notice unless it is the reason already said, the next
+  source with `gets`); `card` (the phone's) says the facts and the earlier line after the line, the data line with the
+  time left, the notice once, the next source with `gets`; `help` has the facts after the title.
+
+**The phone (App/Requests/RequestCards.swift).**
+
+- `CardFacts`: the facts line in the readout face (`Typeface.Phone.mono(.extraSmall)`, t2), then the earlier line
+  (CardLine, the words' face, t2), each wrapped whole. Third and fourth on a downloading and a waiting card, after the
+  line on a card needing attention (only where sent).
+- The data line is `row.dataLine`, wrapping (`fixedSize(horizontal: false, vertical: true)`) rather than one line cut.
+- `CardNotice`: under the cover-and-words row, across the card (`maxWidth: .infinity`), the words' face at .s in t2 -
+  never where it is the error, which the red reason line says once.
+- `CardNext`: on a card needing attention, between the reason and the buttons: the lead in the first text colour
+  (DWPalette.text), the summary under it in t2, as sent, no colour for better or worse - only through
+  `RequestWords.nextLine`, so only where Another source is offered.
+- The downloading and waiting card's one VoiceOver element now holds the notice too (an inner VStack under the
+  accessibility modifiers; the cancel's question stays its own group under it).
+
+**The Mac (App/Mac/Requests/MacRequestsPage.swift).**
+
+- MacTable in Core sets no heights; MacRequestsPage draws its own rows in a LazyVStack, so a taller row needed no
+  change to other lists. `rowLine` is a VStack: the cells' HStack (one first text baseline, `rowSize.requestRowHeight`
+  high, as before), then the note only where `RequestNote.of` gives one - so one selection, one stripe, one VoiceOver
+  element, and a row with no note as tall as before.
+- `rowNote`: the notice (t2, `selt` selected, `redChipText` where it is the error) and `nextWords` ("lead - summary":
+  the lead in DWPalette.text, " - " in t3, the summary in t2, one Text so it wraps as a sentence), `Typeface.Mac.text(
+  .small)`, wrapped whole, from `noteLeading` for `noteWidth`.
+- The Progress cell: `progressText` cut first, `progressHelp` whole in the help; a refused row whose notice is the
+  error leaves its Progress cell empty (the note says it, in red, once).
+- `selectedLine`: above the status bar, after the table, only through `RequestSelected.of` - the words' face at .s in
+  t2, the facts in `Typeface.Mac.mono(.small)`, wrapped, on the frame's rule.
+- The row's VoiceOver label passes `gets`, so the next source is heard only where Another source is offered.
+
+### Words, and Title Case
+
+The app's own new words - "under a minute left", "N min left", "N hr left", "N hr N min left", "Earlier:",
+"(damaged: …)" - are statements in sentence case, drawn as they are; the server's sentences (the notice, the next
+source's lead and summary, the damaged reason) are drawn as sent. Nothing new is drawn `.titled`, so Title Case's
+table and titled sites have no diff, and its tests (Core's TitleCase suites, tests/test_ios_title_case.py) pass
+unchanged; RequestsSaidTests and tests/test_ios_requests_said.py hold that none of them is titled.
+
+### Tests
+
+- Fixture: Fixtures/requests/said.json, made by ios/scripts/requests_said_answers.py from the real `/jobs` route
+  (TestClient) over a JobStore written by the poller's own `_refuse_damaged` and `retry_next_peer` against a fake
+  slskd, at fixed times: moved on and downloading (two earlier sources, one damaged; the notice not the error), no
+  other source (the notice the error), a stop with a weaker next source, the next ones asked wouldn't send it (the
+  notice not the error, moving), moved by hand after a damaged copy and waiting (no notice), and an older server's row
+  (the five keys stripped). FixtureFiles lists it; tests/test_ios_requests_said.py holds it byte for byte to the
+  script's output.
+- Core: RequestsSaidTests (new, 22): every field as sent; an older server's row as before; an odd shape none; the
+  facts line; the earlier line's three rules, and the row's following the notice drawn; the time left's three
+  wordings and its nothing cases (no size, bytes or speed; filed, cancelled, waiting); the notice as sent, drawn once,
+  none on a done row or with plumbing; the next source only with Another source, none with neither lead nor summary;
+  the note's rules and extent; the selected line only for three sections; the help and VoiceOver; the words in
+  sentence case.
+- pytest: tests/test_ios_requests_said.py (new, 11) - the fixture is the helper's; every case there; every field read,
+  each optional, only the keys sent; the phone's cards in the spec's order; the notice drawn once on both apps; the
+  next source only through `nextLine` (no App file reads `row.next`); the Mac's note part of the row and a row without
+  one as tall as before; the Progress cell's time left and help; the selected line; help and VoiceOver; nothing
+  titled. test_ios_contract: DownloadJob's new keys are the route's (notice and next_source only on the row that has
+  them, the other three on every row). test_ios_palette's TICKING, test_ios_readout_rows' rowLine and
+  test_ios_requests_look's data line, progress cell and VoiceOver label follow the new code.
+
+### Mutations
+
+Each alone, the file copied first and compared byte for byte after it was put back; Core's Requests suites
+(RequestsSaidTests, RequestFilterTests, RequestsVectorTests, RequestsTests - `swift test --filter`) and
+tests/test_ios_requests_said.py with tests/test_ios_requests_look.py run on each. Every one caught:
+
+| mutation | caught by |
+| --- | --- |
+| the notice dropped (`row.notice = notice.text` taken out of `jobRow`) | Core: theNoticeIsTheServersSentenceAsSent, aNoticeThatIsAlsoTheErrorIsDrawnOnce, theRowsEarlierLineFollowsTheNoticeDrawnOnIt, aRowWithNoNoticeAndNoNextSourceTakesNoNote, theSelectedLineIsOnlyForADownloadWaitingOrRefusedRow, qualityAndSizeJoinTheHelpAndWhatVoiceOverSays |
+| the next source set on a row with no Another source (`jobRow`'s `row.nextPeer != nil` taken out) | Core: theNextSourceIsSaidOnlyWhereAnotherSourceIsOffered; pytest: the next source is drawn only where another source is offered |
+| the phone's card reading `row.next` bare, past `RequestWords.nextLine` | pytest: the phone's cards say what happened where the spec puts it; the next source is drawn only where another source is offered |
+| the time left with no speed (`speed: speed ?? 1_000_000`) | Core: noTimeLeftWithNoSpeedNoSizeWhileFiledCancelledOrWaiting; pytest: the progress cell says the time left |
+| a server sentence title-cased on the phone (CardNotice's `notice.titled`) | pytest: the phone's cards say what happened where the spec puts it; the server's sentences and the app's new words are never titled |
+| a server sentence title-cased in Core (`RequestWords.notice` returning `text.titled`) | Core: theNoticeIsTheServersSentenceAsSent, aNoticeThatIsAlsoTheErrorIsDrawnOnce; pytest: a notice that is the error is drawn once; never titled |
+| the notice drawn twice on the phone (CardNotice without `!row.noticeIsReason`) | pytest: the phone's cards say what happened where the spec puts it; a notice that is the error is drawn once |
+| the notice drawn twice on the Mac (the Progress cell saying the reason the red note says) | pytest: a notice that is the error is drawn once |
+| the notice said twice to VoiceOver on the phone (`RequestSpoken.card` without `if !row.noticeIsReason`) | Core: aNoticeThatIsAlsoTheErrorIsDrawnOnce; pytest: a notice that is the error is drawn once |
+
+The first is caught by Core alone - what the phone and the Mac draw of a dropped notice is nothing, which a source
+reading can't tell from a row without one.
+
+### Checks run
+
+On the final tree: Core's whole suite (`swift test`, macOS: 2740 tests in 276 suites, 168 in 21 with the audio
+suites' 6 known issues, 12 - none failed; RequestsSaidTests 22); tests/ (pytest, 6839 passed, 1 skipped); every sim on
+Node 22 (100, none failed); pyflakes over src, tests and the new script; ios/scripts/check_project.py ("ok"); the
+iPhone app built unsigned (generic/platform=iOS) and the Mac app (Mac Catalyst, arm64), each with only the usual
+appintentsmetadataprocessor warning. The project file, ios/Config, the engine and audio files, src/, ui/,
+`__version__` (2.1.65) and the app's version (0.13, 13) have no diff. Nothing was run on a phone, a Simulator or the
+Mac app.
+
+### Not verified - a device's to say
+
+- The phone's cards with the new lines: the facts in the readout face beside the words' lines (CardFacts draws two
+  views into the words' VStack, at its spacing), the notice across the card under the cover, the next source between
+  the reason and the buttons - and all of it at the accessibility text sizes, wrapped whole (800, 803, 804).
+- The time left against a real download over WireGuard: whether "6 min left" counts down about as the download
+  comes, at a speed measured over a second or more; and `total_size` against slskd's real sizes (801).
+- A real damaged copy: the notice's words as the poller writes them on a real refusal, and the earlier line leaving
+  out the reason for the notice's source (802, 804). Every row here is the fixture's, made by the poller's own code
+  against a fake slskd.
+- The Mac's row note: how tall a row with a note draws, the note's left edge on the album's words at each row size,
+  its wrap at the table's widths, and a click on the note selecting the row (the whole VStack is the row's tap target,
+  as its stripe and selection are) (805). The selected line above the status bar, its wrap in a narrow window (806).
+- VoiceOver reading the phone's card and the Mac's row in the order drawn, the notice once (807).

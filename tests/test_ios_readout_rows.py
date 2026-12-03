@@ -305,7 +305,10 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
     assert row[:row.index("ForEach(")].count("return HStack(alignment: .firstTextBaseline, spacing: 0) {") == 1
     requests = code_only((APP / "Mac" / "Requests" / "MacRequestsPage.swift").read_text(encoding="utf-8"))
     line = requests[requests.index("private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool)"):]
-    assert "return HStack(alignment: .firstTextBaseline, spacing: 0) {" in line[:line.index("cell(widths[0])")]
+    #? (U2c) the cells' line first in the row, its note (RequestNote) under it - no readout in the note
+    cells = line[:line.index("cell(widths[0])")]
+    assert re.search(r"return VStack\(alignment: \.leading, spacing: 0\) \{\s*(?://[^\n]*\n\s*)*"
+                     r"HStack\(alignment: \.firstTextBaseline, spacing: 0\) \{\s*$", cells), cells
     progress = requests[requests.index("@ViewBuilder private func progressCell(_ row: RequestRow)"):]
     progress = progress[:progress.index("case .waiting:")]
     assert "HStack(alignment: .firstTextBaseline, spacing: 8) {" in progress

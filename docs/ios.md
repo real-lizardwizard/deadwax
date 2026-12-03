@@ -2299,17 +2299,20 @@ runs deadwax reads "This needs deadwax 2.1.38 or later on the server."). On the 
 the two fields, and Escape closes the form while both are empty.
 
 - **Downloading**: the pressing's cover, the album and its edition ("Mezzanine · 1998 CD"), the artist and who
-  it's coming from ("Massive Attack · from mellotron", with "2nd try" once it's on another source), the bar, and
-  "6 of 10 files · 1.8 MB/s" - the speed measured on the phone over the last second or more, never slskd's
-  average since the start. While it's being filed: "adding to your library…".
+  it's coming from ("Massive Attack · from mellotron", with "2nd try" once it's on another source), its quality and
+  size, who it came from before, the bar, and "6 of 10 files · 1.8 MB/s · 6 min left" - the speed measured on the
+  phone over the last second or more, never slskd's average since the start, and the time left at that speed. That
+  line wraps to a second line rather than being cut. While it's being filed: "adding to your library…".
 - **Waiting**: its place in the peer's queue ("4th in their queue"), or "starting" - in amber with "2 failed" when
-  the peer has already refused some of its files.
+  the peer has already refused some of its files - then its quality and size and who it came from before, as a
+  download's card has them. No bar and no time left.
 - **Needs Attention**: why it stopped, in red ("Tell whoever runs deadwax." after it where only they can put it
   right; whoever runs deadwax reads the error's own words, folded under it, instead), and the two ways on:
   **Another Source · 2 Left** (solid on the first such card only) and **Same Source Again**. While one runs
   both wait, the one you tapped saying "Trying Another Source…" or "Trying Again…"; if it couldn't start, why, in
   red under the reason ("No other source would send it."). Without **Get albums** (with logins on, an admin
-  gives it) neither is there, and the card says "Getting albums is off for you - ask an admin."
+  gives it) neither is there, and the card says "Getting albums is off for you - ask an admin." Between the
+  reason and the buttons, the source **Another Source** would move it to, as deadwax describes it (see below).
 - **Done**: how it ended and how long ago ("In your library · 12 minutes ago", "You already had it", or in amber
   "In your library - 2 files couldn't be added"). A download whose album is in your library opens the album's page
   when you tap it, on the Requests tab; one this download filed has **▶**, which plays the album from its first
@@ -2319,6 +2322,41 @@ the two fields, and Escape closes the form while both are empty.
   may have moved, or isn't matched to a pressing.", or the music server's own trouble ("Can't open this album
   right now - the music server can't be reached. Try again in a minute."). Open something else, or go to another
   tab, while it looks, and it doesn't open over what you went to.
+
+**What a row says of its source, and of what happened** (with deadwax 2.1.59 or later - with an older one each row
+reads as it did before). On a card still downloading, waiting or needing attention - a Done row is as it was:
+
+- **Its quality and size**, under who it's coming from, in the readout face: "FLAC 16/44.1 · 318 MB" - either alone
+  where deadwax knows only one, and no line with neither.
+- **Who it came from before**, oldest first: "Earlier: glassbeads, blueberry_jam". A source whose copy was refused
+  as damaged says why - "glassbeads (damaged: extra data after the end of 3 of 11 songs)" - unless the message on
+  the same card is about that source already, when its name stands alone; and a line that would only name the
+  message's own source isn't shown. "2nd try" stays in the line above.
+- **The time left** on a download, last on the line under the bar: "under a minute left", "6 min left", "1 hr 20
+  min left" - what is still to come at the speed the line shows, in whole minutes rounded up. Nothing while there's
+  no speed yet, while deadwax doesn't know the download's size (an older deadwax), while it's being filed or while
+  it's being cancelled.
+- **What happened**, under the cover and the words, across the card, in grey: deadwax's own message, as it sends it
+  - "The copy from glassbeads was damaged (extra data after the end of 3 of 11 songs). Now coming from sofaking, as
+  good a match: same quality, songs and edition." (see [When a download arrives
+  damaged](downloading.md#when-a-download-arrives-damaged)). On a card needing attention whose message is also why
+  it stopped ("… and there is no other source."), the red line says it, once.
+- **The next source**, on a card needing attention, between the reason and the buttons - only where **Another
+  Source** is offered, so only with **Get albums**: deadwax's own words for it, "Next: sofaking · MP3 320 · 91%" and
+  under it, in grey, how it compares - "A weaker match: MP3 320, was FLAC 16/44.1 · match 91%, was 100% …" or "Same
+  quality, songs and edition as glassbeads." - with no colour for better or worse.
+
+VoiceOver hears all of it with the card, in the order it's drawn.
+
+**On the Mac**, the table keeps its columns. A download's **Progress** has its time left after its files ("3 of 11
+· 6 min left" - cut short first where the column is narrow, whole when you hold the pointer over it). Under a row's
+cells, as part of the row - one selection, one stripe - a note, from the album's name to the end of the Speed column,
+wrapped whole: deadwax's message in grey, and on a row needing attention the next source ("Next: sofaking · MP3 320 ·
+91% - A weaker match: …"). A message that is also why it stopped is the note, in red, and Progress says nothing for
+that row. A row with neither is as tall as before. Select a downloading, waiting or refused row and a line above the
+status bar reads "Dummy · Portishead · from glassbeads · FLAC 16/44.1 · 318 MB · 2nd try · Earlier: blueberry_jam" -
+nothing with no row selected, or a Done one. Each row's quality and size are in its help (hold the pointer over the
+album) and in what VoiceOver hears of it.
 
 With logins on, a row says who else is waiting for it: "Someone else asked for it too" - and, for an admin, who
 ("Asked by you and ethan", or "Nobody is waiting for this any more").
@@ -8982,6 +9020,52 @@ Design's, which James hasn't seen yet - say if any read wrong.
   Downloaded. No band and no random album anywhere on the Mac.
 - **792 Both phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 780 to 788, and
   790.
+
+#### Requests say what happened (800-808)
+
+What a Requests row says of its source and of what happened (see [Requests](#requests)): its quality and size, who it
+came from before, the time left, deadwax's message about a damaged copy, and the source Another Source would move it
+to. Still app 0.13 (13), with deadwax 2.1.59 or later; both phones and the Mac. Start a download or two, and keep one
+that needs attention with **Another Source** offered. The placement and the words are App Design's, which James hasn't
+seen yet - say if any read wrong.
+
+- **800 Quality and size.** **Not done yet.** On the phone, a downloading card's third line reads like "FLAC 16/44.1 ·
+  318 MB" in the readout face, quiet - the quality as Choose a Source showed it on the card you picked, and a size
+  close to the album's. The same on a waiting card, and on a card needing attention. A Done row is as it was.
+- **801 The time left.** **Not done yet.** The line under a download's bar ends with its time left: "3 of 11 files ·
+  244 KB/s · 6 min left". Watch it for a minute: does it count down about as the download comes, and say "under a
+  minute left" near the end? Nothing while the line has no speed yet, nor once it says "adding to your library…", nor
+  while it's "cancelling…"; none on a waiting card. At the largest text size the line wraps to a second line, never
+  cut.
+- **802 Who it came from before.** **Not done yet.** On a card needing attention, tap **Another Source**. Once it's
+  coming from the new source, its card reads "Earlier: " and the source it left, under its quality and size - and
+  "2nd try" is still in the line above.
+- **803 The next source.** **Not done yet.** On a card needing attention with **Another Source** offered: between the
+  red reason and the buttons, "Next: " with the source, its quality and its match, and under it, in grey, how it
+  compares ("Same quality, songs and edition as …" or "A weaker match: …") - wrapped whole, in no colour of its own.
+  Does it name the source **Another Source** then moves it to? Signed in as someone without **Get albums**: neither
+  the buttons nor the next source.
+- **804 A damaged copy.** **Not done yet.** When a download is refused as damaged (the event log says "The copy from …
+  was damaged"): its card says deadwax's message under the cover and the words, across the card, in grey, word for
+  word as the event log has it, and the source it was refused from in its earlier line without "(damaged: …)". One
+  with no other source left needs attention with the message as its red reason line - said once, with no grey copy
+  under it.
+- **805 The Mac's rows.** **Not done yet.** On the Mac, a download's Progress reads "3 of 11 · 6 min left" (hold the
+  pointer over it for "3 of 11 files · 6 min left"). A row with deadwax's message or a next source has a note under
+  its cells, from the album's name to the end of the Speed column, wrapped whole: a click anywhere on the row, the
+  note too, selects the whole row, and the stripe and the selection cover both. "Next: …" in white, " - " and how it
+  compares in grey. A refused row whose message is why it stopped has it in red in the note and nothing in
+  Progress. Every other row is as tall as before.
+- **806 The selected download's line.** **Not done yet.** Select a downloading row: above the status bar, "Dummy ·
+  Portishead · from glassbeads · FLAC 16/44.1 · 318 MB" (the quality and size in the readout face), then which try and
+  "Earlier: …" where it has them, wrapping in a narrow window rather than cut. A waiting and a refused row the same;
+  a Done row, or none selected, and the line goes.
+- **807 Help and VoiceOver.** **Not done yet.** On the Mac, hold the pointer over a row's album: its title, its
+  quality and size, which try and who asked. With VoiceOver, a Mac row says its quality and size after who it's from,
+  a download's time left after its files, and its note; a phone card says everything it shows, in the order drawn -
+  the message once.
+- **808 Both phones and the Mac.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): 800 to
+  804, and 807's phone part. On the Mac: 805, 806 and 807's Mac part.
 
 ## What it can't do yet
 

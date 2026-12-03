@@ -5,9 +5,12 @@ import SwiftUI
 // in the redesign's look since slice R8 (notes/ios.md "The redesign, slice R8: Requests"; iRequests.dc.html): a card
 // (PhoneCard, square) for a download on its way or needing attention, a plain row for one done. Every word comes from
 // the row (Core's RequestsView); these only lay it out and hand a tap to the screen. A line that changes as answers land
-// - the data line, "3 of 11 files · 244 KB/s" in mono - is one line high, drawn whether or not a speed is in it; the
-// meter's height is DWLook's, grown with the text. The covers (the cards' 48, a done row's 44 - the drawing's) are
-// fixed, as the app's rows' covers are; (R1c - notes/ios.md "The redesign, slice R1c: the phone is flat (2026-11-25)")
+// - the data line, "3 of 11 files · 244 KB/s" in mono - is drawn whether or not a speed is in it ((U2c) the time left
+// last, wrapping to a second line rather than cut); the meter's height is DWLook's, grown with the text. (U2c) A card
+// says what happened too: its quality and size, who it came from before, the server's notice across the card, and on a
+// refused one the next source before Another source (notes/ios.md "Requests say what happened (U2c)"). The covers (the
+// cards' 48, a done row's 44 - the drawing's) are fixed, as the app's rows' covers are; (R1c - notes/ios.md "The
+// redesign, slice R1c: the phone is flat (2026-11-25)")
 // the ✕ and the ▶ are bare glyphs in the accent with no face - the ✕ a flat small button's (`.btn.sm`), the ▶ a row's
 // key (`.dw.ph .row .key`, 18) - each in a 44-point target, their glyphs growing to the largest standard size and
 // holding there: at the accessibility sizes the words take the room - a title on up to 3 lines, and a card's two buttons
@@ -115,6 +118,60 @@ private struct CardLine: View {
     }
 }
 
+/// (U2c - notes/ios.md "Requests say what happened (U2c)") A card's facts (iRequestsSaid's `.mono.xs.q`, "FLAC 16/44.1 ·
+/// 318 MB") in the readout face, then who it came from before (`.s.q`, "Earlier: glassbeads, blueberry_jam") in the
+/// words' - each only where the row says it, wrapped whole.
+private struct CardFacts: View {
+    let row: RequestRow
+
+    var body: some View {
+        if let facts = row.facts {
+            Text(facts)
+                .font(Typeface.Phone.mono(.extraSmall))
+                .foregroundStyle(DWPalette.t2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if let earlier = row.earlier {
+            CardLine(words: earlier)
+        }
+    }
+}
+
+/// (U2c) What happened, under a card's cover and words, across the card (`.s.q`): the notice as the server sent it,
+/// never titled, in the second colour - never where it is the row's error, which the red reason line says, once.
+private struct CardNotice: View {
+    let row: RequestRow
+
+    var body: some View {
+        if let notice = row.notice, !row.noticeIsReason {
+            CardLine(words: notice)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// (U2c) The source Another source would move a refused download to, between its reason and its buttons: the lead
+/// (`.s`, the first text colour) and the summary under it (`.s.q`), as sent - no colour for better or worse. Only with
+/// Get albums, where Another source is offered (RequestWords.nextLine).
+private struct CardNext: View {
+    let row: RequestRow
+    let gets: Bool
+
+    var body: some View {
+        if let next = RequestWords.nextLine(row, gets: gets) {
+            VStack(alignment: .leading, spacing: CardSizes.lines) {
+                if let lead = next.lead {
+                    CardLine(words: lead, colour: DWPalette.text)
+                }
+                if let summary = next.summary {
+                    CardLine(words: summary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// Downloading's card (the meter and "3 of 11 files · 244 KB/s") and Waiting's (its place in the queue): the ✕, and
 /// the card's question under its words while it asks.
 struct JobCardView: View {
@@ -130,32 +187,40 @@ struct JobCardView: View {
     var body: some View {
         PhoneCard {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: downloading ? .top : .center, spacing: 12) {
-                    RequestCover(release: row.cover, size: CardSizes.cover)
-                        .opacity(row.dimmed ? DWPalette.off : 1)
-                    VStack(alignment: .leading, spacing: CardSizes.lines) {
-                        CardTitle(words: row.title)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: downloading ? .top : .center, spacing: 12) {
+                        RequestCover(release: row.cover, size: CardSizes.cover)
                             .opacity(row.dimmed ? DWPalette.off : 1)
-                        CardLine(words: row.line, colour: toneColour(row.lineTone))
-                            .opacity(row.dimmed && downloading ? DWPalette.off : 1)
-                        if let askedBy = row.askedBy {
-                            CardLine(words: askedBy)
-                        }
-                        if downloading {
-                            DWMeter(fraction: row.progress / 100)
-                                .padding(.top, CardSizes.aboveMeter - CardSizes.lines)
+                        VStack(alignment: .leading, spacing: CardSizes.lines) {
+                            CardTitle(words: row.title)
                                 .opacity(row.dimmed ? DWPalette.off : 1)
-                            // one line, always drawn: its height kept whether or not a speed is in it
-                            Text(row.data ?? " ")
-                                .font(Typeface.Phone.mono(.extraSmall))
-                                .foregroundStyle(DWPalette.t2)
-                                .lineLimit(1)
+                            CardLine(words: row.line, colour: toneColour(row.lineTone))
+                                .opacity(row.dimmed && downloading ? DWPalette.off : 1)
+                            // (U2c) its quality and size, then who it came from before
+                            CardFacts(row: row)
+                                .opacity(row.dimmed && downloading ? DWPalette.off : 1)
+                            if let askedBy = row.askedBy {
+                                CardLine(words: askedBy)
+                            }
+                            if downloading {
+                                DWMeter(fraction: row.progress / 100)
+                                    .padding(.top, CardSizes.aboveMeter - CardSizes.lines)
+                                    .opacity(row.dimmed ? DWPalette.off : 1)
+                                // always drawn, its height kept whether or not a speed is in it; (U2c) the time left
+                                // last, wrapping to a second line rather than cut
+                                Text(row.dataLine ?? " ")
+                                    .font(Typeface.Phone.mono(.extraSmall))
+                                    .foregroundStyle(DWPalette.t2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if row.cancel != nil {
+                            CancelButton(row: row, action: onCancel)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if row.cancel != nil {
-                        CancelButton(row: row, action: onCancel)
-                    }
+                    // (U2c) what happened, under the cover and the words, across the card
+                    CardNotice(row: row)
                 }
                 // one element: what the card shows, and its ✕ as an action
                 .accessibilityElement(children: .ignore)
@@ -251,9 +316,12 @@ struct AttentionCardView: View {
                         if !row.line.isEmpty {
                             CardLine(words: row.line)
                         }
+                        // (U2c) its quality and size where they were sent, then who it came from before
+                        CardFacts(row: row)
                         if let askedBy = row.askedBy {
                             CardLine(words: askedBy)
                         }
+                        // a notice that is the error too is this line, as sent: drawn once (CardNotice draws no copy)
                         if let reason = row.reason {
                             ReasonLine(text: row.reasonTell && !runs ? "\(reason) \(ErrorWords.tell)" : reason,
                                        detail: runs ? row.reasonDetail : nil)
@@ -267,6 +335,9 @@ struct AttentionCardView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                // (U2c) what happened, then the source Another source would move it to, before the buttons
+                CardNotice(row: row)
+                CardNext(row: row, gets: gets)
                 if gets && ways {
                     ButtonPair { (stacked: Bool) in
                         if let next = row.nextPeer {

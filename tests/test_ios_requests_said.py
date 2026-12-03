@@ -1,0 +1,285 @@
+"""
+Requests say what happened (U2c - notes/ios.md "Requests say what happened (U2c)"; the design damaged-downloads.md, the
+spec App Design wrote on 2 Dec): what the iPhone and Mac apps' Requests draw of `/download/jobs`' `quality`,
+`total_size`, `earlier_sources`, `notice` and `next_source`. There is no server change: these are the route's since
+damaged downloads (27 Nov), read by the apps now.
+
+Held here, the Swift read as text as the other look tests read it (DeadwaxKit's RequestsSaidTests hold Core's rules):
+
+- Fixtures/requests/said.json - the rows RequestsSaidTests decode and draw - is what ios/scripts/requests_said_answers.py
+  makes now from the real route over rows the poller wrote, byte for byte, and holds every case the apps draw apart.
+- Every field is read as the route sends it, each optional; the nested ones' fields are each one the server sends.
+- The phone's cards: the facts line in the readout face and the earlier line under the who line, the data line
+  wrapping rather than cut, the notice across the card - never where it is the reason, which says it once - and the
+  next source between the reason and the buttons, only where Another source is offered.
+- The Mac's table: the row's note part of the row (one selection, one stripe, one element for VoiceOver), drawn only
+  with something in it, so a row without is as tall as before; the Progress cell empty where the note holds the error;
+  the time left in the Progress words; the selected download's line above the status bar; quality and size in the help
+  and in what VoiceOver hears.
+- The server's sentences and the app's own new words are never titled.
+"""
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+APP = REPO / "ios" / "App"
+CORE = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
+HELPER = REPO / "ios" / "scripts" / "requests_said_answers.py"
+FIXTURE = REPO / "ios" / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "Fixtures" / "requests" / "said.json"
+CARDS = "Requests/RequestCards.swift"
+MAC_PAGE = "Mac/Requests/MacRequestsPage.swift"
+U2C_KEYS = ("quality", "total_size", "earlier_sources", "notice", "next_source")
+
+
+def _load(name: str, path: Path | None = None):
+    path = path or Path(__file__).resolve().parent / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"_requests_said_{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+look = _load("test_ios_requests_look")
+contract = _load("test_ios_contract")
+bare, kept, flat, body, source, core = look.bare, look.kept, look.flat, look.body, look.source, look.core
+
+
+def cases() -> dict[str, dict]:
+    return {case["name"]: case["row"] for case in json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]}
+
+
+# ----------------------------------------------------------------------------- what the server sends
+
+def test_the_fixture_is_what_the_helper_makes_now():
+    # the route's own rows, over what its poller wrote: a change to what /jobs sends fails here until the file is
+    # written again (`.venv/bin/python ios/scripts/requests_said_answers.py`) and the apps' tests run on it
+    helper = _load("requests_said_answers", HELPER)
+    assert FIXTURE.read_text(encoding="utf-8") == helper.text()
+    assert FIXTURE.read_bytes().isascii()
+    assert tuple(helper.U2C_KEYS) == U2C_KEYS
+
+
+def test_the_fixture_holds_every_case_the_apps_draw_apart():
+    rows = cases()
+    moved = rows["moved on, downloading"]
+    assert moved["status"] == "downloading" and moved["bytes_transferred"] > 0 and moved["total_size"] > 0
+    assert moved["notice"]["text"] != moved["error"] and moved["notice"]["from"] == "glassbeads"
+    assert [s.get("damaged") is not None for s in moved["earlier_sources"]] == [False, True]
+    assert "next_source" not in moved
+    none = rows["no other source"]
+    assert none["status"] == "failed" and none["notice"]["text"] == none["error"] and "next_source" not in none
+    weaker = rows["a stop, and a weaker next source"]
+    assert "notice" not in weaker and weaker["alternatives_left"] == 1
+    assert weaker["next_source"]["verdict"] == "weaker" and weaker["next_source"]["lead"] and weaker["next_source"]["summary"]
+    asking = rows["the next ones asked wouldn't send it"]
+    assert asking["notice"]["text"] != asking["error"] and asking["notice"]["moving"] is True and "next_source" in asking
+    waiting = rows["moved by hand after a damaged copy, waiting"]
+    assert waiting["status"] == "queued" and waiting["queue_position"] == 4 and "notice" not in waiting
+    assert waiting["earlier_sources"][0]["damaged"]
+    older = rows["an older server's row"]
+    assert not set(U2C_KEYS) & set(older)
+    # every field the apps read of what happened is in some row
+    seen = set().union(*(set(row) for row in rows.values()))
+    assert set(U2C_KEYS) <= seen
+
+
+def test_every_field_is_read_as_the_route_sends_it_each_optional():
+    reads = contract.fields("DownloadJob")
+    assert {key: reads[key] for key in U2C_KEYS} == {key: True for key in U2C_KEYS}
+    job = contract.swift_struct("DownloadJob")
+    for line in ("quality = c.looseField(DownloadQuality.self, .quality)",
+                 "totalSize = c.looseField(Double.self, .totalSize)",
+                 "earlierSources = c.looseList(EarlierSource.self, .earlierSources)",
+                 "notice = c.looseField(DownloadNotice.self, .notice)",
+                 "nextSource = c.looseField(NextSource.self, .nextSource)"):
+        assert line in job, line
+    # what each nested one reads is what the server puts in it
+    rows = cases()
+    sent = {
+        "DownloadQuality": set().union(*(set(row["quality"]) for row in rows.values() if "quality" in row)),
+        "EarlierSource": set().union(*(set(s) for row in rows.values() for s in row.get("earlier_sources") or [])),
+        "DownloadNotice": set().union(*(set(row["notice"]) for row in rows.values() if "notice" in row)),
+        "NextSource": set().union(*(set(row["next_source"]) for row in rows.values() if "next_source" in row)),
+    }
+    for struct, keys in sent.items():
+        read = contract.fields(struct)
+        assert set(read) <= keys, f"{struct} reads {sorted(set(read) - keys)}, never sent"
+        # each read leniently: an odd shape is none, never the row lost
+        decoded = contract.swift_struct(struct)
+        assert "try c.decode(" not in decoded and decoded.count("c.looseField(") == len(read), struct
+
+
+# ----------------------------------------------------------------------------- the phone's cards
+
+def test_the_phones_cards_say_what_happened_where_the_spec_puts_it():
+    cards = flat(bare(source(CARDS)))
+    job = body(cards, "struct JobCardView: View {")
+    # lines 1-4: the title, the who line, the facts, the earlier line - then who asked, the meter and the data line
+    order = ["CardTitle(words: row.title)", "CardLine(words: row.line, colour: toneColour(row.lineTone))",
+             "CardFacts(row: row)", "if let askedBy = row.askedBy", "DWMeter(fraction: row.progress / 100)",
+             "Text(row.dataLine ?? \" \")"]
+    at = [job.index(part) for part in order]
+    assert at == sorted(at), order
+    # the data line wraps, never cut - the time left last (RequestRow.dataLine)
+    assert ('Text(row.dataLine ?? " ") .font(Typeface.Phone.mono(.extraSmall)) .foregroundStyle(DWPalette.t2) '
+            ".fixedSize(horizontal: false, vertical: true) }") in job
+    # the notice under the cover-and-words row, across the card, inside the card's one element
+    assert job.index("CardNotice(row: row) }") < job.index(".accessibilityElement(children: .ignore)")
+    assert job.index("CancelButton(row: row, action: onCancel) } }") < job.index("CardNotice(row: row)")
+    facts = body(cards, "private struct CardFacts: View {")
+    assert ("if let facts = row.facts { Text(facts) .font(Typeface.Phone.mono(.extraSmall)) .foregroundStyle(DWPalette.t2) "
+            ".fixedSize(horizontal: false, vertical: true) } if let earlier = row.earlier { CardLine(words: earlier) }") \
+        in facts
+    notice = body(cards, "private struct CardNotice: View {")
+    assert ("if let notice = row.notice, !row.noticeIsReason { CardLine(words: notice) "
+            ".frame(maxWidth: .infinity, alignment: .leading) }") in notice
+    # Needs attention: the who line, the facts and the earlier line, the red reason; then the notice and the next
+    # source, between the reason and the buttons
+    attention = body(cards, "struct AttentionCardView: View {")
+    order = ["CardLine(words: row.line)", "CardFacts(row: row)", "if let reason = row.reason", "CardNotice(row: row)",
+             "CardNext(row: row, gets: gets)", "if gets && ways { ButtonPair"]
+    at = [attention.index(part) for part in order]
+    assert at == sorted(at), order
+    next_ = body(cards, "private struct CardNext: View {")
+    assert "if let next = RequestWords.nextLine(row, gets: gets) {" in next_
+    # the lead in the first text colour, the summary in the second (CardLine's) - no colour for better or worse
+    assert "if let lead = next.lead { CardLine(words: lead, colour: DWPalette.text) }" in next_
+    assert "if let summary = next.summary { CardLine(words: summary) }" in next_
+    assert not re.search(r"amber|red|green|grn|verdict", next_, re.I)
+    # (CardLine: the words' face at .s, wrapped whole)
+    line = body(cards, "private struct CardLine: View {")
+    assert ".font(Typeface.Phone.text(.small))" in line and ".fixedSize(horizontal: false, vertical: true)" in line
+    assert "lineLimit" not in line
+
+
+def test_a_notice_that_is_the_error_is_drawn_once():
+    # the phone: the red reason line says it, the card draws no second copy
+    assert "!row.noticeIsReason" in body(flat(bare(source(CARDS))), "private struct CardNotice: View {")
+    # the Mac: the note holds it, in red, and the Progress cell says nothing of it
+    page = flat(bare(source(MAC_PAGE)))
+    progress = body(page, "@ViewBuilder private func progressCell(_ row: RequestRow) -> some View {")
+    assert 'Text(row.problem ?? (row.noticeIsReason ? nil : reason) ?? "")' in progress
+    note = body(page, "private func rowNote(_ note: RequestNote, widths: [CGFloat], on: Bool) -> some View {")
+    assert ".foregroundStyle(note.red ? DWPalette.redChipText : on ? DWPalette.selt : DWPalette.t2)" in note
+    # Core: red only for the error; what VoiceOver hears says it once
+    filter_ = flat(bare(core("RequestFilter.swift")))
+    assert "red: row.notice != nil && row.noticeIsReason," in filter_
+    assert "if !row.noticeIsReason { said.append(row.notice) }" in filter_
+    assert "said += [shown.red ? nil : shown.notice, shown.lead, shown.summary]" in filter_
+    # the notice is the reason only on a refused row whose error it is, word for word
+    requests = flat(bare(core("Requests.swift")))
+    assert "return (text, section == .attention && text == JSText.trim(job.error ??" in requests
+
+
+def test_the_next_source_is_drawn_only_where_another_source_is_offered():
+    requests = flat(bare(core("Requests.swift")))
+    # set only beside Another source, read only through nextLine (with Get albums)
+    assert "if row.nextPeer != nil, let upcoming = job.nextSource {" in requests
+    assert "guard gets, row.nextPeer != nil else { return nil }" in requests
+    assert "let next = RequestWords.nextLine(row, gets: gets)" in flat(bare(core("RequestFilter.swift")))
+    for name in (CARDS, MAC_PAGE):
+        code = bare(source(name))
+        assert not re.search(r"\brow\.next\b(?!Peer)", code), name
+    assert "RequestNote.of(row, gets: server.access.can(.request))" in flat(bare(source(MAC_PAGE)))
+
+
+# ----------------------------------------------------------------------------- the Mac's table
+
+def test_the_row_note_is_part_of_the_row_and_a_row_without_one_is_as_tall_as_before():
+    page = flat(bare(source(MAC_PAGE)))
+    row = body(page, "private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool) -> some View {")
+    # the cells' line as it was, at the row's height; the note under it only with something in it
+    assert ("return VStack(alignment: .leading, spacing: 0) { HStack(alignment: .firstTextBaseline, spacing: 0) {" in row)
+    assert (".frame(height: CGFloat(rowSize.requestRowHeight)) if let note { rowNote(note, widths: widths, on: on) } } "
+            ".foregroundStyle(on ? DWPalette.selt : DWPalette.head) .background {") in row
+    # one selection, one stripe, one rule, one element: every one of them on the whole, after the note
+    after = row[row.index("rowNote(note, widths: widths, on: on) } }"):]
+    for part in ("Rectangle() .fill(DWPalette.selbg)", "MacPalette.rowStripe",
+                 ".overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }",
+                 ".onTapGesture { clicked(row, count: 1) }", ".accessibilityElement(children: .ignore)"):
+        assert part in after, part
+    assert ".accessibilityLabel(RequestSpoken.row(row, runs: server.access.seesDetail, gets: server.access.can(.request), " \
+           "note: openNote(row)))" in after
+    # the note: from the album's words to the end of the Speed column, the words' face at .s, wrapped whole - no
+    # height of its own, nothing cut
+    note = body(page, "private func rowNote(_ note: RequestNote, widths: [CGFloat], on: Bool) -> some View {")
+    assert ".font(Typeface.Mac.text(.small)) .fixedSize(horizontal: false, vertical: true)" in note
+    assert ".frame(width: CGFloat(RequestColumns.noteWidth(columns, size: rowSize)), alignment: .leading)" in note
+    assert ".padding(.leading, CGFloat(RequestColumns.noteLeading(rowSize)))" in note
+    assert ".padding(.bottom, CGFloat(RequestColumns.noteBelow))" in note
+    assert "lineLimit" not in note and "height" not in note.lower()
+    words = body(page, "private func nextWords(_ note: RequestNote, on: Bool) -> Text? {")
+    assert "Text(words).foregroundStyle(on ? DWPalette.selt : DWPalette.text)" in words
+    assert "Text(words).foregroundStyle(on ? DWPalette.selt : DWPalette.t2)" in words
+    # Core says when there is one: never with neither (RequestsSaidTests' aRowWithNoNoticeAndNoNextSourceTakesNoNote)
+    filter_ = flat(bare(core("RequestFilter.swift")))
+    assert "guard row.notice != nil || next != nil else { return nil }" in filter_
+
+
+def test_the_progress_cell_says_the_time_left_and_is_whole_in_its_help():
+    page = flat(bare(source(MAC_PAGE)))
+    progress = body(page, "@ViewBuilder private func progressCell(_ row: RequestRow) -> some View {")
+    assert ("Text(RequestColumns.progressText(row)) .font(Typeface.Mac.mono(.label)) .foregroundStyle(DWPalette.t2) "
+            ".lineLimit(1) .layoutPriority(1) } .help(RequestColumns.progressHelp(row))") in progress
+    # Core: the time left only while it downloads - never while filed or cancelled
+    requests = flat(bare(core("Requests.swift")))
+    branch = requests[requests.index("} else if organizing {"):requests.index("row.brief = cancelling ? going")]
+    assert "row.timeLeft = timeLeft(size: job.totalSize, bytes: job.bytesTransferred, speed: speed)" in branch
+    assert requests.count("row.timeLeft =") == 1
+    assert branch.index("} else {") < branch.index("row.timeLeft =")
+
+
+def test_the_selected_downloads_line_is_above_the_status_bar_only_for_three_sections():
+    page = flat(bare(source(MAC_PAGE)))
+    content = body(page, "@ViewBuilder private func content(_ board: RequestsView) -> some View {")
+    assert ("table(board) if let line = RequestSelected.of(selected.flatMap { (key: String) -> RequestRow? in "
+            "Self.byKey(board)[key] }) { selectedLine(line) }") in content
+    line = body(page, "private func selectedLine(_ line: RequestSelected) -> some View {")
+    # the words' face at .s in the second colour, quality and size in the readout face, wrapped rather than cut
+    assert "Text(facts).font(Typeface.Mac.mono(.small))" in line
+    assert (".font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t2) .fixedSize(horizontal: false, vertical: true)"
+            in line)
+    assert ".overlay(alignment: .top) { DWRule(colour: DWPalette.frame) }" in line and "lineLimit" not in line
+    # Core: nothing with no selection, or a done row's
+    selected = flat(bare(core("RequestFilter.swift")))
+    assert "guard let row, row.section != .done else { return nil }" in selected
+
+
+def test_quality_and_size_are_in_the_help_and_what_voiceover_hears():
+    filter_ = flat(bare(core("RequestFilter.swift")))
+    assert "[row.title, row.facts, row.tries, row.askedBy].compactMap { $0 }.joined(separator: \"\\n\")" in flat(
+        kept(core("RequestFilter.swift")))
+    assert ('var said: [String?] = [row.title, row.artist, row.from.map { (peer: String) -> String in "from \\(peer)" }, '
+            "row.facts]") in flat(kept(core("RequestFilter.swift")))
+    assert "var said: [String?] = [row.title, row.line, row.facts, row.earlier, row.askedBy]" in filter_
+    assert ".help(RequestSpoken.help(row))" in flat(bare(source(MAC_PAGE)))
+
+
+# ----------------------------------------------------------------------------- the words
+
+def test_the_servers_sentences_and_the_apps_new_words_are_never_titled():
+    cards = kept(source(CARDS))
+    page = kept(source(MAC_PAGE))
+    drawn = [body(cards, "private struct CardFacts: View {"), body(cards, "private struct CardNotice: View {"),
+             body(cards, "private struct CardNext: View {"), body(page, "private func rowNote("),
+             body(page, "private func nextWords("), body(page, "private func selectedLine(")]
+    for part in drawn:
+        assert ".titled" not in part and "TitleCase" not in part, part[:60]
+    job = body(cards, "struct JobCardView: View {")
+    assert "row.dataLine ?? \" \")\n" in job and "dataLine ?? \" \").titled" not in job
+    # Core makes none of them titled either: the U2c words, as written
+    requests = kept(core("Requests.swift"))
+    words = requests[requests.index("public static let earlierLead"):requests.index("public static func badgeText")]
+    assert ".titled" not in words and "TitleCase" not in words
+    assert 'public static let earlierLead = "Earlier:"' in words
+    assert '"\\(name) (damaged: \\(reason))"' in words
+    for said in ('"under a minute left"', '"\\(minutes) min left"', '"\\(hours) hr left"',
+                 '"\\(hours) hr \\(rest) min left"'):
+        assert said in words, said
+    filter_ = kept(core("RequestFilter.swift"))
+    for name in ("public struct RequestNote", "public struct RequestSelected"):
+        part = body(filter_, name)
+        assert ".titled" not in part and "TitleCase" not in part, name
