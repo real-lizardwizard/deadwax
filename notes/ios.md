@@ -31405,7 +31405,7 @@ gap, both fixed here; App Design said yes to both fixes, and changed two of the 
   keeps its Look again while the waits show, so Tags' second read failing - now said over the tabs too - has two on
   the Tags tab; and MacDeleteTab.swift's ReadAgainFailed shows whenever `readBlocking` is said, which the waits always
   say too - two on Delete for the Release's failed read since R11, and for Tags' since this widening. Raised with the
-  coordinator.
+  coordinator - and changed since, on App Design's word: "App Design on the double Look again", below.
 - **Left as they are (App Design), noted:** the hidden note wraps in the second and third ways, so a one-line status
   sits in a two-line box (cosmetic); and "Reading your files…" shows in the Tracks box during every later read, not
   only the first.
@@ -31444,3 +31444,33 @@ Each broken, a test seen failing, the file restored byte for byte:
   1357 passed, 1 skipped. The full pytest was not run (the merge gate runs it).
 - Every sim (Node 22, a writable TMPDIR): 100 run, 0 failed.
 - The 12 mutations above (9 the app's, 3 Core's), each caught.
+
+### App Design on the double Look again (U4a, 3 Dec)
+
+App Design's word on the two left after the second look (u4-build.md "U4a: App Design on the double Look Again"): the
+page has one Look again, on every tab, while the read has failed - the one in MacAlbumEditor's `waits`.
+
+- **Tags** (MacTagsTab.swift `readState`): its own Look again is shown only under `!model.readFailedOverTabs`, the guard
+  Release's Tracks box has. Tags' second read failing, or the scan's, is the waits' to look again at; the files' first
+  read failing (the flow waits for nothing, so `readFailedOverTabs` is false) keeps Tags' own.
+- **Delete** (MacDeleteTab.swift): the ReadAgainFailed it drew becomes its words alone - ReadAgainFailed's own,
+  `model.readBlocking ?? (delete.mayHaveFinished ? model.scan.failure : nil)`, an ErrorNote, no button. Whenever they
+  show, the waits do too (`readBlocking` needs the Release's or Tags' failed read; otherwise the scan's failure), so
+  the page's one Look again is theirs. ReadAgainFailed itself is unchanged - the phone's pages and the artist sheet
+  use it.
+- **Delete's other Look again** (the summary's, under `delete.readFailure`) **is kept, unguarded**: it is not the same
+  kind of second button. It asks the folder's summary again (`model.readDeletion()`, "Couldn't read that folder."), a
+  read `readFailedOverTabs` doesn't cover and the waits' Look again (lookUp: the scan, then the files) doesn't make -
+  hidden, the summary's failure would have no way to be asked again but leaving the tab. While both the summary's and
+  the scan's reads have failed at once the page has two Look agains, each for its own read.
+- **Tests** (test_ios_edit_parts_look.py): test_the_macs_tags_leaves_a_read_the_editor_says_to_its_look_again counts
+  the Look agains on the page with Tags open in five states (each 1), reading Tags' guard and `readFailedOverTabs` from
+  the source; test_the_macs_delete_says_a_failed_read_in_words_alone pins the words with no ReadAgainFailed, the
+  summary's Look again alone, and that every state the words show in is one the waits say.
+- **Mutations**, each caught by its test and the file restored byte for byte: Tags' Look again with no guard; Tags'
+  guard turned round (none for a first read); Delete's ReadAgainFailed back, button and all; Delete's words with a
+  Look again of their own.
+- **Checks run**: `swift test` exit 0 (12, 2782 and 168 tests, DamagedCopyTests' 6 known issues as before); both
+  unsigned builds (Mac Catalyst Release, iPhone Debug) BUILD SUCCEEDED, no warning but the appintents metadata one,
+  the project file unchanged; check_project ok; pyflakes clean; every iOS pytest file with test_source_bytes.py 1359
+  passed, 1 skipped; every sim (Node 22) 100 run, 0 failed.

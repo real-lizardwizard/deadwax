@@ -627,7 +627,8 @@ The rest of the differences:
     Tracks** - the whole table (#, Title, Length, Your File, Its Length) - shows a dash in its place. "Reading your
     files…" shows until your files' lengths are in, and again while they're read after an Apply or a gap; if they
     can't be read, the box says so - with **Look Again**, unless the editor already says it over its tabs with its
-    own: one Look Again on the page. **What Apply Does** says each tag once: "date 1980 → 2003" when
+    own: one Look Again on the page. Tags does the same, and Delete says it in words alone, leaving Look Again to the
+    line over the tabs. **What Apply Does** says each tag once: "date 1980 → 2003" when
     the change is the same on every file, "date 1980 → 2003 on 3 files" when it's the same but only on some of them,
     "title on 10 files" when it differs from file to file, a MusicBrainz id by its name alone; **Show Every Change**
     adds each file's list under it. With two or more issues in Needs a Look and
@@ -9345,7 +9346,8 @@ library, for 840-842). Open Settings > Manage > Edit an Album and pick an album 
   still getting it (or "not done yet" if it's too quick to catch): ‹, Skip and Next Album stay dimmed, and over the
   tabs - on Artwork itself, not only on Release - the editor says why, with **Look Again**. Say if the steps are ever
   dimmed with nothing over the tabs saying why. Whenever Tracks says your files couldn't be read, Release has one
-  **Look Again** - Tracks' own, or the one over the tabs - never two.
+  **Look Again** - Tracks' own, or the one over the tabs - never two; the same on Tags, and on Delete, which says it
+  in words with the Look Again over the tabs (its own Look Again is only for "Couldn't read that folder.").
 - **840 Fine for one issue (deadwax 2.1.70 or later).** **Not done yet.** An album with two issues (Needs a Look at
   the top of Release): each issue has **It's Fine** at the end of its line. Click one: it reads as marked fine ("Marked
   fine: …"), the other stays, and the album stays in Needs a look. If the album was New, it no longer is. With one
