@@ -135,6 +135,11 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)` saw it. The five sims that drop compiled files from `require.cache`
   (playlists, deck, mylibrary, needslook, sidebar) now `fs.realpathSync` their temp folder; only playlists needed it
   (the rest look files up by `require.resolve` or by a suffix), and a TMPDIR resolved with `pwd -P` is still the habit.
+- **A deadline test needs room for a slow runner (2.1.66).** The Last.fm routes' five "a part past the deadline" tests
+  set the route's deadline to 0.3 s and held one part back 1.0 s. On GitHub's runner the parts that were NOT held back
+  twice took longer than 0.3 s themselves (ios 8482a61a's run, 2 Dec: `listeners` None on Python 3.12, `top_songs`
+  None on 3.14), so the tests failed with nothing wrong. They now set 1.5 s, hold the late part 3.0 s and expect the
+  answer inside 2.5 s: the same three facts, with over a second either side. Tests only; nothing a user could notice.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license
