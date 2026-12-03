@@ -73,6 +73,9 @@ struct LibraryTile: View {
         .buttonStyle(.plain)
         .disabled(dimmed)
         .accessibilityLabel(LibraryTile.spoken(album, isNew: isNew, download: download, notHere: dimmed))
+        // (U7a) the Mac's: a click on the cover shown opens it full size - a dimmed tile's too - the ▶ still plays and
+        // the name and artist under it still open the album; VoiceOver's button of its own. Nothing on the phone
+        .tileCoverOpens(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "")
         // (the Mac app, slice 2) the album page's ••• on a right-click - (U3a) Play and Shuffle first, and the play
         // button on the cover while the pointer is over the tile
         .albumRightClick(AlbumRoute(album), tile: true)
@@ -212,6 +215,11 @@ struct LibraryRow: View {
         .buttonStyle(.plain)
         .disabled(dimmed)
         .accessibilityLabel(LibraryTile.spoken(album, isNew: isNew, download: download, notHere: dimmed))
+        // (U7a) the Mac's: a click on the cover shown opens it full size - a dimmed row's too - and the row's VoiceOver
+        // action; the words still open the album. Nothing on the phone
+        .leadingCoverClick(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "",
+                           side: LibraryLook.rowCover)
+        .coverAction(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "")
         // (the Mac app, slice 2) the album page's ••• on a right-click - (U3a) Play and Shuffle first
         .albumRightClick(AlbumRoute(album))
         // (U3a) the phone's long press: the same items, Play and Shuffle first; a tap still opens the album

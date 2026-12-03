@@ -293,7 +293,9 @@ def test_for_voiceover_the_image_is_named_and_zoomable():
     assert "CoverZoom.stepped(zoom, zoomIn: zoomIn" in func(zoom, "step")
     assert "host.scroll.accessibilityLabel = label" in zoom
     viewer = code(VIEWER)
-    assert "CoverViewerWords.image(album: cover.album, artist: cover.artist)" in viewer
+    # (U7a) by the picture's source: a cover's "Cover of Dummy, by Portishead" as before, CD art's and a track's picture's
+    # by their file (CoverViewerWords.image(_:album:artist:), Core's)
+    assert "CoverViewerWords.image(cover.source, album: cover.album, artist: cover.artist)" in viewer
     # the image inside is no element of its own
     assert "imageView.isAccessibilityElement = false" in zoom
 

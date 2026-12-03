@@ -440,6 +440,42 @@ extension View {
         self
     }
 
+    /// (U7a) The window's cover viewer (CoverPresenting): every cover's click in the window hands it its picture - the
+    /// main window's at RootView's root, and each sheet's that shows a cover, which opens over the sheet's own window.
+    func coverPresenter() -> some View {
+        modifier(CoverPresenting())
+    }
+
+    /// (U7a) A cover standing alone - the album page's, Get's, the editor's: a click opens it full size, and it is
+    /// VoiceOver's button, "Cover of Dummy - show full screen" (FullSizeClick).
+    func opensFullSize(_ source: CoverSource, album: String, artist: String) -> some View {
+        modifier(FullSizeClick(source: source, album: album, artist: artist,
+                               spoken: CoverViewerWords.open(source, album: album)))
+    }
+
+    /// (U7a) A cover inside a row: its click opens it full size, and neither selects nor opens the row; for VoiceOver,
+    /// the row's action (`coverAction`) - FullSizeClick.
+    func coverClick(_ source: CoverSource, album: String, artist: String) -> some View {
+        modifier(FullSizeClick(source: source, album: album, artist: artist, spoken: nil))
+    }
+
+    /// (U7a) A row's own VoiceOver element: its cover's action, Show Cover Full Screen (FullSizeAction).
+    func coverAction(_ source: CoverSource, album: String, artist: String) -> some View {
+        modifier(FullSizeAction(source: source, album: album, artist: artist))
+    }
+
+    /// (U7a) A row that is one button, its cover `side` square at its leading edge: the cover's click laid over it, so a
+    /// dimmed row's cover shown still opens (MacLeadingCover).
+    func leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat) -> some View {
+        modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side))
+    }
+
+    /// (U7a) A Grid tile: its cover's click laid over its square, the ▶ left to play, and its VoiceOver button
+    /// (MacTileCover).
+    func tileCoverOpens(_ source: CoverSource, album: String, artist: String) -> some View {
+        modifier(MacTileCover(source: source, album: album, artist: artist))
+    }
+
     /// (Slice 2) A playlist's row: its page's •••'s items on a right-click (MacRightClick.swift).
     func playlistRightClick(_ route: PlaylistRoute) -> some View {
         modifier(PlaylistRightClick(route: route))
@@ -847,6 +883,36 @@ extension View {
     /// press, its •••'s items with Play and Shuffle first (AlbumLongPress.swift). A tap still opens the album.
     func albumLongPress(_ route: AlbumRoute) -> some View {
         modifier(AlbumLongPress(route: route))
+    }
+
+    /// (U7a) The Mac's alone: the phone keeps Now Playing's viewer and the editor's own.
+    func coverPresenter() -> some View {
+        self
+    }
+
+    /// (U7a) The Mac's alone: a cover's tap is as it was.
+    func opensFullSize(_ source: CoverSource, album: String, artist: String) -> some View {
+        self
+    }
+
+    /// (U7a) The Mac's alone.
+    func coverClick(_ source: CoverSource, album: String, artist: String) -> some View {
+        self
+    }
+
+    /// (U7a) The Mac's alone.
+    func coverAction(_ source: CoverSource, album: String, artist: String) -> some View {
+        self
+    }
+
+    /// (U7a) The Mac's alone.
+    func leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat) -> some View {
+        self
+    }
+
+    /// (U7a) The Mac's alone: a tile's tap opens its album, as before.
+    func tileCoverOpens(_ source: CoverSource, album: String, artist: String) -> some View {
+        self
     }
 
     /// The Mac's alone.

@@ -172,6 +172,157 @@ import Testing
         #expect(!CoverZoom.opens(coverID: " ", drawn: true, kept: true))
         #expect(CoverViewerWords.notYet == "The cover hasn't loaded.")
     }
+
+    // MARK: (U7a) every cover on the Mac opens full size
+
+    @Test func anyPictureOpensOnlyWithAPictureOfItShown() {
+        let front = ArchiveCoverID(.release, "6f5a0b8c-0d3c-4a5e-9b0b-2a4f0e1c7d11")
+        let sources: [CoverSource] = [.navidrome("al-1_0"), .folder(path: "Portishead/Dummy (1994)", mtime: 12),
+                                      .archive([front]), .discArt(path: "Portishead/Dummy (1994)", file: "disc1.jpg"),
+                                      .picture(path: "Portishead/Dummy (1994)", file: "03 Roads.flac", index: 0)]
+        for source in sources {
+            #expect(source.names)
+            #expect(CoverZoom.opens(source, shown: true, kept: false))
+            #expect(CoverZoom.opens(source, shown: false, kept: true))
+            // an empty face, or one loading: nothing opens - the Mac's click passes kept false, so it keeps its own
+            #expect(!CoverZoom.opens(source, shown: false, kept: false))
+        }
+        // nothing named, nothing opens
+        #expect(!CoverZoom.opens(nil, shown: true, kept: true))
+        let blanks: [CoverSource] = [.navidrome(" "), .folder(path: "", mtime: 1), .archive([]),
+                                     .archive([ArchiveCoverID(.releaseGroup, " ")]), .discArt(path: "a", file: " "),
+                                     .discArt(path: " ", file: "disc1.jpg"), .picture(path: "a", file: "", index: 0),
+                                     .picture(path: "a", file: "b.flac", index: -1)]
+        for blank in blanks {
+            #expect(!blank.names)
+            #expect(!CoverZoom.opens(blank, shown: true, kept: true))
+        }
+        // the Navidrome rule is the same rule
+        #expect(CoverZoom.opens(coverID: "al-1_0", drawn: true, kept: false)
+            == CoverZoom.opens(.navidrome("al-1_0"), shown: true, kept: false))
+    }
+
+    @Test func theArchivesFrontIsAPreviewOnlyAtExactlyTheSizeAsked() {
+        #expect(CoverZoom.archiveAsked == ArchiveCoverSize.hero && CoverZoom.archiveAsked == 1200)
+        // the Archive never enlarges: under 1200 is the original itself, exactly 1200 may be one made smaller
+        #expect(CoverZoom.isPreview(archiveLongSide: 1200, asked: 1200))
+        #expect(!CoverZoom.isPreview(archiveLongSide: 1199, asked: 1200))
+        #expect(!CoverZoom.isPreview(archiveLongSide: 545, asked: 1200))
+        let front = CoverSource.archive([ArchiveCoverID(.releaseGroup, "b1392450-e666-3926-a536-22c65f834433")])
+        #expect(CoverZoom.preview(front, width: 1200, height: 1200, file: true))
+        #expect(CoverZoom.preview(front, width: 1200, height: 900, file: true))
+        #expect(!CoverZoom.preview(front, width: 538, height: 545, file: true))
+        // deadwax's own files are the originals it has, whatever their size - a folder's 500 x 500 is no preview
+        #expect(!CoverZoom.preview(.folder(path: "a", mtime: 1), width: 500, height: 500, file: true))
+        #expect(!CoverZoom.preview(.navidrome("al-1_0"), width: 1200, height: 1200, file: true))
+        #expect(!CoverZoom.preview(.discArt(path: "a", file: "disc1.jpg"), width: 1200, height: 1200, file: true))
+        // the cover drawn, standing in for a file that never came, always is one
+        #expect(CoverZoom.preview(.navidrome("al-1_0"), width: 1024, height: 1024, file: false))
+        #expect(CoverZoom.preview(.folder(path: "a", mtime: 1), width: 240, height: 240, file: false))
+    }
+
+    @Test func theSizeLineAndTheNewWords() {
+        #expect(CoverViewerWords.size(width: 3000, height: 3000, preview: false) == "3000 \u{00D7} 3000")
+        #expect(CoverViewerWords.size(width: 1200, height: 1200, preview: true) == "1200 \u{00D7} 1200 \u{00B7} Preview")
+        #expect(CoverViewerWords.size(width: 538, height: 545, preview: false) == "538 \u{00D7} 545")
+        #expect(CoverViewerWords.open(file: "disc1.jpg") == "disc1.jpg - show full screen")
+        #expect(CoverViewerWords.picture(index: 0, file: "03 Roads.flac") == "Picture 1 of 03 Roads.flac")
+        #expect(CoverViewerWords.picture(index: 2, file: "03 Roads.flac") == "Picture 3 of 03 Roads.flac")
+        #expect(CoverViewerWords.image(.discArt(path: "a", file: "disc1.jpg"), album: "Dummy", artist: "Portishead")
+            == "disc1.jpg")
+        #expect(CoverViewerWords.image(.picture(path: "a", file: "03 Roads.flac", index: 0), album: "Dummy",
+                                       artist: "Portishead") == "Picture 1 of 03 Roads.flac")
+        let albums: [CoverSource] = [.navidrome("al-1_0"), .folder(path: "a", mtime: 1), .archive([])]
+        for album in albums {
+            #expect(CoverViewerWords.image(album, album: "Dummy", artist: "Portishead") == "Cover of Dummy, by Portishead")
+        }
+        #expect(CoverViewerWords.open(.navidrome("al-1_0"), album: "Dummy") == "Cover of Dummy - show full screen")
+        #expect(CoverViewerWords.open(.folder(path: "a", mtime: 1), album: "") == "Cover of the album - show full screen")
+        #expect(CoverViewerWords.open(.discArt(path: "a", file: "disc1.jpg"), album: "Dummy") == "disc1.jpg - show full screen")
+        #expect(CoverViewerWords.open(.picture(path: "a", file: "03 Roads.flac", index: 0), album: "Dummy")
+            == "Picture 1 of 03 Roads.flac - show full screen")
+        #expect(CoverViewerWords.showFullScreen == "Show Cover Full Screen")
+        #expect(CoverViewerWords.help == "See the cover full size" && CoverViewerWords.help == GetResults.seeCover)
+    }
+
+    @Test func eachPictureIsAskedWholeAndCappedAtThirtyMegabytes() {
+        let (deadwax, _) = client()
+        let release = ArchiveCoverID(.release, "6f5a0b8c-0d3c-4a5e-9b0b-2a4f0e1c7d11")
+        let group = ArchiveCoverID(.releaseGroup, "b1392450-e666-3926-a536-22c65f834433")
+        let asked: [(CoverSource, [String])] = [
+            (.navidrome("al-1_0"), ["/deadwax/navidrome/cover/al-1_0"]),
+            (.folder(path: "Portishead/Dummy (1994)", mtime: 12), ["/deadwax/library/art"]),
+            (.archive([release, group]), ["/deadwax/coverart/release/\(release.mbid)",
+                                          "/deadwax/coverart/release-group/\(group.mbid)"]),
+            (.discArt(path: "Portishead/Dummy (1994)", file: "disc1.jpg"), ["/deadwax/library/disc_art"]),
+            (.picture(path: "Portishead/Dummy (1994)", file: "03 Roads.flac", index: 1), ["/deadwax/library/tracks/picture"]),
+        ]
+        for (source, paths) in asked {
+            let requests = deadwax.fullPictureRequests(source)
+            #expect(requests.map(\.url.path) == paths)
+            for request in requests {
+                #expect(request.method == "GET" && request.headers["Accept"] == "image/*")
+                #expect(request.mostBytes == CoverZoom.fullMostBytes)
+            }
+        }
+        // the Navidrome cover's is the viewer's own request, as before; the Archive's at 1200, the most the relay gives
+        #expect(deadwax.fullPictureRequests(.navidrome("al-1_0")).first?.url == deadwax.fullCoverRequest(coverID: "al-1_0").url)
+        #expect(deadwax.fullPictureRequests(.archive([release])).first?.url.query == "size=1200")
+        #expect(deadwax.fullPictureRequests(.folder(path: "Portishead/Dummy (1994)", mtime: 12)).first?.url
+            == deadwax.libraryArtRequest(path: "Portishead/Dummy (1994)").url)
+        #expect(deadwax.fullPictureRequests(.discArt(path: "a", file: "disc1.jpg")).first?.url
+            == deadwax.libraryDiscArtRequest(path: "a", file: "disc1.jpg").url)
+        #expect(deadwax.fullPictureRequests(.picture(path: "a", file: "03 Roads.flac", index: 1)).first?.url
+            == deadwax.trackPictureRequest(path: "a", file: "03 Roads.flac", index: 1).url)
+        // the sized requests the pages draw with are unchanged, with no limit
+        #expect(deadwax.libraryArtRequest(path: "a").mostBytes == nil)
+        #expect(deadwax.archiveCoverRequest(release, size: ArchiveCoverSize.row).mostBytes == nil)
+    }
+
+    @Test func theFirstFrontThatAnswersIsTheOneShown() async throws {
+        let (deadwax, transport) = client()
+        let release = ArchiveCoverID(.release, "6f5a0b8c-0d3c-4a5e-9b0b-2a4f0e1c7d11")
+        let group = ArchiveCoverID(.releaseGroup, "b1392450-e666-3926-a536-22c65f834433")
+        transport.handle("/deadwax/coverart/release-group/\(group.mbid)") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/jpeg"], body: Data([0xFF, 0xD8, 0xFF]))
+        }
+        // the pressing has no front (404): the album's is asked next
+        #expect(try await deadwax.fullPicture(.archive([release, group])) == Data([0xFF, 0xD8, 0xFF]))
+        #expect(transport.sent.map(\.url.path) == ["/deadwax/coverart/release/\(release.mbid)",
+                                                    "/deadwax/coverart/release-group/\(group.mbid)"])
+        // none answers: nil, never thrown
+        #expect(try await deadwax.fullPicture(.archive([release])) == nil)
+        #expect(try await deadwax.fullPicture(.folder(path: "gone", mtime: 1)) == nil)
+    }
+
+    @Test func aPicturePastThirtyMegabytesIsRefused() async throws {
+        let (deadwax, transport) = client()
+        let most = CoverZoom.fullMostBytes
+        transport.handle("/deadwax/library/art") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/png"], body: Data(count: most + 1))
+        }
+        transport.handle("/deadwax/library/disc_art") { _ in
+            HTTPResponse(status: 200, headers: ["Content-Type": "image/png"], body: Data(count: most))
+        }
+        await #expect(throws: HTTPTooLarge(most: most)) { try await deadwax.fullPicture(.folder(path: "a", mtime: 1)) }
+        #expect(try await deadwax.fullPicture(.discArt(path: "a", file: "disc1.jpg"))?.count == most)
+        // the app's transport calls it off as it reads, and that is said as itself too
+        let server = try ServerAddress.parse("192.168.3.20:8090").get()
+        let calledOff = DeadwaxClient(server: server, session: nil, transport: CalledOff(), device: .mac)
+        await #expect(throws: HTTPTooLarge(most: most)) {
+            try await calledOff.fullPicture(.picture(path: "a", file: "03 Roads.flac", index: 0))
+        }
+    }
+
+    @Test func eachSourceKeepsItsFullSizeUnderItsOwnKey() {
+        let sources: [CoverSource] = [.navidrome("a"), .folder(path: "a", mtime: 1), .folder(path: "a", mtime: 2),
+                                      .archive([ArchiveCoverID(.release, "a")]), .archive([ArchiveCoverID(.releaseGroup, "a")]),
+                                      .discArt(path: "a", file: "b"), .picture(path: "a", file: "b", index: 0),
+                                      .picture(path: "a", file: "b", index: 1)]
+        let keys = sources.map(\.key)
+        // a folder's picture replaced (a new modified time) is asked again
+        #expect(Set(keys).count == keys.count)
+    }
 }
 
 /// A transport that calls every read off past its request's most, as the app's does with a cover past 30 MB.

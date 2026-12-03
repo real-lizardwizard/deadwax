@@ -274,10 +274,15 @@ def test_each_lists_cover_is_one_size_the_size_chosen():
     assert body(bare(source(REQUESTS)), "private func albumCell(").count("ArchiveCover(") == 1
     for each in (albums, artists, playlists, requests):
         assert each.endswith(".accessibilityHidden(true)") and each.count(".accessibilityHidden(") == 1, each
-    for name, after in ((ALBUMS, "Text(album.name"), (ARTISTS, "Text(artist.name"), (PLAYLISTS, "Text(playlist.name")):
+    # (U7a) an album's cover then its click, which opens it full size and draws nothing (test_ios_cover_full_size.py) -
+    # an artist's picture and a playlist's cover have none
+    albums_click = '.coverClick(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "") '
+    for name, after in ((ALBUMS, albums_click + "Text(album.name"), (ARTISTS, "Text(artist.name"),
+                        (PLAYLISTS, "Text(playlist.name")):
         cell = flat(body(bare(source(name)), "private func cell("))
         assert ".accessibilityHidden(true) " + after in cell, name
-    assert ".accessibilityHidden(true) Text(row.title)" in flat(body(bare(source(REQUESTS)), "private func albumCell("))
+    assert (".accessibilityHidden(true) .coverClick(.archive(addresses), album: row.title, artist: row.artist) "
+            "Text(row.title)") in flat(body(bare(source(REQUESTS)), "private func albumCell("))
 
 
 def test_the_header_and_a_headings_row_keep_their_heights_at_every_size():

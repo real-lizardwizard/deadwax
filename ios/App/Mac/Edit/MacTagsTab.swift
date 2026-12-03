@@ -574,14 +574,15 @@ private struct EveryTag: Identifiable {
 /// where it sits, Edit this track… (only this file ticked), every field the web's inspector shows under its group - the
 /// ones the file has, a default dimmed and its reason under the group - the pictures inside it (each opening full size),
 /// and every tag under its container's own name, in a well in the readout face.
+///
+/// (U7a) A picture opens in the one cover viewer (CoverViewer), no longer FullCoverView - over this sheet's own window,
+/// by the sheet's own presenter (`coverPresenter()`), so the sheet stays up under it.
 struct MacTrackTags: View {
     let model: EditAlbumModel
     let tags: TagsModel
     let filename: String
     /// Edit this track…: only this file ticked - the tab's, through "Discard changes?" over typed work.
     let editThis: () -> Void
-
-    @State private var full: FullCover?
 
     var body: some View {
         ScrollView {
@@ -603,10 +604,7 @@ struct MacTrackTags: View {
         }
         .background(DWPalette.panel)
         .navigationTitle(tags.file(filename)?.title ?? filename)
-        .appCover(item: $full) { (cover: FullCover) in
-            FullCoverView(cover: cover)
-                .macSheet()
-        }
+        .coverPresenter()
     }
 
     private func head(_ file: AlbumFile) -> some View {
@@ -693,12 +691,11 @@ struct MacTrackTags: View {
                 ForEach(Array(file.pictures.enumerated()), id: \.offset) {
                     (entry: (offset: Int, element: EmbeddedPicture)) in
                     let picture = entry.element
-                    Button {
-                        full = FullCover(source: .picture(path: tags.album.path, file: file.filename, index: picture.index))
-                    } label: {
-                        MacPictureRow(path: tags.album.path, file: file.filename, picture: picture)
-                    }
-                    .buttonStyle(.plain)
+                    // (U7a) the row one click, the picture shown full size in the one viewer; VoiceOver's button
+                    // "Picture 1 of 03 Roads.flac - show full screen"
+                    MacPictureRow(path: tags.album.path, file: file.filename, picture: picture)
+                        .opensFullSize(.picture(path: tags.album.path, file: file.filename, index: picture.index),
+                                       album: tags.album.album, artist: tags.album.artist)
                 }
             }
         }
@@ -732,7 +729,8 @@ struct MacTrackTags: View {
 }
 
 /// One picture inside a file on the Mac: a thumbnail on a picture's face, its label and its facts (TrackInspector's) -
-/// read by VoiceOver as one, saying a click shows it.
+/// read by VoiceOver as one, saying a click shows it. (U7a) Its thumbnail, once read, is the picture the viewer opens
+/// on (ShownCover); its button's words are the viewer's (`opensFullSize`, the row's host).
 private struct MacPictureRow: View {
     let path: String
     let file: String
@@ -755,6 +753,8 @@ private struct MacPictureRow: View {
             .clipShape(DWCorners.coverShape)
             .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
             .accessibilityHidden(true)
+            // (U7a) the picture shown, for the one viewer to open on
+            .preference(key: ShownCover.self, value: image)
             VStack(alignment: .leading, spacing: 2) {
                 Text(picture.label)
                     .foregroundStyle(DWPalette.text)

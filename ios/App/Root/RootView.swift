@@ -172,6 +172,9 @@ struct RootView: View {
                 UnreachableView(failure: failure)
             case .ready:
                 app
+                    // (U7a) the main window's cover viewer, the Mac's: every cover's click in the window opens it full
+                    // size (CoverPresenting) - never in DesktopFrame.swift, and nothing on the iPhone
+                    .coverPresenter()
                     .accessibilityHidden(server.signInOver != nil)
                     .allowsHitTesting(server.signInOver == nil)
             }

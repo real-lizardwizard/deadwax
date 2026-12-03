@@ -357,6 +357,11 @@ struct SongRow: View {
     var body: some View {
         HStack(spacing: 4) {
             opener
+                // (U7a) the Mac's: a click on the cover shown opens it full size, a dimmed row's too, and the row's
+                // VoiceOver action; nothing on the phone
+                .leadingCoverClick(.navidrome(song.coverArt ?? ""), album: song.album ?? "", artist: song.artist ?? "",
+                                   side: LibraryLook.rowCover)
+                .coverAction(.navidrome(song.coverArt ?? ""), album: song.album ?? "", artist: song.artist ?? "")
                 .addToQueueAction(menu)
             QueueMenu(request: menu) {
                 Image(systemName: "ellipsis")

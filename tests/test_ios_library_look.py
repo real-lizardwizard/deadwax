@@ -1021,7 +1021,9 @@ def test_the_macs_rows_keep_their_right_click():
     assert re.search(r"line\(row, striped: at < stripes\.count && stripes\[at\], widths: widths\)\s*"
                      r"\.modifier\(menu\(row\)\)", columns)
     albums = flat(bare(source("Mac/Library/MacAlbumsPage.swift")))
-    assert "menu: { (album: IndexAlbum) -> AlbumRightClick in AlbumRightClick(route: AlbumRoute(album)) }" in albums
+    # (U7a) with its cover's VoiceOver action beside it, Show Cover Full Screen (test_ios_cover_full_size.py)
+    assert ("menu: { (album: IndexAlbum) -> ModifiedContent<AlbumRightClick, FullSizeAction> in "
+            "AlbumRightClick(route: AlbumRoute(album)) .concat(FullSizeAction(") in albums
     # and the tiles' still carry theirs (LibraryTile's own .albumRightClick)
     assert ".albumRightClick(" in bare(source("Library/LibraryTiles.swift"))
     right = bare(source("Shared/MacRightClick.swift"))

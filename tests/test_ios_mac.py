@@ -154,7 +154,15 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                    r"sizedSheet\(_ size: MacFrame\.Size\)", r"macSettingsPage\(\)",
                    r"tabs<Field: Hashable>\(_ focused: FocusState<Field\?>\.Binding, in order: \[Field\]\)",
                    r"copiesSelection<ID: Hashable>\(_ selection: Binding<Set<ID>>, of ids: \[ID\],\s*"
-                   r"text: @escaping \(Set<ID>\) -> String\?\)"):
+                   r"text: @escaping \(Set<ID>\) -> String\?\)",
+                   # (U7a) every cover opens full size, the Mac's alone: the window's presenter, a cover's click, a
+                   # row's VoiceOver action, a row's and a tile's click laid over them (test_ios_cover_full_size.py)
+                   r"coverPresenter\(\)",
+                   r"opensFullSize\(_ source: CoverSource, album: String, artist: String\)",
+                   r"coverClick\(_ source: CoverSource, album: String, artist: String\)",
+                   r"coverAction\(_ source: CoverSource, album: String, artist: String\)",
+                   r"leadingCoverClick\(_ source: CoverSource, album: String, artist: String, side: CGFloat\)",
+                   r"tileCoverOpens\(_ source: CoverSource, album: String, artist: String\)"):
         assert re.search(r"func " + helper + r" -> some View \{\s*self\s*\}", phone), helper
         assert re.search(r"func " + helper + r" -> some View \{", mac), helper
     assert re.search(r"static func dialogCancel\(\) -> some View \{\s*EmptyView\(\)\s*\}", phone)
@@ -841,8 +849,9 @@ SHEET_ROOTS = {
     "Mac/Library/MacPlaylistsPage.swift": 1,
     #? (the redesign, R10) the Mac's Edit album: a part still today's page (Tags, Artwork, Lyrics, Delete) or Compare
     #? covers, over the page - (its review) the editor's own sheet, MacAlbumEditor's. (R11) Compare covers alone; the
-    #? Tags tab's a file's every tag and a picture inside it full size, Artwork's a cover or CD art full size
-    "Mac/Edit/MacAlbumEditor.swift": 1, "Mac/Edit/MacTagsTab.swift": 2, "Mac/Edit/MacArtworkTab.swift": 1,
+    #? Tags tab's a file's every tag. (U7a) A picture inside it, and Artwork's cover and CD art, open in the one cover
+    #? viewer now (the window's presenter, CoverPresenting - its root CoverViewer.swift's one): no sheet of their own
+    "Mac/Edit/MacAlbumEditor.swift": 1, "Mac/Edit/MacTagsTab.swift": 1,
     #? (the redesign, R14) the Mac's People: Add a person, Reset password and Remove - the flow's one sheet, each its root
     "Mac/Manage/MacPeoplePage.swift": 3,
 }

@@ -38,6 +38,9 @@ struct MacDeleteTab: View {
                         .frame(width: 48, height: 48)
                         .clipShape(DWCorners.coverShape)
                         .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                        // (U7a) a click on the folder's picture shown opens it full size; VoiceOver's button of its own
+                        .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
+                                       album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(album.album.isEmpty ? album.path : album.album)
                             .fontWeight(.semibold)

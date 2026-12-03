@@ -480,6 +480,9 @@ struct DockQueueRow<Mark: View>: View {
     let line: String
     let length: String
     var selected = false
+    /// (U7a) The song's album and artist: what the cover viewer names the cover opened by a click on it.
+    var album = ""
+    var artist = ""
     @ViewBuilder let mark: Mark
 
     @Environment(\.macRowSize) private var rowSize
@@ -492,6 +495,8 @@ struct DockQueueRow<Mark: View>: View {
                 .frame(width: side, height: side)
                 .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
+                // (U7a) a click opens it full size, and neither selects nor plays the row (its action is the row's)
+                .coverClick(.navidrome(cover ?? ""), album: album, artist: artist)
             HStack(alignment: line.isEmpty ? .firstTextBaseline : .center, spacing: DockLook.factGap) {
                 VStack(alignment: .leading, spacing: 1) {
                     titleText

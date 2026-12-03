@@ -515,6 +515,9 @@ struct MacRequestsPage: View {
                 Button(action.words(row)) { act(action, row) }
             }
         }
+        // (U7a) its cover's VoiceOver action, Show Cover Full Screen
+        .coverAction(.archive(row.cover.map { [ArchiveCoverID(.release, $0.lowercased())] } ?? []), album: row.title,
+                     artist: row.artist)
     }
 
     /// (U2c) A row's note (RequestNote), under its cells: from the album's words to the end of the Speed column
@@ -582,6 +585,8 @@ struct MacRequestsPage: View {
                 .clipShape(DWCorners.coverShape)
                 .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
+                // (U7a) a click on the cover shown opens the pressing's front full size, and doesn't select the row
+                .coverClick(.archive(addresses), album: row.title, artist: row.artist)
             Text(row.title)
                 .font(Typeface.Mac.text(.base))
                 .lineLimit(1)

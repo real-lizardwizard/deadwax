@@ -38,6 +38,9 @@ struct MacEditHeader<Bar: View>: View {
                         .clipShape(DWCorners.coverShape)
                         .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                         .accessibilityHidden(true)
+                        // (U7a) a click on the folder's picture shown opens it full size; VoiceOver's button of its own
+                        .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
+                                       album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
                     words
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

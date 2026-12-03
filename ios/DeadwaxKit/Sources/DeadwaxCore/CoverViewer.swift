@@ -16,6 +16,10 @@ import Foundation
 ///   than `decodeLongest` pixels along its longer side - a 64 MB image at most, however large the file Navidrome
 ///   holds - and its file kept after the viewer closes only up to `keptMostBytes`.
 ///
+/// (U7a - notes/ios.md "U7a: every cover on the Mac opens full size (3 Dec)") On the Mac every cover opens it at a click,
+/// any picture (CoverSource): `opens` takes the source, and the size line (CoverViewerWords.size) names the file's own
+/// pixels, " · Preview" by `isPreview`.
+///
 /// Distances are points, speeds points a second, downward positive (UIKit's).
 public enum CoverZoom {
     /// The most the cover zooms, at least - a 1024-pixel cover on a 3x phone still zooms this far.
@@ -50,9 +54,41 @@ public enum CoverZoom {
     /// a cover still loading or one that failed, opens nothing. An album with no art of its own is answered by
     /// Navidrome's placeholder, a picture drawn like any other: it opens as Now Playing shows it.
     public static func opens(coverID: String?, drawn: Bool, kept: Bool) -> Bool {
-        guard let coverID, !coverID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
-        return drawn || kept
+        opens(coverID.map(CoverSource.navidrome), shown: drawn, kept: kept)
     }
+
+    /// (U7a) Any picture opens the viewer the same way: it names one (CoverSource.names), and a picture of it is there to
+    /// show at once - shown where it was clicked, or kept. The Mac's click passes `kept` false: a face that shows
+    /// nothing, empty or loading, keeps the click it had (App Design, 3 Dec).
+    public static func opens(_ source: CoverSource?, shown: Bool, kept: Bool) -> Bool {
+        guard let source, source.names else { return false }
+        return shown || kept
+    }
+
+    /// (U7a) The Archive's front the viewer asks deadwax's relay for: its 1200, the most the relay gives (`size` is 250,
+    /// 500 or 1200) until it gives the original (App Design's answer 5, on main) - then the original's size here, and
+    /// `isPreview` no longer applies to the Archive's.
+    public static let archiveAsked = ArchiveCoverSize.hero
+
+    /// (U7a) The Archive's front asked at `asked` that came `archiveLongSide` pixels along its longer side may be a
+    /// preview: the Archive never enlarges, so one under the size asked is the original itself; one at it exactly may be
+    /// the original made smaller.
+    public static func isPreview(archiveLongSide: Int, asked: Int) -> Bool {
+        archiveLongSide == asked
+    }
+
+    /// (U7a) The size line's " · Preview", for a picture `width` by `height` pixels from `source`: `file` true for the file
+    /// deadwax sent - a preview only when it is the Archive's at exactly the size asked; false for the cover drawn where
+    /// it was clicked, standing in because the file never came (deadwax out of reach, or past `fullMostBytes`) - always a
+    /// preview.
+    public static func preview(_ source: CoverSource, width: Int, height: Int, file: Bool) -> Bool {
+        guard file else { return true }
+        guard case .archive = source else { return false }
+        return isPreview(archiveLongSide: max(width, height), asked: archiveAsked)
+    }
+
+    /// (U7a) The size line's room under it, above the window's bottom edge (points) - the Mac's alone.
+    public static let sizeLineBelow: Double = 16
 
     /// A full-size cover's file of `bytes` read whole: up to `fullMostBytes`.
     public static func reads(bytes: Int) -> Bool {
@@ -151,6 +187,53 @@ public enum CoverViewerWords {
         "Cover of \(Self.album(album)) - show full screen"
     }
 
+    /// (U7a) A picture with no album to name, as a button: CD art by its file, "disc1.jpg - show full screen" (App
+    /// Design's answer 13).
+    public static func open(file: String) -> String {
+        "\(file.trimmingCharacters(in: .whitespacesAndNewlines)) - show full screen"
+    }
+
+    /// (U7a) A cover standing alone, as a button: an album's by its name, CD art by its file, a track's picture as
+    /// "Picture 1 of 03 Roads.flac - show full screen".
+    public static func open(_ source: CoverSource, album: String) -> String {
+        switch source {
+        case .discArt(_, let file): return open(file: file)
+        case .picture(_, let file, let index): return open(file: picture(index: index, file: file))
+        case .navidrome, .folder, .archive: return open(album: album)
+        }
+    }
+
+    /// (U7a) A picture inside a track, as the viewer's image: "Picture 1 of 03 Roads.flac" - `index` the server's, from 0.
+    public static func picture(index: Int, file: String) -> String {
+        "Picture \(max(index, 0) + 1) of \(file.trimmingCharacters(in: .whitespacesAndNewlines))"
+    }
+
+    /// (U7a) What the viewer names its picture: an album's cover as `image(album:artist:)`, CD art by its file's name, a
+    /// track's picture as `picture(index:file:)`.
+    public static func image(_ source: CoverSource, album: String, artist: String) -> String {
+        switch source {
+        case .discArt(_, let file): return file.trimmingCharacters(in: .whitespacesAndNewlines)
+        case .picture(_, let file, let index): return picture(index: index, file: file)
+        case .navidrome, .folder, .archive: return image(album: album, artist: artist)
+        }
+    }
+
+    /// (U7a) A row's VoiceOver action, its cover's (App Design's answer 7): the row is one element, so the cover is an
+    /// action on it, not a stop of its own. As App Design gave it.
+    public static let showFullScreen = "Show Cover Full Screen"
+
+    /// (U7a) The pointer's tooltip over a cover that opens: GetResults.seeCover's words.
+    public static let help = GetResults.seeCover
+
+    /// (U7a) " · Preview", after the size.
+    public static let preview = "Preview"
+
+    /// (U7a) The size line, the Mac's (App Design's answer 6): the picture's own pixels, "3000 × 3000" - and
+    /// "1200 × 1200 · Preview" when it may not be the original (CoverZoom.preview).
+    public static func size(width: Int, height: Int, preview: Bool) -> String {
+        "\(width) \u{00D7} \(height)" + (preview ? " \u{00B7} \(Self.preview)" : "")
+    }
+
     /// The cover in the viewer, an image named for its album: "Cover of Dummy, by Portishead".
     public static func image(album: String, artist: String) -> String {
         let by = artist.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -182,5 +265,48 @@ public enum CoverViewerWords {
         case (nil, nil): place = "middle"
         }
         return "Showing the \(place) of the cover"
+    }
+}
+
+/// (U7a) A picture the cover viewer shows, by where deadwax has it whole - each asked with no size, read no further than
+/// CoverZoom.fullMostBytes (DeadwaxClient.fullPicture):
+/// - `navidrome`: a library album's cover, by Navidrome's cover id - Now Playing's and the player bar's, as before;
+/// - `folder`: the album folder's own picture (`/library/art`), by its path and the picture's modified time;
+/// - `archive`: a pressing's or an album's front from the Cover Art Archive, through deadwax's relay, tried in turn as
+///   ArchiveCover tries them - at CoverZoom.archiveAsked;
+/// - `discArt`: a CD art picture beside the tracks (`/library/disc_art`);
+/// - `picture`: a picture inside a track (`/library/tracks/picture`), `index` the server's, from 0.
+public enum CoverSource: Sendable, Equatable, Hashable {
+    case navidrome(String)
+    case folder(path: String, mtime: Double)
+    case archive([ArchiveCoverID])
+    case discArt(path: String, file: String)
+    case picture(path: String, file: String, index: Int)
+
+    /// It names a picture: no id, path, file or front left blank.
+    public var names: Bool {
+        switch self {
+        case .navidrome(let id): return Self.filled(id)
+        case .folder(let path, _): return Self.filled(path)
+        case .archive(let covers): return covers.contains { Self.filled($0.mbid) }
+        case .discArt(let path, let file): return Self.filled(path) && Self.filled(file)
+        case .picture(let path, let file, let index): return Self.filled(path) && Self.filled(file) && index >= 0
+        }
+    }
+
+    /// One string for the picture, for the full size kept to open it again (FullCovers): a folder's with its picture's
+    /// modified time, so a replaced picture is asked again.
+    public var key: String {
+        switch self {
+        case .navidrome(let id): return "navidrome|\(id)"
+        case .folder(let path, let mtime): return "folder|\(mtime)|\(path)"
+        case .archive(let covers): return "archive|" + covers.map { "\($0.kind.rawValue)/\($0.mbid)" }.joined(separator: ",")
+        case .discArt(let path, let file): return "discArt|\(file)|\(path)"
+        case .picture(let path, let file, let index): return "picture|\(index)|\(file)|\(path)"
+        }
+    }
+
+    private static func filled(_ text: String) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

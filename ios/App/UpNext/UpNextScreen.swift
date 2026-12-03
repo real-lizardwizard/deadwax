@@ -720,10 +720,13 @@ struct UpNextScreen: View {
     /// queue's covers come sooner, 2 Dec) Its cover a larger size held while its own comes, as every queue row's.
     private func macPlaying(_ playing: QueueTrack) -> some View {
         let line = UpNextWords.songLine(artist: playing.artist, album: playing.album)
+        let cover = CoverSource.navidrome(playing.coverArt ?? "")
         return HStack(spacing: DockLook.rowSide) {
             CoverImage(id: playing.coverArt, size: DockLook.playingCover, standIn: true)
                 .frame(width: DockLook.playingCover, height: DockLook.playingCover)
                 .clipShape(DWCorners.coverShape)
+                // (U7a) a click opens it full size
+                .coverClick(cover, album: playing.album, artist: playing.artist)
             VStack(alignment: .leading, spacing: 1) {
                 Text(playing.title)
                     .font(DockType.words.weight(.semibold))
@@ -750,6 +753,8 @@ struct UpNextScreen: View {
         .accessibilityElement(children: .combine)
         //? (2.1.3) the song playing's title a heading, as the web's: between History and what's to come
         .accessibilityAddTraits(.isHeader)
+        // (U7a) one element: its cover is its action, Show Cover Full Screen
+        .coverAction(cover, album: playing.album, artist: playing.artist)
         .modifier(UpNextDownload(songID: playing.id, part: .card))
         .dockListRow(rule: false)
     }
@@ -966,6 +971,8 @@ struct UpNextScreen: View {
                        .entry(row.key), said: UpNextWords.playNow(title), songID: row.track.id) {
             playToCome(row)
         }
+        // (U7a) its cover's VoiceOver action, Show Cover Full Screen - a click on the cover opens it (DockQueueRow)
+        .coverAction(.navidrome(row.track.coverArt ?? ""), album: row.track.album, artist: row.track.artist)
         .macContextMenu { removeItem(row, at: index, in: rows) }
         .accessibilityActions {
             //? disabled at the group's ends, as Edit's are: an end has only the other way
@@ -987,6 +994,8 @@ struct UpNextScreen: View {
                 said: UpNextWords.playAgain(row.track.title), songID: row.track.id) {
             playAgain(row)
         }
+        // (U7a) its cover's VoiceOver action
+        .coverAction(.navidrome(row.track.coverArt ?? ""), album: row.track.album, artist: row.track.artist)
         .modifier(QueuePhoneRow(phone: phone))
     }
 
@@ -996,6 +1005,8 @@ struct UpNextScreen: View {
                 said: UpNextWords.playAgain(row.track.title), songID: row.track.id) {
             playPast(row)
         }
+        // (U7a) its cover's VoiceOver action
+        .coverAction(.navidrome(row.track.coverArt ?? ""), album: row.track.album, artist: row.track.artist)
         .modifier(QueuePhoneRow(phone: phone))
     }
 
@@ -1230,7 +1241,8 @@ struct UpNextScreen: View {
     private func macWords(_ track: QueueTrack, artistAlone: Bool, selected: Bool) -> some View {
         DockQueueRow(cover: track.coverArt, title: track.title,
                      line: rowLine(track, artistAlone: artistAlone),
-                     length: AboutCard.trackTime(track.duration), selected: selected) {
+                     length: AboutCard.trackTime(track.duration), selected: selected,
+                     album: track.album, artist: track.artist) {
             UpNextSongMark(songID: track.id)
         }
     }

@@ -379,6 +379,8 @@ struct MacAlbumPage: View {
                 .clipShape(DWCorners.coverShape)
                 .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
+                // (U7a) a click on the cover shown opens it full size; VoiceOver's button of its own
+                .opensFullSize(.navidrome(model.coverArt ?? ""), album: model.name, artist: model.artist)
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(model.name)

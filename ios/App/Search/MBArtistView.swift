@@ -214,6 +214,10 @@ struct MBArtistAlbumRow: View {
                                  size: ArchiveCoverSize.row)
                         .frame(width: LibraryRow.cover, height: LibraryRow.cover)
                         .clipShape(DWCorners.coverShape)
+                        // (U7a) the Mac's: a click opens the Archive's front full size, never the album; nothing on the
+                        // phone
+                        .coverClick(.archive(ArchiveCoverID.addresses(release: nil, group: row.group.id)),
+                                    album: row.title, artist: "")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.title)
                             .font(Platform.mac ? Typeface.Look.text(.field) : Typeface.body)
@@ -250,6 +254,8 @@ struct MBArtistAlbumRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel([row.title, line].filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: ", "))
             .accessibilityValue(busy ? SearchWords.loading : "")
+            // (U7a) its cover's VoiceOver action, the Mac's
+            .coverAction(.archive(ArchiveCoverID.addresses(release: nil, group: row.group.id)), album: row.title, artist: "")
             DWRule(colour: Platform.mac ? DWPalette.rowline : DWPalette.rowRule)
                 .padding(.leading, LibraryRow.textInset)
         }

@@ -317,10 +317,12 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
     drawn_row = {size: (max(MAC_DRAWN["queueRow"], height), max(MAC_DRAWN["queueCover"], side))
                  for size, (height, side) in sizes.items()}
     assert drawn_row == {"small": (40, 28), "medium": (40, 28), "large": (52, 40)}, drawn_row
-    #? its cover, 10 from its words (the panel's `.f.grow` gap, the song playing's too), square, unheard
+    #? its cover, 10 from its words (the panel's `.f.grow` gap, the song playing's too), square, unheard - (U7a) a click
+    #? on it its own, opening it full size (test_ios_cover_full_size.py)
     assert ("HStack(spacing: DockLook.rowSide) { CoverImage(id: cover, size: side, standIn: true) .frame(width: side, "
             "height: side) "
-            ".clipShape(DWCorners.coverShape) .accessibilityHidden(true) HStack(alignment: line.isEmpty ? "
+            ".clipShape(DWCorners.coverShape) .accessibilityHidden(true) "
+            ".coverClick(.navidrome(cover ?? \"\"), album: album, artist: artist) HStack(alignment: line.isEmpty ? "
             ".firstTextBaseline : .center, spacing: DockLook.factGap) {") in row
     assert ("HStack(spacing: DockLook.rowSide) { CoverImage(id: playing.coverArt, size: DockLook.playingCover, "
             "standIn: true)") in flat(
@@ -338,10 +340,11 @@ def test_the_macs_rows_are_album_dc_htmls_numbers():
         "Text(line) .font(DockType.small) .foregroundStyle(selected ? DWPalette.selt : DWPalette.t2)")
     #? each Queue row drawn by it, its line every row's (`rowLine`: the artist alone under the album's own heading -
     #? App Design's rule, test_under_the_albums_own_heading_a_rows_line_is_its_artist_on_both_apps) - (U3b) and whether
-    #? it is the row selected; the Mac has no Edit rows
+    #? it is the row selected; the Mac has no Edit rows - (U7a) and its album and artist, for the cover's viewer
     assert flat(member(code(QUEUE), "private func macWords")) == (
         "DockQueueRow(cover: track.coverArt, title: track.title, line: rowLine(track, artistAlone: artistAlone), "
-        "length: AboutCard.trackTime(track.duration), selected: selected) { UpNextSongMark(songID: track.id) }")
+        "length: AboutCard.trackTime(track.duration), selected: selected, album: track.album, artist: track.artist) "
+        "{ UpNextSongMark(songID: track.id) }")
 
 
 def test_the_macs_queue_rows_have_no_number_column():
@@ -358,8 +361,9 @@ def test_the_macs_queue_rows_have_no_number_column():
 
 #? the dock's song playing as at a2ca6f07 (44 tall, its 30 cover, "Artist · Album", its mark and length) - unchanged
 #? but (the queue's covers come sooner, 2 Dec) its cover's `standIn: true`: a larger size held while its own comes, as
-#? every queue row's (it was 99a674d8dca0cfc2)
-MAC_PLAYING = "9002e3b80da93efc"
+#? every queue row's (it was 99a674d8dca0cfc2) - and (U7a, 3 Dec) its cover's click and its card's VoiceOver action,
+#? the cover opening full size (test_ios_cover_full_size.py; it was 9002e3b80da93efc)
+MAC_PLAYING = "996a231fed2f4347"
 
 
 def test_the_macs_song_playing_is_as_it_was():

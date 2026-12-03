@@ -217,6 +217,44 @@ public struct DeadwaxClient: Sendable {
         return body
     }
 
+    /// (U7a) Any picture the cover viewer shows, as large as deadwax has it (CoverSource): each source's own route, asked
+    /// with no size - the Archive's fronts at CoverZoom.archiveAsked, one request for each in turn - and every one read
+    /// no further than `CoverZoom.fullMostBytes`, the folder's picture, CD art and a track's picture included (App
+    /// Design's answer 11).
+    public func fullPictureRequests(_ source: CoverSource) -> [HTTPRequest] {
+        let asked: [HTTPRequest]
+        switch source {
+        case .navidrome(let coverID):
+            asked = [fullCoverRequest(coverID: coverID)]
+        case .folder(let path, _):
+            asked = [libraryArtRequest(path: path)]
+        case .archive(let covers):
+            asked = covers.map { archiveCoverRequest($0, size: CoverZoom.archiveAsked) }
+        case .discArt(let path, let file):
+            asked = [libraryDiscArtRequest(path: path, file: file)]
+        case .picture(let path, let file, let index):
+            asked = [trackPictureRequest(path: path, file: file, index: index)]
+        }
+        return asked.map { (request: HTTPRequest) -> HTTPRequest in
+            var capped = request
+            capped.mostBytes = CoverZoom.fullMostBytes
+            return capped
+        }
+    }
+
+    /// (U7a) That picture's bytes: the first of its requests deadwax answers with one (200) - nil when none does (no
+    /// picture, the Archive away, a front it has none of); `HTTPTooLarge` past `CoverZoom.fullMostBytes`, from the
+    /// transport as it reads, or here from a transport that read it all. Only the transport failing is thrown besides.
+    public func fullPicture(_ source: CoverSource) async throws -> Data? {
+        for request in fullPictureRequests(source) {
+            let response = try await send(request)
+            guard response.status == 200 else { continue }
+            guard CoverZoom.reads(bytes: response.body.count) else { throw HTTPTooLarge(most: CoverZoom.fullMostBytes) }
+            return response.body
+        }
+        return nil
+    }
+
     /// A cover's bytes, or `.unchanged` when the copy kept (its ETag `ifNoneMatch`) is still the cover - deadwax
     /// passes Navidrome's revalidation on as a 304 with no body.
     public func cover(coverID: String, size: Int, ifNoneMatch etag: String?) async throws -> Fetched<Data> {

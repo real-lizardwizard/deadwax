@@ -80,7 +80,11 @@ struct MacFolderList: View {
             MacColumnList(columns: columns.map(column), rows: rows,
                           selected: $selected,
                           open: { (album: ScanAlbum) -> Void in selected = album.id },
-                          menu: { (_: ScanAlbum) -> EmptyModifier in EmptyModifier() }
+                          // (U7a) its cover's VoiceOver action, Show Cover Full Screen
+                          menu: { (album: ScanAlbum) -> FullSizeAction in
+                              FullSizeAction(source: .folder(path: album.path, mtime: album.artMtime),
+                                             album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
+                          }
             ) { (album: ScanAlbum, at: Int) in
                 if columns.indices.contains(at) { cell(album, columns[at]) }
             }
@@ -109,6 +113,9 @@ struct MacFolderList: View {
                     .clipShape(DWCorners.coverShape)
                     .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
+                    // (U7a) a click on the folder's picture shown opens it full size, and doesn't open the folder
+                    .coverClick(.folder(path: album.path, mtime: album.artMtime),
+                                album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
                 let title = album.album.isEmpty ? album.path : album.album
                 Text(title)
                     .lineLimit(1)

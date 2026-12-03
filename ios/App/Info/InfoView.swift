@@ -463,11 +463,14 @@ struct InfoView: View {
     /// rows below.
     private func macSong(_ entry: QueueEntry, facts: AboutFacts) -> some View {
         let track = entry.track
+        let cover = CoverSource.navidrome(track.coverArt ?? "")
         return HStack(alignment: .top, spacing: DockLook.gap) {
             CoverImage(id: track.coverArt, size: DockLook.cover)
                 .frame(width: DockLook.cover, height: DockLook.cover)
                 .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
+                // (U7a) a click opens it full size
+                .coverClick(cover, album: track.album, artist: track.artist)
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)
                     .font(DockType.title)
@@ -490,6 +493,8 @@ struct InfoView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
+        // (U7a) one element: the cover is its action, Show Cover Full Screen
+        .coverAction(cover, album: track.album, artist: track.artist)
     }
 
     /// Sound's rows for the queue's entry (LevelWords.soundRows): Format, Gapless, Normalization - (C2) for a song of an

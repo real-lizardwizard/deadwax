@@ -19,6 +19,8 @@ struct AlbumInfoSheet: View {
                     }
                 }
         }
+        // (U7a) its cover opens over this sheet's own window, never closing it (App Design's answer 4) - the Mac's alone
+        .coverPresenter()
     }
 }
 
@@ -190,11 +192,14 @@ struct AlbumInfoList: View {
     /// (R16) The Mac's header (Albums.dc.html's panel): the cover, the title, the artist in the accent and the year -
     /// one element, every line wrapping.
     private func macHeader(_ album: Album) -> some View {
-        HStack(alignment: .top, spacing: DockLook.gap) {
+        let cover = CoverSource.navidrome(album.coverArt ?? "")
+        return HStack(alignment: .top, spacing: DockLook.gap) {
             CoverImage(id: album.coverArt, size: DockLook.cover)
                 .frame(width: DockLook.cover, height: DockLook.cover)
                 .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
+                // (U7a) a click opens it full size - over Album Info's own window when it is the sheet's
+                .coverClick(cover, album: album.name ?? "", artist: album.artist ?? "")
             VStack(alignment: .leading, spacing: 2) {
                 Text(album.name ?? "")
                     .font(DockType.title)
@@ -216,6 +221,8 @@ struct AlbumInfoList: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
+        // (U7a) one element: the cover is its action, Show Cover Full Screen
+        .coverAction(cover, album: album.name ?? "", artist: album.artist ?? "")
     }
 
     /// (R16) The songs the dock's Play, Shuffle and Add to Queue take: the album's own, once its answer is in - never a
