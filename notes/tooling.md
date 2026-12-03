@@ -154,6 +154,12 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   same two warnings. Nothing wrong in player_cache: the app waits 10 s, and a make that loses a side is kept under the
   plan without it by design. Both tests that shorten the wait now use 1.5 s (the stalled reads stay at 3 s), and the
   0.6 s stall passes. Before shortening a wait in a test, ask what else waits on it.
+  **(2.1.73) And a fixed sleep that expects work to have been done in it.**
+  `test_the_sweep_runs_on_a_timer_and_a_failure_never_stops_it` slept 0.1 s and expected three sweeps at 0.01 s apart;
+  under other sessions' load on James's Mac it once ran fewer (3 Dec, in the Mac editor builder's full run; never on
+  GitHub). It now waits until three have run, ten seconds at most, so a sweep that stops at its failure still fails
+  the test. Not widened, and never failed: the relay's two older thumbnail tests (`test_the_whole_fetch_has_a_deadline…`
+  with a 0.2 s deadline over 0.08 s hops, `test_an_ask_waits_less…` under 1 s) - the next ones to look at if one does.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license
