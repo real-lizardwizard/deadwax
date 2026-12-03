@@ -205,10 +205,11 @@ def test_a_radio_is_the_songs_of_your_scope_last_fm_calls_similar(radio):
 
 
 def test_the_three_are_asked_at_once(radio):
-    radio.fake.slow = {"track.getsimilar": 0.4, "artist.getsimilar": 0.4}
+    #? each waits 1.0 s at Last.fm: at once is about 1.0, one after the other 2.0 - a slow runner has 0.8 s of room
+    radio.fake.slow = {"track.getsimilar": 1.0, "artist.getsimilar": 1.0}
     began = time.monotonic()
     assert ask(radio)["songs"] == made()
-    assert time.monotonic() - began < 0.7, "the parts were asked one after another"
+    assert time.monotonic() - began < 1.8, "the parts were asked one after another"
 
 
 def test_a_second_radio_asks_last_fm_nothing_and_reuses_the_scopes_songs(radio):
