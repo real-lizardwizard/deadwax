@@ -348,7 +348,12 @@ def test_the_sweep_runs_on_a_timer_and_a_failure_never_stops_it(monkeypatch):
 
     async def go():
         task = asyncio.create_task(navidrome_routes.run_shuffle_sweeps(every=0.01))
-        await asyncio.sleep(0.1)
+        #? until three sweeps have run, however long that takes - not a fixed 0.1 s, in which a loaded machine
+        #? once ran fewer (2.1.73). A sweep that stopped at its failure leaves this waiting out its ten seconds.
+        loop = asyncio.get_running_loop()
+        until = loop.time() + 10
+        while len(calls) < 3 and loop.time() < until:
+            await asyncio.sleep(0.01)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
