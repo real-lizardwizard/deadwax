@@ -8,8 +8,9 @@ import Testing
 // (27 Nov, notes/ios.md "A damaged song stops looping", after the review) The sound check on real files, made here from
 // the verifier's own FLACs: a valid FLAC that carries tags after its audio (ID3v1, APEv2, both), a big ID3v2 tag in
 // front, a seek table or padding is matched - and the downloaded file is never changed, its clone gone after; a copy
-// with stale bytes after its stream, cut short or with a byte changed fails the check (a mismatch, or a decode that
-// stops short - both damage).
+// cut short or with a byte changed fails the check (a mismatch, or a decode that stops short - both damage). A copy with
+// stale bytes after its stream is the system decoder's to judge (2 Dec, notes/ios.md "The damaged-copy tests ask the
+// decoder first"): damaged where it reads the tail, matched where it stops at STREAMINFO's count - DecoderProbe asks.
 
 /// The verifier's FLACs (DownloadedCopyTests' fixture): the checkout's, else the test bundle's.
 private func fixture(_ name: String) throws -> Data {
@@ -141,8 +142,87 @@ private func reusedBuffer(_ flac: Data, _ block: Int) -> Data {
     return out
 }
 
-/// Each case of `flac`, by name - and whether it is a valid FLAC (matched) or damaged.
-private func cases(_ flac: Data) throws -> [(name: String, data: Data, valid: Bool)] {
+/// What a case is: a valid FLAC (matched everywhere), damaged everywhere, or stale bytes after the stream - damaged where
+/// the system's decoder reads the tail, matched where it stops at STREAMINFO's count (DecoderProbe says which).
+private enum Kind { case valid, damaged, staleTail }
+
+/// STREAMINFO's count of samples (its 36 bits from byte 13), read by the test's own parse; nil when the encoder left 0.
+private func streamInfoSamples(_ parts: FLACParts) -> Int64? {
+    guard let info = parts.blocks.first, info.type == 0, info.body.count >= 18 else { return nil }
+    let b = [UInt8](info.body)
+    let count = (Int64(b[13] & 0x0F) << 32) | (Int64(b[14]) << 24) | (Int64(b[15]) << 16) | (Int64(b[16]) << 8) | Int64(b[17])
+    return count > 0 ? count : nil
+}
+
+/// A reused buffer's bytes after the stream with no whole frame in them: 1,960 bytes of the last frame again, from part
+/// way into it ("a stale tail without them").
+private func staleTail(_ parts: FLACParts, _ frames: [Int]) -> Data { parts.audio[(frames[2] + 40)..<(frames[2] + 2_000)] }
+
+/// (2 Dec, notes/ios.md "The damaged-copy tests ask the decoder first") What this system's own decoder does with a stale
+/// tail, asked directly: AVAudioFile - opened as the check and FileSource open a file, at its own rate in Float32 - reads
+/// the 16/44.1 fixture with "a stale tail without them" after it. Never through FLACVerifier, FLACCut, FileSource,
+/// StreamSource or anything else of DeadwaxAudio's. `decoderReadsTheTail` unless the decode ends cleanly at STREAMINFO's
+/// count of samples: a file it won't open, a read that throws, or more or fewer frames all read the tail. macOS 27 does
+/// (its parser gives the last packet, the one the tail follows, no bytes, so the read fails -39 at frame 2048 - and
+/// AudioFileStream never gives that packet either); the runner's macOS 26 stopped at the count (inferred from one run's
+/// log). Both damaged-copy tests ask it, never a version number, and print its line - the answer, what it saw, and the
+/// system's version.
+private struct DecoderProbe {
+    let decoderReadsTheTail: Bool
+    let saw: String
+
+    var line: String {
+        "decoder probe: \(decoderReadsTheTail ? "reads the tail" : "stops at STREAMINFO's count") - \(saw) - "
+            + ProcessInfo.processInfo.operatingSystemVersionString
+    }
+
+    static func run() throws -> DecoderProbe {
+        let flac = try fixture("verify-16-44k.flac")
+        let parts = try FLACParts(flac)
+        let frames = parts.frames
+        try #require(frames.count == 3 && frames[0] == 0, "the fixture's three frames of 1024")
+        let count = try #require(streamInfoSamples(parts), "STREAMINFO's count of samples")
+        // the fixture without the tail first: decoded cleanly to the count, or the probe's answer would mean nothing
+        let whole = try decodedDirectly(flac)
+        try #require(whole.failure == nil && whole.frames == count, "the fixture itself, decoded directly: \(whole)")
+        let stale = try decodedDirectly(flac + staleTail(parts, frames))
+        let clean = stale.failure == nil && stale.frames == count
+        let failure = stale.failure.map { ", then \($0)" } ?? ""
+        return DecoderProbe(decoderReadsTheTail: !clean, saw: "a stale tail decoded \(stale.frames) of \(count) frames\(failure)")
+    }
+
+    /// `data` decoded by AVAudioFile alone, from a file in a folder of its own: the frames read to the file's length, and
+    /// what stopped it short.
+    private static func decodedDirectly(_ data: Data) throws -> (frames: Int64, failure: String?) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("deadwax-probe-\(UUID().uuidString)",
+                                                                                   isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("probe.flac")
+        try data.write(to: url)
+        let file: AVAudioFile
+        do {
+            file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
+        } catch {
+            return (0, "it wouldn't open (\((error as NSError).code))")
+        }
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 4_096))
+        var frames: Int64 = 0
+        while file.framePosition < file.length {
+            do {
+                try file.read(into: buffer, frameCount: 4_096)
+            } catch {
+                return (frames, "a read failed (\((error as NSError).code))")
+            }
+            guard buffer.frameLength > 0 else { break }
+            frames += Int64(buffer.frameLength)
+        }
+        return (frames, nil)
+    }
+}
+
+/// Each case of `flac`, by name - and what it is.
+private func cases(_ flac: Data) throws -> [(name: String, data: Data, kind: Kind)] {
     let parts = try FLACParts(flac)
     let frames = parts.frames
     try #require(frames.count == 3 && frames[0] == 0, "the fixture's three frames of 1024")
@@ -157,27 +237,27 @@ private func cases(_ flac: Data) throws -> [(name: String, data: Data, valid: Bo
     // a reused buffer's bytes after the stream (the review's 23 files): from part way into a frame, with a whole frame
     // in them or none - and, apart, whole frames alone from a frame's start
     let withWhole = parts.audio[(frames[1] - 1_000)..<(frames[2] + 1_000)]
-    let partFrame = parts.audio[(frames[2] + 40)..<(frames[2] + 2_000)]
+    let partFrame = staleTail(parts, frames)
     var flipped = flac
     let middle = audioStart + frames[1] + (frames[2] - frames[1]) / 2
     flipped[middle] ^= 0x5A
     return [
-        ("clean", flac, true),
-        ("an ID3v1 tail", flac + id3v1, true),
-        ("an APEv2 tail", flac + apev2(), true),
-        ("an APEv2 tail, no header", flac + apev2(header: false), true),
-        ("APEv2 then ID3v1", flac + apev2() + id3v1, true),
-        ("an ID3v2 tag of 80 KB", id3v2(total: 80_000) + flac, true),
-        ("an ID3v2 tag of 80 KB and an ID3v1 tail", id3v2(total: 80_000) + flac + id3v1, true),
-        ("a seek table", seeked.flac, true),
-        ("padding", padded.flac, true),
-        ("a stale tail with whole frames", flac + withWhole, false),
-        ("a stale tail without them", flac + partFrame, false),
-        ("a stale tail, then an ID3v1", flac + partFrame + id3v1, false),
-        ("a reused 6144-byte buffer's copy", reusedBuffer(flac, 6_144), false),
-        ("a reused 8192-byte buffer's copy", reusedBuffer(flac, 8_192), false),
-        ("cut short", flac.prefix(flac.count - 200), false),
-        ("a byte flipped mid-stream", flipped, false),
+        ("clean", flac, .valid),
+        ("an ID3v1 tail", flac + id3v1, .valid),
+        ("an APEv2 tail", flac + apev2(), .valid),
+        ("an APEv2 tail, no header", flac + apev2(header: false), .valid),
+        ("APEv2 then ID3v1", flac + apev2() + id3v1, .valid),
+        ("an ID3v2 tag of 80 KB", id3v2(total: 80_000) + flac, .valid),
+        ("an ID3v2 tag of 80 KB and an ID3v1 tail", id3v2(total: 80_000) + flac + id3v1, .valid),
+        ("a seek table", seeked.flac, .valid),
+        ("padding", padded.flac, .valid),
+        ("a stale tail with whole frames", flac + withWhole, .staleTail),
+        ("a stale tail without them", flac + partFrame, .staleTail),
+        ("a stale tail, then an ID3v1", flac + partFrame + id3v1, .staleTail),
+        ("a reused 6144-byte buffer's copy", reusedBuffer(flac, 6_144), .staleTail),
+        ("a reused 8192-byte buffer's copy", reusedBuffer(flac, 8_192), .staleTail),
+        ("cut short", flac.prefix(flac.count - 200), .damaged),
+        ("a byte flipped mid-stream", flipped, .damaged),
     ]
 }
 
@@ -201,6 +281,8 @@ private func isDamage(_ outcome: FLACVerifier.Outcome) -> Bool {
 
 @Suite struct DamagedCopyTests {
     @Test func validFLACsAreMatchedAndDamagedOnesFailTheCheck() throws {
+        let probe = try DecoderProbe.run()
+        print(probe.line)
         try withFolders { music, scratch in
             for name in ["verify-16-44k.flac", "verify-24-96k.flac"] {
                 for (index, item) in try cases(try fixture(name)).enumerated() {
@@ -209,10 +291,20 @@ private func isDamage(_ outcome: FLACVerifier.Outcome) -> Bool {
                     let info = FLACStreamInfo.read(url)
                     let outcome = FLACVerifier.verify(url, info: info, scratch: scratch)
                     print("verifier: \(name) \(item.name): \(item.data.count) bytes - \(outcome)")
-                    if item.valid {
+                    switch item.kind {
+                    case .valid:
                         #expect(outcome == .matched, "\(name), \(item.name): \(outcome)")
-                    } else {
+                    case .damaged:
                         #expect(info != nil && isDamage(outcome), "\(name), \(item.name): \(outcome)")
+                    case .staleTail:
+                        // the system's decoder judges: where it reads the tail the copy is damaged; where it stops at
+                        // STREAMINFO's count the song decodes whole with the encoder's sound, and matched is the true
+                        // verdict. The check and the probe disagreeing fails here, naming both.
+                        if probe.decoderReadsTheTail {
+                            #expect(info != nil && isDamage(outcome), "\(name), \(item.name): \(outcome), but \(probe.line)")
+                        } else {
+                            #expect(outcome == .matched, "\(name), \(item.name): \(outcome), but \(probe.line)")
+                        }
                     }
                     // the downloaded file is never changed - its length stays the one deadwax gave - and no clone is left
                     #expect(try Data(contentsOf: url) == item.data, "\(name), \(item.name): the copy itself unchanged")
@@ -506,11 +598,16 @@ private let tagTails: [(name: String, bytes: Data)] = [("an ID3v1 tag", id3v1), 
 }
 
 // (the third commit, reported, not fixed) Streaming a tagged copy as it arrives - StreamSource, AudioFileStream's own
-// parser, never cut - ends cleanly but 544 frames short on this Mac: the last packet, the one the tags run into, is
+// parser, never cut - ends cleanly but 544 frames short on macOS 27: the last packet, the one the tags run into, is
 // never given. No failure, no skip; the song's last 12 ms lost, and the next one joining that much early. Pinned as a
-// known issue: the day it plays whole, this says so (notes/ios.md "After the second review").
+// known issue: the day it plays whole, this says so (notes/ios.md "After the second review"). (2 Dec) A known issue
+// only where the decoder probe says the system's decoder reads the tail; where it stops at STREAMINFO's count (the
+// runner's macOS 26) the stream gave the song whole, and that is expected strictly - either way round, the stream and
+// the probe disagreeing fails here (notes/ios.md "The damaged-copy tests ask the decoder first").
 @Suite struct StreamingATaggedCopyTests {
     @Test func streamingATaggedCopyAsItArrivesLosesItsLastPacket() throws {
+        let probe = try DecoderProbe.run()
+        print(probe.line)
         let flac = try fixture("verify-16-44k-long.flac")
         func streamed(_ data: Data, step: Int) throws -> Int {
             let source = try StreamSource(bytes: GrowingBytes(data, step: step), typeHint: kAudioFileFLACType)
@@ -521,8 +618,10 @@ private let tagTails: [(name: String, bytes: Data)] = [("an ID3v1 tag", id3v1), 
             #expect(try streamed(flac, step: step) == longFrames, "untagged, \(step)-byte steps: whole")
             for tail in tagTails {
                 let frames = try streamed(flac + tail.bytes, step: step)
-                withKnownIssue("StreamSource drops a tagged FLAC's last packet") {
-                    #expect(frames == longFrames, "\(tail.name), \(step)-byte steps: \(frames) of \(longFrames)")
+                withKnownIssue("StreamSource drops a tagged FLAC's last packet - expected here by the \(probe.line)") {
+                    #expect(frames == longFrames, "\(tail.name), \(step)-byte steps: \(frames) of \(longFrames) - \(probe.line)")
+                } when: {
+                    probe.decoderReadsTheTail
                 }
                 #expect(frames >= longFrames - 544, "\(tail.name): never more than its last packet lost")
             }
