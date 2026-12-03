@@ -118,7 +118,17 @@ struct LibraryView<Desk: View>: View {
         self.desk = desk
     }
 
+    /// (3 Dec - notes/ios.md "LibraryView type-checks in time on Xcode 26 (3 Dec)") One chain of modifiers, as it has
+    /// been, drawn in five parts so that each is an expression of its own to type-check: Xcode 26.6's solver gave the
+    /// chain up whole as too long (GitHub's run 47035420329). Each part is the one before it with its own modifiers
+    /// after, in the chain's order - `grounded`, `appearing`, `lookedAgain`, `pageFollowed`, `personFollowed` - the
+    /// same observers in the same order with the same closures.
     var body: some View {
+        personFollowed
+    }
+
+    /// The root on its ground, Set up Navidrome's sheet over it, and the pull's watch behind it.
+    private var grounded: some View {
         // a ZStack over the root's switch, so what is attached below stays on one view whichever list is drawn
         ZStack { root }
             // (1 Dec) the phone's ground, full bleed, under every moment of the root - so the window is read before the
@@ -138,6 +148,11 @@ struct LibraryView<Desk: View>: View {
                     RandomPickWatch(from: randomFrom) { lookRandom() }
                 }
             }
+    }
+
+    /// The Library appearing, and the root drawn anyway should the phone's path never be known.
+    private var appearing: some View {
+        grounded
             .onAppear {
                 look()
                 lookRandom()
@@ -152,6 +167,12 @@ struct LibraryView<Desk: View>: View {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 if rootList == nil { look(known: true) }
             }
+    }
+
+    /// The root's list looked at again as what decides it changes - the tab, the app's scene, the pages pushed over it,
+    /// the phone's path, deadwax's reach - and the Library shown as it comes into view.
+    private var lookedAgain: some View {
+        appearing
             .onChange(of: navigation.tab) { _, tab in
                 look()
                 if tab == .library, reachability.online { shown() }
@@ -169,6 +190,11 @@ struct LibraryView<Desk: View>: View {
                 // back: Navidrome asked again - a check that failed while deadwax was away says nothing of it
                 if online { shown() }
             }
+    }
+
+    /// The page shown, kept for the Mac's window, and the page a row of the Mac's sidebar asks for.
+    private var pageFollowed: some View {
+        lookedAgain
             .onChange(of: page) { (_: LibraryPage?, now: LibraryPage?) -> Void in
                 // (the Mac app, slice 2) kept beside the tab for the window closed and opened again - the Mac's alone
                 if Platform.mac { navigation.macLibraryPage = now }
@@ -178,6 +204,11 @@ struct LibraryView<Desk: View>: View {
                 // is let be (it wrote it). Never on the iPhone, where nothing writes it
                 if let asked, asked != page { show(LibraryPages.showing(asked, in: shownOrder)) }
             }
+    }
+
+    /// A new person, their scope coming in, a library of their own, Yours | All, and signed in again.
+    private var personFollowed: some View {
+        pageFollowed
             .onChange(of: server.person) { _, _ in
                 // a new person opens on the first page of Yours, Find closed and empty - and no Set up Navidrome left up
                 chosenSide = .yours

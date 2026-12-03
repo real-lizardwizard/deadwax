@@ -37,7 +37,7 @@ from src.routes import library as library_route  # noqa: E402
 from src.routes import settings as settings_route  # noqa: E402
 from src.store import JobStore  # noqa: E402
 from tests.test_ios_artist_manage import musicbrainz_worst  # noqa: E402
-from tests.test_ios_contract import CORE, _code, coding_keys, fields, required_fields, swift_function, swift_struct  # noqa: E402
+from tests.test_ios_contract import CORE, _block, _code, coding_keys, fields, required_fields, swift_function, swift_struct  # noqa: E402
 from tests.test_ios_needs_look import app_file, swift_like, timeouts  # noqa: E402
 from tests.test_logins import ROUTES  # noqa: E402
 
@@ -407,14 +407,20 @@ def test_the_pages_draw_as_the_spec_says():
     assert "openURL" not in gate[:gate.index("private extension View")]
     assert "NavidromeGateView(closed: closed) { settingUp = true }" in library
     view = library[library.index("struct LibraryView"):library.index("struct NavidromeGateView")]
-    body = view[view.index("    var body: some View {"):]
-    assert body.index("ZStack { root }") < body.index(".appSheet(isPresented: $settingUp) {\n                SetUpNavidromeSheet()")
+    # (3 Dec) the body's chain in parts - each in the part that holds it now (test_ios_library_look.py's
+    # test_the_librarys_body_is_one_chain_in_parts_in_its_order holds each part the body's, in order)
+    parts = {name: _block(view, view.index("{", view.index(f"    private var {name}: some View {{")))
+             for name in ("grounded", "personFollowed") if view.count(f"    private var {name}: some View {{") == 1}
+    grounded = parts["grounded"]
+    assert grounded.index("ZStack { root }") < grounded.index(
+        ".appSheet(isPresented: $settingUp) {\n                SetUpNavidromeSheet()")
     assert "return !checked.offline && checked.status.ok" in view
     assert "guard NavidromeGate.consulted(reachability.reach), let checked = library.navidrome else { return false }" in view
     assert "guard settingUp, navidromeAnswers, !serverSettings.flow.saving else { return }" in view
-    assert ".onChange(of: navidromeAnswers) { _, _ in setUpDone() }" in body
-    assert ".onChange(of: serverSettings.flow.saving) { _, _ in setUpDone() }" in body
-    assert "settingUp = false" in body[body.index(".onChange(of: server.person)"):]
+    assert ".onChange(of: navidromeAnswers) { _, _ in setUpDone() }" in grounded
+    assert ".onChange(of: serverSettings.flow.saving) { _, _ in setUpDone() }" in grounded
+    person = parts["personFollowed"]
+    assert "settingUp = false" in person[person.index(".onChange(of: server.person)"):]
     # the routes: the root from Manage, a group by its id
     routes = app_file("Shared", "Routes.swift")
     assert "case .serverSettings: ServerSettingsScreen()" in routes

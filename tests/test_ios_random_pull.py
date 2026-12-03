@@ -87,6 +87,13 @@ def declared(text: str, opening: str) -> str:
     return block(text, text.index("{", at))
 
 
+def body_part(text: str, name: str) -> str:
+    """(3 Dec) A part of LibraryView's body's chain, declared once: what it holds."""
+    opening = f"    private var {name}: some View {{"
+    assert text.count(opening) == 1, name
+    return declared(text, opening)
+
+
 def test_every_page_of_the_switch_draws_its_pull_and_pulls_by_it():
     for path, unwrap, pulls in PAGES:
         source = code(path)
@@ -236,16 +243,18 @@ def test_the_pick_is_asked_ahead_as_the_library_shows():
     here = func(library, "hereToPlay")
     assert "OfflineAlbum.playable(kept.song ?? [], here: downloads.isHere)" in here
     # looked at as the Library shows: it appearing, its tab, the app in front, a new person - and as what it hangs on
-    # changes (the watch), only where it pulls
-    appear = declared(library, ".onAppear {")
+    # changes (the watch), only where it pulls. (3 Dec) Each in the part of the body's chain that holds it now
+    # (test_ios_library_look.py's test_the_librarys_body_is_one_chain_in_parts_in_its_order holds each part the body's)
+    appear = declared(body_part(library, "appearing"), ".onAppear {")
     assert "lookRandom()" in appear
-    tab = declared(library, ".onChange(of: navigation.tab) {")
+    looked = body_part(library, "lookedAgain")
+    tab = declared(looked, ".onChange(of: navigation.tab) {")
     assert "if tab == .library { lookRandom() }" in tab
-    scene = declared(library, ".onChange(of: scenePhase) {")
+    scene = declared(looked, ".onChange(of: scenePhase) {")
     assert "if phase == .active, navigation.tab == .library { lookRandom() }" in scene
-    person = declared(library, ".onChange(of: server.person) {")
+    person = declared(body_part(library, "personFollowed"), ".onChange(of: server.person) {")
     assert person.index("randomAlbum.reset()") < person.index("lookRandom()")
-    watch = declared(library, ".background {")
+    watch = declared(body_part(library, "grounded"), ".background {")
     assert "if pullsHere {" in watch and "RandomPickWatch(from: randomFrom) { lookRandom() }" in watch
     band = code(BAND)
     key = declared(band, "private var key: Key {")
@@ -312,7 +321,7 @@ def test_the_macs_borrowed_pages_keep_the_librarys_shuffle_and_nothing_random():
     # nothing random drawn or asked ahead on the Mac: the band, the look and the watch are the iPhone's (iOS 18)
     assert "private var pullsHere: Bool { !Platform.mac && PullShuffling.available }" in library
     assert "guard pullsHere else { return }" in func(library, "lookRandom")
-    assert "if pullsHere {" in declared(library, ".background {")
+    assert "if pullsHere {" in declared(body_part(library, "grounded"), ".background {")
     for path in sorted((APP / "Mac").rglob("*.swift")):
         source = code(path)
         for word in ("RandomPullBandView", "LibraryPull", "RandomAlbumModel", "randomAlbumAction"):

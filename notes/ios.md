@@ -29766,11 +29766,11 @@ and its `--filter DeadwaxAudioTests` run failed alike, 16 issues each:
 
 There too `theEngineOfflinePlaysATaggedCopyToItsEnd` heard 164,384 of 164,384 frames (FileSource plays the cut, as here).
 
-**macOS 26 and 27 differ.** App Design's reading, **inferred from that one run's log, not reproduced** (there is no
-macOS 26 here): 26's decoder stops at STREAMINFO's count of samples and never reads the tail; 27's reads into it and
-fails. So on 26 `matched` is the true verdict for a listener - that system decodes the song whole, with the encoder's
-sound - and the same root explains the stream. James's Mac and both phones are on 27.2.1, where both tests pass (:524
-recording its known issue).
+**macOS 26 and 27 differ.** App Design's reading, **seen on the runner, 26.7.2** - run 47035420329 (ios 67d76255, the
+same image), where the probe below said so and every test step passed (there is still no macOS 26 here): 26's decoder
+stops at STREAMINFO's count of samples and never reads the tail; 27's reads into it and fails. So on 26 `matched` is
+the true verdict for a listener - that system decodes the song whole, with the encoder's sound - and the same root
+explains the stream. James's Mac and both phones are on 27.2.1, where both tests pass (:524 recording its known issue).
 
 ### What 27 does, seen on this Mac
 
@@ -29804,6 +29804,14 @@ throws, or more or fewer frames all read the tail. No OS version is asked anywhe
 with the system's version beside it. On this Mac:
 
     decoder probe: reads the tail - a stale tail decoded 2048 of 3072 frames, then a read failed (-39) - Version 27.2.1 (Build 26B131)
+
+On the runner, macOS 26.7.2 - run 47035420329 (ios 67d76255; image macos-26-arm64, Xcode 26.6, Swift 6.3.3), printed
+by both tests in "DeadwaxKit, with the engine's offline renders" and again in "The engine's offline renders, its buffers
+taken late". Every test step passed there (2898 tests in 297 suites, then 168 in 21; the EQ's, the record's and the
+speed's release builds' 5, 5 and 1); only the two app builds failed, on LibraryView ("LibraryView type-checks in time on
+Xcode 26 (3 Dec)"):
+
+    decoder probe: stops at STREAMINFO's count - a stale tail decoded 3072 of 3072 frames - Version 26.7.2 (Build 25G332)
 
 ### How the two tests use it
 
@@ -29845,9 +29853,11 @@ Mac (27.2.1) does, and nothing a check there says is changed by this.
   `matched` - the true verdict if it plays whole, as FileSource reads to the same length with the same reader - and a
   tagged FLAC might stream whole.
 - Whether 26 gives the last packet with the tail's bytes in it and decodes past them, or ends the packet at the frame's
-  end: one run's log shows only that the decode ended cleanly at STREAMINFO's count with the encoder's MD5.
+  end: what was seen on the runner, 26.7.2, shows only that the decode ended cleanly at STREAMINFO's count with the
+  encoder's MD5.
 - The probe forced true where it is false: only the runner shows it. GitHub's macos job is this change's check; one
-  cancelled for want of a runner is re-run, never called passed.
+  cancelled for want of a runner is re-run, never called passed. (3 Dec) Seen on the runner, 26.7.2: run 47035420329
+  passed every test step, the probe saying it stops at STREAMINFO's count (its line under "The probe").
 
 ### The 12 ms streaming gap looks like 27's
 
@@ -29857,3 +29867,196 @@ need. From what 27 was seen doing above, the packet is lost in AudioFileStream's
 keep the tags from reaching AudioFileStream (as FileSource's cut keeps them from AudioFile), not ask more of the
 converter. Once it streams whole on 27, :524's known issue goes unrecorded and the test says so; it should then expect
 the whole song everywhere, and the probe stays for the stale tails.
+
+## LibraryView type-checks in time on Xcode 26 (3 Dec)
+
+GitHub's iOS run 47035420329 (ios 67d76255; image macos-26-arm64: macOS 26.7.2, Xcode 26.6, Swift 6.3.3) passed every
+test step, then failed both app builds - "The app, an unsigned device build" and "The Mac app, an unsigned Catalyst
+build" - with exit 65 on the same line. App Design's ruling of 3 Dec; the brief,
+~/Desktop/Code/deadwax-plans/libraryview-typecheck-build.md. Built on ios at 0d243309 (main's 2.1.67 merged). The source
+change is ios/App/Library/LibraryView.swift alone, with no change in behaviour; tests and notes. docs/ios.md, the
+project file, ios/Config, `__version__` and the app's version have no diff: nothing a person can see changes.
+
+### The runner's error
+
+    ios/App/Library/LibraryView.swift:179:47: error: the compiler is unable to type-check this expression in
+    reasonable time; try breaking up the expression into distinct sub-expressions
+
+Line 179 (column 47 is `show(` in the sidebar row's `.onChange(of: navigation.macLibraryPage)`) is inside the body's one
+long modifier chain, and the error is about the chain as one expression: `ZStack { root }` and 19 modifiers, every
+closure's statements solved with it.
+
+### The cause
+
+The random-album pull (7af32137, "The Library's pull plays a random album (2 Dec)") added to that chain: a 19th
+modifier, `.background { if pullsHere { RandomPickWatch(…) } }`, and `lookRandom()` (with `randomAlbum.reset()`) in four
+of its closures - on appear, on the tab, on the scene phase, on a new person. On 8482a61a, the run before it
+(46987226518), both builds passed on the same image. James's Xcode here (27.2, Swift 6.4.2) compiles it in every gate,
+so his installs weren't affected; the runner, and anyone building with Xcode 26, were. The runner's limit is the
+solver's own, not a clock's, so this Mac's milliseconds below are only a proxy for it.
+
+### The split
+
+The chain is the same chain, its text not changed by a character - the diff only adds lines - drawn in five computed
+views, each the one before it with its own modifiers after, so that each is an expression of its own to type-check.
+`var body: some View { personFollowed }`; then, in the file right after it and in the chain's order:
+
+| part | starts from | its modifiers |
+| --- | --- | --- |
+| `grounded` | `ZStack { root }` | `.libraryGround`, `.appSheet(isPresented: $settingUp)`, `.onChange(of: navidromeAnswers)`, `.onChange(of: serverSettings.flow.saving)`, `.background { RandomPickWatch }` |
+| `appearing` | `grounded` | `.onAppear`, `.task` |
+| `lookedAgain` | `appearing` | `.onChange(of:)` `navigation.tab`, `scenePhase`, `navigation.library.count`, `reachability.pathKnown`, `reachability.online` |
+| `pageFollowed` | `lookedAgain` | `.onChange(of:)` `page`, `navigation.macLibraryPage` |
+| `personFollowed` | `pageFollowed` | `.onChange(of:)` `server.person`, `library.scope`, `server.access.hasLibrary`, `side`, `server.signInOver == nil` |
+
+A computed view of the same struct, not a ViewModifier: the closures stay where they were, reading the same `self`, the
+same @State and environment, so nothing had to be passed or bound to move them - and a chain split this way is the same
+view graph (an opaque result type adds no view). The observers, before and after, are one list in one order: the two
+setUpDone()s, the appear (look, lookRandom, the Mac's page, the first shown()), the 1.5 s task, the tab, the scene
+phase, the pages pushed, the path known, the reach, the page kept for the Mac, the sidebar row's page, a new person (…
+randomAlbum.reset(), lookRandom()), the scope, a library of your own, the side, signed in again. The random pull's looks
+are as merged - lookRandom on appear, on the tab, on the scene phase, on a new person (and on Refresh, which is
+`refresh()`, untouched) - and RandomPickWatch is untouched.
+
+### The tests that read the chain, moved to its parts
+
+Every fact they held is still held, read now in the part that holds it - each a narrower place than before, so none is
+looser - and one new test holds that every part is the body's:
+
+- **New**, test_ios_library_look.py `test_the_librarys_body_is_one_chain_in_parts_in_its_order` (LIBRARY_CHAIN): the
+  body is `personFollowed` and nothing else; the five parts declared once each, right after the body and one after
+  another in the chain's order; each named exactly once more (by the part after it, or the body), so none is drawn
+  anywhere but in the chain; each starting from the one before it (`grounded` from `ZStack { root }`); and every
+  modifier at the chain's indent, part by part, equal to the list - 19 in all, the 16 observers in the order they were
+  attached before.
+- test_ios_random_pull.py `test_the_pick_is_asked_ahead_as_the_library_shows`: lookRandom on appear now in `appearing`'s
+  `.onAppear`; on the tab and on the scene phase in `lookedAgain`'s two; reset before lookRandom in `personFollowed`'s
+  `.onChange(of: server.person)`; the watch in `grounded`'s `.background` (it read the file's first `.background {`,
+  which happened to be the body's). A `body_part` helper reads a part, declared once.
+- test_ios_random_pull.py `test_the_macs_borrowed_pages_keep_the_librarys_shuffle_and_nothing_random`: `if pullsHere {`
+  in `grounded`'s `.background`.
+- test_ios_server_settings.py `test_the_pages_draw_as_the_spec_says`: the sheet after `ZStack { root }`, and the two
+  setUpDone() observers, in `grounded` (they were read anywhere after `var body`, to the gate); `settingUp = false`
+  after the new person's observer in `personFollowed`.
+- test_ios_palette.py `test_the_librarys_row_is_placed_by_the_window_one_way`: `ZStack { root } .libraryGround { … }`
+  now at the head of `grounded`, as the part's first line and modifier.
+- test_ios_library_look.py `test_a_chosen_all_stays_all_when_deadwax_drops_out`: the side's observer, up to signed in
+  again's, in `personFollowed`.
+- test_ios_mac.py `test_the_window_comes_back_on_the_page_it_showed`: the window's page in `appearing`; the page kept
+  (now pinned inside `.onChange(of: page)`, where it was only somewhere in the file) and the sidebar row's page in
+  `pageFollowed`. `macLibraryPage` still counted 3 in the file.
+
+### Mutations
+
+Each alone, LibraryView.swift copied first and compared byte for byte after it was put back (it was), against the moved
+tests and the new one (16 tests):
+
+| mutation | caught by |
+| --- | --- |
+| two observers swapped (the pages pushed, the path known) | test_the_librarys_body_is_one_chain_in_parts_in_its_order |
+| the body draws `pageFollowed`, dropping the last part | test_the_librarys_body_is_one_chain_in_parts_in_its_order |
+| `pageFollowed` built on `appearing`, skipping `lookedAgain` | test_the_librarys_body_is_one_chain_in_parts_in_its_order |
+| the watch moved after the task | the chain's test, and both random-pull tests (`grounded`'s `.background`) |
+| the tab's lookRandom dropped | test_the_pick_is_asked_ahead_as_the_library_shows |
+| the side's observer moved before a library of your own's | test_the_librarys_body_is_one_chain_in_parts_in_its_order |
+| an observer added to a part | test_the_librarys_body_is_one_chain_in_parts_in_its_order |
+| the ground moved after the sheet | the chain's test, and test_the_librarys_row_is_placed_by_the_window_one_way |
+
+### The numbers
+
+This Mac's Xcode is 27.2 (Swift 6.4.2), the only one here; the runner's is 26.6 (Swift 6.3.3), and nothing was
+installed. Both unsigned builds, as coord-gate.sh runs them (the device build Debug, the Catalyst build Release), with
+`OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=N'` - before on a copy of the tree at
+0d243309, after on this change. At N=100 nothing in LibraryView showed in either build (this compiler takes the chain
+easily), so both were measured again at N=1.
+
+**LibraryView, by the flag (ms):**
+
+| expression | device build, before | after | Catalyst build, before | after |
+| --- | --- | --- | --- | --- |
+| the chain (123:9, holding the runner's 179:47) | 52 | - | 46 | - |
+| `grounded` (133:9) | - | 54 | - | 31 |
+| `lookedAgain` (175:9) | - | 6 | - | 1 |
+| `personFollowed` (211:9) | - | 4 | - | 1 |
+| `appearing`, `pageFollowed`, the body | - | under 1 | - | under 1 |
+
+So by the flag alone the first part is no smaller than the chain was - **not the third App Design asked for**. The
+milliseconds are not the solver's: they are what the first expression in the file to use these modifiers pays for
+looking them up, wherever it stands. Seen by type-checking LibraryView alone (its own frontend job, the app's other
+sources beside it, as the build's driver lays it out), with a copy of the old chain as a computed view put first in the
+file: that copy took 135 ms (234-255 beside the parts), and after it the old chain itself took 2 ms, and every part of
+the new one 2 ms or less. The same job without the copy, three times each: the chain 124-126 ms before; after,
+`grounded` 22, `personFollowed` 45-48, and the appear's `show(navigation.macLibraryPage ?? …)` 47-48 as an expression of
+its own.
+
+**LibraryView, by the solver's own counters.** The same frontend has `-warn-long-expression-type-checking-scopes` and
+`-trail`: the work the runner's limit is about, though counted by 6.4.2's solver, not 6.3.3's. The old chain as one
+plain expression (that first copy): **657 scopes, 63,456 trail steps**. The parts: `lookedAgain` 123 and 7,044,
+`personFollowed` 78 and 5,153, `grounded` 39 and 2,411, `pageFollowed` 31 and 765, `appearing` 8 and 407. The largest
+part is under a fifth of the chain in scopes and a ninth in trail steps. (As the body - ViewBuilder's - the old chain
+reported no counts at all, only its time.)
+
+LibraryView's other expressions are unchanged code, each a statement of its own: in the device build after, `refresh`'s
+`Task { await playlists.ask(fresh: true) }` 22 ms, `took`'s `debug.libraryRow = reading` 20, EditOrderSheet's `List {`
+14, the `@State` of RandomAlbumModel 13 (before: 19, 17, 10, 12) - lookups paid where they first fall, none over 37
+scopes or 3,680 trail steps.
+
+### The ten slowest across ios/App, while the flag was on (report only - none touched)
+
+After this change, by the flag (ms):
+
+| # | device build (Debug) | ms | Catalyst build (Release) | ms |
+| --- | --- | --- | --- | --- |
+| 1 | Root/MainTabs.swift:43:9 | 569 | Album/AlbumInfoView.swift:104:9 | 346 |
+| 2 | Album/AlbumInfoView.swift:104:9 | 530 | Album/AlbumInfoView.swift:241:17 | 196 |
+| 3 | Mac/Library/MacAlbumsPage.swift:182:24 | 513 | Mac/Manage/MacNeedsALook.swift:128:23 | 189 |
+| 4 | Info/InfoView.swift:617:27 | 512 | Album/AlbumView.swift:118:9 | 79 |
+| 5 | UpNext/UpNextScreen.swift:171:9 | 508 | Root/MainTabs.swift:101:26 | 75 |
+| 6 | Models/AlbumModel.swift:162:37 | 505 | Edit/ArtworkLyricsPages.swift:177:13 | 68 |
+| 7 | Models/PlayerModel.swift:694:9 | 500 | Album/AlbumHero.swift:122:13 | 62 |
+| 8 | Mac/Settings/MacDownloadedPage.swift:53:9 | 500 | Player/LyricsView.swift:74:13 | 53 |
+| 9 | Search/SearchScreen.swift:1135:39 | 492 | Get/SourcesSheet.swift:561:15 | 45 |
+| 10 | Downloads/BackgroundWork.swift:24:13 | 490 | EQ/EQCorrectionScreen.swift:67:22 | 45 |
+
+Before, the same builds named the same kind of list: the device build's ten 438-535 ms
+(Player/AddToQueueSwipe.swift:57:16 535, MainTabs:43:9 528, AlbumModel:162:37 505, …), the Catalyst build's
+AlbumInfoView:104:9 305, MacNeedsALook:128:23 192, AlbumInfoView:241:17 175, then 74 and under. The device build's
+near-500s are most likely the same lookups again (it compiles the app in batches of files, each paying them; the
+Catalyst build, one module at once, about once) - an inference: what is seen is that most of them do little solver work
+(MainTabs:43, AddToQueueSwipe:57 and AlbumModel:162 are under 20 scopes and 2,000 trail steps).
+
+By the solver's counters (6.4.2, the whole app type-checked once, after): nothing new comes near the old chain's 657
+scopes and 63,456 trail steps: everything over a third of it in either count (13 expressions) is in a file unchanged
+since 8482a61a, whose run built both apps on the runner. The largest: EQ/EQScreen.swift:1133:22 (67,479 trail, 402
+scopes), Player/MiniPlayerView.swift:394:9 (943 scopes, 33,749 trail), EQ/EQScreen.swift:407:43 (30,714, 408),
+Mac/Requests/MacRequestsPage.swift:471:31 (23,334, 380), Library/LibraryPinned.swift:193:31 (19,818, 232),
+UpNext/UpNextScreen.swift:1039:31 (15,661, 166) - none changed since 8482a61a. So 6.4.2's counters don't rank
+expressions as 6.3.3's limit does either: those pass there, the chain didn't. Outside ios/App, DeadwaxCore's slowest by
+the flag, in every build: AlbumEdit.swift:165:102 (3.9-6.9 s), Retag.swift:133:9 and :142:9 (3.0-5.3 s) - sorts over
+tuples with a ternary in the closure; they build on the runner.
+
+### Checks run
+
+On the final tree, all on this Mac (Xcode 27.2, Swift 6.4.2):
+
+- `swift test` in ios/DeadwaxKit through build-locked.sh, its own scratch path: exit 0 - 2718 tests in 275 suites,
+  the Turntable's 12 in 1, and 168 in 21, the last with the stream test's 6 known issues recorded as on 27 and none
+  failed; the probe said "reads the tail ... Version 27.2.1 (Build 26B131)".
+- Both unsigned builds as coord-gate.sh gives them (the device build, Debug; the Catalyst build, Release, arm64;
+  `CODE_SIGNING_ALLOWED=NO`), without the measuring flag: BUILD SUCCEEDED, each with the one warning it had before
+  (appintentsmetadataprocessor's "Metadata extraction skipped").
+- ios/scripts/check_project.py: ok. pyflakes src tests: nothing.
+- pytest, TMPDIR the user temp folder: 6829 passed, 1 skipped.
+- Every sim on Node v22.23.4, TMPDIR resolved by `pwd -P`: 100 run, none failed.
+- No diff to the project file, ios/Config, docs/ios.md, `__version__` or the app's version. Nothing ran on a phone, a
+  Simulator, the Mac app or Xcode 26.
+
+### Unknown - what this leaves open
+
+- **Xcode 26 hasn't built this here.** There is none on this Mac and nothing was installed: GitHub's macos job on the
+  push is this change's real check, both app builds in it.
+- Whether 6.3.3 takes `lookedAgain` (the largest part, five observers) with room to spare is inferred from 6.4.2's
+  counters, which also rank EQScreen:1133 above the old chain while the runner builds it - a proxy, as the brief says.
+- Behaviour: no test runs the app. That nothing it does changed rests on the diff only adding lines around the chain's
+  own (the parts' declarations and names), and on the chain test above; nothing ran on a phone, a Simulator or the Mac
+  app.
