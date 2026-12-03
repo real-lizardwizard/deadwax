@@ -417,6 +417,12 @@ are cut short"**, or **"N of M songs are damaged inside"**. The event log also n
 was found in it. A later damaged copy replaces the message with its own; moving the download yourself
 (**Another source**, **Same source again**) clears it.
 
+On a download that has stopped, the message is said once: where it says what the red line would (with no
+other source, or while the next sources are being asked), it is the red line, and nothing is repeated above
+it. It is shown whatever the people sharing are called - a name in capitals, or one that reads like an error,
+hides nothing. The one message a listener isn't shown is the one about slskd not being reached; the red line
+still says the copy was damaged.
+
 How the new source compares is one of four, the first that applies:
 
 1. **a weaker match** - something is worse: a lossy format for lossless, a lower bit depth or sample rate,

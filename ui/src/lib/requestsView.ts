@@ -364,6 +364,12 @@ function jobRow(job: DownloadJob, input: RequestsInput, now: number): RequestRow
     row.reason = why.text || (job.status === 'cancelled' ? 'Cancelled' : 'It stopped without saying why')
     row.reasonTell = why.tell
     row.reasonDetail = why.detail
+    //? (2.1.67) a notice that says what the error says is the reason, as sent - said once, in the reason's red
+    if (noticeIsError(job)) {
+      row.reason = noticeText(job.notice) ?? row.reason
+      row.reasonTell = false
+      row.reasonDetail = null
+    }
     const retried = retryProblemWords(input.retryProblems.get(job.id), input.personal)
     row.problem = retried.text
     row.problemDetail = retried.detail
@@ -398,13 +404,39 @@ function jobRow(job: DownloadJob, input: RequestsInput, now: number): RequestRow
 }
 
 /**
- * (damaged downloads) A row's notice: the server's own sentence (src/poller.py _move_on), as safeWords lets a listener
- * see it, on a row still going or stopped - none on a finished one, and none where the error says the same.
+ * (damaged downloads) A row's notice: the server's own sentence (src/poller.py _move_on), on a row still going or
+ * stopped - none on a finished one, and none where the error says the same (noticeIsError: the reason says it then).
  */
 export function noticeWords(job: Pick<DownloadJob, 'notice' | 'error' | 'status'>): string | null {
-  const text = (job.notice?.text ?? '').trim()
-  if (!text || text === (job.error ?? '').trim() || job.status === 'organized') return null
-  return safeWords(text, '').text || null
+  if (job.status === 'organized' || noticeIsError(job)) return null
+  return noticeText(job.notice)
+}
+
+/**
+ * (2.1.67) A notice's sentence as a listener may see it. A damaged copy's is the server's own, made for them, and is
+ * shown as sent: a peer's name (FLAC_HUNTER, one ending in "Error") or a missing song's title in it is not plumbing,
+ * so `safeWords` is not asked - it hid the one sentence that says what happened. Hidden only where, the two peers'
+ * names taken out, it names slskd ("slskd couldn't be reached to ask the next source…"): the error says the damage.
+ * A notice of any other kind (none today) is held to safeWords, as every server sentence is.
+ */
+export function noticeText(notice: DownloadJob['notice']): string | null {
+  const text = (notice?.text ?? '').trim()
+  if (!notice || !text) return null
+  if (notice.kind !== 'damaged') return safeWords(text, '').text || null
+  let rest = text
+  for (const name of [notice.from, notice.to]) if (name) rest = rest.split(name).join('')
+  return /\bslskd\b/i.test(rest) ? null : text
+}
+
+/**
+ * (2.1.67) The notice says what the error says: its sentence begins with the error's words (a final full stop
+ * dropped) - the two equal with no other source, and "…, and the sources asked next wouldn't send it; asking the
+ * next." while it moves. Said once then, as the row's reason. False where the notice may not be shown.
+ */
+export function noticeIsError(job: Pick<DownloadJob, 'notice' | 'error'>): boolean {
+  const text = noticeText(job.notice)
+  const error = (job.error ?? '').trim().replace(/\.$/, '')
+  return !!text && !!error && text.startsWith(error)
 }
 
 function pendingRow(pending: PendingDownload, personal = false): RequestRow {

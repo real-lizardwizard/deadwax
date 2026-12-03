@@ -784,6 +784,22 @@ next peer regardless". He chose "Stricter" for "as good a match".
   `app/JobCard.tsx` draws it as one `app-job-line is-warning` line under who it's from - on the attention card above
   the reason. None where it is the error already (no source left), none on a filed row. `next_source` is not drawn
   on the web: it is for the iPhone and Mac app.
+- **The web's notice is shown as sent, and said once (2.1.67; App Design, from U2c's review of the apps).** Two
+  faults the app's review found in the rule the web had first. (1) `noticeWords` put the sentence through `safeWords`,
+  and `plumbing` reads a peer called FLAC_HUNTER as a setting's name, one ending in "Error" as an exception, and a
+  missing song titled "Trial and Error" the same way - so the one sentence saying what happened was hidden for
+  ordinary Soulseek names. `noticeText` now shows a notice of kind "damaged" as sent, hidden only where, `from` and
+  `to` taken out, it names slskd (the "slskd couldn't be reached to ask the next source…" wording; the error still
+  says the damage); a notice of any other kind (none today) keeps `safeWords`. `JobNotice.kind` is declared for it.
+  (2) While the sources asked next wouldn't send it, the error is "The copy from X was damaged (…)." and the notice
+  that sentence plus ", and the sources asked next wouldn't send it; asking the next." - not equal, so the card drew
+  both. `noticeIsError`: the notice begins with the error's words (a final full stop dropped); then `row.notice` is
+  null and the notice's sentence is `row.reason` (no tell, no detail), in the reason's red - equal included, which
+  also stops an equal error with such a peer's name falling to "It stopped, and deadwax couldn't say why."
+  Left as it is: an error with no notice beside it (cleared by a move by hand) still goes through `jobErrorWords`.
+  Tests in requests.sim.cjs (the four names, the slskd wording, another kind, a finished row, equal and begins-with,
+  the card drawing it once); three mutations failed it - begins-with narrowed to equal, the damaged notice held to
+  safeWords, the names not taken out. The apps follow the same two rules in U2c (ios).
 - **Fixture changed:** `tests/test_organizer.py`'s `write_minimal_flac` said 44,100 samples and held none, which now
   reads (rightly) as cut short. It says 0, "unknown", and mutagen still round-trips it. The test that holds a whole
   plan to the dict it was at 2.1.37 gains the plan's new keys, `damaged: []`, `songs` and (third review)

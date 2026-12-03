@@ -892,6 +892,41 @@ console.log('\nthe cards: taps go to the hook\'s actions, and what each draws')
   const refusedWait = deep(H.root(Cards.WaitingCard)({ row: view([job('queued', { queue_position: 4, files_failed: 3 })]).sections.waiting[0], onCancel() {} }))
   check('a Waiting card with refused files: its line in amber', byClass(refusedWait, 'app-job-line')[0].props.class, 'app-job-line is-warning')
 
+  //? (2.1.67) a damaged copy's notice: the server's sentence as sent, whatever its peers are called - and said once
+  {
+    const SAID = 'The copy from glassbeads was damaged (extra data after the end of 3 of 11 songs)'
+    const moved = (from, to, rest) => ({ kind: 'damaged', from, to, text: `The copy from ${from} was damaged (2 of 5 songs are cut short). Now coming from ${to}, ${rest}` })
+    const odd = [
+      moved('FLAC_HUNTER', 'sofaking', 'as good a match: same quality, songs and edition.'),
+      moved('glassbeads', 'TypeError', 'a better match: FLAC 24/96, was FLAC 16/44.1.'),
+      moved('glassbeads', 'sofaking', 'a weaker match: 10 of 11 songs, was all 11 (missing: Trial and Error).'),
+      moved('slskd-fan', 'sofaking', 'as good a match: same quality, songs and edition.'),
+    ]
+    check('a damaged notice is shown as sent: a peer in capitals, one ending in Error, a song called Trial and Error, a peer named for slskd',
+      odd.map((notice) => V.noticeWords({ notice, error: null, status: 'queued' }) === notice.text), [true, true, true, true])
+    const down = { kind: 'damaged', from: 'glassbeads', to: null, moving: true, text: `${SAID}. slskd couldn't be reached to ask the next source; it asks again shortly.` }
+    check('...but for the one that names slskd, hidden: the error says the damage', V.noticeWords({ notice: down, error: `${SAID}.`, status: 'failed' }), null)
+    check('...and a notice of another kind is held to the listener\'s words', [V.noticeWords({ notice: { kind: 'moved', from: 'a', to: 'b', text: 'Check SLSKD_URL.' }, error: null, status: 'queued' }),
+      V.noticeWords({ notice: { kind: 'moved', from: 'a', to: 'b', text: 'Now coming from b.' }, error: null, status: 'queued' })], [null, 'Now coming from b.'])
+    check('...none on a finished row', V.noticeWords({ notice: odd[0], error: null, status: 'organized' }), null)
+
+    const none = { kind: 'damaged', from: 'FLAC_HUNTER', to: null, text: 'The copy from FLAC_HUNTER was damaged (2 of 5 songs are cut short) and there is no other source.' }
+    const asking = { kind: 'damaged', from: 'glassbeads', to: null, moving: true, text: `${SAID}, and the sources asked next wouldn't send it; asking the next.` }
+    const rows = [
+      job('failed', { error: none.text, notice: none }),
+      job('failed', { error: `${SAID}.`, notice: asking }),
+      job('failed', { error: `${SAID}.`, notice: down }),
+      job('failed', { error: 'offline', notice: odd[0] }),
+    ].map((one) => view([one]).sections.attention[0])
+    check('a notice that is the error is the reason, as sent, and no notice: equal, and beginning with it',
+      rows.slice(0, 2).map((row) => [row.reason, row.notice, row.reasonTell, row.reasonDetail]), [[none.text, null, false, null], [asking.text, null, false, null]])
+    check('...the hidden one leaves the error\'s own reason; an unrelated error keeps its reason and the notice beside it',
+      [rows[2].notice, rows[2].reason === asking.text, rows[3].notice, rows[3].reason === odd[0].text], [null, false, odd[0].text, false])
+    const drawn = deep(H.root(Cards.AttentionCard)({ row: rows[1], onRetry() {} }))
+    check('...drawn once on the card: no amber line, the sentence in the reason',
+      [byClass(drawn, 'app-job-line is-warning').length, all(drawn, (n) => typeof n === 'string' && n.includes('asking the next')).length <= 1, text(drawn).split(SAID).length - 1], [0, true, 1])
+  }
+
   const failed = job('failed', { error: 'offline', alternatives_left: 2 })
   const retried = []
   const attention = deep(H.root(Cards.AttentionCard)({ row: view([failed]).sections.attention[0], onRetry: (r, same) => retried.push([r.jobId, same]) }))

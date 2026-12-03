@@ -150,6 +150,8 @@ export interface DownloadJob {
 
 /** A download's notice (src/poller.py _move_on): the sentence, and the move it tells of. */
 export interface JobNotice {
+  /** what it tells of: 'damaged' is the only kind today */
+  kind?: string
   text: string
   /** the source refused, and the one asked in its place - null when there was none to ask */
   from: string
