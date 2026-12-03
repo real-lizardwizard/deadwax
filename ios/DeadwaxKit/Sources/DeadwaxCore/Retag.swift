@@ -559,22 +559,28 @@ public struct TagChange: Sendable, Equatable, Hashable, Decodable {
 }
 
 /// One file of the preview (RetagFileChange): its name, the track it matched, and the tags it would change - in the
-/// server's order (`RetagPlan.read` keeps it).
+/// server's order (`RetagPlan.read` keeps it). (U4a) `trackPosition`: the matched track's running position across
+/// every disc (the payload's `position`, Retag.tracks') - the server's own pairing, which the Mac's Tracks box draws;
+/// nil for a file the tracklist didn't reach.
 public struct RetagFileChange: Sendable, Equatable, Decodable {
     public let filename: String
     public let matched: Bool
     public let trackTitle: String
+    public let trackPosition: Int?
     public internal(set) var changes: [TagChange]
 
     enum CodingKeys: String, CodingKey {
         case filename, matched, changes
         case trackTitle = "track_title"
+        case trackPosition = "track_position"
     }
 
-    public init(filename: String, matched: Bool = true, trackTitle: String = "", changes: [TagChange]) {
+    public init(filename: String, matched: Bool = true, trackTitle: String = "", trackPosition: Int? = nil,
+                changes: [TagChange]) {
         self.filename = filename
         self.matched = matched
         self.trackTitle = trackTitle
+        self.trackPosition = trackPosition
         self.changes = changes
     }
 
@@ -583,6 +589,7 @@ public struct RetagFileChange: Sendable, Equatable, Decodable {
         filename = try fields.decode(String.self, forKey: .filename)
         matched = fields.looseField(Bool.self, .matched) ?? false
         trackTitle = fields.looseField(String.self, .trackTitle) ?? ""
+        trackPosition = fields.looseField(Int.self, .trackPosition)
         //? keyed by tag name; sorted here, put back in the server's order by RetagPlan.read
         let changed = fields.looseField([String: TagChange.Value].self, .changes) ?? [:]
         changes = changed.keys.sorted { FoldKey($0) < FoldKey($1) }

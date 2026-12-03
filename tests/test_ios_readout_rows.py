@@ -323,6 +323,8 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
     assert pages == ["Mac/Album/MacAlbumPage.swift", "Mac/Album/MacPlaylistPage.swift", "Mac/Artist/MacArtistPage.swift",
                      # (R10) Edit album's folder list
                      "Mac/Edit/MacFolderList.swift",
+                     # (U4a) Edit album's Release, its tracks beside your files
+                     "Mac/Edit/MacReleaseTab.swift",
                      # (R11) Edit album's Tags, its tracks
                      "Mac/Edit/MacTagsTab.swift",
                      "Mac/Library/MacAlbumsPage.swift", "Mac/Library/MacArtistsPage.swift",

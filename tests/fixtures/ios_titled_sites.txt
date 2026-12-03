@@ -425,6 +425,7 @@ Mac/Edit/MacEditFooter.swift | (model.marking ? RetagWords.markingFine : RetagWo
 Mac/Edit/MacEditFooter.swift | (tags.flow.applying ? TagEditWords.saving : EditAlbumPage.Words.applyTo(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count)) | table: TagEditWords.saving
 Mac/Edit/MacEditFooter.swift | EditAlbumPage.Words.revert | table: EditAlbumPage.Words.revert
 Mac/Edit/MacEditFooter.swift | EditAlbumPage.Words.revert | table: EditAlbumPage.Words.revert
+Mac/Edit/MacEditFooter.swift | EditRelease.Words.show | table: EditRelease.Words.show
 Mac/Edit/MacEditFooter.swift | NeedsLookWords.nextAlbum | table: NeedsLookWords.nextAlbum
 Mac/Edit/MacEditFooter.swift | RetagWords.apply | table: RetagWords.apply
 Mac/Edit/MacEditHeader.swift | EditAlbumPage.Words.openAlbum | table: EditAlbumPage.Words.openAlbum
@@ -438,13 +439,24 @@ Mac/Edit/MacFolderList.swift | EditWords.artist | table: EditWords.artist
 Mac/Edit/MacFolderList.swift | EditWords.lookAgain | table: EditWords.lookAgain
 Mac/Edit/MacFolderList.swift | EditWords.year | table: EditWords.year
 Mac/Edit/MacLyricsTab.swift | GetResults.lyrics | table: GetResults.lyrics
+Mac/Edit/MacReleaseTab.swift | "" | empty
 Mac/Edit/MacReleaseTab.swift | (model.marking ? RetagWords.markingFine : RetagWords.fine) | table: RetagWords.markingFine
 Mac/Edit/MacReleaseTab.swift | (showingChanges ? EditAlbumPage.Words.hideChanges : EditAlbumPage.Words.showChanges) | table: EditAlbumPage.Words.hideChanges
 Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.compareFullSize | table: EditAlbumPage.Words.compareFullSize
 Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.findReleases | table: EditAlbumPage.Words.findReleases
+Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.length | table: EditAlbumPage.Words.length
+Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.number | table: EditAlbumPage.Words.number
 Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.pressing | table: EditAlbumPage.Words.pressing
+Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.title | table: EditAlbumPage.Words.title
+Mac/Edit/MacReleaseTab.swift | EditAlbumPage.Words.tracks | table: EditAlbumPage.Words.tracks
+Mac/Edit/MacReleaseTab.swift | EditRelease.Words.itsFine | table: EditRelease.Words.itsFine
+Mac/Edit/MacReleaseTab.swift | EditRelease.Words.itsLength | table: EditRelease.Words.itsLength
+Mac/Edit/MacReleaseTab.swift | EditRelease.Words.showAllTracks | table: EditRelease.Words.showAllTracks
+Mac/Edit/MacReleaseTab.swift | EditRelease.Words.showMore(list.hidden) | table: EditRelease.Words.showMore
+Mac/Edit/MacReleaseTab.swift | EditRelease.Words.yourFile | table: EditRelease.Words.yourFile
 Mac/Edit/MacReleaseTab.swift | EditWords.cover | table: EditWords.cover
 Mac/Edit/MacReleaseTab.swift | EditWords.fields | table: EditWords.fields
+Mac/Edit/MacReleaseTab.swift | EditWords.lookAgain | table: EditWords.lookAgain
 Mac/Edit/MacReleaseTab.swift | EditWords.needsALook | table: EditWords.needsALook
 Mac/Edit/MacReleaseTab.swift | EditWords.whatApplyDoes | table: EditWords.whatApplyDoes
 Mac/Edit/MacReleaseTab.swift | RetagWords.askAgain | table: RetagWords.askAgain

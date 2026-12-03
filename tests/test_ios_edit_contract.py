@@ -169,10 +169,16 @@ def test_the_preview_holds_what_the_phone_reads(client):
     plan = answer.json()
     assert reads("RetagPlan") <= set(plan), reads("RetagPlan") - set(plan)
     assert plan["files"] and plan["moves"]
+    # (U4a) which track each file matched - the Mac's Tracks box pairs by it, the server's pairing never redone - is
+    # the matched track's running position, the one the payload's tracks number (Retag.tracks)
+    assert "track_position" in reads("RetagFileChange")
     for file in plan["files"]:
         assert reads("RetagFileChange") <= set(file), reads("RetagFileChange") - set(file)
         for tag, change in file["changes"].items():
             assert reads("TagChange") == set(change), tag
+        if file["matched"]:
+            assert file["track_position"] == file["track"]["position"], file["filename"]
+    assert any(file["matched"] for file in plan["files"])
     assert reads("RetagArtPlan") <= set(plan["art"]), reads("RetagArtPlan") - set(plan["art"])
     # (cover removal) the cover a replace deletes, and what stays, said with the cover off too; the identity the write
     # checks is the server's own, never read

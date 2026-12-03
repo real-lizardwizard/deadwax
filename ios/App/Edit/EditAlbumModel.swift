@@ -250,6 +250,14 @@ final class EditAlbumModel {
         return scan.failure ?? EditWords.readFailed
     }
 
+    /// (U4a's second look) A failed read the Mac editor says over its tabs, with Look again (MacAlbumEditor's waits):
+    /// the scan's, or one Release or Tags waits for - what holds ‹, Skip and Next album is said on whichever tab is
+    /// open. The page's one Look again then: Release's Tracks box says its words without its own. The files' first
+    /// read failing is none of these (RetagFlow.couldNotRead ends only a wait there is): the box keeps its Look again.
+    var readFailedOverTabs: Bool {
+        scan.failure != nil || retag?.flow.readFailed == true || tags?.flow.readFailed == true
+    }
+
     // MARK: opening, and looking again
 
     /// The sheet opened: the bridge and the scan, at once - once.
@@ -383,7 +391,8 @@ final class EditAlbumModel {
         let release = RetagModel(album: found, online: online, admin: admin, client: client)
         retag = release
         release.start()
-        // its files are read the first time Tags opens
+        // its files are read when first wanted: as Tags opens - on the Mac, as Release or Tags opens (Release's
+        // Tracks box shows their lengths)
         tags = TagsModel(album: found, online: online, admin: admin, client: client)
     }
 
@@ -731,6 +740,16 @@ final class EditAlbumModel {
         guard let album else { return }
         await mark(failed: EditWords.markFineFailed) { client in
             _ = try await client.markFine(path: album.path, issues: MetadataQueue.outstanding(album))
+        }
+    }
+
+    /// (U4a) One issue's It's fine, the Mac's Needs a look box's: that issue alone marked fine - the server adds it to
+    /// those already accepted (deadwax 2.1.70; before it, the stored set was replaced). Any mark also sets the album's
+    /// reviewed_at, so a new import stops counting as new once one issue is marked.
+    func markFine(issue: String) async {
+        guard let album else { return }
+        await mark(failed: EditWords.markFineFailed) { client in
+            _ = try await client.markFine(path: album.path, issues: [issue])
         }
     }
 

@@ -25,12 +25,26 @@ import SwiftUI
 /// (R12's review) Queue mode's foot is laid out to fit (`queued`): its line, It's fine and the tab's actions on one line
 /// when the whole of each fits, else the line over the two, else each on a line of its own - so nothing is cut, down to
 /// the narrowest editor (378, the side panel open at 1280). A mark refused is said in it, over them, on every tab.
+///
+/// (U4a - notes/ios.md "The Mac editor's foot (U4a)"; App Design's answer 2, MacEditorRelease.dc.html) Under Release
+/// and Tags its line is the most pressing thing to say (EditFoot): the apply's error and the preview's failure in red,
+/// the last apply's own problems in amber, the result in green, the plan's problems as a count in amber with Show -
+/// the tab brought to What Apply does, which still says every one - then "Working out what Apply would do…", else the
+/// tab's own line; in queue mode in place of Apply moving on only when there is something to say. Its whole words on
+/// the pointer and to VoiceOver; still one row of 48. Apply's rule on each tab is one function the button reads
+/// (`releaseApplyOff`, `tagsApplyOff`).
+///
+/// (U4a's review, App Design) In queue mode what the foot says is never what takes it to two rows: one line, cut short
+/// (its whole words on the pointer and to VoiceOver, What Apply does saying every one), Show dropped before the foot
+/// grows - R12's three ways choosing by the tab's own short line, as they did before U4a. Outside queue mode as built.
 struct MacEditFooter: View {
     let model: EditAlbumModel
     let album: ScanAlbum
     let part: AlbumEdit.Part
     /// (R12) Queue mode, the host's - nil from anywhere but Needs a look.
     var queue: MacEditQueue? = nil
+    /// (U4a) Show, beside the problems' line: the tab brought to What Apply does (the editor's scroll, its host's).
+    var show: () -> Void = {}
 
     @Environment(ServerModel.self) private var server
 
@@ -40,12 +54,14 @@ struct MacEditFooter: View {
                 queued
             } else {
                 HStack(spacing: 8) {
-                    Text(note)
+                    let said = self.said
+                    Text(said.words)
                         .font(Typeface.Mac.text(.small))
-                        .foregroundStyle(DWPalette.t3)
+                        .foregroundStyle(Self.colour(said.tone))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .help(note)
+                        .help(said.words)
+                    showing(said)
                     Spacer(minLength: 8)
                     actions
                 }
@@ -83,7 +99,8 @@ struct MacEditFooter: View {
     /// each a line of their own - worked out with the bundled faces' widths (tests/test_ios_needs_look_look.py) so the
     /// last fits the narrowest editor with every tab's widest words ("Apply to all 1,234 tracks"). The line wraps, never
     /// cut; its whole on the pointer and to VoiceOver too. A mark refused (`markFailure`) is said over them, on whichever
-    /// tab is open - and for a person who has no Release tab, where the tab's own would have said it.
+    /// tab is open - and for a person who has no Release tab, where the tab's own would have said it. (U4a's review) The
+    /// ways choose by the tab's own line; what the foot says is drawn in its room, one line (`line`).
     private var queued: some View {
         VStack(alignment: .leading, spacing: MacEditFootLook.gap) {
             if let failure = model.markFailure {
@@ -96,10 +113,14 @@ struct MacEditFooter: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     fine
+                    // (U4a's review) the tab's line whole, as before; what the foot says takes the room to the actions
                     line
-                        .fixedSize()
+                        .layoutPriority(1)
                     Spacer(minLength: 8)
+                    // (U4a's second look) whole: the line's priority would squeeze "Applying, waiting for Navidrome" to
+                    // "…" - this way is chosen only when the actions fit whole
                     actions
+                        .fixedSize()
                 }
                 VStack(alignment: .leading, spacing: MacEditFootLook.gap) {
                     wrapped
@@ -123,12 +144,42 @@ struct MacEditFooter: View {
         .frame(minHeight: 48)
     }
 
-    /// The tab's line, in queue mode: Apply moving on under Release, else the tab's own.
+    /// The tab's line, in queue mode: (U4a) what there is to say, else Apply moving on under Release, else the tab's
+    /// own; Show after it while it says the problems.
+    ///
+    /// (U4a's review, App Design) What the foot says never moves R12's three ways: they choose by the tab's own short
+    /// line (`note`), as they did before U4a, measured here and drawn as nothing - and what is said is drawn over it,
+    /// one line (`status`).
     private var line: some View {
         Text(note)
             .font(Typeface.Mac.text(.small))
-            .foregroundStyle(DWPalette.t3)
-            .help(note)
+            .hidden()
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) { status }
+    }
+
+    /// What the foot says in queue mode: one line, cut short with its whole words on the pointer and to VoiceOver (What
+    /// Apply does still says every one) - Show after it only while both fit, else the line alone.
+    private var status: some View {
+        let said = self.said
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                saying(said)
+                    .fixedSize()
+                showing(said)
+            }
+            saying(said)
+        }
+    }
+
+    /// The status's words in their colour, one line.
+    private func saying(_ said: EditFoot.Line) -> some View {
+        Text(said.words)
+            .font(Typeface.Mac.text(.small))
+            .foregroundStyle(Self.colour(said.tone))
+            .lineLimit(1)
+            .help(said.words)
     }
 
     /// The line over the foot's buttons: wrapping at the foot's width - measured as nothing wide (`idealWidth: 0`), so
@@ -144,6 +195,47 @@ struct MacEditFooter: View {
     private var note: String {
         if part == .release, queue?.nav.on == true { return NeedsLookPage.movesOnLine }
         return part == .delete ? EditAlbumPage.deleteFoot(model.deletion.summary) : EditAlbumPage.Words.foot(part)
+    }
+
+    /// (U4a) What the foot's line says: under Release and Tags the most pressing of what came of the preview and the
+    /// apply (EditFoot), else - and under Artwork, Lyrics and Delete - the tab's line, `note`.
+    private var said: EditFoot.Line {
+        switch part {
+        case .release:
+            guard let retag = model.retag else { return EditFoot.Line(words: note, tone: .plain) }
+            return EditFoot.releaseLine(applyError: retag.applyError, previewError: retag.previewError,
+                                        appliedProblems: retag.appliedProblems, applied: retag.applied,
+                                        plan: retag.currentPlan, planning: retag.flow.planning, line: note)
+        case .tags:
+            guard let tags = model.tags else { return EditFoot.Line(words: note, tone: .plain) }
+            // working out only with something typed to work out, and nothing that refuses it (MacTagsTab's preview)
+            return EditFoot.tagsLine(applyError: tags.applyError, previewError: tags.previewError, applied: tags.applied,
+                                     plan: tags.currentPlan,
+                                     planning: tags.flow.planning && !tags.body.edits.isEmpty && tags.problems.isEmpty,
+                                     line: note)
+        case .artwork, .lyrics, .delete:
+            return EditFoot.Line(words: note, tone: .plain)
+        }
+    }
+
+    /// The line's colour: the error's, the warning's, the result's - else the foot's own.
+    private static func colour(_ tone: EditFoot.Tone) -> Color {
+        switch tone {
+        case .plain: return DWPalette.t3
+        case .error: return DWPalette.redChipText
+        case .warning: return DWPalette.amberText
+        case .done: return DWPalette.greenText
+        }
+    }
+
+    /// (U4a) Show, after the problems' line: What Apply does brought into view - where every problem is said.
+    @ViewBuilder private func showing(_ said: EditFoot.Line) -> some View {
+        if said.shows {
+            Button(EditRelease.Words.show.titled, action: show)
+                .buttonStyle(DWButtonStyle(size: .small))
+                .accessibilityLabel(EditRelease.Words.showSpoken)
+                .fixedSize()
+        }
     }
 
     /// (R12) It's fine as it is, in queue mode: the album's outstanding issues marked fine - (R12's review) with Edit
@@ -198,7 +290,7 @@ struct MacEditFooter: View {
                     .frame(minWidth: 72)
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
-            .disabled(!retag.canApply || model.tagsApplying || model.getting || model.deleting)
+            .disabled(releaseApplyOff(retag))
         }
     }
 
@@ -223,7 +315,18 @@ struct MacEditFooter: View {
             .frame(minWidth: 72)
         }
         .buttonStyle(DWButtonStyle(kind: .pri))
-        .disabled(!tags.canApply || model.writing || model.marking)
+        .disabled(tagsApplyOff(tags))
+    }
+
+    /// (U4a) Release's Apply off - its button's one rule: the preview not the one Apply would send, or another write
+    /// running (the phone's ReleaseFoot's own gate).
+    private func releaseApplyOff(_ retag: RetagModel) -> Bool {
+        !retag.canApply || model.tagsApplying || model.getting || model.deleting
+    }
+
+    /// (U4a) Tags' Apply off - its button's one rule: nothing Apply may write yet, or a write or a mark running.
+    private func tagsApplyOff(_ tags: TagsModel) -> Bool {
+        !tags.canApply || model.writing || model.marking
     }
 }
 

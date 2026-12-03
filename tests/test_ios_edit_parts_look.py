@@ -18,6 +18,8 @@ The app's Swift read as text, as the other look tests read it:
 - The phone is flat (R1c): only what the drawings give a face or a line - a picture's face, the disc's; Edit tags'
   fields on the look's wells (R1c's typing rule, test_ios_phone_look's TEXT_INPUTS).
 - DWCheckbox, the look's (R1's MacCheckbox made for both): dw.css's 13 on the Mac, 20 on the phone.
+- (U4a) One Look again on the page for a failed read: the Mac's Tags keeps its own only while the editor's waits don't
+  say the failure, and Delete says it in words alone.
 - Tokens only in what this slice drew; "Queue", never "Up Next".
 """
 
@@ -131,7 +133,11 @@ def test_each_tabs_action_is_in_its_foot():
     # sentence is the tab's own row, test_the_macs_delete_says_what_goes_and_who_holds_it_whole)
     assert ("part == .delete ? EditAlbumPage.deleteFoot(model.deletion.summary) : EditAlbumPage.Words.foot(part)"
             in flat(kept(source(FOOTER))))
-    assert ".lineLimit(2) .fixedSize(horizontal: false, vertical: true) .help(note)" in footer
+    # (U4a) the line the most pressing thing to say (EditFoot), the tab's own when there is none - two lines at most,
+    # whole on the pointer
+    assert (".foregroundStyle(Self.colour(said.tone)) .lineLimit(2) .fixedSize(horizontal: false, vertical: true) "
+            ".help(said.words)") in footer
+    assert "case .artwork, .lyrics, .delete: return EditFoot.Line(words: note, tone: .plain)" in footer
     drawing = (Path.home() / "Desktop/Code/deadwax-plans/mac-redesign/Main.dc.html")
     if drawing.exists():
         words = drawing.read_text(encoding="utf-8")
@@ -255,8 +261,13 @@ def test_each_write_is_the_models_own_and_sends_no_plan():
     phone = flat(body(bare(source(TAGS)), "struct EditTagsView: View {"))
     # Tags' Apply: the model's applyTags in the tap, nothing awaited before it, on as the phone's is
     gate = ".disabled(!tags.canApply || model.writing || model.marking)"
-    assert "Button { Task { await model.applyTags() } } label:" in footer and gate in footer
+    assert "Button { Task { await model.applyTags() } } label:" in footer
     assert "Task { await model.applyTags() }" in phone and gate in phone
+    # (U4a) the Mac's the same rule, one function its button reads (U4b's ⌘S reads it too)
+    assert ("private func tagsApplyOff(_ tags: TagsModel) -> Bool { !tags.canApply || model.writing || model.marking }"
+            in footer)
+    assert ".buttonStyle(DWButtonStyle(kind: .pri)) .disabled(tagsApplyOff(tags))" in footer
+    assert footer.count("tagsApplyOff(") == 2
     # Revert: every field typed over put back as the files say, by Revert's button alone
     assert ("Button(EditAlbumPage.Words.revert.titled) { for key in tags.draft.keys.sorted() { tags.revert(key) } } "
             ".buttonStyle(DWButtonStyle()) .disabled(!tags.unsaved || tags.flow.applying)") in footer
@@ -327,6 +338,91 @@ def test_the_macs_delete_says_what_goes_and_who_holds_it_whole():
     assert "deleteFacts" not in tab and "lineLimit" not in tab
     footer = flat(bare(source(FOOTER)))
     assert "DeleteWords.holders" not in footer
+
+
+# ----------------------------------------------------------------------------- one Look again on the page
+
+def _over_tabs() -> str:
+    """When the Mac editor's waits say a failed read, with their Look again: EditAlbumModel.readFailedOverTabs, its
+    optional chains and `== true` read as plain names."""
+    over = flat(body(bare(source("Edit/EditAlbumModel.swift")), "var readFailedOverTabs: Bool {"))
+    found = re.fullmatch(r"var readFailedOverTabs: Bool \{ (.*) \}", over)
+    assert found, over
+    waits = flat(body(bare(source(EDITOR)), "@ViewBuilder private var waits: some View {"))
+    assert "let failed = model.readFailedOverTabs " in waits
+    assert "if failed { HStack(spacing: 8) { ReadAgainFailed(model: model) }" in waits
+    # ReadAgainFailed: its words and one Look again
+    again = flat(body(bare(source(SHEET)), "struct ReadAgainFailed: View {"))
+    assert again.count("Button(EditWords.lookAgain.titled)") == 1
+    return found.group(1).replace("?.", ".").replace(" == true", "")
+
+
+def _holds(condition: str, state: dict) -> bool:
+    """A Swift condition of `||`, `&&`, `!`, `== nil` and `!= nil` over names, evaluated against `state`."""
+    python = condition.replace("!= nil", " is not None").replace("== nil", " is None")
+    python = python.replace("||", " or ").replace("&&", " and ")
+    python = re.sub(r"!(?=[\w(])", " not ", python)
+    words = ("or", "and", "not", "is", "None")
+    python = re.sub(r"[A-Za-z_][\w.]*", lambda name: name.group(0) if name.group(0) in words
+                    else f"state[{name.group(0)!r}]", python)
+    return bool(eval(python, {"state": state}))  # noqa: S307 - the test's own reading of the app's source
+
+
+def test_the_macs_tags_leaves_a_read_the_editor_says_to_its_look_again():
+    # (U4a, App Design on the double Look again) a failed read of the files has one Look again on the page: while the
+    # editor's waits say it over the tabs (EditAlbumModel.readFailedOverTabs - Tags' second read, the scan's), Tags'
+    # readState says its words alone; while they don't (the files' first read), Tags keeps its own - as Release's
+    # Tracks box (test_ios_edit_release_look's test_one_look_again_on_the_page_for_a_failed_files_read)
+    tab = flat(bare(source(MAC_TAGS)))
+    state = flat(body(bare(source(MAC_TAGS)), "@ViewBuilder private var readState: some View {"))
+    assert tab.count("Button(EditWords.lookAgain.titled)") == 1
+    guard = re.search(r"if let failure \{ ErrorNote\(text: failure\) if (.*?) \{ "
+                      r"Button\(EditWords\.lookAgain\.titled\) \{ Task \{ await model\.lookUp\(\) "
+                      r"await tags\.readFiles\(\) \} \}", state)
+    assert guard, state
+    over = _over_tabs()
+
+    def buttons(**given) -> int:
+        """Look again on the page, Tags open and saying its read's failure."""
+        facts = {"scan.failure": None, "retag.flow.readFailed": False, "tags.flow.readFailed": False}
+        facts.update({key.replace("_", "."): value for key, value in given.items()})
+        facts["model.readFailedOverTabs"] = _holds(over, facts)
+        return int(facts["model.readFailedOverTabs"]) + int(_holds(guard.group(1), facts))
+
+    # the files' first read failed (the flow waits for nothing): Tags' own; a later one, or the scan's: the waits'
+    for facts in ({}, {"tags_flow_readFailed": True}, {"retag_flow_readFailed": True}, {"scan_failure": "x"},
+                  {"scan_failure": "x", "tags_flow_readFailed": True}):
+        assert buttons(**facts) == 1, facts
+
+
+def test_the_macs_delete_says_a_failed_read_in_words_alone():
+    # (U4a, App Design on the double Look again) the read Delete waits for failing - Release's or Tags' (readBlocking),
+    # or the scan's after a delete that never answered - is said on the tab in ReadAgainFailed's words, with no button:
+    # whenever they show, the editor's waits say it too, with the page's one Look again. Delete's other Look again is
+    # its summary's own read's (readDeletion) - one the waits neither say nor make - and stays
+    tab = flat(bare(source(MAC_DELETE)))
+    assert "ReadAgainFailed(" not in tab
+    said = re.search(r"if let failure = (model\.readBlocking \?\? \(delete\.mayHaveFinished \? model\.scan\.failure "
+                     r": nil\)) \{ ErrorNote\(text: failure\) \}", tab)
+    assert said, tab
+    # ReadAgainFailed's own words (EditAlbumSheet), shown where the tab showed it
+    assert "failure = model.readBlocking ?? model.scan.failure" in flat(bare(source(SHEET)))
+    assert tab.count("Button(EditWords.lookAgain.titled)") == 1
+    assert ("if let failure = delete.readFailure { ErrorNote(text: failure) Button(EditWords.lookAgain.titled) { "
+            "Task { await model.readDeletion() } }") in tab
+    blocking = flat(body(bare(source("Edit/EditAlbumModel.swift")), "var readBlocking: String? {"))
+    assert "guard retag?.flow.readFailed == true || tags?.flow.readFailed == true else { return nil }" in blocking
+    over = _over_tabs()
+    # whenever the tab says it, the waits do: readBlocking needs Release's or Tags' failed read, else the scan's
+    for retag in (False, True):
+        for tags in (False, True):
+            for scan in (None, "x"):
+                for finished in (False, True):
+                    facts = {"scan.failure": scan, "retag.flow.readFailed": retag, "tags.flow.readFailed": tags}
+                    blocked = retag or tags
+                    shown = blocked or (finished and scan is not None)
+                    if shown:
+                        assert _holds(over, facts), facts
 
 
 def test_a_folder_openings_delete_closes_the_albums_pages_by_what_the_folder_holds():

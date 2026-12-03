@@ -493,8 +493,9 @@ def test_a_refused_mark_is_said_on_every_tab_in_queue_mode():
                              ".foregroundStyle(DWPalette.redChipText) .fixedSize(horizontal: false, vertical: true) "
                              ".frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading) } ViewThatFits(")
     editor = flat(bare(source(EDITOR)))
+    # (U4a) its Show bringing Release's What Apply does into the scroll's view
     assert ("if showing != .release || edit.editors { MacEditFooter(model: model, album: album, part: showing, "
-            "queue: queue) }") in editor
+            "queue: queue) { proxy.scrollTo(MacReleaseTab.whatApplyDoes, anchor: .top) } }") in editor
     tab = flat(bare(source(TAB)))
     assert "if model.queue == nil, let failure = model.markFailure { ErrorNote(text: failure) }" in tab
     assert tab.count("model.markFailure") == 1
@@ -533,16 +534,18 @@ def test_the_queue_foot_fits_every_editor():
     # actions; the line over the two; the line, It's fine and the actions each a line of their own
     footer = bare(source(FOOTER))
     queued = flat(body(footer, "private var queued: some View {"))
-    assert ("ViewThatFits(in: .horizontal) { HStack(spacing: 8) { fine line .fixedSize() Spacer(minLength: 8) actions } "
+    assert ("ViewThatFits(in: .horizontal) { HStack(spacing: 8) { fine line .layoutPriority(1) Spacer(minLength: 8) "
+            "actions .fixedSize() } "
             "VStack(alignment: .leading, spacing: MacEditFootLook.gap) { wrapped HStack(spacing: 8) { fine "
             "Spacer(minLength: 8) actions } } VStack(alignment: .leading, spacing: MacEditFootLook.gap) { wrapped fine "
             "HStack(spacing: 8) { Spacer(minLength: 0) actions } } }") in queued
     assert queued.endswith(".padding(.vertical, MacEditFootLook.side) .frame(minHeight: 48) }")
-    # the line never cut - whole on one line in the first way, wrapping in the others, measured as nothing wide so the
-    # way chosen is the one whose buttons fit - and whole on the pointer and to VoiceOver (a Text says itself whole)
+    # the tab's line never cut - whole on one line in the first way, wrapping in the others, measured as nothing wide
+    # so the way chosen is the one whose buttons fit. (U4a's review) What the foot says is drawn in its room, one line -
+    # test_what_the_foot_says_never_moves_the_queue_foot
     assert flat(body(footer, "private var line: some View {")) == (
-        "private var line: some View { Text(note) .font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t3) "
-        ".help(note) }")
+        "private var line: some View { Text(note) .font(Typeface.Mac.text(.small)) .hidden() .accessibilityHidden(true) "
+        ".frame(maxWidth: .infinity, alignment: .leading) .overlay(alignment: .leading) { status } }")
     assert flat(body(footer, "private var wrapped: some View {")) == (
         "private var wrapped: some View { line .fixedSize(horizontal: false, vertical: true) "
         ".frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading) }")
@@ -611,6 +614,97 @@ def test_the_queue_foot_fits_every_editor():
         "Apply to all 10 tracks")
     assert narrowest < ten <= opening, ten
     assert 2 * side + revert + gap + _mac_primary("Apply to all 10 tracks") <= narrowest
+    # (U4a, App Design's answer 2) Show after the problems' line: a small button is 12, medium, 8 either side (DWLook's
+    # smallButtonPadding), and fixed - (U4a's review) in queue mode dropped when it and the line don't fit their room
+    # (test_what_the_foot_says_never_moves_the_queue_foot)
+    assert "smallButtonPadding: 8," in core("DWLook.swift") and "case .smallButton: return .small" in typeface
+    footer_show = flat(body(footer, "@ViewBuilder private func showing(_ said: EditFoot.Line) -> some View {"))
+    assert ".buttonStyle(DWButtonStyle(size: .small)) .accessibilityLabel(EditRelease.Words.showSpoken) .fixedSize()" in (
+        footer_show)
+    show = fonts.words(_said("EditRelease.swift", "show"), 12, "medium") + 2 * 8
+    assert re.search(r'"\\\(AlbumInfo\.grouped\(count\)\) problem\\\(count == 1 \? "" : "s"\) - see What Apply Does"',
+                     core("EditRelease.swift"))
+    assert not fonts.lacks("1,234 problems - see What Apply Does", "MPLUS1-Regular")
+    assert not fonts.lacks("Show", "MPLUS1-Medium")
+    # outside queue mode the foot stays one row of 48 (Release's Revert and Apply beside the line, two lines of it at
+    # most): at the narrowest, up to 999 problems say themselves whole on two lines beside Show
+    room = narrowest - 2 * side - gap - show - least - (revert + gap + apply)
+    assert max(fonts.words("999 problems - see", 12), fonts.words("What Apply Does", 12)) <= room, room
+
+
+def test_what_the_foot_says_never_moves_the_queue_foot():
+    # (U4a's review, App Design) in queue mode what the foot says - an apply's error, the problems' line and Show - is
+    # never what takes the foot to two rows: R12's three ways choose by the tab's own short line (`note`), as they did
+    # before U4a, measured and drawn as nothing; what is said is drawn over it, one line, cut short - its whole words on
+    # the pointer and to VoiceOver (a Text cut short says itself whole), What Apply does saying every one - and Show
+    # dropped before the foot grows
+    footer = bare(source(FOOTER))
+    line = flat(body(footer, "private var line: some View {"))
+    measured = re.match(r"private var line: some View \{ Text\(([\w.]+)\) \.font\(Typeface\.Mac\.text\(\.small\)\) "
+                        r"\.hidden\(\)", line)
+    assert measured, line
+    assert line.endswith(".overlay(alignment: .leading) { status } }")
+    assert flat(body(footer, "private var status: some View {")) == (
+        "private var status: some View { let said = self.said return ViewThatFits(in: .horizontal) { "
+        "HStack(spacing: 8) { saying(said) .fixedSize() showing(said) } saying(said) } }")
+    assert flat(body(footer, "private func saying(_ said: EditFoot.Line) -> some View {")) == (
+        "private func saying(_ said: EditFoot.Line) -> some View { Text(said.words) .font(Typeface.Mac.text(.small)) "
+        ".foregroundStyle(Self.colour(said.tone)) .lineLimit(1) .help(said.words) }")
+    # the ways hold the line and its wrapping alone - nothing said, no Show - and the first gives what is said the room
+    # to the actions
+    queued = flat(body(footer, "private var queued: some View {"))
+    assert "said" not in queued and "showing" not in queued and "status" not in queued
+    assert "HStack(spacing: 8) { fine line .layoutPriority(1) Spacer(minLength: 8) actions .fixedSize() }" in queued
+    # (U4a's second look) ...and the actions whole beside it: a stack offers its first in priority all but the others'
+    # least, and Release's "Applying, waiting for Navidrome" is one line and not fixed - beside the line it would be
+    # squeezed to "…" where it fitted before. The way is chosen only when the actions fit whole
+    release = flat(body(footer, "@ViewBuilder private func release(_ retag: RetagModel) -> some View {"))
+    assert ("ProgressView().controlSize(.small) Text(applying) .font(Typeface.Mac.text(.small)) "
+            ".foregroundStyle(DWPalette.t2) .lineLimit(1) .help(applying)") in release
+    # outside queue mode as built: the line and Show beside the actions, two lines at most
+    assert "if queue != nil { queued } else { HStack(spacing: 8) { let said = self.said Text(said.words)" in flat(footer)
+
+    # the way Release's foot takes, at the window's opening and at the narrowest editor - with the tab's short line, a
+    # long apply error, and the problems' line with Show, each measured as the source measures its line
+    sidebar, panel = 220, 400
+
+    def editor(page: float) -> float:
+        return page - (398 if page >= 1000 else 280) - 1
+
+    opening, narrowest = editor(1280 - sidebar), editor(1280 - sidebar - panel - 1)
+    side, gap, least = 16, 8, 8
+    fine = max(_mac_button(_said("RetagFlow.swift", "fine")), _mac_button(_said("RetagFlow.swift", "markingFine")))
+    release = (_mac_button(_said("EditAlbumPage.swift", "revert")) + gap
+               + max(_mac_primary(_said("RetagFlow.swift", "apply")), _mac_primary(_said("NeedsLook.swift", "nextAlbum"))))
+    show = fonts.words(_said("EditRelease.swift", "show"), 12, "medium") + 2 * 8
+
+    def way(width: float, line: float) -> int:
+        if 2 * side + fine + gap + line + gap + least + gap + release <= width:
+            return 1
+        if 2 * side + fine + gap + least + gap + release <= width:
+            return 2
+        return 3
+
+    error = ("Couldn't apply the release: the folder couldn't be moved, because a folder is already at "
+             "Portishead/Third (2008) [Deluxe].")
+    problems = "2 problems - see What Apply Does"
+    for words in (error, problems):
+        assert not fonts.lacks(words, "MPLUS1-Regular"), words
+    for note in (_said("NeedsLookPage.swift", "movesOnLine"), _said("EditAlbumPage.swift", "releaseFoot")):
+        short = fonts.words(note, 12)
+
+        def room(said: float) -> float:
+            """The line's width as the ways measure it: the tab's own, or - were it measured - what is said."""
+            return short if measured.group(1) == "note" else said
+
+        for width in (opening, narrowest):
+            chosen = way(width, room(short))
+            assert way(width, room(fonts.words(error, 12))) == chosen, (note, width)
+            assert way(width, room(fonts.words(problems, 12) + gap + show)) == chosen, (note, width)
+    # ...where the error, measured, would have moved it: the window's opening holds the short line whole on one row,
+    # and not the error
+    short = fonts.words(_said("NeedsLookPage.swift", "movesOnLine"), 12)
+    assert way(opening, short) == 1 and way(opening, fonts.words(error, 12)) == 2
 
 
 def test_each_struct_keeps_its_own_doc():
