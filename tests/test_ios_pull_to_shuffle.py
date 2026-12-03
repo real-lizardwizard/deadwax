@@ -7,8 +7,9 @@ own modifier on its List - pulling only while it is the page on top (a playlist'
 refreshing - with the Library's graphic over its hero, its foot at the hero's top, saying a page's words; what the pull
 can do is Core's ShuffleCan.page, from the very songs the hero's Shuffle takes; the release is the hero's Shuffle, the
 same call, nothing awaited first; the pull's old refresh is the bar •••'s Refresh (offline, a probe) and, on an album
-with nothing drawn, Try again; the pull adds no gesture of its own; and the Library's pages pull as they did. Core's
-rules (ShuffleCan.page, the page's words) are held by PullShuffleTests.swift.
+with nothing drawn, Try again; the pull adds no gesture of its own; and the Library's pages pull too - since 2 Dec a
+random album on the iPhone, in a band, and on the Mac's borrowed pages the Library's Shuffle as before
+(test_ios_random_pull.py). Core's rules (ShuffleCan.page, the page's words) are held by PullShuffleTests.swift.
 """
 
 import re
@@ -206,11 +207,17 @@ def test_an_album_that_failed_with_nothing_drawn_has_try_again():
     assert "Button(LibraryWords.tryAgain.titled, action: refresh)" in retry
 
 
-def test_the_librarys_pages_pull_as_they_did():
+def test_the_librarys_pages_pull_a_random_album_or_on_the_mac_shuffle():
+    # (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") each page of the switch still pulls, on its
+    # scroll view as before, drawing its pull's graphic (test_ios_random_pull.py): the iPhone's band, or - after review,
+    # App Design's ruling - the Mac's borrowed pages' shuffle ring, with the Library's words as before
     for path in LIBRARY_PAGES:
         source = code(path)
-        graphics = re.findall(r"PullShuffleGraphic\([^)]*\)", source)
-        assert len(graphics) == 1, path.name
-        # the library's words: no `of:`, the default
-        assert "of:" not in graphics[0], path.name
-        assert ".pullsToShuffle(" in source, path.name
+        assert "PullShuffleGraphic(" not in source, path.name
+        assert source.count("LibraryPullGraphic(pull: pull)") == 1, path.name
+        assert source.count(".pullsToShuffle(") == 1, path.name
+    band = code(APP / "Library" / "RandomPullBandView.swift")
+    graphics = re.findall(r"PullShuffleGraphic\([^)]*\)", band)
+    assert graphics == ["PullShuffleGraphic(state: state, can: can)"], graphics
+    # the library's words: no `of:`, the default
+    assert "of:" not in graphics[0]

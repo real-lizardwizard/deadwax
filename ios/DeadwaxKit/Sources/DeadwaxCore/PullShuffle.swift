@@ -113,6 +113,10 @@ public struct PullShuffle: Sendable, Equatable {
 /// What a pull shuffles (notes/ios.md "Pull to shuffle on an album's and a playlist's page"): the Library's - a page of
 /// its switch: the whole library, or while deadwax can't be reached every song on this phone - or one album's or
 /// playlist's - its own page: its songs, or only those of it on this phone.
+///
+/// (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)") The iPhone's Library pages no longer shuffle:
+/// their pull plays a random album, shown in a band (RandomAlbumAhead, RandomPullWords). (After review, App Design's
+/// ruling) The Mac's borrowed phone pages keep `.library`'s pull, words and all, exactly as before. `.page` is as it was.
 public enum PullShuffleOf: Sendable, Equatable {
     case library
     case page
@@ -161,5 +165,84 @@ public enum PullShuffleWords {
             case .page: return phase == .armed ? releaseHere(device) : pullHere(device)
             }
         }
+    }
+}
+
+/// The Library's pull plays a random album (2 Dec - notes/ios.md "The Library's pull plays a random album (2 Dec)";
+/// App Design's rule, iphone-redesign.md "Changed 27 Nov: a pull on the Library plays a random album"; James: "pulling
+/// down in library should pick a random album to play, not shuffle everything"): the album its band shows - the one a
+/// release plays, its songs in hand - in the band's words.
+public struct RandomPullAlbum: Sendable, Equatable {
+    public let id: String
+    public let name: String
+    public let coverArt: String?
+    /// "artist · year · N songs", those there are (RandomPullWords.facts)
+    public let facts: String
+
+    public init(id: String, name: String, coverArt: String?, facts: String) {
+        self.id = id
+        self.name = name
+        self.coverArt = coverArt
+        self.facts = facts
+    }
+}
+
+/// What the Library's band shows above a page's first row as it comes down (iLibraryPull): the album a release plays -
+/// the only state that arms - or, as words with no cover, why nothing can be played yet.
+public enum RandomPullBand: Sendable, Equatable {
+    /// the album picked, its songs in hand: a release plays it
+    case album(RandomPullAlbum)
+    /// a pick whose songs aren't in hand yet (or the side's albums aren't): "Finding an album…"
+    case finding
+    /// no albums on the side shown: "No albums here to play"
+    case noAlbums
+    /// deadwax out of reach with nothing downloaded to play: "Nothing on this iPhone to play"
+    case nothingHere
+
+    /// A release would play: only with the album's songs in hand.
+    public var armable: Bool {
+        if case .album = self { return true }
+        return false
+    }
+}
+
+/// The band's words (iphone-redesign.md "Changed 27 Nov: a pull on the Library plays a random album") - App Design's,
+/// which James hasn't seen: prompts and statements, in sentence case and never titled, as the pull's words have been.
+public enum RandomPullWords {
+    public static let pull = "Pull to play a random album"
+    public static let release = "Release to play"
+    public static let finding = "Finding an album…"
+    public static let noAlbums = "No albums here to play"
+    /// (After review - App Design's ruling, iphone-redesign.md "The random-album pull, ruled 2 Dec from its build")
+    /// VoiceOver's action on a page with the pull: a menu item's words, which the app titles ("Play a Random Album").
+    public static let playRandomAlbum = "Play a random album"
+    /// Offline with nothing downloaded - the rule's "this iPhone" (the device named, where `pullHere` says "phone"); the
+    /// Mac's pull shuffles, and would say "this Mac".
+    public static func nothingHere(_ device: Device) -> String {
+        "Nothing on this \(device == .mac ? "Mac" : "iPhone") to play"
+    }
+
+    /// The album's line under its name: "Pink Floyd · 1975 · 5 songs" - its artist and year where it has them, and the
+    /// songs a release plays.
+    public static func facts(artist: String?, year: Int?, songs: Int) -> String {
+        let artist = artist.flatMap { $0.isEmpty ? nil : $0 }
+        let year = year.flatMap { $0 > 0 ? String($0) : nil }
+        return [artist, year, DownloadWords.songs(songs)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The band's first line, for `phase` and `band`: over an album, the pull's prompt until it arms, then "Release to
+    /// play" (held while the release plays and the page settles); otherwise why nothing can be played.
+    public static func line(_ phase: PullShuffle.Phase, band: RandomPullBand, device: Device) -> String {
+        switch band {
+        case .album: return phase == .armed || phase == .released ? release : pull
+        case .finding: return finding
+        case .noAlbums: return noAlbums
+        case .nothingHere: return nothingHere(device)
+        }
+    }
+
+    /// The line is drawn in the accent: "Release to play" alone - over an album, armed or released.
+    public static func accent(_ phase: PullShuffle.Phase, band: RandomPullBand) -> Bool {
+        band.armable && (phase == .armed || phase == .released)
     }
 }

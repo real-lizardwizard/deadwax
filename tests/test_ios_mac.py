@@ -1225,6 +1225,8 @@ DEVICE_WORDS = {
     "Root/ServerAddressView.swift": ["Text(AddressWords.footer(Platform.device))",
                                      "ForEach(report.lines(Platform.device), id: \\.self)"],
     "Library/PullShuffleView.swift": ["PullShuffleWords.line(phase, can: can, of: of, device: Platform.device)"],
+    #? (2 Dec) the Library's band - the phone's alone, but its words are Core's, handed the device all the same
+    "Library/RandomPullBandView.swift": ["RandomPullWords.line(phase, band: band, device: Platform.device)"],
     "You/ChangePasswordScreen.swift": [
         "flow.ended(ticket, outcome, signInOver: server.signInOver != nil, device: Platform.device)"],
     "You/DownloadsRow.swift": ["DownloadWords.storeUnreadable(Platform.device)"],

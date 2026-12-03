@@ -333,7 +333,8 @@ def test_the_switch_moves_the_pager_and_downloaded_is_in_the_more():
     assert "sections.append([albumsPage == .downloaded ? .albums(scope) : .downloaded])" in switch
     more = flat(body(view, "private func more("))
     assert "albumsPage: albums == .downloaded ? .downloaded : .albums" in more
-    # and each page still pulls to shuffle
+    # and each page still pulls - a random album on the iPhone, the Library's Shuffle on the Mac's borrowed pages
+    # (test_ios_random_pull.py)
     for name in ("Library/AlbumsScreen.swift", "Library/ArtistsScreen.swift", "Library/SongsScreen.swift"):
         assert ".pullsToShuffle(" in bare(source(name)), name
 

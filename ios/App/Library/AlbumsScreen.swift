@@ -9,8 +9,8 @@ import SwiftUI
 ///
 /// Two ways it is drawn (Phase 4, slice 3b - phase4-library.md 2.8, 3.1). As the Library's Albums page (`page`), under
 /// the switch: the albums alone from the top, their count and then the albums - no rows above them (James: "I like
-/// just opening library to your albums") - with the switch's Find, bar and •••, and a pull that shuffles (3.5), never
-/// refreshes. Pushed on the tab's path (All albums, Downloaded - AppRoute.albums, .downloaded): its own title, Find,
+/// just opening library to your albums") - with the switch's Find, bar and •••, and a pull that shuffled (3.5) and since
+/// 2 Dec plays a random album on the iPhone (RandomPullBandView; the Mac's still shuffles), never refreshes. Pushed on the tab's path (All albums, Downloaded - AppRoute.albums, .downloaded): its own title, Find,
 /// sort and layout, and pull to refresh.
 ///
 /// A scope's list is the model's, shared by every screen of the scope and kept on disk; this screen asks for it as it
@@ -32,12 +32,9 @@ struct AlbumsScreen: View {
         let typed: Binding<String>
         /// The page the switch shows: the tab's tap scrolls it to its top.
         let current: Bool
-        /// It pulls to shuffle: the page shown, on screen.
-        let pulls: Bool
-        let pull: ShufflePull
-        let shuffle: ShuffleCan
-        /// The shuffle, started in the lift that releases the pull.
-        let start: () -> Void
+        /// (2 Dec) Its pull: a random album, shown in the band above the first row and played in the lift that releases
+        /// it - the Mac's borrowed page keeping the Library's Shuffle (after review); nil on iOS 17.
+        let pull: LibraryPagePull?
         /// (R2b) Yours | All at the end of its line, where it shows.
         var sides: LibrarySideChoice? = nil
     }
@@ -180,9 +177,9 @@ struct AlbumsScreen: View {
                             .frame(height: 0)
                             .id(ShelfAnchor.top)
                             .overlay(alignment: .bottom) {
-                                // the pull's graphic, in the room the pull opens above the first row (3.5)
-                                if let page {
-                                    PullShuffleGraphic(state: page.pull, can: page.shuffle)
+                                // (2 Dec) the pull's band, in the room the pull opens above the first row
+                                if let pull = page?.pull {
+                                    LibraryPullGraphic(pull: pull)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -214,9 +211,8 @@ struct AlbumsScreen: View {
                     .padding(.bottom, 24)
                 }
                 .scrollIndicators(entries.isEmpty ? .automatic : .hidden)
-                .pullsToShuffle(page.map { (page: Page) -> PullShuffling in
-                    PullShuffling(state: page.pull, can: page.shuffle, on: page.pulls, start: page.start)
-                })
+                .pullsToShuffle(page?.pull?.pulling)
+                .randomAlbumAction(page?.pull)
                 .overlay(alignment: .trailing) {
                     if !entries.isEmpty {
                         ShelfIndexStrip(entries: entries, years: years, momentum: momentum) { group in
