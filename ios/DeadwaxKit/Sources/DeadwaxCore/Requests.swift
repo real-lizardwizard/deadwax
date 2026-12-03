@@ -64,6 +64,18 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
     /// (Manual search, slice A2) What a manual search's download was filed as - the album and artist its files' tags name,
     /// which may not be the words typed (server 2.1.40: sent only for a manual row whose album the store still has).
     public let filedAs: FiledAs?
+    /// (U2c - notes/ios.md "Requests say what happened (U2c)"; damaged downloads, server 2.1.59) The source's quality as
+    /// kept from its card, in words: "FLAC 16/44.1", "MP3 320", "" when nothing was reported.
+    public let quality: DownloadQuality?
+    /// (U2c) The job's files' sizes summed, in bytes: the facts line's size, and what the time left is counted from.
+    public let totalSize: Double?
+    /// (U2c) Who it came from before the source it is on, oldest first - a copy refused as damaged with why.
+    public let earlierSources: [EarlierSource]?
+    /// (U2c) What deadwax did of itself - a damaged copy refused, and where it comes from now - in the server's own
+    /// sentence. Sent only when there is one; a move by hand clears it.
+    public let notice: DownloadNotice?
+    /// (U2c) The source Another source would move it to, described against this one - sent only on a row it could move.
+    public let nextSource: NextSource?
 
     enum CodingKeys: String, CodingKey {
         case id, artist, album, year, username, directory, status, error
@@ -85,6 +97,11 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
         case requestedBy = "requested_by"
         case library, manual
         case filedAs = "filed_as"
+        case quality
+        case totalSize = "total_size"
+        case earlierSources = "earlier_sources"
+        case notice
+        case nextSource = "next_source"
     }
 
     public init(id: Int, status: String, artist: String? = nil, album: String? = nil, year: String? = nil,
@@ -95,7 +112,8 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
                 filesTotal: Int? = nil, filesFailed: Int? = nil, failureReason: String? = nil, matched: Bool? = nil,
                 alternativesLeft: Int? = nil, attempt: Int? = nil, mine: Bool? = nil, shared: Bool? = nil,
                 requestedBy: [String]? = nil, library: String? = nil, manual: Bool? = nil,
-                filedAs: FiledAs? = nil) {
+                filedAs: FiledAs? = nil, quality: DownloadQuality? = nil, totalSize: Double? = nil,
+                earlierSources: [EarlierSource]? = nil, notice: DownloadNotice? = nil, nextSource: NextSource? = nil) {
         self.id = id
         self.status = status
         self.artist = artist
@@ -128,6 +146,11 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
         self.library = library
         self.manual = manual
         self.filedAs = filedAs
+        self.quality = quality
+        self.totalSize = totalSize
+        self.earlierSources = earlierSources
+        self.notice = notice
+        self.nextSource = nextSource
     }
 
     /// Read leniently but for the id and the status: a field of a shape this app doesn't know is none, so one odd value
@@ -166,6 +189,11 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
         library = c.looseField(String.self, .library)
         manual = c.looseField(Bool.self, .manual)
         filedAs = c.looseField(FiledAs.self, .filedAs)
+        quality = c.looseField(DownloadQuality.self, .quality)
+        totalSize = c.looseField(Double.self, .totalSize)
+        earlierSources = c.looseList(EarlierSource.self, .earlierSources)
+        notice = c.looseField(DownloadNotice.self, .notice)
+        nextSource = c.looseField(NextSource.self, .nextSource)
     }
 
     /// Work is outstanding (lib/jobs.ts ACTIVE_STATUSES): queued, downloading or being filed.
@@ -193,6 +221,144 @@ public struct FiledAs: Decodable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey { case artist, album }
+}
+
+/// (U2c - notes/ios.md "Requests say what happened (U2c)") `quality` on a row of `/download/jobs` (server 2.1.59): what
+/// was kept from the source's card, and `words` (src/source_compare.py quality_words) - only the words are read here.
+public struct DownloadQuality: Decodable, Sendable, Equatable {
+    /// "FLAC 16/44.1", "MP3 VBR 245", "FLAC" - "" when nothing was reported.
+    public let words: String?
+
+    public init(words: String?) {
+        self.words = words
+    }
+
+    /// Leniently, as the row is read.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        words = c.looseField(String.self, .words)
+    }
+
+    enum CodingKeys: String, CodingKey { case words }
+}
+
+/// (U2c) One of `earlier_sources` (src/routes/download.py earlier_sources): a source the download came from before the
+/// one it is on - and, for a copy refused as damaged, why, in a listener's words.
+public struct EarlierSource: Decodable, Sendable, Equatable {
+    public let username: String
+    public let directory: String?
+    /// "extra data after the end of 3 of 11 songs" - nil for a source that wasn't refused as damaged.
+    public let damaged: String?
+
+    public init(username: String, directory: String? = nil, damaged: String? = nil) {
+        self.username = username
+        self.directory = directory
+        self.damaged = damaged
+    }
+
+    /// Leniently, as the row is read: a name of another shape is none.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        username = c.looseField(String.self, .username) ?? ""
+        directory = c.looseField(String.self, .directory)
+        damaged = c.looseField(String.self, .damaged)
+    }
+
+    enum CodingKeys: String, CodingKey { case username, directory, damaged }
+}
+
+/// (U2c) `notice` on a row (src/poller.py _refuse_damaged and _move_on): what deadwax did of itself, in the server's
+/// own sentence - "The copy from glassbeads was damaged (…). Now coming from sofaking, as good a match: same quality,
+/// songs and edition." - or, with no source left, the job's error too. Drawn as sent, never titled.
+public struct DownloadNotice: Decodable, Sendable, Equatable {
+    /// "damaged" - the one kind deadwax sends.
+    public let kind: String?
+    /// The whole sentence.
+    public let text: String
+    /// The source refused, and the one asked in its place (nil when there was none to ask).
+    public let from: String?
+    public let to: String?
+    /// Why, in a listener's words: "extra data after the end of 3 of 11 songs".
+    public let reason: String?
+    /// The move to the next source is still to be made (the next poll makes it).
+    public let moving: Bool?
+    /// With a move: weaker, different, better or as_good (src/source_compare.py) - and the new source's lead.
+    public let verdict: String?
+    public let lead: String?
+
+    public init(text: String, kind: String? = "damaged", from: String? = nil, to: String? = nil, reason: String? = nil,
+                moving: Bool? = nil, verdict: String? = nil, lead: String? = nil) {
+        self.kind = kind
+        self.text = text
+        self.from = from
+        self.to = to
+        self.reason = reason
+        self.moving = moving
+        self.verdict = verdict
+        self.lead = lead
+    }
+
+    /// Leniently, as the row is read: a sentence of another shape is none.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = c.looseField(String.self, .kind)
+        text = c.looseField(String.self, .text) ?? ""
+        from = c.looseField(String.self, .from)
+        to = c.looseField(String.self, .to)
+        reason = c.looseField(String.self, .reason)
+        moving = c.looseField(Bool.self, .moving)
+        verdict = c.looseField(String.self, .verdict)
+        lead = c.looseField(String.self, .lead)
+    }
+
+    enum CodingKeys: String, CodingKey { case kind, text, from, to, reason, moving, verdict, lead }
+}
+
+/// (U2c) `next_source` on a row Another source could move (src/source_compare.py next_source): the runner-up described
+/// against the job's own source. Its `lead` and `summary` are drawn as sent, never titled; the rest is read for what a
+/// later slice may want, and drawn nowhere.
+public struct NextSource: Decodable, Sendable, Equatable {
+    public let username: String?
+    public let directory: String?
+    /// The source it would replace.
+    public let replaces: String?
+    /// "Next: sofaking · FLAC 16/44.1 · 95%".
+    public let lead: String
+    /// weaker, different, better or as_good - never drawn as a colour or a ranking word (the design's).
+    public let verdict: String?
+    /// "as good a match", "a weaker match"...
+    public let match: String?
+    /// Stands alone: "Same quality, songs and edition as glassbeads." / "A weaker match: MP3 320, was FLAC 16/44.1 ·
+    /// match 81%, was 96%."
+    public let summary: String
+    public let detail: String?
+
+    public init(lead: String, summary: String, username: String? = nil, directory: String? = nil,
+                replaces: String? = nil, verdict: String? = nil, match: String? = nil, detail: String? = nil) {
+        self.username = username
+        self.directory = directory
+        self.replaces = replaces
+        self.lead = lead
+        self.verdict = verdict
+        self.match = match
+        self.summary = summary
+        self.detail = detail
+    }
+
+    /// Leniently, as the row is read.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        username = c.looseField(String.self, .username)
+        directory = c.looseField(String.self, .directory)
+        replaces = c.looseField(String.self, .replaces)
+        lead = c.looseField(String.self, .lead) ?? ""
+        verdict = c.looseField(String.self, .verdict)
+        match = c.looseField(String.self, .match)
+        summary = c.looseField(String.self, .summary) ?? ""
+        detail = c.looseField(String.self, .detail)
+    }
+
+    enum CodingKeys: String, CodingKey { case username, directory, replaces, lead, verdict, match, summary, detail }
 }
 
 /// `GET /deadwax/download/jobs`: the rows, and whether deadwax can keep track of downloads at all (false: its database
@@ -342,6 +508,55 @@ public struct RequestRow: Sendable, Equatable, Identifiable {
     /// (R8's review) How one done ended, in a chip's few words (RequestWords.chipWords) - the Mac's Progress column, where
     /// the whole of `progressWords` won't fit. Nil but for one done.
     public var chip: String?
+    /// (U2c - notes/ios.md "Requests say what happened (U2c)") What a row still going or stopped says of its source (a
+    /// done one is as it was): its quality's words, "FLAC 16/44.1", and its size, "318 MB" - each nil where it wasn't
+    /// sent, or was empty or zero. `facts` joins them.
+    public var quality: String?
+    public var size: String?
+    /// (U2c) Who it came from before, oldest first: "Earlier: glassbeads, blueberry_jam" (RequestWords.earlier) - nil
+    /// with none to say.
+    public var earlier: String?
+    /// (U2c) How long it has left at the speed measured here, "6 min left" (RequestWords.timeLeft) - only while it
+    /// downloads (not being filed or cancelled) with its size, the bytes come and the speed all known; nil otherwise.
+    public var timeLeft: String?
+    /// (U2c) The Mac's Progress words while there is a time left: the files short, so the time left fits beside the
+    /// meter - "3 of 11 · 6 min left". Nil without a time left (RequestFilter.progressText).
+    public var progressLeft: String?
+    /// (U2c) What deadwax did of itself - a damaged copy refused - in the server's sentence, as sent and never titled
+    /// (RequestWords.notice). Nil for none, and on a done row.
+    public var notice: String?
+    /// (U2c) The notice is the row's error, or begins with it (after review: RequestWords.beginsWithError) - the row's
+    /// red reason line is then the notice, as sent, and it is drawn there, once. Never for a notice kept off the row
+    /// (second review): a damaged copy's that is the error leaves only the reason, the error as sent.
+    public var noticeIsReason: Bool = false
+    /// (U2c) The source Another source would move it to, as deadwax describes it - set only where Another source is
+    /// (`nextPeer`); drawn only for someone who can Get (RequestWords.nextLine).
+    public var next: NextLine?
+
+    /// (U2c) `next_source`'s lead and summary, as sent.
+    public struct NextLine: Sendable, Equatable {
+        /// "Next: sofaking · FLAC 16/44.1 · 95%".
+        public var lead: String?
+        /// "Same quality, songs and edition as glassbeads." - it stands alone.
+        public var summary: String?
+
+        public init(lead: String?, summary: String?) {
+            self.lead = lead
+            self.summary = summary
+        }
+    }
+
+    /// (U2c) The facts line, "FLAC 16/44.1 · 318 MB": either alone, nil with neither.
+    public var facts: String? {
+        let parts = [quality, size].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
+    }
+
+    /// (U2c) The phone's data line with the time left last: "3 of 11 files · 244 KB/s · 6 min left".
+    public var dataLine: String? {
+        guard let timeLeft else { return data }
+        return [data, timeLeft].compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
 
     public var id: String { key }
 
@@ -683,6 +898,121 @@ public enum RequestWords {
         }
     }
 
+    // MARK: (U2c) what a row says of its source and of what happened - notes/ios.md "Requests say what happened (U2c)"
+    //
+    // The app's own words here are statements, in sentence case and never titled (capitalization.md "What stays as it
+    // is"); the server's sentences - a notice, a next source's lead and summary - are drawn as sent.
+
+    /// The earlier line's start.
+    public static let earlierLead = "Earlier:"
+
+    /// A source refused as damaged, with why: "glassbeads (damaged: extra data after the end of 3 of 11 songs)".
+    public static func damaged(_ name: String, because reason: String) -> String { "\(name) (damaged: \(reason))" }
+
+    /// The earlier line (both apps): who it came from before, oldest first - "Earlier: glassbeads, blueberry_jam". A
+    /// source refused as damaged carries why, but for the one the notice drawn on the same row is from (`noticeFrom`),
+    /// which says so already: its name alone. Nil with no name, and when the line's only name is the notice's.
+    public static func earlier(_ sources: [EarlierSource], noticeFrom: String?) -> String? {
+        let named = sources.compactMap { (source: EarlierSource) -> (name: String, damaged: String?)? in
+            let name = JSText.trim(source.username)
+            return name.isEmpty ? nil : (name, said(source.damaged.map { JSText.trim($0) }))
+        }
+        guard !named.isEmpty else { return nil }
+        let from = said(noticeFrom.map { JSText.trim($0) })
+        //? the notice names its own source: a line that would say only that is left out
+        if let from, named.allSatisfy({ $0.name == from }) { return nil }
+        let each = named.map { (source: (name: String, damaged: String?)) -> String in
+            guard let reason = source.damaged, source.name != from else { return source.name }
+            return damaged(source.name, because: reason)
+        }
+        return "\(earlierLead) \(each.joined(separator: ", "))"
+    }
+
+    /// The time left (both apps), at the speed measured here - (size - bytes come) / speed, whole minutes rounded up,
+    /// with no "about": "under a minute left", "6 min left", "1 hr 20 min left", "2 hr left". Nil unless the size is
+    /// above 0, the bytes are known and the speed is above 0 - nothing is guessed.
+    public static func timeLeft(size: Double?, bytes: Double?, speed: Double?) -> String? {
+        guard let size, size.isFinite, size > 0, let bytes, bytes.isFinite, bytes >= 0,
+              let speed, speed.isFinite, speed > 0 else { return nil }
+        let seconds = Swift.max(0, size - bytes) / speed
+        guard seconds.isFinite, seconds < 1e12 else { return nil }
+        if seconds < 60 { return "under a minute left" }
+        let minutes = Int((seconds / 60).rounded(.up))
+        if minutes < 60 { return "\(minutes) min left" }
+        let hours = minutes / 60
+        let rest = minutes % 60
+        return rest == 0 ? "\(hours) hr left" : "\(hours) hr \(rest) min left"
+    }
+
+    /// The notice as a row draws it: `text`, the server's sentence as sent - never titled - on a row still going or
+    /// stopped; a done row is as it was, and one `noticeHidden` keeps off the row has none. `reason`: on a row needing
+    /// attention whose notice is its error (`noticeIsError`), what its red reason line says, once - the web's
+    /// noticeReason (main's 2.1.68): the notice where it is drawn (it says the error and more), else the error as sent,
+    /// trimmed, its full stop kept - never through ErrorWords.jobErrorWords, which would hide a FLAC_HUNTER's damage.
+    /// Nil for no notice at all.
+    public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String?, reason: String?)? {
+        guard let sent = job.notice, section != .done else { return nil }
+        let text = JSText.trim(sent.text)
+        guard !text.isEmpty else { return nil }
+        let shown: String? = noticeHidden(sent, text: text) ? nil : text
+        guard section == .attention, noticeIsError(sent, text: text, shown: shown != nil, error: job.error) else {
+            return shown.map { (text: $0, reason: nil) }
+        }
+        return (shown, shown ?? JSText.trim(job.error ?? ""))
+    }
+
+    /// (U2c, second review - App Design's ruling, 2 Dec; James's to overrule) Whether a notice is the row's error -
+    /// the web's requestsView.ts noticeIsError (main's 2.1.68, c5ad6a93), its rule exactly: it begins with the error's
+    /// words (`beginsWithError`), and it is a damaged copy's - whose one wording kept off the row is the slskd one:
+    /// "The copy from FLAC_HUNTER was damaged (…). slskd couldn't be reached to ask the next source; …" still says the
+    /// damage, in its error's words - or it is drawn (`shown`). A notice of any other kind kept off the row leaves the
+    /// error to jobErrorWords.
+    static func noticeIsError(_ notice: DownloadNotice, text: String, shown: Bool, error: String?) -> Bool {
+        guard beginsWithError(text, error: error) else { return false }
+        return notice.kind == "damaged" || shown
+    }
+
+    /// (U2c, after review - App Design's ruling 1, 2 Dec; James's to overrule) Whether a notice is kept off the row -
+    /// the web's requestsView.ts noticeText (2.1.67), its rule exactly. A damaged copy's - the one kind deadwax sends -
+    /// is drawn as sent unless, its `from` and then its `to` name taken out of it, it names slskd (the word, in any
+    /// case): "… slskd couldn't be reached to ask the next source; it asks again shortly." is the event log's, and the
+    /// row's red reason says the damage, the error as sent (`noticeIsError`). Nothing else of ErrorWords.plumbing is
+    /// asked of it: a peer named FLAC_HUNTER or SoundError, or a song called "Trial and Error" in the comparison, is
+    /// the server's own sentence, a listener's words. A notice of any other kind is held to ErrorWords.safeWords, as
+    /// every server sentence is.
+    static func noticeHidden(_ notice: DownloadNotice, text: String) -> Bool {
+        guard notice.kind == "damaged" else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }
+        //? the names out first (the web's split(name).join('')): a peer whose own name has slskd in it is still drawn
+        let names = [notice.from, notice.to].compactMap { $0 }.filter { !$0.isEmpty }
+        let rest = names.reduce(text) { (words: String, name: String) -> String in
+            words.replacingOccurrences(of: name, with: "")
+        }
+        return slskdWord.test(rest)
+    }
+
+    /// The word slskd, in any case (errorWords.ts PLUMBING's /\bslskd\b/i, its half).
+    static let slskdWord = JSRegex(#"(?<![A-Za-z0-9_])[Ss][Ll][Ss][Kk][Dd](?![A-Za-z0-9_])"#)
+
+    /// (U2c, after review - App Design's ruling 2, 2 Dec; James's to overrule) Whether a notice begins with the row's
+    /// error - the web's requestsView.ts noticeIsError (2.1.67), its rule exactly: "The copy from glassbeads was
+    /// damaged (…), and the sources asked next wouldn't send it; asking the next." begins with "The copy from
+    /// glassbeads was damaged (…)." - the error trimmed, one final full stop dropped, and the notice (trimmed already)
+    /// compared as sent, no case folded. An empty or missing error never makes a notice the error. A notice that is
+    /// the error is one that begins with it.
+    static func beginsWithError(_ text: String, error: String?) -> Bool {
+        var words = JSText.trim(error ?? "")
+        if words.hasSuffix(".") { words.removeLast() }
+        guard !text.isEmpty, !words.isEmpty else { return false }
+        return text.utf16.starts(with: words.utf16)
+    }
+
+    /// The next source as drawn: only where Another source is offered - the row's (`next` is set only beside
+    /// `nextPeer`) and to someone who can Get (`gets`, Access `.request`), as the button is.
+    public static func nextLine(_ row: RequestRow, gets: Bool) -> RequestRow.NextLine? {
+        guard gets, row.nextPeer != nil else { return nil }
+        return row.next
+    }
+
     /// The badge's number: none at zero, and "99+" past 99.
     public static func badgeText(_ count: Int) -> String {
         guard count > 0 else { return "" }
@@ -810,6 +1140,15 @@ public enum RequestWords {
                 let rate = (speed ?? 0) != 0 ? self.speed(speed) : nil
                 row.data = [files(done, total), failed, rate].compactMap { $0 }.joined(separator: " \u{00B7} ")
                 row.progressWords = [files(done, total), failed].compactMap { $0 }.joined(separator: " \u{00B7} ")
+                //? (U2c) the time left, at the very speed the data line says - only while bytes move, never while it is
+                //? filed or cancelled; the web's data line is as it was (the vectors), the phone adds it (dataLine).
+                //? (after review - App Design's ruling 3) none once files failed: they never come, so the count would
+                //? never reach its end - a guess, and nothing is guessed
+                row.timeLeft = (job.filesFailed ?? 0) > 0
+                    ? nil : timeLeft(size: job.totalSize, bytes: job.bytesTransferred, speed: speed)
+                row.progressLeft = row.timeLeft.map {
+                    ["\(done) of \(total)", failed, $0].compactMap { $0 }.joined(separator: " \u{00B7} ")
+                }
             }
             row.brief = cancelling ? going : organizing ? "adding\u{2026}" : "\(done) of \(total)"
             //? nothing in slskd is left to cancel once it is being filed, and the filing can't be stopped
@@ -843,6 +1182,12 @@ public enum RequestWords {
             row.nextPeer = left > 0
                 ? RequestRow.NextPeer(left: left, primary: false, label: retrying && !same ? tryingAnother : anotherSource(left))
                 : nil
+            //? (U2c) the source Another source would take, as deadwax describes it - only beside the button
+            if row.nextPeer != nil, let upcoming = job.nextSource {
+                let lead = said(JSText.trim(upcoming.lead))
+                let summary = said(JSText.trim(upcoming.summary))
+                if lead != nil || summary != nil { row.next = RequestRow.NextLine(lead: lead, summary: summary) }
+            }
             //? the same peer again is for a download that stopped - not one filing couldn't use (not_filed)
             row.askAgain = job.outcome == "not_filed" ? nil : RequestRow.AskAgain(label: same ? tryingSame : sameSource)
             row.busy = retrying
@@ -874,6 +1219,23 @@ public enum RequestWords {
             }
             //? (manual search) what this download filed went by its files' own tags: said under the row
             row.ownTags = manual && job.outcome.map { filed.contains($0) } == true
+        }
+        //? (U2c) what a row still going or stopped says of its source and of what happened; a done row is as it was
+        if section != .done {
+            row.quality = said(JSText.trim(job.quality?.words ?? ""))
+            if let size = job.totalSize, size.isFinite, size > 0 { row.size = said(Sources.size(size)) }
+            if let notice = self.notice(job, section: section) {
+                row.notice = notice.text
+                if let reason = notice.reason {
+                    //? (after review) it says the error and more: only it is drawn, as sent, where the reason goes -
+                    //? (second review) or, kept off the row, the error is, as sent: nothing to tell, nothing folded
+                    row.noticeIsReason = notice.text != nil
+                    row.reason = reason
+                    row.reasonTell = false
+                    row.reasonDetail = nil
+                }
+            }
+            row.earlier = earlier(job.earlierSources ?? [], noticeFrom: row.notice != nil ? job.notice?.from : nil)
         }
         return row
     }

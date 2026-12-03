@@ -238,6 +238,39 @@ public enum RequestColumns {
     /// A cell with nothing to say: a waiting row's speed, a done one's.
     public static let none = "\u{2014}"
 
+    // MARK: (U2c) the time left, and the row's note - notes/ios.md "Requests say what happened (U2c)"
+
+    /// (U2c) A downloading row's Progress words beside its meter: "3 of 11 · 6 min left" while there is a time left,
+    /// else as before ("3 of 11 files") - cut first either way, their whole the cell's help (`progressHelp`).
+    public static func progressText(_ row: RequestRow) -> String {
+        row.progressLeft ?? row.progressWords ?? ""
+    }
+
+    /// (U2c) The Progress cell's help on a download, whole: "3 of 11 files · 6 min left".
+    public static func progressHelp(_ row: RequestRow) -> String {
+        [row.progressWords, row.timeLeft].compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+
+    /// (U2c) Where the row's note starts: at the album's words - its cell's 10 in, the cover, and the 8 after it (the
+    /// drawing's 40 at Small).
+    public static func noteLeading(_ size: MacRowSize) -> Double {
+        10 + size.requestCover + 8
+    }
+
+    /// (U2c) How wide the note is in a table whose columns are `widths` (`widths(_:size:)`): from the album's words to
+    /// the end of the Speed column, a cell's 10 short of it - every column but the buttons'.
+    public static func noteWidth(_ widths: [Double], size: MacRowSize) -> Double {
+        let before = widths.prefix(Column.allCases.count - 1).reduce(0, +)
+        return max(0, before - noteLeading(size) - 10)
+    }
+
+    /// (U2c) Under the note, before the row's rule.
+    public static let noteBelow: Double = 9         // drawn: Requests .note padding-bottom
+
+    /// (U2c) The selected download's line (RequestSelected): its room above and below its words, and either side.
+    public static let selectedAbove: Double = 9     // drawn: Requests selected line padding 9px
+    public static let selectedSide: Double = 10     // drawn: Requests selected line padding 10px
+
     // MARK: the row's buttons
 
     /// A download's Cancel - Leave where it only withdraws your request (VoiceOver: RequestWords.cancelLabel).
@@ -245,6 +278,78 @@ public enum RequestColumns {
     /// A done row's: its album played from the first song, and its album opened.
     public static let play = "Play"
     public static let open = "Open"
+}
+
+/// (U2c) The Mac's row note: a line under a row's cells, part of the row (one selection, one stripe, one element for
+/// VoiceOver), from the album's words to the end of the Speed column, wrapped whole. It holds the notice - in the second
+/// colour, or in red where it is, or begins with, the row's error (its Progress cell then empty, so it is drawn once) -
+/// and on a Needs attention row with Another source, the next source: "lead - summary". Nil, and the row as tall as
+/// before, with neither.
+public struct RequestNote: Sendable, Equatable {
+    /// The notice, as sent - nil for none.
+    public var notice: String?
+    /// The notice is, or begins with, the row's error: drawn in red, and the Progress cell says nothing.
+    public var red: Bool
+    /// The next source's lead (the first text colour) and its summary (the second), as sent.
+    public var lead: String?
+    public var summary: String?
+
+    public init(notice: String?, red: Bool = false, lead: String? = nil, summary: String? = nil) {
+        self.notice = notice
+        self.red = red
+        self.lead = lead
+        self.summary = summary
+    }
+
+    /// The note `row` takes - `gets`: Get albums (Access `.request`), as Another source is offered.
+    public static func of(_ row: RequestRow, gets: Bool) -> RequestNote? {
+        let next = RequestWords.nextLine(row, gets: gets)
+        guard row.notice != nil || next != nil else { return nil }
+        return RequestNote(notice: row.notice, red: row.notice != nil && row.noticeIsReason,
+                           lead: next?.lead, summary: next?.summary)
+    }
+
+    /// The next source's line in words: "Next: sofaking · FLAC 16/44.1 · 95% - Same quality, songs and edition.".
+    public var next: String? {
+        let parts = [lead, summary].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " - ")
+    }
+}
+
+/// (U2c) The Mac's selected download's line, above the status bar, while a row under Downloading, Waiting or Needs
+/// attention is selected: "Dummy · Portishead · from glassbeads · FLAC 16/44.1 · 318 MB · 2nd try · Earlier: …" - the
+/// quality and size (`facts`) in the readout face, the rest in the words'. Nothing with no selection, or a done row's.
+public struct RequestSelected: Sendable, Equatable {
+    /// "Dummy · Portishead · from glassbeads".
+    public var lead: String
+    /// "FLAC 16/44.1 · 318 MB" - nil with neither.
+    public var facts: String?
+    /// "2nd try · Earlier: glassbeads" - nil with neither.
+    public var rest: String?
+
+    public init(lead: String, facts: String?, rest: String?) {
+        self.lead = lead
+        self.facts = facts
+        self.rest = rest
+    }
+
+    /// The line for the row selected - nil with none, and for a done one.
+    public static func of(_ row: RequestRow?) -> RequestSelected? {
+        guard let row, row.section != .done else { return nil }
+        let lead = [row.title, row.artist, row.from.map { (peer: String) -> String in "from \(peer)" }]
+            .compactMap { $0 }
+            .filter { (words: String) -> Bool in !words.isEmpty }
+            .joined(separator: " \u{00B7} ")
+        let rest = [row.tries, row.earlier].compactMap { $0 }
+        return RequestSelected(lead: lead, facts: row.facts,
+                               rest: rest.isEmpty ? nil : rest.joined(separator: " \u{00B7} "))
+    }
+
+    /// The whole line, in words.
+    public var words: String {
+        [lead, facts, rest].compactMap { $0 }.filter { (words: String) -> Bool in !words.isEmpty }
+            .joined(separator: " \u{00B7} ")
+    }
 }
 
 /// (R8's review) What can be done to a row, each in the app's own words: the Mac's buttons, its ••• and right-click, and
@@ -314,14 +419,18 @@ public enum RequestSpoken {
         row.reason.map { (reason: String) -> String in row.reasonTell && !runs ? "\(reason) \(ErrorWords.tell)" : reason }
     }
 
-    /// The Mac's row, its columns in order: "Dummy, Portishead, from glassbeads, 3 of 11 files, 244 KB/s" - then which
-    /// try and who asked. A done one says how it ended in full ("Downloaded, but not added to your library · 2 hours
-    /// ago"), and `note` (why it couldn't open) after.
-    public static func row(_ row: RequestRow, runs: Bool, note: String? = nil) -> String {
-        var said: [String?] = [row.title, row.artist, row.from.map { (peer: String) -> String in "from \(peer)" }]
+    /// The Mac's row, its columns in order: "Dummy, Portishead, from glassbeads, FLAC 16/44.1 · 318 MB, 3 of 11 files ·
+    /// 6 min left, 244 KB/s" - (U2c) its quality and size after who it comes from, a download's time left after its
+    /// files - then its note (RequestNote: the notice, unless it is the reason already said; the next source, with Get
+    /// albums - `gets`), which try and who asked. A done one says how it ended in full ("Downloaded, but not added to
+    /// your library · 2 hours ago"), and `note` (why it couldn't open) after.
+    public static func row(_ row: RequestRow, runs: Bool, gets: Bool = false, note: String? = nil) -> String {
+        var said: [String?] = [row.title, row.artist, row.from.map { (peer: String) -> String in "from \(peer)" },
+                               row.facts]
         switch row.section {
         case .downloading:
-            said += [row.progressWords, RequestFilter.rate(row).map { (speed: Double) -> String in RequestWords.speed(speed) }]
+            said += [RequestColumns.progressHelp(row),
+                     RequestFilter.rate(row).map { (speed: Double) -> String in RequestWords.speed(speed) }]
         case .waiting:
             said.append(row.progressWords ?? row.brief)
         case .attention:
@@ -329,18 +438,22 @@ public enum RequestSpoken {
         case .done:
             said += [row.line, note]
         }
+        if let shown = RequestNote.of(row, gets: gets) {
+            said += [shown.red ? nil : shown.notice, shown.lead, shown.summary]
+        }
         said += [row.tries, row.askedBy]
         return joined(said)
     }
 
-    /// The phone's card, its lines in order: the title, its line ("Portishead · from glassbeads · 2nd try"), who asked,
-    /// a download's data line, a refusal's reason and a retry's refusal - without Get albums, the line saying so - and
-    /// a done one's `filed` and `note`.
+    /// The phone's card, its lines in order: the title, its line ("Portishead · from glassbeads · 2nd try"), (U2c) its
+    /// quality and size, who it came from before, who asked, a download's data line (its time left last), a refusal's
+    /// reason and a retry's refusal - without Get albums, the line saying so - (U2c) the notice under the card, unless
+    /// the reason said it, and on a refused one the next source (with Get albums); and a done one's `filed` and `note`.
     public static func card(_ row: RequestRow, runs: Bool, gets: Bool, filed: String? = nil, note: String? = nil) -> String {
-        var said: [String?] = [row.title, row.line, row.askedBy]
+        var said: [String?] = [row.title, row.line, row.facts, row.earlier, row.askedBy]
         switch row.section {
         case .downloading:
-            said.append(row.data)
+            said.append(row.dataLine)
         case .waiting:
             break
         case .attention:
@@ -349,12 +462,15 @@ public enum RequestSpoken {
         case .done:
             said += [filed, !runs && row.reasonTell ? ErrorWords.tell : nil, note]
         }
+        if !row.noticeIsReason { said.append(row.notice) }
+        if let next = RequestWords.nextLine(row, gets: gets) { said += [next.lead, next.summary] }
         return joined(said)
     }
 
-    /// The Mac's help over a row's album: its whole title (the cell cuts it short), which try, and who asked - one a line.
+    /// The Mac's help over a row's album: its whole title (the cell cuts it short), (U2c) its quality and size, which
+    /// try, and who asked - one a line.
     public static func help(_ row: RequestRow) -> String {
-        [row.title, row.tries, row.askedBy].compactMap { $0 }.joined(separator: "\n")
+        [row.title, row.facts, row.tries, row.askedBy].compactMap { $0 }.joined(separator: "\n")
     }
 
     static func joined(_ said: [String?]) -> String {

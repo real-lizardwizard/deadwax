@@ -1271,8 +1271,9 @@ TICKING = [
     ("UpNext/UpNextScreen.swift",
      ".font(Platform.mac ? Typeface.Look.text(.chip) : Typeface.Phone.mono(.extraSmall))", None),
     # Requests: a download's progress and its speed, the page's speed in the status bar (the drawing's words)
-    ("Mac/Requests/MacRequestsPage.swift", "Text(row.progressWords ?? \"\")\n                    .font(Typeface.Mac.mono(.label))",
-     None),
+    #? (U2c) its files and its time left, "3 of 11 · 6 min left" (RequestColumns.progressText)
+    ("Mac/Requests/MacRequestsPage.swift",
+     "Text(RequestColumns.progressText(row))\n                    .font(Typeface.Mac.mono(.label))", None),
     ("Mac/Requests/MacRequestsPage.swift",
      "return Text(RequestFilter.speedText(row))\n            .font(Typeface.Mac.mono(.small))", None),
     ("Mac/Requests/MacRequestsPage.swift", "readouts: [RequestWords.speed(RequestFilter.speed(board))]",
@@ -1280,8 +1281,9 @@ TICKING = [
     ("Mac/Components/MacStatusBar.swift",
      "if items.readouts.contains(fact) {\n                    Text(fact).font(Typeface.Mac.mono(.label))",
      "the Mac status bar's speed"),
-    ("Requests/RequestCards.swift", "Text(row.data ?? \" \")\n                                .font(Typeface.Phone.mono(.extraSmall))",
-     None),
+    #? (U2c) the data line with its time left last (RequestRow.dataLine)
+    ("Requests/RequestCards.swift",
+     "Text(row.dataLine ?? \" \")\n                                    .font(Typeface.Phone.mono(.extraSmall))", None),
     #? (One typeface, the rest - 2 Dec) what this device holds, growing as songs come - Settings' Downloads row, the
     #? Mac's This Mac box - is in the words' face now: a fact row's value (test_ios_onetype_rest)
     # Library care's facts: the scan's age - (R13) iLibraryCare's `.mono.xs.q3` beside Rescan the library (its short

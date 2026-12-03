@@ -25,6 +25,12 @@ import SwiftUI
 ///   Same source again is its •••; every row's actions are its right-click too.
 /// - **A row is one element for VoiceOver**: everything it shows, who asked and which try included
 ///   (RequestSpoken.row), its actions named as its buttons are.
+/// - **What happened** (U2c - notes/ios.md "Requests say what happened (U2c)"): a download's Progress says its time
+///   left after its files ("3 of 11 · 6 min left"); a row's note under its cells, part of the row, holds the server's
+///   notice - in red where it is, or begins with, the row's error, its Progress cell then empty - and on a refused
+///   row the next source Another source would take (RequestNote); a row with neither is as tall as before. Above the
+///   status bar, the selected download's line (RequestSelected): who, where from, its quality and size, which try and
+///   who it came from before. Its quality and size are in its help and what VoiceOver hears too.
 /// - **The status bar**: "1 downloading", "2 waiting", "1 needs attention", "3 done", and the speed summed.
 /// - The edges as the phone has them: deadwax out of reach, a look that failed (the rows below as last answered),
 ///   downloads not kept track of, nothing yet.
@@ -254,9 +260,37 @@ struct MacRequestsPage: View {
                     }
                 } else {
                     table(board)
+                    // (U2c) the selected download's line, above the status bar: a done row's, or none, says nothing
+                    if let line = RequestSelected.of(selected.flatMap { (key: String) -> RequestRow? in
+                        Self.byKey(board)[key]
+                    }) {
+                        selectedLine(line)
+                    }
                 }
             }
         }
+    }
+
+    /// (U2c) The selected download's line (RequestSelected): "Dummy · Portishead · from glassbeads · FLAC 16/44.1 · 318
+    /// MB · 2nd try · Earlier: …" - the words' face at .s in the second colour, its quality and size in the readout face,
+    /// as the drawing's panel header has them - wrapped rather than cut, on the frame's rule.
+    private func selectedLine(_ line: RequestSelected) -> some View {
+        let dot = " \u{00B7} "
+        var said = Text(line.lead)
+        if let facts = line.facts {
+            said = Text("\(said)\(Text(verbatim: dot))\(Text(facts).font(Typeface.Mac.mono(.small)))")
+        }
+        if let rest = line.rest {
+            said = Text("\(said)\(Text(verbatim: dot + rest))")
+        }
+        return said
+            .font(Typeface.Mac.text(.small))
+            .foregroundStyle(DWPalette.t2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, CGFloat(RequestColumns.selectedAbove))
+            .padding(.horizontal, CGFloat(RequestColumns.selectedSide))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { DWRule(colour: DWPalette.frame) }
     }
 
     private func note(_ words: String) -> some View {
@@ -423,27 +457,34 @@ struct MacRequestsPage: View {
     private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool) -> some View {
         let on = selected == row.key
         let offered = RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online)
-        // (25 Nov) the cells on one first text baseline: a readout's (M PLUS 1 Code's) shorter line would sit it higher
-        // in a centred row
-        return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            cell(widths[0]) { albumCell(row) }
-            cell(widths[1]) {
-                Text(row.artist)
-                    .font(Typeface.Mac.text(.base))
-                    .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
-                    .lineLimit(1)
+        // (U2c) what happened, under the row's cells and part of the row: with none, the row is as tall as it was
+        let note = RequestNote.of(row, gets: server.access.can(.request))
+        return VStack(alignment: .leading, spacing: 0) {
+            // (25 Nov) the cells on one first text baseline: a readout's (M PLUS 1 Code's) shorter line would sit it
+            // higher in a centred row
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                cell(widths[0]) { albumCell(row) }
+                cell(widths[1]) {
+                    Text(row.artist)
+                        .font(Typeface.Mac.text(.base))
+                        .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
+                        .lineLimit(1)
+                }
+                cell(widths[2]) {
+                    Text(row.from ?? "")
+                        .font(Typeface.Mac.mono(.small))
+                        .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
+                        .lineLimit(1)
+                }
+                cell(widths[3]) { progressCell(row) }
+                cell(widths[4]) { speedCell(row) }
+                cell(widths[5], alignment: .trailing) { buttons(row) }
             }
-            cell(widths[2]) {
-                Text(row.from ?? "")
-                    .font(Typeface.Mac.mono(.small))
-                    .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
-                    .lineLimit(1)
+            .frame(height: CGFloat(rowSize.requestRowHeight))
+            if let note {
+                rowNote(note, widths: widths, on: on)
             }
-            cell(widths[3]) { progressCell(row) }
-            cell(widths[4]) { speedCell(row) }
-            cell(widths[5], alignment: .trailing) { buttons(row) }
         }
-        .frame(height: CGFloat(rowSize.requestRowHeight))
         .foregroundStyle(on ? DWPalette.selt : DWPalette.head)
         .background {
             if on {
@@ -466,13 +507,51 @@ struct MacRequestsPage: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(RequestSpoken.row(row, runs: server.access.seesDetail, note: openNote(row)))
+        .accessibilityLabel(RequestSpoken.row(row, runs: server.access.seesDetail, gets: server.access.can(.request),
+                                              note: openNote(row)))
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityActions {
             ForEach(offered, id: \.self) { (action: RequestAction) in
                 Button(action.words(row)) { act(action, row) }
             }
         }
+    }
+
+    /// (U2c) A row's note (RequestNote), under its cells: from the album's words to the end of the Speed column
+    /// (RequestColumns.noteLeading and noteWidth), in the words' face at .s, wrapped whole and never cut - the notice as
+    /// the server sent it in the second colour (in red where it is, or begins with, the row's error, its Progress cell
+    /// then empty, so it is drawn once), and the next source's lead in the first text colour, " - ", its summary in the
+    /// second.
+    private func rowNote(_ note: RequestNote, widths: [CGFloat], on: Bool) -> some View {
+        let columns = widths.map { (width: CGFloat) -> Double in Double(width) }
+        return VStack(alignment: .leading, spacing: 2) {
+            if let notice = note.notice {
+                Text(notice)
+                    .foregroundStyle(note.red ? DWPalette.redChipText : on ? DWPalette.selt : DWPalette.t2)
+            }
+            if let next = nextWords(note, on: on) {
+                // one Text, so it wraps as a sentence
+                next
+            }
+        }
+        .font(Typeface.Mac.text(.small))
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: CGFloat(RequestColumns.noteWidth(columns, size: rowSize)), alignment: .leading)
+        .padding(.leading, CGFloat(RequestColumns.noteLeading(rowSize)))
+        .padding(.bottom, CGFloat(RequestColumns.noteBelow))
+    }
+
+    /// (U2c) The note's next source: "lead - summary", each as sent - the lead in the first text colour, the dash in the
+    /// third, the summary in the second; either alone where only it was sent.
+    private func nextWords(_ note: RequestNote, on: Bool) -> Text? {
+        let lead = note.lead.map { (words: String) -> Text in
+            Text(words).foregroundStyle(on ? DWPalette.selt : DWPalette.text)
+        }
+        let summary = note.summary.map { (words: String) -> Text in
+            Text(words).foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
+        }
+        guard let lead, let summary else { return lead ?? summary }
+        return Text("\(lead)\(Text(verbatim: " - ").foregroundStyle(on ? DWPalette.selt : DWPalette.t3))\(summary)")
     }
 
     private func cell<Content: View>(_ width: CGFloat, alignment: Alignment = .leading,
@@ -520,13 +599,14 @@ struct MacRequestsPage: View {
                 DWMeter(fraction: row.progress / 100)
                     .frame(minWidth: CGFloat(RequestColumns.meterLeast))
                     .centredOnWords(CGFloat(Typeface.Mac.Size.base.rawValue))
-                Text(row.progressWords ?? "")
+                // (U2c) "3 of 11 · 6 min left" while there is a time left: cut first, whole in the help
+                Text(RequestColumns.progressText(row))
                     .font(Typeface.Mac.mono(.label))
                     .foregroundStyle(DWPalette.t2)
                     .lineLimit(1)
                     .layoutPriority(1)
             }
-            .help(row.progressWords ?? "")
+            .help(RequestColumns.progressHelp(row))
         case .waiting:
             let words = row.progressWords ?? row.brief
             Text(words)
@@ -537,7 +617,8 @@ struct MacRequestsPage: View {
         case .attention:
             let runs = server.access.seesDetail
             let reason = RequestSpoken.reason(row, runs: runs)
-            Text(row.problem ?? reason ?? "")
+            // (U2c) a notice that is the error, or begins with it, is the row's note, in red: drawn there, once
+            Text(row.problem ?? (row.noticeIsReason ? nil : reason) ?? "")
                 .font(Typeface.Mac.text(.base))
                 .foregroundStyle(DWPalette.redChipText)
                 .lineLimit(1)

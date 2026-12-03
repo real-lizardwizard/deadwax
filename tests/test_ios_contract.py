@@ -1502,7 +1502,12 @@ def _jobs_row_keys() -> tuple[set[str], set[str]]:
     assert '**({"manual": True} if job.get("manual") else {})' in source
     #? (2.1.40, slice A2) and, once filed, what it was filed as - only on a manual row the store still has
     assert '**({"filed_as": filed[job["album_id"]]} if job.get("manual") and job.get("album_id") in filed' in source
-    return always | summary | person | {"alternatives_left", "library", "requested_by", "manual", "filed_as"}, always
+    #? (damaged downloads; read by the apps since U2c) what happened - only with one - and the source Another source
+    #? would move it to - only where it can
+    assert '**({"notice": job["notice"]} if job.get("notice") else {})' in source
+    assert '**({"next_source": upcoming[job["id"]]} if job["id"] in upcoming else {})' in source
+    return always | summary | person | {"alternatives_left", "library", "requested_by", "manual", "filed_as", "notice",
+                                        "next_source"}, always
 
 
 def test_a_download_is_read_as_the_jobs_route_sends_it():
@@ -1559,6 +1564,10 @@ def test_the_jobs_route_answers_what_the_app_decodes(monkeypatch, tmp_path):
         failed = await store.create_job("erin", "share\\Dummy", files, release,
                                         [{"username": "carol", "directory": "x", "files": files}])
         await store.update_status(failed, "failed", "the peer went offline")
+        #? (U2c) what happened, as the poller says it (tests/test_ios_requests_said.py has the poller write it)
+        await store.set_notice(failed, {"kind": "damaged", "text": "The copy from erin was damaged (1 of 2 songs is cut "
+                                        "short). Now coming from carol.", "from": "erin", "to": "carol",
+                                        "reason": "1 of 2 songs is cut short"})
 
     asyncio.run(jobs())
     app = start()
@@ -1578,6 +1587,10 @@ def test_the_jobs_route_answers_what_the_app_decodes(monkeypatch, tmp_path):
     queued = next(row for row in rows if row["status"] == "queued")
     assert (queued["queue_position"], queued["matched"], queued["files_total"]) == (4, True, 2)
     assert next(row for row in rows if row["status"] == "failed")["alternatives_left"] == 1
+    # (U2c) the notice and the next source on the failed one alone; quality, size and earlier sources on every row
+    assert [row["notice"]["from"] for row in rows if "notice" in row] == ["erin"]
+    assert [row["next_source"]["username"] for row in rows if "next_source" in row] == ["carol"]
+    assert all({"quality", "total_size", "earlier_sources"} <= set(row) for row in rows)
     # the manual one marked, and only it: every other row as it always was, without the key
     assert [row["status"] for row in rows if "manual" in row] == ["organized"]
     assert next(row for row in rows if row["status"] == "organized")["manual"] is True

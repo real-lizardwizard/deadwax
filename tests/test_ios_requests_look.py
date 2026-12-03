@@ -176,9 +176,10 @@ def test_the_cards_are_flat_and_square():
 def test_the_cards_say_what_the_drawing_says():
     cards = bare(source(CARDS))
     job = flat(body(cards, "struct JobCardView: View {"))
-    # the data line, "3 of 11 files · 244 KB/s": mono at .xs (.dw.ph's 12), one line, always drawn
-    assert ('Text(row.data ?? " ") .font(Typeface.Phone.mono(.extraSmall)) .foregroundStyle(DWPalette.t2) '
-            ".lineLimit(1)") in job
+    # the data line, "3 of 11 files · 244 KB/s": mono at .xs (.dw.ph's 12), always drawn - (U2c) its time left last,
+    # wrapping to a second line rather than cut (tests/test_ios_requests_said.py)
+    assert ('Text(row.dataLine ?? " ") .font(Typeface.Phone.mono(.extraSmall)) .foregroundStyle(DWPalette.t2) '
+            ".fixedSize(horizontal: false, vertical: true)") in job
     assert phone_look.px(phone_look.css(".xs", "font-size")) == 12
     # the meter under the lines, 5 from them (its margin-top), only while downloading
     assert re.search(r"if downloading \{ DWMeter\(fraction: row\.progress / 100\) "
@@ -365,7 +366,7 @@ def test_nothing_in_the_macs_progress_column_draws_past_it():
     # test_ios_readout_rows.py)
     assert ("DWMeter(fraction: row.progress / 100) .frame(minWidth: CGFloat(RequestColumns.meterLeast)) "
             ".centredOnWords(CGFloat(Typeface.Mac.Size.base.rawValue)) "
-            'Text(row.progressWords ?? "") .font(Typeface.Mac.mono(.label)) .foregroundStyle(DWPalette.t2) '
+            "Text(RequestColumns.progressText(row)) .font(Typeface.Mac.mono(.label)) .foregroundStyle(DWPalette.t2) "
             ".lineLimit(1) .layoutPriority(1)") in progress
     # the chip (DWChip's fixed size) first, what's beside it giving way
     assert ".good : .caution) .layoutPriority(1)" in progress
@@ -561,7 +562,8 @@ def test_a_row_is_one_element_for_voiceover_its_actions_its_buttons():
     assert ("let offered = RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online)"
             in row)
     assert (".accessibilityElement(children: .ignore) .accessibilityLabel(RequestSpoken.row(row, runs: "
-            "server.access.seesDetail, note: openNote(row))) .accessibilityAddTraits(on ? .isSelected : []) "
+            "server.access.seesDetail, gets: server.access.can(.request), note: openNote(row))) "
+            ".accessibilityAddTraits(on ? .isSelected : []) "
             ".accessibilityActions { ForEach(offered, id: \\.self) { (action: RequestAction) in "
             "Button(action.words(row)) { act(action, row) } } }") in row
     assert ".accessibilityElement(children: .contain)" not in page
