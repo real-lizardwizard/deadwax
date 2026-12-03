@@ -282,13 +282,13 @@ public enum RequestColumns {
 
 /// (U2c) The Mac's row note: a line under a row's cells, part of the row (one selection, one stripe, one element for
 /// VoiceOver), from the album's words to the end of the Speed column, wrapped whole. It holds the notice - in the second
-/// colour, or in red where it is the row's error too (its Progress cell then empty, so it is drawn once) - and on a
-/// Needs attention row with Another source, the next source: "lead - summary". Nil, and the row as tall as before, with
-/// neither.
+/// colour, or in red where it is, or begins with, the row's error (its Progress cell then empty, so it is drawn once) -
+/// and on a Needs attention row with Another source, the next source: "lead - summary". Nil, and the row as tall as
+/// before, with neither.
 public struct RequestNote: Sendable, Equatable {
     /// The notice, as sent - nil for none.
     public var notice: String?
-    /// The notice is the row's error: drawn in red, and the Progress cell says nothing.
+    /// The notice is, or begins with, the row's error: drawn in red, and the Progress cell says nothing.
     public var red: Bool
     /// The next source's lead (the first text colour) and its summary (the second), as sent.
     public var lead: String?

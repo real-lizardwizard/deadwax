@@ -2335,12 +2335,16 @@ reads as it did before). On a card still downloading, waiting or needing attenti
 - **The time left** on a download, last on the line under the bar: "under a minute left", "6 min left", "1 hr 20
   min left" - what is still to come at the speed the line shows, in whole minutes rounded up. Nothing while there's
   no speed yet, while deadwax doesn't know the download's size (an older deadwax), while it's being filed or while
-  it's being cancelled.
+  it's being cancelled - nor once some of its files have failed ("2 failed" in the line), since those never come and
+  the count would never reach its end.
 - **What happened**, under the cover and the words, across the card, in grey: deadwax's own message, as it sends it
   - "The copy from glassbeads was damaged (extra data after the end of 3 of 11 songs). Now coming from sofaking, as
   good a match: same quality, songs and edition." (see [When a download arrives
-  damaged](downloading.md#when-a-download-arrives-damaged)). On a card needing attention whose message is also why
-  it stopped ("… and there is no other source."), the red line says it, once.
+  damaged](downloading.md#when-a-download-arrives-damaged)). On a card needing attention whose message is why it
+  stopped, or begins with it ("… and there is no other source.", "…, and the sources asked next wouldn't send it;
+  asking the next."), the red line is the message, once. The one message not shown on the card is the one saying
+  slskd couldn't be reached to ask the next source - that's for whoever runs deadwax, in the event log; the red line
+  says the damage, and deadwax asks again by itself.
 - **The next source**, on a card needing attention, between the reason and the buttons - only where **Another
   Source** is offered, so only with **Get albums**: deadwax's own words for it, "Next: sofaking · MP3 320 · 91%" and
   under it, in grey, how it compares - "A weaker match: MP3 320, was FLAC 16/44.1 · match 91%, was 100% …" or "Same
@@ -2352,11 +2356,11 @@ VoiceOver hears all of it with the card, in the order it's drawn.
 · 6 min left" - cut short first where the column is narrow, whole when you hold the pointer over it). Under a row's
 cells, as part of the row - one selection, one stripe - a note, from the album's name to the end of the Speed column,
 wrapped whole: deadwax's message in grey, and on a row needing attention the next source ("Next: sofaking · MP3 320 ·
-91% - A weaker match: …"). A message that is also why it stopped is the note, in red, and Progress says nothing for
-that row. A row with neither is as tall as before. Select a downloading, waiting or refused row and a line above the
-status bar reads "Dummy · Portishead · from glassbeads · FLAC 16/44.1 · 318 MB · 2nd try · Earlier: blueberry_jam" -
-nothing with no row selected, or a Done one. Each row's quality and size are in its help (hold the pointer over the
-album) and in what VoiceOver hears of it.
+91% - A weaker match: …"). A message that is why it stopped, or begins with it, is the note, in red, and Progress
+says nothing for that row. A row with neither is as tall as before. Select a downloading, waiting or refused row and a
+line above the status bar reads "Dummy · Portishead · from glassbeads · FLAC 16/44.1 · 318 MB · 2nd try · Earlier:
+blueberry_jam" - nothing with no row selected, or a Done one. Each row's quality and size are in its help (hold the
+pointer over the album) and in what VoiceOver hears of it.
 
 With logins on, a row says who else is waiting for it: "Someone else asked for it too" - and, for an admin, who
 ("Asked by you and ethan", or "Nobody is waiting for this any more").
@@ -9035,8 +9039,8 @@ seen yet - say if any read wrong.
 - **801 The time left.** **Not done yet.** The line under a download's bar ends with its time left: "3 of 11 files ·
   244 KB/s · 6 min left". Watch it for a minute: does it count down about as the download comes, and say "under a
   minute left" near the end? Nothing while the line has no speed yet, nor once it says "adding to your library…", nor
-  while it's "cancelling…"; none on a waiting card. At the largest text size the line wraps to a second line, never
-  cut.
+  while it's "cancelling…", nor once it says "2 failed" (the peer refused some of its files - the Mac's Progress the
+  same); none on a waiting card. At the largest text size the line wraps to a second line, never cut.
 - **802 Who it came from before.** **Not done yet.** On a card needing attention, tap **Another Source**. Once it's
   coming from the new source, its card reads "Earlier: " and the source it left, under its quality and size - and
   "2nd try" is still in the line above.
@@ -9049,13 +9053,17 @@ seen yet - say if any read wrong.
   was damaged"): its card says deadwax's message under the cover and the words, across the card, in grey, word for
   word as the event log has it, and the source it was refused from in its earlier line without "(damaged: …)". One
   with no other source left needs attention with the message as its red reason line - said once, with no grey copy
-  under it.
+  under it. One whose next sources wouldn't send it ("…, and the sources asked next wouldn't send it; asking the
+  next.") the same: the whole message is its red line, once - not its first half in red with the whole of it in
+  grey under it. If slskd itself can't be reached while it asks (the event log says "slskd couldn't be reached to ask
+  the next source"), the card has no grey message: only the red "The copy from … was damaged (…)." and the buttons.
 - **805 The Mac's rows.** **Not done yet.** On the Mac, a download's Progress reads "3 of 11 · 6 min left" (hold the
   pointer over it for "3 of 11 files · 6 min left"). A row with deadwax's message or a next source has a note under
   its cells, from the album's name to the end of the Speed column, wrapped whole: a click anywhere on the row, the
   note too, selects the whole row, and the stripe and the selection cover both. "Next: …" in white, " - " and how it
-  compares in grey. A refused row whose message is why it stopped has it in red in the note and nothing in
-  Progress. Every other row is as tall as before.
+  compares in grey. A refused row whose message is why it stopped, or begins with it ("…, and the sources asked
+  next wouldn't send it; asking the next."), has it in red in the note and nothing in Progress. Every other row is
+  as tall as before.
 - **806 The selected download's line.** **Not done yet.** Select a downloading row: above the status bar, "Dummy ·
   Portishead · from glassbeads · FLAC 16/44.1 · 318 MB" (the quality and size in the readout face), then which try and
   "Earlier: …" where it has them, wrapping in a narrow window rather than cut. A waiting and a refused row the same;

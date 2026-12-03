@@ -525,7 +525,8 @@ public struct RequestRow: Sendable, Equatable, Identifiable {
     /// (U2c) What deadwax did of itself - a damaged copy refused - in the server's sentence, as sent and never titled
     /// (RequestWords.notice). Nil for none, and on a done row.
     public var notice: String?
-    /// (U2c) The notice is the row's error too: its red reason line says it, so it is drawn there, once.
+    /// (U2c) The notice is the row's error, or begins with it (after review: RequestWords.beginsWithError) - the row's
+    /// red reason line is then the notice, as sent, and it is drawn there, once.
     public var noticeIsReason: Bool = false
     /// (U2c) The source Another source would move it to, as deadwax describes it - set only where Another source is
     /// (`nextPeer`); drawn only for someone who can Get (RequestWords.nextLine).
@@ -942,14 +943,48 @@ public enum RequestWords {
         return rest == 0 ? "\(hours) hr left" : "\(hours) hr \(rest) min left"
     }
 
-    /// The notice as a row draws it (the web's requestsView.ts noticeWords, its rule): the server's sentence as sent -
-    /// never titled - where a listener may read it (none of deadwax's plumbing in it: ErrorWords.plumbing), on a row
-    /// still going or stopped; a done row is as it was. `reason`: it is the row's error too, which the row's red reason
-    /// line says - drawn once, there.
+    /// The notice as a row draws it: the server's sentence as sent - never titled - on a row still going or stopped; a
+    /// done row is as it was, and one `noticeHidden` keeps off the row is none. `reason`: on a row needing attention,
+    /// it begins with the row's error (`beginsWithError`) - it says the error and more - so it is the row's red reason
+    /// line, drawn once, there.
     public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String, reason: Bool)? {
-        let text = JSText.trim(job.notice?.text ?? "")
-        guard !text.isEmpty, section != .done, !ErrorWords.plumbing(text) else { return nil }
-        return (text, section == .attention && text == JSText.trim(job.error ?? ""))
+        guard let sent = job.notice, section != .done else { return nil }
+        let text = JSText.trim(sent.text)
+        guard !text.isEmpty, !noticeHidden(sent, text: text) else { return nil }
+        return (text, section == .attention && beginsWithError(text, error: job.error))
+    }
+
+    /// (U2c, after review - App Design's ruling 1, 2 Dec; James's to overrule) Whether a notice is kept off the row -
+    /// the web's requestsView.ts noticeText (2.1.67), its rule exactly. A damaged copy's - the one kind deadwax sends -
+    /// is drawn as sent unless, its `from` and then its `to` name taken out of it, it names slskd (the word, in any
+    /// case): "… slskd couldn't be reached to ask the next source; it asks again shortly." is the event log's, and the
+    /// row's red reason says the damage. Nothing else of ErrorWords.plumbing is asked of it: a peer named FLAC_HUNTER
+    /// or SoundError, or a song called "Trial and Error" in the comparison, is the server's own sentence, a listener's
+    /// words. A notice of any other kind is held to ErrorWords.safeWords, as every server sentence is.
+    static func noticeHidden(_ notice: DownloadNotice, text: String) -> Bool {
+        guard notice.kind == "damaged" else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }
+        //? the names out first (the web's split(name).join('')): a peer whose own name has slskd in it is still drawn
+        let names = [notice.from, notice.to].compactMap { $0 }.filter { !$0.isEmpty }
+        let rest = names.reduce(text) { (words: String, name: String) -> String in
+            words.replacingOccurrences(of: name, with: "")
+        }
+        return slskdWord.test(rest)
+    }
+
+    /// The word slskd, in any case (errorWords.ts PLUMBING's /\bslskd\b/i, its half).
+    static let slskdWord = JSRegex(#"(?<![A-Za-z0-9_])[Ss][Ll][Ss][Kk][Dd](?![A-Za-z0-9_])"#)
+
+    /// (U2c, after review - App Design's ruling 2, 2 Dec; James's to overrule) Whether a notice begins with the row's
+    /// error - the web's requestsView.ts noticeIsError (2.1.67), its rule exactly: "The copy from glassbeads was
+    /// damaged (…), and the sources asked next wouldn't send it; asking the next." begins with "The copy from
+    /// glassbeads was damaged (…)." - the error trimmed, one final full stop dropped, and the notice (trimmed already)
+    /// compared as sent, no case folded. An empty or missing error never makes a notice the error. A notice that is
+    /// the error is one that begins with it.
+    static func beginsWithError(_ text: String, error: String?) -> Bool {
+        var words = JSText.trim(error ?? "")
+        if words.hasSuffix(".") { words.removeLast() }
+        guard !text.isEmpty, !words.isEmpty else { return false }
+        return text.utf16.starts(with: words.utf16)
     }
 
     /// The next source as drawn: only where Another source is offered - the row's (`next` is set only beside
@@ -1087,8 +1122,11 @@ public enum RequestWords {
                 row.data = [files(done, total), failed, rate].compactMap { $0 }.joined(separator: " \u{00B7} ")
                 row.progressWords = [files(done, total), failed].compactMap { $0 }.joined(separator: " \u{00B7} ")
                 //? (U2c) the time left, at the very speed the data line says - only while bytes move, never while it is
-                //? filed or cancelled; the web's data line is as it was (the vectors), the phone adds it (dataLine)
-                row.timeLeft = timeLeft(size: job.totalSize, bytes: job.bytesTransferred, speed: speed)
+                //? filed or cancelled; the web's data line is as it was (the vectors), the phone adds it (dataLine).
+                //? (after review - App Design's ruling 3) none once files failed: they never come, so the count would
+                //? never reach its end - a guess, and nothing is guessed
+                row.timeLeft = (job.filesFailed ?? 0) > 0
+                    ? nil : timeLeft(size: job.totalSize, bytes: job.bytesTransferred, speed: speed)
                 row.progressLeft = row.timeLeft.map {
                     ["\(done) of \(total)", failed, $0].compactMap { $0 }.joined(separator: " \u{00B7} ")
                 }
@@ -1170,6 +1208,12 @@ public enum RequestWords {
             if let notice = self.notice(job, section: section) {
                 row.notice = notice.text
                 row.noticeIsReason = notice.reason
+                if notice.reason {
+                    //? (after review) it says the error and more: only it is drawn, as sent, where the reason goes
+                    row.reason = notice.text
+                    row.reasonTell = false
+                    row.reasonDetail = nil
+                }
             }
             row.earlier = earlier(job.earlierSources ?? [], noticeFrom: row.notice != nil ? job.notice?.from : nil)
         }

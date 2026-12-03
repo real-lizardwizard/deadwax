@@ -27,10 +27,10 @@ import SwiftUI
 ///   (RequestSpoken.row), its actions named as its buttons are.
 /// - **What happened** (U2c - notes/ios.md "Requests say what happened (U2c)"): a download's Progress says its time
 ///   left after its files ("3 of 11 · 6 min left"); a row's note under its cells, part of the row, holds the server's
-///   notice - in red where it is the row's error, its Progress cell then empty - and on a refused row the next source
-///   Another source would take (RequestNote); a row with neither is as tall as before. Above the status bar, the
-///   selected download's line (RequestSelected): who, where from, its quality and size, which try and who it came from
-///   before. Its quality and size are in its help and what VoiceOver hears too.
+///   notice - in red where it is, or begins with, the row's error, its Progress cell then empty - and on a refused
+///   row the next source Another source would take (RequestNote); a row with neither is as tall as before. Above the
+///   status bar, the selected download's line (RequestSelected): who, where from, its quality and size, which try and
+///   who it came from before. Its quality and size are in its help and what VoiceOver hears too.
 /// - **The status bar**: "1 downloading", "2 waiting", "1 needs attention", "3 done", and the speed summed.
 /// - The edges as the phone has them: deadwax out of reach, a look that failed (the rows below as last answered),
 ///   downloads not kept track of, nothing yet.
@@ -519,8 +519,9 @@ struct MacRequestsPage: View {
 
     /// (U2c) A row's note (RequestNote), under its cells: from the album's words to the end of the Speed column
     /// (RequestColumns.noteLeading and noteWidth), in the words' face at .s, wrapped whole and never cut - the notice as
-    /// the server sent it in the second colour (in red where it is the row's error, its Progress cell then empty, so it
-    /// is drawn once), and the next source's lead in the first text colour, " - ", its summary in the second.
+    /// the server sent it in the second colour (in red where it is, or begins with, the row's error, its Progress cell
+    /// then empty, so it is drawn once), and the next source's lead in the first text colour, " - ", its summary in the
+    /// second.
     private func rowNote(_ note: RequestNote, widths: [CGFloat], on: Bool) -> some View {
         let columns = widths.map { (width: CGFloat) -> Double in Double(width) }
         return VStack(alignment: .leading, spacing: 2) {
@@ -616,7 +617,7 @@ struct MacRequestsPage: View {
         case .attention:
             let runs = server.access.seesDetail
             let reason = RequestSpoken.reason(row, runs: runs)
-            // (U2c) a notice that is the error too is the row's note, in red: drawn there, once
+            // (U2c) a notice that is the error, or begins with it, is the row's note, in red: drawn there, once
             Text(row.problem ?? (row.noticeIsReason ? nil : reason) ?? "")
                 .font(Typeface.Mac.text(.base))
                 .foregroundStyle(DWPalette.redChipText)

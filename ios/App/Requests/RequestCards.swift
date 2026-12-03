@@ -138,7 +138,8 @@ private struct CardFacts: View {
 }
 
 /// (U2c) What happened, under a card's cover and words, across the card (`.s.q`): the notice as the server sent it,
-/// never titled, in the second colour - never where it is the row's error, which the red reason line says, once.
+/// never titled, in the second colour - never where it is, or begins with, the row's error: the red reason line is
+/// then the notice, said once.
 private struct CardNotice: View {
     let row: RequestRow
 
@@ -321,7 +322,8 @@ struct AttentionCardView: View {
                         if let askedBy = row.askedBy {
                             CardLine(words: askedBy)
                         }
-                        // a notice that is the error too is this line, as sent: drawn once (CardNotice draws no copy)
+                        // a notice that is the error, or begins with it, is this line, as sent: drawn once
+                        // (CardNotice draws no copy)
                         if let reason = row.reason {
                             ReasonLine(text: row.reasonTell && !runs ? "\(reason) \(ErrorWords.tell)" : reason,
                                        detail: runs ? row.reasonDetail : nil)

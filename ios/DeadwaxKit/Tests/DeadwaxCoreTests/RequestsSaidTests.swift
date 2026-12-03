@@ -49,6 +49,7 @@ import Testing
         let said = try Self.said()
         #expect(Set(said.keys) == ["moved on, downloading", "no other source", "a stop, and a weaker next source",
                                    "the next ones asked wouldn't send it", "moved by hand after a damaged copy, waiting",
+                                   "slskd couldn't be reached", "names that read as plumbing, moved on",
                                    "an older server's row"])
         let moved = try Self.job("moved on, downloading")
         #expect(moved.quality == DownloadQuality(words: "FLAC 16/44.1"))
@@ -218,6 +219,25 @@ import Testing
         #expect(RequestColumns.progressHelp(row) == "3 of 11 files \u{00B7} 16 min left")
     }
 
+    @Test func noTimeLeftOnceFilesHaveFailed() throws {
+        // (after review - App Design's ruling 3) the files that failed never come: a count that never reaches its end
+        // is a guess, and nothing is guessed
+        func row(failed: Int?) throws -> RequestRow {
+            try Self.row(DownloadJob(id: 13, status: "downloading", artist: "A", album: "B", username: "c",
+                                     bytesTransferred: 102_940_137, filesDone: 3, filesTotal: 11, filesFailed: failed,
+                                     totalSize: 333_447_169))
+        }
+        let failed = try row(failed: 2)
+        #expect(failed.timeLeft == nil && failed.progressLeft == nil)
+        #expect(failed.dataLine == "3 of 11 files \u{00B7} 2 failed \u{00B7} 244 KB/s")
+        #expect(RequestColumns.progressText(failed) == "3 of 11 files \u{00B7} 2 failed")
+        #expect(RequestColumns.progressHelp(failed) == "3 of 11 files \u{00B7} 2 failed")
+        #expect(!RequestSpoken.row(failed, runs: false).contains("left"))
+        // none failed, or none said: the time left, as before
+        #expect(try row(failed: 0).timeLeft == "16 min left")
+        #expect(try row(failed: nil).timeLeft == "16 min left")
+    }
+
     @Test func noTimeLeftWithNoSpeedNoSizeWhileFiledCancelledOrWaiting() throws {
         let moved = try Self.job("moved on, downloading")
         let still = try Self.row(moved, speed: nil)
@@ -260,26 +280,166 @@ import Testing
         #expect(Self.count(text, in: RequestSpoken.row(row, runs: false, gets: true)) == 1)
         // the Mac: the note holds it, in red - its Progress cell empty
         #expect(RequestNote.of(row, gets: true) == RequestNote(notice: text, red: true))
-        // one that isn't: the red reason and the notice, both
-        let asking = try Self.row(try Self.job("the next ones asked wouldn't send it"))
-        #expect(asking.notice != nil && !asking.noticeIsReason && asking.reason != asking.notice)
-        let card = RequestSpoken.card(asking, runs: false, gets: true)
+        // (after review - App Design's ruling 2) one that begins with the error's words, its final full stop dropped:
+        // it says the error and more, so only it is drawn - where the reason goes, in red - and said once
+        let job2 = try Self.job("the next ones asked wouldn't send it")
+        let asking = try Self.row(job2)
         let notice = try #require(asking.notice)
-        let reason = try #require(asking.reason)
-        #expect(Self.count(notice, in: card) == 1 && Self.count(reason, in: card) == 1)
-        #expect(RequestNote.of(asking, gets: true)?.red == false)
+        let error = try #require(job2.error)
+        #expect(error.hasSuffix(").") && notice != error && notice.hasPrefix(String(error.dropLast())))
+        #expect(asking.noticeIsReason && asking.reason == notice && !asking.reasonTell && asking.reasonDetail == nil)
+        let words = String(error.dropLast())
+        let card = RequestSpoken.card(asking, runs: false, gets: true)
+        #expect(Self.count(notice, in: card) == 1 && Self.count(words, in: card) == 1 && !card.contains(error))
+        let spoken = RequestSpoken.row(asking, runs: false, gets: true)
+        #expect(Self.count(notice, in: spoken) == 1 && Self.count(words, in: spoken) == 1)
+        // the Mac: the note holds it, in red, with the next source after it - its Progress cell empty
+        let note = try #require(RequestNote.of(asking, gets: true))
+        #expect(note.notice == notice && note.red && note.lead != nil)
+        // one that doesn't begin with it: the red reason and the notice, both
+        let apart = try Self.row(DownloadJob(id: 14, status: "failed", artist: "A", album: "B", username: "sofaking",
+                                             error: "the peer refused to send it",
+                                             notice: DownloadNotice(text: "The copy from glassbeads was damaged "
+                                                 + "(1 of 3 songs is cut short). Now coming from sofaking.",
+                                                                    from: "glassbeads", to: "sofaking")))
+        let why = try #require(apart.reason)
+        #expect(apart.notice != nil && !apart.noticeIsReason && why == ErrorWords.jobErrorWords("the peer refused to send it").text)
+        #expect(RequestNote.of(apart, gets: true)?.red == false)
+        let both = RequestSpoken.card(apart, runs: false, gets: true)
+        #expect(Self.count(apart.notice ?? "-", in: both) == 1 && Self.count(why, in: both) == 1)
     }
 
-    @Test func noNoticeOnADoneRowNorOneWithDeadwaxsPlumbingInIt() throws {
+    @Test func aNoticeBeginsWithTheErrorsWordsTrimmedNeverFolded() {
+        // the web's noticeIsError (2.1.67), exactly: the error trimmed, one final full stop dropped, a non-empty error
+        let notice = "The copy from glassbeads was damaged (1 of 3 songs is cut short), and the sources asked next "
+            + "wouldn't send it; asking the next."
+        let said = "The copy from glassbeads was damaged (1 of 3 songs is cut short)"
+        // the error's words: its final full stop dropped - one, and only a final one
+        #expect(RequestWords.beginsWithError(notice, error: said + "."))
+        #expect(RequestWords.beginsWithError(notice, error: said))
+        #expect(RequestWords.beginsWithError("It stopped.", error: "It stopped."))
+        #expect(!RequestWords.beginsWithError(notice, error: said + ".."))
+        // the error trimmed first - its spaces, then its full stop
+        #expect(RequestWords.beginsWithError(notice, error: " " + said + ". \n"))
+        // no case folded
+        #expect(!RequestWords.beginsWithError(notice, error: "t" + said.dropFirst() + "."))
+        // an empty or missing error never makes a notice the error; nor is an empty notice ever one
+        #expect(!RequestWords.beginsWithError(notice, error: nil))
+        #expect(!RequestWords.beginsWithError(notice, error: ""))
+        #expect(!RequestWords.beginsWithError(notice, error: "  "))
+        #expect(!RequestWords.beginsWithError(notice, error: "."))
+        #expect(!RequestWords.beginsWithError(notice, error: " . "))
+        #expect(!RequestWords.beginsWithError("", error: "It stopped."))
+        #expect(!RequestWords.beginsWithError("It stopped.", error: "It stopped, and more."))
+        // on a row: a notice sent with spaces round it, and an error with them, still the reason
+        let row = try? Self.row(DownloadJob(id: 18, status: "failed", artist: "A", album: "B", username: "glassbeads",
+                                            error: " " + said + ". ",
+                                            notice: DownloadNotice(text: "  " + notice + " ", from: "glassbeads")))
+        #expect(row?.noticeIsReason == true && row?.reason == notice && row?.notice == notice)
+    }
+
+    @Test func aNoticeThatBeginsWithTheErrorIsTheReasonOnlyOnARowNeedingAttention() throws {
+        // a row still coming has no reason line: its notice is drawn as a notice, whatever its error was
+        let coming = try Self.row(DownloadJob(id: 15, status: "queued", artist: "A", album: "B", username: "sofaking",
+                                              error: "The copy from glassbeads was damaged.",
+                                              notice: DownloadNotice(text: "The copy from glassbeads was damaged. Now "
+                                                  + "coming from sofaking.", from: "glassbeads", to: "sofaking")))
+        #expect(coming.section == .waiting && coming.notice != nil && !coming.noticeIsReason)
+        // a damaged copy's error ErrorWords would have hidden (a name in capitals with an underscore): the notice it
+        // begins is drawn as sent, in its place, with nothing to tell whoever runs deadwax
+        let sentence = "The copy from FLAC_HUNTER was damaged (1 of 11 songs is cut short) and there is no other source."
+        let hunter = try Self.row(DownloadJob(id: 16, status: "failed", artist: "A", album: "B", username: "FLAC_HUNTER",
+                                              error: sentence,
+                                              notice: DownloadNotice(text: sentence, from: "FLAC_HUNTER")))
+        #expect(ErrorWords.jobErrorWords(sentence).text != sentence)
+        #expect(hunter.noticeIsReason && hunter.reason == sentence && !hunter.reasonTell && hunter.reasonDetail == nil)
+        #expect(RequestSpoken.reason(hunter, runs: false) == sentence && RequestSpoken.reason(hunter, runs: true) == sentence)
+    }
+
+    @Test func noNoticeOnADoneRowNorOneOfAnotherKindWithDeadwaxsPlumbingInIt() throws {
         let done = try Self.row(DownloadJob(id: 7, status: "organized", artist: "A", album: "B", username: "c",
                                             outcome: "filed", notice: DownloadNotice(text: "The copy from x was damaged.")))
         #expect(done.notice == nil)
-        let plumbing = try Self.row(DownloadJob(id: 8, status: "failed", artist: "A", album: "B", username: "c",
-                                                notice: DownloadNotice(text: "Check SLSKD_DOWNLOAD_PATH")))
-        #expect(plumbing.notice == nil)
+        // a notice of any kind but a damaged copy's (none is sent today) is held to ErrorWords.plumbing whole
+        for text in ["Check SLSKD_DOWNLOAD_PATH", "The copy from FLAC_HUNTER was refused.", "A ConnectionError.",
+                     "slskd is down."] {
+            for kind in ["moved", nil] {
+                let other = try Self.row(DownloadJob(id: 8, status: "failed", artist: "A", album: "B", username: "c",
+                                                     notice: DownloadNotice(text: text, kind: kind)))
+                #expect(other.notice == nil, "\(text) \(kind ?? "nil")")
+            }
+        }
+        let plain = try Self.row(DownloadJob(id: 8, status: "failed", artist: "A", album: "B", username: "c",
+                                             notice: DownloadNotice(text: "Now coming from sofaking.", kind: "moved")))
+        #expect(plain.notice == "Now coming from sofaking.")
         let blank = try Self.row(DownloadJob(id: 9, status: "failed", artist: "A", album: "B", username: "c",
                                              notice: DownloadNotice(text: "   ")))
         #expect(blank.notice == nil)
+    }
+
+    // (after review - App Design's ruling 1) a damaged copy's notice is drawn as sent, unless - its sources' names
+    // taken out - it names slskd
+
+    static func damagedNotice(_ text: String, from: String = "glassbeads", to: String? = "sofaking") throws -> String? {
+        try Self.row(DownloadJob(id: 17, status: "queued", artist: "A", album: "B", username: to ?? from,
+                                 notice: DownloadNotice(text: text, from: from, to: to))).notice
+    }
+
+    @Test func aDamagedCopysNoticeIsDrawnThoughItReadsAsPlumbing() throws {
+        // a peer named FLAC_HUNTER
+        let hunter = "The copy from FLAC_HUNTER was damaged (extra data after the end of 1 of 11 songs). Now coming "
+            + "from sofaking, as good a match: same quality, songs and edition."
+        #expect(ErrorWords.plumbing(hunter))
+        #expect(try Self.damagedNotice(hunter, from: "FLAC_HUNTER") == hunter)
+        // a peer whose name ends in "Error"
+        let error = "The copy from glassbeads was damaged (1 of 11 songs is cut short). Now coming from SoundError, as "
+            + "good a match: same quality, songs and edition."
+        #expect(ErrorWords.plumbing(error))
+        #expect(try Self.damagedNotice(error, to: "SoundError") == error)
+        // a missing song, "Trial and Error", in the comparison
+        let song = "The copy from glassbeads was damaged (1 of 11 songs is cut short). Now coming from sofaking, a "
+            + "weaker match: 10 of 11 songs, was all 11 (missing: Trial and Error)."
+        #expect(ErrorWords.plumbing(song))
+        #expect(try Self.damagedNotice(song) == song)
+        // all three, as the server's own poller wrote them
+        let job = try Self.job("names that read as plumbing, moved on")
+        let row = try Self.row(job)
+        let sent = try #require(job.notice?.text)
+        #expect(sent.contains("FLAC_HUNTER") && sent.contains("SoundError") && sent.contains("(missing: Trial and Error)"))
+        #expect(ErrorWords.plumbing(sent) && row.notice == sent && row.section == .waiting)
+        #expect(RequestNote.of(row, gets: true) == RequestNote(notice: sent))
+        #expect(RequestSpoken.card(row, runs: false, gets: true).hasSuffix(sent))
+    }
+
+    @Test func theSlskdWordingIsKeptOffTheRow() throws {
+        // as the server's poller wrote it: slskd failing as the next source was asked
+        let job = try Self.job("slskd couldn't be reached")
+        let sent = try #require(job.notice?.text)
+        #expect(sent.hasSuffix(". slskd couldn't be reached to ask the next source; it asks again shortly."))
+        let row = try Self.row(job)
+        #expect(row.notice == nil && !row.noticeIsReason)
+        // the red reason says the damage, as now - and Another source is still there
+        #expect(row.section == .attention && row.reason == job.error && row.nextPeer != nil)
+        #expect(row.reason == "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs).")
+        #expect(!RequestSpoken.card(row, runs: false, gets: true).contains("slskd"))
+        #expect(!RequestSpoken.row(row, runs: false, gets: true).contains("slskd"))
+        #expect(RequestNote.of(row, gets: true)?.notice == nil)
+        // the word, in any case
+        for said in ["slskd", "SLSKD", "Slskd"] {
+            #expect(try Self.damagedNotice("The copy from glassbeads was damaged (1 of 3 songs is cut short). \(said) "
+                + "couldn't be reached to ask the next source; it asks again shortly.") == nil, "\(said)")
+        }
+    }
+
+    @Test func aPeerWhoseNameHasSlskdInItIsStillDrawn() throws {
+        let moved = "The copy from slskd-fan was damaged (1 of 3 songs is cut short). Now coming from slskd.mirror, as "
+            + "good a match: same quality, songs and edition."
+        #expect(try Self.damagedNotice(moved, from: "slskd-fan", to: "slskd.mirror") == moved)
+        let named = "The copy from SLSKD was damaged (1 of 3 songs is cut short) and there is no other source."
+        #expect(try Self.damagedNotice(named, from: "SLSKD", to: nil) == named)
+        // the wording itself is still kept off, whoever it is from
+        #expect(try Self.damagedNotice("The copy from slskd-fan was damaged (1 of 3 songs is cut short). slskd "
+            + "couldn't be reached to ask the next source; it asks again shortly.", from: "slskd-fan", to: nil) == nil)
     }
 
     // MARK: the next source
@@ -331,10 +491,10 @@ import Testing
         }
         let moved = try Self.row(try Self.job("moved on, downloading"))
         #expect(RequestNote.of(moved, gets: true) == RequestNote(notice: moved.notice))
-        // both: the notice, then the next source
+        // both: the notice - in red, as it begins with the error (after review) - then the next source
         let asking = try Self.row(try Self.job("the next ones asked wouldn't send it"))
         let note = try #require(RequestNote.of(asking, gets: true))
-        #expect(note.notice == asking.notice && !note.red && note.lead == "Next: slowpeer \u{00B7} FLAC 16/44.1 \u{00B7} 100%")
+        #expect(note.notice == asking.notice && note.red && note.lead == "Next: slowpeer \u{00B7} FLAC 16/44.1 \u{00B7} 100%")
         #expect(note.next == "Next: slowpeer \u{00B7} FLAC 16/44.1 \u{00B7} 100% - Same quality, songs and edition as glassbeads.")
     }
 

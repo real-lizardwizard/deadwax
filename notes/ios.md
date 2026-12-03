@@ -29905,3 +29905,114 @@ Mac app.
   its wrap at the table's widths, and a click on the note selecting the row (the whole VStack is the row's tap target,
   as its stripe and selection are) (805). The selected line above the status bar, its wrap in a narrow window (806).
 - VoiceOver reading the phone's card and the Mac's row in the order drawn, the notice once (807).
+
+### After review (2 Dec)
+
+The review of cb9e4367 said merge as is, and put three questions of the spec to App Design. App Design ruled on all
+three on 2 Dec, and each is built here, in one commit after it. **Each ruling is App Design's, James's to overrule.**
+Still app 0.13 (13), no server change; `__version__`, the engine and audio files, the project file, ios/Config, src/
+and ui/ have no diff. The web's halves of the first two rulings are main's (2.1.67, by App Design: requestsView.ts
+`noticeText` and `noticeIsError`), not this commit's; the app's rules here are those two, exactly. Where this says
+otherwise, it overrules the sections above: "never on a done row nor one with deadwax's plumbing in it
+(`ErrorWords.plumbing`, the web's noticeWords rule)" and "(Needs attention, its text the error's)" under "What was
+built", the time left's conditions there, and the drawn-once wording throughout.
+
+- **1. A damaged notice drawn as sent** (`RequestWords.notice` and `noticeHidden`). The whole of ErrorWords.plumbing
+  was too wide for the server's own sentence: a peer named FLAC_HUNTER (`[A-Z][A-Z0-9]*_[A-Z0-9_]+`), one whose name
+  ends in "Error", or a missing song called "Trial and Error" in the comparison (`[A-Za-z]*(Error|Exception)`) hid
+  the whole notice. Now a notice of kind "damaged" - the one kind deadwax sends - is drawn as sent unless, with its
+  `from` and then its `to` name taken out of the text (each replaced by nothing, as the web's
+  `split(name).join('')`), it names slskd: the word at word boundaries, in any case (`slskdWord`, the web's
+  `/\bslskd\b/i`). That is the one wording kept off the row - "… slskd couldn't be reached to ask the next source;
+  it asks again shortly." - and the red reason says the damage as before (its error is "The copy from … was damaged
+  (…)."). A peer whose own name has slskd in it ("slskd-fan", "slskd.mirror", "SLSKD") is still drawn, its name
+  taken out before the test. A notice of any other kind (none is sent today) is held to ErrorWords.safeWords, as the
+  web's is. next_source's lead and summary are drawn unfiltered, as built.
+  - The word, not the letters: "SLSKD_DOWNLOAD_PATH" in a damaged notice would be drawn (the underscore joins it to
+    a word), on the web too. The server writes no setting into a damaged notice.
+  - The FLAC_HUNTER case needs no device check: Core's tests and the fixture (the server's own sentence, made by its
+    poller) hold it.
+- **2. A notice that begins with the error, drawn once** (`RequestWords.beginsWithError`, `jobRow`). The poller
+  writes the error "The copy from glassbeads was damaged (…)." when it refuses a copy, and a notice that carries on
+  from it - "…, and the sources asked next wouldn't send it; asking the next." - so a refused card drew the first
+  half in red and the whole in grey under it. Now, on a row needing attention, a notice that begins with the error's
+  words is the row's reason. The rule is the web's noticeIsError: the notice trimmed (as it is drawn), the error
+  trimmed and one final full stop dropped, the error not empty - an empty or missing error never makes a notice the
+  error - and the notice beginning with it unit for unit (UTF-16, as JavaScript's startsWith), no case folded.
+  `row.reason` is then the notice, as sent, with no "Tell whoever runs deadwax." and nothing folded under it
+  (`reasonTell` false, `reasonDetail` nil) - so an error ErrorWords would have hidden (a FLAC_HUNTER's) is drawn as
+  the notice. "Is also the error" widens from equal to begins-with; equal is the case where it is all of it. The
+  phone draws it in the red reason line, CardNotice none; the Mac draws it in the note in red, the Progress cell
+  empty; VoiceOver says it once on both. The drawing code was unchanged: it already keyed on `noticeIsReason` and
+  `row.reason`.
+  - One difference from the web, kept: the web's noticeWords hides such a notice on any row, and only a row needing
+    attention has a reason line to carry it; the app draws it as a notice on a row still going. No row the server
+    sends tells them apart - store.move_to_peer clears the error with every move - so it is only what a row would
+    show if one ever did: the message, rather than nothing.
+- **3. No time left once files failed** (`jobRow`). `files_failed` > 0: those files never come, so the count would
+  never reach its end - a number that never arrives is a guess, and nothing is guessed. The phone's data line and the
+  Mac's Progress say the files and "2 failed" with no time left. App only.
+- **Not changed**: `nextLine` still needs Get albums - App Design agreed the next source rides with the button it
+  explains.
+
+#### Tests, after review
+
+- Fixture: two more cases from the server's own poller - "slskd couldn't be reached" (the fake slskd's enqueue
+  answering with slskd_endpoint's own `slskd_down` refusal as the next source is asked: the notice the slskd
+  wording, `moving`, Another source still offered) and "names that read as plumbing, moved on" (FLAC_HUNTER's copy
+  damaged, on to SoundError by itself, which is missing "Trial and Error" from a tracklist that has it). The six
+  earlier cases are byte for byte as they were.
+- Core RequestsSaidTests (22 to 28): aDamagedCopysNoticeIsDrawnThoughItReadsAsPlumbing (FLAC_HUNTER, SoundError and
+  "Trial and Error", each alone, each read as plumbing by ErrorWords, each drawn - and all three as the poller wrote
+  them); theSlskdWordingIsKeptOffTheRow (the poller's sentence hidden, the red reason the damage, Another source
+  there, "slskd" in nothing said; the word in three cases); aPeerWhoseNameHasSlskdInItIsStillDrawn ("slskd-fan",
+  "slskd.mirror", "SLSKD" drawn; the slskd wording from "slskd-fan" still hidden);
+  aNoticeBeginsWithTheErrorsWordsTrimmedNeverFolded (one final full stop dropped after the trim, no case folded, an
+  empty, blank or missing error never; a row with spaces round both still the reason);
+  aNoticeThatBeginsWithTheErrorIsTheReasonOnlyOnARowNeedingAttention (a waiting row's is a notice; a FLAC_HUNTER
+  error ErrorWords hides drawn as the notice, nothing to tell); noTimeLeftOnceFilesHaveFailed. Changed:
+  aNoticeThatIsAlsoTheErrorIsDrawnOnce's second half (its old line 265, `!asking.noticeIsReason`) now pins the new
+  rule - the asking row's notice is its reason, said once by the card and the Mac's row, the note red - and one that
+  doesn't begin with the error still draws both; aRowWithNoNoticeAndNoNextSourceTakesNoNote's asking note is red;
+  noNoticeOnADoneRowNorOneOfAnotherKindWithDeadwaxsPlumbingInIt holds another kind to safeWords.
+- pytest tests/test_ios_requests_said.py (11 to 12): the fixture's new cases; the notice the reason by
+  `beginsWithError` (trimmed, one full stop, non-empty, no case folded) and the reason line the notice; a damaged
+  notice held only to the word slskd, its names out first in the web's order, any other kind to safeWords, the next
+  source unfiltered (new); the time left's `files_failed` check.
+
+#### Mutations, after review
+
+Each alone, Requests.swift copied first and compared byte for byte after it was put back; Core's Requests suites and
+tests/test_ios_requests_said.py with tests/test_ios_requests_look.py run on each, on the final code. Every one caught:
+
+| mutation | caught by |
+| --- | --- |
+| begins-with narrowed back to equal (`notice` comparing `text == JSText.trim(job.error ?? "")`) | Core: aNoticeThatIsAlsoTheErrorIsDrawnOnce, aNoticeBeginsWithTheErrorsWordsTrimmedNeverFolded, aRowWithNoNoticeAndNoNextSourceTakesNoNote; pytest: a notice that is the error is drawn once |
+| the time left with files failed (the `files_failed` check removed) | Core: noTimeLeftOnceFilesHaveFailed; pytest: the progress cell says the time left |
+| a damaged notice held to ErrorWords.plumbing whole again | Core: aDamagedCopysNoticeIsDrawnThoughItReadsAsPlumbing, aPeerWhoseNameHasSlskdInItIsStillDrawn, aNoticeThatBeginsWithTheErrorIsTheReasonOnlyOnARowNeedingAttention; pytest: a damaged copy's notice is held only to the word slskd |
+| the names left in (`slskdWord.test(text)`) | Core: aPeerWhoseNameHasSlskdInItIsStillDrawn; pytest: held only to the word slskd |
+| the slskd wording shown (`noticeHidden` false for a damaged notice) | Core: theSlskdWordingIsKeptOffTheRow, aPeerWhoseNameHasSlskdInItIsStillDrawn, theRowsEarlierLineFollowsTheNoticeDrawnOnIt; pytest: held only to the word slskd |
+| the reason line not the notice (`row.reason = notice.text` removed) | Core: aNoticeThatIsAlsoTheErrorIsDrawnOnce, aNoticeThatBeginsWithTheErrorIsTheReasonOnlyOnARowNeedingAttention, aNoticeBeginsWithTheErrorsWordsTrimmedNeverFolded; pytest: drawn once |
+| the error not trimmed (`var words = error ?? ""`) | Core: aNoticeBeginsWithTheErrorsWordsTrimmedNeverFolded; pytest: drawn once |
+| an empty error allowed (`!words.isEmpty` dropped from the guard) | Core: aNoticeBeginsWithTheErrorsWordsTrimmedNeverFolded; pytest: drawn once |
+
+#### Checks run, after review
+
+On the final tree: Core's whole suite (`swift test`, macOS: 2746 tests in 276 suites, 168 in 21 with the audio suites'
+6 known issues, 12 - none failed; RequestsSaidTests 28); tests/ (pytest, 6840 passed, 1 skipped); every sim on Node 22
+(100, none failed); pyflakes over src, tests and ios/scripts/requests_said_answers.py; ios/scripts/check_project.py
+("ok"); the iPhone app built unsigned (generic/platform=iOS) and the Mac app (Mac Catalyst, arm64), each with only the
+usual appintentsmetadataprocessor warning. The project file, ios/Config, the engine and audio files, src/, ui/,
+`__version__` (2.1.65) and the app's version (0.13, 13) have no diff. Nothing was run on a phone, a Simulator or the
+Mac app.
+
+#### Not verified, after review - a device's to say
+
+- Everything under "Not verified - a device's to say" above still stands.
+- The red reason line carrying the whole "…, and the sources asked next wouldn't send it; asking the next." message,
+  wrapped whole at the accessibility text sizes, with no grey copy under it; and the Mac's note in red with the
+  Progress cell empty (804, 805).
+- The slskd-down card: only the red line saying the damage, Another source still there - never seen on a real
+  slskd outage (804).
+- The data line and the Mac's Progress saying "2 failed" with no time left (801).
+- VoiceOver saying a refused card's message once (807).

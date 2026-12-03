@@ -13,6 +13,10 @@ case is one row the apps draw differently:
 - the next ones asked wouldn't send it: refused as damaged, the next three asked declining - its notice not its error
   ("asking the next"), and a next source;
 - moved by hand after a damaged copy, waiting: the notice cleared by the move, the damaged source earlier;
+- (after review) slskd couldn't be reached: refused as damaged, and slskd itself failing as the next source was asked -
+  the one wording the apps keep off the row, its red reason saying the damage;
+- (after review) names that read as plumbing, moved on: FLAC_HUNTER's copy damaged, now coming from SoundError, which
+  is missing "Trial and Error" - the server's own sentence, which ErrorWords.plumbing alone would have hidden;
 - an older server's row: the first case without what U2c reads, as a server before damaged downloads sends it.
 
 Written to
@@ -40,6 +44,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from src import poller  # noqa: E402
 from src.api.app import start  # noqa: E402
+from src.api.slskd_endpoint import slskd_down  # noqa: E402
 from src.config import Config  # noqa: E402
 from src.flac_check import STALE_TAIL  # noqa: E402
 from src.store import JobStore  # noqa: E402
@@ -49,10 +54,13 @@ FIXTURE = ROOT / "ios" / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "Fixtures
 TITLES = ["Mysterons", "Sour Times", "Strangers", "It Could Be Sweet", "Wandering Star", "It's a Fire", "Numb",
           "Roads", "Pedestal", "Biscuit", "Glory Box"]
 TRACKS = [{"position": n, "disc": 1, "title": title} for n, title in enumerate(TITLES, 1)]
+#? (after review) a tracklist whose last song's title reads as plumbing (ErrorWords.plumbing's /[A-Za-z]*Error/)
+ERROR_TITLES = [*TITLES[:10], "Trial and Error"]
 #? each source's folder on its share
 FOLDERS = {"glassbeads": "Dummy (1994) [FLAC]", "sofaking": "Portishead - Dummy", "blueberry_jam": "Dummy",
            "thirdpeer": "Portishead Dummy FLAC", "quietpeer": "Dummy 1994", "farpeer": "Dummy (CD)",
-           "slowpeer": "Portishead - Dummy [FLAC]"}
+           "slowpeer": "Portishead - Dummy [FLAC]", "FLAC_HUNTER": "Portishead - Dummy (1994) FLAC",
+           "SoundError": "Dummy (10 songs)"}
 FLAC_16 = {"formats": ["flac"], "bit_depths": [16], "sample_rates": [44100]}
 MP3_320 = {"formats": ["mp3"], "bitrates": [320]}
 #? 11 songs of this: 318 MB in all, as the apps write it
@@ -64,15 +72,16 @@ WHEN_AT = 1764669600.0
 U2C_KEYS = ("quality", "total_size", "earlier_sources", "notice", "next_source")
 
 
-def files_of(peer: str, extension: str = "flac") -> list[dict]:
+def files_of(peer: str, extension: str = "flac", titles: list[str] = TITLES) -> list[dict]:
     return [{"filename": f"share\\{FOLDERS[peer]}\\{n:02d} - {title}.{extension}", "size": SONG_BYTES}
-            for n, title in enumerate(TITLES, 1)]
+            for n, title in enumerate(titles, 1)]
 
 
-def release(tag: str) -> dict:
+def release(tag: str, titles: list[str] = TITLES) -> dict:
     """Dummy, under a release id of its own per case: a release downloading under another job is never moved to."""
+    tracks = TRACKS if titles is TITLES else [{"position": n, "disc": 1, "title": t} for n, t in enumerate(titles, 1)]
     return {"artist": "Portishead", "album": "Dummy", "year": "1994", "release_mbid": f"u2c-{tag}",
-            "release_group_mbid": "u2c-dummy", "tracks": TRACKS}
+            "release_group_mbid": "u2c-dummy", "tracks": tracks}
 
 
 def alternative(peer: str, quality: dict | None = None, extension: str = "flac", **card) -> dict:
@@ -81,14 +90,17 @@ def alternative(peer: str, quality: dict | None = None, extension: str = "flac",
 
 
 class Slskd:
-    """slskd: a queue accepted unless the peer is in `declines`; each peer in `transfers` listing those, the rest
-    nothing; 4th in a queue."""
+    """slskd: a queue accepted unless the peer is in `declines` (or, while `down`, slskd itself failing - its own
+    refusal, slskd_endpoint.slskd_down); each peer in `transfers` listing those, the rest nothing; 4th in a queue."""
 
     def __init__(self, declines=()):
         self.declines = set(declines)
+        self.down = False
         self.transfers: dict[str, list[dict]] = {}
 
     async def enqueue(self, username, files):
+        if self.down:
+            return False, slskd_down("slskd couldn't be reached")
         if username in self.declines:
             return False, f"{username} refused"
         return True, ""
@@ -174,6 +186,24 @@ async def cases(store: JobStore, slskd: Slskd) -> dict[str, int]:
     assert (await poller.retry_next_peer(slskd, store, await store.get_job(job)))["moved"]
     slskd.transfers["thirdpeer"] = transfers("thirdpeer", done=0)
     made["moved by hand after a damaged copy, waiting"] = job
+
+    # (after review) slskd couldn't be reached: glassbeads' copy damaged, and slskd itself failing as sofaking is asked
+    slskd.down = True
+    job = await store.create_job("glassbeads", f"share\\{FOLDERS['glassbeads']}", files_of("glassbeads"),
+                                 release("down"), [alternative("sofaking")], quality=FLAC_16,
+                                 source={"has_free_slot": True, "queue_length": 0})
+    await poller._refuse_damaged(slskd, store, await store.get_job(job), damaged(11, 2))
+    slskd.down = False
+    made["slskd couldn't be reached"] = job
+
+    # (after review) names that read as plumbing, moved on: FLAC_HUNTER's copy damaged, on to SoundError by itself -
+    # which is missing "Trial and Error"
+    job = await store.create_job("FLAC_HUNTER", f"share\\{FOLDERS['FLAC_HUNTER']}",
+                                 files_of("FLAC_HUNTER", titles=ERROR_TITLES), release("plumbing", ERROR_TITLES),
+                                 [alternative("SoundError", files=files_of("SoundError", titles=ERROR_TITLES[:10]))],
+                                 quality=FLAC_16, source={"has_free_slot": True, "queue_length": 0})
+    await poller._refuse_damaged(slskd, store, await store.get_job(job), damaged(11, 1))
+    made["names that read as plumbing, moved on"] = job
     return made
 
 

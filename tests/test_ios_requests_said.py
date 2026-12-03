@@ -17,6 +17,9 @@ Held here, the Swift read as text as the other look tests read it (DeadwaxKit's 
   the time left in the Progress words; the selected download's line above the status bar; quality and size in the help
   and in what VoiceOver hears.
 - The server's sentences and the app's own new words are never titled.
+- After review (App Design's three rulings, 2 Dec): a damaged copy's notice is held only to the word slskd, its
+  sources' names taken out first; a notice that begins with the error's words is the reason line, drawn once; and no
+  time left once files have failed.
 """
 
 import importlib.util
@@ -76,6 +79,13 @@ def test_the_fixture_holds_every_case_the_apps_draw_apart():
     assert weaker["next_source"]["verdict"] == "weaker" and weaker["next_source"]["lead"] and weaker["next_source"]["summary"]
     asking = rows["the next ones asked wouldn't send it"]
     assert asking["notice"]["text"] != asking["error"] and asking["notice"]["moving"] is True and "next_source" in asking
+    # (after review) its notice begins with its error's words, the final full stop dropped
+    assert asking["error"].endswith(").") and asking["notice"]["text"].startswith(asking["error"][:-1])
+    down = rows["slskd couldn't be reached"]
+    assert down["status"] == "failed" and down["notice"]["moving"] is True and down["alternatives_left"] == 1
+    assert down["notice"]["text"].startswith(down["error"][:-1]) and "slskd" not in down["error"]
+    named = rows["names that read as plumbing, moved on"]
+    assert named["status"] == "queued" and named["notice"]["to"] == named["username"] == "SoundError"
     waiting = rows["moved by hand after a damaged copy, waiting"]
     assert waiting["status"] == "queued" and waiting["queue_position"] == 4 and "notice" not in waiting
     assert waiting["earlier_sources"][0]["damaged"]
@@ -169,9 +179,51 @@ def test_a_notice_that_is_the_error_is_drawn_once():
     assert "red: row.notice != nil && row.noticeIsReason," in filter_
     assert "if !row.noticeIsReason { said.append(row.notice) }" in filter_
     assert "said += [shown.red ? nil : shown.notice, shown.lead, shown.summary]" in filter_
-    # the notice is the reason only on a refused row whose error it is, word for word
+    # (after review - App Design's ruling 2) the notice is the reason on a refused row whose error it begins with - the
+    # web's noticeIsError (2.1.67) exactly: the error trimmed, one final full stop dropped, a non-empty error, compared
+    # with the notice (trimmed already) unit for unit, no case folded - and then the reason line IS the notice, with
+    # nothing to tell or fold under it
     requests = flat(bare(core("Requests.swift")))
-    assert "return (text, section == .attention && text == JSText.trim(job.error ??" in requests
+    assert "return (text, section == .attention && beginsWithError(text, error: job.error))" in requests
+    assert "let text = JSText.trim(sent.text)" in requests
+    begins = body(requests, "static func beginsWithError(_ text: String, error: String?) -> Bool {")
+    assert ('var words = JSText.trim(error ?? "") if words.hasSuffix(" ") { words.removeLast() } '
+            "guard !text.isEmpty, !words.isEmpty else { return false } "
+            "return text.utf16.starts(with: words.utf16)") in begins
+    assert not re.search(r"lowercased|caseInsensitive|==", begins)
+    assert ("if notice.reason { row.reason = notice.text row.reasonTell = false row.reasonDetail = nil }"
+            in requests)
+
+
+def test_a_damaged_copys_notice_is_held_only_to_the_word_slskd():
+    # (after review - App Design's ruling 1) a damaged copy's notice is drawn as sent unless, its from and to names
+    # taken out, it names slskd - the word, in any case; a notice of any other kind is held to ErrorWords.safeWords -
+    # the web's noticeText (2.1.67) exactly
+    requests = flat(bare(core("Requests.swift")))
+    notice = body(requests, "public static func notice(_ job: DownloadJob, section: RequestSection) -> (text: String, "
+                            "reason: Bool)? {")
+    assert "guard !text.isEmpty, !noticeHidden(sent, text: text) else { return nil }" in notice
+    assert "plumbing" not in notice
+    hidden = body(requests, "static func noticeHidden(_ notice: DownloadNotice, text: String) -> Bool {")
+    assert 'guard notice.kind == " " else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }' in hidden
+    # the names out in the web's order, from then to, each replaced by nothing (its split(name).join(''))
+    assert "[notice.from, notice.to].compactMap { $0 }.filter { !$0.isEmpty }" in hidden and "sorted" not in hidden
+    assert 'replacingOccurrences(of: name, with: "")' in kept(core("Requests.swift"))
+    assert "return slskdWord.test(rest)" in hidden and hidden.count("ErrorWords.") == 1
+    words = kept(core("Requests.swift"))
+    assert ('static let slskdWord = JSRegex(#"(?<![A-Za-z0-9_])[Ss][Ll][Ss][Kk][Dd](?![A-Za-z0-9_])"#)'
+            in words)
+    assert 'guard notice.kind == "damaged" else' in words
+    # the next source's lead and summary stay unfiltered, as built
+    attention = requests[requests.index("if row.nextPeer != nil, let upcoming = job.nextSource {"):]
+    attention = attention[:attention.index("row.askAgain")]
+    assert "plumbing" not in attention and "noticeHidden" not in attention
+    # both wordings as the server's poller writes them are in the fixture: the slskd one, and one reading as plumbing
+    rows = cases()
+    down = rows["slskd couldn't be reached"]["notice"]
+    assert "slskd couldn't be reached to ask the next source" in down["text"]
+    named = rows["names that read as plumbing, moved on"]["notice"]
+    assert {named["from"], named["to"]} == {"FLAC_HUNTER", "SoundError"} and "Trial and Error" in named["text"]
 
 
 def test_the_next_source_is_drawn_only_where_another_source_is_offered():
@@ -224,10 +276,12 @@ def test_the_progress_cell_says_the_time_left_and_is_whole_in_its_help():
     progress = body(page, "@ViewBuilder private func progressCell(_ row: RequestRow) -> some View {")
     assert ("Text(RequestColumns.progressText(row)) .font(Typeface.Mac.mono(.label)) .foregroundStyle(DWPalette.t2) "
             ".lineLimit(1) .layoutPriority(1) } .help(RequestColumns.progressHelp(row))") in progress
-    # Core: the time left only while it downloads - never while filed or cancelled
+    # Core: the time left only while it downloads - never while filed or cancelled, nor (after review - App Design's
+    # ruling 3) once files have failed
     requests = flat(bare(core("Requests.swift")))
     branch = requests[requests.index("} else if organizing {"):requests.index("row.brief = cancelling ? going")]
-    assert "row.timeLeft = timeLeft(size: job.totalSize, bytes: job.bytesTransferred, speed: speed)" in branch
+    assert ("row.timeLeft = (job.filesFailed ?? 0) > 0 ? nil : timeLeft(size: job.totalSize, "
+            "bytes: job.bytesTransferred, speed: speed)") in branch
     assert requests.count("row.timeLeft =") == 1
     assert branch.index("} else {") < branch.index("row.timeLeft =")
 
