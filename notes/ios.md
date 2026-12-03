@@ -32333,7 +32333,9 @@ One commit, on top of U7a-2.
 ### Decided here (beyond the brief's words)
 
 1. **CD art's words are `GetResults.seeDiscArt`'s** ("disc1.jpg - see it full size"): what Artwork's CD art said before
-   U7a, and the phone's - App Design's "the CD art's file name" read as its own label, not a new one.
+   U7a, and the phone's - App Design's "the CD art's file name" read as its own label, not a new one. It says "see it
+   full size" even while the picture loads, or after it failed and won't open: App Design accepted that (3 Dec, on
+   5b9cf059).
 2. **The captions are the ones drawn under the pictures** (EditAlbumPage.Words.coverCaptions), so with Apply's plan
    replacing the cover the buttons say "Your cover now, cover of Dummy - …" and "Would replace it, cover of Dummy - …",
    as the captions do.
