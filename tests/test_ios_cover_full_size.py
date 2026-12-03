@@ -5,14 +5,16 @@ phone.
 
 Read from the Swift source, as the other ios tests read theirs: one presenter for each window (the main window's at
 RootView's root, never in DesktopFrame.swift; each sheet's that shows a cover, so it opens over the sheet), every cover
-view saying what it shows (ShownCover) so that only a cover shown opens, Platform's six helpers the Mac's alone (the
-view itself on the phone), every place the Mac draws a cover outside the Release tab carrying its click - a standalone
-cover VoiceOver's button, a row's its named action, a tile's cover its own button with the ▶ left to play - the
-editor's pictures moved from FullCoverView to the one viewer on the Mac (the phone's editor keeps it), and the viewer
-taking any picture by its source, with the size line the Mac's alone. Core's rules (CoverZoom.opens, the preview rule,
-the words, DeadwaxClient.fullPicture and, since U7a-1b, archiveOriginal) are held by CoverViewerTests.swift. Nothing here was seen on the Mac: docs/ios.md's
-checks 845 on ask James. (U7a-3 - James: "Yes, artists too") An artist's picture opens the same way, round and named
-as theirs: test_artist_pictures_open_too and its neighbours; checks 861 on.
+view saying what it shows (ShownCover) so that only a cover shown opens, Platform's helpers the Mac's alone (the view
+itself on the phone - HELPERS), every place the Mac draws a cover carrying its click - a standalone cover VoiceOver's
+button, a row's its named action, a whole row that is its picture's read as itself, a tile's cover its own button with
+the ▶ left to play - the editor's pictures moved from FullCoverView to the one viewer on the Mac (the phone's editor
+keeps it), and the viewer taking any picture by its source, with the size line the Mac's alone. Core's rules
+(CoverZoom.opens and showsFull, the preview rule, the words, DeadwaxClient.fullPicture and, since U7a-1b,
+archiveOriginal) are held by CoverViewerTests.swift. Nothing here was seen on the Mac: docs/ios.md's checks 845 on ask
+James. (U7a-2) The Release tab's covers: test_the_cover_boxs_two_covers_open_full_size and its neighbour. (U7a-3 -
+James: "Yes, artists too") An artist's picture opens the same way, round and named as theirs:
+test_artist_pictures_open_too and its neighbours; checks 861 on.
 """
 
 import re
@@ -55,9 +57,15 @@ def halves() -> tuple[str, str]:
 
 HELPERS = {
     "coverPresenter()": "modifier(CoverPresenting())",
-    "opensFullSize(_ source: CoverSource, album: String, artist: String)":
+    # (U7a's review) told a caption, said first - the Release tab's Cover box's
+    'opensFullSize(_ source: CoverSource, album: String, artist: String, caption: String = "")':
         "modifier(FullSizeClick(source: source, album: album, artist: artist, "
-        "spoken: CoverViewerWords.open(source, album: album, artist: artist)))",
+        "spoken: CoverViewerWords.open(source, album: album, artist: artist, caption: caption)))",
+    # (U7a's review) a whole row that is its picture's: the click, and the row's own element a button only while it
+    # opens (test_a_whole_rows_picture_keeps_the_row_read_whole)
+    "rowOpensFullSize(_ source: CoverSource, album: String, artist: String)":
+        "modifier(FullSizeClick(source: source, album: album, artist: artist, spoken: nil)) "
+        ".modifier(FullSizeAction(source: source, album: album, artist: artist, button: true))",
     "coverClick(_ source: CoverSource, album: String, artist: String)":
         "modifier(FullSizeClick(source: source, album: album, artist: artist, spoken: nil))",
     "coverAction(_ source: CoverSource, album: String, artist: String)":
@@ -155,6 +163,34 @@ def test_only_a_cover_shown_takes_the_click():
         assert ".allowsHitTesting(opens)" in body(click, f"struct {name}: ViewModifier {{"), name
 
 
+def test_a_whole_rows_picture_keeps_the_row_read_whole():
+    # (U7a's review, App Design) a whole row that is its picture's - a picture inside a track in Tags (MacPictureRow), a
+    # CD art picture and its name on Artwork - keeps its own element and label for VoiceOver, read whole while its
+    # picture loads and after it fails: never hidden, never relabelled. It gains the button trait and the action Show
+    # Cover Full Screen only while it opens (Platform's rowOpensFullSize: FullSizeClick with no words of its own, then
+    # FullSizeAction told it is a button - HELPERS)
+    click = code(CLICK)
+    action = body(click, "struct FullSizeAction: ViewModifier {")
+    assert "var button = false" in action
+    assert (".transformPreference(ShownCover.self) { (value: inout UIImage?) -> Void in value = nil } "
+            ".accessibilityAddTraits(button && opens ? .isButton : []) .accessibilityActions {") in action
+    for word in ("accessibilityHidden", "accessibilityLabel", "accessibilityElement"):
+        assert word not in action, word
+    # FullSizeClick's own element - its label, its button, hidden while it shows nothing - only for words of its own
+    own = body(click, "struct FullSizeClick: ViewModifier {")
+    assert own.count(".accessibilityHidden(!opens)") == 1
+    assert own.index("if let spoken {") < own.index(".accessibilityHidden(!opens)") < own.index("} else { clicked }")
+    # the hosts: their own element and label, then the row's opening
+    tags = code(APP / "Mac" / "Edit" / "MacTagsTab.swift")
+    row = body(tags, "private struct MacPictureRow: View {")
+    assert (".contentShape(Rectangle()) .accessibilityElement(children: .combine) "
+            ".accessibilityLabel(TrackInspector.pictureLabel(picture)) .task(id:") in row
+    assert ".isButton" not in row and "accessibilityHidden(!" not in row
+    assert tags.count(".rowOpensFullSize(") == 1 and "opensFullSize(" not in tags.replace("rowOpensFullSize(", "")
+    artwork = code(APP / "Mac" / "Edit" / "MacArtworkTab.swift")
+    assert artwork.count(".rowOpensFullSize(") == 1 and ".opensFullSize(.discArt" not in artwork
+
+
 # ----------------------------------------------------------------------------- the Grid's tile
 
 def test_a_tiles_cover_opens_and_its_play_button_still_plays():
@@ -192,10 +228,13 @@ SITES = [
      "album: album.album.isEmpty ? album.path : album.album, artist: album.artist)"),
     ("Mac/Edit/MacArtworkTab.swift", ".opensFullSize(.folder(path: album.path, mtime: album.artMtime), "
      "album: album.album.isEmpty ? album.path : album.album, artist: album.artist)"),
-    ("Mac/Edit/MacArtworkTab.swift", ".opensFullSize(.discArt(path: album.path, file: name), "
+    # (U7a's review) CD art and a track's picture: whole rows that are their picture's, read as themselves
+    # (test_a_whole_rows_picture_keeps_the_row_read_whole)
+    ("Mac/Edit/MacArtworkTab.swift", ".accessibilityElement(children: .ignore) "
+     ".accessibilityLabel(GetResults.seeDiscArt(name)) .rowOpensFullSize(.discArt(path: album.path, file: name), "
      "album: album.album.isEmpty ? album.path : album.album, artist: album.artist)"),
     ("Mac/Edit/MacTagsTab.swift", "MacPictureRow(path: tags.album.path, file: file.filename, picture: picture) "
-     ".opensFullSize(.picture(path: tags.album.path, file: file.filename, index: picture.index), "
+     ".rowOpensFullSize(.picture(path: tags.album.path, file: file.filename, index: picture.index), "
      "album: tags.album.album, artist: tags.album.artist)"),
     ("Mac/Edit/MacDeleteTab.swift", ".opensFullSize(.folder(path: album.path, mtime: album.artMtime), "
      "album: album.album.isEmpty ? album.path : album.album, artist: album.artist)"),
@@ -295,11 +334,12 @@ def test_the_cover_boxs_two_covers_open_full_size():
             "size: ArchiveCoverSize.row) } else { Rectangle().fill(DWPalette.well) } }") in box
     front = body(tab, "private func pressingFront(_ release: String) -> CoverSource {")
     assert ".archive(ArchiveCoverID.addresses(release: release, group: groupOf(release)))" in front
-    # each the box's own cover: VoiceOver's button ("Cover of Dummy - show full screen") over the picture hidden, and
-    # only for a source - named by the folder's album, as the editor's header and Compare covers are
+    # each the box's own cover: VoiceOver's button over the picture hidden, and only for a source - named by the
+    # folder's album, as the editor's header and Compare covers are, and (U7a's review, App Design) its caption said
+    # first, "In the folder, cover of Dummy - show full screen" (CoverViewerWords.open(_:album:artist:caption:), Core's)
     cover = body(tab, "private func cover<Picture: View>(_ caption: String, opens source: CoverSource?,")
     assert (".accessibilityHidden(true) if let source { drawn.opensFullSize(source, album: coverAlbum, "
-            "artist: retag.album.artist) } else { drawn }") in cover
+            "artist: retag.album.artist, caption: caption) } else { drawn }") in cover
     assert body(tab, "private var coverAlbum: String {").endswith(
         "{ retag.album.album.isEmpty ? retag.album.path : retag.album.album }")
     # Compare Full Size… is as it was: a button beside them, Compare covers' (its presenter and panes U7a-1's)

@@ -86,10 +86,43 @@ import Testing
     }
 
     @Test func theFullCoverReplacesTheOneDrawnUnlessItIsSmaller() {
-        #expect(CoverZoom.showsFull(drawnPixels: 1024 * 1024, fullPixels: 3000 * 3000))
-        #expect(CoverZoom.showsFull(drawnPixels: 600 * 600, fullPixels: 600 * 600))
-        #expect(!CoverZoom.showsFull(drawnPixels: 1024 * 1024, fullPixels: 500 * 500))
-        #expect(!CoverZoom.showsFull(drawnPixels: 0, fullPixels: 0))
+        #expect(CoverZoom.showsFull(drawnPixels: 1024 * 1024, drawnLongest: 1024, fullPixels: 3000 * 3000))
+        #expect(CoverZoom.showsFull(drawnPixels: 600 * 600, drawnLongest: 600, fullPixels: 600 * 600))
+        #expect(!CoverZoom.showsFull(drawnPixels: 1024 * 1024, drawnLongest: 1024, fullPixels: 500 * 500))
+        #expect(!CoverZoom.showsFull(drawnPixels: 0, drawnLongest: 0, fullPixels: 0))
+    }
+
+    /// (U7a's review, App Design) A picture drawn longer than the decode's cap - a row that decoded its picture whole -
+    /// is no better than the full size, decoded to at most the cap: the full size shows. At the cap it is the decode's
+    /// own size, so the rule above holds; with no full size, what was drawn stays.
+    @Test func aDrawnPictureLongerThanTheDecodeIsNoBetterThanTheFull() {
+        let cap = Double(CoverZoom.decodeLongest)
+        #expect(cap == 4096)
+        #expect(CoverZoom.showsFull(drawnPixels: 6000 * 6000, drawnLongest: 6000, fullPixels: cap * cap))
+        #expect(CoverZoom.showsFull(drawnPixels: 8000 * 2000, drawnLongest: 8000, fullPixels: cap * 1024))
+        #expect(CoverZoom.showsFull(drawnPixels: (cap + 1) * (cap + 1), drawnLongest: cap + 1, fullPixels: cap * cap))
+        #expect(!CoverZoom.showsFull(drawnPixels: cap * cap, drawnLongest: cap, fullPixels: 3000 * 3000))
+        #expect(!CoverZoom.showsFull(drawnPixels: 6000 * 6000, drawnLongest: 6000, fullPixels: 0))
+    }
+
+    /// (U7a's review, App Design) Release's Cover box's two buttons start with their captions; a file's name keeps its
+    /// case after one; no caption, the words as before. The viewer's own name for the picture is unchanged.
+    @Test func aCaptionedCoverSaysItsCaptionFirst() {
+        let folder = CoverSource.folder(path: "Portishead/Dummy", mtime: 1)
+        let pressing = CoverSource.archive([ArchiveCoverID(.release, "r-1")])
+        #expect(CoverViewerWords.open(folder, album: "Dummy", artist: "Portishead", caption: "In the folder")
+                == "In the folder, cover of Dummy - show full screen")
+        #expect(CoverViewerWords.open(pressing, album: "Dummy", artist: "Portishead", caption: "This pressing")
+                == "This pressing, cover of Dummy - show full screen")
+        #expect(CoverViewerWords.open(pressing, album: "", artist: "", caption: " Would replace it ")
+                == "Would replace it, cover of the album - show full screen")
+        #expect(CoverViewerWords.open(folder, album: "Dummy", artist: "Portishead", caption: "  ")
+                == CoverViewerWords.open(folder, album: "Dummy", artist: "Portishead"))
+        #expect(CoverViewerWords.open(.discArt(path: "a", file: "Disc1.jpg"), album: "", artist: "", caption: "CD art")
+                == "CD art, Disc1.jpg - show full screen")
+        #expect(CoverViewerWords.open(.artist("ar-1_0"), album: "", artist: "Portishead", caption: "Them")
+                == "Them, picture of Portishead - show full screen")
+        #expect(CoverViewerWords.image(folder, album: "Dummy", artist: "Portishead") == "Cover of Dummy, by Portishead")
     }
 
     @Test func theWordsNameTheAlbum() {

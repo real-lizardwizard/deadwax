@@ -182,9 +182,12 @@ public enum CoverZoom {
     }
 
     /// The image to show of two: the full-size one once it is in, unless it has fewer pixels than the one drawn already
-    /// (a cover smaller than Now Playing's size is the same picture either way).
-    public static func showsFull(drawnPixels: Double, fullPixels: Double) -> Bool {
-        fullPixels > 0 && fullPixels >= drawnPixels
+    /// (a cover smaller than Now Playing's size is the same picture either way). (U7a's review, App Design) A drawn one
+    /// longer than `decodeLongest` along its longer side (`drawnLongest`, pixels) - a picture a row decoded whole, as
+    /// Tags' picture rows do - is no better than the full size, which is decoded to at most that: the full size shows.
+    public static func showsFull(drawnPixels: Double, drawnLongest: Double, fullPixels: Double) -> Bool {
+        guard fullPixels > 0 else { return false }
+        return drawnLongest > Double(decodeLongest) || fullPixels >= drawnPixels
     }
 }
 
@@ -221,6 +224,20 @@ public enum CoverViewerWords {
         case .picture(_, let file, let index): return open(file: picture(index: index, file: file))
         case .artist, .artistFolder: return open(file: picture(of: artist))
         case .navidrome, .folder, .archive: return open(album: album)
+        }
+    }
+
+    /// (U7a's review, App Design) A cover under a caption of its own, as a button - Release's Cover box's two: the
+    /// caption first, "In the folder, cover of Dummy - show full screen", "This pressing, cover of Dummy - show full
+    /// screen". A file's name keeps its own case after the caption; no caption, `open(_:album:artist:)`'s words.
+    public static func open(_ source: CoverSource, album: String, artist: String, caption: String) -> String {
+        let words = open(source, album: album, artist: artist)
+        let lead = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !lead.isEmpty else { return words }
+        switch source {
+        case .discArt, .picture: return "\(lead), \(words)"
+        case .navidrome, .folder, .archive, .artist, .artistFolder:
+            return "\(lead), \(words.prefix(1).lowercased())\(words.dropFirst())"
         }
     }
 

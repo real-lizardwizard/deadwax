@@ -31651,7 +31651,8 @@ for U7a-2. Not in U7a (App Design's answer 14): artists' pictures and playlists'
   - `opensFullSize` - a cover standing alone (the album page's, Get's, the editor's header, Artwork's cover and CD art,
     a track's picture, Delete's, Compare covers'): its own click and VoiceOver's button, "Cover of Dummy - show full
     screen" ("disc1.jpg - show full screen", "Picture 1 of 03 Roads.flac - show full screen", answer 13), hidden while
-    it shows nothing. A tooltip, "See the cover full size" (GetResults.seeCover).
+    it shows nothing. A tooltip, "See the cover full size" (GetResults.seeCover). (Since U7a's review, CD art and a
+    track's picture are `rowOpensFullSize`'s, read as themselves - "U7a's review: the fix round (3 Dec, night)".)
   - `coverClick` + `coverAction` - a cover inside a row that is one element (the list tables, the queue, Info, Album
     Info's header, the queue's playing card, Search, Requests, Downloads, an artist you don't have): the cover takes the
     plain click for itself - `.gesture(TapGesture, including: opens ? .all : .subviews)`, a child's tap beating its row's
@@ -31700,7 +31701,8 @@ is as it was.
    a Tags picture row with its label and facts. Their VoiceOver words are answer 13's, so a Tags picture row now reads
    "Picture 1 of 03 Roads.flac - show full screen" where it read "Front cover - see it full size": the picture's kind
    is no longer said. And like every standalone cover, the cell is hidden from VoiceOver while its picture isn't shown
-   (loading, or a read that failed). For App Design.
+   (loading, or a read that failed). For App Design. **Overruled in U7a's review**: each keeps its own element and
+   words, read whole while its picture loads and after it fails - "U7a's review: the fix round (3 Dec, night)".
 5. **The words the viewer names.** A Search song row's cover is named by the song's title (its row knows no album);
    an artist you don't have's albums name no artist; the folder list's and Needs a look's by the album's title (the
    folder's path with none). Search's artist rows (a round picture) open nothing: artists' pictures aren't in U7a.
@@ -31715,7 +31717,7 @@ is as it was.
   (App Design, 3 Dec: the queue's cover now opens - "U7a: App Design on U7a-1 - a queue song's cover opens offline
   too"; Needs a look's accepted as it is.)
 - The size line also shows on the player bar's viewer on the Mac (it is Mac-wide, answer 6). Check 847 looks.
-- E7's lost "Front cover" (4 above).
+- E7's lost "Front cover" (4 above). (Answered in U7a's review: it is said again.)
 
 ### Tests
 
@@ -31861,7 +31863,7 @@ test_the_archives_original_goes_over_its_1200, and the viewer's and the size lin
 
 ### Mutations
 
-Twenty, each applied alone to a clean copy, its tests run, the source put back and compared byte for byte - every one
+Twenty, each applied alone to the source, its tests run, the file put back and compared byte for byte - every one
 caught.
 
 Core (CoverViewerTests):
@@ -31951,7 +31953,23 @@ test_ios_mac_queue.py (the rows as `macCover(macActs(`), test_ios_mac.py (the ph
 
 ### Mutations
 
-Each applied alone, its tests run, the source put back and compared byte for byte - MUTATION_RESULTS
+Seven, each applied alone to the source, its tests run (test_ios_cover_full_size.py, test_ios_queue_covers.py,
+test_ios_mac_queue.py), the file put back and compared byte for byte - every one caught. (The list was left out of
+this commit's notes by a fill that missed; U7a's review fix round ran the seven again on its own tree, each caught by
+the same tests as at the time.)
+
+1. The cover's click back inside DockQueueRow, under macActs' `.disabled` - test_a_dimmed_queue_songs_cover_opens,
+   test_the_macs_rows_are_album_dc_htmls_numbers.
+2. The cover's click inside macActs, before its `.disabled` - test_a_dimmed_queue_songs_cover_opens,
+   test_a_click_selects_and_a_double_click_plays_once.
+3. macCover's click dropped, its action kept - test_every_cover_on_the_mac_opens_full_size,
+   test_a_dimmed_queue_songs_cover_opens.
+4. An older song's row without macCover - the same two, and test_a_click_selects_and_a_double_click_plays_once.
+5. DockQueueCover's inset dropped (the click at the row's edge, off the cover) -
+   test_every_cover_on_the_mac_opens_full_size, test_a_dimmed_queue_songs_cover_opens.
+6. MacLeadingCover's inset never applied - test_a_dimmed_queue_songs_cover_opens.
+7. The click at Standard's side at every Row Size - test_every_cover_on_the_mac_opens_full_size,
+   test_a_dimmed_queue_songs_cover_opens.
 
 ### Checks run
 
@@ -32176,7 +32194,7 @@ presenter and its two Mac panes are U7a-1's (ReleasePage.swift).
 
 | site | the cover | how it opens | VoiceOver |
 | --- | --- | --- | --- |
-| E2, the Cover box's "In the folder" | FolderCover, 64 pt | `.folder(path:mtime:)` - the folder's file whole, its own size | its own button, "Cover of Dummy - show full screen" |
+| E2, the Cover box's "In the folder" | FolderCover, 64 pt | `.folder(path:mtime:)` - the folder's file whole, its own size | its own button, "Cover of Dummy - show full screen" (since U7a's review its caption first: "In the folder, cover of Dummy - show full screen") |
 | E3, the Cover box's "This pressing" | ArchiveCover, the chosen (or current) pressing's front | `.archive(...)`, the addresses it is drawn from (`pressingFront`) - the 1200 at once, "· Preview", the original over it as it lands (U7a-1b) | its own button |
 | E3's empty well (no pressing to show) | `Rectangle().fill(DWPalette.well)` | nothing: no source given | no stop |
 | E4, each pressing row's 40 pt cover | ArchiveCover (U4a) | `.archive(addresses)`, the row's own list; laid over the row's button (`leadingCoverClick`), outside its `.disabled` | the row's action, Show Cover Full Screen (`coverAction`); the row one element, read whole (check 843) |
@@ -32266,6 +32284,142 @@ four), after every mutation was put back:
 
 Nothing ran on the Mac, a phone or a Simulator. So: that the overlay's click lands on the 40 pt cover and not beside it,
 and that the row underneath doesn't choose too (856); that the Cover box's covers open over the window, as the
-header's do - the editor is the main window's page, RootView's presenter (855);
-the row's VoiceOver action, and the Cover box's two buttons (856); a pressing's original laid over its 1200 (855); a
-cover opening while Apply runs (856).
+header's do - the editor is the main window's page, RootView's presenter (855); the row's VoiceOver action, and the
+Cover box's two buttons (856); a pressing's original laid over its 1200 (855); a cover opening while Apply runs (856).
+
+## U7a's review: the fix round (3 Dec, night)
+
+deadwax-plans/u7a-build.md "The review's fix round, App Design's word (3 Dec, night)", which wins over everything above
+it: U7a's one review, as App Design ruled on it - eight fixes, and three things left as they are, a line each below.
+One commit, on top of U7a-2.
+
+### The fixes
+
+1. **Check 849** points to 864 for an artist's round picture: yours opens; a MusicBrainz artist's person mark selects.
+   (It still said U7a-1's "a click selects the row - it doesn't open", from before U7a-3.)
+2. **A whole row that is its picture's is read as itself.** Tags' MacPictureRow (a picture inside a track) and
+   Artwork's CD art picture with its file name under it keep their own element and words -
+   `TrackInspector.pictureLabel` ("Front cover - see it full size") and `GetResults.seeDiscArt` ("disc1.jpg - see it
+   full size"), as before U7a and on the phone - read whole while the picture loads and after it fails: never hidden,
+   never `.accessibilityHidden(!opens)`. Platform's new `rowOpensFullSize` is FullSizeClick with no words of its own
+   (the click alone, as `coverClick`), then FullSizeAction told `button: true`: the button trait
+   (`.accessibilityAddTraits(button && opens ? .isButton : [])`) and the action Show Cover Full Screen only while the
+   picture opens. FullSizeAction hides nothing, labels nothing and makes no element, so the host's own element and label
+   stand. MacPictureRow lost its own `.isButton` (always a button before U7a; since U7a-1 a hidden one while loading).
+   Check 859 says the words and asks that a row is read whole while loading and after a failure.
+3. **Checks 858 and 861** reworded with the real empty faces: a cover still loading, deadwax out of reach with nothing
+   kept on this Mac, and (858) an album you don't have whose pressing has no front at the Archive. 858 says plainly
+   that an album with no cover of its own shows Navidrome's placeholder - a picture shown - and opens like any cover;
+   861 says the same of an artist Navidrome has no picture for.
+4. **Core: a picture drawn longer than the decode's cap is no better than the full one.**
+   `CoverZoom.showsFull(drawnPixels:drawnLongest:fullPixels:)`: with a full image in, it replaces the drawn one when
+   the drawn one's longer side is past `decodeLongest` (4096), else when it has at least the drawn one's pixels, as
+   before; never with no full one. The viewer tells it the drawn image's longer side (CoverViewer's `longest`). The
+   case: MacPictureRow decodes its picture whole, so a picture past 4096 handed to the viewer as drawn would beat the
+   full size decoded to the cap, and be shown uncapped.
+5. **docs/ios.md's "Every cover opens full size"** no longer says a tile's cover button comes "before the tile's":
+   check 859 asks which comes first. Its words for CD art and a track's picture are now the rows' own, and the Release
+   tab's two say their captions.
+6. **Check 851** gains a line: a dimmed Queue row's actions (VO-⌘-Space) still have Show Cover Full Screen.
+7. **Checks 849 and 850** ask that a double-click on a thumbnail opens the cover and nothing opens or plays behind it
+   (Search and Requests), as 848 and 851 asked of Albums and the Queue.
+8. **The Cover box's two buttons say their captions first**: "In the folder, cover of Dummy - show full screen", "This
+   pressing, cover of Dummy - show full screen". Core's `CoverViewerWords.open(_:album:artist:caption:)`: the caption
+   trimmed, a comma, then `open(_:album:artist:)`'s words, their first letter lowered for a cover or an artist's
+   picture ("cover of Dummy"); a CD art's or a track's picture's words begin with a file's name and keep its case; a
+   blank caption gives the words alone. Platform's `opensFullSize` takes `caption: String = ""` (every other caller
+   unchanged). The viewer's own name for the picture is unchanged: "Cover of Dummy, by Portishead". Check 856 says them.
+
+### Decided here (beyond the brief's words)
+
+1. **CD art's words are `GetResults.seeDiscArt`'s** ("disc1.jpg - see it full size"): what Artwork's CD art said before
+   U7a, and the phone's - App Design's "the CD art's file name" read as its own label, not a new one.
+2. **The captions are the ones drawn under the pictures** (EditAlbumPage.Words.coverCaptions), so with Apply's plan
+   replacing the cover the buttons say "Your cover now, cover of Dummy - …" and "Would replace it, cover of Dummy - …",
+   as the captions do.
+3. **The cap's rule is Core's**, in `showsFull`, which the viewer already asked: no downsample in MacPictureRow.
+
+### Left as they are (App Design)
+
+- **fullPicture**: a front that answers anything but a 200 moves on to the group's. Only a transport failure stops it -
+  and the group's would fail the same way.
+- **MBArtistAlbumRow** doesn't open while its row is busy, as Needs a look's busy list.
+- **The Archive's 1200** is fetched again when the viewer opens, even when the cover cache has it.
+- **MacPictureRow's own decode is uncapped** (`UIImage(data:)`, its picture whole, from before U7a): out of this
+  slice; the viewer no longer prefers what it drew (4 above).
+
+### Found re-reading U7a's notes and tests
+
+- The queue's section ("U7a: App Design on U7a-1") never had its mutations listed: its fill looked for words the section
+  no longer had, and left a placeholder. Listed now - the seven run again on this round's tree, each caught by the same
+  tests.
+- U7a-1b's mutations were "applied alone to a clean copy": they were applied to the source and put back, as every
+  other U7a mutation. Corrected.
+- U7a-1's "What it does", its "Decided here" 4 and "For App Design", and U7a-2's table: a pointer each to this round,
+  where it overrules them. U7a-2's "Not verified" had a line broken mid-sentence: joined.
+- tests/test_ios_cover_full_size.py's docstring still said "Platform's six helpers" (eight since U7a-3 and this round)
+  and "every place outside the Release tab" (U7a-2 took that in): reworded.
+
+### Tests
+
+- DeadwaxKit's CoverViewerTests: theFullCoverReplacesTheOneDrawnUnlessItIsSmaller (told the drawn one's longer side);
+  aDrawnPictureLongerThanTheDecodeIsNoBetterThanTheFull and aCaptionedCoverSaysItsCaptionFirst (new).
+- tests/test_ios_cover_full_size.py: test_a_whole_rows_picture_keeps_the_row_read_whole (new: FullSizeAction a button
+  only while it opens, never hiding, labelling or making an element; FullSizeClick's own element only for words of its
+  own; MacPictureRow's element and label, with no `.isButton`; each host's one `rowOpensFullSize`); HELPERS
+  (`opensFullSize` with its caption, `rowOpensFullSize`), SITES (CD art and Tags' rows), the Cover box's pin with its
+  caption. tests/test_ios_cover_viewer.py: test_it_shows_the_cover_drawn_then_the_full_size pins the viewer's call and
+  `longest`. tests/test_ios_mac.py: the phone half's two signatures.
+
+### Mutations
+
+Eighteen, each applied alone to the source, its tests run, the file put back and compared byte for byte - every one
+caught.
+
+Core (CoverViewerTests, through `swift test`):
+
+1. A drawn picture longer than the cap still beats the full one (showsFull's new clause dropped) -
+   aDrawnPictureLongerThanTheDecodeIsNoBetterThanTheFull.
+2. The cap itself counted as past it (`>=` for `>`) - the same.
+3. The caption never said - aCaptionedCoverSaysItsCaptionFirst.
+4. A file's name lowered after the caption - the same.
+5. A cover's words not lowered after the caption ("In the folder, Cover of Dummy") - the same.
+6. The caption not trimmed - the same.
+
+The app (test_ios_cover_full_size.py, test_ios_cover_viewer.py, test_ios_mac.py):
+
+7. A whole row a button whether it opens or not - test_a_whole_rows_picture_keeps_the_row_read_whole.
+8. A whole row hidden while it doesn't open - the same.
+9. MacPictureRow always a button again (its `.isButton` back) - the same.
+10. MacPictureRow read in parts (its one element gone) - the same.
+11. Tags' picture rows back to a standalone button, hidden while loading - the same, and
+    test_every_cover_on_the_mac_opens_full_size.
+12. CD art back to a standalone button, relabelled (U7a-1's) - the same two.
+13. rowOpensFullSize not a button (`button: true` dropped) - test_every_helper_is_the_macs_alone.
+14. rowOpensFullSize with words of its own (the row relabelled, and hidden while it shows nothing) - the same.
+15. The Cover box's caption not passed - test_the_cover_boxs_two_covers_open_full_size.
+16. opensFullSize ignoring the caption it is told - test_every_helper_is_the_macs_alone.
+17. The viewer never telling showsFull the drawn one's longer side - test_it_shows_the_cover_drawn_then_the_full_size.
+18. The longer side read as the width - the same.
+
+### Checks run
+
+The whole round, on this round's tree (over U7a's six commits and the merges), after every mutation was put back:
+
+- `swift test` of the whole package (DeadwaxKit): 2979 tests (runs of 12, 2799 and 168), all passing; the six known
+  issues are StreamingATaggedCopyTests' own `withKnownIssue`, as before.
+- Both unsigned builds, through build-locked.sh: the Mac Catalyst Release arm64 build and the iPhone Debug build, BUILD
+  SUCCEEDED, with no warning but AppIntents' metadata line; the project file unchanged.
+- ios/scripts/check_project.py: ok.
+- pyflakes on src and tests: clean.
+- The full pytest: 6984 passed, 1 skipped.
+- Every sim (100), Node 22: all passing.
+
+### Not verified
+
+Nothing ran on the Mac, a phone or a Simulator. So: that VoiceOver reads a picture row and a CD art picture whole while
+loading and after a failure, and becomes a button with Show Cover Full Screen once it shows (859); whether the row's
+explicit label replaces `.combine`'s words for MacPictureRow, so that its size and description go unsaid - as before
+U7a, unchanged here; the captions' words as VoiceOver says them (856); that a dimmed Queue row, its element disabled,
+still offers its action (851); a double-click on a thumbnail in Search and Requests (849, 850); and Navidrome's
+placeholder for an album or an artist with no picture, which no test here has seen (858, 861).

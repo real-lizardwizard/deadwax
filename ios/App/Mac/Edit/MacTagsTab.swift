@@ -695,11 +695,12 @@ struct MacTrackTags: View {
                 ForEach(Array(file.pictures.enumerated()), id: \.offset) {
                     (entry: (offset: Int, element: EmbeddedPicture)) in
                     let picture = entry.element
-                    // (U7a) the row one click, the picture shown full size in the one viewer; VoiceOver's button
-                    // "Picture 1 of 03 Roads.flac - show full screen"
+                    // (U7a) the row one click, the picture shown full size in the one viewer - (U7a's review, App
+                    // Design) the row read by VoiceOver as itself (its label, its facts) while the picture loads and
+                    // after it fails, a button with the action Show Cover Full Screen while it opens
                     MacPictureRow(path: tags.album.path, file: file.filename, picture: picture)
-                        .opensFullSize(.picture(path: tags.album.path, file: file.filename, index: picture.index),
-                                       album: tags.album.album, artist: tags.album.artist)
+                        .rowOpensFullSize(.picture(path: tags.album.path, file: file.filename, index: picture.index),
+                                          album: tags.album.album, artist: tags.album.artist)
                 }
             }
         }
@@ -734,7 +735,8 @@ struct MacTrackTags: View {
 
 /// One picture inside a file on the Mac: a thumbnail on a picture's face, its label and its facts (TrackInspector's) -
 /// read by VoiceOver as one, saying a click shows it. (U7a) Its thumbnail, once read, is the picture the viewer opens
-/// on (ShownCover); its button's words are the viewer's (`opensFullSize`, the row's host).
+/// on (ShownCover). (U7a's review) Its element and label are its own, kept by its host (`rowOpensFullSize`), which
+/// makes it a button only while the picture opens. Its thumbnail is decoded whole (`UIImage(data:)`), as before U7a.
 private struct MacPictureRow: View {
     let path: String
     let file: String
@@ -779,7 +781,6 @@ private struct MacPictureRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(TrackInspector.pictureLabel(picture))
-        .accessibilityAddTraits(.isButton)
         .task(id: "\(path)|\(file)|\(picture.index)") {
             guard let client = server.client,
                   let data = try? await client.trackPicture(path: path, file: file, index: picture.index) else { return }

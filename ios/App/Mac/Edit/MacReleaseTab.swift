@@ -563,9 +563,10 @@ struct MacReleaseTab: View {
     }
 
     /// One of the Cover box's two covers, its caption under it. (U7a-2) A click on the picture shown opens it full size,
-    /// and it is VoiceOver's button, "Cover of Dummy - show full screen" (Platform's `opensFullSize`): `source` what it
-    /// opens - nil for the empty well, which opens nothing. A face showing no picture (none in the folder, none at the
-    /// Archive, one still coming) says so (ShownCover) and opens nothing either.
+    /// and it is VoiceOver's button (Platform's `opensFullSize`) - its caption first (U7a's review, App Design): "In the
+    /// folder, cover of Dummy - show full screen". `source` is what it opens - nil for the empty well, which opens
+    /// nothing. A face showing no picture (none in the folder, none at the Archive, one still coming) says so
+    /// (ShownCover) and opens nothing either.
     private func cover<Picture: View>(_ caption: String, opens source: CoverSource?,
                                       @ViewBuilder picture: () -> Picture) -> some View {
         VStack(spacing: 4) {
@@ -575,7 +576,7 @@ struct MacReleaseTab: View {
                 .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
             if let source {
-                drawn.opensFullSize(source, album: coverAlbum, artist: retag.album.artist)
+                drawn.opensFullSize(source, album: coverAlbum, artist: retag.album.artist, caption: caption)
             } else {
                 drawn
             }

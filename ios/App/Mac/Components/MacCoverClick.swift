@@ -75,11 +75,13 @@ struct FullSizeClick: ViewModifier {
 
 /// A row's VoiceOver action for its cover (Platform's `coverAction`), on the row's own element (App Design's answer 7):
 /// "Show Cover Full Screen" - (U7a-3) an artist's "Show Picture Full Screen" - offered while the cover shows a picture.
-/// Read from the cover's ShownCover, which stops here.
+/// Read from the cover's ShownCover, which stops here. (U7a's review) `button`: a whole row that is its picture's
+/// (Platform's `rowOpensFullSize`) is a button too, only while it opens - its element and label its own, never hidden.
 struct FullSizeAction: ViewModifier {
     let source: CoverSource
     let album: String
     let artist: String
+    var button = false
 
     @Environment(\.showCover) private var showCover
     @State private var shown: UIImage?
@@ -89,6 +91,7 @@ struct FullSizeAction: ViewModifier {
         content
             .onPreferenceChange(ShownCover.self) { (now: UIImage?) -> Void in shown = now }
             .transformPreference(ShownCover.self) { (value: inout UIImage?) -> Void in value = nil }
+            .accessibilityAddTraits(button && opens ? .isButton : [])
             .accessibilityActions {
                 if opens {
                     Button(CoverViewerWords.action(for: source)) {

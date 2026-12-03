@@ -145,11 +145,13 @@ struct CoverViewer: View {
 
     private static let fade = Animation.easeOut(duration: 0.2)
 
-    /// The full size once it is in (and isn't smaller), else what was drawn.
+    /// The full size once it is in (and isn't smaller - or (U7a's review) what was drawn is longer than the decode's
+    /// cap, a picture a row decoded whole), else what was drawn.
     private var image: UIImage? {
         guard let full else { return drawn }
         guard let drawn else { return full }
-        return CoverZoom.showsFull(drawnPixels: Self.pixels(drawn), fullPixels: Self.pixels(full)) ? full : drawn
+        return CoverZoom.showsFull(drawnPixels: Self.pixels(drawn), drawnLongest: Self.longest(drawn),
+                                   fullPixels: Self.pixels(full)) ? full : drawn
     }
 
     var body: some View {
@@ -328,6 +330,11 @@ struct CoverViewer: View {
 
     private static func pixels(_ image: UIImage) -> Double {
         Double(image.size.width * image.scale) * Double(image.size.height * image.scale)
+    }
+
+    /// (U7a's review) An image's longer side, in pixels.
+    private static func longest(_ image: UIImage) -> Double {
+        Double(max(image.size.width, image.size.height) * image.scale)
     }
 }
 

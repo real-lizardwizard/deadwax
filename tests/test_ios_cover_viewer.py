@@ -315,6 +315,11 @@ def test_it_shows_the_cover_drawn_then_the_full_size():
     assert "for size in CoverSize.steps.reversed()" in drawn
     assert "CoverCache.shared.cached(client: client, id: coverID, size: size)" in drawn
     assert "Self.drawn(client: client, coverID: cover.coverID)" in func(viewer, "drawnCover")
+    # the full one replaces it by Core's rule - (U7a's review) told the drawn one's longer side, so a picture a row
+    # decoded whole, longer than the decode's cap, is no better than the full one
+    assert ("CoverZoom.showsFull(drawnPixels: Self.pixels(drawn), drawnLongest: Self.longest(drawn), "
+            "fullPixels: Self.pixels(full)) ? full : drawn") in " ".join(viewer.split())
+    assert "Double(max(image.size.width, image.size.height) * image.scale)" in func(viewer, "longest")
     load = func(viewer, "load")
     assert "KeptCovers.shared.url(for: cover.coverID)" in load
     # deadwax asked only while it can be reached, with no size

@@ -568,9 +568,12 @@ The rest of the differences:
   2.1.72 or later). If the original doesn't come - the Archive is away or too slow, or it's over 30 MB or not a
   picture - the 1200 stays, with "· Preview". A front the Archive has only smaller than 1200 is its whole picture
   already: its own size, no Preview, and nothing more is fetched. Closing the cover stops the fetch. With VoiceOver a
-  cover on its own is a button - "Cover of Dummy - show full screen" ("disc1.jpg - show full screen" for CD art,
-  "Picture 1 of 03 Roads.flac - show full screen" for a picture in a track) - a Grid tile's cover a button of its own
-  before the tile's, and a list row's cover its row's action, **Show Cover Full Screen**. **Artists' pictures open
+  cover on its own is a button - "Cover of Dummy - show full screen" (Edit album's Release tab's two say their captions
+  first: "In the folder, cover of Dummy - show full screen", "This pressing, cover of Dummy - show full screen") - a
+  Grid tile's cover a button of its own, and a list row's cover its row's action, **Show Cover Full Screen**. A CD art
+  picture and a picture in a track (Tags) are read as before - "disc1.jpg - see it full size", "Front cover - see it
+  full size" - while the picture loads and after it fails; once it shows, each is also a button, with **Show Cover Full
+  Screen** among its actions. **Artists' pictures open
   too**, the same way: the Artists page's (in Grid and in List), an artist page's own, the side panel's, Search's artist
   rows and Similar Artists'. In Grid and in Similar Artists the name under the picture opens the artist, and a click
   just beside the circle does too. Each opens as large as deadwax has it - Navidrome's picture of them as Navidrome
@@ -9448,14 +9451,17 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
   cover opens and the album does not open behind it - say if it ever does.
 - **849 Search.** **Not done yet.** Click a result's cover (an album you have, and one you don't): the cover opens.
   **The row is not selected - a click on the thumbnail no longer selects it.** Click the title: selected;
-  double-click: as before. An artist's round picture: a click selects the row, as before - it doesn't open.
+  double-click: as before. Double-click a result's thumbnail: the cover opens, and nothing opens or plays behind it -
+  say if it ever does. An artist's round picture: see 864 - yours opens; a MusicBrainz artist's person mark selects.
 - **850 Requests.** **Not done yet.** Click a row's cover: it opens. **The row is not selected - a click on the
-  thumbnail no longer selects it.** A row whose cover hasn't come (an empty face): a click selects, as before.
+  thumbnail no longer selects it.** Double-click a row's thumbnail: the cover opens, and nothing opens or plays
+  behind it - say if it ever does. A row whose cover hasn't come (an empty face): a click selects, as before.
 - **851 The queue.** **Not done yet.** In the side panel's Queue, click the playing song's cover: it opens. Click a
   coming song's cover: it opens. **The row is not selected - a click on the thumbnail no longer selects it** - and a
   double-click on the thumbnail doesn't play it. Click its title: selected; double-click: plays. With Wi-Fi off, a
   dimmed song (one not on this Mac): **a click on its cover opens it**. The row stays dimmed: a double-click on its
-  title doesn't play it, a click on the title still selects it, and right-click still offers Move and Remove.
+  title doesn't play it, a click on the title still selects it, and right-click still offers Move and Remove. With
+  VoiceOver (⌘F5), the dimmed row's actions (VO-⌘-Space) still have **Show Cover Full Screen**, which opens it.
 - **852 Artists and the other lists.** **Not done yet.** On an artist page, click a cover in Top Songs, Most Played
   and the albums: each opens. **None of those rows is selected or played - a click on the thumbnail no longer selects
   the row.** The same on an artist's Top Songs page, an artist you don't have, All Songs, Settings > Downloads and
@@ -9481,7 +9487,9 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
   - a pressing whose cover the Archive hasn't got (an empty square): a click on it chooses the pressing, as before;
   - while Apply runs no pressing can be chosen, but a cover shown still opens (say if it doesn't);
   - with VoiceOver, each row is still read whole, as 843 says, and its actions (VO-⌘-Space) have **Show Cover Full
-    Screen**, which opens it. The Cover box's two covers are each a button: "Cover of Dummy - show full screen".
+    Screen**, which opens it. The Cover box's two covers are each a button, its caption first: "In the folder, cover
+    of Dummy - show full screen" and "This pressing, cover of Dummy - show full screen". In the viewer either is
+    "Cover of Dummy, by Portishead", as any cover.
 - **857 Artwork, CD art, Tags, and the lists.** **Not done yet.**
   - On Artwork, click the cover, then a CD art picture: each opens in the zoomable viewer. A single click on the
     picture no longer closes it; ✕ or Escape does.
@@ -9490,16 +9498,27 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
     still there after.
   - In the editor's folder list and in Needs a Look, click a row's cover: it opens, and **the album isn't opened in
     the editor - a click on the thumbnail no longer selects the row**.
-- **858 Empty and loading.** **Not done yet.**
-  - An album with no cover, in Grid: a click on its empty face opens the album, as before.
-  - In List: a click on the empty face selects the row.
-  - A cover still loading: the same.
+- **858 Empty and loading.** **Not done yet.** A cover opens only while it shows a picture; an empty face (the plain
+  square) does what a click did before.
+  - An album with no cover of its own isn't an empty face: it shows Navidrome's placeholder picture, and a click on
+    it opens that, like any cover.
+  - A cover still loading (scroll quickly through a large Library in Grid, then click a face before its cover
+    comes): in Grid the album opens, as before; in List the row is selected.
+  - With Wi-Fi off, so deadwax can't be reached, a cover this Mac has never kept stays an empty face: the same - a
+    tile opens its album, a row is selected. A cover it has kept still shows, and opens.
+  - In Search or Requests, an album you don't have whose pressing has no front at the Cover Art Archive: an empty
+    face, and a click selects the row, as before.
   - With Wi-Fi off, Downloaded's Grid: a dimmed album's cover, if it shows, opens; its name opens nothing, as before.
 - **859 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5).
   - A Grid tile is two stops: "Cover of Dummy - show full screen", and the album, whose actions still have Play and
     Shuffle. Say which comes first.
   - A list row reads as before, and its actions (VO-⌘-Space) have **Show Cover Full Screen**.
-  - The album page's cover: "Cover of Dummy - show full screen, button". CD art: "disc1.jpg - show full screen".
+  - The album page's cover: "Cover of Dummy - show full screen, button".
+  - Edit album's Artwork, a CD art picture: "disc1.jpg - see it full size", as before; once the picture shows, a
+    button, and its actions have **Show Cover Full Screen**. On Tags, a picture in a file's every tag: "Front cover -
+    see it full size", the same. **Each row is read whole while its picture loads and after it fails**: its words as
+    before, not yet a button, no Show Cover Full Screen - never skipped. Move to a row as the tab opens to catch one
+    loading, and say if a row is ever skipped or silent.
   - In the viewer: "Cover of Dummy, by Portishead", swipe up and down to zoom, the escape gesture closes.
 - **860 Both phones and the Mac.** **Not done yet.** On the Mac: 845 to 859. On Green Anole, then on Ethan's phone (or
   "not done yet"):
@@ -9519,7 +9538,12 @@ same way - see [the Mac app](#the-mac-app), Every cover opens full size. The Mac
 - **861 The Artists Grid.** **Not done yet.** In the Library's Artists, in Grid, click an artist's picture. It fills
   the window on black, with ✕ at the top right. Close it, then click the artist's name under the picture: their page
   opens. Click just beside the circle, inside the tile: their page opens. Right-click the picture: Pin or Unpin, as
-  before. An artist with no picture (the person mark): a click on it opens their page, as before.
+  before. A picture opens only while it shows one; an empty circle does what a click did before:
+  - an artist Navidrome has no picture for shows Navidrome's placeholder in its place, and a click opens that, like
+    any picture;
+  - a picture still loading (scroll quickly, then click an empty circle): their page opens, as before;
+  - with Wi-Fi off, so deadwax can't be reached, a picture this Mac has never kept stays an empty circle: a click
+    opens their page, as before. A picture it has kept still shows, and opens.
 - **862 The Artists list.** **Not done yet.** In Artists, in List, click a row's picture: it opens. **The row is not
   selected - a click on the picture no longer selects it.** Click the name: selected; double-click: their page. View >
   Row Size > Small, then Large: the picture still opens, and a click just beside it (in the row) selects.

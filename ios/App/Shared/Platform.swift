@@ -449,9 +449,20 @@ extension View {
     /// (U7a) A cover standing alone - the album page's, Get's, the editor's, (U7a-3) an artist page's picture: a click
     /// opens it full size, and it is VoiceOver's button, "Cover of Dummy - show full screen", "Picture of Portishead -
     /// show full screen" (FullSizeClick).
-    func opensFullSize(_ source: CoverSource, album: String, artist: String) -> some View {
+    /// (U7a's review, App Design) `caption`: the words drawn under a cover that has them - Release's Cover box's "In the
+    /// folder", "This pressing" - said first, "In the folder, cover of Dummy - show full screen".
+    func opensFullSize(_ source: CoverSource, album: String, artist: String, caption: String = "") -> some View {
         modifier(FullSizeClick(source: source, album: album, artist: artist,
-                               spoken: CoverViewerWords.open(source, album: album, artist: artist)))
+                               spoken: CoverViewerWords.open(source, album: album, artist: artist, caption: caption)))
+    }
+
+    /// (U7a's review, App Design) A whole row that is its picture's - a picture inside a track in Tags, a CD art picture
+    /// and its name on Artwork: a click on it opens the picture full size (FullSizeClick, as a row's cover), and for
+    /// VoiceOver the row keeps its own element and label - read whole while the picture loads and after it fails, never
+    /// hidden - gaining the button trait and the action Show Cover Full Screen only while it opens (FullSizeAction's).
+    func rowOpensFullSize(_ source: CoverSource, album: String, artist: String) -> some View {
+        modifier(FullSizeClick(source: source, album: album, artist: artist, spoken: nil))
+            .modifier(FullSizeAction(source: source, album: album, artist: artist, button: true))
     }
 
     /// (U7a) A cover inside a row: its click opens it full size, and neither selects nor opens the row; for VoiceOver,
@@ -899,7 +910,12 @@ extension View {
     }
 
     /// (U7a) The Mac's alone: a cover's tap is as it was.
-    func opensFullSize(_ source: CoverSource, album: String, artist: String) -> some View {
+    func opensFullSize(_ source: CoverSource, album: String, artist: String, caption: String = "") -> some View {
+        self
+    }
+
+    /// (U7a's review) The Mac's alone.
+    func rowOpensFullSize(_ source: CoverSource, album: String, artist: String) -> some View {
         self
     }
 

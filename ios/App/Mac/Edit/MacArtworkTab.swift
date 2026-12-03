@@ -128,7 +128,9 @@ struct MacArtworkTab: View {
                               alignment: .leading, spacing: 14) {
                         ForEach(album.discArt, id: \.self) { (name: String) in
                             // (U7a) the picture and its name, one click: the picture shown full size in the window's
-                            // one viewer (no longer FullCoverView), VoiceOver's button "disc1.jpg - show full screen"
+                            // one viewer (no longer FullCoverView) - (U7a's review, App Design) read by VoiceOver as
+                            // itself, its file's name (GetResults.seeDiscArt, as before U7a and on the phone), while the
+                            // picture loads and after it fails; a button with Show Cover Full Screen while it opens
                             VStack(alignment: .leading, spacing: 6) {
                                 DiscArtPicture(path: album.path, file: name)
                                     .frame(width: Self.side, height: Self.side)
@@ -137,8 +139,10 @@ struct MacArtworkTab: View {
                                     .foregroundStyle(DWPalette.t2)
                                     .lineLimit(2)
                             }
-                            .opensFullSize(.discArt(path: album.path, file: name),
-                                           album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(GetResults.seeDiscArt(name))
+                            .rowOpensFullSize(.discArt(path: album.path, file: name),
+                                              album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
                         }
                     }
                     Text(EditAlbumPage.Words.discArtNote)

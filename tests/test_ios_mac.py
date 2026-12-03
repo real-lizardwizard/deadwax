@@ -158,7 +158,9 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                    # (U7a) every cover opens full size, the Mac's alone: the window's presenter, a cover's click, a
                    # row's VoiceOver action, a row's and a tile's click laid over them (test_ios_cover_full_size.py)
                    r"coverPresenter\(\)",
-                   r"opensFullSize\(_ source: CoverSource, album: String, artist: String\)",
+                   r'opensFullSize\(_ source: CoverSource, album: String, artist: String, caption: String = ""\)',
+                   # (U7a's review) a whole row that is its picture's
+                   r"rowOpensFullSize\(_ source: CoverSource, album: String, artist: String\)",
                    r"coverClick\(_ source: CoverSource, album: String, artist: String\)",
                    r"coverAction\(_ source: CoverSource, album: String, artist: String\)",
                    r"leadingCoverClick\(_ source: CoverSource, album: String, artist: String, side: CGFloat,\s*"
