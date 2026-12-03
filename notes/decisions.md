@@ -165,6 +165,14 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   issue codes you've accepted.
   **Ignores are per issue, not per album** — accepting that a bootleg will never be in
   MusicBrainz must not also silence the day its cover art goes missing.
+  **A mark is added to the marks before it, never written over them (2.1.70).** Every client sends
+  the issues it showed as outstanding (QueueRequest's note), so a second mark sent only the new
+  issue; `ignore_album_issues()` replaced the stored list with it, and the first issue came back
+  to the queue. The store now reads the row and writes the union; only `unignore_album()` takes a
+  mark away, and it takes every one. Fixed in the store rather than in each client (the web, the
+  iPhone and Mac app) because a client's own union is wrong when two devices mark from views read
+  at different times, and because installed apps are fixed by it as they are. A stored code for a
+  problem since fixed stays stored, as it did before; `markedFineIssues` is why nothing shows it.
   **`album_review` is keyed on the album's path**, not the scan's `key`: that key is the
   release MBID when there is one, and two folders holding the same release deliberately share
   it, so ignoring one would silently ignore the other. The cost is that a rename orphans the

@@ -2112,14 +2112,29 @@ class JobStore:
         The list is stored rather than a bare "ignored" flag, so an album that later develops
         a *different* problem comes back on its own. Also marks the album reviewed - you have
         by definition looked at it.
+
+        (2.1.70) ADDED to what was accepted before, never written over it. A client sends the
+        issues it showed as outstanding, so marking a second problem fine sent only that one -
+        and the write replaced the list, which put the first problem back in the queue. Only
+        `unignore_album()` takes a mark away.
         """
         if not self.available or not album_path:
             return False
 
-        payload = json.dumps(sorted(set(issues or [])))
-
         def write():
             with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT ignored_issues FROM album_review WHERE album_path = ?", (album_path,)
+                ).fetchone()
+                try:
+                    kept = json.loads((row["ignored_issues"] if row else None) or "[]")
+                except (TypeError, ValueError):
+                    #? unreadable means nothing is ignored, as album_reviews() reads it
+                    kept = []
+                if not isinstance(kept, list):
+                    kept = []
+                accepted = {code for code in kept if isinstance(code, str)} | set(issues or [])
+                payload = json.dumps(sorted(accepted))
                 cursor = connection.execute(
                     """
                     INSERT INTO album_review

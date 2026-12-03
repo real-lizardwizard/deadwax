@@ -603,6 +603,16 @@ on a step counter"); LibraryView.tsx, `ui/src/components/` and `ui/src/hooks/` h
     cleared answer, each alone and together), all caught, each file restored byte for byte.
     `needslook` 104 checks, `app-rules` 250.
 
+#### Marked fine twice (2.1.70)
+
+Found on 3 Dec while the Mac editor's brief (U4) was checked: an album marked fine for one issue,
+then for another, came back to Needs a look for the first. The clients were right (they send what
+they showed as outstanding) and the store was wrong: it replaced the list. `ignore_album_issues()`
+adds now - notes/decisions.md, under "Ignores are per issue". The route's answer is unchanged
+(`issues` is what this call sent); both clients read the folder again after a mark and never used
+it. Verified: tests/test_store.py's two new tests, each failing with the write put back to a
+replace. Not verified: on a real library, in the web or the apps.
+
 ### Server settings and the log in the app (2.0.0-player.33)
 
 The second Managing slice (the plan's section 10), built like "Needs a look". No board draws either
