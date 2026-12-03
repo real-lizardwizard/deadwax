@@ -300,8 +300,8 @@ def test_nothing_while_the_similar_artists_failed_is_null_not_a_definite_nothing
 
 
 def test_nothing_while_the_similar_artists_were_late_is_null_too(radio, monkeypatch):
-    monkeypatch.setattr(route, "RADIO_DEADLINE_S", 0.3)
-    radio.fake.slow = {"artist.getsimilar": 1.0}
+    monkeypatch.setattr(route, "RADIO_DEADLINE_S", 1.5)
+    radio.fake.slow = {"artist.getsimilar": 3.0}
     got = ask(radio, song_id="so-elsewhere", title=UNKNOWN_SONG)
     assert got == {"enabled": True, "unavailable": True, "why": None, "songs": None}
     T.until(lambda: artist_key("artist.getsimilar", name="Tame Impala") in kept_rows(radio))
@@ -388,11 +388,11 @@ def test_a_fault_in_deadwax_reading_the_similar_tracks_is_never_a_500(radio, mon
 
 def test_a_part_past_the_deadline_is_left_out_and_kept_when_it_comes(radio, monkeypatch):
     assert route.RADIO_DEADLINE_S == 4.0
-    monkeypatch.setattr(route, "RADIO_DEADLINE_S", 0.3)
-    radio.fake.slow = {"track.getsimilar": 1.0}
+    monkeypatch.setattr(route, "RADIO_DEADLINE_S", 1.5)
+    radio.fake.slow = {"track.getsimilar": 3.0}
     began = time.monotonic()
     assert ask(radio) == {"enabled": True, "unavailable": True, "why": None, "songs": None}
-    assert time.monotonic() - began < 0.8, "the radio waited for the late part"
+    assert time.monotonic() - began < 2.5, "the radio waited for the late part"
     T.until(lambda: track_key("track.getsimilar", "Tame Impala", "Let It Happen") in kept_rows(radio))
     radio.fake.slow = {}
     again = ask(radio)

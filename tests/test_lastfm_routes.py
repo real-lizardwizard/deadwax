@@ -432,11 +432,11 @@ def test_last_fm_down_answers_what_was_kept_however_old(env):
 
 def test_a_part_past_the_deadline_is_left_out_and_kept_when_it_comes(env, monkeypatch):
     assert route.ARTIST_DEADLINE_S == 4.0
-    monkeypatch.setattr(route, "ARTIST_DEADLINE_S", 0.3)
-    env.fake.slow = {"artist.gettoptracks": 1.0}
+    monkeypatch.setattr(route, "ARTIST_DEADLINE_S", 1.5)
+    env.fake.slow = {"artist.gettoptracks": 3.0}
     began = time.monotonic()
     got = ask(env, mbid=TAME)
-    assert time.monotonic() - began < 0.8, "the page waited for the late part"
+    assert time.monotonic() - began < 2.5, "the page waited for the late part"
     assert got["unavailable"] and got["top_songs"] is None
     assert got["listeners"] == expected("tame-impala.info.mbid", None)["listeners"]
     #? the late part goes on, and is kept when it lands
@@ -451,9 +451,9 @@ def test_a_late_part_goes_on_to_ask_by_name_and_that_is_kept_too(env, monkeypatc
     """The deadline passes while getInfo by id is still out; Last.fm then doesn't know the id. The part goes on as it
     would have: by name, kept - so the next visit has the listeners. Cancelled at the deadline, it would ask nothing
     more (the id's own ask is shielded, and would land and be kept either way)."""
-    monkeypatch.setattr(route, "ARTIST_DEADLINE_S", 0.3)
+    monkeypatch.setattr(route, "ARTIST_DEADLINE_S", 1.5)
     env.fake.add("artist.getinfo", {"mbid": UNKNOWN_MBID}, *NOT_KNOWN)
-    env.fake.slow = {"artist.getinfo": ("mbid", 0.8)}
+    env.fake.slow = {"artist.getinfo": ("mbid", 3.0)}
     got = ask(env, mbid=UNKNOWN_MBID, name="Tame Impala")
     assert got["unavailable"] and got["listeners"] is None
     assert got["top_songs"] == expected(None, "tame-impala.top-tracks.name")["top_songs"]
@@ -491,11 +491,11 @@ def test_each_part_failing_alone_leaves_the_other_three(env, method):
 
 
 def test_a_late_similar_part_is_left_out_and_kept_when_it_comes(env, monkeypatch):
-    monkeypatch.setattr(route, "ARTIST_DEADLINE_S", 0.3)
-    env.fake.slow = {"artist.getsimilar": 1.0, "artist.gettopalbums": 1.0}
+    monkeypatch.setattr(route, "ARTIST_DEADLINE_S", 1.5)
+    env.fake.slow = {"artist.getsimilar": 3.0, "artist.gettopalbums": 3.0}
     began = time.monotonic()
     got = ask(env, mbid=TAME)
-    assert time.monotonic() - began < 0.8, "the page waited for the late parts"
+    assert time.monotonic() - began < 2.5, "the page waited for the late parts"
     assert got["unavailable"] and got["similar"] is None and got["top_albums"] is None
     assert got["top_songs"] and got["listeners"]
     late = {artist_key(method, mbid=TAME) for method in ("artist.getsimilar", "artist.gettopalbums")}
