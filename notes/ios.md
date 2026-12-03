@@ -29744,3 +29744,116 @@ and the app's version (0.13, 13) have no diff. Nothing was run on a phone, a Sim
   action.
 - `applicationState` at the retry: read on the main actor as the wait ends, as the app's other readers read it - never
   seen with the app going to the background inside the 5 s.
+
+## The damaged-copy tests ask the decoder first (2 Dec)
+
+GitHub's iOS workflow failed on every ios push since U2a (1 Dec) while the local gate was green: each time its macOS job
+got a runner, the same two tests in `ios/DeadwaxKit/Tests/DeadwaxAudioTests/DamagedCopyTests.swift` failed. App Design's
+ruling of 2 Dec; the brief, ~/Desktop/Code/deadwax-plans/probe-fix-build.md. Built on ios at 7af32137. Tests and notes
+only: DeadwaxAudio, Core, the project file, ios/Config, `__version__` and the app's version have no diff.
+
+### What the runner's log showed
+
+Run 46987226518 (ios 8482a61a), image macos-26-arm64: macOS 26.7.2 (25G332), Xcode 26.6, Swift 6.3.3. Its `swift test`
+and its `--filter DeadwaxAudioTests` run failed alike, 16 issues each:
+
+- `validFLACsAreMatchedAndDamagedOnesFailTheCheck` (then :215), 10 issues: the five stale-tail cases - "a stale tail with
+  whole frames", "a stale tail without them", "a stale tail, then an ID3v1", and the reused 6144- and 8192-byte buffers'
+  copies - came back `matched` on both fixtures (16/44.1 and 24/96). "cut short" and "a byte flipped mid-stream" were
+  damaged there, as here, and every valid case matched.
+- `streamingATaggedCopyAsItArrivesLosesItsLastPacket` (then :524), 6 issues, "Known issue was not recorded": each tail
+  (ID3v1, APEv2, both) at 16 KB and 1 MB steps streamed whole, so the 12 ms loss never happened.
+
+There too `theEngineOfflinePlaysATaggedCopyToItsEnd` heard 164,384 of 164,384 frames (FileSource plays the cut, as here).
+
+**macOS 26 and 27 differ.** App Design's reading, **inferred from that one run's log, not reproduced** (there is no
+macOS 26 here): 26's decoder stops at STREAMINFO's count of samples and never reads the tail; 27's reads into it and
+fails. So on 26 `matched` is the true verdict for a listener - that system decodes the song whole, with the encoder's
+sound - and the same root explains the stream. James's Mac and both phones are on 27.2.1, where both tests pass (:524
+recording its known issue).
+
+### What 27 does, seen on this Mac
+
+An exploratory program, not committed (AVAudioFile, AudioFile, AudioFileStream and AudioConverter called directly on the
+three verifier fixtures with tails after the stream), found that on 27 the loss is the **parsers'**, not the decoder's:
+
+- AudioFile's own packet read (`AudioFileReadPacketData`, beneath AVAudioFile) answers **0 bytes** for the last packet
+  when anything but zero bytes follows it - stale bytes, an ID3v1, an APEv2, both, even one space byte - so AVAudioFile
+  throws -39 at its start: 2,048 of 3,072 frames, 163,840 of 164,384 on the album-shaped fixture.
+- AudioFileStream never gives that same packet, for the same tails, at 16 KB and 1 MB steps; AudioConverter, given what
+  it did give, ends cleanly 544 frames short - the 12 ms.
+- One zero byte after the stream: both give the last packet with it (4,109 bytes) and AudioConverter decodes it whole.
+  128 zero bytes part them: AudioFile gives the last packet (4,138 bytes) and it decodes whole; AudioFileStream drops it
+  after the 3-frame fixtures' 4,108- and 6,156-byte last frames, and gives it after the album-shaped one's 2,188.
+
+So the two parsers aren't one in every respect, but for every non-zero tail tried - the stale bytes the probe uses and
+the tags the stream test uses - they lose the same packet. (That zeros pass fits a CRC-16 check of the last packet run to
+the end of the bytes, since zeros after a frame keep FLAC's CRC-16 at 0: an inference, not seen inside CoreAudio.) That
+is why **one probe** covers both tests honestly: on 27 the file reader and the stream lose the last packet on the same
+inputs, and on the runner's 26 both delivered it - the file reader past the stale tails, the stream past the tags.
+
+### The probe
+
+`DecoderProbe`, in DamagedCopyTests.swift. AVAudioFile, opened as the check and FileSource open a file (its own rate,
+Float32), decodes the 16/44.1 fixture with "a stale tail without them" after it (1,960 bytes of its last frame again,
+from 40 bytes in), 4,096 frames at a time, to the file's length. Never through FLACVerifier, FLACCut, FileSource,
+StreamSource or anything else of DeadwaxAudio's; STREAMINFO's count is read by the test's own parse (FLACParts). First
+the fixture without the tail must decode cleanly to that count (a `#require`), so the answer is the tail's.
+`decoderReadsTheTail` unless the stale decode ends cleanly at STREAMINFO's count: a file it won't open, a read that
+throws, or more or fewer frames all read the tail. No OS version is asked anywhere; both tests print the probe's line,
+with the system's version beside it. On this Mac:
+
+    decoder probe: reads the tail - a stale tail decoded 2048 of 3072 frames, then a read failed (-39) - Version 27.2.1 (Build 26B131)
+
+### How the two tests use it
+
+- `validFLACsAreMatchedAndDamagedOnesFailTheCheck`: each case is `.valid`, `.damaged` or `.staleTail`. Valid cases are
+  `matched` everywhere; "cut short" and "a byte flipped mid-stream" are damaged everywhere; the five stale-tail cases are
+  damaged where the probe says the decoder reads the tail, and `matched` where it says it stops at STREAMINFO's count -
+  a little stricter than `isDamage(outcome) == decoderReadsTheTail`, since 26 answered `matched`, not merely not
+  damaged. A disagreement fails with the case, the outcome and the probe's line.
+- `streamingATaggedCopyAsItArrivesLosesItsLastPacket`: `withKnownIssue(…) { #expect(frames == longFrames) } when: {
+  probe.decoderReadsTheTail }`. Where the probe says the tail is read the loss must be recorded (if none is, "Known issue
+  was not recorded", its comment naming the probe's line); where it says not, the whole song is expected strictly. The
+  `frames >= longFrames - 544` bound stays everywhere.
+
+### Mutations
+
+Each alone, the file copied first and compared byte for byte (`cmp`) after it was put back; `swift test --filter
+"DamagedCopyTests|StreamingATaggedCopyTests"`:
+
+| mutation | caught by |
+| --- | --- |
+| the probe forced false on this Mac (`decoderReadsTheTail: false && !clean`) | 16 issues, the runner's mirror: validFLACsAreMatchedAndDamagedOnesFailTheCheck 10 (`outcome == .matched`, both fixtures' five stale-tail cases, each naming the probe), streamingATaggedCopyAsItArrivesLosesItsLastPacket 6 (`frames == longFrames`, strict) |
+| "a stale tail without them" made `.valid` | validFLACsAreMatchedAndDamagedOnesFailTheCheck 2 (both fixtures, `outcome == .matched`) |
+| the probe forced true where it is false | **Not run: only the runner can show it**, as this Mac's probe is true. There the five stale-tail cases would be expected damaged and come back `matched` - 10 issues at the `isDamage` expectation, each naming the probe - and the stream's known issue would be expected and not recorded - 6 "Known issue was not recorded", the comment naming the probe: today's 16, with the probe named |
+
+### Checks run
+
+On the final tree, on this Mac (27.2.1): DeadwaxKit's whole suite (`swift test`) - Core 2718 tests in 275 suites,
+Turntable 12, Audio 168 in 21 suites with the stream test's 6 known issues; none failed, and both tests printed the
+probe's line above. The pytest files that read docs/ or notes/, with test_source_bytes (92 files): 2248 passed, 1
+skipped. Every sim on Node 22: 100, none failed. pyflakes is unaffected (no Python changed). Nothing ran on macOS 26, a
+phone, a Simulator or the Mac app.
+
+docs/ios.md is unchanged: check 651's "on the Mac's own test it loses its last 544 samples (12 ms)" is still what James's
+Mac (27.2.1) does, and nothing a check there says is changed by this.
+
+### Unknown - what this leaves open
+
+- **An iPhone on iOS 26 or earlier hasn't been seen.** There the phone's sound check might pass a stale-tail copy as
+  `matched` - the true verdict if it plays whole, as FileSource reads to the same length with the same reader - and a
+  tagged FLAC might stream whole.
+- Whether 26 gives the last packet with the tail's bytes in it and decodes past them, or ends the packet at the frame's
+  end: one run's log shows only that the decode ended cleanly at STREAMINFO's count with the encoder's MD5.
+- The probe forced true where it is false: only the runner shows it. GitHub's macos job is this change's check; one
+  cancelled for want of a runner is re-run, never called passed.
+
+### The 12 ms streaming gap looks like 27's
+
+On 26 the same StreamSource streamed every tagged copy whole, so the lost last packet looks like 27's behaviour, not
+StreamSource's alone. James's Mac and both phones are on 27.2.1, so his open "12 ms StreamSource fix" is still theirs to
+need. From what 27 was seen doing above, the packet is lost in AudioFileStream's parse, not in the decode: a fix would
+keep the tags from reaching AudioFileStream (as FileSource's cut keeps them from AudioFile), not ask more of the
+converter. Once it streams whole on 27, :524's known issue goes unrecorded and the test says so; it should then expect
+the whole song everywhere, and the probe stays for the stale tails.
