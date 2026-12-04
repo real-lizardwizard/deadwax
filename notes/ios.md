@@ -32888,3 +32888,36 @@ test); a hidden Lyrics' clock running (the Lyrics test, test_ios_mac's panels te
 focus, and drops a field's cursor, is SwiftUI's documented behaviour plus the typing rule, not seen (check 895); that
 switching back is quicker and asks nothing (Info's credits not spinning again, Sources scrolled where it was) is checks
 892-894; the Queue and the EQ as before is 896.
+
+### 9. The owned-albums index off the main actor
+
+**Confirmed:** SearchModel.askOwned compared `/library/owned`'s answer with the one in hand and built
+`OwnedIndex(answer.albums)` on the main actor (its Task inherits SearchModel's `@MainActor`): every album the person has,
+thousands in a large library, keyed and folded while the screen waited - as Search first shows, as an artist page asks,
+as a refresh lands. TopProbe is gone at 249d70f3 (the Library-top slice took it), and LibraryTop.swift is left alone.
+
+**Now:** a fresh answer is compared with the one in hand, and its index built, in `Task.detached(priority:
+.userInitiated)` - OwnedAnswer and OwnedIndex are Core's Sendable values, and Core is unchanged - while the main actor
+waits for it without being held. Then, under the same epoch check, in one main-actor turn: `askingOwned` cleared, the
+ETag kept and, for a changed answer, `owned`, `ownedIndex`, `ownedVersion` and `state.ownedArtists` swapped together,
+with `ownedAnswers` counted after them (A4's `defer`, as before). An answer the same as the one in hand builds nothing,
+as before. The ask stays out through the build, so `askOwned` starts no second ask under it (its guard, as while the
+answer was on its way) and `waitForOwned` waits for the index, not just the answer. A person changing during the build
+(`reset`: the epoch moved, `askingOwned` cleared) lets the build go unlanded - nothing of it reaches the next person,
+and it never clears the next person's ask's flag - so neither a sign-in change nor a newer ask is overtaken by an older
+late build.
+
+**Tests:** test_ios_speed_b's test_the_owned_albums_index_is_built_off_the_main_actor_and_swapped_in_whole: askOwned
+whole, the index made once in SearchModel (in the detached task), reset letting the ask go, waitForOwned waiting on
+`askingOwned`, and Core's two types Sendable. test_ios_lastfm_a4's pin of the order (`askingOwned` cleared, then the
+count deferred, then the answer read) re-pinned after the build. No Core test: nothing in Core changed.
+
+**Mutations** (each applied, the tests named failing, put back byte for byte): the index built on the main actor again
+(test_the_owned_albums_index_is_built_off_the_main_actor_and_swapped_in_whole); no epoch check after the build (that
+test and test_ios_lastfm_a4's test_each_page_asks_by_its_ids_keyed_on_the_page); `askingOwned` cleared before the
+build (the speed B test); `ownedVersion` left out of the swap (the same); `ownedAnswers` counted before the swap rather
+than deferred after it (the speed B test and lastfm_a4's).
+
+**Not verified:** nothing ran on a device. That Search keeps up with typing while a large library's index is built is
+checks 897 and 899 - the build's time was not measured; that no mark of the last person's turns up after a sign-in
+change is 898 and the reasoning above. SearchModel is both devices', so the phones run the same code.

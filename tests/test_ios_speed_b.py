@@ -309,3 +309,51 @@ def test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden():
     # ... which are these three: the floor's word, VoiceOver's announcement and deadwax back - any other would need adding
     page = (APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")
     assert re.findall(r"\.onChange\(of: ([^)]+?)\)? \{", page) == ["settings.settings?.floor", "announcement", "online"]
+
+
+# ---------------------------------------------------------------------------- fix 9: the owned-albums index off main
+
+
+def test_the_owned_albums_index_is_built_off_the_main_actor_and_swapped_in_whole():
+    search = code(APP / "Models" / "SearchModel.swift")
+    asked = flat(member(search, "private func askOwned() {"))
+    assert asked == flat("""
+        guard !askingOwned, let client = server.client else { return }
+        askingOwned = true
+        let epoch = self.epoch
+        let tag = ownedTag
+        Task { [weak self] in
+            let fetched = try? await client.owned(ifNoneMatch: tag)
+            guard let self, epoch == self.epoch else { return }
+            var built: OwnedIndex?
+            if case .fresh(let answer, _)? = fetched {
+                let held = self.owned
+                built = await Task.detached(priority: .userInitiated) { () -> OwnedIndex? in
+                    answer == held ? nil : OwnedIndex(answer.albums)
+                }.value
+                guard epoch == self.epoch else { return }
+            }
+            self.askingOwned = false
+            defer { self.ownedAnswers += 1 }
+            guard case .fresh(let answer, let etag)? = fetched else { return }
+            self.ownedTag = etag
+            if let built {
+                self.owned = answer
+                self.ownedIndex = built
+                self.ownedVersion += 1
+                self.state.ownedArtists = answer.artists
+            }
+        }"""), asked
+    # the index made in one place - the detached task - and nowhere on the main actor
+    assert search.count("OwnedIndex(") == 1 and search.count("Task.detached") == 1
+    # the person changing lets the ask go: a late build for them never lands (the epoch), and the next ask may start
+    reset = flat(member(search, "func reset() {"))
+    assert reset.startswith("epoch += 1") and "askingOwned = false" in reset
+    assert "ownedIndex = nil ownedVersion += 1" in reset
+    # what waits for /library/owned waits while it is asked and built
+    waits = flat(member(search, "private func waitForOwned() async {"))
+    assert "while askingOwned, waited < limit, !Task.isCancelled {" in waits
+    # Core's index is a value that crosses actors
+    core = (CORE / "Owned.swift").read_text(encoding="utf-8")
+    assert "public struct OwnedIndex: Sendable, Equatable {" in core
+    assert "public struct OwnedAnswer: Decodable, Sendable, Equatable {" in core

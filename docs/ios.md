@@ -9678,14 +9678,17 @@ in Needs a look.
   the queue, selecting text, scrolling. On Green Anole, then on Ethan's phone (or "not done yet"): Edit album's Tags is
   as it was - a tap on a row ticks it, "Select tracks to edit only those." under them, Select All at the foot.
 
-#### Faster on the Mac (890-896)
+#### Faster on the Mac (890-899)
 
 The Mac app does less work as you move around it. Its long lists - Albums and Artists as a list, Playlists, an album's
 and a playlist's songs, Downloaded, Edit an Album's folders, Needs a look, People, Tags - no longer rebuild every row at
 each ↑ or ↓. The side panel keeps Lyrics, Info and Sources as you left them when you switch to another tab and back,
 rather than making them again and loading them again - unless the song, the selection or the search has moved on
-meanwhile, when the tab shows the new one, loaded afresh. Nothing looks or plays any differently. The Mac on macOS 15 or
-later, any deadwax, a library of a few hundred albums or more.
+meanwhile, when the tab shows the new one, loaded afresh. And on the Mac and the phone alike, the list of every album
+you have - what marks an album **In your library** in Search and on an artist's page - is put together away from
+what draws the screen, so a large library no longer holds the screen still while it's read. Nothing looks or plays
+any differently. The Mac on macOS 15 or later (and both phones for 899), any deadwax, a library of a few hundred
+albums or more.
 
 - **890 Holding ↓ in a long list.** **Not done yet.** In the Library, Albums as a list: click the first album and hold
   ↓. The selection runs down the list smoothly and keeps itself in view; let go, and a moment later **Play** plays
@@ -9720,6 +9723,16 @@ later, any deadwax, a library of a few hundred albums or more.
 - **896 The Queue and the EQ as before.** **Not done yet.** Switch from **EQ**, with one of its pages open (Advanced,
   say), to Info and back: the EQ is at its first page again, as it always came back. Switch from **Queue** to Lyrics
   and back: the Queue comes back as it always did.
+- **897 Your albums marked, with a large library.** **Not done yet.** Quit deadwax and open it again, go straight to
+  **Search** and type the name of an artist you have: the screen keeps up with your typing, and the results come
+  with their **In your library** marks on the albums you have. Open the artist: their albums are marked in the
+  **In Your Library** column, as before.
+- **898 Another person's albums.** **Not done yet.** With logins on, **Sign Out** (Settings > Account), sign in as
+  someone else, and search again: the marks are the new person's albums, never the last person's - none turns up
+  late after the change.
+- **899 On both phones.** **Not done yet.** On Green Anole, then on Ethan's phone: open deadwax, go straight to
+  Search and type an artist you have - typing keeps up, and the albums you have are marked **In your library** in
+  Search and on the artist's page, as before.
 
 ## What it can't do yet
 
