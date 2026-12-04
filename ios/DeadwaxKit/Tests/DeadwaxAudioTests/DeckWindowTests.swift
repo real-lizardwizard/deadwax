@@ -198,12 +198,20 @@ private func scrubFixture() throws -> (flac: Data, header: DeckScrub.Header, tex
             }
             #expect(done.wait(timeout: .now() + 30) == .success)
             #expect(try got.get()?.get().source == .file)
+            // (4 Dec) The answers held until the cancel has moved the ticket. On GitHub's runner the test thread was
+            // held off long enough for the window to be made and its answer given before `cancel()` ran; a window
+            // answered before a cancel can't be taken back, so the test, not DeckWindows, assumed an order. The pause
+            // lets the window's work get under way first, so the answer's own check is what keeps it back - the path
+            // the runner took. With the answers held, no timing can answer it before the cancel.
             let late = Locked(false)
+            answers.suspend()
             windows.make(file: DeckCases.deckFixture("deck-44k.flac"), from: 2, seconds: 40, outputRate: Self.output, factor: nil) {
                 (_: Result<DeckWindow, DeckWindowError>) -> Void in
                 late.set(true)
             }
+            Thread.sleep(forTimeInterval: 0.2)
             windows.cancel()
+            answers.resume()
             Thread.sleep(forTimeInterval: 1)
             answers.sync {}
             #expect(!late.get(), "a cancelled window is never answered")
