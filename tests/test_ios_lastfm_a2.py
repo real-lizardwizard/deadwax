@@ -332,7 +332,9 @@ def test_a_tile_is_one_element_with_no_right_click():
     assert tile_body.endswith(
         ".buttonStyle(.plain) .disabled(dimmed) .help(tile.name) .accessibilityElement(children: .ignore) "
         ".accessibilityLabel(tile.spoken) .accessibilityValue(dimmed ? LastfmWords.opensOnceBack : \"\") "
-        ".accessibilityAddTraits(dimmed ? [] : .isButton) .accessibilityAction { if !dimmed { open() } } }"), tile_body
+        ".accessibilityAddTraits(dimmed ? [] : .isButton) .accessibilityAction { if !dimmed { open() } } "
+        # (U7a-3) on the Mac its picture's click and VoiceOver button, beside the tile's (test_ios_cover_full_size.py)
+        ".artistTileOpens(.artist(tile.coverArt ?? \"\"), artist: tile.name, side: side) }"), tile_body
     assert 'public static let opensOnceBack = "Opens once deadwax is back"' in core("LastfmWords.swift")
     assert tile_body.count(".accessibilityElement(") == 1
     # "GUM, Not in your library": Core's words

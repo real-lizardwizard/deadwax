@@ -371,6 +371,9 @@ struct ArtistFolderPicture: View {
         .aspectRatio(square ? 1 : 16 / 9, contentMode: .fit)
         .clipped()
         .accessibilityHidden(true)
+        // (U7a-3) the picture shown, for the Mac's click over the artist page's (ShownCover) - read nowhere on the phone,
+        // nor in Artist Images…, whose pictures are chosen by a click
+        .preference(key: ShownCover.self, value: shown)
         .task(id: key) {
             image = nil
             guard let client = server.client else { return }

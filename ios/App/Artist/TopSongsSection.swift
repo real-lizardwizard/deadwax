@@ -208,6 +208,7 @@ struct TopSongRow: View {
     private func have(_ song: Song, _ album: Album) -> some View {
         let menu = QueueMenuRequest(pick: QueuePick.song(song, of: album), album: album)
         let playable = reachability.online || downloads.isHere(song.id)
+        let cover = CoverSource.navidrome(album.coverArt ?? "")
         return HStack(spacing: 0) {
             Button {
                 play()
@@ -217,6 +218,8 @@ struct TopSongRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!playable)
+            // (U7a) the Mac's: a click on the cover shown opens it full size, a dimmed row's too; nothing on the phone
+            .leadingCoverClick(cover, album: album.name ?? "", artist: album.artist ?? "", side: LibraryLook.rowCover)
             QueueMenu(request: menu) {
                 Image(systemName: "ellipsis")
                     .font(Typeface.symbol(.body).weight(.semibold))
@@ -236,6 +239,8 @@ struct TopSongRow: View {
         .accessibilityAction {
             if playable { play() }
         }
+        // (U7a) its cover's VoiceOver action, the Mac's
+        .coverAction(cover, album: album.name ?? "", artist: album.artist ?? "")
         .addToQueueAction(menu)
         .addToPlaylistAction(menu)
         // the page's stack's own padding: the purple runs out to the screen's edge

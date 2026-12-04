@@ -421,7 +421,7 @@ public enum Routes {
 }
 
 /// The Cover Art Archive's thumbnail sizes the app asks deadwax's relay for (`Routes.archiveCover`'s `size`, which takes
-/// 250, 500 or 1200 - the contract test checks each).
+/// 250, 500, 1200 or `full` - the contract test checks each).
 public enum ArchiveCoverSize {
     /// A list's row.
     public static let row = 250
@@ -429,6 +429,10 @@ public enum ArchiveCoverSize {
     public static let hero = 1200
     /// (Phase 8, slice 1) Edit album's Compare covers, beside the folder's (phase8-managing.md 3.3).
     public static let compare = 500
+    /// (U7a-1b) The front as it was uploaded (deadwax 2.1.72's `size=full`, src/api/coverart_endpoint.py
+    /// FRONT_ORIGINAL): the full-size viewer's alone - up to 30 MB, fetched for the ask and never kept by deadwax, so
+    /// waited for (CoverZoom.archiveOriginalWait) and never asked for a page.
+    public static let full = "full"
 }
 
 /// The cover sizes the app asks for (`Routes.cover`'s `size`) - the contract test checks each is within the server's

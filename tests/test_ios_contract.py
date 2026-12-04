@@ -111,6 +111,8 @@ from src.routes import library as library_route  # noqa: E402
 from src.api import musicbrainz_endpoint  # noqa: E402
 from src.api import slskd_endpoint  # noqa: E402
 from src.routes import coverart as coverart_route  # noqa: E402
+from src import coverart_cache  # noqa: E402
+from src.api import coverart_endpoint  # noqa: E402
 from src.routes import download as download_route  # noqa: E402
 from src.routes import me as me_route  # noqa: E402
 from src.routes import my_library, navidrome, search_musicbrainz, store_album  # noqa: E402
@@ -1283,11 +1285,42 @@ def test_the_cover_relay_is_asked_for_a_kind_and_a_size_it_takes(monkeypatch):
     # (Phase 8, slice 1) and Edit album's Compare covers' 500
     sizes = {str(swift_constant("Routes.swift", "ArchiveCoverSize", name)) for name in ("row", "hero", "compare")}
     assert sizes <= taken["size"]
+    # (U7a-1b) and the front as it was uploaded, the full-size viewer's (2.1.72's `full`)
+    assert swift_string("Routes.swift", "ArchiveCoverSize", "full") == coverart_endpoint.FRONT_ORIGINAL == "full"
+    assert coverart_endpoint.FRONT_ORIGINAL in taken["size"]
     assert swift_raw_values("MusicBrainz.swift", "Kind") == taken["kind"] == {"release", "release-group"}
     # anything but a front (none, the Archive away, a server before 2.1.24 that answers the route's own 404) is nil
     body = swift_function("DeadwaxClient.swift", "archiveCover")
     assert "case 200:" in body and "default: return nil" in body
     assert coverart_route.COVER_CACHE == "private, max-age=604800"
+
+
+def swift_string(file: str, enum: str, name: str) -> str:
+    """`public static let <name> = "<text>"` inside `public enum <enum>` of a DeadwaxCore file."""
+    text = (CORE / file).read_text(encoding="utf-8")
+    body = re.search(r"public enum " + enum + r"\b[^{]*\{(.*?)\n\}", text, re.S)
+    assert body, f"no enum {enum} in {file}"
+    found = re.search(r'public static let ' + name + r' = "([^"]*)"', body.group(1))
+    assert found, f"no {enum}.{name} in {file}"
+    return found.group(1)
+
+
+def test_the_viewer_waits_for_the_archives_original_longer_than_deadwax_does():
+    # (U7a-1b) deadwax sends nothing until it has the whole original, and waits up to ORIGINAL_ANSWER_SECONDS (the
+    # fetch's 60 and its turn) before a 504 - the viewer's ask must outlast that, or it ends every slow one first
+    text = (CORE / "CoverViewer.swift").read_text(encoding="utf-8")
+    wait = re.search(r"public static let archiveOriginalWait: Double = ([\d.]+)\n", text)
+    assert wait, "no CoverZoom.archiveOriginalWait"
+    assert float(wait.group(1)) > coverart_cache.ORIGINAL_ANSWER_SECONDS == 75
+    # and the request carries it, and the cap, on the route the size is checked against
+    client = swift_function("DeadwaxClient.swift", "archiveOriginalRequest")
+    assert 'query: [("size", CoverZoom.archiveAsked)]' in client
+    assert "built.timeout = CoverZoom.archiveOriginalWait" in client
+    assert "built.mostBytes = CoverZoom.fullMostBytes" in client
+    assert "public static let archiveAsked = ArchiveCoverSize.full" in text
+    # the original's cap is the app's own: one deadwax passes on, the app reads
+    assert coverart_endpoint.FRONT_ORIGINAL_MAX_BYTES == 30 * 1024 * 1024
+    assert "public static let fullMostBytes = 30 * 1024 * 1024" in text
 
 
 def test_the_app_waits_for_musicbrainz_as_long_as_deadwax_does():

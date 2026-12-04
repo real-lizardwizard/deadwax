@@ -478,7 +478,11 @@ private struct MacNeedsLookList: View {
                           },
                           selected: $selected,
                           open: { (row: NeedsLook.DrawnRow) -> Void in selected = row.id },
-                          menu: { (_: NeedsLook.DrawnRow) -> EmptyModifier in EmptyModifier() }
+                          // (U7a) its cover's VoiceOver action, Show Cover Full Screen
+                          menu: { (row: NeedsLook.DrawnRow) -> FullSizeAction in
+                              FullSizeAction(source: .folder(path: row.album.path, mtime: row.album.artMtime),
+                                             album: NeedsLook.title(row.album), artist: row.album.artist)
+                          }
             ) { (row: NeedsLook.DrawnRow, at: Int) in
                 if columns.indices.contains(at) { cell(row, columns[at]) }
             }
@@ -532,6 +536,8 @@ private struct MacNeedsLookList: View {
                     .clipShape(DWCorners.coverShape)
                     .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
+                    // (U7a) a click on the folder's picture shown opens it full size, and doesn't open the album
+                    .coverClick(.folder(path: album.path, mtime: album.artMtime), album: title, artist: album.artist)
                 // the title and every chip; else the first chip and how many more; else the title alone, cut
                 ViewThatFits(in: .horizontal) {
                     titled(title, chips, shown: chips.count)

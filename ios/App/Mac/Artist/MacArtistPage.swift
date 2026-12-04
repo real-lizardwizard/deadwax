@@ -351,7 +351,7 @@ struct MacArtistPage: View {
         // changes its height as it comes and goes, and the picture, the name and the chips stay where they are
         return HStack(alignment: .nameLines, spacing: Drawn.bandGap) {
             ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, side: Drawn.picture,
-                              pixels: CoverSize.tile)
+                              pixels: CoverSize.tile, name: model.name)
                 .alignmentGuide(.nameLines) { (picture: ViewDimensions) -> CGFloat in
                     picture[VerticalAlignment.center] - Drawn.pictureDrop
                 }
@@ -486,7 +486,13 @@ struct MacArtistPage: View {
         sectionHead(LastfmWords.topSongs)
         MacColumnList(columns: Self.topColumns, rows: lines, flow: flow(.top), selected: $selectedTop,
                       open: { (line: TopLine) -> Void in openTop(line.row) },
-                      menu: { (line: TopLine) -> SongRightClickIfHeld in SongRightClickIfHeld(menu: line.menu) }
+                      menu: { (line: TopLine) -> ModifiedContent<SongRightClickIfHeld, FullSizeAction> in
+                          // (U7a) and its cover's VoiceOver action, Show Cover Full Screen - a song you have's
+                          SongRightClickIfHeld(menu: line.menu)
+                              .concat(FullSizeAction(source: .navidrome(Self.cover(line.row) ?? ""),
+                                                     album: Self.album(line.row)?.name ?? "",
+                                                     artist: Self.album(line.row)?.artist ?? ""))
+                      }
         ) { (line: TopLine, column: Int) in
             topCell(line.row, column)
         }
@@ -501,9 +507,12 @@ struct MacArtistPage: View {
         sectionHead(ArtistPageFacts.Words.yourMostPlayed)
         MacColumnList(columns: Self.mostColumns, rows: desk.mostPlayed, flow: flow(.most), selected: $selectedMost,
                       open: { (row: MostPlayedSongs.Row) -> Void in openMost(row) },
-                      menu: { (row: MostPlayedSongs.Row) -> SongRightClick in
+                      menu: { (row: MostPlayedSongs.Row) -> ModifiedContent<SongRightClick, FullSizeAction> in
                           SongRightClick(menu: QueueMenuRequest(pick: QueuePick.song(row.song, of: row.album),
                                                                 album: row.album))
+                              // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
+                              .concat(FullSizeAction(source: .navidrome(row.album.coverArt ?? ""),
+                                                     album: row.album.name ?? "", artist: row.album.artist ?? ""))
                       }
         ) { (row: MostPlayedSongs.Row, column: Int) in
             mostCell(row, column)
@@ -588,7 +597,7 @@ struct MacArtistPage: View {
                     .foregroundStyle(DWPalette.t3)
             case 1:
                 HStack(spacing: 8) {
-                    songCover(Self.cover(row))
+                    songCover(Self.cover(row), album: Self.album(row)?.name ?? "", artist: Self.album(row)?.artist ?? "")
                     Text(row.title)
                         .help(row.title)
                     if missing && opener.opening == TopSongOpener.key(row.top) {
@@ -619,7 +628,7 @@ struct MacArtistPage: View {
                     .foregroundStyle(DWPalette.t3)
             case 1:
                 HStack(spacing: 8) {
-                    songCover(row.album.coverArt)
+                    songCover(row.album.coverArt, album: row.album.name ?? "", artist: row.album.artist ?? "")
                     Text(row.title)
                         .help(row.title)
                 }
@@ -644,12 +653,20 @@ struct MacArtistPage: View {
         return album.coverArt
     }
 
-    /// A song's cover at the rows' size, square and blank for a song you don't have.
-    private func songCover(_ id: String?) -> some View {
+    /// (U7a) A top song's album, for one you have: what the cover viewer names its cover.
+    private static func album(_ row: TopSongs.Row) -> Album? {
+        guard case .have(_, let album) = row.kind else { return nil }
+        return album
+    }
+
+    /// A song's cover at the rows' size, square and blank for a song you don't have - (U7a) a click on it shown opens
+    /// it full size, and neither selects nor plays the row.
+    private func songCover(_ id: String?, album: String, artist: String) -> some View {
         LibraryCover(id: id, pixels: CoverSize.row)
             .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
             .clipShape(DWCorners.coverShape)
             .accessibilityHidden(true)
+            .coverClick(.navidrome(id ?? ""), album: album, artist: artist)
     }
 
     /// The foot line, for whoever runs deadwax while Last.fm is off or refused - and Server settings, to its Connections.
@@ -671,8 +688,11 @@ struct MacArtistPage: View {
                           voice: { (row: ArtistJoin.Row) -> MacRowVoice in voice(row) }, flow: flow(.discography),
                           selected: $selected,
                           open: { (row: ArtistJoin.Row) -> Void in open(row) },
-                          menu: { (row: ArtistJoin.Row) -> DiscographyRightClick in
+                          menu: { (row: ArtistJoin.Row) -> ModifiedContent<DiscographyRightClick, FullSizeAction> in
                               DiscographyRightClick(route: Self.route(row))
+                                  // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
+                                  .concat(FullSizeAction(source: Self.coverSource(row), album: ArtistPageFacts.title(row),
+                                                         artist: desk.model.name))
                           }
             ) { (row: ArtistJoin.Row, column: Int) in
                 cell(row, column)
@@ -813,6 +833,8 @@ struct MacArtistPage: View {
                         .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
                         .clipShape(DWCorners.coverShape)
                         .accessibilityHidden(true)
+                        // (U7a) a click on the cover shown opens it full size, and neither selects nor opens the row
+                        .coverClick(Self.coverSource(row), album: ArtistPageFacts.title(row), artist: desk.model.name)
                     Text(ArtistPageFacts.title(row))
                         .help(ArtistPageFacts.title(row))
                 }
@@ -843,6 +865,14 @@ struct MacArtistPage: View {
             }
         }
         .opacity(dimmed(row) ? DWPalette.off : 1)
+    }
+
+    /// (U7a) Where a row's cover is whole: an album of yours, Navidrome's; one of theirs, the Archive's front.
+    private static func coverSource(_ row: ArtistJoin.Row) -> CoverSource {
+        switch row {
+        case .yours(let mine): return .navidrome(mine.coverArt ?? "")
+        case .theirs(let other): return .archive(ArchiveCoverID.addresses(release: nil, group: other.group.id))
+        }
     }
 
     @ViewBuilder private func cover(_ row: ArtistJoin.Row) -> some View {

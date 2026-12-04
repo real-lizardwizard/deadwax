@@ -78,7 +78,12 @@ struct MacAlbumsPage: View {
             if library.layout == .list {
                 MacColumnList(columns: Self.columns, rows: rows, selected: $selected,
                               open: { (album: IndexAlbum) -> Void in open(album) },
-                              menu: { (album: IndexAlbum) -> AlbumRightClick in AlbumRightClick(route: AlbumRoute(album)) }
+                              menu: { (album: IndexAlbum) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
+                                  // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
+                                  AlbumRightClick(route: AlbumRoute(album))
+                                      .concat(FullSizeAction(source: .navidrome(album.coverArt ?? ""),
+                                                             album: album.name ?? "", artist: album.artist ?? ""))
+                              }
                 ) { (album: IndexAlbum, column: Int) in
                     cell(album, column, playing: playing)
                 }
@@ -189,6 +194,8 @@ struct MacAlbumsPage: View {
                         .clipShape(DWCorners.coverShape)
                         .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                         .accessibilityHidden(true)
+                        // (U7a) a click on the cover shown opens it full size, and doesn't select the row
+                        .coverClick(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "")
                     Text(album.name ?? "")
                     // (R2's review) the album playing (Albums.dc.html's a.playing): the accent's ▶, read from the
                     // player, never a play

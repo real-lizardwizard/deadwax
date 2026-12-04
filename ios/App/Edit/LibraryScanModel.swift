@@ -246,6 +246,8 @@ struct FolderCover: View {
         .aspectRatio(1, contentMode: .fit)
         .clipped()
         .accessibilityHidden(true)
+        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+        .preference(key: ShownCover.self, value: shown)
         .task(id: key) {
             image = nil
             guard hasArt, let client = server.client else { return }

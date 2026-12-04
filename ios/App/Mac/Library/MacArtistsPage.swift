@@ -89,10 +89,14 @@ struct MacArtistsPage: View {
         } content: {
             if library.layout == .list {
                 // (Pins) a right-click is Pin or Unpin alone: an artist's row had none before, and their page's ••• is
-                // its own
+                // its own - (U7a-3) and its picture's VoiceOver action, Show Picture Full Screen
                 MacColumnList(columns: Self.columns, rows: rows, selected: $selected,
                               open: { (artist: Artist) -> Void in open(artist) },
-                              menu: { (artist: Artist) -> ArtistPinRightClick in ArtistPinRightClick(artist: artist) }
+                              menu: { (artist: Artist) -> ModifiedContent<ArtistPinRightClick, FullSizeAction> in
+                                  ArtistPinRightClick(artist: artist)
+                                      .concat(FullSizeAction(source: .artist(artist.coverArt ?? ""), album: "",
+                                                             artist: artist.name ?? ""))
+                              }
                 ) { (artist: Artist, column: Int) in
                     cell(artist, column, now: now)
                 }
@@ -214,6 +218,8 @@ struct MacArtistsPage: View {
             HStack(spacing: 8) {
                 ArtistPicture(id: artist.coverArt, side: CGFloat(rowSize.cover), pixels: CoverSize.row)
                     .accessibilityHidden(true)
+                    // (U7a-3) a click on the picture shown opens it full size, and doesn't select the row
+                    .coverClick(.artist(artist.coverArt ?? ""), album: "", artist: artist.name ?? "")
                 Text(artist.name ?? "")
             }
         case 1:
@@ -235,7 +241,8 @@ struct MacArtistsPage: View {
         }
     }
 
-    /// Grid: each artist's picture and name, MacFrame.tileMin wide at least - a click opens their page.
+    /// Grid: each artist's picture and name, MacFrame.tileMin wide at least - a click opens their page; (U7a-3) a click on
+    /// their picture shown, the picture full size (MacArtistTile).
     private func tiles(_ rows: [Artist]) -> some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(MacFrame.tileMin)), spacing: 16, alignment: .top)],
@@ -260,6 +267,8 @@ struct MacArtistsPage: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(artist.name ?? "")
+                    .artistTileOpens(.artist(artist.coverArt ?? ""), artist: artist.name ?? "",
+                                     side: CGFloat(MacFrame.tileMin))
                     .modifier(ArtistPinRightClick(artist: artist))
                 }
             }

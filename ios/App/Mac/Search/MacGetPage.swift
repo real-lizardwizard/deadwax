@@ -160,6 +160,10 @@ struct MacGetPage: View {
                 .clipShape(DWCorners.coverShape)
                 .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
+                // (U7a) a click on the front shown opens it full size (the Archive's 1200 - "Preview" by Core's rule
+                // until deadwax gives the original); VoiceOver's button of its own
+                .opensFullSize(.archive(ArchiveCoverID.addresses(release: page.chosenId, group: desk.route.id)),
+                               album: page.title, artist: page.artist)
             VStack(alignment: .leading, spacing: 0) {
                 Text(page.title)
                     .font(Typeface.Mac.text(.h1).weight(.bold))

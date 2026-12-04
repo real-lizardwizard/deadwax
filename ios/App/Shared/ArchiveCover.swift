@@ -45,6 +45,8 @@ struct ArchiveCover: View {
         .aspectRatio(1, contentMode: .fit)
         .clipped()
         .accessibilityHidden(true)
+        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+        .preference(key: ShownCover.self, value: image)
         .task(id: asking) {
             guard let client = server.client, let first = addresses.first,
                   CoverCache.shared.cachedArchive(client: client, cover: first, size: size) == nil else { return }

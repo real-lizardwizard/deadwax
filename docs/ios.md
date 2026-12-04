@@ -453,7 +453,8 @@ menus and keys, and these differences.
 - **The player bar**, always there along the foot, 66 points tall. At its left the keys in one row: **Shuffle**,
   **Previous**, **Play/Pause** (the big purple one, with a spinner while a song loads), **Next** and **Repeat** - Shuffle
   and Repeat light while on. Then the display, the bar's whole height: the song's cover flush at its left - click it for
-  the cover full size - and three lines beside it. The first is the song's title, with **Next** and the song that then
+  the cover full size, as a click on any album's cover does on the Mac (see Every cover opens full size, below) - and
+  three lines beside it. The first is the song's title, with **Next** and the song that then
   plays at its right; the second **Artist — Album**, which goes to the album's page, with a readout like "3 of 11 · FLAC
   16/44.1" at its right - the song's place in what you queued and its format; the third the time played, the scrubber
   and the time left (click or drag on it to move in the song). In a narrow window the first line leaves out Next when
@@ -503,7 +504,7 @@ Shuffling All Music** for all of deadwax's), ticked and dimmed, as Now Playing's
 while the queue has a radio or songs Autoplay added it's dimmed unless it's on (it can still be turned off). The
 Repeat submenu's three items are the words the Queue says to VoiceOver as Repeat changes: Repeat off, Repeat all, Repeat
 one. Queue is dimmed with nothing queued (unless its tab is showing: then it closes the panel), and Info too unless a
-row is selected, and Lyrics with nothing queued or for a song known to have none. **While a sheet is up** (Edit album's Tags, Artwork, Lyrics or Delete, Add to a playlist, the EQ, a cover full size - any of them)
+row is selected, and Lyrics with nothing queued or for a song known to have none. **While a sheet is up** (Edit album's Tags, Artwork, Lyrics or Delete, Add to a playlist, the EQ, a cover full size - whichever cover you clicked - any of them)
 Settings…, Import EQ File…, Find, Refresh, Go to Current Song, the sidebar and the side panel's tabs are dimmed: they'd act on the
 window under the sheet - and Save changes is, unless the sheet is Server settings' own page (the Library's Set up
 Navidrome) - and all of them until you're signed in. **While a text field has the
@@ -544,11 +545,48 @@ The rest of the differences:
   all of them are, **Add Them Again** or **Cancel** - so nothing is ever skipped, or added twice, without your say.
   While an add is on its way every playlist in it is dimmed. Until deadwax has listed your playlists it says
   **Loading**: right-click again. The **•••** menus, the toolbars' **Add to a Playlist…** and the player bar's still open the sheet.
+- **Every cover opens full size.** A click on an album's cover shows it full size, wherever the Mac draws one: a
+  Grid tile's, a list's thumbnail (Albums in List, Search, Requests, an artist's songs and albums, an artist you don't
+  have, All Songs, the Queue, Downloaded, Settings > Downloads), the album page's, Get's, Info's and Album Info's, and
+  Edit album's - its header's, Release's two in the Cover box (the folder's and the pressing's) and each pressing's in
+  its list, Artwork's cover and CD art, a track's pictures in Tags, Delete's, Compare covers', and the folder list's
+  and Needs a Look's thumbnails. A click on a pressing's cover opens it and doesn't choose the pressing - its title and
+  the rest of its row do. It opens on black, filling the window, with ✕ at its top right: a
+  double-click zooms in about that point and another goes back, a pinch on the trackpad zooms, a drag moves it while
+  zoomed, and ✕ or Escape closes it - a click on the picture doesn't (Edit album's pictures used to close on one).
+  **A click on a cover no longer does what its tile or row does.** In Grid the album's name and artist, under the
+  cover, open the album; in a list a click on a thumbnail doesn't select the row - its words and other columns do, and
+  a double-click on them opens or plays as before. Only a cover that's showing opens: an empty face, or one still
+  loading, does what the tile or row does. A dimmed album or song (not on this Mac while deadwax can't be reached) still
+  opens a cover it shows - in the side panel's Queue too, where the song stays dimmed and still doesn't play. In a
+  sheet - Album Info, Compare covers, a file's every tag - the cover opens over the sheet,
+  which stays. At the bottom, on the black, the picture's own size: "3000 × 3000" (nothing while the picture is still
+  coming; if it can't come, the size of the one shown, with "· Preview"). A front from the Cover Art Archive - Get's,
+  Search's and Requests' covers of albums you don't have, and Edit album's pressings' - shows its 1200-pixel copy at
+  once, "1200 × 1200 · Preview",
+  then the original as it was uploaded over it when deadwax has fetched it, which can take up to a minute (deadwax
+  2.1.72 or later). If the original doesn't come - the Archive is away or too slow, or it's over 30 MB or not a
+  picture - the 1200 stays, with "· Preview". A front the Archive has only smaller than 1200 is its whole picture
+  already: its own size, no Preview, and nothing more is fetched. Closing the cover stops the fetch. With VoiceOver a
+  cover on its own is a button - "Cover of Dummy - show full screen" (Edit album's Release tab's two say their captions
+  first: "In the folder, cover of Dummy - show full screen", "This pressing, cover of Dummy - show full screen") - a
+  Grid tile's cover a button of its own, and a list row's cover its row's action, **Show Cover Full Screen**. A CD art
+  picture and a picture in a track (Tags) are read as before - "disc1.jpg - see it full size", "Front cover - see it
+  full size" - while the picture loads and after it fails; once it shows, each is also a button, with **Show Cover Full
+  Screen** among its actions. **Artists' pictures open
+  too**, the same way: the Artists page's (in Grid and in List), an artist page's own, the side panel's, Search's artist
+  rows and Similar Artists'. In Grid and in Similar Artists the name under the picture opens the artist, and a click
+  just beside the circle does too. Each opens as large as deadwax has it - Navidrome's picture of them as Navidrome
+  holds it, or the square Artist Images… saved in their folder - so its own size, with no Preview. With VoiceOver it
+  is "Picture of Portishead - show full screen", and a row's action **Show Picture Full Screen**. An artist you don't
+  have shows the person mark, which opens nothing, and Artist Images…'s pictures are still chosen by a click.
+  Playlists' covers don't open. The phone is as it was.
 - **A cover's play button.** In Grid - the Library's Albums, and Downloaded's covers while deadwax can't be reached -
   holding the pointer over an album shows a small square **▶** at its cover's bottom-left. It's dimmed, and a click
   on it does nothing, until the album's songs have come (asked for as the pointer rests, as a right-click's are);
-  then a click plays the album from its first song. A click anywhere else on the cover still opens the album. It
-  goes when the pointer leaves. VoiceOver doesn't read it on its own: a Grid album's actions always have **Play**
+  then a click plays the album from its first song. A click anywhere else on the cover shows it full size (above),
+  and the album's name under it opens the album. It goes when the pointer leaves. VoiceOver doesn't read it on its
+  own: a Grid album's actions always have **Play**
   and **Shuffle**. Its songs are asked for as VoiceOver lands on it, as the pointer's rest asks them; chosen before
   they've come, either says "Loading" and plays nothing - try again in a moment.
 - **Row Size.** **View > Row Size** sets how tall the rows are in every list the Mac draws as its own: **Small** - as
@@ -573,7 +611,8 @@ The rest of the differences:
   typed (Artist images, a playlist's Edit), Escape asks too. Where Close doesn't ask, Escape does nothing
   while you've typed something Close would throw away - Add a person's passwords, Reset password's, Which artist is
   this?'s and Artist images' searches, Choose a source's search words, a new playlist's name: click Close or Cancel
-  then. It closes a cover shown full size. In the window itself Escape goes to one thing at a time, in this order: a
+  then. It closes a cover shown full size - whichever cover it is, and only the cover. In the window itself Escape
+  goes to one thing at a time, in this order: a
   text field with the cursor (the sidebar's search field's Escape empties it), then the side panel, whichever tab
   shows - then a playlist's Edit, as its Cancel. **Return never confirms a delete or a write** in a question
   deadwax asks: Return is the question's Cancel (Keep editing, Keep it, Keep as it is, Cancel). A text field's own
@@ -626,7 +665,8 @@ The rest of the differences:
     folder's own pressing and the one you chose are always shown, and a new search folds the list again. Each pressing
     is its cover, its title, its facts, and a third line of its label, barcode and - for a set - the tracks on each disc
     ("3 + 3 + 3 + 2"); the track count stays at the right. The pointer (and VoiceOver) has the whole row, with its
-    status, full date, packaging and disc titles. **Tracks**, under Pressing:
+    status, full date, packaging and disc titles. A click on a pressing's cover opens it full size and doesn't choose
+    it (see Every cover opens full size, above). **Tracks**, under Pressing:
     the chosen pressing's tracks beside your files, as deadwax paired them - "10 tracks · 10 files · all within 2 s"
     only when every length was compared, or "… · 2 differ" with only the lines that need a look: a file 3 s or more
     longer or shorter than its track, in amber with how far ("+4 s"), and "another version?" when it's off by 15 s and
@@ -8252,7 +8292,8 @@ Nothing on them works any differently. The EQ's Correction search and a filter's
   did. **Changes** shows each file's name in the typewriter face over its changes. **Compare Covers** shows the two
   covers on black: a missing one is a thin square with words in it, and **Replace Your Cover with This One** (**Save
   This Cover** with no cover file there - its words since 650) is purple and as wide as the page. Tap a cover: it opens
-  full screen on black with **Close** in purple words (on the Mac, from Artwork or Tags, a button).
+  full screen on black with **Close** in purple words (on the Mac, since every cover opens full size there, the
+  zoomable viewer with ✕ instead - 857).
 - **648 Both phones.** **Not done yet.** On Green Anole, 645-647. On Ethan's phone, 645-647, or "not done yet". On
   the Mac, 645, 646 and the full-screen cover.
 
@@ -9214,7 +9255,8 @@ phone on iOS 18 or later, the Mac on macOS 15 or later.
   small square **▶** at the cover's bottom-left, 6 points in, purple on the page's dark ground. Is it legible over a
   light cover and a dark one? Move straight onto it and click at once: dimmed, nothing happens (the album doesn't open
   either). Wait a moment, then click it: the album plays from its first song, the page stays where it is. Click the
-  cover anywhere else: the album opens. Move the pointer off: the button goes. In List: no button. (VoiceOver: 821.)
+  cover anywhere else: it opens full size (845) - click the album's name under it: the album opens. Move the pointer
+  off: the button goes. In List: no button. (VoiceOver: 821.)
 - **818 Add to a Playlist as a submenu.** **Not done yet.** On the Mac, right-click an album, a song and a playlist:
   **Add to a Playlist** opens a submenu of your playlists (the one changed last first), a line, **New Playlist…**.
   Choose a playlist the songs aren't in: they're added, and the app says so, with no sheet. Choose one they're all in
@@ -9373,6 +9415,167 @@ library, for 840-842). Open Settings > Manage > Edit an Album and pick an album 
 - **844 Both phones and the Mac.** **Not done yet.** On the Mac: 833 to 843. On Green Anole, then on Ethan's phone (or
   "not done yet"): Edit album is exactly as it was - every pressing listed, no Tracks, no It's Fine on an issue's
   line, What Apply Does' Show Every Change as before.
+
+#### Every cover on the Mac opens full size (845-860)
+
+Until now a click on an album's cover in the Grid opened the album. Now it shows the cover; click the name to open the
+album.
+
+The usability audit's "every cover opens full size", as App Design answered it on 3 Dec (see [the Mac
+app](#the-mac-app), Every cover opens full size): a click on any album's cover on the Mac shows it in one zoomable
+viewer, and **a click on a list's thumbnail no longer selects its row**. Any deadwax (the Cover Art Archive's
+originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · Preview"); the Mac on macOS 15 or later.
+
+- **845 The Grid's covers.** **Not done yet.** In the Library's Albums, in Grid, click a cover. It fills the window
+  on black, with ✕ at the top right. Close it, then click the album's name under the cover: the album opens. Hold
+  the pointer over a cover, wait, then click the ▶: the album plays and no cover opens. Right-click the cover: the
+  album's menu, as before.
+- **846 The viewer.** **Not done yet.** With a cover open:
+  - a double-click zooms in about that point, and another goes back;
+  - a pinch on the trackpad zooms, and a drag moves it while zoomed;
+  - at rest, a drag down closes it;
+  - ✕ closes it;
+  - with the side panel open, Escape closes the cover first and the panel stays;
+  - Space plays and pauses the song beneath, and doesn't move the cover.
+- **847 Full size, and preview.** **Not done yet.** Open a cover you know is large: the line at the bottom says its
+  own pixels (say "3000 × 3000"). While the picture is still coming, no line. Say if the line is hard to read, or sits
+  on the cover.
+  - In Search, open the cover of an album you don't have, then Get's cover of one: at once "1200 × 1200 · Preview";
+    wait - it can take up to a minute - and the original goes over it, its line its own size with no Preview (or stays
+    "1200 × 1200" with no Preview if that's all the Archive has). **If it stays on "Preview"**, say which album, and
+    roughly how long you waited.
+  - Open one, then close it within a few seconds, and open it again: it starts again, and nothing is stuck.
+- **848 List thumbnails, smallest.** **Not done yet.** View > Row Size > Small. In Albums, in List, click a row's
+  20-point cover: the cover opens, and **the row is not selected - a click on the thumbnail no longer selects the
+  row**. Click the name: selected, as before. Double-click the name: the album opens. Double-click a thumbnail: the
+  cover opens and the album does not open behind it - say if it ever does. Click a thumbnail in a list nothing has
+  been clicked in yet, close the viewer, then press ↓: does the selection move? Say if it doesn't.
+- **849 Search.** **Not done yet.** Click a result's cover (an album you have, and one you don't): the cover opens.
+  **The row is not selected - a click on the thumbnail no longer selects it.** Click the title: selected;
+  double-click: as before. Double-click a result's thumbnail: the cover opens, and nothing opens or plays behind it -
+  say if it ever does. An artist's round picture: see 864 - yours opens; a MusicBrainz artist's person mark selects.
+- **850 Requests.** **Not done yet.** Click a row's cover: it opens. **The row is not selected - a click on the
+  thumbnail no longer selects it.** Double-click a row's thumbnail: the cover opens, and nothing opens or plays
+  behind it - say if it ever does. A row whose cover hasn't come (an empty face): a click selects, as before.
+- **851 The queue.** **Not done yet.** In the side panel's Queue, click the playing song's cover: it opens. Click a
+  coming song's cover: it opens. **The row is not selected - a click on the thumbnail no longer selects it** - and a
+  double-click on the thumbnail doesn't play it. Click its title: selected; double-click: plays. With Wi-Fi off, a
+  dimmed song (one not on this Mac): **a click on its cover opens it**. The row stays dimmed: a double-click on its
+  title doesn't play it, a click on the title still selects it, and right-click still offers Move and Remove. With
+  VoiceOver (⌘F5), the dimmed row's actions (VO-⌘-Space) still have **Show Cover Full Screen**, which opens it.
+- **852 Artists and the other lists.** **Not done yet.** On an artist page, click a cover in Top Songs, Most Played
+  and the albums: each opens. **None of those rows is selected or played - a click on the thumbnail no longer selects
+  the row.** The same on an artist's Top Songs page, an artist you don't have, All Songs, Settings > Downloads and
+  Downloaded: the cover opens, and **a click on the thumbnail no longer opens, plays or selects the row** - the words
+  still do, as before.
+- **853 The album page, Get and Info.** **Not done yet.** Click the album page's cover, Get's cover (an album you
+  don't have) and the side panel Info's cover: each opens.
+- **854 Album Info.** **Not done yet.** Right-click an album > Album Info, then click its cover. Say what you see:
+  does the cover fill Album Info's own window, or the whole window? Is it all right? Close it: Album Info is still
+  there.
+- **855 The editor's covers.** **Not done yet.** Settings > Edit an Album, an album:
+  - the header's cover opens the folder's own picture - its line says its own size (500 × 500 if it was filed at
+    COVER_ART_SIZE's 500);
+  - on Release, the Cover box's **In the folder** opens the same picture, at its own size;
+  - on Release, with a pressing chosen (or the album matched to one), the Cover box's second cover (**This
+    pressing**) opens the pressing's front: "1200 × 1200 · Preview" at once, then the original over it, its own size,
+    when deadwax has it (up to a minute; deadwax 2.1.72 or later). With no pressing to show, the empty square there
+    does nothing;
+  - on Delete, its cover opens.
+- **856 The pressings' covers.** **Not done yet.** On Release, **Find Releases** (or the pressings already listed):
+  - click a pressing row's small cover: it opens, as This pressing's does - and **the pressing is not chosen: a click
+    on the cover no longer chooses it**. Close it, then click the row's title: chosen, as before;
+  - a pressing whose cover the Archive hasn't got (an empty square): a click on it chooses the pressing, as before;
+  - while Apply runs no pressing can be chosen, but a cover shown still opens (say if it doesn't);
+  - with VoiceOver, each row is still read whole, as 843 says, and its actions (VO-⌘-Space) have **Show Cover Full
+    Screen**, which opens it. The Cover box's two covers are each a button, its caption first: "In the folder, cover
+    of Dummy - show full screen" and "This pressing, cover of Dummy - show full screen". In the viewer either is
+    "Cover of Dummy, by Portishead", as any cover.
+- **857 Artwork, CD art, Tags, and the lists.** **Not done yet.**
+  - On Artwork, click the cover, then a CD art picture: each opens in the zoomable viewer. A single click on the
+    picture no longer closes it; ✕ or Escape does.
+  - On Tags, open a file's every tag and click a picture in it: the same, and the sheet is still there after.
+  - On Artwork, **Compare with This Pressing…**: each cover opens (say how it looks, as 854), and Compare covers is
+    still there after.
+  - In the editor's folder list and in Needs a Look, click a row's cover: it opens, and **the album isn't opened in
+    the editor - a click on the thumbnail no longer selects the row**.
+- **858 Empty and loading.** **Not done yet.** A cover opens only while it shows a picture; an empty face (the plain
+  square) does what a click did before.
+  - An album with no cover of its own isn't an empty face: it shows Navidrome's placeholder picture, and a click on
+    it opens that, like any cover.
+  - A cover still loading (scroll quickly through a large Library in Grid, then click a face before its cover
+    comes): in Grid the album opens, as before; in List the row is selected.
+  - With Wi-Fi off, so deadwax can't be reached, a cover this Mac has never kept stays an empty face: the same - a
+    tile opens its album, a row is selected. A cover it has kept still shows, and opens.
+  - In Search or Requests, an album you don't have whose pressing has no front at the Cover Art Archive: an empty
+    face, and a click selects the row, as before.
+  - With Wi-Fi off, Downloaded's Grid: a dimmed album's cover, if it shows, opens; its name opens nothing, as before.
+- **859 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5).
+  - A Grid tile is two stops: "Cover of Dummy - show full screen", and the album, whose actions still have Play and
+    Shuffle. Say which comes first.
+  - A list row reads as before, and its actions (VO-⌘-Space) have **Show Cover Full Screen**.
+  - The album page's cover: "Cover of Dummy - show full screen, button".
+  - Edit album's Artwork, a CD art picture: "disc1.jpg - see it full size", as before; once the picture shows, a
+    button, and its actions have **Show Cover Full Screen**. On Tags, a picture in a file's every tag: "Front cover -
+    see it full size", the same. **Each row is read whole while its picture loads and after it fails**: its words as
+    before, not yet a button, no Show Cover Full Screen - never skipped. Move to a row as the tab opens to catch one
+    loading, and say if a row is ever skipped or silent.
+  - In the viewer: "Cover of Dummy, by Portishead", swipe up and down to zoom, the escape gesture closes.
+- **860 Both phones and the Mac.** **Not done yet.** On the Mac: 845 to 859. On Green Anole, then on Ethan's phone (or
+  "not done yet"):
+  - a tile's tap still opens the album;
+  - a row's tap is as it was;
+  - Now Playing's cover opens as before, with no size line;
+  - Edit album's Artwork cover opens the fitted picture that a tap closes, as before.
+
+#### Artist pictures open full size too (861-868)
+
+Until now a click on an artist's picture in the Artists Grid opened the artist. Now it shows the picture; click the
+name to open the artist.
+
+James's "Yes, artists too" (3 Dec): an artist's picture on the Mac opens full size in the same viewer as a cover, the
+same way - see [the Mac app](#the-mac-app), Every cover opens full size. The Mac on macOS 15 or later, any deadwax.
+
+- **861 The Artists Grid.** **Not done yet.** In the Library's Artists, in Grid, click an artist's picture. It fills
+  the window on black, with ✕ at the top right. Close it, then click the artist's name under the picture: their page
+  opens. Click just beside the circle, inside the tile: their page opens. Right-click the picture: Pin or Unpin, as
+  before. A picture opens only while it shows one; an empty circle does what a click did before:
+  - an artist Navidrome has no picture for shows Navidrome's placeholder in its place, and a click opens that, like
+    any picture;
+  - a picture still loading (scroll quickly, then click an empty circle): their page opens, as before;
+  - with Wi-Fi off, so deadwax can't be reached, a picture this Mac has never kept stays an empty circle: a click
+    opens their page, as before. A picture it has kept still shows, and opens.
+- **862 The Artists list.** **Not done yet.** In Artists, in List, click a row's picture: it opens. **The row is not
+  selected - a click on the picture no longer selects it.** Click the name: selected; double-click: their page. View >
+  Row Size > Small, then Large: the picture still opens, and a click just beside it (in the row) selects.
+- **863 An artist's page and the side panel.** **Not done yet.** On an artist's page, click their picture at the top:
+  it opens. If you look after the library, save a new square in Artist Images…, then click the picture again: the new
+  one opens. Select an artist in Artists with the side panel's Info showing, and click their picture there: it opens,
+  and **Go to artist** still goes to their page.
+- **864 Search and Similar Artists.** **Not done yet.** In Search, an artist of yours: click their picture in the row -
+  it opens, and the row isn't selected. An artist you don't have (from MusicBrainz, the person mark): a click selects,
+  as before. On an artist's page, Similar Artists: click the picture of one of yours - it opens; click their name -
+  their page. One you don't have (the person mark): a click opens their MusicBrainz page, as before. **See All**'s
+  tiles: the same.
+- **865 Full size.** **Not done yet.** Open an artist's picture: the line at the bottom says its own pixels, with no
+  "· Preview". Say the size you see for two or three artists - it says how large the pictures Navidrome has are. An
+  artist you don't have, from Search: their page shows the person mark, and a click on it does nothing.
+- **866 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5).
+  - An Artists Grid tile is two stops: "Picture of Portishead - show full screen", and the artist. Say which comes
+    first. Similar Artists' tiles: the same.
+  - An Artists list row, Search's artist row and the side panel's artist: their actions (VO-⌘-Space) have **Show
+    Picture Full Screen**.
+  - An artist page's picture: "Picture of Portishead - show full screen, button".
+  - In the viewer: "Picture of Portishead". Zoom in (swipe up), then scroll with three fingers: it says where, as
+    "Showing the top left of the picture" - never "of the cover".
+- **867 A question: Artist Images….** **Not done yet.** On an artist's page, the toolbar's **Artist Images…**: a
+  click on one of its pictures still chooses it, and nothing opens full size. Say whether you'd want its pictures to
+  open full size too - and if so, how you'd then choose one.
+- **868 Both phones and the Mac.** **Not done yet.** On the Mac: 861 to 867. On Green Anole, then on Ethan's phone
+  (or "not done yet"):
+  - an artist's tile and row open the artist, as before;
+  - an artist page's picture does nothing new;
+  - Similar Artists' tiles open the artist, as before.
 
 ## What it can't do yet
 

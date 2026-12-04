@@ -106,7 +106,8 @@ struct SimilarArtistsSection: View {
 /// and does nothing - "Opens once deadwax is back" its VoiceOver value (A2's review); one of yours opens from what is
 /// kept. One element to VoiceOver: "GUM, Not in your library", a button whose action opens it. No right-click: a tile
 /// has no •••. The faces are the caller's (`name`, `line`): the
-/// phone's and See All's the text styles, the Mac's page its own.
+/// phone's and See All's the text styles, the Mac's page its own. (U7a-3) On the Mac a click on their picture shown
+/// opens it full size (MacArtistTile) - one of yours: the person mark of one you don't have opens their page.
 struct SimilarArtistTile: View {
     let tile: SimilarArtists.Tile
     let side: CGFloat
@@ -135,6 +136,7 @@ struct SimilarArtistTile: View {
         .accessibilityAction {
             if !dimmed { open() }
         }
+        .artistTileOpens(.artist(tile.coverArt ?? ""), artist: tile.name, side: side)
     }
 
     /// A tile's room, blank: the row's height held while the library's artists are asked.

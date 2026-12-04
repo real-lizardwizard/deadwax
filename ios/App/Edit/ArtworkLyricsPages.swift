@@ -335,6 +335,8 @@ struct DiscArtPicture: View {
         .aspectRatio(1, contentMode: .fit)
         .clipShape(Circle())
         .accessibilityHidden(true)
+        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+        .preference(key: ShownCover.self, value: image)
         .task(id: "\(path)|\(file)") {
             image = nil
             guard let client = server.client,

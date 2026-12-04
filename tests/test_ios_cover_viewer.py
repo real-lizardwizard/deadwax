@@ -293,7 +293,17 @@ def test_for_voiceover_the_image_is_named_and_zoomable():
     assert "CoverZoom.stepped(zoom, zoomIn: zoomIn" in func(zoom, "step")
     assert "host.scroll.accessibilityLabel = label" in zoom
     viewer = code(VIEWER)
-    assert "CoverViewerWords.image(album: cover.album, artist: cover.artist)" in viewer
+    # (U7a) by the picture's source: a cover's "Cover of Dummy, by Portishead" as before, CD art's and a track's picture's
+    # by their file (CoverViewerWords.image(_:album:artist:), Core's)
+    assert "CoverViewerWords.image(cover.source, album: cover.album, artist: cover.artist)" in viewer
+    # (U7a-3, App Design) the three-finger scroll's words by the picture's source - an artist's "of the picture", never
+    # "of the cover" (CoverViewerWords.showing, Core's): the viewer hands the zoom its source, the zoom its host, and the
+    # host's scroll says them by it
+    assert "source: cover.source, onDrag: held, onClose: close)" in " ".join(viewer.split())
+    assert "let source: CoverSource\n" in zoom and "var source: CoverSource?\n" in zoom
+    assert "host.source = source\n" in zoom
+    assert ("CoverViewerWords.showing(across: Double(middle.x), down: Double(middle.y), of: source)"
+            in " ".join(func(zoom, "page").split()))
     # the image inside is no element of its own
     assert "imageView.isAccessibilityElement = false" in zoom
 
@@ -305,13 +315,21 @@ def test_it_shows_the_cover_drawn_then_the_full_size():
     assert "for size in CoverSize.steps.reversed()" in drawn
     assert "CoverCache.shared.cached(client: client, id: coverID, size: size)" in drawn
     assert "Self.drawn(client: client, coverID: cover.coverID)" in func(viewer, "drawnCover")
+    # the full one replaces it by Core's rule - (U7a's review) told the drawn one's longer side, so a picture a row
+    # decoded whole, longer than the decode's cap, is no better than the full one
+    assert ("CoverZoom.showsFull(drawnPixels: Self.pixels(drawn), drawnLongest: Self.longest(drawn), "
+            "fullPixels: Self.pixels(full)) ? full : drawn") in " ".join(viewer.split())
+    assert "Double(max(image.size.width, image.size.height) * image.scale)" in func(viewer, "longest")
     load = func(viewer, "load")
     assert "KeptCovers.shared.url(for: cover.coverID)" in load
     # deadwax asked only while it can be reached, with no size
     assert "guard reachability.online, let client = server.client else { return }" in load
     assert "try? await client.fullCover(coverID: cover.coverID)" in load
-    # decoded off the main thread, no larger than Core's cap
-    assert "Task.detached(priority: .userInitiated) { FullCovers.decode(bytes) }" in load
+    # decoded off the main thread, no larger than Core's cap - (U7a-1b) in `show`, which every file the viewer gets
+    # goes through: the one kept, Navidrome's, any other picture's, the Archive's 1200 and its original
+    show = func(viewer, "show")
+    assert "Task.detached(priority: .userInitiated) { FullCovers.decode(bytes) }" in show
+    assert load.count("await show(") == 4
     decode = func(viewer, "decode")
     assert "kCGImageSourceThumbnailMaxPixelSize: CoverZoom.decodeSize(longest: max(width, height))" in decode
     assert "kCGImageSourceCreateThumbnailWithTransform: true" in decode

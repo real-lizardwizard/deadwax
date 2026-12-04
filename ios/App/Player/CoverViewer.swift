@@ -19,7 +19,9 @@ extension View {
     /// never on the cover; `onDismiss` once it is gone (the EQ sheet a shared file waited for).
     func coverViewer(_ viewing: Binding<ViewedCover?>, onDismiss: @escaping () -> Void) -> some View {
         appCover(item: viewing, onDismiss: onDismiss) { (cover: ViewedCover) in
+            // (U7a-1b) one viewer per cover: another cover is another view, so this one's asks are called off with it
             CoverViewer(cover: cover) { CoverViewing.put(nil, into: viewing) }
+                .id(cover.id)
                 .macSheet()
         }
     }
@@ -27,11 +29,43 @@ extension View {
 
 /// The cover viewer's one opening: the cover shown, from the song it was tapped on. Held at Now Playing's root, so
 /// neither a song change nor Lyrics taking the cover's place changes it or closes it.
+///
+/// (U7a) On the Mac any picture (CoverSource): the cover clicked - a library album's by Navidrome's id, as Now Playing's
+/// and the player bar's are, the folder's own picture, the Archive's front, CD art, a picture inside a track - with the
+/// picture drawn where it was clicked, to show at once.
 struct ViewedCover: Identifiable, Equatable {
     let id = UUID()
-    let coverID: String
+    /// Where the picture is whole.
+    let source: CoverSource
     let album: String
     let artist: String
+    /// (U7a) The picture drawn where it was clicked - nil from Now Playing and the player bar, which show the largest the
+    /// cover cache holds.
+    let drawn: UIImage?
+
+    /// Now Playing's and the player bar's: a library album's cover, by Navidrome's id.
+    init(coverID: String, album: String, artist: String) {
+        self.init(source: .navidrome(coverID), album: album, artist: artist, drawn: nil)
+    }
+
+    init(source: CoverSource, album: String, artist: String, drawn: UIImage?) {
+        self.source = source
+        self.album = album
+        self.artist = artist
+        self.drawn = drawn
+    }
+
+    /// Navidrome's cover id - "" for any other picture.
+    var coverID: String {
+        if case .navidrome(let id) = source { return id }
+        return ""
+    }
+
+    /// A library album's cover, asked of Navidrome as before.
+    var navidrome: Bool {
+        if case .navidrome = source { return true }
+        return false
+    }
 }
 
 /// The viewer put up or taken down with no slide: it fades itself in and out.
@@ -78,6 +112,14 @@ private struct CoverOpens: ViewModifier {
 /// gestures). It shows the cover Now Playing has drawn at once - the largest the cover cache holds, else the one kept
 /// with a downloaded album - and the full size, asked of deadwax with no size, over it as it lands. A full size past
 /// CoverZoom.fullMostBytes (30 MB) is called off as it arrives, and the cover drawn stays.
+///
+/// (U7a) On the Mac, any picture: one that isn't Navidrome's shows the picture drawn where it was clicked, then its full
+/// size from its own route (DeadwaxClient.fullPicture), capped and decoded as Navidrome's is. And the size line at the
+/// bottom, on the black: the file's own pixels ("3000 × 3000", " · Preview" by Core's rule) - nothing while it is asked,
+/// the cover drawn's (a preview) if it never came. Mac only: the phone's Now Playing viewer is as it was.
+///
+/// (U7a-1b) The Archive's front: its 1200 at once ("1200 × 1200 · Preview"), then its original as it was uploaded, put
+/// over it as it lands - asked once, waited for CoverZoom.archiveOriginalWait, and called off as the viewer closes.
 struct CoverViewer: View {
     let cover: ViewedCover
     let done: () -> Void
@@ -88,6 +130,13 @@ struct CoverViewer: View {
     @State private var full: UIImage?
     /// The full size's ask has ended (it came, or it couldn't): with nothing drawn, the empty square.
     @State private var asked = false
+    /// (U7a) The full size's file's own pixels, read from its header (turned the way it says): the size line's.
+    @State private var filePixels: CGSize?
+    /// (U7a-1b) What that file is: one deadwax sent whole, or the Archive's 1200 standing in for its original.
+    @State private var fileShown = CoverShown.file
+    /// (U7a-1b) The Archive's original while it is asked - called off as the viewer closes, which is what stops
+    /// deadwax's fetch (it looks for a client gone about once a second).
+    @State private var originalAsk: Task<Data?, Never>?
     /// How far down a finger holds the cover.
     @State private var dragged: CGFloat = 0
     /// In: faded in once it opens, out as it closes.
@@ -96,11 +145,13 @@ struct CoverViewer: View {
 
     private static let fade = Animation.easeOut(duration: 0.2)
 
-    /// The full size once it is in (and isn't smaller), else what was drawn.
+    /// The full size once it is in (and isn't smaller - or (U7a's review) what was drawn is longer than the decode's
+    /// cap, a picture a row decoded whole), else what was drawn.
     private var image: UIImage? {
         guard let full else { return drawn }
         guard let drawn else { return full }
-        return CoverZoom.showsFull(drawnPixels: Self.pixels(drawn), fullPixels: Self.pixels(full)) ? full : drawn
+        return CoverZoom.showsFull(drawnPixels: Self.pixels(drawn), drawnLongest: Self.longest(drawn),
+                                   fullPixels: Self.pixels(full)) ? full : drawn
     }
 
     var body: some View {
@@ -110,8 +161,8 @@ struct CoverViewer: View {
                 .opacity(ground)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
-            CoverZoomer(image: image, label: CoverViewerWords.image(album: cover.album, artist: cover.artist),
-                        onDrag: held, onClose: close)
+            CoverZoomer(image: image, label: CoverViewerWords.image(cover.source, album: cover.album, artist: cover.artist),
+                        source: cover.source, onDrag: held, onClose: close)
                 .ignoresSafeArea()
                 .opacity(shown ? 1 : 0)
             if image == nil {
@@ -125,6 +176,16 @@ struct CoverViewer: View {
                 .opacity(shown ? ground : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(.horizontal, 12)
+            // (U7a) the size line, the Mac's: at the bottom on the black, under the ✕'s opacity, taking no click
+            if let line = sizeLine {
+                Text(line)
+                    .font(Typeface.Look.text(.field))
+                    .foregroundStyle(DWPalette.t2)
+                    .padding(.bottom, CGFloat(CoverZoom.sizeLineBelow))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .opacity(shown ? ground : 0)
+                    .allowsHitTesting(false)
+            }
         }
         .statusBarHidden(true)
         .presentationBackground(.clear)
@@ -155,6 +216,24 @@ struct CoverViewer: View {
         }
     }
 
+    /// (U7a) The size line (App Design's answer 6), the Mac's alone: nothing while the full size is asked; then the file's
+    /// own pixels, " · Preview" when it may not be the original (CoverZoom.preview) - or, with no file come (deadwax out
+    /// of reach, or one past 30 MB), the cover drawn's, which is a preview. (U7a-1b) The Archive's 1200 says its size
+    /// with " · Preview" as soon as it stands in, while its original is asked, and keeps it if that doesn't come.
+    private var sizeLine: String? {
+        guard Platform.mac, asked else { return nil }
+        if let filePixels {
+            let width = Int(filePixels.width), height = Int(filePixels.height)
+            return CoverViewerWords.size(width: width, height: height,
+                                         preview: CoverZoom.preview(fileShown, width: width, height: height))
+        }
+        guard let drawn else { return nil }
+        let width = Int((drawn.size.width * drawn.scale).rounded()), height = Int((drawn.size.height * drawn.scale).rounded())
+        guard width > 0, height > 0 else { return nil }
+        return CoverViewerWords.size(width: width, height: height,
+                                     preview: CoverZoom.preview(.drawn, width: width, height: height))
+    }
+
     /// A finger holding the cover down - followed as it goes, eased back as it springs back.
     private func held(_ down: CGFloat, settling: Bool) {
         if settling {
@@ -168,6 +247,8 @@ struct CoverViewer: View {
     private func close() {
         guard !closing else { return }
         closing = true
+        // (U7a-1b) the Archive's original no longer waited for: deadwax stops fetching it
+        originalAsk?.cancel()
         withAnimation(Self.fade) {
             shown = false
         } completion: {
@@ -177,10 +258,11 @@ struct CoverViewer: View {
 
     // MARK: the pictures
 
-    /// What Now Playing has drawn: the largest size of this cover the cover cache holds.
+    /// What Now Playing has drawn: the largest size of this cover the cover cache holds. (U7a) Any other picture: the
+    /// one drawn where it was clicked - and a Navidrome cover's, should the cache hold none.
     private func drawnCover() -> UIImage? {
-        guard let client = server.client else { return nil }
-        return Self.drawn(client: client, coverID: cover.coverID)
+        guard cover.navidrome, let client = server.client else { return cover.drawn }
+        return Self.drawn(client: client, coverID: cover.coverID) ?? cover.drawn
     }
 
     /// The largest size of a cover the cover cache holds - Now Playing's 1024 first - or nil, drawn nowhere.
@@ -196,25 +278,63 @@ struct CoverViewer: View {
     private func load() async {
         defer { asked = true }
         if drawn == nil { drawn = drawnCover() }
-        if drawn == nil, let kept = KeptCovers.shared.url(for: cover.coverID) {
+        if drawn == nil, cover.navidrome, let kept = KeptCovers.shared.url(for: cover.coverID) {
             drawn = await Task.detached(priority: .userInitiated) { CoverCache.thumbnail(kept, size: CoverSize.hero) }.value
         }
         guard reachability.online, let client = server.client else { return }
-        let key = FullCovers.key(client, cover.coverID)
-        var bytes = FullCovers.shared.bytes(for: key)
-        if bytes == nil {
-            bytes = try? await client.fullCover(coverID: cover.coverID)
-            guard !Task.isCancelled else { return }
-            if let bytes { FullCovers.shared.keep(bytes, for: key) }
+        let key = FullCovers.key(client, cover.source)
+        if let kept = FullCovers.shared.bytes(for: key) {
+            await show(kept, as: .file)
+            return
         }
-        guard let bytes else { return }
+        var bytes: Data?
+        var front: ArchiveCoverID?
+        if cover.navidrome {
+            bytes = try? await client.fullCover(coverID: cover.coverID)
+        } else {
+            // (U7a) any other picture: its own route, read no further than 30 MB as Navidrome's is
+            let picture = try? await client.fullPicture(cover.source)
+            bytes = picture?.bytes
+            front = picture?.front
+        }
+        guard !Task.isCancelled, let bytes else { return }
+        guard let front else {
+            FullCovers.shared.keep(bytes, for: key)
+            await show(bytes, as: .file)
+            return
+        }
+        // (U7a-1b) the Archive's: its 1200 at once, standing in - then, when that may be the original made smaller, the
+        // original asked of the front that answered (one ask, waited for as long as deadwax waits, called off as the
+        // viewer closes) and put over it as it lands. Anything but a 200 leaves the 1200 and its " · Preview".
+        await show(bytes, as: .standIn)
+        asked = true
+        guard let pixels = filePixels,
+              CoverZoom.asksOriginal(standInLongSide: Int(max(pixels.width, pixels.height))) else { return }
+        let ask = Task { try? await client.archiveOriginal(front) }
+        originalAsk = ask
+        let original = await withTaskCancellationHandler { await ask.value } onCancel: { ask.cancel() }
+        originalAsk = nil
+        guard !Task.isCancelled, !closing, let original else { return }
+        FullCovers.shared.keep(original, for: key)
+        await show(original, as: .file)
+    }
+
+    /// A file decoded off the main thread and put over what is drawn, its own pixels the size line's: `shown` what it is.
+    private func show(_ bytes: Data, as shown: CoverShown) async {
         let decoded = await Task.detached(priority: .userInitiated) { FullCovers.decode(bytes) }.value
         guard !Task.isCancelled, let decoded else { return }
         full = decoded
+        filePixels = FullCovers.pixels(bytes)
+        fileShown = shown
     }
 
     private static func pixels(_ image: UIImage) -> Double {
         Double(image.size.width * image.scale) * Double(image.size.height * image.scale)
+    }
+
+    /// (U7a's review) An image's longer side, in pixels.
+    private static func longest(_ image: UIImage) -> Double {
+        Double(max(image.size.width, image.size.height) * image.scale)
     }
 }
 
@@ -283,8 +403,9 @@ final class FullCovers {
         }
     }
 
-    static func key(_ client: DeadwaxClient, _ coverID: String) -> String {
-        "\(client.server.key)|\(client.session?.hashValue ?? 0)|\(coverID)"
+    /// By server, session and picture (CoverSource.key - a folder's with its picture's modified time).
+    static func key(_ client: DeadwaxClient, _ source: CoverSource) -> String {
+        "\(client.server.key)|\(client.session?.hashValue ?? 0)|\(source.key)"
     }
 
     func bytes(for key: String) -> Data? {
@@ -310,5 +431,17 @@ final class FullCovers {
                                         kCGImageSourceThumbnailMaxPixelSize: CoverZoom.decodeSize(longest: max(width, height))]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
         return UIImage(cgImage: image)
+    }
+
+    /// (U7a) The file's own pixels, from its header alone - the size line names these, not the decoded picture's - turned
+    /// the way its file says (an orientation of 5 to 8 stands it on its side), as the picture is drawn.
+    nonisolated static func pixels(_ bytes: Data) -> CGSize? {
+        guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
+        let width = (properties[kCGImagePropertyPixelWidth] as? Int) ?? 0
+        let height = (properties[kCGImagePropertyPixelHeight] as? Int) ?? 0
+        guard width > 0, height > 0 else { return nil }
+        let turned = ((properties[kCGImagePropertyOrientation] as? Int) ?? 1) >= 5
+        return turned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
 }

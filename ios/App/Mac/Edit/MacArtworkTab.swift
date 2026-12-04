@@ -2,7 +2,8 @@ import DeadwaxCore
 import SwiftUI
 
 /// The Mac's Edit album, its Artwork tab (the redesign, slice R11 - notes/ios.md "The redesign, slice R11: Tags,
-/// Artwork, Lyrics and Delete"; Main.dc.html): the Cover box - the folder's cover at 150 (a click shows it full size)
+/// Artwork, Lyrics and Delete"; Main.dc.html): the Cover box - the folder's cover at 150 (a click shows it full size:
+/// since U7a in the window's one cover viewer, CoverViewer, that zooms and closes by ✕ or Escape)
 /// beside where it is, Get cover when there is none and the album names a release, and Compare with this pressing… (the
 /// folder's beside the pressing's, the sheet Release's Compare full size… opens) - and the CD art box: each picture
 /// round and 150 across (on the empty disc, its hole a third across, while it comes), else the empty disc, and Get CD
@@ -21,8 +22,6 @@ struct MacArtworkTab: View {
     let compare: () -> Void
     /// Go to Release: the Release tab shown.
     let showRelease: () -> Void
-
-    @State private var full: FullCover?
 
     /// Main.dc.html: the cover and the disc at 150.
     private static let side: CGFloat = 150
@@ -46,10 +45,6 @@ struct MacArtworkTab: View {
         .font(Typeface.Mac.text(.base))
         .foregroundStyle(DWPalette.text)
         .padding(EdgeInsets(top: 22, leading: 16, bottom: 16, trailing: 16))
-        .appCover(item: $full) { (cover: FullCover) in
-            FullCoverView(cover: cover)
-                .macSheet()
-        }
     }
 
     // MARK: Cover
@@ -94,7 +89,9 @@ struct MacArtworkTab: View {
         }
     }
 
-    /// The folder's cover, a click full size - or a picture's empty face while it has none.
+    /// The folder's cover, a click full size - or a picture's empty face while it has none. (U7a) In the window's one
+    /// viewer (CoverViewer, through Platform's `opensFullSize`), no longer FullCoverView - the phone's editor keeps that:
+    /// a click on the picture shown opens it, VoiceOver's button "Cover of Dummy - show full screen".
     @ViewBuilder private var cover: some View {
         if album.art.isEmpty {
             Rectangle().fill(DWPalette.card)
@@ -103,16 +100,12 @@ struct MacArtworkTab: View {
                 .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
         } else {
-            Button {
-                full = FullCover(source: .folder(album.path, album.artMtime))
-            } label: {
-                FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 360)
-                    .frame(width: Self.side, height: Self.side)
-                    .clipShape(DWCorners.coverShape)
-                    .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(GetResults.seeCover)
+            FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 360)
+                .frame(width: Self.side, height: Self.side)
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
+                               album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
         }
     }
 
@@ -134,22 +127,22 @@ struct MacArtworkTab: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.side), spacing: 14, alignment: .top)],
                               alignment: .leading, spacing: 14) {
                         ForEach(album.discArt, id: \.self) { (name: String) in
-                            Button {
-                                full = FullCover(source: .discArt(path: album.path, file: name))
-                            } label: {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    DiscArtPicture(path: album.path, file: name)
-                                        .frame(width: Self.side, height: Self.side)
-                                    Text(name)
-                                        .font(Typeface.Mac.mono(.label))
-                                        .foregroundStyle(DWPalette.t2)
-                                        .lineLimit(2)
-                                }
+                            // (U7a) the picture and its name, one click: the picture shown full size in the window's
+                            // one viewer (no longer FullCoverView) - (U7a's review, App Design) read by VoiceOver as
+                            // itself, its file's name (GetResults.seeDiscArt, as before U7a and on the phone), while the
+                            // picture loads and after it fails; a button with Show Cover Full Screen while it opens
+                            VStack(alignment: .leading, spacing: 6) {
+                                DiscArtPicture(path: album.path, file: name)
+                                    .frame(width: Self.side, height: Self.side)
+                                Text(name)
+                                    .font(Typeface.Mac.mono(.label))
+                                    .foregroundStyle(DWPalette.t2)
+                                    .lineLimit(2)
                             }
-                            .buttonStyle(.plain)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(GetResults.seeDiscArt(name))
-                            .accessibilityAddTraits(.isButton)
+                            .rowOpensFullSize(.discArt(path: album.path, file: name),
+                                              album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
                         }
                     }
                     Text(EditAlbumPage.Words.discArtNote)

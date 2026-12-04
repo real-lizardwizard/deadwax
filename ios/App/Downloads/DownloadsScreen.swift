@@ -1062,6 +1062,8 @@ private struct AlbumLine<Lines: View, Trailing: View>: View {
                     CoverImage(id: album?.coverArt, size: LibraryLook.rowCover)
                         .frame(width: LibraryLook.rowCover, height: LibraryLook.rowCover)
                         .clipShape(DWCorners.coverShape)
+                        // (U7a) the Mac's: a click opens it full size, never the album; nothing on the phone
+                        .coverClick(.navidrome(album?.coverArt ?? ""), album: album?.name ?? "", artist: album?.artist ?? "")
                     VStack(alignment: .leading, spacing: 1) {
                         Text(album?.name ?? "")
                             .font(Typeface.body)
@@ -1085,6 +1087,8 @@ private struct AlbumLine<Lines: View, Trailing: View>: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
+            // (U7a) its cover's VoiceOver action, the Mac's
+            .coverAction(.navidrome(album?.coverArt ?? ""), album: album?.name ?? "", artist: album?.artist ?? "")
             .accessibilityAddTraits(updates ? [.isButton, .updatesFrequently] : .isButton)
             .accessibilityActions {
                 if let tryAgain {

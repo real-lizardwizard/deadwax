@@ -659,6 +659,13 @@ struct CompareCoversView: View {
                     side(label: RetagWords.compareCurrent) {
                         if album.art.isEmpty {
                             missing(RetagWords.compareNoCover)
+                        } else if Platform.mac {
+                            // (U7a) on the Mac the one cover viewer, over this sheet's window (its own presenter, below):
+                            // a click on the picture shown opens it, VoiceOver's button "Cover of Dummy - show full
+                            // screen". The phone keeps FullCoverView
+                            FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 600)
+                                .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
+                                               album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
                         } else {
                             Button {
                                 full = FullCover(source: .folder(album.path, album.artMtime))
@@ -670,7 +677,16 @@ struct CompareCoversView: View {
                         }
                     }
                     side(label: retag.selectedId != nil ? RetagWords.compareFromThis : RetagWords.compareFromTagged) {
-                        if let incoming, let release {
+                        if let incoming, let release, Platform.mac {
+                            // (U7a) the pressing's front, the one viewer's on the Mac: the Archive's 1200, "Preview" by
+                            // Core's rule until deadwax gives the original
+                            Image(uiImage: incoming)
+                                .resizable()
+                                .scaledToFit()
+                                .preference(key: ShownCover.self, value: incoming)
+                                .opensFullSize(.archive([ArchiveCoverID(.release, release)]),
+                                               album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
+                        } else if let incoming, let release {
                             Button {
                                 full = FullCover(source: .release(release))
                             } label: {
@@ -744,6 +760,9 @@ struct CompareCoversView: View {
             FullCoverView(cover: cover)
                 .macSheet()
         }
+        // (U7a) the Mac's covers here open over this sheet's own window, never closing it (App Design's answer 4);
+        // nothing on the iPhone, whose covers open FullCoverView above
+        .coverPresenter()
     }
 
     private func side<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {

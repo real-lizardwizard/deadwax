@@ -532,7 +532,8 @@ def test_the_cover_words_are_drawn_on_each_device():
     assert "let plan = retag.currentPlan" in box
     assert ("let captions = EditAlbumPage.Words.coverCaptions(plan, art: album.art, "
             "pressing: retag.coverRelease != nil)") in box
-    assert box.count("cover(captions.folder) {") == 1 and box.count("cover(captions.pressing) {") == 1
+    # (U7a-2) each caption's cover told what it opens full size (test_ios_cover_full_size.py)
+    assert box.count("cover(captions.folder, opens: ") == 1 and box.count("cover(captions.pressing, opens: ") == 1
     assert "Words.inTheFolder" not in mac and "Words.thisPressing" not in mac, "the captions only through coverCaptions"
     assert "Text(RetagWords.coverHint(plan, fetchArt: retag.fetchArt, art: album.art))" in box
     phone = bare(source("Edit/ReleasePage.swift"))

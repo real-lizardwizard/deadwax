@@ -466,8 +466,11 @@ def test_the_macs_top_songs_and_most_played_take_the_row_size_and_fit():
     assert ".accessibilityLabel(ArtistPageFacts.Words.plays(row.plays))" in cell
     # a cover in a table's row rides on its title: beside it in a centred stack, never in a cell of its own (the
     # fonts' rule, test_ios_readout_rows.py's test_a_tables_cover_rides_on_its_title, for this page's three builders)
-    for builder, stack in (("private func topCell(", "HStack(spacing: 8) { songCover(Self.cover(row)) Text(row.title)"),
-                           ("private func mostCell(", "HStack(spacing: 8) { songCover(row.album.coverArt) Text(row.title)"),
+    # (U7a) each cover told its album, for the viewer its click opens
+    for builder, stack in (("private func topCell(", "HStack(spacing: 8) { songCover(Self.cover(row), "
+                            "album: Self.album(row)?.name ?? \"\", artist: Self.album(row)?.artist ?? \"\") Text(row.title)"),
+                           ("private func mostCell(", "HStack(spacing: 8) { songCover(row.album.coverArt, "
+                            "album: row.album.name ?? \"\", artist: row.album.artist ?? \"\") Text(row.title)"),
                            ("private func cell(_ row: ArtistJoin.Row", "HStack(spacing: 8) { cover(row) .frame(")):
         cells = body(mac, builder)
         assert stack in cells, builder

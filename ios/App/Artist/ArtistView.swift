@@ -980,20 +980,37 @@ struct ArtistHeroPicture: View {
     let coverArt: String?
     let side: CGFloat
     let pixels: Int
+    /// (U7a-3) Their name, which the Mac's click on the picture names it by: "Picture of Portishead". The Mac's page
+    /// gives it; the phone's top, whose picture opens nothing, needn't.
+    var name = ""
 
     @Environment(ServerModel.self) private var server
 
     var body: some View {
-        if let square = managing.square(navidrome: coverArt, written: { (path: String) -> Int in
-            server.client.map { ArtistFolderVersions.shared.version($0, path: path) } ?? 0
-        }) {
-            ArtistFolderPicture(path: square, kind: "thumb", square: true, round: true)
-                .frame(width: side, height: side)
-                .clipShape(Circle())
-                .accessibilityHidden(true)
-        } else {
-            ArtistPicture(id: coverArt, side: side, pixels: pixels)
+        let square = managing.square(navidrome: coverArt, written: { (path: String) -> Int in
+            version(path)
+        })
+        Group {
+            if let square {
+                ArtistFolderPicture(path: square, kind: "thumb", square: true, round: true)
+                    .frame(width: side, height: side)
+                    .clipShape(Circle())
+                    .accessibilityHidden(true)
+            } else {
+                ArtistPicture(id: coverArt, side: side, pixels: pixels)
+            }
         }
+        // (U7a-3 - James: "Yes, artists too") on the Mac a click on the picture shown opens it full size - the square
+        // in their folder whole, or Navidrome's as it holds it - and VoiceOver's button "Picture of Portishead - show
+        // full screen"; the person mark opens nothing. The phone's is as it was
+        .opensFullSize(square.map { (path: String) -> CoverSource in
+            .artistFolder(path: path, kind: "thumb", version: version(path))
+        } ?? .artist(coverArt ?? ""), album: "", artist: name)
+    }
+
+    /// The writes to their folder while the app runs (ArtistFolderVersions): the square asked again once one is made.
+    private func version(_ path: String) -> Int {
+        server.client.map { ArtistFolderVersions.shared.version($0, path: path) } ?? 0
     }
 }
 
