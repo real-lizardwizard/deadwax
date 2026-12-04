@@ -687,6 +687,32 @@ import Testing
         }
     }
 
+    @Test func theEditorsPageKeepsItsKeysWhileItsAlbumLoads() {
+        // (U6a's review, H1) the editor's page in front with no album yet - Edit an album before one is chosen, or Needs
+        // a look's queue between one album and the next: its keys stay its own, exactly U4b's dimmed items, so a second
+        // ⌘[ landing in the gap never pops Needs a look (ending the queue), nor ⌘2 switches to Search
+        let loading = MacMenu.State(editorShown: true, section: .settings, pushed: true, forward: true)
+        #expect(loading.editor == nil && loading.editorShown)
+        let drawn = MacMenu.editor(loading)
+        #expect(drawn.map { $0.map(\.command) } == [MacMenu.Command.tabs, [.previousAlbum, .nextAlbum]])
+        #expect(drawn.flatMap { $0 }.map(\.words)
+                == ["Release", "Tags", "Artwork", "Lyrics", "Delete", "Previous album", "Next album"])
+        #expect(drawn.flatMap { $0 }.map { $0.shortcut?.said ?? "" }
+                == (1...5).map { "\u{2318}\($0)" } + ["\u{2318}[", "\u{2318}]"])
+        #expect(drawn.flatMap { $0 }.allSatisfy { !$0.enabled && !$0.ticked }, "all dimmed, none ticked, as U4b drew them")
+        // nothing does anything else: the sections and Back and Forward asked by their own command are dimmed too
+        for command in MacMenu.Command.allCases {
+            #expect(MacMenu.doing(command, loading) == command, "\(command)")
+        }
+        for command in MacMenu.Command.sections + [.goBack, .goForward] {
+            #expect(!MacMenu.item(command, loading).enabled && !MacMenu.item(command, loading).ticked, "\(command)")
+        }
+        // the album come: U4b's own as before; the page gone (editorShown false): the frame's
+        #expect(MacMenu.State(editor: Self.editor()).editorShown, "an editor in hand is its page's")
+        #expect(MacMenu.item(.previousAlbum, MacMenu.State(pushed: true)).command == .goBack)
+        #expect(MacMenu.item(.previousAlbum, MacMenu.State(editorShown: false, pushed: true)).enabled)
+    }
+
     @Test func everyKeyDrawnIsOneItemsWhateverIsInFront() {
         // (U6a, App Design's answer 6) one item per key: the sections and Back and Forward ride the editor's items, so
         // whatever is in front no key is ever drawn on two items, and no item twice
@@ -694,7 +720,9 @@ import Testing
         let states = [MacMenu.State(), Self.playing, MacMenu.State(section: .search, pushed: true, forward: true),
                       MacMenu.State(typing: true, section: .library), MacMenu.State(sheet: true),
                       MacMenu.State(editor: Self.editor()), MacMenu.State(editor: Self.editor(steps: steps)),
-                      MacMenu.State(editor: Self.editor(steps: steps), section: .settings, pushed: true)]
+                      MacMenu.State(editor: Self.editor(steps: steps), section: .settings, pushed: true),
+                      // (U6a's review, H1) the editor's page while its album loads
+                      MacMenu.State(editorShown: true, section: .settings, pushed: true, forward: true)]
         let alone: [MacMenu.Command] = [.settings, .importEQFile, .saveChanges, .find, .refresh]
         for state in states {
             let drawn = (MacMenu.controls(state) + MacMenu.rowSize(state) + MacMenu.editor(state) + MacMenu.view(state))

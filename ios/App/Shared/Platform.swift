@@ -724,11 +724,16 @@ extension Platform {
     /// (U6a) The words of the field just given the cursor selected, as a Mac's Find selects them (⌘F, ⌘2): asked of the
     /// field with the cursor once it has it (TextEditing) - looked for every MacLook.selectAllWait, MacLook.selectAllAsks
     /// times at most - and never sent while no field has the cursor, so a list's own Select All is never what answers.
+    /// (U6a's review, L2) Sent once a field has begun editing since the ask (TextEditing's `begun`), so the field the
+    /// cursor is leaving - the sidebar's search, as ⌘F moves it to a page's Find - never has its words selected instead;
+    /// or, at the last look, to the field with the cursor when none began: the cursor was in the field asked for already.
     @MainActor static func selectAllSoon() {
+        let before = TextEditing.shared.begun
         Task { @MainActor in
-            for _ in 0..<MacLook.selectAllAsks {
+            for ask in 1...MacLook.selectAllAsks {
                 try? await Task.sleep(for: .seconds(MacLook.selectAllWait))
-                guard TextEditing.shared.typing else { continue }
+                let began = TextEditing.shared.begun != before
+                guard TextEditing.shared.typing, began || ask == MacLook.selectAllAsks else { continue }
                 UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
                 return
             }

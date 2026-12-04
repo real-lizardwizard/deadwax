@@ -232,6 +232,15 @@ def test_type_to_select_moves_the_selection_as_the_arrows_do():
     search = flat(code(APP / "Mac/Search/MacSearchPage.swift"))
     assert ("if case .moved(let now) = MacListKeys.typed(typed, in: order, names: names) { table.selected = now }"
             in search)
+    # (U6a's review) Search's order worked out once a drawing, and handed to type to select
+    page = code(APP / "Mac/Search/MacSearchPage.swift")
+    opening = page.index("var body: some View {", page.index("struct MacSearchPage: View {"))
+    body = flat(block(page, page.index("{", opening)))
+    assert body.startswith("let state = search.state let order = self.order MacPage {")
+    assert body.count("self.order") == 1 and "list(order)" in body
+    assert ("typed(characters, held: held, in: order)" in search
+            and "private func typed(_ characters: String, held: MacMenu.Modifiers, in order: [String]) -> "
+                "KeyPress.Result {" in search)
     assert "SearchTable.names($0, online: reachability.online)" in search
     requests = flat(code(APP / "Mac/Requests/MacRequestsPage.swift"))
     assert "let names = keys.map { (key: String) -> String in rows[key]?.title ?? \"\" }" in requests
@@ -305,18 +314,26 @@ def test_command_f_goes_to_the_pages_own_find_else_the_sidebars_search():
     # the sidebar's search too (⌘F there, and ⌘2): its words selected
     focus = flat(member(code(APP / "Shared/MacCommands.swift"), "struct FindFocus: ViewModifier {"))
     assert "navigation.findTaken() Platform.selectAllSoon()" in focus
-    # the select-all: only ever sent to a field with the cursor, a quarter of a second at most
+    # the select-all: only ever sent to a field with the cursor, a quarter of a second at most - (U6a's review, L2) once a
+    # field has begun editing since the ask, so never the field the cursor is leaving; at the last look, to the field
+    # with the cursor when none began (it was the field asked for already)
     mac, phone = code(PLATFORM).split("\n#else\n")
     soon = flat(member(mac, "@MainActor static func selectAllSoon() {"))
     assert soon == flat("""
+        let before = TextEditing.shared.begun
         Task { @MainActor in
-            for _ in 0..<MacLook.selectAllAsks {
+            for ask in 1...MacLook.selectAllAsks {
                 try? await Task.sleep(for: .seconds(MacLook.selectAllWait))
-                guard TextEditing.shared.typing else { continue }
+                let began = TextEditing.shared.begun != before
+                guard TextEditing.shared.typing, began || ask == MacLook.selectAllAsks else { continue }
                 UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
                 return
             }
         }""")
+    # every begin-editing notice counted, nothing drawn from the count
+    editing = flat(member(code(APP / "Shared/MacCommands.swift"), "final class TextEditing {"))
+    assert "@ObservationIgnored private(set) var begun = 0" in editing
+    assert "if began { editing.add(field) } else { editing.remove(field) } } if began { begun &+= 1 }" in editing
     assert re.search(r"@MainActor static func selectAllSoon\(\) \{\}", phone)
 
 
@@ -365,7 +382,8 @@ def test_back_is_held_by_every_page_that_hides_its_back():
     # reads holdsBack (MacMenuTests)
     commands = flat(code(APP / "Shared/MacCommands.swift"))
     assert "holdsBack: MacBackHold.shared.held" in commands
-    assert "let now = MacMenu.item(command, state) guard now.enabled else { return }" in commands
+    assert ("let now = MacMenu.item(command, state) guard now.enabled, now.command == command else { return } "
+            "switch command {") in commands
     holds = flat(member(code(STORES), "struct MacHoldsBack: ViewModifier {"))
     assert (".onAppear { MacBackHold.shared.hold(holder.id, held) } .onChange(of: held) { (_: Bool, now: Bool) -> Void "
             "in MacBackHold.shared.hold(holder.id, now) } .onDisappear { MacBackHold.shared.hold(holder.id, false) }"
@@ -375,24 +393,43 @@ def test_back_is_held_by_every_page_that_hides_its_back():
 def test_forward_is_per_section_cleared_by_a_push_and_a_sign_out():
     stores = flat(code(STORES))
     assert "private var sections: [AppTab: MacHistory<AppRoute>] = [:]" in stores
-    # in memory, per person: a session other than the one kept for keeps nothing
-    assert ("func began(_ session: Int) { guard self.session != session else { return } self.session = session "
-            "if !sections.isEmpty { sections = [:] } }") in stores
-    assert ("func next(_ tab: AppTab, session: Int) -> AppRoute? { guard self.session == session else { return nil } "
-            "return sections[tab]?.next }") in stores
+    # (U6a's review, H2) in memory, each section's pages under a stamp - the person's session and, the Library's alone,
+    # its root page - moved and read only under it (Core's MacHistory, MacKeysTests: both handler orders)
+    assert ("static func stamp(_ tab: AppTab, session: Int, root: LibraryPage?) -> MacHistoryStamp { "
+            "MacHistoryStamp(session: session, root: tab == .library ? root : nil) }") in stores
+    assert ("func next(_ tab: AppTab, session: Int, root: LibraryPage?) -> AppRoute? { "
+            "sections[tab]?.next(under: Self.stamp(tab, session: session, root: root)) }") in stores
+    assert ("func moved(_ tab: AppTab, from old: [AppRoute], to now: [AppRoute], session: Int, root: LibraryPage?) { "
+            "sections[tab, default: MacHistory()].moved(from: old, to: now, under: Self.stamp(tab, session: session, "
+            "root: root)) }") in stores
+    # no store-wide session of its own any more: nothing a handler's order could make record the last person's pages
+    assert "began(" not in stores and "private var session" not in stores
+    # the person changing and a new Library page drop pages at once, leaving the stamps
+    assert ("func personChanged(_ session: Int) { for tab in Array(sections.keys) { "
+            "sections[tab]?.personChanged(to: session) } }") in stores
+    assert "func rootChanged() { sections[.library]?.clear() }" in stores
     # Back pops the section showing alone; Forward opens on it - never another section
     assert "func back(_ navigation: AppNavigation) { switch navigation.tab {" in stores
     for tab in ("library", "search", "requests", "you"):
         assert (f"case .{tab}: if !navigation.{tab}.isEmpty {{ navigation.{tab}.removeLast() }}") in stores, tab
     assert ("func forward(_ navigation: AppNavigation) { guard let next = next(navigation.tab, session: "
-            "navigation.session) else { return } navigation.open(next) }") in stores
-    # every stack watched from the frame, the bar's back included (any pop is a move MacHistory reads)
+            "navigation.session, root: navigation.macLibraryPage) else { return } navigation.open(next) }") in stores
+    # every stack watched from the frame, the bar's back included (any pop is a move MacHistory reads), under the
+    # session and the Library's page in hand; the session and the Library's page watched too
     watch = flat(member(code(STORES), "private struct MacHistoryWatch: ViewModifier {"))
-    assert ".onChange(of: navigation.session, initial: true)" in watch
+    assert (".onChange(of: navigation.session) { (_: Int, now: Int) -> Void in "
+            "MacHistoryStore.shared.personChanged(now) }") in watch
+    assert (".onChange(of: navigation.macLibraryPage) { (_: LibraryPage?, _: LibraryPage?) -> Void in "
+            "MacHistoryStore.shared.rootChanged() }") in watch
     for tab in ("library", "search", "requests", "you"):
         assert f".onChange(of: navigation.{tab}) {{ (old: [AppRoute], now: [AppRoute]) -> Void in moved(.{tab}, old, now) }}" \
             in watch, tab
+    assert ("MacHistoryStore.shared.moved(tab, from: old, to: now, session: navigation.session, root: "
+            "navigation.macLibraryPage)") in watch
     assert ".macHistory()" in flat(code(APP / "Root/DesktopFrame.swift"))
+    # the menu reads Forward the same way
+    assert ("forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session, root: "
+            "navigation.macLibraryPage) != nil)") in flat(code(APP / "Shared/MacCommands.swift"))
 
 
 def test_a_section_key_never_pops_its_section():

@@ -562,8 +562,10 @@ def test_every_tick_carries_its_click_out():
                  "MacRowSizeStore.shared.perform(command)"):
         assert each in perform, each
     # the click read again now, as it lands - dimmed, nothing
+    # (U6a's review, M1) and still the item's own command
     assert perform.startswith("private func perform(_ command: MacMenu.Command) { let now = MacMenu.item(command, "
-                              "state) guard now.enabled else { return } switch command {"), perform[:160]
+                              "state) guard now.enabled, now.command == command else { return } switch command {"), \
+        perform[:160]
     tests = (IOS / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "MacRowSizeTests.swift").read_text(encoding="utf-8")
     assert "func choosingASizeByNameKeepsThatSize()" in tests
 

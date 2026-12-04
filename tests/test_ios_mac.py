@@ -416,14 +416,23 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  # (U6a) the section showing, Back's page to pop and its hold, Forward's page - the person's
                  "section: Self.section(navigation.tab), pushed: !navigation.shownStack.isEmpty",
                  "holdsBack: MacBackHold.shared.held",
-                 "forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session) != nil)"):
+                 # (U6a's review) Forward's next page under the person's session and the Library's root page
+                 "forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session,",
+                 "root: navigation.macLibraryPage) != nil)"):
         assert read in state, read
     # (U4b) the album editor in front, on Settings - the one tab it is drawn on - as its own page has it
+    # (U6a's review, H1) and its page, whether or not its album has come - what decides whose its keys are
     assert re.search(r"editor: navigation\.tab == \.you\s*\? MacRefresh\.shared\.editorInFront\?\.menu\("
-                     r"server\.access\.permissions\) : nil,\s*columns: MacRefresh\.shared\.columnsInFront\?\.menu,", state)
+                     r"server\.access\.permissions\) : nil,\s*(//[^\n]*\n\s*)*editorShown: navigation\.tab == \.you && "
+                     r"MacRefresh\.shared\.editorInFront != nil,\s*columns: MacRefresh\.shared\.columnsInFront\?\.menu,",
+                     state)
     # each click as the player's button makes it, read again as it lands
     perform = commands[commands.index("private func perform("):commands.index("static func shortcut(")]
-    assert "let now = MacMenu.item(command, state)\n        guard now.enabled else { return }" in perform
+    # (U6a's review, M1) and still the item's own command: an item drawn before its keys changed hands does nothing -
+    # never switched on `now.command`, which would make a stale Previous Album a Back
+    assert re.search(r"let now = MacMenu\.item\(command, state\)\n(\s*//[^\n]*\n)*\s*guard now\.enabled, "
+                     r"now\.command == command else \{ return \}\n\s*switch command \{", perform)
+    assert "switch now.command" not in perform
     for call in ("navigation.showSettings()", "navigation.find()", "MacRefresh.shared.run()", "player.toggle()",
                  "player.next()", "player.previous()",
                  "MacMenu.skip(command, from: player.shownPosition, length: player.duration) { player.seek(to: to) }",

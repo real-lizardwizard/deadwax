@@ -523,7 +523,7 @@ and adds deadwax's:
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
 | **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front - and in Edit album, its foot's own button, named as it is: **Apply** on Release, **Apply to 3 Tracks** on Tags (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
 | **Edit** | **Find** ⌘F: the cursor in the page's own Find, its words selected, on a page that has one - Albums, Artists, Playlists, Downloaded, the Event log, Library care's Narrow to, and Edit album's Find folders; on any other page (Requests too), the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
-| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line: dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there; each section keeps its own, nothing is kept after you quit or sign out, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front, the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
+| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line: dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there, or another Library page from the sidebar; each section keeps its own, nothing is kept after you quit, sign out or someone else signs in, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front - its album shown or still coming - the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
 Format has nothing of deadwax's in it (there's nothing to format), and there's no deadwax Help (no Mac help book:
@@ -10038,7 +10038,7 @@ Any deadwax; the Mac on macOS 15 or later; any account; a window 1280 wide or mo
   "not done yet"): the Library's and an artist's Sort pickers have the same items as before and the phone's own order -
   nothing chosen on the Mac changes it.
 
-#### The Mac's keys and selection (932-944)
+#### The Mac's keys and selection (932-949)
 
 The Mac's lists let their lit row go with Escape and a click on empty space, light a row as you type its name, and
 take the keyboard from their page's Find; ⌘F goes to the page's own Find, ⌘1-⌘4 to the sections, and ⌘[ ⌘] go Back and
@@ -10060,27 +10060,52 @@ macOS 15 or later (and on 14 where a check says); any account; a window 1280 wid
 - **936 Its limits.** **Not done yet.** Space still plays or pauses, even after a letter. A word that matches nothing
   leaves the selection where it was. ⌘A, ⌘C and the other ⌘ keys do what they did. It works on Artists, Playlists,
   Downloaded, an album, a playlist, Search and Requests.
-- **937 From the sidebar's search.** **Not done yet.** Type a search and press Return: the results show. Press ↓: the
-  first result is lit, and ↓ ↑ move through them; Return does its row's button, as before. (On macOS 14 too.)
+- **937 From the sidebar's search.** **Not done yet.** Type a search and press Return: the results show, the cursor
+  still in the field. Return again: the first result is lit, and ↓ ↑ move through them; Return does its row's button,
+  as before. (↓ from the field is 945.)
 - **938 From a page's Find.** **Not done yet.** On Albums, type in Find and press Return: the first album found is
-  lit, ↓ moves on, and Return opens it. The same with ↓ instead of Return, if it works - say if it doesn't. The same on
-  Artists, Playlists, Downloaded, the event log, Library care and Edit album's folders.
-- **939 ⌘F.** **Not done yet.** On Albums, ⌘F: the cursor is in Albums' Find, its words selected. On an album's page
-  (no Find of its own), ⌘F: the sidebar's search, as before. On Requests too: the sidebar's search - Requests' Artist
+  lit, ↓ moves on, and Return opens it. The same on Artists, Playlists, Downloaded and Edit album's folders; Library
+  care's Narrow to keeps the cursor (it has no list). (↓ instead of Return is 945; the event log is 948.)
+- **939 ⌘F.** **Not done yet.** On Albums, ⌘F: the cursor is in Albums' Find (its words selected is 946). On an
+  album's page (no Find of its own), ⌘F: the sidebar's search, as before. On Requests too: the sidebar's search - Requests' Artist
   and Album are a search by hand, reached by clicking them. ⌘2 from Albums: Search, the cursor in the sidebar's search.
 - **940 The sections.** **Not done yet.** ⌘1 Library, ⌘2 Search, ⌘3 Requests, ⌘4 Settings, each as you left it - a
   pushed album still there. View shows them with their keys, the one showing ticked. Open Edit album: View's same items
   say Release, Tags, Artwork, Lyrics and Delete, and ⌘1-⌘5 go between its tabs as before.
 - **941 Back and Forward.** **Not done yet.** From Albums open an album, then its artist. ⌘[: the album. ⌘[: Albums;
   Back is dimmed now. ⌘]: the album; ⌘]: the artist; Forward dimmed. Back twice, open another album: Forward is
-  dimmed. Each section keeps its own. The bar's back, clicked, gives Forward too.
+  dimmed. Each section keeps its own. The bar's back, clicked, gives Forward too. Open an album, ⌘[, then click
+  Artists in the sidebar: Forward is dimmed - a new Library page from the sidebar clears it, while ⌘[, the bar's back
+  and Library clicked again in the sidebar (back to its top) keep it. Sign out and sign in as someone else (or have
+  someone else sign in when the sign-in comes over the app): Forward is dimmed in every section.
 - **942 Back held.** **Not done yet.** In a playlist's Edit, Edit album with changes, and People while it writes: Back
   is dimmed and ⌘[ does nothing.
 - **943 Edit album's steps.** **Not done yet.** Work through Needs a look in Edit album: View says Previous Album ⌘[
-  and Next Album ⌘], and they step as before; outside queue mode they're dimmed.
+  and Next Album ⌘], and they step as before; outside queue mode they're dimmed. Press ⌘[ twice quickly, the second as
+  the album before loads: Edit album and Needs a look stay - the queue never ends - and ⌘2 pressed as an album loads
+  does nothing. Open Edit album with no album chosen: View's items say Release to Delete and Previous Album and Next Album,
+  all dimmed.
 - **944 VoiceOver, and the phones.** **Not done yet.** With VoiceOver on (⌘F5), typing a letter on a list reads the
   row lit; the menu items read their words. On Green Anole, then on Ethan's phone (or "not done yet"): Library care's
   Narrow to field and every page are as before.
+- **945 ↓ in a Find.** **Not done yet.** In the sidebar's search, with results showing, press ↓: the first result is
+  lit and ↓ ↑ move through them. On Albums, type in Find and press ↓: the first album found is lit. The same in the
+  event log's Find. On macOS 14 too, if a Mac with it is to hand. Say if ↓ does nothing in any of them - Return does
+  the same.
+- **946 The words selected after ⌘F.** **Not done yet.** Type in Albums' Find, click a row, then ⌘F: the cursor is back
+  in Find with all its words selected - typing replaces them. Click in the sidebar's search, then ⌘F on Albums: Albums'
+  words are selected, the sidebar's not. ⌘F with the cursor already in Albums' Find: its words selected. ⌘2: the
+  sidebar's words selected. Say if any of them isn't.
+- **947 Escape over a focused list.** **Not done yet.** Click a row of Albums so the list has the keyboard (↓ moves
+  it), then Escape: the row is let go. The same on Search's table and an artist's lists. Say if Escape does nothing
+  there, or closes the side panel first.
+- **948 The event log's Find, at both widths.** **Not done yet.** On the event log in a wide window, type in Find and
+  press Return: the newest line found is lit; ⌘F: the cursor back in Find. Narrow the window until the levels become a
+  pop-up, then until the Live chip goes: Find does the same at each width, and ⌘F lands in it each time. Say if it
+  doesn't at either.
+- **949 Forward over a page that's gone.** **Not done yet.** Open a playlist, ⌘[, then delete that playlist from
+  Playlists. ⌘]: the playlist's page opens, its playlist gone - say what it shows - and ⌘[ goes back. The same with an
+  album: open it from Albums, ⌘[, delete it in Edit album, ⌘1, then ⌘].
 
 ## What it can't do yet
 

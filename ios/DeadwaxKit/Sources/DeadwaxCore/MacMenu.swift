@@ -122,6 +122,11 @@ public enum MacMenu {
         /// (U4b) The album editor, while it is the page in front - Edit an album's or Needs a look's, showing an album:
         /// nil with any other page in front, or a sheet over it.
         public var editor: Editor?
+        /// (U6a's review, H1) The album editor's page is the one in front - on Settings, the one tab it is drawn on -
+        /// whether or not its album has come yet (`editor` is nil until it has, and again at each queue step's new
+        /// album): its keys are its own the whole time, so ⌘[ ⌘] and ⌘1-⌘4 never become Back and the sections while it
+        /// loads. Defaults to `editor != nil`, which it always is in the App when `editor` is there.
+        public var editorShown: Bool
         /// (U5a) The list in front's columns that can hide (MacColumns.menu): nil with no list that offers hiding in
         /// front.
         public var columns: Columns?
@@ -141,7 +146,8 @@ public enum MacMenu {
                     sidebarShown: Bool = true, panel: MacDock.Tab? = nil, selected: Bool = false,
                     lyrics: LyricsHave = .unknown, serverSettings: Bool = false, saveOpen: Bool = false,
                     lastfm: Bool = false, autoplay: Bool = false, station: Bool = false,
-                    rowSize: MacRowSize = .standard, editor: Editor? = nil, columns: Columns? = nil,
+                    rowSize: MacRowSize = .standard, editor: Editor? = nil, editorShown: Bool? = nil,
+                    columns: Columns? = nil,
                     section: MacSidebar.Tab? = nil, pushed: Bool = false, holdsBack: Bool = false,
                     forward: Bool = false) {
             self.queued = queued
@@ -167,6 +173,7 @@ public enum MacMenu {
             self.autoplay = autoplay
             self.station = station
             self.editor = editor
+            self.editorShown = editorShown ?? (editor != nil)
             self.columns = columns
             self.section = section
             self.pushed = pushed
@@ -532,12 +539,12 @@ public enum MacMenu {
                     enabled: enabled(does, state), ticked: ticked(does, state))
     }
 
-    /// (U6a) What an item does now - its words following the page, as ⌘S's do: with the album editor in front (`editor`,
-    /// "Discard changes?" up or not) ⌘1-⌘5 are its tabs and ⌘[ ⌘] queue mode's steps, exactly as U4b built them; anywhere
-    /// else ⌘1-⌘4 are the app's four sections, ⌘5 Delete still (dimmed), and ⌘[ ⌘] Back and Forward. Every other item
-    /// does itself.
+    /// (U6a) What an item does now - its words following the page, as ⌘S's do: with the album editor's page in front
+    /// (`editorShown` - its album come or not yet, "Discard changes?" up or not) ⌘1-⌘5 are its tabs and ⌘[ ⌘] queue mode's
+    /// steps, exactly as U4b built them (dimmed while it has no album); anywhere else ⌘1-⌘4 are the app's four sections,
+    /// ⌘5 Delete still (dimmed), and ⌘[ ⌘] Back and Forward. Every other item does itself.
     public static func doing(_ command: Command, _ state: State) -> Command {
-        guard state.editor == nil else { return command }
+        guard !state.editorShown else { return command }
         switch command {
         case .releaseTab: return .librarySection
         case .tagsTab: return .searchSection
@@ -725,15 +732,16 @@ public enum MacMenu {
         case .biggerRows, .smallerRows: return rowSize(after: command, from: state.rowSize) != nil
         //? (U5a) the list in front's, while it has anything kept to put back
         case .resetColumns: return columnsOpen(state) && state.columns?.kept == true
-        //? (U6a) never while the editor holds their keys - a menu drawn a moment before it came does nothing - and, as
+        //? (U6a) never while the editor's page holds their keys, its album come or not (H1) - a menu drawn a moment before
+        //? it came does nothing - and, as
         //? Settings… and Find, with the tabs drawn and no sheet over them; the section showing too (it switches to
         //? nothing, and never pops)
         case .librarySection, .searchSection, .requestsSection, .settingsSection:
-            return state.editor == nil && state.tabs && !state.sheet
+            return !state.editorShown && state.tabs && !state.sheet
         //? (U6a) within the section showing: Back with a page over its root, Forward with a page to push again - neither
         //? while the page in front holds its way back (its work would be left, or covered), nor under a sheet
         case .goBack, .goForward:
-            guard state.editor == nil, state.tabs, !state.sheet, !state.nowPlaying, !state.holdsBack else { return false }
+            guard !state.editorShown, state.tabs, !state.sheet, !state.nowPlaying, !state.holdsBack else { return false }
             return command == .goBack ? state.pushed : state.forward
         }
     }
@@ -749,9 +757,9 @@ public enum MacMenu {
         case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab:
             guard let editor = state.editor, let tab = command.tab else { return false }
             return editor.tabs.contains(tab) && editor.shown == tab
-        //? (U6a) the section showing - never while the editor holds their keys
+        //? (U6a) the section showing - never while the editor's page holds their keys
         case .librarySection, .searchSection, .requestsSection, .settingsSection:
-            return state.editor == nil && state.section != nil && state.section == command.section
+            return !state.editorShown && state.section != nil && state.section == command.section
         default: return false
         }
     }

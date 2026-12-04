@@ -58,13 +58,16 @@ struct MacCommands: Commands {
                              // (U4b) the album editor in front - on Settings, the one tab it is drawn on
                              editor: navigation.tab == .you
                                  ? MacRefresh.shared.editorInFront?.menu(server.access.permissions) : nil,
+                             // (U6a's review, H1) and its page, whether or not its album has come: the keys its own
+                             editorShown: navigation.tab == .you && MacRefresh.shared.editorInFront != nil,
                              // (U5a) the list in front that offers hiding: its columns, as View > Columns draws them
                              columns: MacRefresh.shared.columnsInFront?.menu,
                              // (U6a) the section showing, whether Back can pop it, its page holding its way back, and
                              // Forward's next page - the section's own, the person's
                              section: Self.section(navigation.tab), pushed: !navigation.shownStack.isEmpty,
                              holdsBack: MacBackHold.shared.held,
-                             forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session) != nil)
+                             forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session,
+                                                                  root: navigation.macLibraryPage) != nil)
     }
 
     /// (U6a) The app's tab as the sidebar and ⌘1-⌘4 name it: Settings is the tab AppTab calls `you`.
@@ -243,7 +246,9 @@ struct MacCommands: Commands {
     /// The click, as the player's own button does it - read again now, not as the menu was drawn.
     private func perform(_ command: MacMenu.Command) {
         let now = MacMenu.item(command, state)
-        guard now.enabled else { return }
+        // (U6a's review, M1) and still this item's command: an item drawn a moment before its keys changed hands (the
+        // editor came or went) does nothing - never what its key does now
+        guard now.enabled, now.command == command else { return }
         switch command {
         case .settings:
             navigation.showSettings()
@@ -353,6 +358,9 @@ final class TextEditing {
 
     /// A field has the cursor now.
     private(set) var typing = false
+    /// (U6a's review, L2) How many times a field has begun editing - read by Platform.selectAllSoon, to wait for the
+    /// field it asks for rather than the one the cursor is leaving. Nothing draws from it.
+    @ObservationIgnored private(set) var begun = 0
 
     @ObservationIgnored private let editing = NSHashTable<AnyObject>.weakObjects()
     @ObservationIgnored private var started = false
@@ -380,6 +388,7 @@ final class TextEditing {
         if let field {
             if began { editing.add(field) } else { editing.remove(field) }
         }
+        if began { begun &+= 1 }
         // a field gone without ending (its page closed) is let go by the table itself
         let now = editing.allObjects.contains { (each: AnyObject) -> Bool in (each as? UIResponder)?.isFirstResponder == true }
         if typing != now { typing = now }

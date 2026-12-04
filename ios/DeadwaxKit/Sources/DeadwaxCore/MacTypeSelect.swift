@@ -54,16 +54,20 @@ public struct MacTypeSelect: Sendable, Equatable {
         }
     }
 
-    /// The row `word` selects among `names`, in the order they are drawn: the first whose name, folded either way -
-    /// Fold.key or Fold.findText - starts with the word folded as Find folds it, the spaces out of both (Space is never
-    /// typed, so "the w" is typed "thew"). nil when none does, or when the word folds to nothing (punctuation alone):
-    /// the selection stays where it is.
+    /// The row `word` selects among `names`, in the order they are drawn: the first whose name folded as the sorts fold
+    /// it (Fold.key: a leading "The" and a bracketed aside left out) starts with the word folded as Find folds it, the
+    /// spaces out of both (Space is never typed, so "the w" is typed "thew") - and (U6a's review, L1) only when no row's
+    /// does, the first whose name folded as Find folds it (every word kept) does. So in a list sorted without "The",
+    /// "t" lands on Talking Heads, as the sort put it, never on The Beatles drawn under B; and "the w" still finds The
+    /// Wall, through the second fold. nil when neither does, or when the word folds to nothing (punctuation alone): the
+    /// selection stays where it is.
     public static func match(_ word: String, in names: [String]) -> Int? {
         let typed = squeezed(Fold.findText(word))
         guard !typed.isEmpty else { return nil }
-        return names.firstIndex { (name: String) -> Bool in
-            squeezed(Fold.key(name)).hasPrefix(typed) || squeezed(Fold.findText(name)).hasPrefix(typed)
+        if let sorted = names.firstIndex(where: { (name: String) -> Bool in squeezed(Fold.key(name)).hasPrefix(typed) }) {
+            return sorted
         }
+        return names.firstIndex { (name: String) -> Bool in squeezed(Fold.findText(name)).hasPrefix(typed) }
     }
 
     /// A folded name with its spaces out: a fold leaves single spaces between words, and nothing else that isn't a

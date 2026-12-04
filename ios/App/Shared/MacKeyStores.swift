@@ -66,39 +66,50 @@ struct MacHoldsBack: ViewModifier {
 
 /// (U6a, App Design's answer 7) View > Back (⌘[) and Forward (⌘]) within the section showing - never another section.
 /// Back pops the section's stack by one page, as the bar's back does; Forward pushes back the page Back, or the bar's back,
-/// last took off it, until another page is pushed there (Core's MacHistory, one per section). In memory only, and
-/// cleared as the person changes (AppNavigation's `session`, moved by every sign-out): nothing kept for the next person.
-/// The four stacks are watched from the desktop frame (`macHistory`).
+/// last took off it, until another page is pushed there (Core's MacHistory, one per section). In memory only.
+///
+/// (U6a's review, H2 and App Design's ruling) Each section's pages are kept under a stamp (Core's MacHistoryStamp): the
+/// person's session - AppNavigation's, moved by every change of person - and, the Library's alone, its root page. A
+/// stack's move under another stamp clears that section and records nothing, then takes the stamp; Forward reads a
+/// section's next page only under the stamp it was kept under. A sign-in over the app empties every stack and moves the
+/// session in one change, and whichever handler runs first - the session's or a stack's - the last person's pages are
+/// never Forward's. The person changing and a new Library page also clear at once (`personChanged`, `rootChanged`),
+/// leaving the stamps, so a stack's move seen after them still records nothing. Forward is only ever lit by going back.
+/// The four stacks, the session and the Library's page are watched from the desktop frame (`macHistory`).
 @MainActor
 @Observable
 final class MacHistoryStore {
     static let shared = MacHistoryStore()
 
     private var sections: [AppTab: MacHistory<AppRoute>] = [:]
-    /// The person's session the pages are kept for.
-    @ObservationIgnored private var session: Int?
 
-    /// The page Forward pushes now in `tab` - nil: Forward dimmed.
-    func next(_ tab: AppTab, session: Int) -> AppRoute? {
-        guard self.session == session else { return nil }
-        return sections[tab]?.next
+    /// What `tab`'s pages are kept under now: the person's session, and the Library's root page (the Library's alone).
+    static func stamp(_ tab: AppTab, session: Int, root: LibraryPage?) -> MacHistoryStamp {
+        MacHistoryStamp(session: session, root: tab == .library ? root : nil)
     }
 
-    /// A section's stack moved from `old` to `now`. A move under another person's session - every stack emptied by a
-    /// sign-out - keeps nothing.
-    func moved(_ tab: AppTab, from old: [AppRoute], to now: [AppRoute], session: Int) {
-        guard self.session == session else {
-            began(session)
-            return
+    /// The page Forward pushes now in `tab` - nil: Forward dimmed, as under any other stamp than its pages were kept under.
+    func next(_ tab: AppTab, session: Int, root: LibraryPage?) -> AppRoute? {
+        sections[tab]?.next(under: Self.stamp(tab, session: session, root: root))
+    }
+
+    /// A section's stack moved from `old` to `now`, under the session and Library page in hand.
+    func moved(_ tab: AppTab, from old: [AppRoute], to now: [AppRoute], session: Int, root: LibraryPage?) {
+        sections[tab, default: MacHistory()].moved(from: old, to: now, under: Self.stamp(tab, session: session, root: root))
+    }
+
+    /// The person changed: every section's pages kept under another session dropped at once - their stamps left, so
+    /// their stacks' emptying, seen after this, still records nothing.
+    func personChanged(_ session: Int) {
+        for tab in Array(sections.keys) {
+            sections[tab]?.personChanged(to: session)
         }
-        sections[tab, default: MacHistory()].moved(from: old, to: now)
     }
 
-    /// A person's session: nothing kept from another's.
-    func began(_ session: Int) {
-        guard self.session != session else { return }
-        self.session = session
-        if !sections.isEmpty { sections = [:] }
+    /// The Library's root page changed (a sidebar row, the Library switch): its Forward pages dropped (App Design's
+    /// ruling). ⌘[, the bar's back and the tab's own button back to its root keep them.
+    func rootChanged() {
+        sections[.library]?.clear()
     }
 
     /// Back: the section showing's top page popped - nothing at its root.
@@ -113,13 +124,14 @@ final class MacHistoryStore {
 
     /// Forward: the page Back last took off the section showing pushed again, as any page is opened.
     func forward(_ navigation: AppNavigation) {
-        guard let next = next(navigation.tab, session: navigation.session) else { return }
+        guard let next = next(navigation.tab, session: navigation.session, root: navigation.macLibraryPage) else { return }
         navigation.open(next)
     }
 }
 
 extension View {
-    /// (U6a) The desktop frame: the four sections' stacks watched for Forward (MacHistoryStore), and the person changing.
+    /// (U6a) The desktop frame: the four sections' stacks watched for Forward (MacHistoryStore), the person changing, and
+    /// (U6a's review) the Library's root page.
     func macHistory() -> some View {
         modifier(MacHistoryWatch())
     }
@@ -130,8 +142,9 @@ private struct MacHistoryWatch: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: navigation.session, initial: true) { (_: Int, now: Int) -> Void in
-                MacHistoryStore.shared.began(now)
+            .onChange(of: navigation.session) { (_: Int, now: Int) -> Void in MacHistoryStore.shared.personChanged(now) }
+            .onChange(of: navigation.macLibraryPage) { (_: LibraryPage?, _: LibraryPage?) -> Void in
+                MacHistoryStore.shared.rootChanged()
             }
             .onChange(of: navigation.library) { (old: [AppRoute], now: [AppRoute]) -> Void in moved(.library, old, now) }
             .onChange(of: navigation.search) { (old: [AppRoute], now: [AppRoute]) -> Void in moved(.search, old, now) }
@@ -140,7 +153,7 @@ private struct MacHistoryWatch: ViewModifier {
     }
 
     private func moved(_ tab: AppTab, _ old: [AppRoute], _ now: [AppRoute]) {
-        MacHistoryStore.shared.moved(tab, from: old, to: now, session: navigation.session)
+        MacHistoryStore.shared.moved(tab, from: old, to: now, session: navigation.session, root: navigation.macLibraryPage)
     }
 }
 

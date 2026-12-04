@@ -33998,7 +33998,7 @@ deadwax-plans/u6-build.md's U6a, with App Design's answers 1-8 and 13 of 4 Dec (
 over anything earlier in it), built on 8a74c542 (ios with U5c merged). Escape and a click on empty space let a list's
 selection go, a list selects as you type a name, a page's Find hands its list the keyboard, ⌘F goes to the page's own
 Find, ⌘1-⌘4 go to the sections and ⌘[ ⌘] go Back and Forward. No server change, no route; the app stays 0.13 (13);
-nothing on a phone changes. The checks are docs/ios.md's "The Mac's keys and selection (932-944)". U6b - Grid's click,
+nothing on a phone changes. The checks are docs/ios.md's "The Mac's keys and selection (932-949)" (945-949 added by the review's fix round). U6b - Grid's click,
 hover, tooltips, MacColumnList's `line()` look - is a later part and none of it is here.
 
 ### What it does
@@ -34183,7 +34183,7 @@ ok; pyflakes clean; pytest 7056 passed, 1 skipped (the first full run found thre
 test_ios_mac.py's front rule, People's call, Downloaded's and Albums' Find fields - re-pinned and the whole suite run
 again); every sim on Node 22, 100, none failed.
 
-**Not verified:** nothing ran on the Mac (no smoke run): every check of 932-944 is James's. In particular: whether ↓
+**Not verified:** nothing ran on the Mac (no smoke run): every check of 932-949 is James's. In particular: whether ↓
 reaches DWField's and the sidebar's onKeyPress on Catalyst (macOS 14 and 15); whether the hidden Escape key wins over
 a focused list's own keys (no list handles Escape - `typeSelects` ignores it as unprintable, `listKeys` takes ↑ ↓ Home
 End Return only - so it should pass through, but the responder chain wasn't watched); whether selectAllSoon's
@@ -34191,3 +34191,117 @@ End Return only - so it should pass through, but the responder chain wasn't watc
 (it draws one of three toolbars; each FindKeys is its own page, and only the drawn one should appear); and a page
 popped by a delete (an album deleted from its page) becomes Forward's page like any pop - Forward then opens that page
 again, its album gone - what it shows then wasn't looked at.
+
+### Its review: the fix round (4 Dec)
+
+App Design's review of 1a9e526a: two high findings, one medium, three low and three nits, and a ruling on Forward.
+Fixed in one commit on it (1a9e526a not amended); L3 and two nits left as they were.
+
+- **H1 - the editor's keys stay its own while its album loads.** `doing` read `state.editor`, the editor in hand - nil
+  while Edit album's page is in front with no album: Edit an Album before one is chosen, and Needs a look's queue
+  between one album and the next (MacAlbumEditor's `menu()` is nil while `model.album == nil`). In that gap ⌘[ ⌘] were
+  Back and Forward and ⌘1-⌘4 the sections, so a second ⌘[ pressed as the album before loaded popped Needs a look,
+  ending the queue, and ⌘2 switched to Search. MacMenu.State gains `editorShown` - the editor's page in front, its
+  album come or not (MacCommands: `navigation.tab == .you && MacRefresh.shared.editorInFront != nil`; it defaults to
+  `editor != nil`, so a state made with an editor is its page's) - and it, not `editor`, decides `doing`, the sections'
+  and Back's and Forward's `enabled` and the sections' tick. With the page in front and no album, View's last two
+  sections are exactly U4b's no-editor items: Release, Tags, Artwork, Lyrics and Delete on ⌘1-⌘5, Previous Album and
+  Next Album on ⌘[ ⌘], all dimmed, none ticked - and the sections and Back and Forward, asked by their own commands,
+  dimmed too. Tests: MacMenuTests theEditorsPageKeepsItsKeysWhileItsAlbumLoads, and everyKeyDrawnIsOneItemsWhatever-
+  IsInFront's states gain that one; the state's line pinned in test_ios_mac.py.
+- **H2 - Forward is each person's.** Someone else signing in over the app runs AppNavigation.reset(), which empties
+  every stack and moves `session` in one change, while the desktop frame stays. MacHistoryWatch's handlers for the
+  session and for each stack run in an order nothing fixes: with the session's first, `began` dropped the pages and
+  took the new session, and the stack's emptying seen after it was recorded as a pop - the new person's Forward
+  offered the last person's page. Now each section's pages are kept under a stamp (Core's MacHistoryStamp: the
+  session and, the Library's alone, its root page). `MacHistory.moved(from:to:under:)` under any other stamp than the
+  last clears the pages, records nothing and takes the stamp; `next(under:)` is nil under any other stamp than the
+  pages were kept under. The session's handler (`personChanged`) drops at once the pages kept under another session,
+  leaving the stamps, so a stack's emptying seen after it is still no pop. MacHistoryStore keeps no session of its own
+  any more (`began` gone); it builds the stamp (`stamp(_:session:root:)`) and hands it to Core. The rule sits in Core,
+  not in the store as the review sketched it, so both orders can be tested - the same fix, in a testable place. Test:
+  MacKeysTests aSignInOverTheAppLeavesNoForwardWhicheverHandlerRunsFirst (the stack's handler first, the session's
+  first, a section with nothing to move; the new person's own pages work in each, and never under the old stamp); the
+  store's calls pinned in test_forward_is_per_section_cleared_by_a_push_and_a_sign_out.
+  - **Every sign-out moves the session**: You's Sign out (ServerModel.swift:289 `personChanged()`), someone else
+    signing in over the app (:255's `before`, then `accept`, :470-471), /me answering with someone else (:311, then
+    :470-471) and another server (:481) all run the person handlers, whose `navigation.reset()` (DeadwaxApp.swift:121)
+    moves `session` (Routes.swift:1107). **One way someone else gets in without it, ServerModel's, untouched here:** a
+    401 to `check()` (ServerModel.swift:191-193 - at launch, Try again from can't-reach at :334 and UnreachableView.swift
+    :41, Check of the same address at :229-230) shows the sign-in with no `personChanged()` and `me` kept, and a sign-in
+    there reads `before` only with the sign-in over the app (:255) - so someone else signing in at it isn't a new person:
+    the last person's pages, queue and Forward are theirs, as the pages and the queue always were. No sign-out happened
+    on this Mac (the session ended at the server); making any sign-in after one a change of person is ServerModel's, and
+    outside this round's files.
+- **M1 - a stale menu item does nothing.** `perform` re-read the item as it lands but checked only `enabled`, then did
+  the command it was called with: an item drawn as the editor's (Release, say) and clicked as the editor's page left the
+  front was let through by what the key does now (the Library section, live) and then did the editor's command, meant
+  for a page no longer in front - neither what was drawn nor what the key does now. Now
+  `guard now.enabled, now.command == command else { return }`, and the switch is on `command`,
+  never on `now.command`. Tests: test_ios_mac.py test_the_menus_are_mac_menus_and_nothing_else (the guard, and no
+  `switch now.command`); the same line's pins in test_ios_mac_keys.py and test_ios_mac_rows.py moved to it.
+- **App Design's ruling - Forward is only lit by going back.** A sidebar row (Albums, then Artists) changes the
+  Library's page and empties its stack; MacHistory saw a pop and offered the album on Forward, though nobody went back.
+  MacHistoryWatch now watches `navigation.macLibraryPage` and calls `rootChanged()` - Core's `clear()` on the Library's
+  pages - and the Library's stamp holds its root page, so the stack's emptying, seen before or after the root's
+  change, is never recorded. ⌘[, the bar's back and the Library's own row clicked again (back to its top, the same
+  page) are pops under the same stamp, and keep Forward. Test: MacKeysTests forwardIsOnlyLitByGoingBackANewLibraryPage-
+  ClearsIt (both orders, the root changing with nothing pushed, a pop under the same root kept, only the Library's stamp
+  holding a root); the watch pinned in test_forward_is_per_section_cleared_by_a_push_and_a_sign_out. Check 941 gains it.
+- **L1 - the sort's fold first.** `match` took, row by row, the first name starting with the word under either fold, so
+  in a list sorted without "The" (The Beatles drawn under B) "t" landed on The Beatles - its Find text starts with a t
+  - before Talking Heads. Now Fold.key is asked of every row first, and Find's fold only when no row's key matches.
+  Test: MacKeysTests theSortsFoldIsAskedOfEveryRowBeforeFinds - "t" Talking Heads before The Beatles; "w" and "the w"
+  The Wall; "th", "the", "the b" The Beatles through Find's fold.
+- **L2 - the words selected are the field's asked for.** selectAllSoon sent at the first look any field had the cursor,
+  so ⌘F from the sidebar's search to Albums' Find could find the sidebar's field still editing and select its words.
+  TextEditing counts each begin-editing (`begun`, ObservationIgnored - nothing draws from it); selectAllSoon sends once
+  one has begun since the ask, or at the last look (6 × 0.04 s) when none did - the cursor was already in the field
+  asked for (⌘F in Albums' Find, ⌘2 in the sidebar's search). Test: test_command_f_goes_to_the_pages_own_find_else_
+  the_sidebars_search pins the count and the rule. What can still miss: a field taking the cursor later than the last
+  look - then the field with it at that look, if any, is selected. Not seen; check 946 asks.
+- **L3, left as it was**: ⌘[ over a page with typed work does what the bar's back does. Change password's typed
+  passwords go with a pop (its hold is only `flow.changing`, a change under way); Sources' edited words are in the
+  dock, which Back never pops; Server settings' drafts survive a pop.
+- **Nits.** Search's order is worked out once a drawing (`let order = self.order` in `body`) and handed to the list
+  and to type to select (`typed(_:held:in:)`), which read it again per press before; pinned in test_type_to_select_
+  moves_the_selection_as_the_arrows_do, and test_ios_search_look.py's two reads of the list moved to
+  `private func list(_ order: [String]) -> some View {`. The other two nits left as they were, as App Design said.
+- **Docs.** docs/ios.md's View row says a new Library page from the sidebar clears Forward, and that someone else
+  signing in does, and that Edit album's items are its own "its album shown or still coming". Checks 932-944 keep
+  their numbers (937, 938, 939, 941 and 943 edited); **945-949 are new**, one step each for what the first round left
+  unknown, each saying "say if it doesn't": 945 ↓ in a Find (the sidebar's, Albums', the event log's, out of 937 and
+  938); 946 the words selected after ⌘F (out of 939); 947 Escape over a focused list; 948 the event log's Find at both
+  widths; 949 Forward over a page that's gone (a playlist deleted, an album deleted - what shows, and Back still works).
+
+**Mutations, each applied alone, caught and put back** (a script that put each file back byte for byte):
+- H1: `doing` guarded by `state.editor == nil` again: theEditorsPageKeepsItsKeysWhileItsAlbumLoads, 8 issues.
+  MacCommands not passing `editorShown`: test_the_menus_are_mac_menus_and_nothing_else.
+- H2: Core's `moved(from:to:under:)` taking a new stamp and recording the move as before (its guard dropped):
+  aSignInOverTheAppLeavesNoForwardWhicheverHandlerRunsFirst (2 issues) and forwardIsOnlyLitByGoingBackANewLibrary-
+  PageClearsIt (1). The store moving its sections unstamped (`moved(from:to:)`): test_forward_is_per_section_cleared_
+  by_a_push_and_a_sign_out.
+- M1: `guard now.enabled else { return }` alone: test_the_menus_are_mac_menus_and_nothing_else, test_back_is_held_by_
+  every_page_that_hides_its_back, test_every_tick_carries_its_click_out.
+- The ruling: the `macLibraryPage` watch dropped, or the Library's stamp made without its root page: each
+  test_forward_is_per_section_cleared_by_a_push_and_a_sign_out. Core's `clear()` keeping the pages:
+  aNewPushClearsForwardsPages, forwardIsOnlyLitByGoingBackANewLibraryPageClearsIt and aSignInOverTheAppLeavesNo-
+  ForwardWhicheverHandlerRunsFirst, 1 issue each.
+- L1: one pass over both folds again: theSortsFoldIsAskedOfEveryRowBeforeFinds, 1 issue ("t" on The Beatles).
+- L2: sent at the first look any field has the cursor (`began ||` and the last look dropped): test_command_f_goes_to_
+  the_pages_own_find_else_the_sidebars_search.
+- The nit: type to select reading `self.order` again: test_type_to_select_moves_the_selection_as_the_arrows_do.
+
+**Left over** (the review's, not done here): Search's Forward is kept while its words change - a page opened from the
+last search's results stays on ⌘] after a new search (a search pushes nothing, so nothing clears it); and Change
+password's typed passwords go with ⌘[, as with the bar's back (L3).
+
+**Checks run** on the commit: swift test (DeadwaxKit) 2886 tests in 285 suites (the first round's 2882 and the
+four new), 168 in 21 (6 known issues, as before) and 12 in 1, all passed; the iPhone Debug build and the Mac
+Catalyst Release build (arm64) succeeded; check_project.py ok; pyflakes clean; pytest 7056 passed, 1 skipped; every
+sim on Node 22.23.4, 100, none failed. Then this line and a test comment's typo amended in, test_ios_mac_rows.py
+and pyflakes run again.
+
+**Not verified:** as before - nothing ran on the Mac. The first round's unknowns are now checks 945-948 (↓ in a field,
+the words selected, Escape over a focused list, the event log's three toolbars) and 949 (a page popped by a delete
+on Forward).

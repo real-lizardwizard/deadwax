@@ -45,6 +45,9 @@ struct MacSearchPage: View {
 
     var body: some View {
         let state = search.state
+        // (U6a's review) the lines in the order drawn, worked out once a drawing: the selection's keeping, the hand-off
+        // from the sidebar and type to select read this one
+        let order = self.order
         MacPage {
             ViewThatFits(in: .horizontal) {
                 tools(.full)
@@ -58,7 +61,7 @@ struct MacSearchPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(MacSearchLook.notePadding)
             } else {
-                list
+                list(order)
             }
         }
         .macStatus(MacStatusItems.Items(leading: SearchTable.status(drawnRows, search.marks)))
@@ -127,7 +130,7 @@ struct MacSearchPage: View {
 
     // MARK: the table
 
-    private var list: some View {
+    private func list(_ order: [String]) -> some View {
         GeometryReader { (page: GeometryProxy) in
             let total = Double(page.size.width)
             let columns = SearchTable.columns(total, size: rowSize)
@@ -183,13 +186,15 @@ struct MacSearchPage: View {
         .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key) }
         // (U6a, answer 3) type to select: each row's name, in the order ↑ and ↓ move through - (answer 1) and its selection
         // one Escape lets go
-        .typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in typed(characters, held: held) }
+        .typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in
+            typed(characters, held: held, in: order)
+        }
         .macLetsGo(true, holding: table.selected != nil) { table.selected = nil }
     }
 
     /// (U6a) A press on the table: the word it makes selects the first row so named, as ↑ and ↓ move - none, and the
     /// selection stays.
-    private func typed(_ characters: String, held: MacMenu.Modifiers) -> KeyPress.Result {
+    private func typed(_ characters: String, held: MacMenu.Modifiers, in order: [String]) -> KeyPress.Result {
         guard let typed = word.typed(characters, held: held) else { return .ignored }
         if case .moved(let now) = MacListKeys.typed(typed, in: order, names: names) { table.selected = now }
         return .handled
