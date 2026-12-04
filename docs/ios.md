@@ -9758,6 +9758,23 @@ touch as they did before the menu came. Any deadwax, with enough albums to scrol
 - **889 Both phones.** **Not done yet.** 882 to 888 on Green Anole, then on Ethan's phone (or "not done yet"). Say
   which iOS each phone runs.
 
+#### A held finger stays on its page (931)
+
+**Not done yet.** Touch and hold an album and the app asks for its songs while you hold, so **Play** and **Shuffle**
+are ready as the menu comes up. Until now it asked too when your finger was held on something drawn over a cover - a
+sheet, Now Playing, the player bar - for the album underneath, though nothing showed. Now only a finger on the cover's
+own page asks. Nothing you see should change: a scroll, a tap and the menu are as 882 to 889 have them. The phone
+alone; the Mac doesn't change.
+
+- **931 As quick as before, and nothing new over the Library.** **Not done yet.** On Green Anole, then on Ethan's phone
+  (or "not done yet"). In the Library, on Albums in Grid, put your finger on a cover and scroll down at once, then
+  with a fast flick, as in 882: the page scrolls every time and moves at once, with no beat before it. Touch and hold
+  a cover in Grid, a row in List and an album on an artist's page, as in 886: iOS's own menu comes up as quickly as
+  before (about half a second), with **Play** and **Shuffle** at the top, and they're dimmed over **Loading** no
+  longer than before - say if they stay dimmed longer. Choose **Play**: it plays. Then, with something playing, open
+  Now Playing over the Library and touch and hold where a cover lies underneath: nothing new happens - no album's
+  menu, nothing played. Say which build each phone has.
+
 #### Faster on the Mac (890-899)
 
 The Mac app does less work as you move around it. Its long lists - Albums and Artists as a list, Playlists, an album's

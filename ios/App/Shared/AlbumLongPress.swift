@@ -146,10 +146,11 @@ private final class PressMarkerView: UIView {
 
 /// A finger going down on one tile or row, watched, and nothing else (4 Dec - notes/ios.md "Scrolling over an album on
 /// the phone (4 Dec)"). On the window, so it sees every touch there; a touch outside its tile it fails at once, as the
-/// queue's TouchDown does every touch. A touch on its tile it watches while it stays `.possible`: down tells the tile
-/// it is pressed; a move past the slop, the end, a cancel or the watched time tells it it isn't, and fails. It never
-/// recognizes (no state but `.failed` is ever set), so it can never prevent or cancel another gesture; it cancels no
-/// touch in the view and delays neither a touch's beginning nor its end, so the tile's button, the scroll view's pan
+/// queue's TouchDown does every touch - and so a touch over its tile that landed on another page drawn over it (a
+/// sheet, Now Playing, the player bar: `onPage`). A touch on its tile it watches while it stays `.possible`: down tells
+/// the tile it is pressed; a move past the slop, the end, a cancel or the watched time tells it it isn't, and fails. It
+/// never recognizes (no state but `.failed` is ever set), so it can never prevent or cancel another gesture; it cancels
+/// no touch in the view and delays neither a touch's beginning nor its end, so the tile's button, the scroll view's pan
 /// and iOS's menu get every touch as they would without it; it recognizes beside every other gesture; and it asks no
 /// other to wait for it, nor waits for any (its two failure questions answer no, and no `require(toFail:)` names it -
 /// nothing outside this file can, as it's private here). Should something of the system's wait on it all the same,
@@ -186,7 +187,7 @@ private final class PressWatcher: UIGestureRecognizer, UIGestureRecognizerDelega
         if let finger, finger.phase != .ended, finger.phase != .cancelled { return }
         letGo()
         guard let touch = touches.first, let marker, marker.window != nil,
-              marker.bounds.contains(touch.location(in: marker)) else {
+              marker.bounds.contains(touch.location(in: marker)), Self.onPage(touch, of: marker) else {
             state = .failed
             return
         }
@@ -240,6 +241,28 @@ private final class PressWatcher: UIGestureRecognizer, UIGestureRecognizerDelega
         finger = nil
         timeUp?.cancel()
         timeUp = nil
+    }
+
+    /// (notes/ios.md "The long-press watcher stays on its page (isDescendant)") A touch over the tile that landed on
+    /// the tile's own page - not on a sheet, Now Playing or the player bar drawn over where the tile lies, which the
+    /// marker's bounds alone can't tell. The page is the marker's nearest view controller's view, looked up as each
+    /// touch begins and never kept: a tile isn't always on the page it was. Ruled out only when the touch's own view
+    /// and the page are both found and the one isn't inside the other; either missing, it's watched as before.
+    private static func onPage(_ touch: UITouch, of marker: UIView) -> Bool {
+        guard let touched = touch.view, let page = pageView(of: marker) else { return true }
+        return touched.isDescendant(of: page)
+    }
+
+    /// The marker's nearest view controller's view: the first controller up its responder chain (a view's next is
+    /// the controller whose view it is, else its superview), as LibraryTop's `presentedOver` walks it - nil without
+    /// one, and never a view loaded for the asking.
+    private static func pageView(of marker: UIView) -> UIView? {
+        var responder: UIResponder? = marker.next
+        while let current = responder {
+            if let controller = current as? UIViewController { return controller.viewIfLoaded }
+            responder = current.next
+        }
+        return nil
     }
 
     func gestureRecognizer(_ gesture: UIGestureRecognizer,
