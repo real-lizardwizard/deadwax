@@ -34030,8 +34030,8 @@ docs/ios.md's "Signing in while the address changes (950-959)".
 - **The screens** (SignInView, MacSignIn): while the form is busy (`form.busy`: a sign-in out from this screen), Check
   is disabled beside `server.checkingAddress`; the address field is disabled and dimmed by `DWPalette.off` (the
   opacity DWButtonStyle gives Check beside it, so the two dim alike whatever SwiftUI does with a disabled field's own
-  foreground style); and `check()` refuses (`guard !form.busy`), so Return in the password can't Check either. Over the app
-  neither is drawn - the address is said, not typed - as before.
+  foreground style); and `check()` refuses (`guard !form.busy`), so Return in the password can't Check either. Over
+  the app neither is drawn - the address is said, not typed - as before.
 - A sign-in that fails after the address moved returns its problem as before: nothing of a failure is kept. With the
   screens' change the screen it would show on can't have changed address under it.
 
@@ -34039,10 +34039,28 @@ docs/ios.md's "Signing in while the address changes (950-959)".
 
 - **The race** (a sign-in to A out, then another address's Check):
   - Before: as above - the address B, the client A's, A's person kept as B's me.json, `launch` `.ready` over it.
-  - After, from the sign-in screen: it can't begin - the address and Check are off while the sign-in is out, and
-    Return in the password refuses at `check()`. From anywhere else (the screen gone while its sign-in is out - the
-    quiet /me as the app comes back, `askWhileSignedOut`, answering 200 and opening the app, then Settings > This Phone
-    > Change Address): the guard keeps nothing of A's answer, and B's launch goes on as it would have.
+  - After, on the screen that sent it: it can't begin - the address and Check are off while that screen's form is
+    busy, and Return in the password refuses at `check()`. But the form is the screen's own `@State`: a screen drawn
+    afresh while the sign-in is out starts idle, and the address can still move by the ways below. In each it's the
+    guard at ServerModel.swift:255, not a screen, that keeps nothing of A's answer, and B's launch goes on as it would
+    have:
+    - **The Mac's window closed and opened again from the Dock** while the sign-in is out - the likeliest way left,
+      and it needs no answer from deadwax at all. Info-Mac.plist has UIApplicationSupportsMultipleScenes on, and every
+      model is the app's, not the window's (DeadwaxApp.swift:226-228), so the new window's MacSignIn has a fresh form
+      (not busy) while `launch` is still `.signedOut`: the address, Check and Sign In are all live, and Check of B runs
+      `use(B)`. On the Mac it's the guard that closes the race. Read from how SwiftUI's scenes work and the app's own
+      comment; not watched happen.
+    - **A quiet 200** (`askWhileSignedOut`, :349-358) opens the app: then Settings > This Phone > Change Address, or
+      Sign Out, whose new sign-in screen has a fresh form where Check of B works.
+    - **Over the app**: `refreshMe`'s 200 takes the sign-in away (`signInOver = nil`, :317) while its sign-in is out,
+      and Change Address can then be reached.
+    - Checked and closed: Change Address (ServerAddressView) can't be reached under the sign-in over the app - RootView
+      draws the app with `allowsHitTesting(server.signInOver == nil)`, and on the Mac MacCommands.swift:47 passes
+      `tabs: server.launch == .ready && server.signInOver == nil`, so Settings… (and every menu item that reaches the
+      app's pages, Find and Refresh among them) is off while it's up.
+    - Every way the address moves: `address` is written only at :117 (the launch) and :487 (in `use`); `use(` has one
+      caller, :229 in `checkAddress`; `checkAddress` is called only from SignInView.swift:278, MacSignIn.swift:245 and
+      ServerAddressView.swift:102; and `changeAddress()` (:235) moves `launch`, never `address`.
 - **The reverse race** (a Check out when Sign In is pressed):
   - Before: Sign In was already off while a Check is out - `SignInGate.signInOn` requires `!checking`, and
     `checkingAddress` is held through all of `checkAddress` by its `defer`; `submit()` asks the gate again in the tap;
@@ -34050,6 +34068,18 @@ docs/ios.md's "Signing in while the address changes (950-959)".
     `check()` stage `launch` is `.checking`, so `asksSignIn` is false as well.
   - After: the same. Were a sign-in sent anyway while a Check was out and that Check then moved the address, the guard
     keeps nothing of it.
+
+Check 951 never changes the address in use: a Check that fails saves nothing (ServerModel.swift:208-223 return before
+`use`). It's honest as worded, but it tests Sign In's gate around a typed change, not a change of server.
+
+**Seen in review, pre-existing, not changed here** (no fix is planned in this slice):
+- A reopened Mac window can send a second sign-in while the first is out. Both go to the same address and both are
+  kept; the later cookie wins.
+- A sign-in from the launch's screen that answers after a quiet 200 has opened the app accepts with `before: nil`
+  (:260 - `signInOver` is nil - then :264). If the two answers named different people, `me` would change without
+  `personChanged()`. Logins turned off can't do it - with them off deadwax's /auth/login answers 409
+  (src/routes/auth.py:54-55) - so it would need the old session to answer 200 for one person while a sign-in for
+  another is in flight.
 
 ### A sign-in with no address change: unchanged on every path
 
