@@ -5,8 +5,9 @@ import SwiftUI
 /// the Mac redesign's R3 (notes/ios.md "The redesign, slice R3: the side panel's tabs; the Now Playing sheet") a dock
 /// of folder tabs (MacFolderTabs, dw.css's .tabs): Queue, Lyrics, Info and EQ, and Sources while a Get page is open,
 /// one at a time (AppNavigation.macPanel, MacDock.toggled) - the bar's Lyrics and Queue, the •••'s Info and EQ, View's
-/// four (⌥⌘U, ⌥⌘L, ⌘I, ⌥⌘E) and a tab clicked open and switch it. MacLook.panelWidth (400) wide: a column of its own
-/// beside the page in a window 1280 wide or more, a drawer over the page's right edge below that (MacFrame.panelStyle).
+/// four (⌥⌘U, ⌥⌘L, ⌘I, ⌥⌘E) and a tab clicked open and switch it. As wide as the frame hands it (`width`: 400 to 520, kept
+/// on this Mac - U5b, notes/ios.md "The sidebar and the panel drag (U5b)"): a column of its own beside the page in a
+/// window wide enough, a drawer over the page's right edge below that (MacFrameSizes.panelStyle).
 /// Never modal: the page, the sidebar and the bar take their clicks while it shows.
 ///
 /// Each tab's page: the Queue (UpNextScreen), Lyrics (LyricsPanel), Info about the row selected on the page in front,
@@ -35,6 +36,8 @@ import SwiftUI
 /// they are shown, as before.
 struct MacPanel: View {
     let tab: MacDock.Tab
+    /// (U5b) Its width, the frame's: as this Mac keeps it, or a drag's while one runs (DesktopFrame).
+    let width: Double
 
     @Environment(AppNavigation.self) private var navigation
     @Environment(PlayerModel.self) private var player
@@ -75,7 +78,7 @@ struct MacPanel: View {
         .background { DockEscapeKey(held: holds.any) }
         .environment(holds)
         .environment(\.inSidePanel, true)
-        .frame(width: CGFloat(MacLook.panelWidth))
+        .frame(width: CGFloat(width))
         .frame(maxHeight: .infinity)
         .background(DWPalette.panel)
     }

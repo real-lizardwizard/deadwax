@@ -319,7 +319,9 @@ window is at least 880 x 600 points - room for the sidebar, a page and the bar -
 opens at 1280 x 820; macOS remembers its size and place after that. What the phone does, the Mac does, with the Mac's
 menus and keys, and these differences.
 
-- **The sidebar** (220 points wide; **View > Hide Sidebar** ⌃⌘S puts it away and brings it back), from the top:
+- **The sidebar** (200 to 280 points wide: drag its right edge - it starts at 220 and stays as you leave it; **View >
+  Hide Sidebar** ⌃⌘S puts it away and brings it back, and deadwax opens with it hidden or shown as you left it), from
+  the top:
   - **deadwax**, the app's name.
   - **The search field.** Type in it and Search's results fill the page - the same results as the phone's Search,
     which has no field of its own on the Mac. Return searches at once (MusicBrainz too), as the phone keyboard's
@@ -465,7 +467,8 @@ menus and keys, and these differences.
   (with a Last.fm key), the song's download items, the EQ. With nothing queued the keys are dimmed and the display says **Nothing playing**.
 - **The side panel**: a strip of tabs along its top - **Queue**, **Lyrics**, **Info** and **EQ**, and **Sources** first
   while an album you don't have's Get is open (see [Getting an album](#getting-an-album)) - and the tab's page under
-  them, one at a time, 400 points wide. Open it from the bar's Queue, Lyrics, Info and EQ buttons (each lit
+  them, one at a time, 400 to 520 points wide: drag its left edge (it starts at 400). Open it from the bar's Queue,
+  Lyrics, Info and EQ buttons (each lit
   while its tab shows), the •••'s Info and EQ, or **View > Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I and **EQ** ⌥⌘E, each ticked while its tab shows; or click a
   tab to move to it. A tab's key (or menu item) shows its tab - opening the panel if it's shut, switching to it if
   another tab shows - and closes the panel when its tab is the one showing; a click on the tab that's showing or
@@ -473,7 +476,12 @@ menus and keys, and these differences.
   Switching tabs keeps **Lyrics**, **Info** and **Sources** as you left them - unless the song, the selection or
   Sources' search has moved on meanwhile, when the tab you switch back to shows the new one, loaded afresh.
   With the window 1280 points wide or more the panel is a column of its own and the page narrows beside it; narrower,
-  it lies over the page's right edge. Either way the page, the sidebar and the bar still answer. The Queue is the
+  it lies over the page's right edge. That point moves with the sidebar's and the panel's widths: out by as much as
+  they're wider than 220 and 400 - with the panel at 520, say, it's 1400 - and in by as much as the sidebar is
+  narrower (1260 with it at 200). Lying over the page the panel never leaves less than 200 points of the page showing
+  beside it, so it's narrower than you left it in a window too small for it, and back to your width when there's
+  room - dragging its edge there changes your width only if you move it. Either way the page, the sidebar and the bar
+  still answer. The Queue is the
   phone's, worked as the Mac's other lists are and with no Edit - a click selects a song, a double-click or Return
   plays it, Delete or a right-click's **Remove** takes it out, a drag moves it (see [Queue](#queue)) - Lyrics the
   lines Now Playing shows on the phone, lit as they're sung, and the EQ the phone's EQ for the
@@ -485,6 +493,15 @@ menus and keys, and these differences.
   something is selected; Lyrics stays, saying Nothing playing. With nothing playing, the Queue tab - and Info, with
   nothing selected either - says **Nothing playing** too. Settings' **Open the EQ** (Playback) opens the EQ tab. Going to an album from
   the bar, Info or ⌘L closes a panel lying over the page, so it doesn't cover the album.
+- **Dragging the sidebar and the side panel.** Hold the pointer over the sidebar's right edge or the side panel's left
+  one and the line there lights; drag it to make the sidebar 200 to 280 points wide, or the panel 400 to 520. The
+  pointer stays an arrow - macOS's resize pointer isn't one deadwax can show. A click on the edge does nothing. With
+  VoiceOver, each edge is **Sidebar width** or **Side panel width**, read with its width, and adjusts 10 points at a
+  time. This Mac keeps both widths, whether the sidebar is shown, and the panel as you left it - open on its tab, or
+  closed - for the next time deadwax opens; **Sources** is the exception, closed again, since the Get it belongs to
+  isn't. They're this Mac's, not a person's: **Sign Out** closes the panel, as it always has, and it stays closed,
+  while the widths and the sidebar stay as they are. When deadwax opens on the **Queue** (or **Info**, with nothing
+  selected), it says **Nothing playing** until the queue you left is put back, then shows it.
 - **No Now Playing.** The Mac has no Now Playing screen, and so no turntable: everything Now Playing has is in the bar
   and the side panel.
 
@@ -9769,6 +9786,65 @@ albums or more.
 - **899 On both phones.** **Not done yet.** On Green Anole, then on Ethan's phone: open deadwax, go straight to
   Search and type an artist you have - typing keeps up, and the albums you have are marked **In your library** in
   Search and on the artist's page, as before.
+
+#### The sidebar and the panel (912-921)
+
+On the Mac the sidebar's right edge and the side panel's left one drag: the sidebar 200 to 280 points wide, the panel
+400 to 520, each lighting its line under the pointer and while it drags. The Mac keeps both widths, whether the
+sidebar is shown, and the panel's tab - or the panel closed - for the next time deadwax opens (never Sources). Nothing
+on the phones changes. The Mac on macOS 15 or later (and both phones for 921), any deadwax.
+
+- **912 Drag the sidebar.** **Not done yet.** Hold the pointer over the sidebar's right edge: its line lights, and
+  goes out as the pointer leaves. Drag it right: the sidebar widens and the page follows, stopping at 280 however far
+  you go; drag it left: it narrows to 200 and stops. The line stays lit while you drag; let go and it goes out.
+  Quit deadwax and open it again: the sidebar is the width you left it. Say whether the pointer turned into a resize
+  pointer (it isn't expected to). Open the Queue too, and look at the two lit lines - the sidebar's and the panel's -
+  they should look the same. With the pointer over the sidebar's right edge, and then over the panel's left edge,
+  turn the scroll wheel: say whether the list beside it still scrolls, and whether it matters to you if it doesn't.
+  Start a drag and, before letting go, press **⌃⌘S**: the sidebar goes; press it again and it's back unlit, at the
+  width it had before the drag. Drag again and let go with the pointer outside the window: the edge goes out and the
+  sidebar keeps the width you dragged it to.
+- **913 The sidebar at its narrowest.** **Not done yet.** Drag the sidebar to its narrowest (200) and look at every
+  row: Requests and Needs a Look with their counts, Albums, Artists, Songs, Downloaded, All Playlists, Edit an Album,
+  Library Care, People, Server Settings, Event Log, Settings, the Library heading with **Yours | All**, Manage folded
+  with its count. Every one reads whole - measured, the widest needs 165 of the 200 - and a long playlist's or pin's
+  name ends in an ellipsis. None is clipped mid-letter.
+- **914 Hidden is remembered.** **Not done yet.** **View > Hide Sidebar** (⌃⌘S), quit, and open deadwax again: the
+  sidebar is still hidden. ⌃⌘S brings it back at the width you left it. Show it, quit, and reopen: it's shown.
+- **915 Drag the panel.** **Not done yet.** With the window 1400 points wide or wider, open the **Queue**. Hold the
+  pointer over the panel's left edge (its line lights), then drag it left: the panel widens to 520 and stops, and the
+  page gives it the room; drag it right: back to 400 and it stops. Quit and reopen with the Queue open: it's the
+  width you left it. Start a drag and, before letting go, press **Escape**: the panel closes; open it again and its
+  edge is unlit, at the width it had before the drag. The same with the Queue's key (**View > Queue**, ⌥⌘U) mid-drag.
+  Drag again and let go with the pointer outside the window: the edge goes out and the panel keeps the width you
+  dragged it to.
+- **916 The crossing.** **Not done yet.** With the sidebar at 220 and the panel at 400, the panel sits beside the page
+  from a window 1280 wide, and lies over it below, as before. Widen the panel to 520: now it lies over the page below
+  1400 and sits beside it above. Widen the sidebar to 280 too: the point moves on to 1460. Narrow the sidebar to 200
+  with the panel at 400: it sits beside the page from 1260. Hiding the sidebar moves nothing.
+- **917 The drawer.** **Not done yet.** With the panel at 520, narrow the window below the point where it sits beside
+  the page: it lies over the page's right edge at 520, the page showing beside it. Keep narrowing to the smallest
+  window (880), the sidebar at 280: the panel narrows to leave about 200 of the page showing, never less than 400
+  wide itself. Widen the window again: it's back to 520 - the width you left it never changed. At 880 again, drag the
+  narrowed panel's edge left as far as it goes and let go (or, with VoiceOver, make it wider), then widen the window:
+  still 520. At 880 drag it a little narrower and let go, then widen the window: it stays at the narrower width.
+- **918 The tab is remembered.** **Not done yet.** Open **Lyrics**, quit, and reopen: Lyrics is open. The same with
+  the **EQ**, and with the **Queue** while a song plays: it's open as deadwax opens - for a moment it may say
+  **Nothing playing**, until the queue you left is put back (paused), then it shows the queue. Say how long that
+  moment is, if you see it. Close the panel, quit, and reopen: it's closed. Get an album you don't have, so
+  **Sources** shows, quit, and reopen: the panel is closed.
+- **919 Sign-out.** **Not done yet.** With logins on and the panel open, **Sign Out** (Settings > Account): the panel
+  closes, as before. Sign in again: it's still closed, and the sidebar's width, the panel's width and the sidebar
+  shown or hidden are all as you left them.
+- **920 The tabs fit.** **Not done yet.** With the panel at 400, then at 520, look at each tab - Queue, Lyrics, Info,
+  EQ and Sources: the strip of tabs, each tab's header and its page are as before, only wider at 520. Drag the panel
+  with Lyrics showing, then switch to Info and back: Lyrics is where it was, the sung line lit, not loaded again.
+- **921 Edges, and the phones.** **Not done yet.** Next to each edge, everything still takes its click: the sidebar's
+  rows and their counts, the panel's tabs (Queue first), a Queue row's cover, the words of a synced line in Lyrics
+  (the first few points of a line, at the panel's very edge, belong to the edge), Info's first line, and the page's
+  controls and its scroll bar beside the panel. With VoiceOver, find **Sidebar width** and **Side panel
+  width**: each reads its width and adjusts 10 points a step. Then on Green Anole, and on Ethan's phone: open
+  deadwax, play something, open Now Playing, its queue and lyrics, and the Library - nothing has changed.
 
 ## What it can't do yet
 

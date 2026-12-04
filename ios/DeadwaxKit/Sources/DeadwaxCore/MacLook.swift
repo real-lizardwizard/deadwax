@@ -27,6 +27,18 @@ public enum MacLook {
     public static let statusHeight: Double = 24
     /// Edit an album's folder list (the drawing's inline 398px, beside the editor).
     public static let folderListWidth: Double = 398
+    /// (The sidebar and the panel drag, U5b - App Design's answers 13 and 14 of 4 Dec; notes/ios.md "The sidebar and the
+    /// panel drag (U5b)") How far each drags (MacFrameSizes): the sidebar from 200 - measured, every page's name in it
+    /// whole there - to 280, sidebarWidth its default; the panel from panelWidth, its least and its default, to 520; and
+    /// a drawer over the page never so wide that less than this of the page shows beside it.
+    public static let sidebarLeast: Double = 200
+    public static let sidebarMost: Double = 280
+    public static let panelMost: Double = 520
+    public static let pageBesideDrawer: Double = 200
+    /// (U5b, answers 16 and 19) The strip over the sidebar's edge and the panel's that drags it, inside the part it sizes
+    /// - and VoiceOver's adjust there, a step.
+    public static let edgeHandle: Double = 8
+    public static let edgeStep: Double = 10
 
     // MARK: lists
 

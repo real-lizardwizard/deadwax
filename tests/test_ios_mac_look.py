@@ -387,6 +387,11 @@ LOOK_FROM_DRAWINGS = {"panelWidth": 400, "folderListWidth": 398}
 #? (U3a) and App Design's answer 3 of 3 Dec, no rule's nor drawing's: a Grid tile's play button (MacCoverPlay) - a 28 pt
 #? square 6 in from the cover's left and bottom edges, the glyph about 12, on the page's ground at about 85%
 LOOK_FROM_ANSWERS = {"coverPlaySize": 28, "coverPlayInset": 6, "coverPlayGlyph": 12, "coverPlayGround": 0.85}
+#? (U5b) and App Design's answers 13, 14, 16 and 19 of 4 Dec: the sidebar drags 200 to 280 (200 measured -
+#? test_ios_mac_frame_sizes.py), the side panel 400 to 520, a drawer leaves 200 of the page; the strip over each edge
+#? that drags it 8 wide, VoiceOver's adjust 10 a step
+LOOK_FROM_ANSWERS = LOOK_FROM_ANSWERS | {"sidebarLeast": 200, "sidebarMost": 280, "panelMost": 520,
+                                         "pageBesideDrawer": 200, "edgeHandle": 8, "edgeStep": 10}
 
 
 def test_mac_look_is_dw_css_size_by_size():

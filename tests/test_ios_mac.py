@@ -1099,11 +1099,13 @@ def test_the_frame_holds_the_sidebar_the_page_a_panel_and_the_bar():
     frame = bare(app_sources()["Root/DesktopFrame.swift"])
     body = frame[frame.index("var body: some View {"):frame.index("private var page: some View {")]
     order = [body.index(part) for part in ("if navigation.macSidebarShown {", "MacSidebarView()", "page\n",
-                                           #? (R3) the dock, MacLook's 400 wide, whichever of its tabs shows
+                                           #? (R3) the dock, whichever of its tabs shows - (U5b) as wide as it is
+                                           #? drawn, 400 to 520 (test_ios_mac_frame_sizes.py)
                                            ".padding(.trailing, MacDock.makesRoom(style, panel) ? "
-                                           "CGFloat(MacLook.panelWidth) + hairline : 0)",
-                                           ".overlay(alignment: .trailing) {", "if let panel {",
-                                           "MacPanel(tab: panel)", "PlayerBar()")]
+                                           "CGFloat(panelWidth) + hairline : 0)",
+                                           #? (U5b) the panel's overlay, not the sidebar's edge's one-line one
+                                           ".overlay(alignment: .trailing) {\n", "if let panel {",
+                                           "MacPanel(tab: panel, width: panelWidth)", "PlayerBar()")]
     assert order == sorted(order)
     #? (slice 3's review) the panel drawn in one place, a drawer's or a column's - crossing 1280 never draws it afresh
     assert frame.count("MacPanel(") == 1 and "if MacDock.liesOver(style, panel) {" not in frame
@@ -1113,9 +1115,10 @@ def test_the_frame_holds_the_sidebar_the_page_a_panel_and_the_bar():
     #? (R3) what a list on the page in front selects, for the menus: Info opens about it with nothing queued
     assert ("navigation.macSelected = selected" in frame
             and ".onChange(of: selection.subject != nil, initial: true) { (_: Bool, selected: Bool) -> Void in" in frame)
-    #? (the Mac redesign, R1) the redesign's sidebar, 220 (MacLook's - the web-held 232 stays MacFrame's, unread here)
-    assert ".frame(width: CGFloat(MacLook.sidebarWidth))" in body and "MacFrame.sidebarWidth" not in frame
-    assert "private var style: MacFrame.PanelStyle { MacFrame.panelStyle(width: width) }" in frame
+    #? (the Mac redesign, R1) the redesign's sidebar, 220 (MacLook's - the web-held 232 stays MacFrame's, unread here) -
+    #? (U5b) 220 until dragged, 200 to 280, and the panel's place the Mac's own crossing (test_ios_mac_frame_sizes.py)
+    assert ".frame(width: CGFloat(sidebarWidth))" in body and "MacFrame.sidebarWidth" not in frame
+    assert "MacFrameSizes.panelStyle(width: width, sidebar: sidebarWidth, panel: panelWidth)" in frame
     assert ("navigation.macPanelStyle = now" in frame
             and ".onChange(of: style, initial: true) { (_: MacFrame.PanelStyle, now: MacFrame.PanelStyle) -> Void in" in frame)
     #? the page: the tab the sidebar leads to, as its stack stands - (slice 3's review) in the iPhone's TabView, its
@@ -1178,7 +1181,8 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
         assert page in panel, page
     for page in ("UpNextScreen()", "LyricsPanel()", "DockInfo()", "DockEQ()"):
         assert panels.count(page) == 1, f"{page}: one tab at a time, drawn once"
-    assert ".environment(\\.inSidePanel, true)" in panel and ".frame(width: CGFloat(MacLook.panelWidth))" in panel
+    #? (U5b) as wide as the frame hands it, 400 to 520 (test_ios_mac_frame_sizes.py)
+    assert ".environment(\\.inSidePanel, true)" in panel and ".frame(width: CGFloat(width))" in panel
     assert "MacFrame.panelWidth" not in panels
     assert "@Entry var inSidePanel = false" in panels
     #? (R3's review) one sheet, a shared file's EQ preview over the dock's EQ tab - the panel itself never modal
