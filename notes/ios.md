@@ -32734,3 +32734,143 @@ On this commit's tree, after every mutation was put back:
 Nothing ran on the Mac or a phone. Beyond U4b's list: how Catalyst hands over a ⌃-click - to the row's tap with ⌃ in
 `modifierFlags` (Core drops it) or as a secondary click (no tap) - either way no tick, neither seen (878); and 881's
 window-wide reader beside the player's controls, the queue's drag, text selection and scrolling.
+
+## Scrolling over an album on the phone (4 Dec)
+
+James, through App Design: "So now on iOS I can only scroll the library if I grab somewhere that isn't an album
+cover" - and the same on an artist's album rows. A regression of U3a's long press (898f24c8, on the phones since ios
+30983778 on 3 Dec), fixed as App Design's word of 4 Dec asks (deadwax-plans/scroll-fix.md, "App Design's word (4 Dec) -
+this wins"). Built on ios at 249d70f3. The guide's part: docs/ios.md's "Scrolling over an album, on the phone
+(882-889)"; its Library bullet ("Touch and hold an album", "asked for as you press") is still true as written.
+
+### The cause
+
+AlbumLongPress put `.simultaneousGesture(LongPressGesture(minimumDuration: 1).updating($pressing))` on every phone album
+tile and row - Platform's iPhone `albumLongPress`, on LibraryTile, LibraryRow, ArtistAlbumRow and Search's album rows - to
+watch the press and start the menu's ask (AlbumMenuAsk) after the rest. On iOS 18 and later a SwiftUI gesture is a
+UIKit recognizer in SwiftUI's own gesture system, and a long press on a view inside a ScrollView takes the touch from the
+scroll view's pan, "simultaneous" or not; a `.contextMenu` alone doesn't. App Design's reading, checked in the code by
+the coordinator, confirmed by James's second report (the artist's rows, a second of the four sites) - not on a device
+here.
+
+### The fix
+
+- **No SwiftUI gesture on the tile at all.** `.contextMenu` (its items, Loading), `.appSheet` (Album info), the ask
+  (AlbumMenuAsk) and its rest (`menuRest`, 250 ms, the same `.task(id: MenuAsking(over: pressing, stamp:))`) are as
+  they were. `pressing` is an `@State` now, set from UIKit, where it was an `@GestureState`.
+- **The press watched by UIKit** (all inside AlbumLongPress.swift - no new file, no project change):
+  - **PressMarker**, a UIViewRepresentable drawn in the tile's `.background` after its `.contextMenu` (so it's never in
+    the menu's lifted preview), `.allowsHitTesting(false)` and `.accessibilityHidden(true)`; its view
+    (PressMarkerView) has `isUserInteractionEnabled = false`, so no touch ever lands on it. It is only the tile's place:
+    while it is in a window, its recognizer is on that window; once it leaves (the page goes, the lazy grid drops the
+    tile), the recognizer is taken off - a finger still down let go after the pass (a Task), since SwiftUI may be moving
+    its views as `didMoveToWindow` is called.
+  - **PressWatcher**, a plain UIGestureRecognizer subclass on the window, one per marker. **Why the window**, as the
+    queue's TouchDown and the Mac's ClickKeysReader: it sees every touch whatever view it lands on, so nothing about
+    SwiftUI's hit-testing matters; and **not on the tile**, because SwiftUI's UIGestureRecognizerRepresentable attaches
+    with `.gesture(…)` - a SwiftUI gesture on the tile, the very thing being removed. A touch outside its marker's
+    bounds (`marker.bounds.contains(touch.location(in: marker))`) it fails at once, as TouchDown fails every touch. A
+    touch on the tile sets `pressing` and is watched while the recognizer stays `.possible` - unlike TouchDown and
+    ClickKeysReader, which fail in `touchesBegan` and so never see a move or an end: a move past the slop (10 points,
+    LongPressGesture's own default maximumDistance - U3a's reading), the end, a cancel, or the watched time (1 s, U3a's
+    minimumDuration) clears it and fails. A second finger is ignored while the first holds; a finger whose end was
+    never told (its phase ended or cancelled) is let go as the next touch begins; `reset()` lets go too.
+  - **It never recognizes**: no state but `.failed` is ever set, so it can neither prevent nor cancel another gesture.
+    `cancelsTouchesInView = false`, `delaysTouchesBegan = false`, `delaysTouchesEnded = false` (UIKit's default is
+    true: the touch's end would reach the view only once the watcher failed). It recognizes simultaneously with everything.
+- **Why nothing waits on it.** A recognizer waits for another's failure only through `require(toFail:)` or either
+  delegate answering yes to `shouldRequireFailureOf` / `shouldBeRequiredToFailBy`. PressWatcher is private to the file
+  and named by no `require(toFail:)`; its own delegate answers no to both. The scroll view's pan (its delegate the
+  UIScrollView), the Button's tap (SwiftUI's) and the context menu's interaction (UIKit's) don't know it exists, and a
+  generic yes from any of them would have them waiting on every window recognizer the app adds (TouchDown,
+  ClickKeysReader) too. And should one wait all the same, the wait is bounded: a pan's by the slop (the
+  watcher fails at 10 points), a tap's by the end (it fails as the finger lifts), the menu's by the watched time (1 s).
+  None of this is seen on a device: it is UIKit's documented model, read, not run.
+- **The menu opening.** iOS's menu appears at about half a second; the ask starts at the rest (a quarter), from the
+  `.task` keyed on `pressing`, and AlbumMenuAsk.rested runs it in a Task of its own (`Task { @MainActor in await
+  ask(…) }`), so nothing that clears `pressing` afterwards calls it off - the key changing only cancels the `.task`,
+  long past its `rested`. What clears `pressing` as the menu opens is whichever UIKit sends this recognizer first: the
+  touch cancelled (if the menu takes it from every recognizer), the finger lifting (if it carries on through the menu),
+  or the watched time, at 1 s. The rest is unchanged, so a scroll that moves past 10 points inside the quarter second
+  asks nothing - as before.
+- **iOS 17 and 18+.** UIViewRepresentable, a UIGestureRecognizer subclass, its touch methods and the delegate are all
+  iOS 13's, so nothing is `@available`-gated: the same code on 17 and on 18+ (TouchDown is iOS 18's only because it is
+  the partner of SidewaysPan's UIGestureRecognizerRepresentable). The brief puts the old gesture's fault on iOS 18 and
+  later; the watcher is UIKit's own on both, the same code. James's phones run iOS 26.
+- **The Mac**: untouched. Platform's Mac `albumLongPress` is `self`, so AlbumLongPress (and with it the marker and the
+  watcher) is never made there; the right-click (AlbumRightClick) is as it was. The file still compiles for Catalyst
+  (UIKit is there).
+
+### Decided here (beyond the brief's words)
+
+- **The recognizer, not the fallback.** It took well under the hour's cap, keeps the press-ahead ask (Play and Shuffle
+  lit, or nearly, as the menu opens) and puts nothing in the scroll's path, so the fallback (no press-ahead ask) wasn't
+  needed.
+- **A time bound** (the watched second) the brief didn't ask for: the one wait that could break something - the menu
+  waiting for a recognizer that stays `.possible` while the finger is still - is bounded by it, at U3a's own second.
+- **No Core type for the slop.** The rule is one comparison of UIKit's points inside the recognizer (`hypot(...) >
+  slop`); a Core type and its test would be two new files for one line. The Python test pins it, and the time bound.
+- **A loose edge kept**: the watcher knows its tile's place, not what is drawn over it. A finger held a quarter second
+  on a page sheet or the player bar where a tile sits underneath asks for that album's songs - one fetch, kept as the
+  menu's answer, nothing shown or played. Ruling it out needs the touch's view checked against the tile's scroll view,
+  which only a phone could show right, and getting it wrong would lose the press-ahead ask.
+
+### Tests
+
+tests/test_ios_play_in_one_action.py, 23 now (19 before; the old `test_the_press_starts_the_ask_beside_the_tap_and_the_scroll`
+kept for the ask, its gesture pins gone):
+- `test_no_gesture_on_an_album_tile_on_the_phone` - the ban: AlbumLongPress.swift's code (comments and literals blanked)
+  carries none of `simultaneousGesture`, `.gesture(`, `highPriorityGesture`, `onLongPressGesture`, `onTapGesture`,
+  `LongPressGesture`, `DragGesture`, `TapGesture`, `MagnifyGesture`, `RotateGesture`, `GestureState`,
+  `UIGestureRecognizerRepresentable`, UIKit's pan, tap and swipe recognizers, or `require(toFail:`; nor a pull, a tap or
+  a scroll of its own; its one recognizer class is PressWatcher, the one `addGestureRecognizer` the window's.
+- `test_the_press_watcher_never_recognizes_cancels_or_delays` - the three settings false (and no other touch setting),
+  no state but `.failed`, the three delegate answers (simultaneous yes, both failure questions no), and no fourth.
+- `test_the_press_is_down_until_it_lifts_moves_away_or_its_time_is_up` - down on the tile alone, the slop (10) and its
+  comparison, the end and the cancel, the watched time (still longer than `menuRest`), `reset`, the `@State` set from
+  UIKit.
+- `test_the_press_is_watched_from_the_window_behind_the_tile` - the marker behind the tile after its menu, no touch on
+  it, its recognizer on and off the window.
+- `test_the_press_starts_the_ask_beside_the_tap_and_the_scroll` - the rest and the ask as before, and `rested`'s own Task.
+- test_ios_mac.py's long-press pins (one `.contextMenu`, the task keyed on `pressing`, its guard, the stamp, Loading),
+  test_ios_mac_reach.py's and test_ios_info_sorted.py's pass unchanged.
+
+### Mutations
+
+Each made by a script (in the session's scratch, not committed) that copied the file, made the change, ran
+test_ios_play_in_one_action.py and put the file back, then compared it byte for byte with the copy (the same):
+- U3a's `.simultaneousGesture(LongPressGesture(minimumDuration: Self.watched).updating($pressing) {…})` put back, word for
+  word, after the menu: `test_no_gesture_on_an_album_tile_on_the_phone` failed.
+- `cancelsTouchesInView = true`: `test_the_press_watcher_never_recognizes_cancels_or_delays` failed.
+- `shouldBeRequiredToFailBy` answering true: the same test failed.
+- The end setting `.recognized` instead of `.failed`: that test and
+  `test_the_press_is_down_until_it_lifts_moves_away_or_its_time_is_up` failed.
+
+### Checks run
+
+On this commit's tree, from ios at 249d70f3:
+- `swift test` (its own scratch, ~/Library/Caches/deadwax-swift-scrollfix): exit 0 - XCTest's "Executed 0 tests, with 0
+  failures"; swift-testing's 12 tests in 1 suite, 2804 tests in 279 suites, and 168 tests in 21 suites with the 6 known
+  issues, all passed. Nothing in DeadwaxKit changed.
+- Both unsigned builds through build-locked.sh (dd-ios-scrollfix, dd-mac-scrollfix, CODE_SIGNING_ALLOWED=NO): the
+  iPhone's (Debug, generic iOS) and the Mac's (Release, Catalyst arm64) BUILD SUCCEEDED, each with only the appintents
+  warning they had before - none in AlbumLongPress.swift.
+- check_project: ok. pyflakes on test_ios_play_in_one_action.py: clean.
+- pytest over tests/test_ios_*.py and test_source_bytes.py: 1385 passed, 1 skipped.
+- Every sim on Node 22: 100 run, 0 failed.
+- `git diff 249d70f3 --stat`: AlbumLongPress.swift, test_ios_play_in_one_action.py, docs/ios.md, notes/ios.md - no
+  project file, ios/Config, Platform.swift, Mac file, src/ or ui/ change; `__version__` and the app's 0.13 (13) as they
+  were.
+
+### Not verified
+
+Everything about touches is the phone's to show - nothing ran on a phone, a Simulator or the Mac app:
+- that a scroll started on a cover, a row, an artist's album row or a Search album row scrolls now (882-885) - the
+  whole point, and the coordinator's reading of the cause with it;
+- that iOS's menu still opens at its own half second with the watcher `.possible` underneath, and that Play and Shuffle
+  are lit (or nearly) by then (886); which of the touch's cancel, its end or the watched second clears `pressing` as the
+  menu opens;
+- that a tap opens the album with no delay (887), and the Library's pull from a cover (888);
+- that nothing of the system's waits on the watcher (read from UIKit's model, not seen); the same on iOS 17, which
+  neither phone runs;
+- the loose edge above (a held finger over a tile under a sheet or the player bar asking for its songs).

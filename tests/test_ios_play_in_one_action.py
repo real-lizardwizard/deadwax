@@ -13,7 +13,8 @@ deadwax-plans/u3-build.md): an album played, or added to a playlist, without ope
     Loading while the list is nil (and the list asked for); dimmed while a write is out; the add sent `.ask`, a
     duplicates answer opening the sheet on its question.
   - The phone's long press on exactly four views (LibraryTile, LibraryRow, ArtistAlbumRow, Search's album rows),
-    through one new modifier, a tap still opening the album.
+    through one new modifier, a tap still opening the album - (4 Dec) with no SwiftUI gesture on the tile at all, the
+    press watched by a UIKit recognizer on the window that never recognizes, cancels nothing and delays nothing.
 
 Read from the source, as every test of the app's look is: nothing here builds or runs the app. What the add's answer
 does (the sheet, the notice) and what Play and Shuffle take are Core's - DeadwaxKit's PlayInOneActionTests. The counts
@@ -406,20 +407,105 @@ def test_the_long_press_is_ios_own_menu_with_the_dots_items():
             "info: { info = album })") in press
 
 
+#? (4 Dec - notes/ios.md "Scrolling over an album on the phone (4 Dec)") every SwiftUI gesture modifier - and the
+#? gestures and gesture state they'd carry: on iOS 18 and later one on a tile inside a ScrollView takes the touch from
+#? the scroll view's pan, "simultaneous" or not (U3a's LongPressGesture did: a scroll started on a cover didn't scroll).
+#? UIGestureRecognizerRepresentable attaches with `.gesture(`; a UIKit recognizer that can recognize (a pan, a tap, a
+#? long press of UIKit's) takes the touch too
+SWIFTUI_GESTURES = ("simultaneousGesture", ".gesture(", "highPriorityGesture", "onLongPressGesture", "onTapGesture",
+                    "LongPressGesture", "DragGesture", "TapGesture", "MagnifyGesture", "RotateGesture",
+                    "GestureState", "UIGestureRecognizerRepresentable", "UIPanGestureRecognizer",
+                    "UITapGestureRecognizer", "UISwipeGestureRecognizer", "require(toFail:")
+
+
+def test_no_gesture_on_an_album_tile_on_the_phone():
+    press = code(PRESS)
+    for gesture in SWIFTUI_GESTURES:
+        assert gesture not in press, f"{PRESS} has {gesture}: a gesture on a tile holds the scroll"
+    # iOS's own menu and the press watched from UIKit - nothing else on the tile: no tap, no pull, no scroll of its own
+    for instead in ("refreshable", "pullsToShuffle", "scroll"):
+        assert instead not in press, instead
+    # the one recognizer, the file's own, that only watches
+    assert re.findall(r"class (\w+): (UI\w*GestureRecognizer)\b", press) == [("PressWatcher", "UIGestureRecognizer")]
+    assert press.count("addGestureRecognizer(") == 1 and "window.addGestureRecognizer(added)" in press
+    assert "private final class PressWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {" in press
+
+
+def test_the_press_watcher_never_recognizes_cancels_or_delays():
+    watcher = flat(body(code(PRESS), "private final class PressWatcher: UIGestureRecognizer,"))
+    # it cancels no touch in the view and delays neither its beginning nor its end - the tile's button, the scroll and
+    # iOS's menu get every touch as they would without it
+    assert ("super.init(target: nil, action: nil) cancelsTouchesInView = false delaysTouchesBegan = false "
+            "delaysTouchesEnded = false delegate = self }") in watcher
+    settings = re.findall(r"\b(cancelsTouchesInView|delaysTouchesBegan|delaysTouchesEnded|requiresExclusiveTouchType)"
+                          r" = (\w+)", code(PRESS))
+    assert sorted(settings) == [("cancelsTouchesInView", "false"), ("delaysTouchesBegan", "false"),
+                                ("delaysTouchesEnded", "false")], settings
+    # it never recognizes: no state but .failed is ever set, so it can neither prevent nor cancel another gesture
+    states = re.findall(r"\bstate = \.(\w+)", watcher)
+    assert states and set(states) == {"failed"}, states
+    assert "if state == .possible { state = .failed }" in watcher
+    # beside every other gesture; it waits for none, and asks none to wait for it
+    for question, answer in (("shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer", "true"),
+                             ("shouldRequireFailureOf other: UIGestureRecognizer", "false"),
+                             ("shouldBeRequiredToFailBy other: UIGestureRecognizer", "false")):
+        assert f"func gestureRecognizer(_ gesture: UIGestureRecognizer, {question}) -> Bool {{ {answer} }}" in watcher
+    assert watcher.count("func gestureRecognizer(") == 3
+
+
+def test_the_press_is_down_until_it_lifts_moves_away_or_its_time_is_up():
+    press = flat(code(PRESS))
+    watcher = flat(body(code(PRESS), "private final class PressWatcher: UIGestureRecognizer,"))
+    # down on the tile sets pressing; a touch anywhere else fails at once, as the queue's TouchDown does
+    began = flat(body(watcher, "override func touchesBegan("))
+    assert ("guard let touch = touches.first, let marker, marker.window != nil, "
+            "marker.bounds.contains(touch.location(in: marker)) else { state = .failed return }") in began
+    assert began.endswith("marker.pressed(true) }")
+    # a move past the slop, an end, a cancel or the watched time clears it (`away`), and fails
+    assert ("if hypot(at.x - downAt.x, at.y - downAt.y) > Self.slop { away() }"
+            in flat(body(watcher, "override func touchesMoved(")))
+    for phase in ("touchesEnded", "touchesCancelled"):
+        assert flat(body(watcher, f"override func {phase}(")).endswith(
+            "guard let finger, touches.contains(finger) else { return } away() }"), phase
+    assert "DispatchQueue.main.asyncAfter(deadline: .now() + Self.watched, execute: work)" in began
+    assert "MainActor.assumeIsolated { self?.away() }" in began
+    assert "private func away() { letGo() if state == .possible { state = .failed } }" in watcher
+    assert "private func letGo() { guard finger != nil else { return } forget() marker?.pressed(false) }" in watcher
+    assert "override func reset() { super.reset() letGo() }" in watcher
+    # LongPressGesture's own slop (U3a's reading): about where a scroll view's pan takes the touch
+    assert "static let slop: CGFloat = 10" in watcher
+    # watched longer than the rest, so the rest is over while the finger is still down
+    watched = re.search(r"static let watched: Double = ([0-9.]+)", watcher)
+    rest = re.search(r"let menuRest: Duration = \.milliseconds\((\d+)\)", flat(code(CLICKS)))
+    assert watched and rest and float(watched.group(1)) * 1000 > int(rest.group(1))
+    # the tile's state, told by UIKit
+    assert "@State private var pressing = false" in press
+    assert "marker.pressed = { (now: Bool) -> Void in pressing = now }" in press
+
+
+def test_the_press_is_watched_from_the_window_behind_the_tile():
+    press = flat(code(PRESS))
+    # behind the tile and after its menu - never in the menu's lifted preview - and no touch lands on it
+    assert (".contextMenu {" in press and press.index(".contextMenu {")
+            < press.index(".background { PressMarker(pressing: $pressing) .allowsHitTesting(false) "
+                          ".accessibilityHidden(true) }"))
+    assert press.count("PressMarker(") == 1 and "private struct PressMarker: UIViewRepresentable {" in press
+    marker = flat(body(code(PRESS), "private final class PressMarkerView: UIView {"))
+    assert "isUserInteractionEnabled = false" in marker
+    # on the window while the marker is in one, off it once it leaves - a finger still down let go after the pass
+    moved = flat(body(marker, "override func didMoveToWindow() {"))
+    assert ("let held = watcher.holding watcher.forget() watcher.view?.removeGestureRecognizer(watcher) "
+            "self.watcher = nil if held { Task { @MainActor [weak self] in self?.pressed(false) } }") in moved
+    assert moved.endswith("guard let window else { return } let added = PressWatcher(marker: self) "
+                          "window.addGestureRecognizer(added) watcher = added }")
+
+
 def test_the_press_starts_the_ask_beside_the_tap_and_the_scroll():
     press = flat(code(PRESS))
-    # beside them, never instead: the tap still opens the album, the scroll (and the Library's pull) still scrolls
-    assert (".simultaneousGesture( LongPressGesture(minimumDuration: Self.watched) .updating($pressing) { "
-            "(now: Bool, state: inout Bool, _: inout Transaction) -> Void in state = now } )") in press
-    for instead in (".gesture(", "onLongPressGesture", "onTapGesture", "highPriorityGesture", "refreshable",
-                    "pullsToShuffle", "scroll"):
-        assert instead not in press, instead
-    assert "@GestureState private var pressing = false" in press
-    # the right-click's rest, the finger held: then the right-click's ask (AlbumMenuAsk)
+    # the right-click's rest, the finger held: then the right-click's ask (AlbumMenuAsk) - its own task, so the menu's
+    # cancelling the touch (pressing cleared) never calls it off once it's under way
     assert ".task(id: MenuAsking(over: pressing, stamp: stamp)) { guard pressing, !ask.asking else { return } " \
            "try? await Task.sleep(for: menuRest) guard !Task.isCancelled else { return } ask.rested(route," in press
     assert "@State private var ask = AlbumMenuAsk()" in press
-    # watched longer than the rest, so the rest is over while the finger is still down
-    watched = re.search(r"private static let watched: Double = ([0-9.]+)", press)
-    rest = re.search(r"let menuRest: Duration = \.milliseconds\((\d+)\)", flat(code(CLICKS)))
-    assert watched and rest and float(watched.group(1)) * 1000 > int(rest.group(1))
+    rested = flat(body(code(CLICKS), "func rested("))
+    assert "Task { @MainActor in await ask(asked," in rested

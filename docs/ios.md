@@ -9676,6 +9676,34 @@ in Needs a look.
   the queue, selecting text, scrolling. On Green Anole, then on Ethan's phone (or "not done yet"): Edit album's Tags is
   as it was - a tap on a row ticks it, "Select tracks to edit only those." under them, Select All at the foot.
 
+#### Scrolling over an album, on the phone (882-889)
+
+Since touch and hold came to the phone's albums (810), a scroll that started on an album's cover or row didn't scroll -
+only one started somewhere else did. Now nothing on a cover or a row holds the finger: the app only notes that it's
+there, so the album's songs can be asked for while you hold it, and the scroll, a tap and the album's menu each get the
+touch as they did before the menu came. Any deadwax, with enough albums to scroll; the phone on iOS 17 or later.
+
+- **882 A scroll from a cover, in Grid.** **Not done yet.** In the Library, on Albums in Grid, put your finger on a
+  cover and scroll down at once, then slowly, then with a flick: the page scrolls every time, as it does from the gap
+  between covers, and no menu comes up. Then scroll back up the same way, starting on a cover.
+- **883 A scroll from a row, in List.** **Not done yet.** Albums in List: the same, starting on a row - on its cover, on
+  its title. It scrolls every time, with no menu.
+- **884 A scroll from an artist's albums.** **Not done yet.** On an artist's page with more albums than fit, start a
+  scroll on one of its album rows: the page scrolls, up and down, as it does from its heading.
+- **885 A scroll from Search's albums.** **Not done yet.** Search for something with many albums (an artist's name),
+  then start a scroll on an album row in the results: the list scrolls, with no menu.
+- **886 Touch and hold still opens the menu.** **Not done yet.** Touch and hold a cover in Grid, a row in List, an
+  album on an artist's page and one in Search, and keep holding: iOS's own menu comes up, the album lifted, with
+  **Play** and **Shuffle** at the top as 810 has it. Say how long Play and Shuffle stay dimmed over **Loading** for an
+  album that isn't downloaded - a moment at most, since the songs are asked for as you press. Choose **Play**: it plays.
+  Touch and hold, then drag away before the menu opens: nothing opens and nothing plays.
+- **887 A tap still opens the album.** **Not done yet.** Tap covers and rows quickly - in Grid, in List, on an artist's
+  page and in Search: each opens its album at once, with no menu and no delay.
+- **888 The Library's pull.** **Not done yet.** At the top of the Library, pull down starting on a cover: the random
+  album band, as before (780). Then starting between covers: the same.
+- **889 Both phones.** **Not done yet.** 882 to 888 on Green Anole, then on Ethan's phone (or "not done yet"). Say
+  which iOS each phone runs.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
