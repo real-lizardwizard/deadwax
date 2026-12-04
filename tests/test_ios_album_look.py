@@ -356,7 +356,9 @@ def test_the_macs_columns_are_the_drawings():
     # hide (tests/test_ios_mac_columns.py holds `handed`)
     assert ("GeometryReader { (room: GeometryProxy) in let shown = Self.handed(width: Double(room.size.width), size: "
             "rowSize, kept: MacColumnStore.shared.kept(Self.list))") in lists
-    assert "MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true, selected: $selected," in lists
+    # - (U5c) and its order from the header (tests/test_ios_mac_columns.py holds it)
+    assert ("MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true, sort: listSort, "
+            "selected: $selected,") in lists
     assert "if shown.indices.contains(column) { cell(playlist, shown[column]) }" in lists
     assert ("MacListColumn(title: MacAlbumFacts.playlistTitle(column, device: Platform.device), width: "
             "MacAlbumFacts.playlistWidth(column), key: column.rawValue)") in lists
@@ -477,8 +479,10 @@ def test_playlists_plays_only_a_playlist_shown():
         assert part in guard, part
     for opening in ("private func play() {", "private func shuffle() {"):
         assert "let songs = playable guard !songs.isEmpty else { return }" in flat(body(page, opening)), opening
-    # the status: what is listed - Find's, the downloaded shelf offline - and nothing while none is
-    assert ".macStatus(MacStatusItems.Items(leading: MacAlbumFacts.playlistsStatus(rows)))" in whole
+    # the status: what is listed - Find's, the downloaded shelf offline - and nothing while none is; then (U5c's review)
+    # the order while nothing else names it (test_ios_mac_columns.py's
+    # test_an_order_out_of_sight_is_named_after_the_status_bars_own_items)
+    assert ".macStatus(MacStatusItems.Items(leading: MacAlbumFacts.playlistsStatus(rows) + unseenOrder(rows)))" in whole
     status = flat(body((CORE / "MacAlbumFacts.swift").read_text(encoding="utf-8"),
                        "public static func playlistsStatus(_ playlists: [Playlist]) -> [String] {"))
     assert "guard !playlists.isEmpty else { return [] }" in status

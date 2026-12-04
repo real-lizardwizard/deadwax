@@ -2,7 +2,7 @@
 Columns that drag (U5a) - notes/ios.md "Columns that drag (U5a)"; ~/Desktop/Code/deadwax-plans/u5-build.md and App
 Design's answers of 4 Dec. Read from the Swift source, as the other ios tests read theirs: the app's wiring of a list's
 rules that drag, the widths and hidden columns this Mac keeps, the header's right-click and View > Columns, and the
-list's sort hook. Core's rules - the fit, the drag, the leasts and mosts, what's kept and how it reads back, the menu and
+list's sort hook - and (U5c, notes/ios.md "Sorting from the header (U5c)") the five pages' orders joined to it. Core's rules - the fit, the drag, the leasts and mosts, what's kept and how it reads back, the menu and
 the order's words - are Swift Testing's (MacColumnsTests, MacMenuTests), the tokens test_ios_mac_look.py's, and the parts
 of MacColumnList every list draws through test_ios_artist_look.py's COLUMN_LIST_PARTS and test_ios_speed_b.py's.
 """
@@ -101,15 +101,32 @@ def test_every_list_is_keyed_and_the_browsing_lists_hide_their_columns():
     assert len(named) == len(set(named))
 
 
-def test_no_page_sorts_through_the_list_yet():
-    # (answer 9) the hook ships unused: U5c joins the pages' orders to it, the arrow and the header's click with them -
-    # until then no list draws an arrow, and a header's click does nothing, as before
+#? (U5c, check 928) the five lists that sort from their header - Albums, Artists, an artist's Albums, Downloaded's two
+#? tabs and Playlists - each passing the list its order; every other list none: no arrow, and a header's click does
+#? nothing (U5a shipped the hook unused; this replaces its test that no page passed one)
+SORTED = {
+    "Mac/Library/MacAlbumsPage.swift": [('"albums"', "listSort")],
+    "Mac/Library/MacArtistsPage.swift": [('"artists"', "listSort")],
+    "Mac/Library/MacPlaylistsPage.swift": [("Self.list", "listSort")],
+    "Mac/Settings/MacDownloadedPage.swift": [("Self.list(tab)", "listSort(tab)"), ("Self.list(tab)", "listSort(tab)")],
+    "Mac/Artist/MacArtistPage.swift": [('"artist.top"', None), ('"artist.most"', None),
+                                       ('"artist.discography"', "listSort")],
+}
+
+
+def test_five_lists_sort_from_their_header_and_no_other():
     for name, text in mac_files().items():
         if name == "Mac/Components/MacColumnList.swift":
             continue
-        for call in re.findall(r"MacColumnList\(columns:.*?selected:", text):
-            assert "sort:" not in call, name
-        assert "MacListSort(" not in text, name
+        calls = re.findall(r"MacColumnList\(columns:.*?selected:", text)
+        passed = [(asks(call)[0], (re.search(r"\bsort: ([^,]+),", call) or [None, None])[1]) for call in calls]
+        if name in SORTED:
+            assert passed == SORTED[name], name
+            assert text.count("MacListSort(") == len([1 for _, sort in SORTED[name] if sort]) - (
+                1 if name.endswith("MacDownloadedPage.swift") else 0), name
+        else:
+            assert all(sort is None for _, sort in passed), name
+            assert "MacListSort(" not in text and "MacListOrders" not in text, name
 
 
 #? (U5a) each column's key, what this Mac keeps its width and its hiding under - never to change, or what's kept is
@@ -204,12 +221,17 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
     assert ("let widths = drag.map { (now: MacColumnDrag) -> [Double] in MacColumns.dragged(base, rule: now.rule, by: "
             "now.by, leasts: leasts, mosts: mosts) } ?? base") in fit
     # the store is read through the list's own `fit` and the two pages that drop columns for room - nowhere else, and
-    # never on the iPhone
+    # never on the iPhone - and (U5c's review) its hidden columns alone by the two pages naming an order out of sight
+    # in the status bar (test_an_order_out_of_sight_is_named_after_the_status_bars_own_items)
     for name, text in ((str(path.relative_to(APP)), path.read_text(encoding="utf-8"))
                        for path in sorted(APP.rglob("*.swift"))):
         if "MacColumnStore" in text:
             assert name in ("Mac/Components/MacColumnList.swift", "Mac/Components/MacColumnStore.swift",
-                            "Mac/Library/MacPlaylistsPage.swift", "Mac/Manage/MacPeoplePage.swift"), name
+                            "Mac/Library/MacPlaylistsPage.swift", "Mac/Manage/MacPeoplePage.swift",
+                            "Mac/Artist/MacArtistPage.swift", "Mac/Settings/MacDownloadedPage.swift"), name
+    for page, read in ((ARTIST_PAGE, 'MacColumnStore.shared.kept("artist.discography").hidden'),
+                       (DOWNLOADED, "MacColumnStore.shared.kept(Self.list(tab)).hidden")):
+        assert code(page).count("MacColumnStore") == 1 and read in code(page), page.name
 
 
 def test_a_rule_drags_by_its_own_strip_and_lights_while_it_does():
@@ -439,3 +461,268 @@ def test_a_rows_cells_and_its_double_click_follow_the_columns_shown():
     # a page's `controls` where they're drawn: a hidden column's place taken by the next
     fit = flat(member(columns, "private struct MacColumnFit {"))
     assert "self.controls = Set(shown.indices.filter { (at: Int) -> Bool in controls.contains(shown[at]) })" in fit
+
+
+# ---------------------------------------------------------------------------------------- sorting from the header (U5c)
+# notes/ios.md "Sorting from the header (U5c)". Core's rules - the click, each joined list's table, the arrows, the
+# comparators (total, ties in the list's own order, missing last), the defaults, the codecs and the rows kept once - are
+# Swift Testing's (MacListOrdersTests); these hold the pages' wiring of them.
+
+LIBRARY = APP / "Mac" / "Library"
+ARTIST_PAGE = APP / "Mac" / "Artist" / "MacArtistPage.swift"
+DOWNLOADED = APP / "Mac" / "Settings" / "MacDownloadedPage.swift"
+#? (U5c) the two lists joined to a Sort pop-up of their own: the Core list, the shared order's type, where it's kept
+#? (LibraryModel's, ArtistsModel's - the phone's), the pop-up's label and the name its choice reads as
+JOINED = {
+    "MacAlbumsPage.swift": ("Albums", "AlbumSort", "library.sort", "LibraryWords.sortLabel", "sort"),
+    "MacArtistsPage.swift": ("Artists", "ArtistOrder", "artists.order", "ArtistWords.sortLabel", "order"),
+}
+
+
+def test_the_pop_ups_foot_item_is_under_a_line_and_only_with_a_mac_only_order():
+    # (answer 9) the pop-up keeps its items; while a Mac-only order is the order, one more at its foot under a line,
+    # ticked, and its face's words - one tick only: the Picker's selection reads nil then, so nothing above is ticked
+    for page, (core, shared, stored, label, name) in JOINED.items():
+        text = flat(code(LIBRARY / page))
+        assert (f"DWPopUp(words: (foot(mac) ?? {stored}.label).titled) {{ Picker({label}, selection: Binding(get: {{ "
+                f"() -> {shared}? in mac == nil ? {stored} : nil }}, set: {{ ({name}: {shared}?) -> Void in "
+                f"chooseSort({name}) }})) {{ ForEach({shared}.allCases, id: \\.self) {{ ({name}: {shared}) in "
+                f"Text({name}.label.titled).tag(Optional({name})) }} }} .pickerStyle(.inline) if let words = foot(mac) "
+                "{ Divider() Toggle(words.titled, isOn: .constant(true)) } }") in text, page
+        assert text.count("Divider()") == 1 and text.count("Toggle(") == 1, page
+        assert f".accessibilityValue(spoken(mac) ?? {stored}.label)" in text, page
+        # the foot's words: its column's title and its direction's (Core's foot: "Plays, Most First")
+        foot = flat(member(code(LIBRARY / page), "private func foot(_ mac: MacColumns.Sorted?) -> String? {"))
+        assert foot == (f"guard let mac, let kind = MacListOrders.{core}.kinds[mac.key] else {{ return nil }} return "
+                        "MacListOrders.foot(Self.title(mac.key), kind, mac.direction)"), page
+    # the discography's: the phone's items, unticked through the Mac's own choice (`footed`), and the same foot - added
+    # on the Mac's side, never inside AlbumOrderItems
+    head = flat(member(code(ARTIST_PAGE), "private var albumsHead: some View {"))
+    assert head.startswith(
+        "let mac = self.mac let choice = macChoice(mac) return sectionHead(ArtistWords.albumsHeading) { "
+        "DWPopUp(words: (foot(mac) ?? desk.albumOrder.shown.words).titled, size: .small) { "
+        "AlbumOrderItems(choice: choice) if let words = foot(mac) { Divider() Toggle(words.titled, isOn: "
+        ".constant(true)) } }")
+    assert ".accessibilityValue(spoken(mac) ?? desk.albumOrder.shown.words) .albumOrderRoom(desk.albumOrder)" in head
+    artist = flat(code(ARTIST_PAGE))
+    assert artist.count("Divider()") == 1 and artist.count("Toggle(") == 1
+    assert "Divider()" not in code(APP / "Artist" / "AlbumOrderMenu.swift")
+
+
+def test_choosing_any_item_drops_the_mac_only_order_and_so_does_a_click_landing_on_a_shared_one():
+    # (answer 9) choosing any item - the one stored too - drops it; a header's click landing on a shared order sets that
+    # and clears it; one landing on a Mac-only order keeps that and leaves the shared order as it was
+    for page, (core, shared, stored, _, name) in JOINED.items():
+        source = code(LIBRARY / page)
+        assert flat(member(source, f"private func chooseSort(_ {name}: {shared}?) {{")) == (
+            f"guard let {name} else {{ return }} if {stored} != {name} {{ {stored} = {name} }} macOrder = \"\""), page
+        assert flat(member(source, "private func clicked(_ key: String) {")) == (
+            f"switch MacListOrders.{core}.landed(key, {name}: {stored}, mac: mac) {{ case .shared(let {name}): "
+            f"{stored} = {name} macOrder = \"\" case .macOnly(let sorted): macOrder = MacListOrders.written(sorted) "
+            "case nil: break }"), page
+    # (its review, finding 2) the discography's as Core's Discography.click says - which chooses only an order that
+    # isn't the one shown (MacListOrdersTests aHeaderClickNeverRewritesAChoiceMadeElsewhere)
+    assert flat(member(code(ARTIST_PAGE), "private func clicked(_ key: String) {")) == (
+        "guard let click = MacListOrders.Discography.click(key, shown: desk.albumOrder.shown, mac: mac) else { return } "
+        "macOrder = click.macOrder if let order = click.choose { desk.albumOrder.choose(order) }")
+    assert "Discography.landed(" not in code(ARTIST_PAGE)
+    assert flat(member(code(ARTIST_PAGE), "private func macChoice(_ mac: MacColumns.Sorted?) -> AlbumOrderChoice {")) == (
+        "let page = desk.albumOrder return AlbumOrderChoice(shown: page.shown, offered: page.offered, room: page.room, "
+        "choose: { (order: AlbumOrder) -> Void in macOrder = \"\" page.choose(order) }, footed: mac != nil)")
+
+
+def test_the_arrow_is_on_the_mac_only_orders_column_else_the_shared_orders():
+    for page, (core, _, stored, _, _) in JOINED.items():
+        assert flat(member(code(LIBRARY / page), "private var listSort: MacListSort {")) == (
+            f"let mac = self.mac return MacListSort(kinds: MacListOrders.{core}.kinds, sorted: mac ?? "
+            f"MacListOrders.{core}.arrow({stored}), clicked: {{ (key: String) -> Void in clicked(key) }})"), page
+    assert flat(member(code(ARTIST_PAGE), "private var listSort: MacListSort {")) == (
+        "let mac = self.mac return MacListSort(kinds: MacListOrders.Discography.kinds, sorted: mac ?? "
+        "MacListOrders.Discography.arrow(desk.albumOrder.shown), clicked: { (key: String) -> Void in clicked(key) })")
+
+
+#? (U5c, the reviewer's ask) each list's rows: where its order is made, inside the cache's `value` alone
+ROWS = {
+    LIBRARY / "MacAlbumsPage.swift": "private var rows: [IndexAlbum] {",
+    LIBRARY / "MacArtistsPage.swift": "private var rows: [Artist] {",
+    LIBRARY / "MacPlaylistsPage.swift": "private var rows: [Playlist] {",
+    ARTIST_PAGE: "private var rows: [ArtistJoin.Row] {",
+    DOWNLOADED: "private static func ordered<Row: Identifiable>(",
+}
+SORTS = r"MacListOrders\.(?:order|Albums\.sorted|Artists\.sorted)\("
+
+
+def test_every_list_is_sorted_once_and_everything_reads_the_one_sorted_list():
+    # sorted once per answer and order (MacListOrders.Kept, its `sorts` counted in Core), never as the page is drawn:
+    # each page's one sort is inside its cache's `value`, and nothing else on the page sorts its rows
+    for path, opening in ROWS.items():
+        body = flat(member(code(path), opening))
+        assert len(re.findall(SORTS, body)) == 1, path.name
+        assert len(re.findall(r"\.value\([^{]*\{ " + SORTS, body)) == 1, path.name
+        assert len(re.findall(SORTS, flat(code(path)))) == 1, path.name
+        assert "@State private var sorting" in code(path) or "@State private var sortingAlbums" in code(path), path.name
+    # the list, the Grid, Play (the selection), the status bar and Info read `rows`
+    for page in JOINED:
+        text = flat(code(LIBRARY / page))
+        assert "let rows = self.rows" in text and "tiles(rows)" in text, page
+        assert "status(rows)" in text and re.search(r"\.macSelects\(selected(?:Album|Artist)\(rows\)", text), page
+    # the discography's keys (↑ ↓ Home End), Return's row and the selection kept read the same rows as the list
+    artist = flat(code(ARTIST_PAGE))
+    assert "case .discography: return rows.map(\\.id)" in artist
+    assert "guard let row = rows.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })" in artist
+    assert "let rows = self.rows if !rows.isEmpty || desk.theirs != nil { albumsHead }" in artist
+    assert "desk.rows.first(" not in artist and "desk.rows.map(" not in artist
+    # Downloaded's two tabs: what Find finds, each in its own order, kept apart
+    downloaded = flat(code(DOWNLOADED))
+    assert "by: order(.albums), kept: sortingAlbums)" in downloaded
+    assert "by: order(.playlists), kept: sortingPlaylists)" in downloaded
+
+
+def test_a_sort_in_flow_mode_leaves_the_page_where_it_is():
+    # (App Design at U5a's heads-up) the discography flows in its page: a header's click there remembers no ids, so its
+    # new order scrolls nothing - a box's list alone brings its selection back into view
+    assert ("if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids } sort.clicked(column)"
+            in flat(code(COLUMN_LIST)))
+    artist = code(ARTIST_PAGE)
+    assert ('flow: flow(.discography), key: "artist.discography", hideable: true, sort: listSort, selected: $selected,'
+            in flat(artist))
+    # the page scrolls for a selection moving alone - never for an order
+    assert len(re.findall(r"proxy\.scrollTo\(", artist)) == 1
+    assert re.findall(r"onChange\(of: (\w+)\) \{[^}]*\bbring\(", flat(artist)) == [
+        "selected", "selectedTop", "selectedMost"]
+    assert not re.search(r"onChange\(of: (?:macOrder|mac\b|rows\b|listSort|sorting)", artist)
+
+
+def test_a_mac_only_order_writes_only_this_macs_keys():
+    # kept per Mac beside the shared order, never read by a phone: one @AppStorage on each page, under Core's deadwax-mac-
+    # keys - nothing of the phone's (deadwax-player-order, deadwax-player-artist-order, deadwax-artist-album-order)
+    stores = {
+        LIBRARY / "MacAlbumsPage.swift": "@AppStorage(MacListOrders.Albums.storageKey) private var macOrder = \"\"",
+        LIBRARY / "MacArtistsPage.swift": "@AppStorage(MacListOrders.Artists.storageKey) private var macOrder = \"\"",
+        ARTIST_PAGE: "@AppStorage(MacListOrders.Discography.storageKey) private var macOrder = \"\"",
+        DOWNLOADED: "@AppStorage(MacListOrders.Downloaded.storageKey) private var orders = \"\"",
+        LIBRARY / "MacPlaylistsPage.swift": "@AppStorage(MacListOrders.Playlists.storageKey) private var orderKept = \"\"",
+    }
+    for path, line in stores.items():
+        text = code(path)
+        assert text.count("@AppStorage(") == 1 and line in text, path.name
+        assert "UserDefaults" not in text, path.name
+    core = code(CORE / "MacListOrders.swift")
+    assert re.findall(r'public static let storageKey = "([^"]+)"', core) == [
+        "deadwax-mac-albums-order", "deadwax-mac-artists-order", "deadwax-mac-artist-albums-order",
+        "deadwax-mac-downloaded-order", "deadwax-mac-playlists-order"]
+    assert "UserDefaults" not in core
+    # the phone's models learn nothing of it
+    for model in ("LibraryModel.swift", "ArtistsModel.swift"):
+        text = code(APP / "Models" / model)
+        assert "MacListOrders" not in text and "macOrder" not in text and "footed" not in text, model
+
+
+def test_the_phones_pickers_and_items_are_as_they_were():
+    # the phone's Sort pickers bind straight to the stored orders, as before; AlbumOrderItems learns one flag, `footed`,
+    # that only the Mac's pop-up sets - a phone's choice never has it, so its ticks read as they did
+    menu = code(APP / "Artist" / "AlbumOrderMenu.swift")
+    assert "var footed = false" in menu
+    assert "Binding(get: { choice.shown == order && !choice.footed }," in flat(menu)
+    setters = [str(path.relative_to(APP)) for path in sorted(APP.rglob("*.swift")) if re.search(r"\bfooted:", code(path))]
+    assert setters == ["Mac/Artist/MacArtistPage.swift"]
+    albums = flat(code(APP / "Library" / "AlbumsScreen.swift"))
+    artists = flat(code(APP / "Library" / "ArtistsScreen.swift"))
+    assert albums.count("Picker(LibraryWords.sortLabel, selection: $library.sort) {") == 2
+    assert artists.count("Picker(ArtistWords.sortLabel, selection: $artists.order) {") == 2
+    for text in (albums, artists):
+        assert "MacListOrders" not in text and "footed" not in text
+
+
+def test_downloaded_and_playlists_keep_todays_order_until_a_header_is_clicked():
+    # (U3, U5) Downloaded: each tab's own order in the one value - On This Mac, coming first, as it comes; Playlists:
+    # Whose, yours first - today's groups - as they come
+    downloaded = flat(code(DOWNLOADED))
+    assert flat(member(code(DOWNLOADED), "private func listSort(_ tab: MacDownloaded.Tab) -> MacListSort {")) == (
+        "let kinds = MacListOrders.Downloaded.kinds(tab) return MacListSort(kinds: kinds, sorted: order(tab), clicked: "
+        "{ (key: String) -> Void in guard let kind = kinds[key] else { return } let next = MacListOrders.clicked(key, "
+        "kind: kind, now: order(tab)) orders = MacListOrders.Downloaded.written(orders, tab: tab, next) })")
+    assert "guard sorted != MacListOrders.Downloaded.standing else { return rows }" in downloaded
+    assert "sort: listSort(tab)," in downloaded and downloaded.count("sort: listSort(tab),") == 2
+    playlists = code(LIBRARY / "MacPlaylistsPage.swift")
+    assert "guard sorted != MacListOrders.Playlists.standing else { return today }" in flat(playlists)
+    assert flat(member(playlists, "private var listSort: MacListSort {")) == (
+        "let kinds = MacListOrders.Playlists.kinds(device: Platform.device) return MacListSort(kinds: kinds, sorted: "
+        "order, clicked: { (key: String) -> Void in guard let kind = kinds[key] else { return } orderKept = "
+        "MacListOrders.written(MacListOrders.clicked(key, kind: kind, now: order)) })")
+
+
+# ---------------------------------------------------------------------------------- its review: the fix round (4 Dec)
+# notes/ios.md "Its review: the fix round (4 Dec)". Core's halves - Discography.click, sortedBy and unseen - are Swift
+# Testing's (MacListOrdersTests "its review"); these hold the pages to them.
+
+
+def test_the_sorted_rows_are_the_signed_in_persons():
+    # (finding 1) Albums' and Artists' sorted rows are kept under who is signed in, as their LoadKey and ChosenKey are:
+    # a sign-out empties the serials, so the next person's first list would meet the last person's key and their rows.
+    # The other three lists' keys hold their rows' ids and the sorted column's facts, which differ per person already.
+    built = {
+        "MacAlbumsPage.swift": "let key = SortedKey(person: server.person, scope: scope, serial: drawn.serial, sort: "
+                               "drawn.sort, typed: drawn.typed, mac: mac)",
+        "MacArtistsPage.swift": "let key = SortedKey(person: server.person, artists: drawn.artists, found: "
+                                "drawn.view.found, totals: totalsOf, mac: mac)",
+    }
+    for page, line in built.items():
+        source = code(LIBRARY / page)
+        assert flat(member(source, "struct SortedKey: Equatable {")).startswith("let person: Int "), page
+        assert flat(source).count("SortedKey(") == 1 and line in flat(source), page
+        assert "ChosenKey(person: server.person," in source, page
+
+
+#? (finding 3) the three pages whose order can be out of sight with nothing naming it, and their status bars' items
+UNSEEN = {
+    ARTIST_PAGE: ".macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + "
+                 "unseenOrder))",
+    DOWNLOADED: "return MacStatusItems.Items(leading: said.leading + outOfSight, trailing: said.trailing)",
+    LIBRARY / "MacPlaylistsPage.swift": ".macStatus(MacStatusItems.Items(leading: MacAlbumFacts.playlistsStatus(rows) "
+                                        "+ unseenOrder(rows)))",
+}
+#? (finding 3) where each of them works its item out
+UNSEEN_AT = {
+    ARTIST_PAGE: "private var unseenOrder: [String] {",
+    DOWNLOADED: "private func unseenOrder(_ tab: MacDownloaded.Tab) -> String? {",
+    LIBRARY / "MacPlaylistsPage.swift": "private func unseenOrder(_ rows: [Playlist]) -> [String] {",
+}
+
+
+def test_an_order_out_of_sight_is_named_after_the_status_bars_own_items():
+    # (finding 3, App Design's ruling) one item after the list's own: Core's unseen, once a page, with the page's own
+    # default (none for the discography, whose pop-up, when drawn, names the order instead), only while it lists rows
+    for path, status in UNSEEN.items():
+        text = flat(code(path))
+        assert status in text, path.name
+        assert text.count("MacListOrders.unseen(") == 1, path.name
+    artist = flat(member(code(ARTIST_PAGE), UNSEEN_AT[ARTIST_PAGE]))
+    assert artist == (
+        "guard !desk.rows.isEmpty, let words = MacListOrders.unseen(mac, standing: nil, popUp: desk.albumOrder.offered, "
+        "kinds: MacListOrders.Discography.kinds, hidden: { () -> Set<String> in "
+        "MacColumnStore.shared.kept(\"artist.discography\").hidden }, title: { (key: String) -> String in "
+        "Self.title(key) }) else { return [] } return [words]")
+    assert 'key: "artist.discography",' in flat(code(ARTIST_PAGE))
+    downloaded = flat(code(DOWNLOADED))
+    assert ".macStatus(status(shelf, listed: shown == .albums ? !albums.isEmpty : !playlists.isEmpty))" in downloaded
+    assert ("let outOfSight = listed ? unseenOrder(shown).map { (words: String) -> [String] in [words] } ?? [] : []"
+            in downloaded)
+    assert flat(member(code(DOWNLOADED), UNSEEN_AT[DOWNLOADED])).startswith(
+        "MacListOrders.unseen(order(tab), standing: MacListOrders.Downloaded.standing, popUp: false, kinds: "
+        "MacListOrders.Downloaded.kinds(tab), hidden: { () -> Set<String> in "
+        "MacColumnStore.shared.kept(Self.list(tab)).hidden },")
+    playlists = LIBRARY / "MacPlaylistsPage.swift"
+    assert flat(member(code(playlists), UNSEEN_AT[playlists])).startswith(
+        "guard !rows.isEmpty, let words = MacListOrders.unseen(order, standing: MacListOrders.Playlists.standing, "
+        "popUp: false, kinds: MacListOrders.Playlists.kinds(device: Platform.device), hidden: { () -> Set<String> in "
+        "MacColumnStore.shared.kept(Self.list).hidden },")
+    # never Albums or Artists: their Sort pop-up is always drawn, and names a Mac-only order on its face
+    for page in JOINED:
+        assert "MacListOrders.unseen(" not in code(LIBRARY / page) and "unseenOrder" not in code(LIBRARY / page), page
+    # it reads the order kept and the hidden columns alone: nothing in it sorts or measures (each page's one sort is
+    # test_every_list_is_sorted_once_and_everything_reads_the_one_sorted_list's), and no SortedKey learns of it
+    for path, opening in UNSEEN_AT.items():
+        body = member(code(path), opening)
+        assert not re.search(r"\.(?:map|first|sorted|filter)\(|\.value\(|GeometryReader|width|SortedKey", body), path.name
+        assert "unseen" not in member(code(path), "struct SortedKey: Equatable {"), path.name

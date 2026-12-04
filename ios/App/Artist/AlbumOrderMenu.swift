@@ -14,6 +14,9 @@ struct AlbumOrderChoice {
     let room: Bool
     /// A choice in the menu, in the tap: kept per device, and Most played ordering by the answer in hand at once.
     let choose: (AlbumOrder) -> Void
+    /// (U5c, the Mac's alone - a phone never sets it) A Mac-only order is the order, ticked at the Mac's pop-up's foot
+    /// (MacArtistPage): neither item above it is ticked.
+    var footed = false
 
     /// Nothing of Last.fm's: no menu, no room.
     static let none = AlbumOrderChoice(shown: .newest, offered: false, room: false) { (_: AlbumOrder) -> Void in }
@@ -28,7 +31,7 @@ struct AlbumOrderItems: View {
 
     var body: some View {
         ForEach(AlbumOrder.allCases, id: \.self) { (order: AlbumOrder) in
-            Toggle(order.words.titled, isOn: Binding(get: { choice.shown == order },
+            Toggle(order.words.titled, isOn: Binding(get: { choice.shown == order && !choice.footed },
                                                set: { (_: Bool) -> Void in choice.choose(order) }))
         }
     }

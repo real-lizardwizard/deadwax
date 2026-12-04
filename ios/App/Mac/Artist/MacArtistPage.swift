@@ -37,7 +37,12 @@ import SwiftUI
 ///   does nothing. Over it "Albums", the phone's heading, and at its end (Last.fm, slice A2) the albums' order - a
 ///   pop-up, "Newest first" or "Most played" (AlbumOrderItems, the phone's items), its room held while Last.fm's answer
 ///   may yet offer Most played; in Most played order each row's plays ("4.1M plays") at the end of In your library, and
-///   in what VoiceOver reads of it. Under it MusicBrainz's word (ArtistTheirFoot).
+///   in what VoiceOver reads of it. Under it MusicBrainz's word (ArtistTheirFoot). (U5c, notes/ios.md "Sorting from
+///   the header (U5c)") Every titled column sorts from its header, joined to that pop-up: Year, Newest First is Newest
+///   first, chosen there - shared with the phone - and any other (Album, Year Oldest First, Songs, In Your Library -
+///   yours first, the rest after) is this Mac's own for every artist, kept beside it (`macOrder`) and ticked at the
+///   pop-up's foot under a line; choosing either item above drops it. Where the pop-up isn't drawn the arrow alone says
+///   the order; a sort leaves the page where it is (the list flows in it).
 /// - Your most played (560; "Most played" until slice A2 - James, 26 Nov: so it never reads as the albums' order): the
 ///   songs of their albums you have played most (MostPlayedSongs) - each song once across its pressings, its plays its
 ///   most-played take's, the number its album's page shows under Plays - in the same list with Plays at its end. A
@@ -63,10 +68,25 @@ struct MacArtistPage: View {
     @State private var keysFor: Table?
     @FocusState private var keysHere: Bool
     @State private var width: Double = 0
+    /// (U5c) The discography's Mac-only order - a header's that the Albums heading's pop-up doesn't name,
+    /// "songs:descending" - kept on this Mac for every artist, beside the shared order (AlbumOrder), never read by a
+    /// phone: "" for none.
+    @AppStorage(MacListOrders.Discography.storageKey) private var macOrder = ""
+    /// (U5c) The discography's places in the Mac-only order, made once per rows, their facts in its column and order -
+    /// never as the page is drawn.
+    @State private var sorting = MacListOrders.Kept<SortedKey, [Int]>()
 
     /// The page's three lists, by name: their rows' keys in the page's scroll view (MacListFlow), and the keys'.
     private enum Table: String {
         case top, discography, most
+    }
+
+    /// (U5c) What the discography's places in a Mac-only order are made from: its rows' keys in the page's order, their
+    /// facts in the sorted column, and the order.
+    struct SortedKey: Equatable {
+        let ids: [String]
+        let facts: [MacListOrders.Fact]
+        let mac: MacColumns.Sorted
     }
 
     /// The discography's buttons' column: a double-click there is theirs, never the row's.
@@ -180,7 +200,8 @@ struct MacArtistPage: View {
         .onChange(of: ids(.discography)) { (_: [String], now: [String]) -> Void in keep(.discography, in: now) }
         .onChange(of: ids(.top)) { (_: [String], now: [String]) -> Void in keep(.top, in: now) }
         .onChange(of: ids(.most)) { (_: [String], now: [String]) -> Void in keep(.most, in: now) }
-        .macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs)))
+        // (U5c's review) and the discography's order, while nothing else names it
+        .macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))
     }
 
     // MARK: the keys (R6's review)
@@ -197,7 +218,7 @@ struct MacArtistPage: View {
     private func ids(_ table: Table) -> [String] {
         switch table {
         case .top: return desk.top.map { (row: TopSongs.Row) -> String in TopLine(row: row).id }
-        case .discography: return desk.rows.map(\.id)
+        case .discography: return rows.map(\.id)
         case .most: return desk.mostPlayed.map(\.id)
         }
     }
@@ -233,7 +254,7 @@ struct MacArtistPage: View {
                 else { return .ignored }
                 openTop(row)
             case .discography:
-                guard let row = desk.rows.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })
+                guard let row = rows.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })
                 else { return .ignored }
                 open(row)
             case .most:
@@ -683,13 +704,15 @@ struct MacArtistPage: View {
     /// "Albums", the table - its header and rows lines of the page's lazy stack, the last row's rule its foot - and
     /// MusicBrainz's word under it.
     @ViewBuilder private var discography: some View {
-        let rows = desk.rows
+        let rows = self.rows
         if !rows.isEmpty || desk.theirs != nil { albumsHead }
         if !rows.isEmpty {
-            // (U5a) its rules drag and its columns hide, kept on this Mac - every artist's one list
+            // (U5a) its rules drag and its columns hide, kept on this Mac - every artist's one list - (U5c) and its order
+            // from the header, every titled column, joined to the Albums heading's: where that pop-up isn't drawn the
+            // arrow alone says it (U4). A section of the page (flow): a sort leaves the page where it is.
             MacColumnList(columns: Self.columns, rows: rows, controls: [Self.buttonsColumn],
                           voice: { (row: ArtistJoin.Row) -> MacRowVoice in voice(row) }, flow: flow(.discography),
-                          key: "artist.discography", hideable: true, selected: $selected,
+                          key: "artist.discography", hideable: true, sort: listSort, selected: $selected,
                           open: { (row: ArtistJoin.Row) -> Void in open(row) },
                           menu: { (row: ArtistJoin.Row) -> ModifiedContent<DiscographyRightClick, FullSizeAction> in
                               DiscographyRightClick(route: Self.route(row))
@@ -714,15 +737,113 @@ struct MacArtistPage: View {
     /// "Albums" over the discography (R6's review), as the phone's Albums heading - and (A2) at its end the albums'
     /// order: a pop-up showing the order drawn, the phone's items in it, "Sort albums" to VoiceOver and the pointer.
     private var albumsHead: some View {
-        sectionHead(ArtistWords.albumsHeading) {
-            DWPopUp(words: desk.albumOrder.shown.words.titled, size: .small) {
-                AlbumOrderItems(choice: desk.albumOrder)
+        // (U5c) the phone's items, none ticked while a Mac-only order is the order (`footed`) - which is the one ticked
+        // item at its foot, under a line, and its face's words; choosing either item above it drops it
+        let mac = self.mac
+        let choice = macChoice(mac)
+        return sectionHead(ArtistWords.albumsHeading) {
+            DWPopUp(words: (foot(mac) ?? desk.albumOrder.shown.words).titled, size: .small) {
+                AlbumOrderItems(choice: choice)
+                if let words = foot(mac) {
+                    Divider()
+                    Toggle(words.titled, isOn: .constant(true))
+                }
             }
             .help(LastfmWords.sortAlbums)
             .accessibilityLabel(LastfmWords.sortAlbums)
-            .accessibilityValue(desk.albumOrder.shown.words)
+            .accessibilityValue(spoken(mac) ?? desk.albumOrder.shown.words)
             .albumOrderRoom(desk.albumOrder)
         }
+    }
+
+    // MARK: the discography's order (U5c)
+
+    /// The discography as listed: the page's rows (desk.rows, in the order the Albums heading has drawn), or with a
+    /// Mac-only order those same rows in it - ties in the page's order - their places made once (`sorting`). The list,
+    /// its keys (↑ ↓ Home End, Return) and the selection kept read these.
+    private var rows: [ArtistJoin.Row] {
+        let drawn = desk.rows
+        guard let mac else { return drawn }
+        let facts = MacListOrders.Discography.facts(drawn, songs: mac.key == "songs" ? songCounts : [:],
+                                                    personal: desk.personal, key: mac.key)
+        let places = sorting.value(SortedKey(ids: drawn.map(\.id), facts: facts, mac: mac)) {
+            MacListOrders.order(facts, mac.direction)
+        }
+        return places.map { (place: Int) -> ArtistJoin.Row in drawn[place] }
+    }
+
+    /// Each album of yours's songs as Navidrome counts them (Songs' cells), by its id.
+    private var songCounts: [String: Int] {
+        var counts: [String: Int] = [:]
+        for album in desk.model.answer?.album ?? [] where counts[album.id] == nil {
+            if let count = album.songCount { counts[album.id] = count }
+        }
+        return counts
+    }
+
+    /// The Mac-only order kept: none while the value is empty, unreadable or Newest First (the pop-up's).
+    private var mac: MacColumns.Sorted? { MacListOrders.Discography.mac(macOrder) }
+
+    /// The header's order: the arrow on the Mac-only order's column, else Newest First's on Year - none for Most
+    /// Played - and a column's click choosing the next.
+    private var listSort: MacListSort {
+        let mac = self.mac
+        return MacListSort(kinds: MacListOrders.Discography.kinds,
+                           sorted: mac ?? MacListOrders.Discography.arrow(desk.albumOrder.shown),
+                           clicked: { (key: String) -> Void in clicked(key) })
+    }
+
+    /// A header clicked: Newest First (the Mac-only order cleared, and chosen as the pop-up chooses it - (its review)
+    /// only when it isn't the order shown, so Most Played stored while this artist offers none stays stored) or a
+    /// Mac-only order (kept, the shared order left as it was) - Core's Discography.click.
+    private func clicked(_ key: String) {
+        guard let click = MacListOrders.Discography.click(key, shown: desk.albumOrder.shown, mac: mac) else { return }
+        macOrder = click.macOrder
+        if let order = click.choose { desk.albumOrder.choose(order) }
+    }
+
+    /// (Its review) The status bar's item for the discography's order while nothing else names it: a Mac-only order
+    /// whose column is hidden, with the Albums heading's pop-up not drawn (it's Last.fm's, A2 - its face names the
+    /// order when it is). Read from the order kept and the list's hidden columns alone.
+    private var unseenOrder: [String] {
+        guard !desk.rows.isEmpty,
+              let words = MacListOrders.unseen(mac, standing: nil, popUp: desk.albumOrder.offered,
+                                               kinds: MacListOrders.Discography.kinds,
+                                               hidden: { () -> Set<String> in
+                                                   MacColumnStore.shared.kept("artist.discography").hidden
+                                               },
+                                               title: { (key: String) -> String in Self.title(key) })
+        else { return [] }
+        return [words]
+    }
+
+    /// The pop-up's choice on the Mac: the page's, its items unticked while a Mac-only order is the order, and either
+    /// item chosen - the one drawn too - dropping it.
+    private func macChoice(_ mac: MacColumns.Sorted?) -> AlbumOrderChoice {
+        let page = desk.albumOrder
+        return AlbumOrderChoice(shown: page.shown, offered: page.offered, room: page.room,
+                                choose: { (order: AlbumOrder) -> Void in
+                                    macOrder = ""
+                                    page.choose(order)
+                                },
+                                footed: mac != nil)
+    }
+
+    /// The pop-up's foot item, and its face, while a Mac-only order is the order: "Songs, Most First".
+    private func foot(_ mac: MacColumns.Sorted?) -> String? {
+        guard let mac, let kind = MacListOrders.Discography.kinds[mac.key] else { return nil }
+        return MacListOrders.foot(Self.title(mac.key), kind, mac.direction)
+    }
+
+    /// The same to VoiceOver: "Songs, most first".
+    private func spoken(_ mac: MacColumns.Sorted?) -> String? {
+        guard let mac, let kind = MacListOrders.Discography.kinds[mac.key] else { return nil }
+        return MacListOrders.spoken(Self.title(mac.key), kind, mac.direction)
+    }
+
+    /// A column's title, by its key.
+    private static func title(_ key: String) -> String {
+        columns.first { (column: MacListColumn) -> Bool in column.key == key }?.title ?? ""
     }
 
     // MARK: Similar Artists (Last.fm, slice A2)

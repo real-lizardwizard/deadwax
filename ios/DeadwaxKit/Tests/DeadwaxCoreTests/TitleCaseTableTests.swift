@@ -453,6 +453,14 @@ struct TitleCaseTableTests {
         ("InfoTab.label", InfoTab.allCases.map(\.label)),
         ("LibraryMenuItem.words", [false, true].flatMap { (p: Bool) in ([.shuffle(.ready), .downloaded, .refresh, .editOrder] + AlbumScope.allCases.map { LibraryMenuItem.albums($0) }).map { (item: LibraryMenuItem) in item.words(personal: p) } }),
         ("MacDock.Words.heading", (MacDock.Selected.allCases.map { MacDock.Subject.selected($0) } + [.playing]).compactMap(MacDock.Words.heading)),
+        // (U5c) the Mac's Sort pop-ups' foot item and face while a header's Mac-only order is the order: its column's
+        // title (the Core words the list titles) and its direction's words - one of each list's
+        ("MacListOrders.foot", [MacListOrders.foot(LibraryColumnWords.album, .text, .descending),
+                                MacListOrders.foot(LibraryColumnWords.lastPlayed, .date, .ascending),
+                                MacListOrders.foot(ArtistPageFacts.Words.inYourLibrary,
+                                                   MacListOrders.Discography.kinds["inYourLibrary"] ?? .text, .descending),
+                                MacListOrders.foot(ArtistPageFacts.Words.inYourLibrary,
+                                                   MacListOrders.Discography.kinds["inYourLibrary"] ?? .text, .ascending)]),
         ("MacMenu.words", MacMenu.Command.allCases.map { MacMenu.words($0, MacMenu.State()) }),
         // (U4b) File's ⌘S as the editor's foot words it: Release's Apply, Tags' Apply to N Tracks
         ("MacMenu.words (an editor's)", [MacMenu.Apply.release(open: true), .tags(ticked: 3, of: 12, open: true)].map {
