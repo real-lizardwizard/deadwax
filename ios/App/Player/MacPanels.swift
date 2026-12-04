@@ -170,9 +170,12 @@ struct MacPanel: View {
 
 /// (Speed B) A tab's layer in the panel: the one showing seen, clicked, focused, keyed and read by VoiceOver as before;
 /// a kept one under it none of those - drawn but never on screen (nothing at opacity 0 is composited), no click
-/// reaching it, its controls off (no keyboard shortcut, nothing focused), hidden from VoiceOver - and told so
-/// (`dockTabShown`): it holds no Escape, its lyrics are off and their clock stopped, and closing the panel from another
-/// tab doesn't end its Get.
+/// reaching it, its controls off (no keyboard shortcut, nothing focused), hidden from VoiceOver. A hidden page's own
+/// work isn't stopped by any of that: each part that would go on stops by reading `dockTabShown` - it holds no Escape
+/// (DockHoldsEscape), its lyrics are off and LyricsView draws no LitClock, so the clock isn't read (LyricsPanel,
+/// LyricsView), Info's Debug second hand and Album info's download progress stand (InfoView, AlbumInfoList), Sources
+/// says nothing to VoiceOver (SourcesPage) and closing the panel from another tab doesn't end its Get (MacSourcesTab).
+/// What it reads from the models still redraws it as they change.
 private struct DockLayer: ViewModifier {
     let shown: Bool
 
@@ -865,10 +868,12 @@ private struct DockEQ: View {
 /// tall with their times in M PLUS 1 Code, the lit one on the purple ground (LyricsView's `docked`). Try again is a
 /// DW button.
 ///
-/// (Speed B) Kept, hidden, while another tab shows and the song stays the same (MacDock.Kept): lyrics off and the lines'
-/// clock stopped while hidden, as they were with the tab gone, and on again as it shows - asked again only with no
-/// answer in hand (LyricsModel's refresh), its lines where they were. The song changed while hidden lets it go: made
-/// afresh as it shows, its lines from the top. LyricsModel follows the song either way.
+/// (Speed B) Kept, hidden, while another tab shows and the song stays the same (MacDock.Kept). While hidden: lyrics off
+/// (`showing` false here, so nothing is asked ahead) and, (Speed B's review) LyricsView handed `covered`, its LitClock
+/// not drawn - the player's clock not read, so a new sung line redraws, fades and scrolls nothing. On again as it shows -
+/// asked again only with no answer in hand (LyricsModel's refresh) - LitClock back, lighting the line being sung, the
+/// lines followed to it. The song changed while hidden lets it go: made afresh as it shows, its lines from the top.
+/// LyricsModel follows the song either way.
 struct LyricsPanel: View {
     @Environment(PlayerModel.self) private var player
     @Environment(LyricsModel.self) private var lyrics

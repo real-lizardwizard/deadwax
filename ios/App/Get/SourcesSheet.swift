@@ -118,6 +118,9 @@ struct SourcesPage: View {
     @Environment(Reachability.self) private var reachability
     @Environment(LibraryModel.self) private var library
     @Environment(SearchModel.self) private var searchModel
+    /// (Speed B's review, finding 3) Sources' tab is the one showing in the Mac's side panel - false while the panel
+    /// keeps Sources hidden under another tab (MacPanel's DockLayer); true everywhere else, the phone's sheet included.
+    @Environment(\.dockTabShown) private var tabShown
     /// This Get's search (GetRequest.search).
     private var model: SourcesSearch { request.search }
     /// The chips, the sort and whether one was tapped: the page's own, or the dock's Get's (`kept`).
@@ -248,14 +251,18 @@ struct SourcesPage: View {
             guard let landed, !touched else { return }
             filters = GetSettings.floorFilters(landed)
         }
+        // each outcome said to VoiceOver as it lands - (Speed B's review, finding 3) never from a page the Mac's side
+        // panel keeps hidden under another tab: what changed meanwhile (Add's answer landing after a tab switch, the box
+        // become "Already in your library") isn't said then, nor as Sources shows again. On the phone `tabShown` is
+        // always true: said as it was
         .onChange(of: announcement) { _, said in
-            if !said.isEmpty { Notice.announce(said) }
+            if !said.isEmpty, tabShown { Notice.announce(said) }
         }
         // deadwax back: a search that failed for want of it searches again; a Get that couldn't be asked may be again
         .onChange(of: online) { _, back in
             guard back else {
-                // why every Get just went dim, for VoiceOver
-                Notice.announce(StoreLine.offline)
+                // why every Get just went dim, for VoiceOver - (Speed B's review) never from a page kept hidden
+                if tabShown { Notice.announce(StoreLine.offline) }
                 return
             }
             getFailure = nil

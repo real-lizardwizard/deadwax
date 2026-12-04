@@ -257,11 +257,12 @@ def test_a_kept_info_is_never_the_last_songs():
     # what Info's pages ask by is in that key - another person, deadwax back, the song, the album written - so a hidden
     # Info never asks unseen; an ask by anything else would need it added (these are every ask the three pages make)
     info_view = (APP / "Info" / "InfoView.swift").read_text(encoding="utf-8")
+    #   (the last is Debug's second hand, and Album info's `tabShown` its download progress - neither asks deadwax)
     assert re.findall(r"\.task\(id: ([^)]*\)?[^{]*)\{", info_view) == [
         "shown?.track.id) ", '"\\(server.person)|\\(shown?.track.id ?? "")|\\(reachability.online)|\\(creditsWrites)") ',
-        "rawAsk(tab)) ", "tab) "]
+        "rawAsk(tab)) ", '"\\(tab)|\\(tabShown)") ']
     album_info = (APP / "Album" / "AlbumInfoView.swift").read_text(encoding="utf-8")
-    assert re.findall(r"\.task\(id: (\w+)\)", album_info) == ["askKey"]
+    assert re.findall(r"\.task\(id: (\w+)\)", album_info) == ["askKey", "tabShown"]
     assert 'reachability.online ? "\\(server.person)|\\(album.id)" : nil' in album_info
     artist = flat(member(panels, "private struct DockArtistInfo: View {"))
     assert '.task(id: "\\(page)|\\(question.token)|\\(reachability.online)")' in artist
@@ -278,7 +279,8 @@ def test_kept_lyrics_are_off_while_hidden_and_follow_the_song():
     assert body.endswith(".onAppear { guard tabShown else { return } lyrics.showing = true lyrics.opened() } "
                          ".onChange(of: tabShown) { (_: Bool, now: Bool) -> Void in lyrics.showing = now "
                          "if now { lyrics.opened() } } .onDisappear { if tabShown { lyrics.showing = false } }"), body[-300:]
-    # the lines' clock stopped while hidden
+    # `covered` while hidden: LyricsView draws no LitClock then, so the player's clock isn't read (the review's finding 1,
+    # test_a_hidden_lyrics_reads_no_clock_and_lights_the_sung_line_as_it_shows)
     assert "LyricsView(lyrics: shown, covered: !tabShown, docked: true)" in lyrics
     # the model follows the song playing whether the lyrics show or not: what a kept Lyrics shows again is the song's
     model = (APP / "Models" / "LyricsModel.swift").read_text(encoding="utf-8")
@@ -309,6 +311,188 @@ def test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden():
     # ... which are these three: the floor's word, VoiceOver's announcement and deadwax back - any other would need adding
     page = (APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")
     assert re.findall(r"\.onChange\(of: ([^)]+?)\)? \{", page) == ["settings.settings?.floor", "announcement", "online"]
+
+
+# ---------------------------------------------------------------------------- fix 8 after review: a hidden tab's work
+#
+# Speed B's review (4 Dec) found a page kept hidden still at work: the lyrics redrawn at each new line, Info's Debug
+# ticking and Album info following a download, Sources speaking. Each stands while hidden by reading `dockTabShown` (or
+# LyricsView's `docked` and `covered`), whose values everywhere but a hidden tab of the Mac's panel make it the code it
+# was - the phone's path each file's own test below pins.
+
+LYRICS_VIEW = APP / "Player" / "LyricsView.swift"
+INFO_VIEW = APP / "Info" / "InfoView.swift"
+ALBUM_INFO = APP / "Album" / "AlbumInfoView.swift"
+SOURCES_PAGE = APP / "Get" / "SourcesSheet.swift"
+
+# the lines' clock as it was at 249d70f3, and still is wherever it is drawn
+CLOCK = """
+    TimelineView(.animation(minimumInterval: 0.1, paused: !runs)) { context in
+        LitClock(lines: lines, synced: synced, moment: context.date) { lit = $0 }
+    }
+    .accessibilityHidden(true)"""
+
+
+def swift_files() -> dict[str, str]:
+    return {str(path.relative_to(APP)): code(path) for path in sorted(APP.rglob("*.swift"))}
+
+
+def lyrics_view() -> str:
+    text = code(LYRICS_VIEW)
+    return text[text.index("struct LyricsView: View {"):text.index("private enum DockLyricsLook {")]
+
+
+def test_only_a_tab_the_side_panel_keeps_hidden_is_told_so():
+    """Every guard below reads `dockTabShown`, true unless MacPanel's DockLayer says otherwise - and DockLayer is drawn
+    only in the Mac's side panel - so on the phone, in a sheet and in the tab showing each guard is the old code."""
+    files = swift_files()
+    assert "@Entry var dockTabShown = true" in files["Player/MacPanels.swift"]
+    told = {name: text.count(".environment(\\.dockTabShown,") for name, text in files.items()}
+    assert {name: count for name, count in told.items() if count} == {"Player/MacPanels.swift": 1}
+    assert ".environment(\\.dockTabShown, shown)" in member(files["Player/MacPanels.swift"],
+                                                           "private struct DockLayer: ViewModifier {")
+    assert files["Player/MacPanels.swift"].count(".modifier(DockLayer(") == 1
+    assert "struct MacPanel: View {" in files["Player/MacPanels.swift"]
+    readers = sorted(name for name, text in files.items() if "@Environment(\\.dockTabShown)" in text)
+    assert readers == ["Album/AlbumInfoView.swift", "Get/SourcesSheet.swift", "Info/InfoView.swift",
+                       "Mac/Search/MacSourcesTab.swift", "Player/MacPanels.swift"], readers
+
+
+def test_a_hidden_lyrics_reads_no_clock_and_lights_the_sung_line_as_it_shows():
+    """Finding 1: hidden, a new sung line changes nothing drawn and calls no scrollTo; shown again, the line being sung is
+    lit and followed into view (check 893). The chain, link by link: where the song is reaches the lyrics only through
+    LitClock; LitClock is drawn only where the lines can be seen; `lit` changes only by LitClock, the opening and a tap;
+    the fade is on `lit`; the only scroll for a new line is the lit line's onChange."""
+    view = lyrics_view()
+    body = flat(member(view, "var body: some View {"))
+    # LitClock drawn only where the lines can be seen: never in the dock with its tab kept hidden
+    assert f".background {{ if !(docked && covered) {{ {flat(CLOCK)} }} }}" in body
+    assert code(LYRICS_VIEW).count("LitClock(lines:") == 1
+    # where the song is reaches the lyrics' own view by no other way: its position never read there, its clock read once,
+    # as the lines open (the view's own onAppear - a kept view's comes once, not at a tab's switch)
+    assert "player.position" not in view
+    assert view.count("player.clock()") == 1
+    assert (".onAppear { hold = LyricsHold() lit = synced ? Lyrics.litAt(lines, at: player.clock()) : .unlit "
+            "DispatchQueue.main.async { follow(proxy, smooth: false) placed = true } }") in body
+    # what is lit changes by LitClock, the opening and a tap alone (a hidden layer takes no tap: DockLayer)
+    assert re.findall(r"[^\n]*(?<![\w.])lit = [^\n]*", view) == [
+        "    @State private var lit = Lit.unlit",
+        "                        LitClock(lines: lines, synced: synced, moment: context.date) { lit = $0 }",
+        "                lit = synced ? Lyrics.litAt(lines, at: player.clock()) : .unlit",
+        "        lit = Lyrics.litAt(lines, at: time)",
+    ]
+    assert "lit = Lyrics.litAt(lines, at: time)" in flat(member(view, "private func playFrom(_ index: Int, proxy: ScrollViewProxy) {"))
+    # the fade follows `lit`, and a new lit line is the one thing that scrolls to it as the song moves
+    assert ".animation(.easeOut(duration: 0.14), value: lit)" in body
+    assert (".onChange(of: lit.range?.first) { guard hold.follows(now: Self.nowMs(), playing: player.isPlaying) "
+            "else { return } hold.follow() follow(proxy, smooth: placed) }") in body
+    follow = member(view, "private func follow(_ proxy: ScrollViewProxy, smooth: Bool) {")
+    assert view.count("proxy.scrollTo(") == follow.count("proxy.scrollTo(") == 2
+    # LitClock as it was: the player's clock is all it reads to light a line, and appearing - the tab shown again - it
+    # lights the line being sung at once; the next song's ask as the position moves (off while hidden: LyricsPanel)
+    assert flat(member(code(LYRICS_VIEW), "private struct LitClock: View {")) == flat("""
+        let lines: [LyricLine]
+        let synced: Bool
+        let moment: Date
+        let changed: (Lit) -> Void
+
+        @Environment(PlayerModel.self) private var player
+        @Environment(LyricsModel.self) private var model
+
+        var body: some View {
+            let now = synced ? Lyrics.litAt(lines, at: player.clock()) : Lit.unlit
+            Color.clear
+                .onAppear { changed(now) }
+                .onChange(of: now) { _, new in changed(new) }
+                .onChange(of: player.position) { model.ahead() }
+        }""")
+    # the dock's lyrics are `covered` exactly while their tab is hidden
+    panels = code(PANELS)
+    assert "LyricsView(lyrics: shown, covered: !tabShown, docked: true)" in member(panels, "struct LyricsPanel: View {")
+
+
+def test_the_phones_lyrics_clock_is_as_it_was():
+    """The phone's lyrics (and any LyricsView not in the dock) are never `docked`, so `!(docked && covered)` is true and
+    the clock is drawn as it was - covered there by Up Next or Info, only its timeline stands (`runs`)."""
+    files = swift_files()
+    made = {name: re.findall(r"LyricsView\(lyrics:[^\n]*", text) for name, text in files.items()}
+    made = {name: lines for name, lines in made.items() if lines}
+    assert all("docked:" not in line for name, lines in made.items() for line in lines
+               if name != "Player/MacPanels.swift"), made
+    assert made["Player/MacPanels.swift"] == ["LyricsView(lyrics: shown, covered: !tabShown, docked: true)"]
+    assert made["Player/NowPlayingView.swift"] == ["LyricsView(lyrics: shown, covered: sheetUp)"]
+    view = lyrics_view()
+    assert "init(lyrics: SongLyrics, covered: Bool, docked: Bool = false) {" in view
+    assert re.findall(r"[\w.]*docked = [^\n]*", view) == ["self.docked = docked"]
+    # with `docked` false the guard is true whatever `covered` is: the clock, the very lines it was
+    assert f"if !(docked && covered) {{ {flat(CLOCK)} }}" in flat(member(view, "var body: some View {"))
+    assert ("synced && Lyrics.clockRuns(shows: true, playing: player.isPlaying, covered: covered, "
+            "visible: scenePhase == .active)") in view
+
+
+def test_a_hidden_info_stops_its_debug_second_hand_and_its_download_progress():
+    """Finding 2: Info's Debug ticks, and Album info follows a download, only while they can be seen - stopped while the
+    panel keeps Info hidden and started again as it shows. Album info's progress is right as it shows: followProgress
+    reads the session at once, before its first wait - not a quarter-second poll later."""
+    info = code(INFO_VIEW)
+    assert "@Environment(\\.dockTabShown) private var tabShown" in info
+    assert info.count("ticking(") == 2
+    assert '.task(id: "\\(tab)|\\(tabShown)") { await ticking(tab, shown: tabShown) }' in info
+    assert flat(member(info, "private func ticking(_ tab: InfoTab, shown: Bool) async {")) == flat("""
+        guard tab == .debug, shown else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1))
+            if Task.isCancelled { return }
+            tick &+= 1
+        }""")
+    album = code(ALBUM_INFO)
+    assert "@Environment(\\.dockTabShown) private var tabShown" in album
+    assert album.count("followProgress()") == 1
+    assert ".task(id: tabShown) { guard tabShown else { return } await downloads.followProgress() }" in flat(album)
+    # shown again: the session read at once - the loop's first step is a read, its wait after it
+    downloads = flat(member(code(APP / "Downloads" / "DownloadModel.swift"), "func followProgress() async {"))
+    assert downloads.endswith("while !Task.isCancelled { await readProgress() try? await Task.sleep(nanoseconds: "
+                              "250_000_000) }"), downloads
+
+
+def test_the_phones_info_debug_second_hand_is_as_it_was():
+    """On the phone `tabShown` is always true: Debug's task is started again exactly as `tab` changes, and ticks while
+    Debug is chosen - the guard `tab == .debug` it was."""
+    info = code(INFO_VIEW)
+    assert info.count("tabShown") == 3  # the property, and the task's id and its argument
+    assert re.search(r"guard tab == \.debug, shown else \{ return \}", info)
+
+
+def test_the_phones_album_info_follows_progress_as_it_was():
+    """On the phone `tabShown` is always true: the task's id never changes, so it runs once from the page's appearing
+    to its going - as `.task { await downloads.followProgress() }` did."""
+    album = code(ALBUM_INFO)
+    assert album.count("tabShown") == 3  # the property, the task's id and its guard
+    assert re.findall(r"\.task(?:\(id: (\w+)\))? \{", album) == ["askKey", "tabShown"]
+
+
+def test_a_hidden_sources_says_nothing_to_voiceover():
+    """Finding 3: nothing is announced from a page the panel keeps hidden - neither an outcome landing (Add's answer
+    after a tab switch: the box become "Already in your library") nor deadwax going. What changed while hidden is
+    dropped, not said as Sources shows again: `announcement`'s onChange fires on a change alone."""
+    page = code(SOURCES_PAGE)
+    assert "@Environment(\\.dockTabShown) private var tabShown" in page
+    assert page.count("Notice.announce(") == 2
+    body = flat(member(page[page.index("struct SourcesPage: View {"):page.index("struct SourcesSheet: View {")],
+                       "var body: some View {"))
+    assert ".onChange(of: announcement) { _, said in if !said.isEmpty, tabShown { Notice.announce(said) } }" in body
+    assert ".onChange(of: online) { _, back in guard back else { if tabShown { Notice.announce(StoreLine.offline) } return }" in body
+    # dropped, not kept for later: nothing else hears the tab showing again
+    assert page.count("tabShown") == 3
+
+
+def test_the_phones_sources_speaks_as_it_was():
+    """On the phone - and in a Get's sheet on the Mac - `tabShown` is always true: each outcome is said as it lands,
+    and deadwax going is said, as before."""
+    page = code(SOURCES_PAGE)
+    assert re.findall(r"Notice\.announce\(([^)]*)\)", page) == ["said", "StoreLine.offline"]
+    assert "if !said.isEmpty, tabShown { Notice.announce(said) }" in flat(page)
+    assert "if tabShown { Notice.announce(StoreLine.offline) } return" in flat(page)
 
 
 # ---------------------------------------------------------------------------- fix 9: the owned-albums index off main

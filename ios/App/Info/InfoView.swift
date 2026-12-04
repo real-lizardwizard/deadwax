@@ -12,10 +12,12 @@ import SwiftUI
 /// from, LevelWords.soundRows.
 ///
 /// Debug, an admin's alone (InfoTab.tabs): The file, Sent to this device (Sent as, Normalization in Debug's words,
-/// Gapless, then the engine's own rows, read again each second while it shows) and Fields from Navidrome, on the
-/// album answer as Navidrome sent it - asked again only for an album the queue was played from, "Not known"
-/// otherwise, as the web's is with no album in hand. A tab strip only where there is a choice; the role going
-/// while Debug shows draws About, and coming back opens on About. Each tab opens at its top.
+/// Gapless, then the engine's own rows, read again each second while Debug is the tab chosen and can be seen - in the
+/// Mac's side panel not while the panel keeps Info hidden under another tab (`dockTabShown`, Speed B's review), read
+/// afresh as it shows) and Fields from Navidrome, on the album answer as Navidrome sent it - asked again only for an
+/// album the queue was played from, "Not known" otherwise, as the web's is with no album in hand. A tab strip only
+/// where there is a choice; the role going while Debug shows draws About, and coming back opens on About. Each tab
+/// opens at its top.
 ///
 /// Phase 2 (phase2-downloads.md 4.4): Sound gains "Plays from" after the web's three rows - this phone, and how its copy
 /// was checked, or streamed (what is heard: with Debug's "Stream even when downloaded" on, streamed) - and Debug's Sent
@@ -74,6 +76,9 @@ struct InfoView: View {
     /// (The Mac app, slice 3) Drawn in the desktop frame's side panel - (R16) Album info pushed with `‹ Info` there.
     @Environment(\.inSidePanel) private var inSidePanel
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// (Speed B's review, finding 2) Info's tab is the one showing in the Mac's side panel - false while the panel keeps
+    /// Info hidden under another tab (MacPanel's DockLayer); true everywhere else, the phone's Info included.
+    @Environment(\.dockTabShown) private var tabShown
     /// (R3b) In Now Playing's sheet: its top (`‹ Now Playing`, the strip) - nil in the Mac's side panel.
     private let sheet: SheetTop?
     /// (R3b) About or Debug, the sheet's when it hands one over (kept while another tab shows), else this page's own.
@@ -147,7 +152,10 @@ struct InfoView: View {
             EditAlbumSheet(request: request)
                 .macSheet()
         }
-        .task(id: tab) { await ticking(tab) }
+        //? Debug's second hand, while it can be seen: (Speed B's review) stopped while the Mac's panel keeps Info hidden,
+        //? and started again as it shows - its rows read afresh then, the body drawn again as `tabShown` changes. On the
+        //? phone `tabShown` is always true: started again as `tab` changes, as it was
+        .task(id: "\(tab)|\(tabShown)") { await ticking(tab, shown: tabShown) }
         .onChange(of: admin) { _, now in
             //? the role gone: About, and the Debug chosen before forgotten when it comes back
             if !now { picked.wrappedValue = .about }
@@ -637,8 +645,8 @@ struct InfoView: View {
     }
 
     /// Debug's clock: a tick each second while it shows, none otherwise.
-    private func ticking(_ tab: InfoTab) async {
-        guard tab == .debug else { return }
+    private func ticking(_ tab: InfoTab, shown: Bool) async {
+        guard tab == .debug, shown else { return }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
             if Task.isCancelled { return }

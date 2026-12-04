@@ -9705,11 +9705,15 @@ albums or more.
   the side panel's **Info** - it's about the song playing, headed **Playing**. Switch to **Lyrics**, then skip to the
   next song (the bar's ›) and switch back to **Info**: it's about the new song - its title, its credits, its Sound -
   never the last one's, not even for a moment. Then select an album's row in Albums, switch to Lyrics, skip a song,
-  and back: Info is still that album's Album info, as it was.
+  and back: Info is still that album's Album info, as it was. With an album downloading to the Mac, select its row
+  in Albums so Info shows its Album info, switch to Lyrics for a few seconds and back: its **Downloaded** line shows
+  where the download is now as Info shows, then keeps moving. (An admin, with nothing selected: Info's **Debug** the
+  same way - its rows current as it shows, then moving each second.)
 - **893 Lyrics, hidden while the song changed, then shown.** **Not done yet.** Open **Lyrics** on a song with synced
-  lyrics, switch to **Queue** and back before the song ends: the lines are lit where the song is, with no spinner
-  and nothing loaded again. Switch to Queue again, skip to the next song, and back: Lyrics shows
-  the new song's lines from their top (or its **No lyrics for this song.**), never the last song's.
+  lyrics, switch to **Queue** for a few lines and back before the song ends: the line being sung is lit and in view
+  as Lyrics shows (the lines may glide to it, as they do when a new line comes), with no spinner and nothing loaded
+  again. Switch to Queue again, skip to the next song, and back: Lyrics shows the new song's lines from their top
+  (or its **No lyrics for this song.**), never the last song's.
 - **894 Sources, hidden while its search answered, then shown.** **Not done yet.** On an album you don't have, **Get**
   it - Sources opens in the side panel, searching. Switch to **Info** at once, wait for the search to finish, and
   switch back: Sources shows what it found, without searching again. Scroll the sources, change a chip or the sort,
@@ -9719,7 +9723,9 @@ albums or more.
   changed), and typing goes nowhere in the panel; switch back, and Sources is still there, the same Get. Close the
   panel from **Info** (Escape): Sources' Get is still open when the
   panel opens again; closed from **Sources** itself, the Get is over, as before. With VoiceOver on, move through the
-  panel on each tab: only the tab showing is read.
+  panel on each tab: only the tab showing is read. Then Get an album deadwax already has, tap **Add to My Library**
+  in Sources' box and switch to **Info** at once: when it's added, VoiceOver says **Added to your library.** once,
+  and nothing more from Sources - not then, and not when you switch back.
 - **896 The Queue and the EQ as before.** **Not done yet.** Switch from **EQ**, with one of its pages open (Advanced,
   say), to Info and back: the EQ is at its first page again, as it always came back. Switch from **Queue** to Lyrics
   and back: the Queue comes back as it always did.

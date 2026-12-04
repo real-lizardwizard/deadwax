@@ -79,6 +79,10 @@ struct AlbumInfoList: View {
     @Environment(AppNavigation.self) private var navigation
     /// (R16) In the Mac's dock: the album's own Play, Shuffle, Add to Queue and Edit, and its songs.
     @Environment(\.inSidePanel) private var inSidePanel
+    /// (Speed B's review, finding 2) Info's tab is the one showing in the Mac's side panel - false while the panel keeps
+    /// Info, and this page in it, hidden under another tab (MacPanel's DockLayer); true everywhere else, the phone's
+    /// Album info and an album page's Album info sheet included.
+    @Environment(\.dockTabShown) private var tabShown
     /// What deadwax said, for which album, by which asking (`runs`).
     @State private var said: (run: Int, albumID: String, said: AlbumInfoAsk.Said)?
     /// Each asking's number: the one that ends marks only its own answer as cut short.
@@ -151,7 +155,14 @@ struct AlbumInfoList: View {
         .navigationTitle(AlbumInfoWords.title.titled)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: askKey) { await ask() }
-        .task { await downloads.followProgress() }
+        // the download's progress followed while the page can be seen: (Speed B's review, finding 2) stopped while the
+        // Mac's side panel keeps Info hidden under another tab, and followed again as it shows - followProgress reads
+        // the session at once, before its first wait, so the progress is read as the tab shows, not a poll later. On
+        // the phone `tabShown` is always true: followed from the moment the page appears, as it was
+        .task(id: tabShown) {
+            guard tabShown else { return }
+            await downloads.followProgress()
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             // (R5) a day's change: Played's "yesterday" moves at midnight, as the album page's does
             now = ArtistTotals.now()

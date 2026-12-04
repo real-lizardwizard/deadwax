@@ -10,8 +10,11 @@ import Foundation
 // Get and how its search stands - and is kept only while that stays what it was as the tab last showed. The moment it
 // isn't (the song changed, another row selected, the search answered, deadwax gone or back) a hidden tab is let go,
 // never drawn again: shown again, it is made afresh and asks as it always did. So a kept tab is never the last song's,
-// the last row's or the last answer's, and nothing hidden asks or speaks - a hidden page about something else now is
-// gone, not following it unseen.
+// the last row's or the last answer's - a hidden page about something else now is gone, not following it unseen. Its
+// asks are by what is in its key, so a page kept hidden asks nothing new. Hiding doesn't stop a page's own work by
+// itself: what would go on reads the app's `dockTabShown` and stands while hidden - the lyrics' clock, Info's Debug
+// second hand, Album info's download progress and Sources' VoiceOver lines (Speed B's review; MacPanels.swift's
+// DockLayer lists them).
 
 extension MacDock {
     /// The tabs the panel keeps, hidden, while another shows: Lyrics, Info and Sources. The Queue (its keys and its
