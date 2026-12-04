@@ -32741,7 +32741,7 @@ deadwax-plans/speed-app.md's "Speed B - what's redrawn", as its last section, "S
 it - which wins over everything above it - and the speed audit's items 6, 7 and 9 (audit-code-speed.md). Built on
 249d70f3 (ios with U7a and U4b merged). Three fixes, one commit each, each cause first confirmed in the code. Nothing the
 app plays changes (no diff to DeadwaxAudio, AudioSessionController, QueueController or UpNext), no route was added and
-Core's Routes.swift is as it was. Core's parts are Swift Testing's, the app's wiring tests/test_ios_speed_b.py's. The
+Routes.swift (AppNavigation) is as it was. Core's parts are Swift Testing's, the app's wiring tests/test_ios_speed_b.py's. The
 checks are docs/ios.md's "Faster on the Mac (890-…)".
 
 ### 7. The Mac's long lists build their lines once
@@ -32804,3 +32804,87 @@ test_a_list_builds_its_lines_once_for_its_rows_not_at_each_selection).
 
 **Not verified:** nothing ran on the Mac. That holding ↓ in a long Albums is smoother (the audit's "Confirm": under a
 profiler) is check 890; that every change in 891's list shows at once is by the reasoning above and the tests, not seen.
+
+### 8. The side panel keeps Lyrics, Info and Sources
+
+**Confirmed:** MacPanel's `page` was a plain switch on the tab, so every switch let the page shown go and made the one
+chosen afresh. Lyrics' onAppear turned lyrics on and refreshed (LyricsModel.opened) and its LyricsView laid every line
+out again; Info's InfoView, AlbumInfoList and DockArtistInfo were made again, each `.task(id:)` asking again
+(InfoAsk.details, the credits, AlbumInfoAsk, About); Sources' SourcesPage was made again - its Get's search is held on
+`navigation.macSources`, so it didn't search again, but its scroll, its Search again and the store box's "yours"
+(`addedFrom`) went.
+
+**Now:** each tab is a layer of a ZStack, identified by its tab (`ForEach(kept.drawn(moment), id: \.self)`): the tab
+showing, and under it each tab that keeps - Lyrics, Info, Sources (`MacDock.keeps`, MacDockKept.swift) - while it is
+about what it was as it last showed. `MacDock.About` says what each is about, as words compared whole: Lyrics the song
+playing's id; Info DockInfo's own subject (MacDock.infoSubject, from the very same reads) and its id - the album's, the
+artist's or the song's selected, else the song playing's - with the person, deadwax reachable, and Edit album's writes
+to the album concerned plus every managing write; Sources its Get's id and everything SourcesPage says or does as it
+changes - its three onChanges (the floor's word, VoiceOver's announcement, deadwax back) and what the announcement reads
+(pending, an answer landed, a failure, the Format, why no pick) - with the person, `seesDetail` and `can(.request)`.
+MacPanel hands Core's `Kept.moved` every change (`.onChange(of: moment, initial: true)`): a hidden tab about something
+else now is let go - for good, so about the same thing again later it is still made afresh; the tab just hidden is let
+go too while a field has the cursor (`TextEditing.typing`: Sources' Search again), so no hidden field keeps the cursor
+or the keys typed; the tab showing is recorded. `drawn` compares the keys itself, so a hidden tab that has moved on is
+not drawn even in the redraw before the change is heard. A hidden layer (DockLayer) is at opacity 0, takes no click,
+is `.disabled` (no keyboard shortcut, nothing focused), hidden from VoiceOver, under the one showing, and told so in
+its environment (`dockTabShown`): DockHoldsEscape holds Escape only while its tab shows, LyricsPanel turns lyrics off
+and stops LyricsView's clock (`covered`), and MacSourcesTab ends the Get as the panel closes only as the tab showing -
+closing the panel from another tab keeps the Get, as it did when Sources wasn't drawn. MacSourcesTab.swift is touched
+for that one guard: kept hidden, its onDisappear would otherwise end the Get whenever the panel closed from any tab. The
+Queue and the EQ are made as they are shown, as before (the brief let them be): the EQ's import sheet is presented from
+DockEQ and its stack would come back on the page it was left on, and the Queue's keys and pointer are MacQueue's (U3b).
+
+**What makes each kept tab catch up** (App Design's point: a kept tab gets no onAppear and no `.task(id:)` on a switch
+back). None needs one - kept, a tab is the very view it was, live, and the moment what it is about changes it is let go:
+
+- **Info**: kept only while its subject and id, the person, deadwax reachable and the writes are as they were. The song
+  changing (nothing selected), another row selected or the selection gone, deadwax gone or back, another person, Edit
+  album writing its album, or any managing write while it is hidden lets it go: shown again it is made afresh and its
+  tasks ask as they always did. Kept, what it reads from the models (the song's plays, the EQ, the player) is as it is
+  now, and every ask its pages make is by something in the key - InfoView's four task ids, AlbumInfoList's `askKey`,
+  DockArtistInfo's (pinned by test_a_kept_info_is_never_the_last_songs, so a new ask has to be added to the key). The
+  failure to rule out - a kept Info still showing the last song's Info - is MacDockKeptTests.aKeptInfoIsNeverTheLastSongs
+  (the song changing while Info is hidden: not drawn, let go, and made afresh about the song playing - not kept again by
+  the song coming back) and test_ios_speed_b's test_a_kept_info_is_never_the_last_songs (the key is DockInfo's subject
+  by the same rule, and the song playing's id); check 892.
+- **Lyrics**: LyricsModel follows the song playing whether the tab shows or not (`watchSong` refreshes on every change).
+  Kept only while the song is the same: the song changing while it is hidden lets it go, and shown again it is made
+  afresh - onAppear turns lyrics on and `opened()`, its lines from the top, as before. Kept and shown again,
+  `.onChange(of: tabShown)` turns lyrics on (`showing`'s didSet refreshes, which asks only with no answer in hand) and
+  `opened()`; hidden, it turns them off, as onDisappear did. Check 893.
+- **Sources**: its search is the Get's, never the page's. Kept only while the search stands as it was: an answer landing,
+  a failure, deadwax back, the floor's word, another person or role while it is hidden lets it go, and shown again it is
+  made afresh - onAppear finds the search and doesn't search again (R7), and nothing is announced or run again for the
+  change it missed, as before when the tab was away. Check 894.
+
+**Still done while hidden** (as while showing; InfoView and AlbumInfoView aren't speed B's files): a kept Info on its
+Debug tab ticks once a second (InfoView's `ticking`), and a kept Album info reads the download session's progress four
+times a second (`downloads.followProgress()` - nothing to read unless a download is fetching).
+
+**Tests:** Core's MacDockKeptTests (8): only Lyrics, Info and Sources are kept; a tab switched away from and back is the
+same layer; a kept Info is never the last song's; one about the selection follows the selection, not the song; Info let
+go as its answers would be asked again, and nothing kept with nothing to be about; Lyrics the song playing's; Sources let
+go as its search moves (every part of its key), and with its Get over; a tab hidden with a field typed in let go.
+tests/test_ios_speed_b.py (4): the panel's layers, its onChange and DockLayer whole; Info's key (DockInfo's subject,
+the ids, the writes) and every ask Info's pages make; Lyrics on and off with its tab, its clock, and LyricsModel
+following the song; Sources' Escape and end of the Get only as the tab showing, its key whole, and SourcesPage's three
+onChanges. test_ios_dock_look, test_ios_get_look, test_ios_search_look, test_ios_mac and test_ios_panels_look re-pinned
+(`page(_:)`, `layer(_:)`, the hold, the guard, Lyrics' onAppear and `covered`).
+
+**Mutations** (each applied, the tests named failing, put back byte for byte): `drawn` ignoring the key
+(aKeptInfoIsNeverTheLastSongs, aKeptInfoAboutTheSelectionFollowsTheSelection, aKeptLyricsIsTheSongPlayings,
+aKeptSourcesIsLetGoAsItsSearchMoves); `moved` keeping hidden tabs that moved on (the same four); Info's key without its
+id (aKeptInfoIsNeverTheLastSongs, aKeptInfoAboutTheSelectionFollowsTheSelection,
+aKeptInfoIsLetGoAsItsAnswersWouldBeAskedAgain); the Queue kept (lyricsInfoAndSourcesAreKeptTheQueueAndTheEQAreNot); the
+typing rule gone (aTabHiddenWithAFieldTypedInIsLetGo); Info's id nil for the song playing
+(test_a_kept_info_is_never_the_last_songs); DockLayer without `.disabled`
+(test_the_side_panel_keeps_lyrics_info_and_sources_under_the_tab_showing); a hidden tab holding Escape
+(test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden, test_ios_dock_look's Escape test); a hidden Sources
+ending the Get (that test, test_ios_get_look's and test_ios_search_look's); nothing kept, `ForEach([tab])` (the panel's
+test); a hidden Lyrics' clock running (the Lyrics test, test_ios_mac's panels test).
+
+**Not verified:** nothing ran on the Mac. That a disabled, transparent layer takes no key, no click and no VoiceOver
+focus, and drops a field's cursor, is SwiftUI's documented behaviour plus the typing rule, not seen (check 895); that
+switching back is quicker and asks nothing (Info's credits not spinning again, Sources scrolled where it was) is checks
+892-894; the Queue and the EQ as before is 896.

@@ -16,8 +16,15 @@ import SwiftUI
 /// (`endSources`), so nothing is picked for a page no longer looked at. A tab switched to keeps the Get, as before.
 /// While its words to search with are edited, the tab holds Escape (`dockHoldsEscape`) and neither does anything, as
 /// Close's Escape did: putting the panel away would throw the edited words away unasked.
+///
+/// (Speed B, fix 8 - notes/ios.md "Speed B: what's redrawn (4 Dec)") Kept, hidden, under another tab while its search
+/// stands as it was (MacDock.Kept): it holds Escape only while it shows (`dockHoldsEscape`), and the panel put away from
+/// another tab keeps the Get, as it did when this tab wasn't drawn at all - only the panel put away with Sources
+/// showing ends it.
 struct MacSourcesTab: View {
     @Environment(AppNavigation.self) private var navigation
+    /// (Speed B) Its tab is the one showing - false while the panel keeps it hidden under another.
+    @Environment(\.dockTabShown) private var shown
 
     var body: some View {
         if let get = navigation.macSources {
@@ -31,9 +38,9 @@ struct MacSourcesTab: View {
             // edited words: Escape is no Close
             .dockHoldsEscape(get.request.search.edited)
             // the panel put away with Sources showing - Escape, however it closed: the Get over (another tab chosen
-            // keeps it; a Get already over is nothing to end)
+            // keeps it; a Get already over is nothing to end) - (Speed B) never from a tab kept hidden under another
             .onDisappear {
-                if navigation.macPanel == nil { navigation.endSources() }
+                if shown && navigation.macPanel == nil { navigation.endSources() }
             }
         }
     }

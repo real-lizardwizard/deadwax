@@ -148,7 +148,9 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
     #? a page holds Escape through the environment - never a preference a NavigationStack may not pass up - and lets go
     #? as it goes
     holds = flat(member(panels, "struct DockHoldsEscape: ViewModifier"))
-    for part in (".onAppear { holds?.hold(holder, held) }", "holds?.hold(holder, now)",
+    #? (Speed B) only while its tab is the one showing: a tab kept hidden under another holds nothing
+    for part in ("let holding = held && shown", ".onAppear { holds?.hold(holder, holding) }",
+                 ".onChange(of: holding) { (_: Bool, now: Bool) -> Void in holds?.hold(holder, now) }",
                  ".onDisappear { holds?.hold(holder, false) }"):
         assert part in holds, part
     assert "PreferenceKey" not in panels
@@ -160,7 +162,7 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
     top = flat(member(queue, "private func macTop"))
     assert top.strip().startswith("let clearable = !view.added.isEmpty return DockHeader(leading: {")
     assert top.strip().endswith("}) .background(DWPalette.panel)"), top[-120:]
-    page = flat(member(panels, "var page: some View"))
+    page = flat(member(panels, "func page(_ tab: MacDock.Tab) -> some View"))
     assert "case .sources: MacSourcesTab() }" in page and "MacSourcesTab() .dockHoldsEscape" not in page
     assert ".dockHoldsEscape(get.request.search.edited)" in flat(code(source("Mac/Search/MacSourcesTab.swift")))
     #? MacFrame.escape is the one owner still, and Routes.swift's is untouched

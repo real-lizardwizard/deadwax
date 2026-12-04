@@ -258,10 +258,12 @@ def test_a_dock_tab_with_nothing_to_be_about_says_so():
     panels = bare(PANELS)
     panel = member(panels, "struct MacPanel: View")
     body = member(panel, "var body: some View")
+    #? (Speed B) each tab's layer - the one showing, and those kept under it - its page or its words
+    layer = member(panel, "func layer(_ tab: MacDock.Tab) -> some View")
     empty = "if let words = MacDock.empty(tab, playing: player.current != nil, selected: selection?.subject != nil) {"
-    assert empty in body
-    assert body.index(empty) < body.index("DockEmpty(words: words)") < body.index("page")
-    assert "switch tab {" not in body and "switch tab {" in member(panel, "var page: some View")
+    assert empty in layer and "layer(each)" in body
+    assert layer.index(empty) < layer.index("DockEmpty(words: words)") < layer.index("page(tab)")
+    assert "switch tab {" not in body and "switch tab {" in member(panel, "func page(_ tab: MacDock.Tab) -> some View")
     shown = member(panels, "struct DockEmpty: View")
     for part in ("Text(words)", ".font(DockType.words)", ".foregroundStyle(DWPalette.t3)", ".multilineTextAlignment(.center)"):
         assert part in shown, part

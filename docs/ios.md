@@ -470,6 +470,8 @@ menus and keys, and these differences.
   tab to move to it. A tab's key (or menu item) shows its tab - opening the panel if it's shut, switching to it if
   another tab shows - and closes the panel when its tab is the one showing; a click on the tab that's showing or
   Escape closes it too (not **Sources** while its search words are changed and not yet searched).
+  Switching tabs keeps **Lyrics**, **Info** and **Sources** as you left them - unless the song, the selection or
+  Sources' search has moved on meanwhile, when the tab you switch back to shows the new one, loaded afresh.
   With the window 1280 points wide or more the panel is a column of its own and the page narrows beside it; narrower,
   it lies over the page's right edge. Either way the page, the sidebar and the bar still answer. The Queue is the
   phone's, worked as the Mac's other lists are and with no Edit - a click selects a song, a double-click or Return
@@ -9676,12 +9678,14 @@ in Needs a look.
   the queue, selecting text, scrolling. On Green Anole, then on Ethan's phone (or "not done yet"): Edit album's Tags is
   as it was - a tap on a row ticks it, "Select tracks to edit only those." under them, Select All at the foot.
 
-#### Faster on the Mac (890-891)
+#### Faster on the Mac (890-896)
 
 The Mac app does less work as you move around it. Its long lists - Albums and Artists as a list, Playlists, an album's
 and a playlist's songs, Downloaded, Edit an Album's folders, Needs a look, People, Tags - no longer rebuild every row at
-each ↑ or ↓. Nothing looks or plays any differently. The Mac on macOS 15 or later, any deadwax, a library of a few
-hundred albums or more.
+each ↑ or ↓. The side panel keeps Lyrics, Info and Sources as you left them when you switch to another tab and back,
+rather than making them again and loading them again - unless the song, the selection or the search has moved on
+meanwhile, when the tab shows the new one, loaded afresh. Nothing looks or plays any differently. The Mac on macOS 15 or
+later, any deadwax, a library of a few hundred albums or more.
 
 - **890 Holding ↓ in a long list.** **Not done yet.** In the Library, Albums as a list: click the first album and hold
   ↓. The selection runs down the list smoothly and keeps itself in view; let go, and a moment later **Play** plays
@@ -9694,6 +9698,28 @@ hundred albums or more.
   column fill, then turn to done; in Needs a look, **It's Fine as It Is** from a row's right-click (it says **Marked
   fine**); change the sort in Albums (the stripes still every other row); View > Row Size, Small to Large and back
   (the row selected stays in view); in Tags, tick and untick rows, then ⇧-click a run - each tick drawn as you click.
+- **892 Info, hidden while the song changed, then shown.** **Not done yet.** Play an album, select nothing, and open
+  the side panel's **Info** - it's about the song playing, headed **Playing**. Switch to **Lyrics**, then skip to the
+  next song (the bar's ›) and switch back to **Info**: it's about the new song - its title, its credits, its Sound -
+  never the last one's, not even for a moment. Then select an album's row in Albums, switch to Lyrics, skip a song,
+  and back: Info is still that album's Album info, as it was.
+- **893 Lyrics, hidden while the song changed, then shown.** **Not done yet.** Open **Lyrics** on a song with synced
+  lyrics, switch to **Queue** and back before the song ends: the lines are lit where the song is, with no spinner
+  and nothing loaded again. Switch to Queue again, skip to the next song, and back: Lyrics shows
+  the new song's lines from their top (or its **No lyrics for this song.**), never the last song's.
+- **894 Sources, hidden while its search answered, then shown.** **Not done yet.** On an album you don't have, **Get**
+  it - Sources opens in the side panel, searching. Switch to **Info** at once, wait for the search to finish, and
+  switch back: Sources shows what it found, without searching again. Scroll the sources, change a chip or the sort,
+  switch to Lyrics and back: they're as you left them, scrolled where they were.
+- **895 Only the tab showing answers.** **Not done yet.** With **Sources** open, click **Search Again**, type some
+  words and switch to **Info** without searching: Escape now closes the panel (it didn't on Sources, with words
+  changed), and typing goes nowhere in the panel; switch back, and Sources is still there, the same Get. Close the
+  panel from **Info** (Escape): Sources' Get is still open when the
+  panel opens again; closed from **Sources** itself, the Get is over, as before. With VoiceOver on, move through the
+  panel on each tab: only the tab showing is read.
+- **896 The Queue and the EQ as before.** **Not done yet.** Switch from **EQ**, with one of its pages open (Advanced,
+  say), to Info and back: the EQ is at its first page again, as it always came back. Switch from **Queue** to Lyrics
+  and back: the Queue comes back as it always did.
 
 ## What it can't do yet
 

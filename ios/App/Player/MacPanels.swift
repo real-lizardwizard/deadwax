@@ -26,30 +26,50 @@ import SwiftUI
 /// says so (`dockHoldsEscape`), and the panel's key stands aside while it does: (R19) Sources while its words are
 /// edited - its open tab's click doing nothing then too. (U3b, 3 Dec) The Queue held it while in Edit, for its Done;
 /// the Mac's Queue has no Edit now, so Escape there is the panel's, as on every other tab.
+///
+/// (Speed B, fix 8 - notes/ios.md "Speed B: what's redrawn (4 Dec)") Lyrics, Info and Sources are kept when another tab
+/// is switched to, hidden under it (DockLayer), so switching back finds each as it was - nothing made or asked again -
+/// for as long as it is about what it was as it last showed: the song playing, the row selected, its Get's search
+/// (MacDock.Kept, MacDock.About). The moment that changes a hidden tab is let go, and made afresh - asking as it always
+/// did - when it shows again: a kept tab is never the last song's or the last row's. The Queue and the EQ are made as
+/// they are shown, as before.
 struct MacPanel: View {
     let tab: MacDock.Tab
 
     @Environment(AppNavigation.self) private var navigation
     @Environment(PlayerModel.self) private var player
     @Environment(MacSelection.self) private var selection: MacSelection?
+    @Environment(ServerModel.self) private var server
+    @Environment(Reachability.self) private var reachability
+    @Environment(GetSettingsModel.self) private var settings
     /// (R16) The pages in it holding Escape for now.
     @State private var holds = DockEscapeHolds()
+    /// (Speed B) The tabs kept hidden while another shows, each with what it was about as it last showed.
+    @State private var kept = MacDock.Kept()
 
     var body: some View {
+        let moment = MacDock.Kept.Moment(showing: tab, about: about)
         VStack(spacing: 0) {
             MacFolderTabs(tabs: MacDock.tabs(getOpen: navigation.macGetOpen), words: MacDock.Words.tab,
                           chosen: Binding(get: { tab }, set: { (chosen: MacDock.Tab) -> Void in clicked(chosen) }),
                           spoken: MacDock.Words.spoken)
-            //? one tab's page at a time, and only the one showing: the tab chosen is the page drawn - or its words, with
-            //? nothing for it to be about
-            Group {
-                if let words = MacDock.empty(tab, playing: player.current != nil, selected: selection?.subject != nil) {
-                    DockEmpty(words: words)
-                } else {
-                    page
+            //? the tab chosen is the page shown - or its words, with nothing for it to be about - and (Speed B) under it
+            //? each kept tab still about what it was, drawn but never seen, read or keyed (DockLayer): one tab's page
+            //? showing at a time, each layer the same page across switches (identified by its tab)
+            ZStack {
+                ForEach(kept.drawn(moment), id: \.self) { (each: MacDock.Tab) in
+                    layer(each)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .modifier(DockLayer(shown: each == tab))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            //? (Speed B) a tab switched, a song changed, a row selected, a search answered: hidden tabs about something
+            //? else let go, the tab showing kept with what it is about now - and the tab just hidden let go while a
+            //? field has the cursor, so no hidden page keeps it
+            .onChange(of: moment, initial: true) { (was: MacDock.Kept.Moment, now: MacDock.Kept.Moment) -> Void in
+                kept.moved(from: was, to: now, typing: TextEditing.shared.typing)
+            }
         }
         //? (R16) Escape: the panel put away, unless a page in it holds its own for now
         .background { DockEscapeKey(held: holds.any) }
@@ -72,7 +92,65 @@ struct MacPanel: View {
         }
     }
 
-    @ViewBuilder private var page: some View {
+    /// A tab's layer: its page, or its words with nothing for it to be about (MacDock.empty) - `tab` the layer's own, the
+    /// one showing or one kept under it.
+    @ViewBuilder private func layer(_ tab: MacDock.Tab) -> some View {
+        if let words = MacDock.empty(tab, playing: player.current != nil, selected: selection?.subject != nil) {
+            DockEmpty(words: words)
+        } else {
+            page(tab)
+        }
+    }
+
+    /// (Speed B) What each tab that keeps is about now (MacDock.About): a hidden one about something else is let go.
+    private var about: [MacDock.Tab: String] {
+        var about: [MacDock.Tab: String] = [.lyrics: MacDock.About.lyrics(song: player.current?.track.id)]
+        about[.info] = infoAbout
+        about[.sources] = sourcesAbout
+        return about
+    }
+
+    /// Info's subject (DockInfo's: the row selected, else the song playing) and its id, who asks, deadwax reachable,
+    /// and the writes its answers would be asked again for - Edit album's to the album concerned, and every managing
+    /// write.
+    private var infoAbout: String? {
+        let selected = selection?.subject
+        let subject = MacDock.infoSubject(selected: selected.map(DockInfo.kind), playing: player.current != nil,
+                                          selectedSong: selected.flatMap(DockInfo.song)?.id,
+                                          playingSong: player.current?.track.id)
+        var id = player.current?.track.id
+        var album = player.current?.track.albumId
+        if case .selected = subject, let selected {
+            switch selected {
+            case .album(let route):
+                id = route.id
+                album = route.id
+            case .artist(let route):
+                id = route.id
+                album = nil
+            case .song(let song):
+                id = song.id
+                album = song.album.id
+            }
+        }
+        let written = (album.flatMap { (each: String) -> Int? in navigation.albumWrites[each] } ?? 0)
+            + navigation.managingWrites
+        return MacDock.About.info(subject, id: id, person: server.person, online: reachability.online, written: written)
+    }
+
+    /// Sources' Get and how its search stands - everything SourcesPage says (VoiceOver's announcement) or does (deadwax
+    /// back, the floor's word) as it changes - and who asks.
+    private var sourcesAbout: String? {
+        let get = navigation.macSources?.request
+        let search = get?.search.search
+        return MacDock.About.sources(get: get?.id, pending: search?.pending ?? true, landed: get?.search.landed ?? 0,
+                                     failed: search?.error != nil, format: search?.format?.rawValue,
+                                     notPicked: get?.search.notPicked, online: reachability.online,
+                                     floor: settings.settings?.floor.rawValue, person: server.person,
+                                     seesDetail: server.access.seesDetail, joins: server.access.can(.request))
+    }
+
+    @ViewBuilder private func page(_ tab: MacDock.Tab) -> some View {
         switch tab {
         case .upNext:
             UpNextScreen()
@@ -87,6 +165,25 @@ struct MacPanel: View {
             //? the dock's, holding Escape only while its words are edited (MacSourcesTab)
             MacSourcesTab()
         }
+    }
+}
+
+/// (Speed B) A tab's layer in the panel: the one showing seen, clicked, focused, keyed and read by VoiceOver as before;
+/// a kept one under it none of those - drawn but never on screen (nothing at opacity 0 is composited), no click
+/// reaching it, its controls off (no keyboard shortcut, nothing focused), hidden from VoiceOver - and told so
+/// (`dockTabShown`): it holds no Escape, its lyrics are off and their clock stopped, and closing the panel from another
+/// tab doesn't end its Get.
+private struct DockLayer: ViewModifier {
+    let shown: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .allowsHitTesting(shown)
+            .disabled(!shown)
+            .accessibilityHidden(!shown)
+            .zIndex(shown ? 1 : 0)
+            .environment(\.dockTabShown, shown)
     }
 }
 
@@ -130,12 +227,15 @@ private struct DockHoldsEscape: ViewModifier {
     let held: Bool
 
     @Environment(DockEscapeHolds.self) private var holds: DockEscapeHolds?
+    /// (Speed B) The page's tab is the one showing: a tab kept hidden holds nothing - Escape is the showing tab's.
+    @Environment(\.dockTabShown) private var shown
     @State private var holder = UUID()
 
     func body(content: Content) -> some View {
+        let holding = held && shown
         content
-            .onAppear { holds?.hold(holder, held) }
-            .onChange(of: held) { (_: Bool, now: Bool) -> Void in holds?.hold(holder, now) }
+            .onAppear { holds?.hold(holder, holding) }
+            .onChange(of: holding) { (_: Bool, now: Bool) -> Void in holds?.hold(holder, now) }
             .onDisappear { holds?.hold(holder, false) }
     }
 }
@@ -161,6 +261,9 @@ extension EnvironmentValues {
     /// own there: its header, DockBack on a page pushed inside it, and the panel's Escape. False everywhere else, where a
     /// page's Done dismisses its sheet as before.
     @Entry var inSidePanel = false
+    /// (Speed B) The side panel's tab this page is in is the one showing - false for a tab the panel keeps hidden under
+    /// another (DockLayer). True everywhere else.
+    @Entry var dockTabShown = true
 }
 
 // MARK: the dock's pieces (R16)
@@ -606,7 +709,7 @@ private struct DockInfo: View {
         }
     }
 
-    private static func kind(_ subject: MacSelection.Subject) -> MacDock.Selected {
+    fileprivate static func kind(_ subject: MacSelection.Subject) -> MacDock.Selected {
         switch subject {
         case .album: return .album
         case .artist: return .artist
@@ -615,7 +718,7 @@ private struct DockInfo: View {
     }
 
     /// (C2) The song row selected, if a song is.
-    private static func song(_ subject: MacSelection.Subject) -> InfoSong? {
+    fileprivate static func song(_ subject: MacSelection.Subject) -> InfoSong? {
         if case .song(let song) = subject { return song }
         return nil
     }
@@ -761,9 +864,16 @@ private struct DockEQ: View {
 /// its lines are synced - no Follow button, as the lines follow the song on their own (LyricsView) - over the lines, 40
 /// tall with their times in M PLUS 1 Code, the lit one on the purple ground (LyricsView's `docked`). Try again is a
 /// DW button.
+///
+/// (Speed B) Kept, hidden, while another tab shows and the song stays the same (MacDock.Kept): lyrics off and the lines'
+/// clock stopped while hidden, as they were with the tab gone, and on again as it shows - asked again only with no
+/// answer in hand (LyricsModel's refresh), its lines where they were. The song changed while hidden lets it go: made
+/// afresh as it shows, its lines from the top. LyricsModel follows the song either way.
 struct LyricsPanel: View {
     @Environment(PlayerModel.self) private var player
     @Environment(LyricsModel.self) private var lyrics
+    /// (Speed B) Its tab is the one showing - false while the panel keeps it hidden under another.
+    @Environment(\.dockTabShown) private var tabShown
 
     var body: some View {
         VStack(spacing: 0) {
@@ -774,10 +884,17 @@ struct LyricsPanel: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onAppear {
+            guard tabShown else { return }
             lyrics.showing = true
             lyrics.opened()
         }
-        .onDisappear { lyrics.showing = false }
+        //? (Speed B) hidden and shown again without being made again: off and on as onDisappear and onAppear had it
+        .onChange(of: tabShown) { (_: Bool, now: Bool) -> Void in
+            lyrics.showing = now
+            if now { lyrics.opened() }
+        }
+        //? a kept tab let go while hidden is off already - and leaves Now Playing's lyrics as they are
+        .onDisappear { if tabShown { lyrics.showing = false } }
     }
 
     /// The song's title and artist, cut short with their whole in `.help`, and "synced" while its lines are - one
@@ -815,7 +932,7 @@ struct LyricsPanel: View {
             case .synced, .plain:
                 if let shown = lyrics.shown {
                     // made afresh for each song: a new song's lines start at their top
-                    LyricsView(lyrics: shown, covered: false, docked: true)
+                    LyricsView(lyrics: shown, covered: !tabShown, docked: true)
                         .id(track.id)
                 }
             case .loading:

@@ -2,7 +2,7 @@
 The app's second speed slice, Speed B - what's redrawn (notes/ios.md "Speed B: what's redrawn (4 Dec)";
 ~/Desktop/Code/deadwax-plans/speed-app.md, its "Speed B: App Design's word (4 Dec)"). Read from the Swift source, as
 the other ios tests read theirs: the app's wiring of each fix. Core's rules for them are Swift Testing's
-(MacTableLayoutTests).
+(MacTableLayoutTests, MacDockKeptTests).
 """
 
 import re
@@ -12,6 +12,8 @@ REPO = Path(__file__).resolve().parent.parent
 APP = REPO / "ios" / "App"
 CORE = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 COLUMN_LIST = APP / "Mac" / "Components" / "MacColumnList.swift"
+PANELS = APP / "Player" / "MacPanels.swift"
+SOURCES_TAB = APP / "Mac" / "Search" / "MacSourcesTab.swift"
 
 
 def code(path: Path) -> str:
@@ -179,3 +181,131 @@ def test_a_click_a_double_click_and_the_keys_are_as_they_were():
             "(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in guard MacTable.opens(at: Double(tap.location.x)"
             ", widths: widths, controls: controls) else { return } click(MacTable.clicked(row.id, count: 2), row: row) })"
             ) in line
+
+
+# ---------------------------------------------------------------------------- fix 8: the side panel keeps its tabs
+
+
+def panel_code() -> str:
+    panels = code(PANELS)
+    return panels[panels.index("struct MacPanel: View {"):panels.index("private struct DockEscapeKey: View {")]
+
+
+def test_the_side_panel_keeps_lyrics_info_and_sources_under_the_tab_showing():
+    panel = panel_code()
+    body = flat(member(panel, "var body: some View {"))
+    # the kept tabs are the panel's own state - let go with the panel - and Core's rule says which are drawn
+    assert "@State private var kept = MacDock.Kept()" in panel
+    assert body.startswith("let moment = MacDock.Kept.Moment(showing: tab, about: about) VStack(spacing: 0) {"), body[:90]
+    # every tab drawn is a layer of its own, identified by its tab: the one showing, and those kept under it
+    assert ("ZStack { ForEach(kept.drawn(moment), id: \\.self) { (each: MacDock.Tab) in layer(each) "
+            ".frame(maxWidth: .infinity, maxHeight: .infinity) .modifier(DockLayer(shown: each == tab)) } } "
+            ".frame(maxWidth: .infinity, maxHeight: .infinity)") in body
+    # a tab switched, a song changed, a row selected, a search answered: Core's rule, with a field's cursor heard
+    assert (".onChange(of: moment, initial: true) { (was: MacDock.Kept.Moment, now: MacDock.Kept.Moment) -> Void in "
+            "kept.moved(from: was, to: now, typing: TextEditing.shared.typing) }") in body
+    # nothing drawn but through a layer: each tab's page made in one place, once
+    for page in ("UpNextScreen()", "LyricsPanel()", "DockInfo()", "DockEQ()", "MacSourcesTab()"):
+        assert code(PANELS).count(page) == 1, page
+        assert page in member(panel, "@ViewBuilder private func page(_ tab: MacDock.Tab) -> some View {"), page
+    # a kept tab is never seen, clicked, focused, keyed or read by VoiceOver, and knows it is hidden
+    layer = flat(member(code(PANELS), "private struct DockLayer: ViewModifier {"))
+    assert layer == flat("""
+        let shown: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .opacity(shown ? 1 : 0)
+                .allowsHitTesting(shown)
+                .disabled(!shown)
+                .accessibilityHidden(!shown)
+                .zIndex(shown ? 1 : 0)
+                .environment(\\.dockTabShown, shown)
+        }"""), layer
+    assert "@Entry var dockTabShown = true" in code(PANELS)
+
+
+def test_a_kept_info_is_never_the_last_songs():
+    """App Design's (4 Dec): a kept tab gets no onAppear and no .task(id:) on a switch back, so a kept Info would show
+    the last song's Info if it were kept across the song changing. Info is kept only while it is about the very song
+    (or row) it showed - the subject DockInfo draws, by its id - so the song changing while it is hidden lets it go, and
+    it is made afresh, asking as it always did, when it shows again (MacDockKeptTests.aKeptInfoIsNeverTheLastSongs)."""
+    panels = code(PANELS)
+    panel = panel_code()
+    about = flat(member(panel, "private var about: [MacDock.Tab: String] {"))
+    assert about == flat("""
+        var about: [MacDock.Tab: String] = [.lyrics: MacDock.About.lyrics(song: player.current?.track.id)]
+        about[.info] = infoAbout
+        about[.sources] = sourcesAbout
+        return about""")
+    info = flat(member(panel, "private var infoAbout: String? {"))
+    # the very subject DockInfo draws, by the same rule and the same reads
+    subject = ("MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil, "
+               "selectedSong: selected.flatMap(Self.song)?.id, playingSong: player.current?.track.id)")
+    assert subject in flat(member(panels, "private struct DockInfo: View {"))
+    assert subject.replace("Self.", "DockInfo.") in info
+    # about the song playing unless a row is: its id, its album's writes - the selection's own otherwise
+    assert info.startswith("let selected = selection?.subject")
+    assert "var id = player.current?.track.id var album = player.current?.track.albumId" in info
+    assert ("if case .selected = subject, let selected { switch selected { case .album(let route): id = route.id "
+            "album = route.id case .artist(let route): id = route.id album = nil case .song(let song): id = song.id "
+            "album = song.album.id } }") in info
+    assert ("let written = (album.flatMap { (each: String) -> Int? in navigation.albumWrites[each] } ?? 0) "
+            "+ navigation.managingWrites") in info
+    assert info.endswith("return MacDock.About.info(subject, id: id, person: server.person, online: reachability.online, "
+                         "written: written)")
+    # what Info's pages ask by is in that key - another person, deadwax back, the song, the album written - so a hidden
+    # Info never asks unseen; an ask by anything else would need it added (these are every ask the three pages make)
+    info_view = (APP / "Info" / "InfoView.swift").read_text(encoding="utf-8")
+    assert re.findall(r"\.task\(id: ([^)]*\)?[^{]*)\{", info_view) == [
+        "shown?.track.id) ", '"\\(server.person)|\\(shown?.track.id ?? "")|\\(reachability.online)|\\(creditsWrites)") ',
+        "rawAsk(tab)) ", "tab) "]
+    album_info = (APP / "Album" / "AlbumInfoView.swift").read_text(encoding="utf-8")
+    assert re.findall(r"\.task\(id: (\w+)\)", album_info) == ["askKey"]
+    assert 'reachability.online ? "\\(server.person)|\\(album.id)" : nil' in album_info
+    artist = flat(member(panels, "private struct DockArtistInfo: View {"))
+    assert '.task(id: "\\(page)|\\(question.token)|\\(reachability.online)")' in artist
+    assert 'private var page: String { "dock|\\(artist.id)" }' in artist
+
+
+def test_kept_lyrics_are_off_while_hidden_and_follow_the_song():
+    lyrics = code(PANELS)
+    lyrics = lyrics[lyrics.index("struct LyricsPanel: View {"):]
+    assert "@Environment(\\.dockTabShown) private var tabShown" in lyrics
+    body = flat(member(lyrics, "var body: some View {"))
+    # on as it shows - made, or shown again without being made - off as it hides or goes; never Now Playing's lyrics
+    # turned off by a hidden tab let go
+    assert body.endswith(".onAppear { guard tabShown else { return } lyrics.showing = true lyrics.opened() } "
+                         ".onChange(of: tabShown) { (_: Bool, now: Bool) -> Void in lyrics.showing = now "
+                         "if now { lyrics.opened() } } .onDisappear { if tabShown { lyrics.showing = false } }"), body[-300:]
+    # the lines' clock stopped while hidden
+    assert "LyricsView(lyrics: shown, covered: !tabShown, docked: true)" in lyrics
+    # the model follows the song playing whether the lyrics show or not: what a kept Lyrics shows again is the song's
+    model = (APP / "Models" / "LyricsModel.swift").read_text(encoding="utf-8")
+    assert "if self.player.current?.track.id != self.song { self.refresh() }" in model
+
+
+def test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden():
+    panels = code(PANELS)
+    holds = flat(member(panels, "private struct DockHoldsEscape: ViewModifier {"))
+    assert "@Environment(\\.dockTabShown) private var shown" in holds
+    assert ("let holding = held && shown content .onAppear { holds?.hold(holder, holding) } "
+            ".onChange(of: holding) { (_: Bool, now: Bool) -> Void in holds?.hold(holder, now) } "
+            ".onDisappear { holds?.hold(holder, false) }") in holds
+    tab = flat(code(SOURCES_TAB))
+    assert "@Environment(\\.dockTabShown) private var shown" in tab
+    assert ".onDisappear { if shown && navigation.macPanel == nil { navigation.endSources() } }" in tab
+    assert tab.count("endSources") == 1
+    # kept only while the search stands as it was: everything its page says or does as it changes is in the key
+    sources = flat(member(panel_code(), "private var sourcesAbout: String? {"))
+    assert sources == flat("""
+        let get = navigation.macSources?.request
+        let search = get?.search.search
+        return MacDock.About.sources(get: get?.id, pending: search?.pending ?? true, landed: get?.search.landed ?? 0,
+                                     failed: search?.error != nil, format: search?.format?.rawValue,
+                                     notPicked: get?.search.notPicked, online: reachability.online,
+                                     floor: settings.settings?.floor.rawValue, person: server.person,
+                                     seesDetail: server.access.seesDetail, joins: server.access.can(.request))""")
+    # ... which are these three: the floor's word, VoiceOver's announcement and deadwax back - any other would need adding
+    page = (APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")
+    assert re.findall(r"\.onChange\(of: ([^)]+?)\)? \{", page) == ["settings.settings?.floor", "announcement", "online"]

@@ -1185,8 +1185,10 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     assert "isModal" not in panels and panels.count(".appSheet(") == 1
     assert panels.index("private struct DockEQ") < panels.index(".appSheet(") < panels.index("struct LyricsPanel: View {")
     lyrics = panels[panels.index("struct LyricsPanel: View {"):]
-    assert ".onAppear {\n            lyrics.showing = true" in lyrics and ".onDisappear { lyrics.showing = false }" in lyrics
-    assert "LyricsView(lyrics: shown, covered: false, docked: true)" in lyrics and "LyricsWords.nothingPlaying" in lyrics
+    #? (Speed B) on while its tab shows - kept hidden under another, off, its clock stopped (test_ios_speed_b.py)
+    assert (".onAppear {\n            guard tabShown else { return }\n            lyrics.showing = true" in lyrics
+            and ".onDisappear { if tabShown { lyrics.showing = false } }" in lyrics)
+    assert "LyricsView(lyrics: shown, covered: !tabShown, docked: true)" in lyrics and "LyricsWords.nothingPlaying" in lyrics
     #? (R16) no Done on a tab's page: the panel put away by Escape's key in MacPanel - (R17's review) and DockDone, which
     #? the EQ's pages alone had kept, gone with their bar
     assert "DockDone" not in panels
