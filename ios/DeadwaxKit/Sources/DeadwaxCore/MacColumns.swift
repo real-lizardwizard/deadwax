@@ -380,7 +380,7 @@ public enum MacColumns {
     }
 
     /// What a column orders, which says its order's words.
-    public enum Kind: String, Sendable, CaseIterable {
+    public enum Kind: Sendable, Equatable {
         /// A to Z / Z to A.
         case text
         /// Most First / Fewest First: counts and plays.
@@ -389,6 +389,12 @@ public enum MacColumns {
         case size
         /// Newest First / Oldest First: dates and years.
         case date
+        /// (U5c, App Design's U1) Longest First / Shortest First: a length of time - Playlists' Length.
+        case length
+        /// (U5c, U3) A column of groups, worded by its first group: `first` for the order that puts that group first -
+        /// the column's first order, its arrow down (answer 11) - and `last` for its reverse ("Coming First", "Here
+        /// First").
+        case grouped(first: String, last: String)
     }
 
     /// A list's order as its header shows it: the column's key and its direction.
@@ -414,10 +420,28 @@ public enum MacColumns {
         public static let oldestFirst = "Oldest First"
         /// VoiceOver's value on the sorted column's header, before its order's words ("sorted, most first").
         public static let sorted = "sorted"
+        /// (U5c, U1) A length of time's pair.
+        public static let longestFirst = "Longest First"
+        public static let shortestFirst = "Shortest First"
+        /// (U5c, U3) The grouped columns' pairs, each worded by its first group: Downloaded's On This Mac...
+        public static let comingFirst = "Coming First"
+        public static let hereFirst = "Here First"
+        /// ... Whose (Playlists) and In Your Library (an artist's Albums)...
+        public static let yoursFirst = "Yours First"
+        public static let yoursLast = "Yours Last"
+
+        /// ... and Playlists' On This Mac, following the device as the column's title does (MacAlbumFacts.playlistTitle).
+        public static func onDeviceFirst(_ device: Device) -> String { "On This \(named(device)) First" }
+        public static func onDeviceLast(_ device: Device) -> String { "On This \(named(device)) Last" }
+
+        /// The device's noun with its first letter raised, as these Title Case words have it: "Mac", "Phone".
+        static func named(_ device: Device) -> String { device.noun.prefix(1).uppercased() + device.noun.dropFirst() }
     }
 
     /// An order's words: A to Z or Z to A for text; Most First or Fewest First for a count; Largest First or Smallest
-    /// First for a size; Newest First or Oldest First for a date.
+    /// First for a size; Newest First or Oldest First for a date; (U5c) Longest First or Shortest First for a length,
+    /// and a grouped column's own pair - its first group's words descending (its first order, the arrow down), the
+    /// other ascending.
     public static func words(_ kind: Kind, _ direction: Direction) -> String {
         switch (kind, direction) {
         case (.text, .ascending): return Words.aToZ
@@ -428,6 +452,10 @@ public enum MacColumns {
         case (.size, .ascending): return Words.smallestFirst
         case (.date, .descending): return Words.newestFirst
         case (.date, .ascending): return Words.oldestFirst
+        case (.length, .descending): return Words.longestFirst
+        case (.length, .ascending): return Words.shortestFirst
+        case (.grouped(let first, _), .descending): return first
+        case (.grouped(_, let last), .ascending): return last
         }
     }
 

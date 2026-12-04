@@ -18,6 +18,9 @@ import SwiftUI
 ///   come, then those here, largest first. A click selects, a double-click or Return opens the album's (the
 ///   playlist's) page; a right-click is that page's •••'s items (AlbumRightClick, PlaylistRightClick), Remove Download
 ///   among them. Its rows as tall as View > Row Size says, the cover with them.
+/// - (U5c, notes/ios.md "Sorting from the header (U5c)") Every column sorts from its header, each tab its own order kept
+///   on this Mac (`orders`); On This Mac, Coming First - the order above - until one is clicked, and Here First its
+///   reverse: here, then didn't come, then coming, each as before beneath.
 /// - The status bar: the albums, songs and size here, how many are downloading, and the free space (MacDownloaded's).
 ///
 /// Progress moves while the page shows (DownloadModel.followProgress), as on Settings > Downloads.
@@ -40,6 +43,21 @@ struct MacDownloadedPage: View {
     @State private var free: Int64? = DownloadStore.freeSpace()
     /// The day On this Mac is read against: taken again at a day's change.
     @State private var now = ArtistTotals.now()
+    /// (U5c) Each tab's order from the header, kept on this Mac (one value, the tab in it - U5): On This Mac, coming
+    /// first - today's order - until a header is clicked.
+    @AppStorage(MacListOrders.Downloaded.storageKey) private var orders = ""
+    /// (U5c) Each tab's rows' places in its order, made once per rows, their facts in the sorted column and order -
+    /// never as the page is drawn.
+    @State private var sortingAlbums = MacListOrders.Kept<SortedKey, [Int]>()
+    @State private var sortingPlaylists = MacListOrders.Kept<SortedKey, [Int]>()
+
+    /// (U5c) What a tab's places in its order are made from: its rows' ids in today's order (and Find's), their facts
+    /// in the sorted column, and the order.
+    struct SortedKey: Equatable {
+        let ids: [String]
+        let facts: [MacListOrders.Fact]
+        let sorted: MacColumns.Sorted
+    }
 
     init(tab: MacDownloaded.Tab = .albums) {
         self.tab = tab
@@ -111,8 +129,31 @@ struct MacDownloadedPage: View {
         let id: String
         let album: Album?
         var songs = ""
+        /// (U5c) Its songs here, as Songs counts them first - nil for one with none here yet.
+        var here: Int?
         var bytes: Int64?
         var state: Standing
+
+        /// (U5c) Its group in On This Mac: coming, didn't come, here.
+        var group: MacListOrders.Downloaded.Group {
+            switch state {
+            case .going: return .coming
+            case .failed: return .failed
+            case .here: return .here
+            }
+        }
+
+        /// (U5c) Its fact in a column, as the column draws it.
+        func fact(_ key: String) -> MacListOrders.Fact {
+            switch MacDownloaded.Column(rawValue: key) {
+            case .name: return .words(album?.name)
+            case .artist: return .words(album?.artist)
+            case .songs: return .number(here.map(Double.init))
+            case .size: return .number(bytes.map(Double.init))
+            case .here: return .group(group.rawValue)
+            case nil: return .group(0)
+            }
+        }
     }
 
     struct PlaylistRow: Identifiable {
@@ -120,9 +161,22 @@ struct MacDownloadedPage: View {
         let name: String
         let coverArt: String?
         var songs = ""
+        /// (U5c) Its songs here - nil for one with none here yet.
+        var here: Int?
         var bytes: Int64?
         /// Its line and meter while songs of it are to come.
         var going: (line: String, fraction: Double?)?
+
+        /// (U5c) Its fact in a column, as the column draws it - On This Mac coming, else here.
+        func fact(_ key: String) -> MacListOrders.Fact {
+            switch MacDownloaded.Column(rawValue: key) {
+            case .name: return .words(name)
+            case .songs: return .number(here.map(Double.init))
+            case .size: return .number(bytes.map(Double.init))
+            case .here: return .group((going == nil ? MacListOrders.Downloaded.Group.here : .coming).rawValue)
+            case .artist, nil: return .group(0)
+            }
+        }
     }
 
     /// The albums: coming first, then those that didn't come, then those here, largest first - each once, its songs and
@@ -146,6 +200,7 @@ struct MacDownloadedPage: View {
                 rows[here.id] = AlbumRow(id: here.id, album: here.album, state: .here(here.doneAt))
             }
             rows[here.id]?.songs = MacDownloaded.songs(here: here.songs, of: here.total)
+            rows[here.id]?.here = here.songs
             rows[here.id]?.bytes = here.bytes
         }
         return order.compactMap { (id: String) -> AlbumRow? in rows[id] }
@@ -166,9 +221,40 @@ struct MacDownloadedPage: View {
                 rows[here.id] = PlaylistRow(id: here.id, name: here.name, coverArt: here.coverArt)
             }
             rows[here.id]?.songs = MacDownloaded.songs(here: here.songs, of: here.total)
+            rows[here.id]?.here = here.songs
             rows[here.id]?.bytes = here.bytes
         }
         return order.compactMap { (id: String) -> PlaylistRow? in rows[id] }
+    }
+
+    // MARK: the order (U5c)
+
+    /// A tab's order: the one kept for it, else today's.
+    private func order(_ tab: MacDownloaded.Tab) -> MacColumns.Sorted {
+        MacListOrders.Downloaded.order(orders, tab: tab)
+    }
+
+    /// A tab's header: the arrow on its order's column, and a column's click choosing the next - kept for that tab.
+    private func listSort(_ tab: MacDownloaded.Tab) -> MacListSort {
+        let kinds = MacListOrders.Downloaded.kinds(tab)
+        return MacListSort(kinds: kinds, sorted: order(tab), clicked: { (key: String) -> Void in
+            guard let kind = kinds[key] else { return }
+            let next = MacListOrders.clicked(key, kind: kind, now: order(tab))
+            orders = MacListOrders.Downloaded.written(orders, tab: tab, next)
+        })
+    }
+
+    /// Rows in their tab's order - today's (On This Mac, coming first) as they come; any other, their places made
+    /// once (`kept`), ties in today's order.
+    private static func ordered<Row: Identifiable>(_ rows: [Row], by sorted: MacColumns.Sorted,
+                                                   kept: MacListOrders.Kept<SortedKey, [Int]>,
+                                                   fact: (Row, String) -> MacListOrders.Fact) -> [Row] where Row.ID == String {
+        guard sorted != MacListOrders.Downloaded.standing else { return rows }
+        let facts = rows.map { (row: Row) -> MacListOrders.Fact in fact(row, sorted.key) }
+        let places = kept.value(SortedKey(ids: rows.map(\.id), facts: facts, sorted: sorted)) {
+            MacListOrders.order(facts, sorted.direction)
+        }
+        return places.map { (place: Int) -> Row in rows[place] }
     }
 
     private func columns(_ tab: MacDownloaded.Tab) -> [MacListColumn] {
@@ -184,10 +270,15 @@ struct MacDownloadedPage: View {
     }
 
     @ViewBuilder private func content(albums all: [AlbumRow], playlists allPlaylists: [PlaylistRow]) -> some View {
-        let albums = all.filter { (row: AlbumRow) -> Bool in
+        // (U5c) what Find finds, in the tab's order
+        let albums = Self.ordered(all.filter { (row: AlbumRow) -> Bool in
             MacDownloaded.finds(typed, name: row.album?.name, artist: row.album?.artist)
+        }, by: order(.albums), kept: sortingAlbums) { (row: AlbumRow, key: String) -> MacListOrders.Fact in row.fact(key) }
+        let playlists = Self.ordered(allPlaylists.filter { (row: PlaylistRow) -> Bool in
+            MacDownloaded.finds(typed, name: row.name)
+        }, by: order(.playlists), kept: sortingPlaylists) { (row: PlaylistRow, key: String) -> MacListOrders.Fact in
+            row.fact(key)
         }
-        let playlists = allPlaylists.filter { (row: PlaylistRow) -> Bool in MacDownloaded.finds(typed, name: row.name) }
         if let problem = downloads.storeProblem {
             ErrorNote(text: DownloadWords.storeUnreadable(Platform.device), detail: problem)
                 .font(Typeface.Mac.text(.base))
@@ -215,7 +306,9 @@ struct MacDownloadedPage: View {
         } else if shown == .albums {
             let tab = MacDownloaded.Tab.albums
             let shownColumns = MacDownloaded.columns(tab)
-            MacColumnList(columns: columns(tab), rows: albums, key: Self.list(tab), hideable: true, selected: $selected,
+            // (U5c) its order from the header, every titled column - the tab's own
+            MacColumnList(columns: columns(tab), rows: albums, key: Self.list(tab), hideable: true, sort: listSort(tab),
+                          selected: $selected,
                           open: { (row: AlbumRow) -> Void in open(row) },
                           menu: { (row: AlbumRow) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
                               // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
@@ -229,7 +322,7 @@ struct MacDownloadedPage: View {
         } else {
             let tab = MacDownloaded.Tab.playlists
             let shownColumns = MacDownloaded.columns(tab)
-            MacColumnList(columns: columns(tab), rows: playlists, key: Self.list(tab), hideable: true,
+            MacColumnList(columns: columns(tab), rows: playlists, key: Self.list(tab), hideable: true, sort: listSort(tab),
                           selected: $selected,
                           open: { (row: PlaylistRow) -> Void in navigation.open(.playlist(PlaylistRoute(id: row.id))) },
                           menu: { (row: PlaylistRow) -> PlaylistRightClick in

@@ -12,6 +12,10 @@ import SwiftUI
 ///   facts, nothing asked for them. A click selects, a double-click or Return opens the album's page; a right-click is
 ///   the album page's •••'s items (AlbumRightClick), as the tiles' is. (The Mac's Row Size) The rows and their covers
 ///   are View > Row Size's: 30 with a 20 cover, 40 with 28, 52 with 40.
+/// - (U5c, notes/ios.md "Sorting from the header (U5c)") Every column sorts from its header, joined to Sort: a click
+///   landing on an order the pop-up names (Title, Artist, Year either way) chooses it there - shared with the phone - and
+///   any other (Title or Artist Z to A, Songs) is this Mac's own, kept beside it (`macOrder`) and ticked at the pop-up's
+///   foot under a line, its face's words; choosing any item above drops it. The Grid reads the same order.
 /// - A selection is the list's alone (R2's review): Grid shows none, so choosing Grid lets it go - nothing unseen is
 ///   Info's, the status bar's or Play's.
 /// - Play plays the album selected once its songs are in hand: they are asked once the selection has rested (200 ms -
@@ -43,6 +47,11 @@ struct MacAlbumsPage: View {
     @State private var selected: String?
     /// The selected album's answer, asked once the selection rests: Play's songs.
     @State private var chosen: AlbumModel?
+    /// (U5c) The Mac-only order - a header's that the Sort pop-up doesn't name, "songs:descending" - kept on this Mac
+    /// beside the shared order (LibraryModel.sort), never read by a phone: "" for none.
+    @AppStorage(MacListOrders.Albums.storageKey) private var macOrder = ""
+    /// (U5c) The albums in the Mac-only order, made once per list, Find's words and order - never as the page is drawn.
+    @State private var sorting = MacListOrders.Kept<SortedKey, [IndexAlbum]>()
 
     /// How long the selection rests before its album is asked for: 200 ms.
     private static let rest: UInt64 = 200_000_000
@@ -69,6 +78,16 @@ struct MacAlbumsPage: View {
         let online: Bool
     }
 
+    /// (U5c) What the albums in a Mac-only order are made from: the scope's list (its serial), the shared order and
+    /// Find's words it was drawn in (LibraryModel.drawn's own key), and the order.
+    struct SortedKey: Equatable {
+        let scope: AlbumScope
+        let serial: Int
+        let sort: AlbumSort
+        let typed: String
+        let mac: MacColumns.Sorted
+    }
+
     var body: some View {
         let rows = self.rows
         // (R2's review) the album playing, read once for every row: the player's song's album
@@ -78,7 +97,9 @@ struct MacAlbumsPage: View {
         } content: {
             if library.layout == .list {
                 // (U5a) its rules drag and its columns hide, kept on this Mac - Yours and All one list
-                MacColumnList(columns: Self.columns, rows: rows, key: "albums", hideable: true, selected: $selected,
+                // (U5c) and its order from the header: every column, joined to the Sort pop-up's
+                MacColumnList(columns: Self.columns, rows: rows, key: "albums", hideable: true, sort: listSort,
+                              selected: $selected,
                               open: { (album: IndexAlbum) -> Void in open(album) },
                               menu: { (album: IndexAlbum) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
                                   // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
@@ -146,16 +167,24 @@ struct MacAlbumsPage: View {
             .font(Typeface.Mac.text(.small))
             .foregroundStyle(DWPalette.t2)
             .accessibilityHidden(true)
-        DWPopUp(words: library.sort.label.titled) {
-            Picker(LibraryWords.sortLabel, selection: $library.sort) {
+        // (U5c) its items as before, none ticked while a Mac-only order is the order - which is the one ticked item at
+        // its foot, under a line, and its face's words; choosing any item above it (the one stored too) drops it
+        let mac = self.mac
+        DWPopUp(words: (foot(mac) ?? library.sort.label).titled) {
+            Picker(LibraryWords.sortLabel, selection: Binding(get: { () -> AlbumSort? in mac == nil ? library.sort : nil },
+                                                              set: { (sort: AlbumSort?) -> Void in chooseSort(sort) })) {
                 ForEach(AlbumSort.allCases, id: \.self) { (sort: AlbumSort) in
-                    Text(sort.label.titled).tag(sort)
+                    Text(sort.label.titled).tag(Optional(sort))
                 }
             }
             .pickerStyle(.inline)
+            if let words = foot(mac) {
+                Divider()
+                Toggle(words.titled, isOn: .constant(true))
+            }
         }
         .accessibilityLabel(LibraryWords.sortLabel)
-        .accessibilityValue(library.sort.label)
+        .accessibilityValue(spoken(mac) ?? library.sort.label)
         DWSegmented(options: LibraryLayout.allCases,
                     words: { (layout: LibraryLayout) -> String in
                         layout == .grid ? LibrarySwitchWords.grid : LibrarySwitchWords.list
@@ -169,8 +198,68 @@ struct MacAlbumsPage: View {
     // MARK: the list
 
     /// The albums listed: the scope's, in the sort chosen, found by Find's words - the groups' runs one after another.
+    /// (U5c) With a Mac-only order, those same albums in it - ties in the sort chosen - made once (`sorting`). The Grid,
+    /// Play, the status bar and Info read these rows, as the list does.
     private var rows: [IndexAlbum] {
-        library.drawn(scope, typed: typed)?.groups.flatMap { (group: DrawnGroup) -> [IndexAlbum] in group.albums } ?? []
+        guard let drawn = library.drawn(scope, typed: typed) else { return [] }
+        guard let mac else { return drawn.groups.flatMap { (group: DrawnGroup) -> [IndexAlbum] in group.albums } }
+        let key = SortedKey(scope: scope, serial: drawn.serial, sort: drawn.sort, typed: drawn.typed, mac: mac)
+        return sorting.value(key) {
+            MacListOrders.Albums.sorted(drawn.albums, found: drawn.view.found, by: mac).map { (place: Int) -> IndexAlbum in
+                drawn.albums[place]
+            }
+        }
+    }
+
+    // MARK: the order (U5c)
+
+    /// The Mac-only order kept: none while the value is empty, unreadable or one the pop-up names.
+    private var mac: MacColumns.Sorted? { MacListOrders.Albums.mac(macOrder) }
+
+    /// The header's order: the arrow on the Mac-only order's column, else the shared order's (none for Recently Added),
+    /// and a column's click choosing the next.
+    private var listSort: MacListSort {
+        let mac = self.mac
+        return MacListSort(kinds: MacListOrders.Albums.kinds, sorted: mac ?? MacListOrders.Albums.arrow(library.sort),
+                           clicked: { (key: String) -> Void in clicked(key) })
+    }
+
+    /// A header clicked: the shared order it lands on (set, the Mac-only one cleared) or a Mac-only one (kept, the
+    /// shared order left as it was).
+    private func clicked(_ key: String) {
+        switch MacListOrders.Albums.landed(key, sort: library.sort, mac: mac) {
+        case .shared(let sort):
+            library.sort = sort
+            macOrder = ""
+        case .macOnly(let sorted):
+            macOrder = MacListOrders.written(sorted)
+        case nil:
+            break
+        }
+    }
+
+    /// An item of the pop-up chosen - the one stored too: it, and no Mac-only order.
+    private func chooseSort(_ sort: AlbumSort?) {
+        guard let sort else { return }
+        if library.sort != sort { library.sort = sort }
+        macOrder = ""
+    }
+
+    /// The pop-up's foot item, and its face, while a Mac-only order is the order: "Songs, Most First".
+    private func foot(_ mac: MacColumns.Sorted?) -> String? {
+        guard let mac, let kind = MacListOrders.Albums.kinds[mac.key] else { return nil }
+        return MacListOrders.foot(Self.title(mac.key), kind, mac.direction)
+    }
+
+    /// The same to VoiceOver: "Songs, most first".
+    private func spoken(_ mac: MacColumns.Sorted?) -> String? {
+        guard let mac, let kind = MacListOrders.Albums.kinds[mac.key] else { return nil }
+        return MacListOrders.spoken(Self.title(mac.key), kind, mac.direction)
+    }
+
+    /// A column's title, by its key.
+    private static func title(_ key: String) -> String {
+        columns.first { (column: MacListColumn) -> Bool in column.key == key }?.title ?? ""
     }
 
     /// The album selected - in List alone: Grid shows none (R2's review).

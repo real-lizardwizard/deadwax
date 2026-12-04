@@ -394,14 +394,16 @@ def test_the_macs_band_toolbar_and_status():
 def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
     mac = flat(bare(source(MAC_PAGE)))
     table = body(mac, "@ViewBuilder private var discography: some View {")
-    #? (U5a) its rules drag and its columns hide, kept on this Mac as one list for every artist (tests/test_ios_mac_columns)
+    #? (U5a) its rules drag and its columns hide, kept on this Mac as one list for every artist - (U5c) and it sorts
+    #? from its header (tests/test_ios_mac_columns)
     assert ("MacColumnList(columns: Self.columns, rows: rows, controls: [Self.buttonsColumn], voice: { (row: "
             "ArtistJoin.Row) -> MacRowVoice in voice(row) }, flow: flow(.discography), key: \" \", "
-            "hideable: true, selected: $selected,") in table
+            "hideable: true, sort: listSort, selected: $selected,") in table
     # (R6's review) "Albums" over it, the phone's heading: a row whose end is (since A2) the albums' order
     # (tests/test_ios_lastfm_a2.py holds the pop-up)
     assert "if !rows.isEmpty || desk.theirs != nil { albumsHead }" in table
-    assert "private var albumsHead: some View { sectionHead(ArtistWords.albumsHeading) { DWPopUp(" in mac
+    assert ("private var albumsHead: some View { let mac = self.mac let choice = macChoice(mac) return "
+            "sectionHead(ArtistWords.albumsHeading) { DWPopUp(") in mac
     head = body(mac, "private func sectionHead<")
     assert "HStack(alignment: .firstTextBaseline, spacing: 8) { Text(words.titled)" in head
     assert "Spacer(minLength: 0) trailing() }" in head

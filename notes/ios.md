@@ -17798,7 +17798,8 @@ App/Look, src/ and ui/ - and App/Phone, but for PhoneStrip's `pushes` since the 
   "Navidrome up to date" in the status bar - the album index carries none of them, and a route would be new server
   data.
 - **Left out for now:** the header's sort caret (Sort is the toolbar's pop-up, the order the phone shares - a header
-  that sorts would be a second way); group headings in the Mac's lists; Play on the Mac's Artists while offline (an artist's songs come
+  that sorts would be a second way - replaced on 4 Dec by U5c: the header sorts, joined to Sort as one order, see
+  "Sorting from the header (U5c)"); group headings in the Mac's lists; Play on the Mac's Artists while offline (an artist's songs come
   from deadwax); the phone cover's 1-point edge. The Mac's Playlists, Songs and Downloaded are still the phone's pages, under the strip,
   and a swipe from Playlists onto Albums there brings the desk in.
 
@@ -33761,3 +33762,159 @@ other 19 pass, as they should.
 
 **Not verified:** nothing ran on the Mac (deadwax was running, so no smoke run): check 903 now asks for both lines
 dragged in a squeezed Albums staying within a few points of where they were let go.
+
+## Sorting from the header (U5c) (4 Dec)
+
+deadwax-plans/u5-build.md's U5c, with App Design's final answers to U1-U6, built on 4f5ed675 (ios with U5a merged).
+It replaces R2's ruling ("Left out for now: the header's sort caret ... a header that sorts would be a second way",
+in "The redesign, slice R2" above): the header sorts, and on the three lists with a Sort pop-up of their own it is the
+same order as the pop-up's, not a second one. U5a's `sort:` hook (MacListSort) is what each page passes; MacColumnList
+is unchanged. No server change, no route; the app stays 0.13 (13); nothing on a phone changes. The checks are
+docs/ios.md's "Sorting from the header (922-930)".
+
+### What sorts, and how a click lands
+
+- **Five lists pass `sort:`**: Albums, Artists, an artist's Albums (the discography), Downloaded's two tabs and
+  Playlists. Every other MacColumnList passes none - no arrow, a header's click does nothing (check 928;
+  test_five_lists_sort_from_their_header_and_no_other). Every titled data column of those five sorts; the
+  discography's buttons column never does.
+- **The click** (Core's MacListOrders.clicked): another column's first order - text A to Z, everything else
+  descending (Most First, Largest First, Newest First, Longest First, a grouped column's first group) - and the same
+  column again its reverse; a third click is the first again. Ties never move: MacListOrders.order sorts the rows'
+  places by their facts, then by place, so it's total and a tie keeps the order the list had.
+- **Joined to the pop-up** (Albums, Artists, the discography): MacListOrders.<List>.landed turns the click into the
+  shared order it is, where the pop-up names one (`named`), else a Mac-only order (`.macOnly`).
+  - Albums (AlbumSort): Album A to Z is Title (.alphabeticalByName), Artist A to Z is Artist, Year descending and
+    ascending are Year, Newest First and Oldest First. Mac-only: Album and Artist Z to A, Songs either way. Recently
+    Added has no column, so no arrow; a click from it starts at the column's first order.
+  - Artists (ArtistOrder): Artist A to Z is Name, Albums Most First is Most Albums. Mac-only: Artist Z to A, Albums
+    Fewest First, Songs, Plays and Last Played either way.
+  - The discography (AlbumOrder): Year, Newest First is Newest First. Mac-only: Album either way, Year Oldest First,
+    Songs and In Your Library either way. Most Played has no column, so no arrow.
+  A click landing on a shared order sets it (LibraryModel.sort, ArtistsModel.order, the page's `desk.albumOrder.choose`
+  - as the pop-up sets them) and clears the Mac-only order; one landing on a Mac-only order keeps it and leaves the
+  shared order as it was.
+- **The arrow** (answer 11, U5a's DWCaret): the Mac-only order's column; else the shared order's (`arrow`); none for
+  Recently Added and Most Played. Downloaded and Playlists always draw their order's - a column dropped for room or
+  hidden draws none, the order still the order.
+- **Downloaded and Playlists** have no pop-up: the header's order is theirs alone. Downloaded's default is On This
+  Mac, Coming First (`here:descending`), Playlists' Whose, Yours First (`whose:descending`) - today's orders, which
+  the pages hand on untouched (`guard sorted != standing`), never sorted.
+
+### The pop-up's foot, and the single tick
+
+- While a Mac-only order is the order, the pop-up keeps its items and adds one at its foot under a Divider: a Toggle
+  of the order's words (`MacListOrders.foot` - the column's title, a comma, the direction's words: "Plays, Most
+  First"), ticked (`isOn: .constant(true)`); the pop-up's face says the same, and VoiceOver's value the lower-cased
+  ("Plays, most first"). Nothing above it is ticked.
+- **No new selection type was needed.** Albums and Artists keep their Picker(.inline), bound to an Optional of the
+  shared order: it reads nil while a Mac-only order is the order (so no item ticks), and each item is tagged
+  `Optional(sort)`. Choosing any item - the one stored too, which a Picker bound to the plain value would never send -
+  sets it and clears the Mac-only order (`chooseSort`). The discography's items are the phone's AlbumOrderItems
+  (Toggles, ticked by `choice.shown == order`): its AlbumOrderChoice gains one Bool, `footed` (default false), set by
+  the Mac's pop-up alone (`macChoice`), which unticks both items; its `choose` clears the Mac-only order and then
+  chooses as the page does. A phone never sets `footed`.
+
+### What's kept, and where
+
+- **Mac-only orders**, per Mac, beside the shared order and never read by a phone: one `@AppStorage` each, Core's
+  keys - `deadwax-mac-albums-order` (Yours and All one, as the shared order is), `deadwax-mac-artists-order`,
+  `deadwax-mac-artist-albums-order` (every artist one) - "key:direction", "" for none. A value that's unreadable,
+  names a column the list hasn't, or names an order the pop-up has reads as none (`MacListOrders.<List>.mac`).
+- **Downloaded**: `deadwax-mac-downloaded-order`, one JSON object of each tab's order ("albums", "playlists" - sorted
+  keys; a tab it doesn't know dropped when written again). U5: each tab keeps its own. **Playlists**:
+  `deadwax-mac-playlists-order`. Unreadable is the default.
+- The shared orders stay where they were (the phone's keys, per device). Nothing clears any of them at sign-out.
+- **The sorted rows, made once** (MacListOrders.Kept, a page's `@State` - its `sorts` counted in Core): each page's
+  rows in a Mac-only (or a non-default) order are made only when what they were made from changes:
+  - Albums `sorting`: (scope, the drawn shelf's serial, its sort, Find's words, the order) - LibraryModel.drawn's own
+    key - to the albums; with no Mac-only order the rows are drawn.groups, as before.
+  - Artists `sorting`: (ArtistsModel's drawn artists - its kept arrays, compared at once while nothing changed -
+    what's found of them, the totals' answer `totalsOf`, the order) to the artists.
+  - The discography, Downloaded's two tabs (`sortingAlbums`, `sortingPlaylists`) and Playlists: (the rows' ids in
+    the list's own order, their facts in the sorted column, the order) to the rows' places. The facts are read as
+    the page is drawn (a map, no sort - the discography's Songs from the answer in hand); the places are sorted only
+    when ids, facts or order change.
+  The list, the Grid (Albums and Artists), the selection's Play and Info, the status bar, ↑ ↓ Home End and Return
+  (the discography's `ids(.discography)` and `pressed`) all read the page's one `rows`. Shuffle is the scope's
+  Library Shuffle and an artist's Play their albums in hand, neither the list - as before.
+
+### The answers as built (U1-U6)
+
+- **U1** Playlists' Length: a new kind `.length`, Longest First / Shortest First, first Longest First. Missing where
+  the column draws nothing (no seconds).
+- **U2** The discography's In Your Library sorts as a grouped column - the rows the column marks (ArtistPage.marked,
+  MBArtistPage.marked) first, then the rest, each in the page's order beneath; ascending the rest first.
+- **U3** `.grouped(first:last:)`, worded by each column's pair: Coming First / Here First (Downloaded's On This Mac:
+  coming, didn't come, here), Yours First / Yours Last (Whose: yours, shared, files; In Your Library), On This Mac
+  First / On This Mac Last (Playlists' On This Mac: downloaded, on its way or partial, none - its words follow
+  Platform.device, "On This Phone First" on an iPhone, as its title does). Descending is the first group first; the
+  arrow points down for it.
+- **U4** The discography's header sorts whether or not the pop-up is drawn (Last.fm's, A2); where it isn't, the arrow
+  alone says the order.
+- **U5** Downloaded's tabs each keep their own order, in one value.
+- **U6** In a Mac-only order a missing value (words that fold to nothing, no number, NaN) goes last both ways; the
+  shared orders are Shelf's and ArtistShelf's, unchanged. Where they disagree with their Mac-only reverse
+  (MacListOrdersTests whereASharedOrderAndItsMacReverseDisagreeAboutBlanks): Title A to Z (and Artist, and Artists'
+  Name) puts a blank title among the `#` names - first of them - while Album Z to A puts it last; Most Albums counts
+  an artist with no album count as none (in place among the zeros), while Albums Fewest First puts them last. Year's
+  two directions are both shared and agree (undated last); the discography's Year Oldest First (Mac-only) puts the
+  undated last, as Newest First does. An artist never played (Plays 0, no Last Played) is missing: last both ways.
+- **Optional dimmed columns** (a column shown but not sortable) were not built - every titled column of the five
+  sorts - so 907 stands as it is.
+
+### Flow mode
+
+The discography flows in its page (`flow:`): MacColumnList sets `sortedFrom` only `if flow == nil` (U5a), so a click
+there remembers no ids and its reorder scrolls nothing; the page scrolls only to bring a selection that moved into
+view (`bring`, from the three selections' onChange) - never for an order. Albums', Artists', Downloaded's and
+Playlists' boxes bring the selection back into view once their rows come back reordered (U5a's answer 12).
+
+### Phone-shared files
+
+- ios/App/Artist/AlbumOrderMenu.swift: `var footed = false` on AlbumOrderChoice (with its doc comment), and
+  AlbumOrderItems' Toggle reads `choice.shown == order && !choice.footed` - false on every phone choice, so its ticks
+  are as before.
+- LibraryModel.swift and ArtistsModel.swift are unchanged; AlbumSort, ArtistOrder and AlbumOrder's cases and vectors
+  are untouched; MacColumns.Kind gains `.length` and `.grouped`, and stops being CaseIterable (MacColumnsTests' loop
+  over the kinds names its four; the new pairs are MacListOrdersTests').
+
+### Tests
+
+- **Core**, MacListOrdersTests (18): the click for every kind; the new words (and "On This Phone First" on an
+  iPhone); the foot's words, titled; each joined list's table row by row with its arrows (every AlbumSort,
+  ArtistOrder and AlbumOrder case - Recently Added and Most Played none); the kept order's codec and keys (none of the
+  phone's); the comparators - total, ties in place, missing last both ways - and U6's disagreements; over the
+  Library's shelves fixture (every sort and Find: the phone's drawn rows unchanged, each Mac-only order a reordering
+  of them checked pair by pair), the artists' and the discography's fixtures (ArtistVectors.joined); Playlists'
+  default against PlaylistVectors' own groups; Downloaded's per-tab codec, its columns MacDownloaded.columns' own;
+  Kept made once per key. DownloadShelf is the App's (DownloadsScreen.swift), so Core has no vectors of it: the
+  default is never sorted (pinned by source), and the group comparator is checked on a list of today's shape.
+- **Title Case**: the foot's words in the table, by hand (`MacListOrders.foot`); the sites file lists the three new
+  pop-up faces and their foot Toggles.
+- **Source** (test_ios_mac_columns.py, its U5c section): the foot item only under a Divider and only with a Mac-only
+  order, one Toggle per page; choosing any item and a shared click clear it, a Mac-only click only sets it; the arrow
+  the Mac-only order's else the shared order's; each page's one sort inside its Kept's `value`, and the rest of the
+  page reading `rows`; flow mode never remembers ids and the artist page scrolls only for a selection; one
+  @AppStorage per page under Core's deadwax-mac- keys, no UserDefaults, nothing in LibraryModel or ArtistsModel;
+  the phone's pickers and AlbumOrderItems as before, `footed:` set only by MacArtistPage; Downloaded and Playlists
+  today's order until a click. U5a's test that no page passed `sort:` is now
+  test_five_lists_sort_from_their_header_and_no_other. Pins moved: test_ios_lastfm_a2.py (AlbumOrderItems, the Mac's
+  albumsHead), test_ios_artist_look.py (the discography's call, albumsHead's opening), test_ios_album_look.py
+  (Playlists' call).
+- Named for the source tests' sake: Landed's Mac-only case is `.macOnly` (a bare `.mac` reads as a device to
+  test_the_app_hands_core_the_device_for_its_words), and the pop-up's choice is `chooseSort` (the pages' `choose` is
+  the selection's, which test_ios_library_look and test_ios_speed_a read).
+
+**Mutations, each applied alone, caught and put back:**
+- A click landing on a shared order that keeps the Mac-only order (`macOrder = ""` dropped from Albums' `.shared`
+  case): test_choosing_any_item_drops_the_mac_only_order_and_so_does_a_click_landing_on_a_shared_one.
+- A reverse the wrong way (numbers' `(x < y) == up` made `!=`): five tests, 1607 issues - the comparators', Playlists'
+  and Artists' facts, U6's, and the shelves fixture's (1600). The last only once its albums were given song counts:
+  shelves.json carries none, so Songs was a column all missing and the first run passed it; the test now sorts Songs
+  over the same albums with counts (ties among them, some missing).
+- A tie that shuffles (the tie-break `a < b` made `a > b`): eight tests, 2254 issues - every fixture test among them.
+- A sort in flow mode that scrolls (`if flow == nil` dropped before `sortedFrom`): test_a_sort_in_flow_mode_leaves_
+  the_page_where_it_is, and U5a's test_the_sorted_column_draws_macoss_arrow.
+
+**Not verified:** nothing ran on the Mac (no smoke run): every check of 922-930 is James's.

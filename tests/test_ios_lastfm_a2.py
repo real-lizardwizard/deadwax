@@ -92,12 +92,13 @@ def test_the_order_is_the_devices_written_where_it_is_read():
         "artists.albumOrder = order if order == .played { model.choseMostPlayed() }")
     assert inner(code(PAGE_MODEL), "func choseMostPlayed() {") == "arrival?.visit.chose(lastfm)"
     # (A2's review) every item's tap chooses its order - the ticked one's too: a Picker never sets the value it shows,
-    # so Newest first couldn't be chosen while the visit drew it with Most played stored
+    # so Newest first couldn't be chosen while the visit drew it with Most played stored - (U5c) and none ticked while
+    # the Mac's discography is in a Mac-only order (`footed`, set by the Mac's pop-up alone - tests/test_ios_mac_columns)
     menu = code(MENU)
     assert inner(menu, "struct AlbumOrderItems: View {") == (
         "let choice: AlbumOrderChoice var body: some View { ForEach(AlbumOrder.allCases, id: \\.self) { (order: "
-        "AlbumOrder) in Toggle(order.words.titled, isOn: Binding(get: { choice.shown == order }, set: { (_: Bool) -> Void in "
-        "choice.choose(order) })) } }")
+        "AlbumOrder) in Toggle(order.words.titled, isOn: Binding(get: { choice.shown == order && !choice.footed }, set: "
+        "{ (_: Bool) -> Void in choice.choose(order) })) } }")
     assert "Picker(" not in menu
     # the menu's choice the order drawn from, only with Last.fm on: else newest first
     assert ("let shown = model.albumsShown(rows, chosen: lastfmOn ? artists.albumOrder : .newest, page: taskKey, "
@@ -138,13 +139,15 @@ def test_most_played_is_offered_only_with_albums_by_plays_and_its_room_held():
     assert inner(head, "private func albumsHead(_ counts: ArtistPageFacts.Counts, choice: AlbumOrderChoice) -> some View {") == (
         "ArtistSectionHead(words: ArtistWords.albumsHeading, count: ArtistPageFacts.heading(counts), spoken: "
         "ArtistPageFacts.headingSpoken(counts)) { AlbumOrderMenu(choice: choice) } .padding(.top, 4)")
-    # the Mac's: a pop-up showing the order drawn, the same items, its room the same rule
+    # the Mac's: a pop-up showing the order drawn, the same items, its room the same rule - (U5c) and, while the
+    # discography is in a Mac-only order from its header, that order at its foot under a line (tests/test_ios_mac_columns)
     mac = code(MAC_PAGE)
     assert inner(mac, "private var albumsHead: some View {") == (
-        "sectionHead(ArtistWords.albumsHeading) { DWPopUp(words: desk.albumOrder.shown.words.titled, size: .small) { "
-        "AlbumOrderItems(choice: desk.albumOrder) } .help(LastfmWords.sortAlbums) "
-        ".accessibilityLabel(LastfmWords.sortAlbums) .accessibilityValue(desk.albumOrder.shown.words) "
-        ".albumOrderRoom(desk.albumOrder) }")
+        "let mac = self.mac let choice = macChoice(mac) return sectionHead(ArtistWords.albumsHeading) { "
+        "DWPopUp(words: (foot(mac) ?? desk.albumOrder.shown.words).titled, size: .small) { "
+        "AlbumOrderItems(choice: choice) if let words = foot(mac) { Divider() Toggle(words.titled, isOn: "
+        ".constant(true)) } } .help(LastfmWords.sortAlbums) .accessibilityLabel(LastfmWords.sortAlbums) "
+        ".accessibilityValue(spoken(mac) ?? desk.albumOrder.shown.words) .albumOrderRoom(desk.albumOrder) }")
     # the menu's words Core's, one place each
     words = core("LastfmWords.swift")
     for line in ('public static let sortAlbums = "Sort albums"', 'public static let newestFirst = "Newest first"',

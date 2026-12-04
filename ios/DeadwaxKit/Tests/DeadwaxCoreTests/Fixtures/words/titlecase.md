@@ -593,6 +593,9 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacDock.Words.heading | Selected artist | Selected Artist |
 | MacDock.Words.heading | Selected song | Selected Song |
 | MacDock.Words.heading | Playing | Playing |
+| MacListOrders.foot | Album, Z to A | Album, Z to A |
+| MacListOrders.foot | Last played, Oldest First | Last Played, Oldest First |
+| MacListOrders.foot | In your library, Yours First | In Your Library, Yours First |
 | MacMenu.words | Settings… | Settings… |
 | MacMenu.words | Find | Find |
 | MacMenu.words | Refresh | Refresh |

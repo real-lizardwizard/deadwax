@@ -364,14 +364,14 @@ menus and keys, and these differences.
   the album's own artist. Every other row is faintly striped; click a row to light it, ↑ and ↓ move it, ⌘↑ and ⌘↓ go to
   the first and the last, Return or a double-click opens it, and right-clicking an album's row gives the album's menu,
   as a cover's does. Drag the line between two column headings to size the columns, and right-click the headings to
-  hide one (see **Columns** below). **Play** plays the lit album, or the lit artist's songs, once they've come - dimmed until then;
+  hide one (see **Columns** below); click a heading to sort by it (see **Sorting from the headings** below). **Play** plays the lit album, or the lit artist's songs, once they've come - dimmed until then;
   in Grid nothing is lit (choosing Grid lets the lit row go), so Play is dimmed there, and holding the pointer over it
   says to select one in List. **Shuffle** shuffles your library (All's, the collection), in Grid as in List. Grid or
   List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or albums - each counted
   once) are listed, and "1 selected", are in the status bar along the foot. **Playlists** is a list in columns too:
   **Playlist**, **Songs**, **Length**, **Whose** ("Yours", the owner's name, or "From a file"), **Changed** (Last
   played's words) and **On This Mac** (a chip once it's downloaded, else how far its download has got) - yours first,
-  then those shared with you, then those from files. On a page too narrow for them all, Whose and Changed are left
+  then those shared with you, then those from files, until you click a heading. On a page too narrow for them all, Whose and Changed are left
   out, so the name always has room - at the widths you've given the columns, so a wider Whose leaves them out sooner. Its toolbar has **New Playlist…**, **Play** and **Shuffle** for the lit playlist
   (dimmed until its songs have come - offline, only its songs on this Mac - and only while it's listed: a playlist
   **Find** hides is let go) and **Find in playlists**; right-click a row for its menu; the status bar counts those
@@ -426,7 +426,8 @@ menus and keys, and these differences.
   **Similar Artists** ([from Last.fm](#artists)), a row of round pictures that two fingers on a trackpad scroll
   sideways, with **See All** for a grid of them all.
   Double-click or Return plays from a song or opens an album - a
-  double-click on a row's buttons is the buttons', not the row's; right-click one of yours for its menu. The tables are part of the page, which scrolls as one; ↑ and ↓ move through the table you last
+  double-click on a row's buttons is the buttons', not the row's; right-click one of yours for its menu. Click a
+  heading of Albums to sort them by it (see **Sorting from the headings**) - the page stays where it is. The tables are part of the page, which scrolls as one; ↑ and ↓ move through the table you last
   clicked, bringing its row into view. VoiceOver reads an album's row as one - "Low, 1977, in your library, FLAC" - its
   Play, Open and Get as its actions. The status bar: "16 albums", "6 in your library", "59 songs".
   **Downloaded** is the Mac's own since the new look: **Albums | Playlists**, **Remove All…** (which asks first) and
@@ -436,8 +437,9 @@ menus and keys, and these differences.
   last song came (today, yesterday, 4 days ago, 21 Nov). Double-click or Return opens it, right-click for its page's
   ••• items; the status bar says how many albums, songs and how much are on this Mac, how many are downloading, and
   the free space. The full Downloads page - Download your library, other accounts' downloads, what didn't download -
-  is Settings' **Downloading and Downloaded…**. The Downloaded list has no sort, grid or index down the edge: it's a
-  table, the albums still coming first.
+  is Settings' **Downloading and Downloaded…**. The Downloaded list has no grid or index down the edge: it's a
+  table, the albums still coming first until you click a heading to sort by it (see **Sorting from the headings**) -
+  each tab keeping its own order.
   **Settings** is one page of boxes since the new look, the phone's pages row for row: **Playback** (Gapless, a fact;
   Normalization; **Open the EQ**, the side panel's), **Getting Albums** (the three, and Confirm before cancelling),
   **This Mac** (what's downloaded, the free space, Storage limit, Download over, **Show Downloaded**, **Downloading and
@@ -657,6 +659,31 @@ The rest of the differences:
   Columns - until there's room for them again. With VoiceOver on, each heading is read
   on its own, and a column that sizes can be widened or narrowed 10 points at a time with VoiceOver's adjust (as a
   slider's).
+- **Sorting from the headings.** On Albums, Artists, Playlists, Downloaded (each tab) and an artist's Albums, click
+  any titled column's heading to sort the list by it; click it again for the other way, and again to go back. A
+  column's first click is A to Z for words, **Most First** for Songs, Albums and Plays, **Largest First** for Size,
+  **Newest First** for Year, Last Played and Changed, **Longest First** for Length, **Coming
+  First** for Downloaded's On This Mac (what's still coming, then what didn't come, then what's here), **Yours First**
+  for Whose and In Your Library, and **On This Mac First** for Playlists' On This Mac. The sorted heading has a small
+  arrow after its word, pointing up for A to Z and the "first" orders that start small or old (Oldest, Fewest,
+  Smallest, Shortest First, and Here First, Yours Last, On This Mac Last), down for the rest. Rows that tie stay in
+  the order they had; in an order of this Mac's own (below) a row with nothing in the column - an artist you've never
+  played, a playlist never changed - goes last either way. On Albums, Artists and an artist's Albums the headings and
+  **Sort** are one order: a click that lands on one of the pop-up's orders (the phone's own) chooses it there, as
+  choosing it in the pop-up does - Albums' **Album** A to Z is **Title**, **Artist** A to Z is **Artist**,
+  **Year** either way **Year, Newest First** or **Oldest First**; Artists' **Artist** A to Z is **Name** and
+  **Albums** Most First is **Most Albums**; an artist's **Year** Newest First is **Newest First**. Any other (Songs,
+  Plays, Album Z to A...) is the Mac's alone, kept beside the pop-up's choice, which it leaves as it was: the pop-up
+  says it ("Songs, Most First") and has it as a last item under a line, ticked, with nothing above it ticked;
+  choosing any item above it - the one chosen before too - goes back to that. **Recently Added** and **Most Played**
+  have no column, so no arrow.
+  Downloaded starts on On This Mac, Coming First, and Playlists on Whose, Yours First - the orders they always had.
+  Every order is kept on this Mac, after you quit and whoever signs in. The rest of the page follows the list: the
+  Grid's tiles are in the same order, ↑ and ↓ move through it, and the lit row stays lit and is brought into view -
+  except on an artist's page, which stays where it is. A column hidden, or left out for room, keeps its order without
+  its arrow. The other lists - an album's or a playlist's songs, Top Songs, Your Most Played, Edit album's lists, Get,
+  Needs a look and People - don't sort from their headings. With VoiceOver on, a heading that sorts is read as a
+  heading and a button, the sorted one with its order ("sorted, newest first").
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
   typed (Artist images, a playlist's Edit), Escape asks too. Where Close doesn't ask, Escape does nothing
   while you've typed something Close would throw away - Add a person's passwords, Reset password's, Which artist is
@@ -1957,7 +1984,9 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
   plays for first, most first, each line led by them ("4.1M plays · 2015 · in your library" - at the
   accessibility text sizes (Larger Accessibility Sizes) the line takes two lines, so the plays are never the part cut off; on the Mac at the end of
   In your library, kept whole), then the ties and the rest newest first. Studio only and Everything still decide which albums
-  are listed; Most played only orders them. Where Last.fm counts listeners rather than plays for an artist's albums,
+  are listed; Most played only orders them. On the Mac the Albums' headings sort them too (see **Sorting from the
+  headings** under [The Mac app](#the-mac-app)): Year, Newest First is Newest First, and any other order a heading gives is the
+  Mac's alone - the pop-up's last item, under a line - leaving the choice above as it was. Where Last.fm counts listeners rather than plays for an artist's albums,
   the line says listeners ("1.2M listeners").
 - An album's plays are Last.fm's for that release (by its MusicBrainz id), or else for an album of its title (as the
   similar artists' names are compared). Two of Last.fm's albums that are one row ("Currents" and "Currents (B-Sides)")
@@ -9959,6 +9988,41 @@ on the phones changes. The Mac on macOS 15 or later (and both phones for 921), a
   controls and its scroll bar beside the panel. With VoiceOver, find **Sidebar width** and **Side panel
   width**: each reads its width and adjusts 10 points a step. Then on Green Anole, and on Ethan's phone: open
   deadwax, play something, open Now Playing, its queue and lyrics, and the Library - nothing has changed.
+
+#### Sorting from the header (922-930)
+
+The Mac's Albums, Artists, an artist's Albums, Downloaded (both tabs) and Playlists sort from a click on a column's
+heading, with an arrow on the sorted one; on the first three the headings and the Sort pop-up are one order, and an
+order the pop-up doesn't have is this Mac's own (see **Sorting from the headings** in [The Mac app](#the-mac-app)).
+Any deadwax; the Mac on macOS 15 or later; any account; a window 1280 wide or more.
+
+- **922 Albums.** **Not done yet.** Albums in List. Click **Year**: newest first, the arrow on Year pointing down, the
+  Sort pop-up saying Year, Newest First. Click it again: oldest first, the arrow up, the pop-up Year, Oldest First.
+  Click **Album**: A to Z, the arrow up, the pop-up Title. Click it again: Z to A, the arrow down, and the pop-up says
+  Album, Z to A - open it: that's a last item under a line, ticked, and nothing above it is. Choose Artist: the last
+  item goes, the arrow moves to Artist pointing up.
+- **923 Songs, and Recently Added.** **Not done yet.** Click **Songs**: most first, the arrow down, the pop-up Songs,
+  Most First; again, fewest first. Choose Recently Added in the pop-up: no arrow anywhere.
+- **924 Artists.** **Not done yet.** Every column sorts: Artist (A to Z, then Z to A), Albums, Songs and Plays (most
+  first, then fewest), Last Played (newest first, then oldest). Artist's first click and Albums' first click move the
+  pop-up to Name and Most Albums; the others show at the pop-up's foot. Say where artists you've never played go.
+- **925 An artist's Albums.** **Not done yet.** On an artist with a long discography, scroll half-way down the page
+  and click **Year**: oldest first, the arrow up - and the page stays where it was. Album and Songs sort the same way,
+  and In Your Library (yours first, then the rest). With Most Played chosen (where Last.fm offers it), no arrow.
+- **926 Downloaded and Playlists.** **Not done yet.** On each, every titled column sorts, and a second click reverses.
+  At first the arrow is on On This Mac (Downloaded) and Whose (Playlists), pointing down, in today's order; click it to
+  reverse it, and again to have today's order back. Downloaded's two tabs keep their own order. Quit and reopen: every
+  order is as you left it, the pop-ups too.
+- **927 The selection across a sort.** **Not done yet.** Select an album far down Albums, then click Year: it's still
+  selected and scrolled into view. ↓ goes to the next one in the new order, and Info stays on it.
+- **928 Never sorted.** **Not done yet.** A click on the headings of a playlist, an album, an artist's Top Songs and
+  Your most played, Tags, Release, Get, Needs a look, the folder list and People does nothing, and no arrow shows.
+- **929 The Grid follows.** **Not done yet.** Sort Albums by Songs (a Mac-only order) in List, then switch to Grid: the
+  tiles are in the same order. The same on Artists with Plays.
+- **930 VoiceOver, and the phones.** **Not done yet.** With VoiceOver on, each sortable heading is read as a heading
+  and a button, and the sorted one says its order ("sorted, newest first"). On Green Anole, then on Ethan's phone (or
+  "not done yet"): the Library's and an artist's Sort pickers have the same items as before and the phone's own order -
+  nothing chosen on the Mac changes it.
 
 ## What it can't do yet
 

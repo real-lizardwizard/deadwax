@@ -15,6 +15,10 @@ import UIKit
 ///   ArtistTotals (its albums whose album artist is theirs), made once per answer, never in the body; nothing is asked
 ///   for them. A click selects, a double-click or Return opens their page. Last played's words are read against a
 ///   `now` set as the page shows and again at each day's change (R2's review), never once per cell.
+/// - (U5c, notes/ios.md "Sorting from the header (U5c)") Every column sorts from its header, joined to Sort: Artist A to
+///   Z is Name and Albums Most First is Most Albums - chosen there, shared with the phone - and any other (Artist Z to
+///   A, Albums Fewest First, Songs, Plays, Last Played) is this Mac's own, kept beside it (`macOrder`) and ticked at
+///   the pop-up's foot under a line, its face's words; choosing any item above drops it. The Grid reads the same order.
 /// - A selection is the list's alone (R2's review): choosing Grid lets it go.
 /// - Play plays every album of theirs once their songs are in hand: asked once the selection has rested (200 ms), as
 ///   their page asks (ArtistPageModel), Play dimmed until they are settled - the tap calls the player with them,
@@ -48,6 +52,13 @@ struct MacArtistsPage: View {
     @State private var chosen: ArtistPageModel?
     /// Each artist's totals over the scope's album index (ArtistTotals), made once per answer.
     @State private var totals: [String: ArtistTotal] = [:]
+    /// (U5c) The answer `totals` were made from - what the artists in a Mac-only order are made again on.
+    @State private var totalsOf: ArtistTotalsKey?
+    /// (U5c) The Mac-only order - a header's that the Sort pop-up doesn't name, "plays:descending" - kept on this Mac
+    /// beside the shared order (ArtistsModel.order), never read by a phone: "" for none.
+    @AppStorage(MacListOrders.Artists.storageKey) private var macOrder = ""
+    /// (U5c) The artists in the Mac-only order, made once per list drawn, totals and order - never as the page is drawn.
+    @State private var sorting = MacListOrders.Kept<SortedKey, [Artist]>()
     /// (R2's review) Now, for Last played's words: read as the page shows and again at each day's change - and a
     /// clock's or a time zone's (UIKit's significant time change) - so a list left open overnight never says "today" of
     /// yesterday's plays.
@@ -80,6 +91,16 @@ struct MacArtistsPage: View {
         let online: Bool
     }
 
+    /// (U5c) What the artists in a Mac-only order are made from: the artists drawn (ArtistsModel's, kept there - so
+    /// the same arrays while nothing changed, compared at once), what's found of them in the shared order, the totals'
+    /// answer, and the order.
+    struct SortedKey: Equatable {
+        let artists: [Artist]
+        let found: [Int]
+        let totals: ArtistTotalsKey?
+        let mac: MacColumns.Sorted
+    }
+
     /// Their own artists - Your artists - with a library of your own on your scope.
     private var yours: Bool { server.access.hasLibrary && scope == .yours }
 
@@ -92,7 +113,9 @@ struct MacArtistsPage: View {
                 // (Pins) a right-click is Pin or Unpin alone: an artist's row had none before, and their page's ••• is
                 // its own - (U7a-3) and its picture's VoiceOver action, Show Picture Full Screen
                 // (U5a) its rules drag and its columns hide, kept on this Mac - Yours and All one list
-                MacColumnList(columns: Self.columns, rows: rows, key: "artists", hideable: true, selected: $selected,
+                // (U5c) and its order from the header: every column, joined to the Sort pop-up's
+                MacColumnList(columns: Self.columns, rows: rows, key: "artists", hideable: true, sort: listSort,
+                              selected: $selected,
                               open: { (artist: Artist) -> Void in open(artist) },
                               menu: { (artist: Artist) -> ModifiedContent<ArtistPinRightClick, FullSizeAction> in
                                   ArtistPinRightClick(artist: artist)
@@ -124,6 +147,7 @@ struct MacArtistsPage: View {
         }
         .task(id: ArtistTotalsKey(scope: scope, serial: library.shelves[scope]?.serial)) {
             totals = ArtistTotals.of(library.albums(scope)?.albums ?? [])
+            totalsOf = ArtistTotalsKey(scope: scope, serial: library.shelves[scope]?.serial)
         }
         .task(id: ChosenKey(person: server.person, selected: selected, online: reachability.online)) {
             // (R2's review) asked once the selection has rested: ↑ and ↓ passing rows ask for none of them
@@ -169,16 +193,24 @@ struct MacArtistsPage: View {
             .font(Typeface.Mac.text(.small))
             .foregroundStyle(DWPalette.t2)
             .accessibilityHidden(true)
-        DWPopUp(words: artists.order.label.titled) {
-            Picker(ArtistWords.sortLabel, selection: $artists.order) {
+        // (U5c) its items as before, none ticked while a Mac-only order is the order - which is the one ticked item at
+        // its foot, under a line, and its face's words; choosing any item above it (the one stored too) drops it
+        let mac = self.mac
+        DWPopUp(words: (foot(mac) ?? artists.order.label).titled) {
+            Picker(ArtistWords.sortLabel, selection: Binding(get: { () -> ArtistOrder? in mac == nil ? artists.order : nil },
+                                                             set: { (order: ArtistOrder?) -> Void in chooseSort(order) })) {
                 ForEach(ArtistOrder.allCases, id: \.self) { (order: ArtistOrder) in
-                    Text(order.label.titled).tag(order)
+                    Text(order.label.titled).tag(Optional(order))
                 }
             }
             .pickerStyle(.inline)
+            if let words = foot(mac) {
+                Divider()
+                Toggle(words.titled, isOn: .constant(true))
+            }
         }
         .accessibilityLabel(ArtistWords.sortLabel)
-        .accessibilityValue(artists.order.label)
+        .accessibilityValue(spoken(mac) ?? artists.order.label)
         DWSegmented(options: LibraryLayout.allCases,
                     words: { (layout: LibraryLayout) -> String in
                         layout == .grid ? LibrarySwitchWords.grid : LibrarySwitchWords.list
@@ -201,9 +233,69 @@ struct MacArtistsPage: View {
         return reachability.online ? nil : artists.drawnHere(downloads.downloadedAlbums, typed: typed)
     }
 
-    /// The artists listed - the groups' runs one after another.
+    /// The artists listed - the groups' runs one after another. (U5c) With a Mac-only order, those same artists in it -
+    /// ties in the order chosen - made once (`sorting`). The Grid, Play, the status bar and Info read these rows, as the
+    /// list does.
     private var rows: [Artist] {
-        drawn?.groups.flatMap { (group: DrawnArtistGroup) -> [Artist] in group.artists } ?? []
+        guard let drawn else { return [] }
+        guard let mac else { return drawn.groups.flatMap { (group: DrawnArtistGroup) -> [Artist] in group.artists } }
+        let totals = self.totals
+        let key = SortedKey(artists: drawn.artists, found: drawn.view.found, totals: totalsOf, mac: mac)
+        return sorting.value(key) {
+            MacListOrders.Artists.sorted(drawn.artists, found: drawn.view.found, totals: totals, by: mac)
+                .map { (place: Int) -> Artist in drawn.artists[place] }
+        }
+    }
+
+    // MARK: the order (U5c)
+
+    /// The Mac-only order kept: none while the value is empty, unreadable or one the pop-up names.
+    private var mac: MacColumns.Sorted? { MacListOrders.Artists.mac(macOrder) }
+
+    /// The header's order: the arrow on the Mac-only order's column, else the shared order's, and a column's click
+    /// choosing the next.
+    private var listSort: MacListSort {
+        let mac = self.mac
+        return MacListSort(kinds: MacListOrders.Artists.kinds, sorted: mac ?? MacListOrders.Artists.arrow(artists.order),
+                           clicked: { (key: String) -> Void in clicked(key) })
+    }
+
+    /// A header clicked: the shared order it lands on (set, the Mac-only one cleared) or a Mac-only one (kept, the
+    /// shared order left as it was).
+    private func clicked(_ key: String) {
+        switch MacListOrders.Artists.landed(key, order: artists.order, mac: mac) {
+        case .shared(let order):
+            artists.order = order
+            macOrder = ""
+        case .macOnly(let sorted):
+            macOrder = MacListOrders.written(sorted)
+        case nil:
+            break
+        }
+    }
+
+    /// An item of the pop-up chosen - the one stored too: it, and no Mac-only order.
+    private func chooseSort(_ order: ArtistOrder?) {
+        guard let order else { return }
+        if artists.order != order { artists.order = order }
+        macOrder = ""
+    }
+
+    /// The pop-up's foot item, and its face, while a Mac-only order is the order: "Plays, Most First".
+    private func foot(_ mac: MacColumns.Sorted?) -> String? {
+        guard let mac, let kind = MacListOrders.Artists.kinds[mac.key] else { return nil }
+        return MacListOrders.foot(Self.title(mac.key), kind, mac.direction)
+    }
+
+    /// The same to VoiceOver: "Plays, most first".
+    private func spoken(_ mac: MacColumns.Sorted?) -> String? {
+        guard let mac, let kind = MacListOrders.Artists.kinds[mac.key] else { return nil }
+        return MacListOrders.spoken(Self.title(mac.key), kind, mac.direction)
+    }
+
+    /// A column's title, by its key.
+    private static func title(_ key: String) -> String {
+        columns.first { (column: MacListColumn) -> Bool in column.key == key }?.title ?? ""
     }
 
     /// The artist selected - in List alone: Grid shows none (R2's review).

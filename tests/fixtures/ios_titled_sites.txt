@@ -379,6 +379,7 @@ Mac/Album/MacPlaylistPage.swift | PlaylistWords.addToAPlaylistRow | table: Playl
 Mac/Album/MacPlaylistPage.swift | PlaylistWords.edit | table: PlaylistWords.edit
 Mac/Album/MacPlaylistPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Album/MacPlaylistPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Artist/MacArtistPage.swift | (foot(mac) ?? desk.albumOrder.shown.words) | table: MacListOrders.foot, AlbumOrder.words
 Mac/Artist/MacArtistPage.swift | AboutWords.heading | table: AboutWords.heading
 Mac/Artist/MacArtistPage.swift | ArtistManageWords.imagesItem | table: ArtistManageWords.imagesItem
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.actions | empty
@@ -407,7 +408,7 @@ Mac/Artist/MacArtistPage.swift | MacAlbumFacts.Words.title | table: MacAlbumFact
 Mac/Artist/MacArtistPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Artist/MacArtistPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
 Mac/Artist/MacArtistPage.swift | current) { ArtistManageWords.moveItem($0) } | table: ArtistManageWords.moveItem
-Mac/Artist/MacArtistPage.swift | desk.albumOrder.shown.words | table: AlbumOrder.words
+Mac/Artist/MacArtistPage.swift | words | table: MacListOrders.foot
 Mac/Artist/MacArtistPage.swift | words | component
 Mac/Artist/MacArtistPage.swift | words | helper
 Mac/Components/MacColumnList.swift | MacMenu.Words.resetColumns | table: MacMenu.Words.resetColumns
@@ -486,14 +487,16 @@ Mac/Edit/MacTagsTab.swift | section.group.rawValue | table: TrackInspector.Group
 Mac/Frame/MacPage.swift | MacSidebar.label(.playlists) | table: MacSidebar.label
 Mac/Frame/MacPage.swift | MacSidebar.label(row) | table: MacSidebar.label
 Mac/Frame/MacPage.swift | tab.title | table: App: AppTab.title
+Mac/Library/MacAlbumsPage.swift | (foot(mac) ?? library.sort.label) | table: MacListOrders.foot, AlbumSort.label
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.album | table: LibraryColumnWords.album
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.artist | table: LibraryColumnWords.artist
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.songs | table: LibraryColumnWords.songs
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.year | table: LibraryColumnWords.year
 Mac/Library/MacAlbumsPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Library/MacAlbumsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
-Mac/Library/MacAlbumsPage.swift | library.sort.label | table: AlbumSort.label
 Mac/Library/MacAlbumsPage.swift | sort.label | table: AlbumSort.label
+Mac/Library/MacAlbumsPage.swift | words | table: MacListOrders.foot
+Mac/Library/MacArtistsPage.swift | (foot(mac) ?? artists.order.label) | table: MacListOrders.foot, ArtistOrder.label
 Mac/Library/MacArtistsPage.swift | LibraryColumnWords.albums | table: LibraryColumnWords.albums
 Mac/Library/MacArtistsPage.swift | LibraryColumnWords.artist | table: LibraryColumnWords.artist
 Mac/Library/MacArtistsPage.swift | LibraryColumnWords.lastPlayed | table: LibraryColumnWords.lastPlayed
@@ -501,8 +504,8 @@ Mac/Library/MacArtistsPage.swift | LibraryColumnWords.plays | table: LibraryColu
 Mac/Library/MacArtistsPage.swift | LibraryColumnWords.songs | table: LibraryColumnWords.songs
 Mac/Library/MacArtistsPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Library/MacArtistsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
-Mac/Library/MacArtistsPage.swift | artists.order.label | table: ArtistOrder.label
 Mac/Library/MacArtistsPage.swift | order.label | table: ArtistOrder.label
+Mac/Library/MacArtistsPage.swift | words | table: MacListOrders.foot
 Mac/Library/MacPlaylistsPage.swift | MacAlbumFacts.playlistTitle(column, device: Platform.device) | table: MacAlbumFacts.playlistTitle
 Mac/Library/MacPlaylistsPage.swift | PlaylistWords.newPlaylistRow | table: PlaylistWords.newPlaylistRow
 Mac/Library/MacPlaylistsPage.swift | PlaylistWords.play | table: PlaylistWords.play

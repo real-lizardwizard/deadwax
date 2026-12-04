@@ -518,7 +518,9 @@ import Testing
     // MARK: answers 9, 11 and 19 - the order's words and arrow
 
     @Test func theOrdersWordsAreTheFourPairsAndTheArrowIsMacOSs() {
-        let words = MacColumns.Kind.allCases.flatMap { (kind: MacColumns.Kind) -> [String] in
+        // (U5c) answer 9's four kinds, listed: Kind has U1's length and U3's grouped beside them now (MacListOrdersTests)
+        let four: [MacColumns.Kind] = [.text, .count, .size, .date]
+        let words = four.flatMap { (kind: MacColumns.Kind) -> [String] in
             [MacColumns.words(kind, .ascending), MacColumns.words(kind, .descending)]
         }
         #expect(words == ["A to Z", "Z to A", "Fewest First", "Most First", "Smallest First", "Largest First",

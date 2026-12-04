@@ -18,6 +18,9 @@ import SwiftUI
 ///   rows are 40 tall with a 28 cover - (the Mac's Row Size) View > Row Size's Medium; Small (30 with 20) is the
 ///   default, and Large 52 with 40. Playlist's least grows with the cover (MacAlbumFacts.playlistLeast(_:)), so its
 ///   name keeps its room.
+/// - (U5c, notes/ios.md "Sorting from the header (U5c)") Every column sorts from its header, the order kept on this Mac
+///   (`orderKept`); Whose, Yours First - the groups above - until one is clicked, and Yours Last their reverse. A column
+///   left out for room, or hidden, keeps its order with no arrow drawn.
 /// - Play and Shuffle play the playlist selected once its songs are in hand: asked once the selection has rested (200
 ///   ms), as its page asks them (PlaylistPageModel), Play and Shuffle dimmed until they come - the tap calls the player
 ///   with them, nothing awaited (PlayerModel.play(playlist:)). (R5's review) Only a playlist listed: the selection lets
@@ -50,6 +53,19 @@ struct MacPlaylistsPage: View {
     @State private var shown = false
     /// The day Changed is read against: taken again at a day's change.
     @State private var now = ArtistTotals.now()
+    /// (U5c) The order from the header, kept on this Mac: Whose, yours first - today's order - until a header is clicked.
+    @AppStorage(MacListOrders.Playlists.storageKey) private var orderKept = ""
+    /// (U5c) The playlists' places in that order, made once per rows, their facts in the sorted column and order -
+    /// never as the page is drawn.
+    @State private var sorting = MacListOrders.Kept<SortedKey, [Int]>()
+
+    /// (U5c) What the places are made from: the playlists' ids in today's order (and Find's), their facts in the sorted
+    /// column, and the order.
+    struct SortedKey: Equatable {
+        let ids: [String]
+        let facts: [MacListOrders.Fact]
+        let sorted: MacColumns.Sorted
+    }
 
     /// How long the selection rests before its playlist is asked for: 200 ms.
     private static let rest: UInt64 = 200_000_000
@@ -162,11 +178,37 @@ struct MacPlaylistsPage: View {
     // MARK: the list
 
     /// The playlists listed: those Find finds, yours first, then shared with you, then from files - offline with no list
-    /// in hand, those downloaded to this Mac.
+    /// in hand, those downloaded to this Mac. (U5c) In the header's order: today's as they come; any other, their places
+    /// made once (`sorting`), ties in today's order. Play, Shuffle, the status bar and Info read these rows.
     private var rows: [Playlist] {
         let list = playlists.list ?? (reachability.online ? [] : PlaylistDownloads.shelf(downloads.playlists.kept))
         let groups = PlaylistRules.groups(PlaylistRules.found(list, typed: typed))
-        return groups.yours + groups.shared + groups.files
+        let today = groups.yours + groups.shared + groups.files
+        let sorted = order
+        guard sorted != MacListOrders.Playlists.standing else { return today }
+        let downloads = downloads
+        let facts = MacListOrders.Playlists.facts(today, key: sorted.key) { (id: String) -> Int in
+            MacListOrders.Playlists.onDevice(downloads.playlistState(id))
+        }
+        let places = sorting.value(SortedKey(ids: today.map(\.id), facts: facts, sorted: sorted)) {
+            MacListOrders.order(facts, sorted.direction)
+        }
+        return places.map { (place: Int) -> Playlist in today[place] }
+    }
+
+    // MARK: the order (U5c)
+
+    /// The order kept, else today's (Whose, yours first).
+    private var order: MacColumns.Sorted { MacListOrders.Playlists.order(orderKept) }
+
+    /// The header: the arrow on the order's column - a column dropped for room, or hidden, draws none, the order still
+    /// the order - and a column's click choosing the next.
+    private var listSort: MacListSort {
+        let kinds = MacListOrders.Playlists.kinds(device: Platform.device)
+        return MacListSort(kinds: kinds, sorted: order, clicked: { (key: String) -> Void in
+            guard let kind = kinds[key] else { return }
+            orderKept = MacListOrders.written(MacListOrders.clicked(key, kind: kind, now: order))
+        })
     }
 
     private func selectedPlaylist(_ rows: [Playlist]) -> Playlist? {
@@ -203,8 +245,9 @@ struct MacPlaylistsPage: View {
                 GeometryReader { (room: GeometryProxy) in
                     let shown = Self.handed(width: Double(room.size.width), size: rowSize,
                                             kept: MacColumnStore.shared.kept(Self.list))
+                    // (U5c) and its order from the header, every titled column
                     MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true,
-                                  selected: $selected,
+                                  sort: listSort, selected: $selected,
                                   open: { (playlist: Playlist) -> Void in open(playlist) },
                                   menu: { (playlist: Playlist) -> PlaylistRightClick in
                                       PlaylistRightClick(route: PlaylistRoute(playlist))

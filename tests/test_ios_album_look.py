@@ -356,7 +356,9 @@ def test_the_macs_columns_are_the_drawings():
     # hide (tests/test_ios_mac_columns.py holds `handed`)
     assert ("GeometryReader { (room: GeometryProxy) in let shown = Self.handed(width: Double(room.size.width), size: "
             "rowSize, kept: MacColumnStore.shared.kept(Self.list))") in lists
-    assert "MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true, selected: $selected," in lists
+    # - (U5c) and its order from the header (tests/test_ios_mac_columns.py holds it)
+    assert ("MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true, sort: listSort, "
+            "selected: $selected,") in lists
     assert "if shown.indices.contains(column) { cell(playlist, shown[column]) }" in lists
     assert ("MacListColumn(title: MacAlbumFacts.playlistTitle(column, device: Platform.device), width: "
             "MacAlbumFacts.playlistWidth(column), key: column.rawValue)") in lists
