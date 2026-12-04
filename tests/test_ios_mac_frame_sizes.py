@@ -157,7 +157,9 @@ def test_the_sizes_are_macLooks_and_name_no_number_of_their_own():
 def test_the_strip_lies_inside_the_part_it_sizes():
     """(Answer 16) The strip that drags an edge is MacLook.edgeHandle (8) wide and lies inside the part it sizes, from
     its rule: within the sidebar's own trailing padding (10), and within every inset the panel's tabs and pages keep
-    from its left edge - so no row, tab or control is under it, and none of the page is."""
+    from its left edge - so none of the page is under it, nor the sidebar's rows, nor the panel's tabs or controls.
+    (U5b's review) A Queue row's cell gives the strip its empty inset, and a docked Lyrics line (LyricsView's Button,
+    phone-shared, its hit area from the panel's edge) its first 8 points; check 921 clicks a line's words."""
     handle = look("edgeHandle")
     side = bare(source(SIDEBAR))
     trailing = float(re.search(r"\.padding\(EdgeInsets\(top: 12, leading: 10, bottom: 8, trailing: (\d+)\)\)",
@@ -228,11 +230,14 @@ def test_a_drag_moves_only_the_widths_and_keeps_once_as_it_ends():
                              ("private var panelEdge: some View {", "keep(panel:", "panelDrag")):
         part = body(frame, edge)
         moved = part[part.index("dragged:"):part.index("ended:")]
-        ended = part[part.index("ended:"):part.index("stepped:")]
+        ended = part[part.index("ended:"):part.index("cancelled:")]
+        cancelled = part[part.index("cancelled:"):part.index("stepped:")]
         stepped = part[part.index("stepped:"):]
         assert "frameSizes.keep(" not in moved and f"{drag} = MacFrameSizes." in moved
         assert ended.count("frameSizes.keep(") == 1 and kept in ended and f"{drag} = nil" in ended
         assert ended.index("frameSizes.keep(") < ended.index(f"{drag} = nil")
+        # (U5b's review, fix 1) a drag cancelled keeps nothing and lets its width go
+        assert "frameSizes.keep(" not in cancelled and f"{drag} = nil" in cancelled
         assert stepped.count("frameSizes.keep(") == 1 and kept in stepped and drag not in stepped
     sidebar = body(frame, "private var sidebarEdge: some View {")
     assert "MacFrameSizes.sidebarDragged(from: frameSizes.sidebarWidth, by: by)" in sidebar
@@ -243,6 +248,58 @@ def test_a_drag_moves_only_the_widths_and_keeps_once_as_it_ends():
     assert "MacFrameSizes.panelStepped(from: drawn, wider: wider, page: pageWidth)" in panel
     # the widths are kept nowhere else: only the edges' ends and steps write them
     assert frame.count("frameSizes.keep(") == 4
+
+
+def test_a_drag_cancelled_leaves_the_edge_unlit_and_its_width_as_kept():
+    """(U5b's review, fix 1, as App Design ruled) SwiftUI calls no `onEnded` for a drag cancelled - its strip taken
+    away under it (Escape, a tab's key or the Queue ending closing the panel; ⌃⌘S putting the sidebar away) - so a drag
+    width cleared only there stayed: the edge lit as it came back and the part drawn at the drag's width (the
+    sidebar's feeding the crossing). FrameEdge holds the travel in `@GestureState` - put back to nil however the drag
+    stops - and reports that as `cancelled`, as its going does: the part's drag width let go and the edge unlit."""
+    frame = bare(source(FRAME))
+    edge = body(frame, "struct FrameEdge: View {")
+    assert "@GestureState private var travel: Double?" in edge and "let cancelled: () -> Void" in edge
+    gesture = edge[edge.index(".gesture(DragGesture("):edge.index(".onEnded {")]
+    assert (".updating($travel) { (drag: DragGesture.Value, held: inout Double?, _: inout Transaction) -> Void in\n"
+            "                        held = Double(drag.translation.width)\n") in gesture
+    assert ".onChange(of: travel == nil) { (_: Bool, released: Bool) -> Void in\n            if released { letGo() }" \
+        in edge
+    assert ".onDisappear { letGo() }" in edge
+    let_go = body(edge, "private func letGo() {")
+    # unlit - the hover let go as the drag width is - and the part's drag width let go
+    assert "if over == part { over = nil }" in let_go and "cancelled()" in let_go
+    assert let_go.count("cancelled()") == 1 and edge.count("letGo()") == 3
+    for edge_view, drag in (("private var sidebarEdge: some View {", "sidebarDrag"),
+                            ("private var panelEdge: some View {", "panelDrag")):
+        part = body(frame, edge_view)
+        cancelled = part[part.index("cancelled: { () -> Void in"):part.index("stepped:")]
+        assert flat(cancelled) == f"cancelled: {{ () -> Void in {drag} = nil }}, ", cancelled
+        # lit while it drags: the drag width let go is the edge unlit
+        assert f"{drag} != nil" in part
+
+
+def test_a_capped_drawer_keeps_only_a_width_it_moved_to():
+    """(U5b's review, fix 2) A drawer in a small window is drawn narrower than the width kept, and a drag or a step on
+    its edge starts from the width drawn: one that ends there - held at the cap, or back where it began - keeps nothing,
+    so the width kept stands (MacFrameSizes.panelKept; Core's aCappedDrawerKeepsOnlyAWidthItMovedTo holds App Design's
+    cases: 520 kept, drawn 460 at 880 with the sidebar at 220 - a drag to 440 keeps 440, one or a step ending at 460
+    keeps nothing). The sidebar has no cap - drawn at the width kept in every window - so the store's own guard is the
+    same rule for it."""
+    frame = bare(source(FRAME))
+    panel = body(frame, "private var panelEdge: some View {")
+    ended = panel[panel.index("ended:"):panel.index("cancelled:")]
+    stepped = panel[panel.index("stepped:"):]
+    assert flat(ended) == ("ended: { (by: Double) -> Void in let to = MacFrameSizes.panelDragged(from: drawn, by: by, "
+                           "page: pageWidth) if let moved = MacFrameSizes.panelKept(to, drawn: drawn) { "
+                           "frameSizes.keep(panel: moved) } panelDrag = nil }, "), ended
+    assert flat(stepped) == ("stepped: { (wider: Bool) -> Void in let to = MacFrameSizes.panelStepped(from: drawn, "
+                             "wider: wider, page: pageWidth) if let moved = MacFrameSizes.panelKept(to, drawn: drawn) { "
+                             "frameSizes.keep(panel: moved) } }) }"), stepped
+    sizes = bare(core("MacFrameSizes.swift"))
+    assert "public static func panelKept(_ to: Double, drawn: Double) -> Double? {\n        to == drawn ? nil : to" in sizes
+    # the sidebar: never drawn but at the width kept, so nothing to hold back - the store writes only a change
+    assert "private var sidebarWidth: Double { sidebarDrag ?? frameSizes.sidebarWidth }" in frame
+    assert "guard held != sidebarWidth else { return }" in bare(source(STORE))
 
 
 def test_the_edge_is_lit_under_the_pointer_and_while_dragged_and_a_click_does_nothing():
@@ -256,7 +313,7 @@ def test_the_edge_is_lit_under_the_pointer_and_while_dragged_and_a_click_does_no
     assert ".onHover { (inside: Bool) -> Void in" in edge
     assert "if inside {\n                        over = part\n                    } else if over == part {" in edge
     # put away under the pointer it hears no leaving: its lighting let go as it goes, so it isn't lit as it comes back
-    assert ".onDisappear { if over == part { over = nil } }" in edge
+    assert ".onDisappear { letGo() }" in edge and "if over == part { over = nil }" in body(edge, "private func letGo() {")
     assert ".gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)" in edge
     assert ".onChanged { (drag: DragGesture.Value) -> Void in dragged(Double(drag.translation.width)) }" in edge
     assert ".onEnded { (drag: DragGesture.Value) -> Void in ended(Double(drag.translation.width)) })" in edge

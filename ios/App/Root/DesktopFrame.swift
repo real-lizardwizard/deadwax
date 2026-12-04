@@ -250,7 +250,10 @@ struct DesktopFrame: View {
     // MARK: the edges that drag (U5b)
 
     /// (U5b, App Design's answers 13, 16 and 19) The sidebar's right edge: dragged, it follows the pointer from 200 to
-    /// 280 - the page beside it following - and is kept as it is let go; VoiceOver adjusts it 10 at a time.
+    /// 280 - the page beside it following - and is kept as it is let go; VoiceOver adjusts it 10 at a time. (U5b's
+    /// review, fix 1) A drag cancelled - ⌃⌘S putting the sidebar away under it - keeps nothing and lets its width go.
+    /// (Fix 2) It has no cap - drawn at the width kept in every window - so the store's own "nothing written when it is
+    /// as it was" keeps only a width it moved to.
     private var sidebarEdge: some View {
         FrameEdge(part: .sidebar, lit: overEdge == .sidebar || sidebarDrag != nil,
                   value: MacFrameSizes.Words.points(sidebarWidth), over: $overEdge,
@@ -261,6 +264,9 @@ struct DesktopFrame: View {
                       frameSizes.keep(sidebar: MacFrameSizes.sidebarDragged(from: frameSizes.sidebarWidth, by: by))
                       sidebarDrag = nil
                   },
+                  cancelled: { () -> Void in
+                      sidebarDrag = nil
+                  },
                   stepped: { (wider: Bool) -> Void in
                       frameSizes.keep(sidebar: MacFrameSizes.sidebarStepped(from: frameSizes.sidebarWidth, wider: wider))
                   })
@@ -268,7 +274,10 @@ struct DesktopFrame: View {
 
     /// (U5b, answers 14, 16 and 19) The side panel's left edge: dragged, it follows the pointer from 400 to 520 - and,
     /// as a drawer, only as far as leaves 200 of the page - and is kept as it is let go, as drawn; VoiceOver adjusts it
-    /// 10 at a time. Dragged from the width drawn as it began.
+    /// 10 at a time. Dragged from the width drawn as it began. (U5b's review, fix 1) A drag cancelled - the panel closed
+    /// under it (Escape, its tab's key, the Queue ending) - keeps nothing and lets its width go. (Fix 2) A drag or a step
+    /// keeps only a width it moved to (MacFrameSizes.panelKept): one ending where it began - a drawer held at its cap -
+    /// leaves the width kept as it was.
     private var panelEdge: some View {
         let drawn = MacFrameSizes.panelDrawn(frameSizes.panelWidth, page: pageWidth)
         return FrameEdge(part: .panel, lit: overEdge == .panel || panelDrag != nil,
@@ -277,11 +286,20 @@ struct DesktopFrame: View {
                              panelDrag = MacFrameSizes.panelDragged(from: drawn, by: by, page: pageWidth)
                          },
                          ended: { (by: Double) -> Void in
-                             frameSizes.keep(panel: MacFrameSizes.panelDragged(from: drawn, by: by, page: pageWidth))
+                             let to = MacFrameSizes.panelDragged(from: drawn, by: by, page: pageWidth)
+                             if let moved = MacFrameSizes.panelKept(to, drawn: drawn) {
+                                 frameSizes.keep(panel: moved)
+                             }
+                             panelDrag = nil
+                         },
+                         cancelled: { () -> Void in
                              panelDrag = nil
                          },
                          stepped: { (wider: Bool) -> Void in
-                             frameSizes.keep(panel: MacFrameSizes.panelStepped(from: drawn, wider: wider, page: pageWidth))
+                             let to = MacFrameSizes.panelStepped(from: drawn, wider: wider, page: pageWidth)
+                             if let moved = MacFrameSizes.panelKept(to, drawn: drawn) {
+                                 frameSizes.keep(panel: moved)
+                             }
                          })
     }
 
@@ -305,16 +323,24 @@ struct DesktopFrame: View {
 /// (The sidebar and the panel drag, U5b - App Design's answers 13-16 and 19 of 4 Dec; notes/ios.md "The sidebar and the
 /// panel drag (U5b)") The strip over the sidebar's right edge or the side panel's left one, MacLook.edgeHandle wide and
 /// as tall as the part, that drags it. It lies inside the part it sizes, from its rule - the sidebar's last 8 are its own
-/// padding, the panel's first 8 its tabs' and pages' inset - so no row, tab or control of the sidebar's, the panel's or
-/// the page's is ever under it.
+/// padding, the panel's first 8 its tabs' and pages' inset - so nothing of the page's is under it, nor any of the
+/// sidebar's rows, nor the panel's tabs or controls. (U5b's review) But the panel's first 8 points are the strip's: a
+/// Queue row's cell gives it its empty inset, and a docked Lyrics line - LyricsView's Button, its hit area and its lit
+/// fill running from the panel's edge (phone-shared, untouched) - its first 8 points. Its words lie well inside.
 ///
-/// - Under the pointer, and while it drags, its rule is lit: drawn in the selection's edge colour (DWPalette.selbd), one
-///   point wide as the rule is, the part's whole height (`.onHover`, as the Queue's keys hear the pointer). No resize
-///   pointer: Catalyst has none to give (SwiftUI's `pointerStyle` is the Mac's alone, unavailable to an iOS app, and
-///   UIKit's pointer shapes are beams and outlines).
+/// - Under the pointer, and while it drags, its rule is lit: drawn in the selection's edge colour (DWPalette.selbd), the
+///   part's whole height (`.onHover`, as the Queue's keys hear the pointer), and one point wide over whatever rule lies
+///   under it - the panel's a hairline, the sidebar's a point. (App Design, U5b's review) With no resize pointer the
+///   lit line is the only cue, so both edges light alike, at the more visible width. No resize pointer: Catalyst has
+///   none to give (SwiftUI's `pointerStyle` is the Mac's alone, unavailable to an iOS app, and UIKit's pointer shapes are
+///   beams and outlines).
 /// - A drag in the window's own space (`.global`), so the strip moving with the edge never moves the drag; reported as
 ///   the pointer's travel since it began, which the frame turns into a width (MacFrameSizes). A press that doesn't move
 ///   is no drag (minimumDistance 1): a click does nothing, and there is no double-click.
+/// - (U5b's review, fix 1) The travel is held in `@GestureState` too, which SwiftUI puts back to nil however the drag
+///   stops - let go (after `ended` has kept its width) or cancelled, when no `ended` comes - and the strip reports
+///   that as `cancelled`: the edge unlit and the part's drag width let go. A strip taken away mid-drag (the panel
+///   closed, the sidebar put away) hears nothing more, so its going says the same.
 /// - To VoiceOver one adjustable element: its name and its width, a step wider or narrower at a time.
 struct FrameEdge: View {
     /// Which edge.
@@ -330,8 +356,12 @@ struct FrameEdge: View {
     /// The pointer's travel since the drag began, to the right positive - as it moves, and as it lets go.
     let dragged: (Double) -> Void
     let ended: (Double) -> Void
+    /// (Fix 1) The drag over without being let go - or over at all, after `ended`: the part's drag width let go.
+    let cancelled: () -> Void
     /// VoiceOver's adjust: a step wider (true) or narrower.
     let stepped: (Bool) -> Void
+    /// (Fix 1) The pointer's travel while a drag runs: nil again - SwiftUI's own doing - as it is let go or cancelled.
+    @GestureState private var travel: Double?
 
     var body: some View {
         ZStack(alignment: part == .sidebar ? .trailing : .leading) {
@@ -346,6 +376,9 @@ struct FrameEdge: View {
                     }
                 }
                 .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .updating($travel) { (drag: DragGesture.Value, held: inout Double?, _: inout Transaction) -> Void in
+                        held = Double(drag.translation.width)
+                    }
                     .onChanged { (drag: DragGesture.Value) -> Void in dragged(Double(drag.translation.width)) }
                     .onEnded { (drag: DragGesture.Value) -> Void in ended(Double(drag.translation.width)) })
             if lit {
@@ -354,8 +387,12 @@ struct FrameEdge: View {
             }
         }
         .frame(maxHeight: .infinity)
-        // put away under the pointer (⌃⌘S, a tab's key, Escape), it hears no leaving: lit again only as it's entered
-        .onDisappear { if over == part { over = nil } }
+        // (fix 1) the travel back to nil: the drag let go or cancelled - unlit, its drag width let go
+        .onChange(of: travel == nil) { (_: Bool, released: Bool) -> Void in
+            if released { letGo() }
+        }
+        // put away under the pointer (⌃⌘S, a tab's key, Escape), it hears no leaving and no cancel: the same
+        .onDisappear { letGo() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(part == .sidebar ? MacFrameSizes.Words.sidebar : MacFrameSizes.Words.panel)
         .accessibilityValue(value)
@@ -366,6 +403,13 @@ struct FrameEdge: View {
             @unknown default: break
             }
         }
+    }
+
+    /// (Fix 1) A drag over, however it stopped, or the strip gone: unlit - lit again only as the pointer enters - and
+    /// the part's drag width let go (`cancelled`; a drag let go has kept its width first, in `ended`).
+    private func letGo() {
+        if over == part { over = nil }
+        cancelled()
     }
 }
 

@@ -114,6 +114,16 @@ public enum MacFrameSizes {
         panelDrawn(from - by, page: page)
     }
 
+    /// (U5b's review, fix 2 - notes/ios.md "U5b's review: the fix round") What a drag or VoiceOver's step on the side
+    /// panel's edge keeps: `to`, the width it ends at - or nothing when that is the width drawn as it began (`drawn`). A
+    /// drawer in a small window is drawn narrower than the width kept (`panelDrawn`), and a drag or a step starts there:
+    /// one that ends where it began, or held at that cap, would otherwise keep the cap and lose the width kept. (The
+    /// sidebar has no cap - it is drawn at the width kept in every window - so the store's own "nothing written when it
+    /// is as it was" is the same rule for it.)
+    public static func panelKept(_ to: Double, drawn: Double) -> Double? {
+        to == drawn ? nil : to
+    }
+
     /// (Answer 19) VoiceOver's adjust on the sidebar's edge: a step wider or narrower, held as a drag is.
     public static func sidebarStepped(from: Double, wider: Bool) -> Double {
         sidebarDragged(from: from, by: wider ? MacLook.edgeStep : -MacLook.edgeStep)

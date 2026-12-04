@@ -204,6 +204,26 @@ import Testing
         #expect(MacFrameSizes.panelStepped(from: 400, wider: true, page: 600) == 400)
     }
 
+    /// (U5b's review, fix 2) A drag or a step on a drawer held narrower than kept keeps only a width it moved to: App
+    /// Design's cases - 520 kept, drawn 460 in an 880 window with the sidebar at 220.
+    @Test func aCappedDrawerKeepsOnlyAWidthItMovedTo() {
+        let kept = 520.0
+        let page = MacFrameSizes.page(window: MacFrame.smallestWidth, sidebar: MacLook.sidebarWidth, shown: true)
+        let drawn = MacFrameSizes.panelDrawn(kept, page: page)
+        #expect(page == 660 && drawn == 460)
+        // a drag narrower, to 440: 440 kept
+        #expect(MacFrameSizes.panelKept(MacFrameSizes.panelDragged(from: drawn, by: 20, page: page), drawn: drawn) == 440)
+        // a drag that ends at 460 - wider, held at the cap, or back where it began: nothing kept, 520 stands
+        #expect(MacFrameSizes.panelKept(MacFrameSizes.panelDragged(from: drawn, by: -100, page: page), drawn: drawn) == nil)
+        #expect(MacFrameSizes.panelKept(MacFrameSizes.panelDragged(from: drawn, by: 0, page: page), drawn: drawn) == nil)
+        // VoiceOver's step wider, held at 460: nothing kept; narrower: 450 kept
+        #expect(MacFrameSizes.panelKept(MacFrameSizes.panelStepped(from: drawn, wider: true, page: page), drawn: drawn) == nil)
+        #expect(MacFrameSizes.panelKept(MacFrameSizes.panelStepped(from: drawn, wider: false, page: page), drawn: drawn) == 450)
+        // uncapped, as before: a drag from 400 to 450 keeps 450, one back to 400 keeps nothing
+        #expect(MacFrameSizes.panelKept(MacFrameSizes.panelDragged(from: 400, by: -50, page: 1060), drawn: 400) == 450)
+        #expect(MacFrameSizes.panelKept(400, drawn: 400) == nil)
+    }
+
     @Test func voiceOversWords() {
         #expect(MacFrameSizes.Words.sidebar == "Sidebar width")
         #expect(MacFrameSizes.Words.panel == "Side panel width")

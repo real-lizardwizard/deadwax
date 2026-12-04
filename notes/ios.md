@@ -33225,15 +33225,20 @@ DeadwaxAudio or the player's files). The checks are docs/ios.md's "The sidebar a
   which the app has, and neither was built here. So the handle shows itself by its rule: `FrameEdge`
   (DesktopFrame.swift) is a strip MacLook.edgeHandle (8) wide, as tall as the part, whose `.onHover` (as the Queue's
   keys hear the pointer) and drag light the part's rule - DWRule in DWPalette.selbd, one point wide, drawn over the
-  rule there (`allowsHitTesting(false)`). The strip lies INSIDE the part it sizes, from its rule: the sidebar's last 8
+  rule there (`allowsHitTesting(false)`) - (App Design, at U5b's review) one point on both edges, over whatever rule
+  lies under it, the panel's a hairline and the sidebar's a point: with no resize pointer the lit line is the only
+  cue, so both light alike, at the more visible width. The strip lies INSIDE the part it sizes, from its rule: the sidebar's last 8
   of its own 10-point trailing padding (so MacSidebarView is untouched and its scroller and rows sit left of it); the
   panel's first 8 from its rule, inside every inset its tabs and pages keep (folder tabs 10, DockLook.rowInset 8, rowSide
-  10, headerSide 12, lyricsHeader 14, side 16). So no control of the sidebar's, the panel's or the page's is under it,
-  and the page's own scroller beside a column is never covered. The drag is a `DragGesture(minimumDistance: 1,
+  10, headerSide 12, lyricsHeader 14, side 16). So nothing of the page's is under it - its own scroller beside a
+  column is never covered - nor the sidebar's rows, nor the panel's tabs or controls. (Corrected at U5b's review) But
+  the panel's first 8 points are the strip's: a Queue row's cell gives it its empty inset, and a docked Lyrics line -
+  LyricsView's Button, phone-shared and untouched, whose hit area and lit fill run from the panel's edge
+  (LyricsView.swift's `dockedLine`) - its first 8 points; the line's words lie well inside. The drag is a `DragGesture(minimumDistance: 1,
   coordinateSpace: .global)`: the window's space, so the strip moving with the edge never moves the drag; a press that
   doesn't move is no drag, and there is no click or double-click action. Put away under the pointer (⌃⌘S, a tab's key,
   Escape) a strip hears no leaving, so it lets its lighting go as it disappears (`.onDisappear`) - else it would come
-  back lit.
+  back lit. (Not enough: a drag cancelled that way left its drag width too - see "U5b's review: the fix round".)
 - **17, the tab kept, never Sources.** AppNavigation's `macPanel` is written as it changes (`deadwax-mac-panel-tab`, the
   tab's rawValue, "" while closed - so `reset()`'s `macPanel = nil` at a sign-out is kept as closed, `reset()` itself
   unchanged) and read back as the app opens through `MacFrameSizes.tab(saved:)`, which opens nothing for a tab this
@@ -33326,3 +33331,71 @@ that a press on the strip doesn't reach a Queue row's cell under its first 8 poi
 points are the strip's), whether the scroll wheel over the strip still scrolls the panel's list beneath it (it may
 not, for the same reason), that VoiceOver finds and adjusts the two edges, and how long a restored Queue says Nothing
 playing - checks 912-921. Mac smoke run: not done (James's app running).
+
+## U5b's review: the fix round (4 Dec)
+
+U5b's review, and App Design's rulings on it (4 Dec), which win over the section above where they differ. One commit
+on f56aa3aa. Nothing on the phone changes; no diff to LyricsView, DeadwaxAudio or the player's files.
+
+**1. A cancelled drag left an edge lit and its width stuck.** `sidebarDrag` and `panelDrag` were cleared only in
+`ended:`, and SwiftUI calls no `onEnded` for a drag cancelled - its view taken away mid-drag: the panel closed under
+it (Escape, its tab's key, the Queue ending - `queueEnded`), the sidebar put away (⌃⌘S). Opened again, the edge was
+lit and the part drawn at the drag's width (a stuck sidebar width feeding the crossing too). **Now, as App Design
+ruled:** FrameEdge holds the travel in `@GestureState private var travel: Double?` (`.updating`), which SwiftUI puts
+back to nil however the drag stops, and reports that (`.onChange(of: travel == nil)`) as `cancelled`, through
+`letGo()`: the hover let go (`over = nil`) and the part's drag width let go (`sidebarDrag = nil` / `panelDrag = nil`) -
+so the edge is unlit, not only the width. A drag let go keeps its width in `ended` as before, then lets go the same
+way. **A strip taken away mid-drag hears no onChange** - a removed view runs nothing more - so its `.onDisappear` calls
+the same `letGo()`: in the very cases the review named (the panel closed, the sidebar put away) it is the going that
+clears it; the `@GestureState` reset covers a drag the system cancels with the strip still there. Unseen: the order of
+`onEnded` and the reset's onChange as a drag is let go (if the reset came first, the width drawn would fall back to
+the kept one for a frame before `ended` kept the new one - SwiftUI runs gesture callbacks before the view update that
+observes the state, so it shouldn't). Test: test_ios_mac_frame_sizes.py's
+test_a_drag_cancelled_leaves_the_edge_unlit_and_its_width_as_kept (and test_a_drag_moves_only_the_widths_and_keeps_once_as_it_ends,
+which now slices `cancelled:` out: it keeps nothing).
+
+**2. A drag or a VoiceOver step on a capped drawer rewrote the kept width downward.** Both start from `drawn`, the
+width drawn - in a small window capped at the page less 200 - and kept whatever they ended at, so a drag that ended
+where it began (or wider, held at the cap) kept the cap. **Now** `MacFrameSizes.panelKept(_:drawn:)` keeps only a
+width the drag or step moved to: nil when it ends at the width drawn as it began. App Design's cases (Core's
+aCappedDrawerKeepsOnlyAWidthItMovedTo): 520 kept, drawn 460 in an 880 window with the sidebar at 220 - a drag
+narrower to 440 keeps 440; a drag ending at 460 (wider, held at the cap, or back where it began) and a step wider
+keep nothing, and 520 stands; a step narrower keeps 450. DesktopFrame's `ended:` and `stepped:` keep through it
+(test_a_capped_drawer_keeps_only_a_width_it_moved_to). **The sidebar can't be capped:** it is drawn at the width kept
+in every window (`sidebarDrag ?? frameSizes.sidebarWidth`, held 200-280; the smallest window, 880, leaves the page 600
+at its widest), so a drag or a step starts from the width kept, and MacFrameStore's own `guard held != sidebarWidth` is
+the same rule - nothing more to build.
+
+**3. The lit line: no code change.** App Design: both edges light one point wide, over whatever rule lies under it -
+the panel's a hairline, the sidebar's a point - since with no resize pointer the lit line is the only cue, so both
+light the same, at the more visible width. This replaces answer 16's "as the rule is"; FrameEdge's comment says so.
+
+**4. Lyrics' lines under the strip: wording only.** A docked synced line is a Button whose hit area and selbg fill run
+from the panel's left edge (LyricsView.swift's `dockedLine`), so the strip takes its first 8 points; LyricsView is
+phone-shared and stays untouched. FrameEdge's comment, test_the_strip_lies_inside_the_part_it_sizes's and this file no
+longer say no row is under the strip. Check 921 clicks a line's words.
+
+**5. Docs:** the side panel's crossing sentence says a narrower sidebar brings the 1280 point in (1260 at 200), not only
+a wider part moving it out; check 916 asks for it.
+
+**6. MacDock.swift's header** said "MacLook.panelWidth (400) wide": now "400 to 520 wide (MacFrameSizes)" - that line only.
+
+**Checks folded in, no new numbers** (U5c keeps 922-930): 912 - the scroll wheel over each edge (does the list beside
+it still scroll, and does it matter), the two lit lines looking alike, ⌃⌘S mid-drag and letting go outside the window;
+915 - Escape and the Queue's key mid-drag, letting go outside the window; 916 - 1260 with the sidebar at 200; 917 - a
+drag and a step on the capped drawer keeping nothing unless moved; 921 - a Lyrics line's words. The Queue ending
+mid-drag needs no check of its own: it closes the panel, which is the strip's going (fix 1's test).
+
+**Known, not fixed:** with a restored tab, a launch in a window that isn't 1280 wide may flash the wrong panel style
+for a frame - DesktopFrame's `@State width` starts at MacFrame.openingWidth (1280) until `onGeometryChange` reads the
+window. Fixed if James sees it.
+
+**Mutations** (each applied, the tests named failing, put back byte for byte). Fix 1: the travel's reset unheard (no
+`.onChange(of: travel == nil)`), and the travel not held (no `.updating`) - each caught by
+test_a_drag_cancelled_leaves_the_edge_unlit_and_its_width_as_kept; a cancelled sidebar drag, and a cancelled panel
+drag, keeping its width (that test and test_a_drag_moves_only_the_widths_and_keeps_once_as_it_ends); a cancel leaving
+the edge lit (`letGo` not clearing `over`), and the strip's going only unlighting it (`.onDisappear` back as it was) -
+each caught by that test and test_the_edge_is_lit_under_the_pointer_and_while_dragged_and_a_click_does_nothing. Fix
+2: a drag, and a step, on a capped drawer keeping the cap (DesktopFrame keeping unconditionally) - each caught by
+test_a_capped_drawer_keeps_only_a_width_it_moved_to; `panelKept` keeping where it began - caught by Core's
+aCappedDrawerKeepsOnlyAWidthItMovedTo and that source test.

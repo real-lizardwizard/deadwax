@@ -2,7 +2,7 @@ import Foundation
 
 // The Mac's side panel as a dock of folder tabs (the Mac redesign, slice R3 - notes/ios.md "The redesign, slice R3: the
 // side panel's tabs; the Now Playing sheet"; dw.css's .panel and .tabs, Albums.dc.html and Get.dc.html): Queue, Lyrics,
-// Info and EQ, and Sources while a Get page is open - one tab at a time, MacLook.panelWidth (400) wide, beside the page
+// Info and EQ, and Sources while a Get page is open - one tab at a time, 400 to 520 wide (MacFrameSizes), beside the page
 // in a window 1280 wide or more and over the page's right edge below that (MacFrame.panelStyle). Never modal.
 //
 // Three of its tabs are the web's three panels (MacFrame.Panel's upnext, lyrics and info - `Tab.panel`), and keep the
