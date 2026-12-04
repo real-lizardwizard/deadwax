@@ -50,6 +50,11 @@ struct MacListColumn: Equatable {
 ///   the list's follows, a double-click opening nothing. The rows the page has ticked are drawn in the selection's look
 ///   (.row.on); the row selected - the cursor, which ↑ ↓ move and Return opens - in its edge alone over that, or over a
 ///   row's own ground. VoiceOver's action is the page's click then, not the opening.
+/// - (Speed B - notes/ios.md "Speed B: what's redrawn (4 Dec)") The lines, the rows the keys move through, the stripes and
+///   each row's place are built once for the rows and the headings (Core's MacTable.Layouts, kept in `built`) - made
+///   again only when the rows' ids, their order or the headings change, never as the selection moves. Only ids are
+///   kept: each row drawn is read from `rows` as the page hands them now, so a row whose words change under its id is
+///   drawn as it is now.
 struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View where Row.ID == String {
     let columns: [MacListColumn]
     let rows: [Row]
@@ -73,6 +78,8 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     @FocusState private var focused: Bool
     /// (The Mac's Row Size) How tall each row is: View > Row Size's, as this Mac keeps it.
     @Environment(\.macRowSize) private var rowSize
+    /// (Speed B) The list's layout, built once for its rows and headings - and, as a section of a page, its lines' keys.
+    @State private var built = MacListBuilt()
 
     var body: some View {
         if let flow {
@@ -84,13 +91,9 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
 
     /// The list in a box of its own - every page's but a page that scrolls itself: the body before R6's review, as it was.
     @ViewBuilder private var box: some View {
-        let drawn = lines ?? rows.map { (row: Row) -> MacTable.Line<String> in .row(row.id) }
-        // the keys move through the rows alone, in the order drawn
-        let ids = lines.map { (given: [MacTable.Line<String>]) -> [String] in MacTable.rows(given) }
-            ?? rows.map { (row: Row) -> String in row.id }
-        let stripes = MacTable.stripes(drawn)
-        let byID = Dictionary(rows.map { (row: Row) -> (String, Row) in (row.id, row) },
-                              uniquingKeysWith: { (first: Row, _: Row) -> Row in first })
+        // (Speed B) the lines, the keys' rows (the rows alone, in the order drawn), the stripes and each row's place:
+        // the list's own, made again only as its rows' ids or its headings change - each row read from `rows` now
+        let layout = built.layouts.layout(rows, lines: lines)
         GeometryReader { (room: GeometryProxy) in
             let widths = MacTable.widths(columns.map { (column: MacListColumn) -> MacTable.Width in column.width },
                                          total: Double(room.size.width))
@@ -99,13 +102,13 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                 ScrollViewReader { (proxy: ScrollViewProxy) in
                     ScrollView(.vertical) {
                         LazyVStack(spacing: 0) {
-                            ForEach(Array(drawn.enumerated()), id: \.element) { (at: Int, item: MacTable.Line<String>) in
-                                switch item {
+                            ForEach(layout.placed, id: \.line) { (placed: MacTable.Layout.Placed) in
+                                switch placed.line {
                                 case .group(let title):
                                     heading(title)
                                 case .row(let id):
-                                    if let row = byID[id] {
-                                        line(row, striped: at < stripes.count && stripes[at], widths: widths)
+                                    if let row = layout.row(id, in: rows) {
+                                        line(row, striped: layout.striped(placed.at), widths: widths)
                                             .modifier(menu(row))
                                             .id(row.id)
                                     }
@@ -129,8 +132,8 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
-        .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: ids) }
-        .onChange(of: ids) { (_: [String], now: [String]) -> Void in
+        .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: layout.ids) }
+        .onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in
             let kept = MacTable.kept(selected, in: now)
             if kept != selected { selected = kept }
         }
@@ -143,23 +146,20 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     /// ForEach's own identity, which a lazy stack scrolls to before the row is made. The page hears the keys, keeps the
     /// selection among the rows and brings it into view (MacListFlow); a click here tells it (`flow.clicked`).
     @ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {
-        let drawn = lines ?? rows.map { (row: Row) -> MacTable.Line<String> in .row(row.id) }
-        let stripes = MacTable.stripes(drawn)
-        let byID = Dictionary(rows.map { (row: Row) -> (String, Row) in (row.id, row) },
-                              uniquingKeysWith: { (first: Row, _: Row) -> Row in first })
+        // (Speed B) the list's layout and its lines' keys, each made again only as its rows' ids, its headings or its
+        // name change - each row read from `rows` now
+        let layout = built.layouts.layout(rows, lines: lines)
         let widths = MacTable.widths(columns.map { (column: MacListColumn) -> MacTable.Width in column.width },
                                      total: flow.width)
-        let keyed = drawn.enumerated().map { (at: Int, item: MacTable.Line<String>) -> MacListFlow.Keyed in
-            MacListFlow.Keyed(id: flow.key(item, at: at), at: at, item: item)
-        }
+        let keyed = built.keyed(layout, flow: flow)
         header(widths)
         ForEach(keyed) { (entry: MacListFlow.Keyed) in
             switch entry.item {
             case .group(let title):
                 heading(title)
             case .row(let id):
-                if let row = byID[id] {
-                    line(row, striped: entry.at < stripes.count && stripes[entry.at], widths: widths)
+                if let row = layout.row(id, in: rows) {
+                    line(row, striped: layout.striped(entry.at), widths: widths)
                         .modifier(menu(row))
                 }
             }
@@ -369,6 +369,26 @@ struct MacListFlow {
         let id: String
         let at: Int
         let item: MacTable.Line<String>
+    }
+}
+
+/// (Speed B - notes/ios.md "Speed B: what's redrawn (4 Dec)") What a MacColumnList builds once and keeps between its
+/// redraws (its `@State`): its layout (Core's MacTable.Layouts - made again only as its rows' ids, their order or its
+/// headings change) and, as a section of a page (`flow`), its lines' keys in the page's scroll view - made again with a
+/// new layout or a new name. Ids and keys alone: no row is kept here.
+private final class MacListBuilt {
+    let layouts = MacTable.Layouts()
+    /// The lines' keys, for the name and the layout they were made for (`layouts.builds`).
+    private var keys: (name: String, build: Int, lines: [MacListFlow.Keyed])?
+
+    /// Each line drawn with its key in the page's scroll view - a row's by its id, a heading's by its place.
+    func keyed(_ layout: MacTable.Layout, flow: MacListFlow) -> [MacListFlow.Keyed] {
+        if let keys, keys.name == flow.name, keys.build == layouts.builds { return keys.lines }
+        let made = layout.placed.map { (placed: MacTable.Layout.Placed) -> MacListFlow.Keyed in
+            MacListFlow.Keyed(id: flow.key(placed.line, at: placed.at), at: placed.at, item: placed.line)
+        }
+        keys = (flow.name, layouts.builds, made)
+        return made
     }
 }
 

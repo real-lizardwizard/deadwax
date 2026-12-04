@@ -9676,6 +9676,25 @@ in Needs a look.
   the queue, selecting text, scrolling. On Green Anole, then on Ethan's phone (or "not done yet"): Edit album's Tags is
   as it was - a tap on a row ticks it, "Select tracks to edit only those." under them, Select All at the foot.
 
+#### Faster on the Mac (890-891)
+
+The Mac app does less work as you move around it. Its long lists - Albums and Artists as a list, Playlists, an album's
+and a playlist's songs, Downloaded, Edit an Album's folders, Needs a look, People, Tags - no longer rebuild every row at
+each ↑ or ↓. Nothing looks or plays any differently. The Mac on macOS 15 or later, any deadwax, a library of a few
+hundred albums or more.
+
+- **890 Holding ↓ in a long list.** **Not done yet.** In the Library, Albums as a list: click the first album and hold
+  ↓. The selection runs down the list smoothly and keeps itself in view; let go, and a moment later **Play** plays
+  the album you stopped on. Home, End, ⌘↑ and ⌘↓ go to the ends; Return opens the album; a double-click opens one; a
+  click on a row's cover still opens the cover full size and selects nothing. Do the same in Artists, and on an
+  artist's page (Top Songs and the albums). Say whether it feels any different from before.
+- **891 A list keeps up with its rows.** **Not done yet.** Each of these shows at once in its row, with nothing old
+  left on screen: rename an album in Edit album, then look at its row in Albums once Navidrome has scanned; play an
+  album, then another - the ▶ moves to the album playing; download an album and watch its mark in Albums' Artist
+  column fill, then turn to done; in Needs a look, **It's Fine as It Is** from a row's right-click (it says **Marked
+  fine**); change the sort in Albums (the stripes still every other row); View > Row Size, Small to Large and back
+  (the row selected stays in view); in Tags, tick and untick rows, then ⇧-click a run - each tick drawn as you click.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you

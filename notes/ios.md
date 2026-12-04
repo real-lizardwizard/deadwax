@@ -32734,3 +32734,73 @@ On this commit's tree, after every mutation was put back:
 Nothing ran on the Mac or a phone. Beyond U4b's list: how Catalyst hands over a ⌃-click - to the row's tap with ⌃ in
 `modifierFlags` (Core drops it) or as a secondary click (no tap) - either way no tick, neither seen (878); and 881's
 window-wide reader beside the player's controls, the queue's drag, text selection and scrolling.
+
+## Speed B: what's redrawn (4 Dec)
+
+deadwax-plans/speed-app.md's "Speed B - what's redrawn", as its last section, "Speed B: App Design's word (4 Dec)", has
+it - which wins over everything above it - and the speed audit's items 6, 7 and 9 (audit-code-speed.md). Built on
+249d70f3 (ios with U7a and U4b merged). Three fixes, one commit each, each cause first confirmed in the code. Nothing the
+app plays changes (no diff to DeadwaxAudio, AudioSessionController, QueueController or UpNext), no route was added and
+Core's Routes.swift is as it was. Core's parts are Swift Testing's, the app's wiring tests/test_ios_speed_b.py's. The
+checks are docs/ios.md's "Faster on the Mac (890-…)".
+
+### 7. The Mac's long lists build their lines once
+
+**Confirmed:** MacColumnList's `box` (every list's but an artist page's) and `flowing` (an artist page's three) made the
+lines drawn (`lines ?? rows.map(.row)`), the rows the keys move through, `MacTable.stripes(drawn)` and a `byID` lookup of
+every row (a Dictionary) in body - and, flowing, every line's key in the page's scroll view (a string each) - so all of
+them again at every redraw. The list reads `selected` (a Binding) in body, and the page holding it reads it too (Albums'
+`ChosenKey` and `macSelects`), so every ↑ and ↓ - every change of the selection - made all of it again: in Albums, four
+arrays and a dictionary of every album at each key.
+
+**Now:** Core's `MacTable.Layout` (MacTableLayout.swift) is those lines, the keys' rows, the stripes, each line with its
+place (`placed`, what the ForEach draws, identified by the line as before) and each id's place among the rows - made by
+the same rules (MacTable.stripes, MacTable.rows; an id listed twice keeps its first place, as `uniquingKeysWith: first`
+did). `MacTable.Layouts`, a small class the list keeps in its own `@State` (MacListBuilt, MacColumnList.swift, which
+keeps a section's keys beside it), hands the layout it has back while it `fits` the rows and the headings it is given,
+and makes another only when it doesn't: the very same ids in the very same order (compared one by one, no array made), and equal headings. The keys move
+through `layout.ids`, and the selection is kept among them by `.onChange(of: layout.ids)` as before - an array compared
+with itself while the layout stands. A row is drawn from `layout.row(id, in: rows)`: the row at the id's place in the
+rows as the page hands them now, nil unless that row has that id.
+
+**What makes it build again, and why no row goes stale:** only ids, headings and places are kept - never a row. So:
+
+- a rename, a pin, an album's download finishing, a Fine, a row whose words change under the same id: the layout stands
+  (the ids didn't move) and the row drawn is the page's row of this redraw, read at its place - its words as they are now.
+  The cells (`cell(row, index)`), the right-click (`menu(row)`) and VoiceOver's words (`voice?(row)`) are made from it in
+  each redraw, as before;
+- a row come or gone (a download landing, Fine taking a row out of Needs a look, a filter, Find), one id for another (an
+  album re-filed under a new id), or a sort: an id moved, so `fits` fails and the layout is made again - the stripes and
+  the keys follow the new order;
+- the headings (an album's discs, Tags' disc titles, Get's): compared whole, any change makes it again;
+- Row Size and Tags' ticks are none of the layout's: the row's height (`rowSize.rowHeight`) and its tick
+  (`ticks.ticked(row)`) are read in the row's drawing at each redraw, and Row Size still brings the selection back into
+  view (`.onChange(of: rowSize)`).
+
+The list's identity going (a page leaving) lets its layout go with its `@State`. The row's drawing (`line`), the
+header, a heading's row, `click`, `pressed` and MacQueue are untouched: U4b's `ticks` (the keys from ClickKeys on a
+pointer click, `[]` on VoiceOver's, `.row.on` for a ticked row, the cursor's edge alone), U7a's covers (their click in
+the pages' cells, `.gesture(TapGesture, including:)` beating the row's tap; Show Cover Full Screen through each page's
+`menu:`), the 200 ms rest (the pages'), a double-click opening (MacTable.opens) and the keys are the code they were.
+
+**Tests:** Core's MacTableLayoutTests (5): the layout is the list as body drew it (lines, keys, stripes, places, with
+and without headings); a selection's move gets the same layout (`builds` stays 1 over five redraws with the rows made
+again); a row renamed under its id is drawn renamed; a sort, a row gone, come or replaced, and headings given, changed or
+taken away each build again; a row is never another row in its place. tests/test_ios_speed_b.py: `box` and `flowing`
+read the layout and make none of it (no Dictionary, stripes, rows' map or enumerated), MacListBuilt whole, the layout's
+stored parts (ids, headings, bools and places - no row), `fits`, `row` and `layout` whole, and `click`, `pressed` and
+the row's taps as they were. test_ios_artist_look's digest of the box re-pinned (the header's, a heading's and the row's
+unchanged), its flow test and test_ios_album_look's headings test reading the layout, and test_ios_library_look's
+three (MacTable's rules, the row's right-click, the keys) reading the stripe and the ids from it.
+
+**Mutations** (each applied, the tests named failing, put back byte for byte): `fits` comparing the count alone - a
+sort keeps the old layout (theLayoutIsMadeAgainWhenTheRowsOrTheHeadingsChange, 8 issues); `fits` ignoring the headings
+(that test and aSelectionMovingRedrawsWithTheLayoutItHad); `Layouts` making a layout at every ask
+(aSelectionMovingRedrawsWithTheLayoutItHad and aRowWhoseWordsChangeUnderItsIdIsDrawnAsItIsNow); `row(_:in:)` without
+its id check (aRowIsNeverAnotherRowInItsPlace); `box` making its layout in body again
+(test_a_list_builds_its_lines_once_for_its_rows_not_at_each_selection, and test_ios_artist_look's digest of the box); a
+section's keys kept across a new layout (`keys.build` unchecked -
+test_a_list_builds_its_lines_once_for_its_rows_not_at_each_selection).
+
+**Not verified:** nothing ran on the Mac. That holding ↓ in a long Albums is smoother (the audit's "Confirm": under a
+profiler) is check 890; that every change in 891's list shows at once is by the reasoning above and the tests, not seen.

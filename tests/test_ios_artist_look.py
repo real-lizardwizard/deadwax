@@ -557,9 +557,13 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? change to every list, said in its commit. (Title Case, 2 Dec: the header titles its column headings.) (U4b) The row's
 #? drawing reads `filled` for the selection's look - `on`, the row selected, for every list that asks no `ticks` - and
 #? draws the cursor's edge alone (`else if on`) only where `filled` and `on` can differ, a page with its own ticks (Tags):
-#? so every other list draws as before (test_every_other_list_draws_as_before holds `filled` to that).
+#? so every other list draws as before (test_every_other_list_draws_as_before holds `filled` to that). (Speed B, 4 Dec)
+#? The box reads its lines, its keys' rows, its stripes and each row's place from the layout it builds once for its rows
+#? (Core's MacTable.Layouts) rather than making them in body - the lines, the stripes and the rows drawn the same
+#? (MacTableLayoutTests' theLayoutIsTheListAsItWasDrawnInBody), the header, a heading and the row's drawing untouched:
+#? re-pinned at that change alone (tests/test_ios_speed_b.py holds the box's new lines).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
-COLUMN_LIST_PARTS = {"box": "a82bb791900d4792", "header": "19fb0259aeba13b3", "heading": "0a5ad7e6350d6dee",
+COLUMN_LIST_PARTS = {"box": "18bce16e2c3a87b6", "header": "19fb0259aeba13b3", "heading": "0a5ad7e6350d6dee",
                      "line": "4b832b730d5310dd"}
 
 
@@ -649,7 +653,10 @@ def test_the_macs_lists_are_lazy_rows_of_the_pages_own_scroll_view():
     columns = flat(bare(source(COLUMN_LIST)))
     flowing = body(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {")
     assert "total: flow.width)" in flowing and "header(widths) ForEach(keyed) {" in flowing
-    assert "MacListFlow.Keyed(id: flow.key(item, at: at), at: at, item: item)" in flowing
+    #? (Speed B) each line's key made once for the list's layout and its name (MacListBuilt), by the same rule
+    assert "let keyed = built.keyed(layout, flow: flow)" in flowing
+    assert ("MacListFlow.Keyed(id: flow.key(placed.line, at: placed.at), at: placed.at, item: placed.line)"
+            in body(columns, "func keyed(_ layout: MacTable.Layout, flow: MacListFlow) -> [MacListFlow.Keyed] {"))
     for gone in ("ScrollView", "GeometryReader", ".frame(", ".id("):
         assert gone not in flowing, gone
     key = body(columns, "struct MacListFlow {")

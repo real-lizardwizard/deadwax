@@ -927,9 +927,12 @@ def test_the_macs_albums_and_artists_are_its_own_column_lists():
         assert "ArtistTotals.oneSelected" in code
     # the list: Core's MacTable for its widths, stripes, keys, clicks and the selection kept; Platform's keys
     columns = bare(source("Mac/Components/MacColumnList.swift"))
-    for rule in ("MacTable.widths(", "MacTable.stripes(", "MacTable.moved(", "MacTable.kept(", "MacTable.returned(",
+    for rule in ("MacTable.widths(", "MacTable.moved(", "MacTable.kept(", "MacTable.returned(",
                  "MacTable.clicked(row.id, count: 1)", "MacTable.clicked(row.id, count: 2)", ".listKeys {"):
         assert rule in columns, rule
+    # (Speed B) the stripes Core's MacTable.Layout's, made once for the list's rows (tests/test_ios_speed_b.py)
+    assert "stripes = MacTable.stripes(drawn)" in bare((CORE / "MacTableLayout.swift").read_text(encoding="utf-8"))
+    assert "let layout = built.layouts.layout(rows, lines: lines)" in columns
     platform = source("Shared/Platform.swift")
     mac, phone = platform.split("\n#else\n", 1) if "\n#else\n" in platform else (platform, "")
     assert "onKeyPress(keys: [.upArrow, .downArrow, .home, .end, .return])" in mac
@@ -1018,7 +1021,8 @@ def test_the_macs_rows_keep_their_right_click():
     columns = bare(source("Mac/Components/MacColumnList.swift"))
     assert "struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View where Row.ID == String" in columns
     assert "let menu: (Row) -> Menu" in columns
-    assert re.search(r"line\(row, striped: at < stripes\.count && stripes\[at\], widths: widths\)\s*"
+    # (Speed B) the stripe the layout's, the row read from the rows now (tests/test_ios_speed_b.py)
+    assert re.search(r"line\(row, striped: layout\.striped\(placed\.at\), widths: widths\)\s*"
                      r"\.modifier\(menu\(row\)\)", columns)
     albums = flat(bare(source("Mac/Library/MacAlbumsPage.swift")))
     # (U7a) with its cover's VoiceOver action beside it, Show Cover Full Screen (test_ios_cover_full_size.py)
@@ -1104,7 +1108,8 @@ def test_command_arrows_are_the_lists_ends_never_an_arrow():
     # the plain keys after it: an arrow is never reached with a modifier held
     assert keys.index("if !held.isEmpty") < keys.index("case .upArrow: return press(.up)")
     columns = bare(source("Mac/Components/MacColumnList.swift"))
-    assert ".listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: ids) }" in columns
+    # (Speed B) the ids the layout's, made once for the list's rows (tests/test_ios_speed_b.py)
+    assert ".listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: layout.ids) }" in columns
 
 
 def test_the_status_bar_counts_each_album_once():
