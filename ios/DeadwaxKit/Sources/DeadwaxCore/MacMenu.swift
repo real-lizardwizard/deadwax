@@ -39,6 +39,14 @@ import Foundation
 // is on (the chip is absent otherwise, and so is it), and dimmed with nothing queued as Repeat's are. And Shuffle dimmed
 // while the queue has a station and Shuffle is off, as the Queue's chip is: shuffling would mix the station into the
 // album - (A3's review) one already on can still be turned off.
+//
+// (U4b, notes/ios.md "The Mac editor's keys (U4b)") And the album editor's, while it is the page in front (Edit an
+// album's, Needs a look's - `editor`): File's ⌘S is the foot's own Apply there - "Apply" on Release, the button's own
+// words on Tags ("Apply to 3 tracks"), under the button's own rule - and never Next album, Delete, Artwork's or Lyrics'
+// (dimmed on those); View's ⌘1-⌘5 its tabs by a fixed number (Release, Tags, Artwork, Lyrics, Delete - ⌘5 always
+// Delete), the one shown ticked; and in queue mode ⌘[ and ⌘] Previous Album and Next Album, the queue bar's ‹ and Skip ›
+// (James, 3 Dec: "Yes, step albums"). Everything of the editor's is dimmed while "Discard changes?" is up, and with no
+// editor in front. Typing keeps them all: no field types with ⌘.
 
 public enum MacMenu {
     /// What the menus are drawn from - read by the App each time it draws them.
@@ -95,6 +103,9 @@ public enum MacMenu {
         /// (A3) The queue has a station whose songs are in its list (a radio's, Autoplay's once it gave some): Shuffle is
         /// dimmed while off.
         public var station: Bool
+        /// (U4b) The album editor, while it is the page in front - Edit an album's or Needs a look's, showing an album:
+        /// nil with any other page in front, or a sheet over it.
+        public var editor: Editor?
 
         public init(queued: Bool = false, playing: Bool = false, shuffle: Bool = false, paged: PagedScope? = nil,
                     repeatMode: Repeat = .off, length: Double = 0, hasAlbum: Bool = false, typing: Bool = false,
@@ -102,7 +113,7 @@ public enum MacMenu {
                     sidebarShown: Bool = true, panel: MacDock.Tab? = nil, selected: Bool = false,
                     lyrics: LyricsHave = .unknown, serverSettings: Bool = false, saveOpen: Bool = false,
                     lastfm: Bool = false, autoplay: Bool = false, station: Bool = false,
-                    rowSize: MacRowSize = .standard) {
+                    rowSize: MacRowSize = .standard, editor: Editor? = nil) {
             self.queued = queued
             self.playing = playing
             self.shuffle = shuffle
@@ -125,6 +136,59 @@ public enum MacMenu {
             self.lastfm = lastfm
             self.autoplay = autoplay
             self.station = station
+            self.editor = editor
+        }
+    }
+
+    /// (U4b) The album editor in front, as the menus read it: its tabs, the tab shown, its foot's Apply and queue mode's
+    /// steps.
+    public struct Editor: Sendable, Equatable {
+        /// The tabs the person may use, in order (EditAlbumPage.tabs).
+        public var tabs: [AlbumEdit.Part]
+        /// The tab shown (EditAlbumPage.shown).
+        public var shown: AlbumEdit.Part
+        /// The foot's Apply on the tab shown.
+        public var apply: Apply
+        /// Queue mode's ‹ and Skip ›, as the bar has them - nil outside queue mode (Settings' Edit an album).
+        public var steps: Steps?
+        /// "Discard changes?" is up - the page's or the Tags tab's: nothing of the editor's is pressed under it.
+        public var asking: Bool
+
+        public init(tabs: [AlbumEdit.Part], shown: AlbumEdit.Part, apply: Apply = .none, steps: Steps? = nil,
+                    asking: Bool = false) {
+            self.tabs = tabs
+            self.shown = shown
+            self.apply = apply
+            self.steps = steps
+            self.asking = asking
+        }
+    }
+
+    /// (U4b) The foot's Apply on the tab shown: Release's, Tags' (its words the ticked tracks') - each with its button's
+    /// own rule, open or not - or none (Artwork, Lyrics, Delete, and Release once its purple button is Next album).
+    public enum Apply: Sendable, Equatable {
+        case none
+        case release(open: Bool)
+        case tags(ticked: Int, of: Int, open: Bool)
+
+        /// The button can be pressed now.
+        public var open: Bool {
+            switch self {
+            case .none: return false
+            case .release(let open): return open
+            case .tags(_, _, let open): return open
+            }
+        }
+    }
+
+    /// (U4b) Queue mode's two steps, each as its button is now: ‹ (`back`) and Skip › (`forward`).
+    public struct Steps: Sendable, Equatable {
+        public var back: Bool
+        public var forward: Bool
+
+        public init(back: Bool, forward: Bool) {
+            self.back = back
+            self.forward = forward
         }
     }
 
@@ -148,6 +212,9 @@ public enum MacMenu {
         // (the Mac's Row Size) View > Row Size's three, then its two steps
         case smallRows, mediumRows, largeRows
         case biggerRows, smallerRows
+        // (U4b) View's album editor: its five tabs by number, then queue mode's two steps
+        case releaseTab, tagsTab, artworkTab, lyricsTab, deleteTab
+        case previousAlbum, nextAlbum
 
         /// (Slice 3) The View menu's side panel - (R3) the dock's four tabs, in the dock's order: Queue, Lyrics, Info, EQ.
         /// Sources is the Get page's own, and has no item.
@@ -187,6 +254,21 @@ public enum MacMenu {
             case .repeatOff: return .off
             case .repeatAll: return .all
             case .repeatOne: return .one
+            default: return nil
+            }
+        }
+
+        /// (U4b) The editor's five tabs, by their fixed numbers: ⌘1 Release to ⌘5 Delete.
+        public static let tabs: [Command] = [.releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab]
+
+        /// (U4b) The editor's tab this item shows - nil for every other.
+        public var tab: AlbumEdit.Part? {
+            switch self {
+            case .releaseTab: return .release
+            case .tagsTab: return .tags
+            case .artworkTab: return .artwork
+            case .lyricsTab: return .lyrics
+            case .deleteTab: return .delete
             default: return nil
             }
         }
@@ -307,6 +389,15 @@ public enum MacMenu {
         //? (the Mac's Row Size) drawn ⌘+ and ⌘−, as Finder's Make Bigger and Make Smaller are
         case .biggerRows: return Shortcut(.character("+"), .command)
         case .smallerRows: return Shortcut(.character("-"), .command)
+        //? (U4b) the editor's: its tabs by number, and queue mode's steps on the brackets - plain ⌘, never the system's
+        //? ⇧⌘[ and ⇧⌘] (the Window menu's tabs, drawn ⌘{ and ⌘})
+        case .releaseTab: return Shortcut(.character("1"), .command)
+        case .tagsTab: return Shortcut(.character("2"), .command)
+        case .artworkTab: return Shortcut(.character("3"), .command)
+        case .lyricsTab: return Shortcut(.character("4"), .command)
+        case .deleteTab: return Shortcut(.character("5"), .command)
+        case .previousAlbum: return Shortcut(.character("["), .command)
+        case .nextAlbum: return Shortcut(.character("]"), .command)
         case .shuffle, .repeatOff, .repeatAll, .repeatOne, .autoplay: return nil
         case .smallRows, .mediumRows, .largeRows: return nil
         }
@@ -351,6 +442,12 @@ public enum MacMenu {
     /// (Slice 3) The View menu's frame, its sections in order: the sidebar; the side panel's four tabs.
     public static func view(_ state: State) -> [[Item]] {
         [[.sidebar], Command.panels].map { $0.map { item($0, state) } }
+    }
+
+    /// (U4b) View's album editor, its sections in order: its five tabs by number (the one shown ticked); Previous Album
+    /// and Next Album. Drawn always, dimmed with no editor in front.
+    public static func editor(_ state: State) -> [[Item]] {
+        [Command.tabs, [.previousAlbum, .nextAlbum]].map { $0.map { item($0, state) } }
     }
 
     /// (The Mac's Row Size) View > Row Size, its sections in order: Small, Medium and Large (the one chosen ticked); Make
@@ -410,13 +507,34 @@ public enum MacMenu {
         case .info: return InfoWords.title
         case .eq: return EQWords.nowPlaying
         case .importEQFile: return Words.importEQFile
-        case .saveChanges: return ServerSettings.save
+        case .saveChanges: return saveWords(state)
+        case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab: return command.tab?.label ?? ""
+        case .previousAlbum: return NeedsLookWords.previous
+        case .nextAlbum: return NeedsLookWords.nextAlbumSpoken
         case .smallRows: return Words.smallRows
         case .mediumRows: return Words.mediumRows
         case .largeRows: return Words.largeRows
         case .biggerRows: return Words.biggerRows
         case .smallerRows: return Words.smallerRows
         }
+    }
+
+    /// (U4b) ⌘S's words, the page's: Server settings' Save changes; with the editor in front its foot's Apply - Tags'
+    /// in its button's own words, the ticked tracks' ("Apply to 3 tracks"), and Release's Apply on every other tab,
+    /// dimmed there. Never "Saving…": dimmed while one is out.
+    static func saveWords(_ state: State) -> String {
+        guard !state.serverSettings, let editor = state.editor else { return ServerSettings.save }
+        switch editor.apply {
+        case .tags(let ticked, let total, _): return EditAlbumPage.Words.applyTo(ticked: ticked, of: total)
+        case .release, .none: return RetagWords.apply
+        }
+    }
+
+    /// (U4b) The editor, while its items can be pressed: the tabs drawn, Now Playing not over them, and the editor in
+    /// front with no "Discard changes?" up.
+    static func editorOpen(_ state: State) -> Editor? {
+        guard state.tabs, !state.nowPlaying, let editor = state.editor, !editor.asking else { return nil }
+        return editor
     }
 
     static func enabled(_ command: Command, _ state: State) -> Bool {
@@ -446,8 +564,17 @@ public enum MacMenu {
         //? already presented in front of the window the Open panel is shown from
         case .importEQFile: return state.tabs && !state.sheet
         //? (slice 7) Server settings' Save changes, pressed: its page in front - not under Now Playing or another sheet
-        //? (`serverSettings` says the page is the one in front, sheet or none) - and the button's own rule
-        case .saveChanges: return state.tabs && !state.nowPlaying && state.serverSettings && state.saveOpen
+        //? (`serverSettings` says the page is the one in front, sheet or none) - and the button's own rule. (U4b) Or the
+        //? album editor in front: its foot's Apply under that button's own rule, never under "Discard changes?"
+        case .saveChanges:
+            if state.serverSettings { return state.tabs && !state.nowPlaying && state.saveOpen }
+            return editorOpen(state)?.apply.open == true
+        //? (U4b) a tab the person may use; a step queue mode's bar would take now
+        case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab:
+            guard let editor = editorOpen(state), let tab = command.tab else { return false }
+            return editor.tabs.contains(tab)
+        case .previousAlbum: return editorOpen(state)?.steps?.back == true
+        case .nextAlbum: return editorOpen(state)?.steps?.forward == true
         //? (the Mac's Row Size) a size can always be chosen - it only changes how tall the rows are - and a step only
         //? while there is a size to step to: Make Bigger dimmed at Large, Make Smaller at Small
         case .smallRows, .mediumRows, .largeRows: return true
@@ -462,6 +589,10 @@ public enum MacMenu {
         case .autoplay: return state.queued && state.lastfm && state.autoplay
         case .upNext, .lyrics, .info, .eq: return state.panel == command.panel
         case .smallRows, .mediumRows, .largeRows: return state.rowSize == command.rowSize
+        //? (U4b) the tab shown, among those offered
+        case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab:
+            guard let editor = state.editor, let tab = command.tab else { return false }
+            return editor.tabs.contains(tab) && editor.shown == tab
         default: return false
         }
     }

@@ -492,9 +492,9 @@ and adds deadwax's:
 | menu | what deadwax adds |
 | --- | --- |
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
-| **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
+| **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front - and in Edit album, its foot's own button, named as it is: **Apply** on Release, **Apply to 3 Tracks** on Tags (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
 | **Edit** | **Find** ⌘F: the cursor in the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
-| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below) |
+| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); then Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked; **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look - all dimmed unless Edit album is the page in front (see Managing below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
 Format has nothing of deadwax's in it (there's nothing to format), and there's no deadwax Help (no Mac help book:
@@ -505,8 +505,8 @@ while the queue has a radio or songs Autoplay added it's dimmed unless it's on (
 Repeat submenu's three items are the words the Queue says to VoiceOver as Repeat changes: Repeat off, Repeat all, Repeat
 one. Queue is dimmed with nothing queued (unless its tab is showing: then it closes the panel), and Info too unless a
 row is selected, and Lyrics with nothing queued or for a song known to have none. **While a sheet is up** (Edit album's Tags, Artwork, Lyrics or Delete, Add to a playlist, the EQ, a cover full size - whichever cover you clicked - any of them)
-Settings…, Import EQ File…, Find, Refresh, Go to Current Song, the sidebar and the side panel's tabs are dimmed: they'd act on the
-window under the sheet - and Save changes is, unless the sheet is Server settings' own page (the Library's Set up
+Settings…, Import EQ File…, Find, Refresh, Go to Current Song, the sidebar, the side panel's tabs and Edit album's tabs and steps
+are dimmed: they'd act on the window under the sheet - and Save changes is, unless the sheet is Server settings' own page (the Library's Set up
 Navidrome) - and all of them until you're signed in. **While a text field has the
 cursor** - Search, Find in the Library, a name - Space types a space and ⌘→ and ⌘← move along the line: they don't
 play, pause or skip then (their menu items still do). Forward and Back stay within the song. There's no volume of deadwax's own: the Mac's
@@ -647,13 +647,27 @@ The rest of the differences:
   - **Edit Album** is a page, not a sheet: Settings' **Edit an Album**, every album folder down its left (**Find**,
     and **All | Needs a Look**) and the folder you pick at its right - its header, **Release | Tags | Artwork | Lyrics
     | Delete** as tabs, and Release's boxes, with **Revert** and **Apply** at its foot. An album page's **Edit** and a
-    Needs a look row open this page on that folder. **Tags** is the folder's tracks with a checkbox each beside the
+    Needs a look row open this page on that folder. **Tags** is the folder's tracks, each with its tick, beside the
     fields for the ones ticked (**Edit 3 Tracks**, or all of them with none ticked), **Apply to 3 Tracks** at the foot,
-    and **See a File's Every Tag…** (or a row's double-click) for everything in one file; **Artwork** the Cover box
+    and **See a File's Every Tag…** (or Return) for everything in the file of the row you last clicked. A click
+    anywhere on a row ticks it, or unticks it - ⌘-click too - and a ticked row is drawn as a selected one; ⇧-click
+    gives every row from the one you last clicked to this one that row's tick, so click 2 and ⇧-click 6 ticks 2 to 6;
+    **Select All** beside See a File's Every Tag… ticks every track (**Deselect All** once they all are). The row you
+    last clicked, or reached with ↑ ↓, keeps an edge round it; a double-click opens nothing, and Space is still Play or
+    Pause. "Tick tracks to edit only those." says so under them. **Artwork** the Cover box
     (**Get Cover**, **Compare with This Pressing…**) and the CD art box (**Get CD Art**); **Lyrics** the count and **Get
     Lyrics**; **Delete** what goes, with **Delete Permanently** at the foot and the same question as on the phone.
     While it has changes, or an Apply runs, there's no Back, and another folder, another album's Edit or a tick that
-    changes which tracks Tags edits asks **Discard changes?** first.
+    changes which tracks Tags edits asks **Discard changes?** first - once for a ⇧-click's run, or for Select All.
+  - **Right-click a folder** - in Edit an Album's list, or an album in Needs a look's - for **Open Album**, **Copy
+    Path** and **It's Fine as It Is**. Open Album is there for a folder tagged with a release: its album's page opens
+    over the list's page, which stays as you left it under it (Back returns to it, anything typed still there); when
+    Navidrome doesn't list the album yet, "Navidrome doesn't have this album yet." is said over the player bar, as a
+    short failure is. Copy Path copies the folder's path under the library, the words the editor's header shows. It's
+    Fine as It Is (with Edit albums and Look after the library) marks fine the folder's issues still outstanding -
+    without opening it: its row says Marked fine, and the sidebar's count follows - and is dimmed with none, while
+    deadwax can't be reached, or while the editor is writing to that folder. The list of tracks in Tags has no
+    right-click: its clicks are its ticks.
   - **Release, on the Mac** (the phone's Release is as it was). **The foot's line** beside Revert and Apply says the
     most pressing thing: what went wrong with an Apply, or with working out what it would do (red); after an Apply that
     ended with problems, "1 problem - see What Apply Does" (amber, never green); what an Apply did (green); the
@@ -695,6 +709,16 @@ The rest of the differences:
   - **File > Save changes** ⌘S is Server settings' **Save Changes**, the same as clicking it: on while a Server settings
     page is in front with something unsaved; dimmed while nothing is, while a save is on its way, with deadwax out of
     reach, and with another page or sheet in front.
+  - **Edit album's keys.** With Edit album the page in front - Edit an Album's, or Needs a look's - File's ⌘S is the
+    foot's purple button, named as it is: **Apply** on Release, **Apply to 3 Tracks** (**Apply to All 10 Tracks**) on
+    Tags. It's on exactly when that button is, and dimmed when it is - while Apply works out what it would do, while
+    anything is being written - and under **Discard changes?** and any sheet. It's never anything else: on Artwork,
+    Lyrics and Delete it reads **Apply**, dimmed (never Get Cover, Get Lyrics or Delete Permanently), and so it does
+    once Apply has become **Next Album**. It stays on while a field has the cursor: ⌘S types nothing. View's **Release**
+    ⌘1 to **Delete** ⌘5 show the tabs by number - ⌘5 is always Delete, dimmed for an account without it, as a tab not
+    offered is - with what's typed kept, as clicking a tab keeps it. **Previous Album** ⌘[ and **Next Album** ⌘] are
+    ‹ and Skip › while you work through Needs a look, dimmed when they are and asking **Discard changes?** first as they
+    do; outside it (Edit an Album's own list) they're dimmed, and ↑ ↓ in the list step folders.
   - **The event log's lines** are selected as a Mac list's rows are: click a line, ⌘-click to add another, ⇧-click for
     a run of them, or - once a line is selected - **Edit > Select All** ⌘A for every one. **Edit > Copy** ⌘C copies
     them as they're shown - each line's time, level, part and words, one to a line, newest first - ready to paste into
@@ -3306,8 +3330,11 @@ cut short when it's long (the pointer and VoiceOver have it whole, and What Appl
 is applied, the purple **Apply** is **Next Album**. When the steps are dimmed because the library or your files
 couldn't be read again, the editor says so over its tabs, whichever is open, with **Look Again**. The status bar says
 how many albums need a look - the number beside Needs a look in the sidebar - and how many are marked fine, then
-Navidrome's note. ⌘R reads the library again. While the editor holds something typed, the window can't be closed and
-the page stays under anything opened over it, as Edit an album's does.
+Navidrome's note. ⌘R reads the library again. **View > Previous Album** ⌘[ and **Next Album** ⌘] are ‹ and Skip ›,
+and File's ⌘S is the foot's Apply (see "Edit album's keys" in [The Mac app](#the-mac-app)). Right-click an album for
+**Open Album** - its page, over this one, which waits under it - **Copy Path**, and **It's Fine as It Is**, which marks
+it fine without opening it. While the editor holds something typed, the window can't be closed and the page stays
+under anything opened over it, as Edit an album's does.
 
 ### Library care
 
@@ -9576,6 +9603,72 @@ same way - see [the Mac app](#the-mac-app), Every cover opens full size. The Mac
   - an artist's tile and row open the artist, as before;
   - an artist page's picture does nothing new;
   - Similar Artists' tiles open the artist, as before.
+
+#### The Mac editor's keys (869-881)
+
+Until now a click on a row of Tags selected it, and only its checkbox ticked it. Now a click anywhere on the row ticks
+it.
+
+Edit album on the Mac by mouse and keyboard, as App Design answered it on 3 Dec, with James's "Yes, step albums" - see
+[The Mac app](#the-mac-app), Managing on a big screen. The phone's Edit album is not changed. The Mac on macOS 15 or
+later, any deadwax, with an account that has Edit albums and Look after the library. Have an album with six tracks or
+more whose tags you don't mind changing and changing back, one of two discs, a folder with no tags, and four albums in
+Needs a look.
+
+- **869 A click ticks.** **Not done yet.** Settings > Manage > Edit an Album, the album, Tags. Under the tracks:
+  "Tick tracks to edit only those." Click track 3 - on its title, its length, its box, anywhere on the row: it's ticked,
+  drawn as a selected row is, and the box beside the tracks says **Edit 1 Track**. Click it again: unticked, with only
+  an edge round it - the row you last clicked. ⌘-click track 4: ticked, as a click does. ↑ and ↓ move the edge and tick
+  nothing.
+- **870 Shift-click.** **Not done yet.** With none ticked, click track 2, then ⇧-click track 6: 2 to 6 are ticked.
+  **Deselect All**; click track 6, click track 2, then ⇧-click track 6: still 2 to 6, and 6 stays ticked. Click track 4
+  (it unticks), then ⇧-click track 1: 1 to 4 are unticked, 5 and 6 as they were. On the album of two discs, ⇧-click
+  across a disc's heading: the rows on both sides of it are ticked. Say whether each felt as a Mac list's ⇧-click does.
+- **871 One question for a run.** **Not done yet.** Tick track 2, change Genre, then ⇧-click track 6: **Discard
+  changes?** is asked once. **Keep Editing**: only 2 is ticked, your Genre still there. ⇧-click 6 again and **Discard**:
+  2 to 6 are ticked, the fields at what those tracks share.
+- **872 Select All.** **Not done yet.** Beside **See a File's Every Tag…**: **Select All**. Click it - every track is
+  ticked, the box says **Edit 10 Tracks** (your count), and the button says **Deselect All**; click that - none. With
+  something typed, either asks **Discard changes?** first. Make the window narrow: the line moves over the two
+  buttons, nothing cut off.
+- **873 Return and a double-click.** **Not done yet.** Click a row and press Return: everything in its file opens;
+  Escape closes it. **See a File's Every Tag…** opens the same row. Double-click a row: nothing opens - say whether the
+  row ends ticked or not (each click turns it over).
+- **874 Space.** **Not done yet.** With music playing, press Space in Tags: it pauses, and again plays - it never
+  ticks. In a field, Space types a space.
+- **875 ⌘S applies.** **Not done yet.** On Release, choose a pressing: File's item reads **Apply** ⌘S; press ⌘S and
+  it applies, as the foot's Apply does. On Tags, tick 3 and change a field: File says **Apply to 3 Tracks**, and ⌘S
+  writes those three; with none ticked it says **Apply to All 10 Tracks**. On Artwork, Lyrics and Delete: **Apply**,
+  dimmed - ⌘S gets nothing and deletes nothing. While Apply works out what it would do, while it writes, under
+  **Discard changes?** and with a file's every tag open: dimmed. With the cursor in a field: ⌘S still applies. On a
+  Server settings page: **Save Changes**, as before.
+- **876 ⌘1 to ⌘5.** **Not done yet.** In Edit album, View lists **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3,
+  **Lyrics** ⌘4 and **Delete** ⌘5, the tab showing ticked; each key shows its tab. Type in Release, press ⌘2 then
+  ⌘1: what you typed is still there. With the album page in front, or Search, or Server settings, all five are
+  dimmed, and so they are with a sheet up (Compare covers). Signed in as someone with Edit albums alone: ⌘5 is dimmed;
+  with Look after the library alone, only ⌘5 is on.
+- **877 ⌘[ and ⌘].** **Not done yet.** In Needs a look, click the first album: View's **Previous Album** ⌘[ is dimmed,
+  **Next Album** ⌘] on. ⌘] steps as Skip › does, ⌘[ back as ‹ does; with something typed, **Discard changes?** first.
+  While the steps are dimmed (just after an Apply, while the folder is read again), both items are. In Edit an
+  Album's own list, outside Needs a look: both dimmed, and ↑ ↓ in the list still step folders. On an album page,
+  press ⌘[: say what happens (nothing should - and say if it went back before this build).
+- **878 Right-click a folder.** **Not done yet.** In Edit an Album's list, right-click the album: **Open Album**,
+  **Copy Path**, **It's Fine as It Is**. Open Album: the album's page opens; Back goes back to Edit an Album, the
+  folder still picked. Copy Path, then paste into TextEdit: the folder's path as the editor's header shows it. The
+  folder with no tags: no Open Album. A folder deadwax filed a moment ago, before Navidrome scanned it: "Navidrome
+  doesn't have this album yet." over the player bar - say whether that's where you'd look for it. In Tags, a
+  right-click on a track offers nothing.
+- **879 It's Fine as It Is from the list.** **Not done yet.** In Needs a look, right-click an album that isn't open,
+  **It's Fine as It Is**: its row says **Marked fine** without opening it, and the sidebar's count drops by one. On
+  the album open beside the list it does what the foot's It's Fine as It Is does. An album marked fine already:
+  dimmed. Type in the open album, then right-click another album > **Open Album**, then Back: Needs a look as you left
+  it, the album still open with what you typed.
+- **880 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5). A row of Tags: VO-Space ticks it, and it says
+  "checked"; **Select All** is read as "Select every track". On a folder's row in Edit an Album's list: VO-Shift-M
+  opens the right-click's three items.
+- **881 Both phones and the Mac.** **Not done yet.** On the Mac: 869 to 880. On Green Anole, then on Ethan's phone (or
+  "not done yet"): Edit album's Tags is as it was - a tap on a row ticks it, "Select tracks to edit only those." under
+  them, Select All at the foot.
 
 ## What it can't do yet
 

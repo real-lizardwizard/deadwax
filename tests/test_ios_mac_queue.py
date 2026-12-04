@@ -305,11 +305,12 @@ def test_the_selected_row_is_in_the_lists_own_colours():
     assert ("background { if selected { Rectangle() .fill(DWPalette.selbg) .overlay(Rectangle().strokeBorder("
             "DWPalette.selbd, lineWidth: 1)) } }") in row
     assert "var selected = false" in row
-    #? MacColumnList's `.row.on`, the same three tokens
+    #? MacColumnList's `.row.on`, the same three tokens - (U4b) its edge the cursor's, `on`, and its fill and words the
+    #? rows `filled`: the row selected, or with a page's own ticks (Tags) the rows ticked
     column = flat(code("Mac/Components/MacColumnList.swift"))
-    assert ("Rectangle() .fill(DWPalette.selbg) .overlay(Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1))"
+    assert ("Rectangle() .fill(DWPalette.selbg) .overlay { if on { Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1) } }"
             in column)
-    assert "foregroundStyle(on ? DWPalette.selt : DWPalette.head)" in column
+    assert "foregroundStyle(filled ? DWPalette.selt : DWPalette.head)" in column
     #? the Mac's new members drawn in the look's tokens only
     queue = code(QUEUE)
     drawn = "".join(member(queue, name) for name in (

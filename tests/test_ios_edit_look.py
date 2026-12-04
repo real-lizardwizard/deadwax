@@ -138,11 +138,12 @@ def test_apply_is_the_sheets_own_and_sends_no_plan():
     # Apply is off while any other write runs, on both devices alike
     gate = ".disabled(!retag.canApply || model.tagsApplying || model.getting || model.deleting)"
     assert gate in foot
-    # (U4a) the Mac's the same rule, one function its button reads (U4b's ⌘S reads it too)
-    assert ("private func releaseApplyOff(_ retag: RetagModel) -> Bool { !retag.canApply || model.tagsApplying || "
-            "model.getting || model.deleting }") in mac
-    assert ".buttonStyle(DWButtonStyle(kind: .pri)) .disabled(releaseApplyOff(retag))" in mac
-    assert mac.count("releaseApplyOff(") == 2
+    # (U4a) the Mac's the same rule, one function its button reads - (U4b) and File's ⌘S, through the foot's `apply`
+    assert ("@MainActor static func releaseApplyOff(_ retag: RetagModel, model: EditAlbumModel) -> Bool { "
+            "!retag.canApply || model.tagsApplying || model.getting || model.deleting }") in mac
+    assert ".buttonStyle(DWButtonStyle(kind: .pri)) .disabled(Self.releaseApplyOff(retag, model: model))" in mac
+    assert "return .release(open: !releaseApplyOff(retag, model: model))" in mac
+    assert mac.count("releaseApplyOff(") == 3
     # the Mac's search field's Return finds releases, never applies
     tab = flat(bare(source(TAB)))
     assert re.findall(r"\.onSubmit \{ ([^}]*?) ?\}", tab) == ["findReleases()"]
@@ -214,8 +215,10 @@ def test_the_macs_page_is_never_left_mid_apply_nor_with_typed_work():
 def test_a_tab_changed_never_touches_typed_work():
     window = flat(bare(source(WINDOW)))
     editor = flat(bare(source(EDITOR)))
-    # the tab: (R10's review) the editor's own state, above the model - the page's model and its opening the host's
-    assert "@State private var tab: AlbumEdit.Part = .release" in editor and "var tab" not in window
+    # the tab: (R10's review) the editor's own state, above the model - the page's model and its opening the host's -
+    # (U4b) kept in the editor's keys (MacEditorKeys), its own too, which its tab buttons and View's ⌘1-⌘5 both set
+    assert "@State private var keys = MacEditorKeys()" in editor and "var tab" not in window
+    assert "private(set) var tab: AlbumEdit.Part = .release" in editor and editor.count("tab = part") == 1
     # the model made only for an opening - a new one, a step, deadwax back in reach - never for a tab, and never by the
     # editor its hosts share
     assert window.count("EditAlbumModel(") == 1 and "EditAlbumModel(" not in editor
@@ -227,8 +230,9 @@ def test_a_tab_changed_never_touches_typed_work():
     # nothing follows the tab but the content shown
     for code in (window, editor):
         assert not re.search(r"onChange\(of: tab\b|task\(id: tab\b|onChange\(of: self\.tab\b", code)
-    # (R11) Artwork's Go to Release only shows the tab - on the Mac, and on the phone
-    assert "showRelease: { tab = .release })" in editor
+    # (R11) Artwork's Go to Release only shows the tab - on the Mac, and on the phone - (U4b) set as the tab buttons
+    # and View's ⌘1 set it
+    assert "showRelease: { keys.choose(.release) })" in editor
     assert "partPath" not in editor and "sheet = .part(" not in editor
     # Release's typed work put back only by Revert's own button, and only when there is some to put back
     for name in PHONE_FILES + MAC_FILES + (ROUTES, MODEL):
@@ -457,7 +461,12 @@ def test_a_keystroke_never_runs_the_pages_body():
     # (R12) its step the host's `take`, handed to the foot's Next album too (MacEditQueue)
     assert "MacEditQueue(nav: nav) { (delta: Int) -> Void in take(delta, model: model) }" in page
     assert "if let queue { MacEditQueueBar(queue: queue, model: model) }" in page
-    assert ".disabled(!nav.back || !model.canStep)" in flat(body(window, "struct MacEditQueueBar: View {"))
+    # (U4b) the bar's two read one rule, which View's ⌘[ and ⌘] read too
+    bar = flat(body(window, "struct MacEditQueueBar: View {"))
+    assert ("@MainActor static func steps(_ nav: NeedsLook.Nav, model: EditAlbumModel) -> MacMenu.Steps { "
+            "MacMenu.Steps(back: nav.back && model.canStep, forward: nav.on && model.canStep) }") in bar
+    assert "let steps = Self.steps(nav, model: model)" in bar
+    assert ".disabled(!steps.back)" in bar and ".disabled(!steps.forward)" in bar
     # the list: its rows and the status bar's counts from the scan, what was typed and the switch
     listing = flat(body(bare(source(LIST)), "    var body: some View {"))
     assert listing.strip().startswith("var body: some View { let rows = EditAlbumPage.folders(scan.albums, typed: typed, shown: shown)")
@@ -474,9 +483,10 @@ def test_the_editor_is_one_view_its_hosts_share():
     editor = flat(bare(source(EDITOR)))
     assert "struct MacAlbumEditor<Bar: View>: View { let model: EditAlbumModel let layout: EditAlbumPage.Layout let bar: Bar" in editor
     # (R12) and queue mode, for the foot: It's fine as it is and Apply moving on
-    assert ("init(model: EditAlbumModel, layout: EditAlbumPage.Layout, queue: MacEditQueue? = nil, "
+    # (U4b) and whether its host's "Discard changes?" is up, for the menus
+    assert ("init(model: EditAlbumModel, layout: EditAlbumPage.Layout, queue: MacEditQueue? = nil, asking: Bool = false, "
             "@ViewBuilder bar: () -> Bar) { self.model = model self.layout = layout self.queue = queue "
-            "self.bar = bar() }") in editor
+            "self.asking = asking self.bar = bar() }") in editor
     assert ("extension MacAlbumEditor where Bar == EmptyView { init(model: EditAlbumModel, layout: EditAlbumPage.Layout) "
             "{ self.init(model: model, layout: layout) { EmptyView() } } }") in editor
     # (R12) the bar under the header's chip, as NeedsALook.dc.html draws it
@@ -486,7 +496,8 @@ def test_the_editor_is_one_view_its_hosts_share():
         assert part in editor, part
     # the host owns the model and its opening; none of the editor's parts drawn there
     window = flat(bare(source(WINDOW)))
-    assert "MacAlbumEditor(model: model, layout: layout, queue: queue) {" in window
+    # (U4b) told whether its "Discard changes?" is up, for the menus
+    assert "MacAlbumEditor(model: model, layout: layout, queue: queue, asking: askingDiscard) {" in window
     for part in ("MacEditHeader(", "MacFolderTabs(", "MacReleaseTab(", "MacEditFooter(", "appSheet(", "partCard("):
         assert part not in window, part
     # another opening (the host's next model): a part's sheet put away, the tab kept

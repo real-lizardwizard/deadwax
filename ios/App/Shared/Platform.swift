@@ -82,10 +82,12 @@ extension Platform {
             }
         }
         // (slice 2) whether a text field has the cursor: Space, ⌘→ and ⌘← are its own meanwhile (MacMenu); the window's
-        // close kept in step with the work it holds (WindowWork)
+        // close kept in step with the work it holds (WindowWork) - and (U4b) the keys held with each click (ClickKeys,
+        // MacColumnList's)
         MainActor.assumeIsolated {
             TextEditing.shared.start()
             WindowWork.shared.start()
+            ClickKeys.start()
         }
     }
 
@@ -595,6 +597,13 @@ extension View {
         modifier(MacSettingsPage())
     }
 
+    /// (U4b) The album editor (MacAlbumEditor, on Edit an album's page and Needs a look's): File's ⌘S its foot's Apply,
+    /// View's ⌘1-⌘5 its tabs and ⌘[ ⌘] queue mode's steps while it is the page in front, as deep as it is drawn
+    /// (MacRefresh.editorInFront, MacEditorPage).
+    func macEditorPage(_ keys: any MacEditorMenu) -> some View {
+        modifier(MacEditorPage(keys: keys))
+    }
+
     /// (Slice 7) A page's text field: Tab goes to the next of `order`, the page's fields in the order it draws them, and
     /// Shift-Tab back (MacMenu.tab) - at either end, or from a field not in `order`, the key is the system's, as before.
     func tabs<Field: Hashable>(_ focused: FocusState<Field?>.Binding, in order: [Field]) -> some View {
@@ -1017,6 +1026,11 @@ extension View {
 
     /// The Mac's alone: the iPhone has no menus - Save changes is the save bar's.
     func macSettingsPage() -> some View {
+        self
+    }
+
+    /// The Mac's alone: the iPhone has no menus - the editor's Apply, tabs and steps are its own buttons.
+    func macEditorPage(_ keys: any MacEditorMenu) -> some View {
         self
     }
 

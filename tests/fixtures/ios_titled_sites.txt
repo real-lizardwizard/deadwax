@@ -434,10 +434,13 @@ Mac/Edit/MacEditWindow.swift | EditWords.keepEditing | table: EditWords.keepEdit
 Mac/Edit/MacEditWindow.swift | NeedsLookPage.back | table: NeedsLookPage.back
 Mac/Edit/MacEditWindow.swift | nav.forward | table: NeedsLookWords.nextAlbum, NeedsLookWords.skip
 Mac/Edit/MacFolderList.swift | "" | empty
+Mac/Edit/MacFolderList.swift | EditAlbumPage.Words.copyPath | table: EditAlbumPage.Words.copyPath
+Mac/Edit/MacFolderList.swift | EditAlbumPage.Words.openAlbum | table: EditAlbumPage.Words.openAlbum
 Mac/Edit/MacFolderList.swift | EditWords.album | table: EditWords.album
 Mac/Edit/MacFolderList.swift | EditWords.artist | table: EditWords.artist
 Mac/Edit/MacFolderList.swift | EditWords.lookAgain | table: EditWords.lookAgain
 Mac/Edit/MacFolderList.swift | EditWords.year | table: EditWords.year
+Mac/Edit/MacFolderList.swift | RetagWords.fine | table: RetagWords.fine
 Mac/Edit/MacLyricsTab.swift | GetResults.lyrics | table: GetResults.lyrics
 Mac/Edit/MacReleaseTab.swift | "" | empty
 Mac/Edit/MacReleaseTab.swift | (model.marking ? RetagWords.markingFine : RetagWords.fine) | table: RetagWords.markingFine
@@ -461,6 +464,7 @@ Mac/Edit/MacReleaseTab.swift | EditWords.needsALook | table: EditWords.needsALoo
 Mac/Edit/MacReleaseTab.swift | EditWords.whatApplyDoes | table: EditWords.whatApplyDoes
 Mac/Edit/MacReleaseTab.swift | RetagWords.askAgain | table: RetagWords.askAgain
 Mac/Edit/MacTagsTab.swift | "" | empty
+Mac/Edit/MacTagsTab.swift | (all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll) | table: EditAlbumPage.Words.deselectAll
 Mac/Edit/MacTagsTab.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
 Mac/Edit/MacTagsTab.swift | EditAlbumPage.Words.editLegend(ticked) | table: EditAlbumPage.Words.editLegend
 Mac/Edit/MacTagsTab.swift | EditAlbumPage.Words.length | table: EditAlbumPage.Words.length

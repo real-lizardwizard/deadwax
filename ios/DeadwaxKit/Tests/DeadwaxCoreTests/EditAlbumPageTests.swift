@@ -234,6 +234,52 @@ import Testing
         #expect(EditAlbumPage.selectAll(files, EditAlbumPage.selectAll(files, [])) == [])
     }
 
+    /// (U4b, App Design's answer 5) A click on a Mac Tags row turns its tick over - a ⌘-click the same - and makes it
+    /// the anchor; a ⇧-click gives every row from the anchor to this one the anchor's state, whichever way round, and
+    /// keeps the anchor.
+    @Test func aClickTicksAndShiftClickGivesTheRangeTheAnchorsState() {
+        let six = (1...6).map { (n: Int) -> String in "0\(n).flac" }
+        // a click ticks a row, and again unticks it - the row the anchor either way
+        var made = EditAlbumPage.clicked(six[1], keys: [], in: six, ticked: [], anchor: nil)
+        #expect(made.ticked == [six[1]] && made.anchor == six[1])
+        made = EditAlbumPage.clicked(six[1], keys: [], in: six, ticked: made.ticked, anchor: made.anchor)
+        #expect(made.ticked == [] && made.anchor == six[1])
+        // ⌘-click: the same as a click
+        let command = EditAlbumPage.clicked(six[3], keys: .command, in: six, ticked: [six[0]], anchor: six[0])
+        #expect(command.ticked == [six[0], six[3]] && command.anchor == six[3])
+        // click 2 ticks it; ⇧-click 6 ticks 2 to 6 - whether or not 6 was ticked
+        let two = EditAlbumPage.clicked(six[1], keys: [], in: six, ticked: [], anchor: nil)
+        for sixTicked in [false, true] {
+            let before = two.ticked.union(sixTicked ? [six[5]] : [])
+            let range = EditAlbumPage.clicked(six[5], keys: .shift, in: six, ticked: before, anchor: two.anchor)
+            #expect(range.ticked == Set(six[1...5]), "6 ticked before: \(sixTicked)")
+            #expect(range.anchor == six[1], "the anchor kept")
+        }
+        // the anchor unticked by its click: the range unticked - rows outside it as they were
+        let off = EditAlbumPage.clicked(six[3], keys: [], in: six, ticked: Set(six), anchor: nil)
+        #expect(off.ticked == Set(six).subtracting([six[3]]) && off.anchor == six[3])
+        let cleared = EditAlbumPage.clicked(six[0], keys: .shift, in: six, ticked: off.ticked, anchor: off.anchor)
+        #expect(cleared.ticked == [six[4], six[5]] && cleared.anchor == six[3])
+        // a second ⇧-click moves the range's far end from the same anchor - upwards too
+        let back = EditAlbumPage.clicked(six[2], keys: .shift, in: six, ticked: [six[4]], anchor: six[4])
+        #expect(back.ticked == [six[2], six[3], six[4]] && back.anchor == six[4])
+        // ⇧ held with ⌘ is still the range
+        #expect(EditAlbumPage.clicked(six[2], keys: [.shift, .command], in: six, ticked: [six[4]], anchor: six[4]).ticked
+                == back.ticked)
+        // no anchor yet, or one no longer drawn (the files read again): a ⇧-click is a click
+        for anchor in [nil, "gone.flac"] as [String?] {
+            let plain = EditAlbumPage.clicked(six[2], keys: .shift, in: six, ticked: [], anchor: anchor)
+            #expect(plain.ticked == [six[2]] && plain.anchor == six[2])
+        }
+        // ⌥ and ⌃ are no range of their own
+        #expect(EditAlbumPage.clicked(six[2], keys: [.option, .control], in: six, ticked: [], anchor: six[0]).ticked
+                == [six[2]])
+        // the order drawn decides the range - a disc's heading takes no row (MacTable.rows)
+        let drawn = [six[3], six[0], six[5]]
+        #expect(EditAlbumPage.clicked(six[5], keys: .shift, in: drawn, ticked: [six[3]], anchor: six[3]).ticked
+                == Set(drawn))
+    }
+
     /// (R11's review) A tick over typed work for another set of tracks asks "Discard changes?" first; the same tracks,
     /// or nothing typed, never.
     @Test func aTickOverTypedWorkAsksFirst() {
@@ -291,12 +337,16 @@ import Testing
         #expect(EditAlbumPage.Words.applyTo(ticked: 0, of: 10) == "Apply to all 10 tracks")
         #expect(EditAlbumPage.Words.applyTo(ticked: 0, of: 1) == "Apply to all 1 track")
         #expect(EditAlbumPage.Words.applyTo(ticked: 0, of: 1406) == "Apply to all 1,406 tracks")
-        // the app's verb, never the drawings' Tick
-        for device in Device.allCases {
-            #expect(EditAlbumPage.Words.tagsNote(device).hasPrefix("Select tracks to edit only those."))
-            #expect(!EditAlbumPage.Words.tagsNote(device).contains("Tick"))
-        }
+        // the phone's in the app's verb, never the drawings' Tick - (U4b, App Design's answer 5) the Mac's the drawing's
+        // own, since a click ticks a row there
+        #expect(EditAlbumPage.Words.tagsNote(.iPhone).hasPrefix("Select tracks to edit only those."))
+        #expect(!EditAlbumPage.Words.tagsNote(.iPhone).contains("Tick"))
+        #expect(EditAlbumPage.Words.tagsNote(.mac) == "Tick tracks to edit only those.")
         #expect(EditAlbumPage.Words.tagsNote(.iPhone).hasSuffix("Tap \u{203a} to see everything in a track's file."))
+        // (U4b) the folder lists' right-click
+        #expect(EditAlbumPage.Words.openAlbum == "Open album" && EditAlbumPage.Words.copyPath == "Copy path")
+        #expect(EditAlbumPage.Words.notInNavidrome == "Navidrome doesn't have this album yet.")
+        #expect(EditAlbumPage.Words.openFailed == "Couldn't open the album.")
         #expect(EditAlbumPage.Words.selectAll == "Select all" && EditAlbumPage.Words.deselectAll == "Deselect all")
         #expect(EditAlbumPage.Words.seeEveryTag == "See a file's every tag\u{2026}")
         // (R11's review) a ticked row says so once, a checkbox's word: "selected" is VoiceOver's own, for the row the

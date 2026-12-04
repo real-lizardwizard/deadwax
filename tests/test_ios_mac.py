@@ -167,7 +167,9 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                    r"inset: CGFloat = 0\)",
                    r"tileCoverOpens\(_ source: CoverSource, album: String, artist: String\)",
                    # (U7a-3) an artist's tile
-                   r"artistTileOpens\(_ source: CoverSource, artist: String, side: CGFloat\)"):
+                   r"artistTileOpens\(_ source: CoverSource, artist: String, side: CGFloat\)",
+                   # (U4b) the album editor as the menus reach it: no ⌘S, ⌘1-⌘5 or ⌘[ ⌘] of the Mac's on the iPhone
+                   r"macEditorPage\(_ keys: any MacEditorMenu\)"):
         assert re.search(r"func " + helper + r" -> some View \{\s*self\s*\}", phone), helper
         assert re.search(r"func " + helper + r" -> some View \{", mac), helper
     assert re.search(r"static func dialogCancel\(\) -> some View \{\s*EmptyView\(\)\s*\}", phone)
@@ -179,8 +181,17 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
     assert "keyboardShortcut" not in phone and "contextMenu" not in phone and "commands" not in phone
     # (slice 7) nor a key press, a responder, the clipboard, a sheet's size or a list's selection
     for mac_only in ("onKeyPress", "UIResponder", "UIPasteboard", "canPerformAction", "becomeFirstResponder",
-                     "presentationSizing", "List(selection:", "MacSettingsPage"):
+                     "presentationSizing", "List(selection:", "MacSettingsPage",
+                     # (U4b) nor the keys held with a click, nor the editor's page in the menus
+                     "ClickKeys", "UIGestureRecognizer", "modifierFlags", "MacEditorPage"):
         assert mac_only not in phone, mac_only
+    # (U4b) the keys held with a click: read on the Mac alone, started from its launch (below) - App/Mac's ClickKeys,
+    # MacColumnList's, the one list that reads them; on the iPhone nothing starts it
+    columns = bare(app_sources()["Mac/Components/MacColumnList.swift"])
+    assert "MacListClick(count: count, keys: ClickKeys.held)" in columns
+    assert "ClickKeys.held = ClickKeys.modifiers(modifierFlags)\n        state = .failed" in columns
+    assert "fileprivate(set) static var held: MacMenu.Modifiers = []" in columns
+    assert "ClickKeys" not in phone
     # the Mac's: no refresh control at all - (slice 2) the same action on ⌘R - the window phone-shaped, New Window and
     # Help gone, and deadwax's menus
     assert re.search(r"func pullToRefresh\(_ action: @escaping @MainActor @Sendable \(\) async -> Void\) -> some View \{\s*"
@@ -206,7 +217,7 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                      app_sources()[PLATFORM].split("\n#else\n")[0])
     assert re.search(r"\.commands \{\s*CommandGroup\(replacing: \.newItem\) \{\}\s*CommandGroup\(replacing: \.help\) \{\}\s*menus\s*\}", mac)
     launching = mac.split("static func launching()")[1].split("\n    }\n")[0]
-    for start in ("TextEditing.shared.start()", "WindowWork.shared.start()"):
+    for start in ("TextEditing.shared.start()", "WindowWork.shared.start()", "ClickKeys.start()"):
         assert start in launching, start
     # (the merge of 72079a8) ⌘R's pages aren't let go as a scene comes or goes: on the Mac every sheet is a scene
     assert "MacRefresh" not in launching
@@ -298,9 +309,9 @@ def test_command_r_is_every_pull_and_every_pages_refresh():
     assert found == REFRESH_COMMANDS
     commands = bare(app_sources()["Shared/MacCommands.swift"])
     # the page shown is the one that last appeared and hasn't gone; one at a time
-    assert commands.count(".onAppear { MacRefresh.shared.appeared(page) }") == 3, \
-        "a page with a Refresh, a sheet's root - (slice 7) a page of Server settings"
-    assert commands.count(".onDisappear { MacRefresh.shared.went(page) }") == 3
+    assert commands.count(".onAppear { MacRefresh.shared.appeared(page) }") == 4, \
+        "a page with a Refresh, a sheet's root - (slice 7) a page of Server settings - (U4b) the album editor's page"
+    assert commands.count(".onDisappear { MacRefresh.shared.went(page) }") == 4
     run = commands[commands.index("func run() {"):]
     run = run[:run.index("\n    }\n")]
     assert "guard !running, let page = front, page.action != nil else { return }" in run
@@ -308,8 +319,10 @@ def test_command_r_is_every_pull_and_every_pages_refresh():
     # (the review) the page in front is the latest page as many sheets deep as the deepest thing showing: a sheet with no
     # Refresh dims it; a page inside a sheet that has one is the page in front
     #? (slice 7) Server settings' pages are ⌘S's, never ⌘R's: Refresh is as it was on them
-    front = _body(commands, "private var front: Page? {")
-    assert "return pages.last { (page: Page) -> Bool in !page.sheet && !page.settings && page.level == deepest }" in front
+    #? (U4b) nor the album editor's: Needs a look's ⌘R is its own beside it
+    front = " ".join(_body(commands, "private var front: Page? {").split())
+    assert ("return pages.last { (page: Page) -> Bool in !page.sheet && !page.settings && page.editor == nil && "
+            "page.level == deepest }") in front
     assert "var sheetUp: Bool { deepest > 0 }" in commands
     refreshing = commands[commands.index("struct MacRefreshing: ViewModifier {"):commands.index("struct MacSheet: ViewModifier {")]
     assert "@Environment(\\.macSheetLevel) private var level" in refreshing and "page.level = level" in refreshing
@@ -368,6 +381,14 @@ def test_the_menus_are_mac_menus_and_nothing_else():
     # (slice 3) View's frame: Show/Hide Sidebar a button, each panel a tick
     frame = commands[commands.index("private func frameItems("):commands.index("private func item(")]
     assert "if each.command.panel != nil {\n                tick(each)\n            } else {\n                button(each)" in frame
+    # (U4b) View's album editor, under Row Size: MacMenu's two sections, each after a divider - each tab a tick,
+    # Previous Album and Next Album buttons
+    view = commands[commands.index("CommandGroup(after: .toolbar) {"):commands.index("CommandGroup(replacing: .sidebar)")]
+    assert re.search(r"let editor = MacMenu\.editor\(state\)\s*ForEach\(Array\(editor\.enumerated\(\)\), id: \\\.offset\) "
+                     r"\{ \(_: Int, section: \[MacMenu\.Item\]\) in\s*Divider\(\)\s*editorItems\(section\)\s*\}\s*\}$",
+                     view.rstrip())
+    editor = commands[commands.index("private func editorItems("):commands.index("private func rowSizes(")]
+    assert "if each.command.tab != nil {\n                tick(each)\n            } else {\n                button(each)" in editor
     # the state each time it's drawn, from the player and the window
     state = commands[commands.index("private var state: MacMenu.State {"):commands.index("var body: some Commands {")]
     for read in ("queued: player.hasQueue", "playing: player.isPlaying", "shuffle: player.shuffle",
@@ -382,6 +403,9 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  # (Last.fm, A3) Autoplay's tick while Last.fm is on, and Shuffle dimmed for a station's queue
                  "lastfm: server.access.lastfm == .on", "autoplay: player.autoplay", "station: player.hasStation"):
         assert read in state, read
+    # (U4b) the album editor in front, on Settings - the one tab it is drawn on - as its own page has it
+    assert re.search(r"editor: navigation\.tab == \.you\s*\? MacRefresh\.shared\.editorInFront\?\.menu\("
+                     r"server\.access\.permissions\) : nil\)", state)
     # each click as the player's button makes it, read again as it lands
     perform = commands[commands.index("private func perform("):commands.index("static func shortcut(")]
     assert "let now = MacMenu.item(command, state)\n        guard now.enabled else { return }" in perform
@@ -390,7 +414,15 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  "MacMenu.skip(command, from: player.shownPosition, length: player.duration) { player.seek(to: to) }",
                  "player.toggleShuffle()", "player.setRepeat(mode)", "navigation.openAlbum(route)",
                  "navigation.macSidebarShown.toggle()", "if let panel = command.panel { navigation.togglePanel(panel) }",
-                 "case .saveChanges:\n            serverSettings.save()",
+                 # (slice 7) Server settings' save bar's own call - (U4b) or the album editor's foot's own Apply
+                 "case .saveChanges:\n            if MacRefresh.shared.settingsInFront {\n                serverSettings.save()"
+                 "\n            } else {\n                MacRefresh.shared.editorInFront?.apply(server.access.permissions)"
+                 "\n            }",
+                 # (U4b) the editor's tab set as its tab button sets it, and queue mode's steps through the host's own
+                 "case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab:\n"
+                 "            if let part = command.tab { MacRefresh.shared.editorInFront?.choose(part) }",
+                 "case .previousAlbum:\n            MacRefresh.shared.editorInFront?.step(-1)",
+                 "case .nextAlbum:\n            MacRefresh.shared.editorInFront?.step(1)",
                  # (Last.fm, A3) the Queue's chip's own call
                  "case .autoplay:\n            player.setAutoplay(!player.autoplay)"):
         assert call in perform, call
@@ -408,7 +440,9 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                      #? (R3) View > EQ (⌥⌘E), the side panel's EQ tab
                      "eq", "importEQFile", "saveChanges",
                      #? (the Mac's Row Size) View > Row Size's three and its two steps
-                     "smallRows", "mediumRows", "largeRows", "biggerRows", "smallerRows"]
+                     "smallRows", "mediumRows", "largeRows", "biggerRows", "smallerRows",
+                     #? (U4b) View's album editor: its five tabs, then queue mode's two steps
+                     "releaseTab", "tagsTab", "artworkTab", "lyricsTab", "deleteTab", "previousAlbum", "nextAlbum"]
     for name in every:
         assert f"case .{name}" in perform or f".{name}," in perform or f", .{name}" in perform, name
 
@@ -515,6 +549,10 @@ PIN_RIGHT_CLICKS = {"Shared/PinControls.swift": r"PinMenuItem\(target: \.artistR
 #? (U3b, App Design's answer 8 of 3 Dec) a song to come in the Mac's queue: Remove, its one item - not a song's menu (the
 #? queue's rows have no •••); History's and the older songs' rows none (tests/test_ios_mac_queue.py)
 QUEUE_RIGHT_CLICKS = {"UpNext/UpNextScreen.swift": r"removeItem\(row, at: index, in: rows\)"}
+#? (U4b, App Design's answer 14 of 3 Dec) a folder's row on the Mac's editor lists - Edit an album's folder list and
+#? Needs a look's list, one modifier (MacFolderRowMenu) both draw: Open Album, Copy Path, It's Fine as It Is - never
+#? Tags' list, whose clicks are its ticks (tests/test_ios_edit_parts_look.py)
+EDITOR_RIGHT_CLICKS = {"Mac/Edit/MacFolderList.swift": r"MacFolderRowItems\(album: album, host: host\)"}
 
 
 def test_a_right_click_is_the_menus_own_items():
@@ -559,10 +597,10 @@ def test_a_right_click_is_the_menus_own_items():
         if uses:
             found[name] = len(uses)
             for use in uses:
-                shape = (PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS).get(
+                shape = (PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS | EDITOR_RIGHT_CLICKS).get(
                     name, r"QueueMenuItems\(request: menu(\(song\))?, rightClick: true\)")
                 assert re.fullmatch(shape, use), f"{name}: {use}"
-    assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS}
+    assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS | EDITOR_RIGHT_CLICKS}
     tiles = {name: bare(text).count(".albumRightClick(") for name, text in app.items() if name != PLATFORM}
     assert {name: n for name, n in tiles.items() if n} == ALBUM_TILES
     rows = {name: bare(text).count(".playlistRightClick(") for name, text in app.items() if name != PLATFORM}
@@ -1794,8 +1832,11 @@ def test_file_save_changes_is_server_settings_own_button_from_its_page():
     # drawn by `item`, as every other item: MacMenu's words, key and dimming - in File, under Import EQ File…
     assert commands.count("item(.saveChanges, state)") == 1
     perform = _body(commands, "private func perform(_ command: MacMenu.Command)")
-    assert "case .saveChanges:\n            serverSettings.save()\n        case" not in perform
-    assert perform.rstrip().endswith("case .saveChanges:\n            serverSettings.save()\n        }\n    }")
+    # (U4b) Server settings' while one of its pages is in front - else the album editor's in front, its foot's Apply
+    assert ("case .saveChanges:\n            if MacRefresh.shared.settingsInFront {\n                serverSettings.save()\n"
+            "            } else {\n                MacRefresh.shared.editorInFront?.apply(server.access.permissions)\n"
+            "            }\n") in perform
+    assert perform.count("serverSettings.save()") == 1 and perform.count(".apply(") == 1
     # the save bar's button calls the same, under the same rule
     screen = bare(app["Manage/ServerSettingsScreen.swift"])
     bar = _body(screen, "@ViewBuilder private func buttons(_ flow: SettingsFlow, across: Bool) -> some View")
@@ -1821,6 +1862,21 @@ def test_file_save_changes_is_server_settings_own_button_from_its_page():
     for line in ("@Environment(\\.macSheetLevel) private var level", "page.settings = true", "page.level = level\n"):
         assert line in page, line
     assert "page.sheet" not in page and ".environment(\\.macSheetLevel" not in page, "a page, never a sheet's root"
+    # (U4b) the album editor's page the same way, the one editor on both of its pages (MacAlbumEditor): its own kind,
+    # never ⌘R's page, and in front only as deep as the deepest thing showing - under a sheet, none
+    editor = _body(refresh, "var editorInFront: (any MacEditorMenu)? {")
+    assert ("return pages.last { (page: Page) -> Bool in !page.sheet && page.editor != nil && page.level == deepest }"
+            "?.editor") in editor
+    front = _body(refresh, "private var front: Page? {")
+    assert "!page.sheet && !page.settings && page.editor == nil && page.level == deepest" in front
+    page = _body(commands, "struct MacEditorPage: ViewModifier {")
+    for line in ("@Environment(\\.macSheetLevel) private var level", "page.editor = keys", "page.level = level\n"):
+        assert line in page, line
+    assert "page.sheet" not in page and ".environment(\\.macSheetLevel" not in page, "a page, never a sheet's root"
+    assert re.search(r"func macEditorPage\(_ keys: any MacEditorMenu\) -> some View \{\s*"
+                     r"modifier\(MacEditorPage\(keys: keys\)\)\s*\}", mac)
+    assert {name: bare(text).count(".macEditorPage(") for name, text in app.items()
+            if name != PLATFORM and ".macEditorPage(" in bare(text)} == {"Mac/Edit/MacAlbumEditor.swift": 1}
 
 
 #? The keys UIKit's own Catalyst menu was seen to carry (UIKitMacHelper's MainMenu.nib, read on macOS 27.2.1, and
@@ -1840,6 +1896,10 @@ def test_no_key_of_deadwaxs_is_one_the_systems_menus_have():
     raw = (CORE / "MacMenu.swift").read_text(encoding="utf-8")
     chars = dict(re.findall(r'case \.(\w+): return Shortcut\(\.character\("(.)"\), \.command\)', raw))
     assert chars["saveChanges"] == "s" and chars["importEQFile"] == "o"
+    # (U4b) the album editor's: its tabs by number, queue mode's steps on the brackets - plain ⌘, never the Window
+    # menu's ⇧⌘[ and ⇧⌘] (drawn ⌘{ ⌘}); no ⌘[ or ⌘] was in the system's menus
+    assert [chars[tab] for tab in ("releaseTab", "tagsTab", "artworkTab", "lyricsTab", "deleteTab")] == list("12345")
+    assert chars["previousAlbum"] == "[" and chars["nextAlbum"] == "]"
     for command, char in chars.items():
         if command == "info":
             #? ⌘I is Format's Italic in the base menu - Format is emptied (CommandGroup(replacing: .textFormatting))

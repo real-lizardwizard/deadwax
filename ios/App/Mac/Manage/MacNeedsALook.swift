@@ -20,6 +20,11 @@ import SwiftUI
 ///   under any opened over it; an opening asked for from elsewhere is asked about here.
 /// - The status bar: how many need a look - the sidebar's own count (NeedsLook.summaryTotal) - and how many are marked
 ///   fine, then Navidrome's note.
+/// - (U4b - notes/ios.md "The Mac editor's keys (U4b)") A row's right-click (MacFolderRowMenu), as Edit an album's
+///   folder list has it: Open Album for a folder tagged with a release - the album page pushed over this one, which is
+///   kept under it, typed work and all - Copy Path, and It's Fine as It Is: the editor's own mark for the album open,
+///   else a mark of the row's own, the scan read again and the session told, so its row says so without opening it.
+///   View's ⌘[ and ⌘] are the session's ‹ and Skip ›, through `take`.
 ///
 /// Every rule is the phone's page's, over the same model (NeedsLookModel, Core's Run): what it reads and when, who may
 /// see it (Look after the library; Edit albums to fix), out of reach (the list kept under the amber line, ⌘R asking
@@ -75,7 +80,7 @@ struct MacNeedsALook: View {
             } else {
                 HStack(spacing: 0) {
                     MacNeedsLookList(model: model, selected: $selected, artistColumn: layout.artistColumn,
-                                     writing: editor?.writing == true, choose: choose(facet:))
+                                     writing: editor?.writing == true, choose: choose(facet:), rowMenu: rowMenu)
                         .frame(width: CGFloat(layout.list))
                     DWRule(colour: DWPalette.frame, vertical: true)
                     Group {
@@ -83,7 +88,7 @@ struct MacNeedsALook: View {
                             let queue = model.nav.map { (nav: NeedsLook.Nav) -> MacEditQueue in
                                 MacEditQueue(nav: nav) { (delta: Int) -> Void in take(delta, editor: editor) }
                             }
-                            MacAlbumEditor(model: editor, layout: layout, queue: queue) {
+                            MacAlbumEditor(model: editor, layout: layout, queue: queue, asking: askingDiscard) {
                                 if let queue { MacEditQueueBar(queue: queue, model: editor) }
                             }
                         } else {
@@ -150,6 +155,18 @@ struct MacNeedsALook: View {
     /// The album the session has open: its row's key, the path it was listed at.
     private var current: String? {
         model.session?.current?.listed.path
+    }
+
+    /// (U4b) What a row's right-click needs of this page: the editor, for the album open; and after a mark of another
+    /// row, the scan read again (shared with the editor's, as its own look-up reads it) and the session told what became
+    /// of the album - the row says Marked fine without opening it.
+    private var rowMenu: MacFolderRowHost {
+        MacFolderRowHost(editor: editor, scan: model.scan) { (path: String) async -> Void in
+            _ = await model.scan.readShared(client: server.client, admin: server.access.seesDetail)
+            model.settle()
+            let found = model.scan.albums.first { (album: ScanAlbum) -> Bool in album.path == path }
+            model.heard(NeedsLook.FolderChange(from: path, album: found))
+        }
     }
 
     /// The status bar's facts: how many need a look (the sidebar's count), how many are marked fine - then Navidrome's
@@ -296,6 +313,8 @@ private struct MacNeedsLookList: View {
     let artistColumn: Bool
     let writing: Bool
     let choose: (String?) -> Void
+    /// (U4b) A row's right-click's page: the editor and what follows a mark.
+    let rowMenu: MacFolderRowHost
 
     @Environment(Reachability.self) private var reachability
     @Environment(\.macRowSize) private var rowSize
@@ -478,10 +497,11 @@ private struct MacNeedsLookList: View {
                           },
                           selected: $selected,
                           open: { (row: NeedsLook.DrawnRow) -> Void in selected = row.id },
-                          // (U7a) its cover's VoiceOver action, Show Cover Full Screen
-                          menu: { (row: NeedsLook.DrawnRow) -> FullSizeAction in
-                              FullSizeAction(source: .folder(path: row.album.path, mtime: row.album.artMtime),
-                                             album: NeedsLook.title(row.album), artist: row.album.artist)
+                          // (U4b) its right-click - and (U7a) its cover's VoiceOver action, Show Cover Full Screen
+                          menu: { (row: NeedsLook.DrawnRow) -> ModifiedContent<MacFolderRowMenu, FullSizeAction> in
+                              MacFolderRowMenu(album: row.album, host: rowMenu)
+                                  .concat(FullSizeAction(source: .folder(path: row.album.path, mtime: row.album.artMtime),
+                                                         album: NeedsLook.title(row.album), artist: row.album.artist))
                           }
             ) { (row: NeedsLook.DrawnRow, at: Int) in
                 if columns.indices.contains(at) { cell(row, columns[at]) }

@@ -12,7 +12,10 @@ import UIKit
 /// Server settings' own, while one of its pages is the one in front - and (the Mac's Row Size) View's Row Size: Small,
 /// Medium and Large ticked, Make Bigger (⌘+, and ⌘= - RowSizeAlternateKey) and Make Smaller (⌘−), kept on this Mac
 /// (MacRowSizeStore) and read by every list (DesktopFrame hands it down) - and (Last.fm, slice A3) Controls' Autoplay, a
-/// tick after Repeat's submenu while Last.fm is on, in step with the Queue's chip (the same setting, PlayerModel's).
+/// tick after Repeat's submenu while Last.fm is on, in step with the Queue's chip (the same setting, PlayerModel's) - and
+/// (U4b, notes/ios.md "The Mac editor's keys (U4b)") the album editor's, while it is the page in front
+/// (MacRefresh.editorInFront): File's ⌘S its foot's own Apply, View's ⌘1-⌘5 its tabs and ⌘[ ⌘] queue mode's Previous
+/// Album and Next Album, each carried out through the editor's own path (MacEditorKeys).
 /// Drawn from Core's MacMenu and nothing else: each item's words, key, dimming and tick are MacMenu's, read
 /// from the player and the window each time the menus are drawn; this only carries the click out, through the very
 /// calls the player's own buttons make. The system's menus stay - About, Hide, Quit (⌘Q), Undo to Select All, Close
@@ -49,7 +52,10 @@ struct MacCommands: Commands {
                              lastfm: server.access.lastfm == .on, autoplay: player.autoplay,
                              station: player.hasStation,
                              // (the Mac's Row Size) the size kept now, from the store the lists' frame reads too
-                             rowSize: MacRowSizeStore.shared.size)
+                             rowSize: MacRowSizeStore.shared.size,
+                             // (U4b) the album editor in front - on Settings, the one tab it is drawn on
+                             editor: navigation.tab == .you
+                                 ? MacRefresh.shared.editorInFront?.menu(server.access.permissions) : nil)
     }
 
     var body: some Commands {
@@ -75,6 +81,13 @@ struct MacCommands: Commands {
             Divider()
             Menu(MacMenu.Words.rowSize.titled) {
                 rowSizes(state)
+            }
+            // (U4b) the album editor's: its five tabs by number, then queue mode's two steps - dimmed with no editor in
+            // front
+            let editor = MacMenu.editor(state)
+            ForEach(Array(editor.enumerated()), id: \.offset) { (_: Int, section: [MacMenu.Item]) in
+                Divider()
+                editorItems(section)
             }
         }
         // (slice 3) the frame's: the sidebar, then the side panel's tabs (R3's four) - in View's sidebar place. Replacing it,
@@ -121,6 +134,18 @@ struct MacCommands: Commands {
     @ViewBuilder private func frameItems(_ section: [MacMenu.Item]) -> some View {
         ForEach(section, id: \.command) { (each: MacMenu.Item) in
             if each.command.panel != nil {
+                tick(each)
+            } else {
+                button(each)
+            }
+        }
+    }
+
+    /// (U4b) One section of View's album editor: each tab a tick, the one shown ticked; Previous Album and Next Album
+    /// buttons.
+    @ViewBuilder private func editorItems(_ section: [MacMenu.Item]) -> some View {
+        ForEach(section, id: \.command) { (each: MacMenu.Item) in
+            if each.command.tab != nil {
                 tick(each)
             } else {
                 button(each)
@@ -200,9 +225,22 @@ struct MacCommands: Commands {
         // (the Mac's Row Size) the size chosen, or a step from the size kept now - kept on this Mac, every list redrawn
         case .smallRows, .mediumRows, .largeRows, .biggerRows, .smallerRows:
             MacRowSizeStore.shared.perform(command)
-        // (slice 7) the save bar's own call: every draft at once, as they are now
+        // (slice 7) the save bar's own call: every draft at once, as they are now - (U4b) or, with the album editor in
+        // front, its foot's own Apply
         case .saveChanges:
-            serverSettings.save()
+            if MacRefresh.shared.settingsInFront {
+                serverSettings.save()
+            } else {
+                MacRefresh.shared.editorInFront?.apply(server.access.permissions)
+            }
+        // (U4b) the editor's tab, set as its tab button sets it
+        case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab:
+            if let part = command.tab { MacRefresh.shared.editorInFront?.choose(part) }
+        // (U4b) queue mode's ‹ and Skip ›, through the host's own step and its "Discard changes?"
+        case .previousAlbum:
+            MacRefresh.shared.editorInFront?.step(-1)
+        case .nextAlbum:
+            MacRefresh.shared.editorInFront?.step(1)
         }
     }
 
@@ -297,6 +335,9 @@ final class MacRefresh {
         var sheet = false
         /// (Slice 7) A page of Server settings (MacSettingsPage), not a page with a Refresh: ⌘S's, never ⌘R's.
         var settings = false
+        /// (U4b) The album editor's page (MacEditorPage), not a page with a Refresh: ⌘S's, ⌘1-⌘5's and ⌘[ ⌘]'s, never
+        /// ⌘R's.
+        var editor: (any MacEditorMenu)?
         /// Among the pages showing: let go here if its view goes without saying so.
         var listed = false
 
@@ -331,10 +372,22 @@ final class MacRefresh {
     private var deepest: Int { pages.map { (page: Page) -> Int in page.level }.max() ?? 0 }
 
     /// The page shown: the latest page as deep as the deepest - none while a sheet with no Refresh is over the pages.
-    /// (Slice 7) Server settings' pages aren't among them: ⌘R is as it was on them.
+    /// (Slice 7) Server settings' pages aren't among them: ⌘R is as it was on them - (U4b) nor the album editor's, so
+    /// Needs a look's ⌘R is its own beside the editor.
     private var front: Page? {
         let deepest = self.deepest
-        return pages.last { (page: Page) -> Bool in !page.sheet && !page.settings && page.level == deepest }
+        return pages.last { (page: Page) -> Bool in
+            !page.sheet && !page.settings && page.editor == nil && page.level == deepest
+        }
+    }
+
+    /// (U4b) The album editor showing, as deep as the deepest thing showing: none under a sheet (Compare covers, a file's
+    /// every tag, any other), and none once its page is gone - a page pushed over it, another tab, the opening ended.
+    /// Its page and the page holding it (Needs a look's, with its ⌘R) are one page: which of the two appeared last
+    /// doesn't count.
+    var editorInFront: (any MacEditorMenu)? {
+        let deepest = self.deepest
+        return pages.last { (page: Page) -> Bool in !page.sheet && page.editor != nil && page.level == deepest }?.editor
     }
 
     /// (Slice 7) A page of Server settings is the one in front: the latest page as deep as the deepest thing showing - a
@@ -424,6 +477,37 @@ struct MacSettingsPage: ViewModifier {
 
     func body(content: Content) -> some View {
         page.settings = true
+        page.level = level
+        return content
+            .onAppear { MacRefresh.shared.appeared(page) }
+            .onDisappear { MacRefresh.shared.went(page) }
+    }
+}
+
+/// (U4b - notes/ios.md "The Mac editor's keys (U4b)") The album editor as the menus reach it - MacAlbumEditor's own
+/// (MacEditorKeys, the Mac's): what File's ⌘S, View's ⌘1-⌘5 and ⌘[ ⌘] read and do, each through the editor's own path.
+/// Named here, the menus' side, so they never name the Mac's editor itself.
+@MainActor
+protocol MacEditorMenu: AnyObject {
+    /// The editor as the menus draw it, for `permissions`: nil with no album in it, or no tab to show.
+    func menu(_ permissions: Set<Access.Permission>) -> MacMenu.Editor?
+    /// File's ⌘S: the foot's own Apply, only while its button's rule has it on.
+    func apply(_ permissions: Set<Access.Permission>)
+    /// View's ⌘1-⌘5: a tab chosen, as its button chooses it.
+    func choose(_ part: AlbumEdit.Part)
+    /// View's ⌘[ (-1) and ⌘] (1): queue mode's ‹ and Skip ›.
+    func step(_ delta: Int)
+}
+
+/// (U4b) The album editor's page (Platform's `macEditorPage`, on MacAlbumEditor): known to the menus while it shows, as
+/// deep as it is drawn, so File's ⌘S, View's ⌘1-⌘5 and ⌘[ ⌘] are its while it is in front (MacRefresh.editorInFront).
+struct MacEditorPage: ViewModifier {
+    let keys: any MacEditorMenu
+    @Environment(\.macSheetLevel) private var level
+    @State private var page = MacRefresh.Page()
+
+    func body(content: Content) -> some View {
+        page.editor = keys
         page.level = level
         return content
             .onAppear { MacRefresh.shared.appeared(page) }

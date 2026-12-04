@@ -554,10 +554,13 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? (R6's review) MacColumnList's parts every other list draws through, digested as at 31cab12d (R1c, before R6): the
 #? box - the body until R6's review, now `box` - the header, a heading's row, and a row's drawing up to its hit shape.
 #? Identical, so Albums, Artists, Playlists, an album's songs and a playlist's draw as before; a change to one is a
-#? change to every list, said in its commit. (Title Case, 2 Dec: the header titles its column headings.)
+#? change to every list, said in its commit. (Title Case, 2 Dec: the header titles its column headings.) (U4b) The row's
+#? drawing reads `filled` for the selection's look - `on`, the row selected, for every list that asks no `ticks` - and
+#? draws the cursor's edge alone (`else if on`) only where `filled` and `on` can differ, a page with its own ticks (Tags):
+#? so every other list draws as before (test_every_other_list_draws_as_before holds `filled` to that).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
 COLUMN_LIST_PARTS = {"box": "a82bb791900d4792", "header": "19fb0259aeba13b3", "heading": "0a5ad7e6350d6dee",
-                     "line": "a9d8642816c53a3b"}
+                     "line": "4b832b730d5310dd"}
 
 
 def column_list_parts(text: str) -> dict:
@@ -582,21 +585,23 @@ def test_every_other_list_draws_as_before():
     assert column_list_parts(source(COLUMN_LIST)) == COLUMN_LIST_PARTS
     columns = flat(bare(source(COLUMN_LIST)))
     assert "var body: some View { if let flow { flowing(flow) } else { box } }" in columns
-    # the three asks are nothing unless a page asks them - and only the artist's page and an album's do
+    # the three asks are nothing unless a page asks them - and only the artist's page and an album's do - (U4b) and
+    # the fourth, a page's own clicks, Tags' alone: without it the selection's look is the row selected's, as before
     assert ("var controls: Set<Int> = [] " in columns and "var voice: ((Row) -> MacRowVoice)? = nil " in columns
-            and "var flow: MacListFlow? = nil " in columns)
+            and "var flow: MacListFlow? = nil " in columns and "var ticks: MacListTicks<Row>? = nil " in columns)
+    assert "let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on " in columns
     for path in sorted((APP / "Mac").rglob("*.swift")):
         name = str(path.relative_to(APP))
         if name in (COLUMN_LIST, MAC_PAGE):
             continue
         code = flat(bare(path.read_text(encoding="utf-8")))
         for call in re.findall(r"MacColumnList\(.*?\) \{", code):
-            #? (R11) the Mac's Tags asks two: its checkbox column a control (a double-click there ticks twice, never
-            #? opens the file's every tag), and the row read as one ("Track 3, Shoot to Thrill, 5:17, checked")
+            #? (R11) the Mac's Tags asks two: the row read as one ("Track 3, Shoot to Thrill, 5:17, checked")
             #? with Select or Deselect and See a file's every tag... its actions - `.combine` would read the checkbox's
-            #? words into the row's, as an artist's buttons would theirs
+            #? words into the row's, as an artist's buttons would theirs - and (U4b) its own clicks, every click on a
+            #? row its tick (its box column a control no longer: R11's ask, its double-click ticking twice, went with it)
             if name == "Mac/Edit/MacTagsTab.swift":
-                assert "controls: [0], voice:" in call and "flow:" not in call, name
+                assert "voice:" in call and "ticks:" in call and "controls:" not in call and "flow:" not in call, name
                 continue
             #? (R12) Needs a look's queue asks one: the row read as one, in the phone's card's words ("The Slow Rush,
             #? Tame Impala, New, No cover art", Open on the album open) - `.combine` would read the chips the row
@@ -604,7 +609,7 @@ def test_every_other_list_draws_as_before():
             if name == "Mac/Manage/MacNeedsALook.swift":
                 assert "voice:" in call and "controls:" not in call and "flow:" not in call, name
                 continue
-            assert "voice:" not in call and "flow:" not in call, name
+            assert "voice:" not in call and "flow:" not in call and "ticks:" not in call, name
             assert "controls:" not in call or name == "Mac/Album/MacAlbumPage.swift", name
 
 
@@ -716,8 +721,10 @@ def test_voiceover_reads_a_discography_row_as_one_with_its_buttons_its_actions()
     assert ".combine" not in given
     rest = voiced[voiced.index("} else {"):]
     assert ".accessibilityElement(children: .combine)" in rest and ".accessibilityAction { open() }" in rest
-    assert ".modifier(MacRowVoicing(voice: voice?(row), selected: on) { open(row) })" in body(
-        columns, "private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {")
+    # (U4b) the row's action the page's own click where it asks one (Tags' tick), else the opening, as before
+    assert (".modifier(MacRowVoicing(voice: voice?(row), selected: on) { if let ticks { _ = ticks.clicked(row, "
+            "MacListClick(count: 1, keys: [])) } else { open(row) } })") in flat(body(
+        columns, "private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {"))
 
 
 # ----------------------------------------------------------------------------- VoiceOver, sizes, words

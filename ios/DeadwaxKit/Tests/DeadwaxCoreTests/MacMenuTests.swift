@@ -149,7 +149,11 @@ import Testing
                          // (slice 6) File's - and (slice 7) Server settings' Save changes
                          .importEQFile: "\u{2318}O", .saveChanges: "\u{2318}S",
                          // (the Mac's Row Size) View > Row Size's two steps
-                         .biggerRows: "\u{2318}+", .smallerRows: "\u{2318}-"])
+                         .biggerRows: "\u{2318}+", .smallerRows: "\u{2318}-",
+                         // (U4b) View's album editor: its tabs by number, queue mode's steps on the brackets
+                         .releaseTab: "\u{2318}1", .tagsTab: "\u{2318}2", .artworkTab: "\u{2318}3",
+                         .lyricsTab: "\u{2318}4", .deleteTab: "\u{2318}5",
+                         .previousAlbum: "\u{2318}[", .nextAlbum: "\u{2318}]"])
         // no two items share a key
         let keys = MacMenu.Command.allCases.compactMap(MacMenu.key)
         for (i, key) in keys.enumerated() {
@@ -163,6 +167,10 @@ import Testing
             #expect(!keys.contains(MacMenu.Shortcut(.character(Character(taken)), .command)), "\(taken)")
         }
         #expect(!keys.contains(MacMenu.Shortcut(.character("f"), [.control, .command])))
+        // (U4b) nor the Window menu's ⇧⌘[ and ⇧⌘] (drawn ⌘{ and ⌘}): the editor's brackets are plain ⌘
+        for bracket in ["[", "]", "{", "}"] {
+            #expect(!keys.contains(MacMenu.Shortcut(.character(Character(bracket)), [.shift, .command])), "\(bracket)")
+        }
     }
 
     // MARK: (R3) the dock's EQ tab: its key, free of the system's
@@ -425,6 +433,129 @@ import Testing
         // what Settings…, Find and Import EQ File… do is as it was with Server settings in front
         for command in [MacMenu.Command.settings, .find, .importEQFile, .refresh] {
             #expect(MacMenu.item(command, open) == MacMenu.item(command, MacMenu.State()), "\(command)")
+        }
+    }
+
+    // MARK: (U4b) the album editor's keys
+
+    /// An editor with every tab, as Edit an album shows it to someone with Edit albums and Look after the library.
+    private static func editor(shown: AlbumEdit.Part = .release, apply: MacMenu.Apply = .none,
+                               steps: MacMenu.Steps? = nil, asking: Bool = false,
+                               tabs: [AlbumEdit.Part] = AlbumEdit.Part.allCases) -> MacMenu.Editor {
+        MacMenu.Editor(tabs: tabs, shown: shown, apply: apply, steps: steps, asking: asking)
+    }
+
+    @Test func saveChangesIsTheEditorsFootsApplyOnItsPage() {
+        // Release: Apply, as its button is - on and off by the button's own rule
+        let release = MacMenu.State(editor: Self.editor(apply: .release(open: true)))
+        #expect(MacMenu.item(.saveChanges, release).words == "Apply" && MacMenu.item(.saveChanges, release).words
+                == RetagWords.apply)
+        #expect(MacMenu.item(.saveChanges, release).enabled)
+        #expect(MacMenu.item(.saveChanges, release).shortcut?.said == "\u{2318}S", "the one ⌘S, File's")
+        #expect(!MacMenu.item(.saveChanges, MacMenu.State(editor: Self.editor(apply: .release(open: false)))).enabled)
+        // Tags: its button's own words, the ticked tracks'
+        for (ticked, total, words) in [(3, 12, "Apply to 3 tracks"), (1, 12, "Apply to 1 track"),
+                                       (0, 12, "Apply to all 12 tracks")] {
+            let state = MacMenu.State(editor: Self.editor(shown: .tags, apply: .tags(ticked: ticked, of: total, open: true)))
+            #expect(MacMenu.item(.saveChanges, state).words == words)
+            #expect(MacMenu.item(.saveChanges, state).words == EditAlbumPage.Words.applyTo(ticked: ticked, of: total))
+            #expect(MacMenu.item(.saveChanges, state).enabled)
+            let off = MacMenu.State(editor: Self.editor(shown: .tags, apply: .tags(ticked: ticked, of: total, open: false)))
+            #expect(MacMenu.item(.saveChanges, off).words == words && !MacMenu.item(.saveChanges, off).enabled)
+        }
+        // never Next album, Delete, Artwork's or Lyrics': no Apply of the foot's there - "Apply", dimmed
+        for shown in [AlbumEdit.Part.artwork, .lyrics, .delete, .release] {
+            let state = MacMenu.State(editor: Self.editor(shown: shown, apply: .none))
+            #expect(MacMenu.item(.saveChanges, state).words == "Apply" && !MacMenu.item(.saveChanges, state).enabled,
+                    "\(shown)")
+        }
+        // dimmed under "Discard changes?", under Now Playing, over the sign-in - and with no editor in front (another
+        // page, a sheet over it: the App says nil), Server settings' as it was
+        let open = Self.editor(apply: .release(open: true))
+        #expect(!MacMenu.item(.saveChanges, MacMenu.State(editor: Self.editor(apply: .release(open: true), asking: true)))
+            .enabled)
+        #expect(!MacMenu.item(.saveChanges, MacMenu.State(nowPlaying: true, editor: open)).enabled)
+        #expect(!MacMenu.item(.saveChanges, MacMenu.State(tabs: false, editor: open)).enabled)
+        #expect(MacMenu.item(.saveChanges, MacMenu.State()).words == ServerSettings.save)
+        #expect(!MacMenu.item(.saveChanges, MacMenu.State()).enabled)
+        // kept while typing: the fields write at every key, and ⌘S types nothing
+        let typing = MacMenu.State(typing: true, editor: open)
+        #expect(MacMenu.item(.saveChanges, typing).enabled && MacMenu.item(.saveChanges, typing).shortcut != nil)
+        // Server settings in front is Server settings' Save changes, whatever an editor says
+        let settings = MacMenu.State(serverSettings: true, saveOpen: false, editor: open)
+        #expect(MacMenu.item(.saveChanges, settings).words == ServerSettings.save)
+        #expect(!MacMenu.item(.saveChanges, settings).enabled)
+        // the apply's own: open only on Release's and Tags' with their button on
+        #expect(!MacMenu.Apply.none.open && MacMenu.Apply.release(open: true).open && !MacMenu.Apply.release(open: false).open)
+        #expect(MacMenu.Apply.tags(ticked: 0, of: 3, open: true).open && !MacMenu.Apply.tags(ticked: 2, of: 3, open: false).open)
+    }
+
+    @Test func theEditorsTabsByNumberEachTheOneShownTicked() {
+        let state = MacMenu.State(editor: Self.editor(shown: .tags))
+        let sections = MacMenu.editor(state)
+        #expect(sections.map { $0.map(\.command) } == [[.releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab],
+                                                       [.previousAlbum, .nextAlbum]])
+        // the tabs' own words, in their fixed order, ⌘1 to ⌘5
+        #expect(sections[0].map(\.words) == ["Release", "Tags", "Artwork", "Lyrics", "Delete"])
+        #expect(sections[0].map(\.words) == AlbumEdit.Part.allCases.map(\.label))
+        #expect(sections[0].map { $0.shortcut?.said ?? "" } == (1...5).map { "\u{2318}\($0)" })
+        #expect(MacMenu.Command.tabs.map(\.tab) == AlbumEdit.Part.allCases.map { Optional($0) })
+        #expect(sections[0].allSatisfy { $0.enabled })
+        #expect(sections[0].map(\.ticked) == [false, true, false, false, false])
+        // ⌘5 is always Delete: dimmed when the album has no Delete tab - and Delete may be the only one
+        let editors = MacMenu.State(editor: Self.editor(tabs: [.release, .tags, .artwork, .lyrics]))
+        #expect(MacMenu.item(.deleteTab, editors).shortcut?.said == "\u{2318}5" && !MacMenu.item(.deleteTab, editors).enabled)
+        #expect(!MacMenu.item(.deleteTab, editors).ticked)
+        let deleteOnly = MacMenu.State(editor: Self.editor(shown: .delete, tabs: [.delete]))
+        #expect(MacMenu.editor(deleteOnly)[0].map(\.enabled) == [false, false, false, false, true])
+        #expect(MacMenu.editor(deleteOnly)[0].map(\.ticked) == [false, false, false, false, true])
+        // no editor in front: all five there, dimmed, none ticked
+        for state in [MacMenu.State(), Self.playing] {
+            #expect(MacMenu.editor(state).flatMap { $0 }.allSatisfy { !$0.enabled && !$0.ticked })
+        }
+        // under "Discard changes?", Now Playing or the sign-in: dimmed, the one shown still ticked
+        for dim in [MacMenu.State(editor: Self.editor(shown: .tags, asking: true)),
+                    MacMenu.State(nowPlaying: true, editor: Self.editor(shown: .tags)),
+                    MacMenu.State(tabs: false, editor: Self.editor(shown: .tags))] {
+            #expect(MacMenu.editor(dim)[0].allSatisfy { !$0.enabled })
+            #expect(MacMenu.item(.tagsTab, dim).ticked)
+        }
+        // kept while typing: ⌘1 types nothing
+        #expect(MacMenu.item(.lyricsTab, MacMenu.State(typing: true, editor: Self.editor())).enabled)
+        #expect(MacMenu.item(.lyricsTab, MacMenu.State(typing: true, editor: Self.editor())).shortcut != nil)
+        // View's alone: no Controls item, none of the frame's
+        let all = (MacMenu.controls(state) + MacMenu.view(state) + MacMenu.rowSize(state)).flatMap { $0 }.map(\.command)
+        #expect(!all.contains { MacMenu.Command.tabs.contains($0) || $0 == .previousAlbum || $0 == .nextAlbum })
+    }
+
+    @Test func previousAndNextAlbumAreQueueModesStepsAlone() {
+        // queue mode: each as its bar's button is now
+        for (back, forward) in [(true, true), (false, true), (true, false), (false, false)] {
+            let state = MacMenu.State(editor: Self.editor(steps: MacMenu.Steps(back: back, forward: forward)))
+            #expect(MacMenu.item(.previousAlbum, state).enabled == back)
+            #expect(MacMenu.item(.nextAlbum, state).enabled == forward)
+        }
+        let steps = MacMenu.State(editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true)))
+        #expect(MacMenu.item(.previousAlbum, steps).words == "Previous album"
+                && MacMenu.item(.previousAlbum, steps).words == NeedsLookWords.previous)
+        #expect(MacMenu.item(.nextAlbum, steps).words == "Next album"
+                && MacMenu.item(.nextAlbum, steps).words == NeedsLookWords.nextAlbumSpoken)
+        #expect(MacMenu.item(.previousAlbum, steps).shortcut == MacMenu.Shortcut(.character("["), .command))
+        #expect(MacMenu.item(.nextAlbum, steps).shortcut == MacMenu.Shortcut(.character("]"), .command))
+        #expect(!MacMenu.item(.nextAlbum, steps).ticked)
+        // Settings' Edit an album, outside queue mode: dimmed - its folder list's ↑ ↓ step folders there
+        let settings = MacMenu.State(editor: Self.editor(steps: nil))
+        #expect(!MacMenu.item(.previousAlbum, settings).enabled && !MacMenu.item(.nextAlbum, settings).enabled)
+        // under "Discard changes?" (a step already asked about), Now Playing, the sign-in, or no editor: dimmed
+        for dim in [MacMenu.State(editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true), asking: true)),
+                    MacMenu.State(nowPlaying: true, editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true))),
+                    MacMenu.State(tabs: false, editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true))),
+                    MacMenu.State()] {
+            #expect(!MacMenu.item(.previousAlbum, dim).enabled && !MacMenu.item(.nextAlbum, dim).enabled)
+        }
+        // what the rest of the menus do is as it was with the editor in front
+        for command in [MacMenu.Command.settings, .find, .importEQFile, .refresh, .playPause, .goToCurrentSong] {
+            #expect(MacMenu.item(command, steps).enabled == MacMenu.item(command, MacMenu.State()).enabled, "\(command)")
         }
     }
 

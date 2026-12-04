@@ -485,13 +485,14 @@ def test_the_menu_draws_row_size_under_refresh():
     code = bare(source(COMMANDS))
     commands = code[code.index("struct MacCommands: Commands {"):code.index("final class TextEditing")]
     view = flat(commands)
+    # (U4b) and the album editor's two sections after it (test_ios_mac.py)
     assert ("CommandGroup(after: .toolbar) { item(.refresh, state) Divider() Menu(MacMenu.Words.rowSize.titled) "
-            "{ rowSizes(state) } }") in view
+            "{ rowSizes(state) } let editor = MacMenu.editor(state)") in view
     sizes_ = flat(body(commands, "@ViewBuilder private func rowSizes("))
     assert "let sections = MacMenu.rowSize(state)" in sizes_ and "if index > 0 { Divider() }" in sizes_
     assert "if each.command.rowSize != nil { tick(each) } else { button(each) }" in sizes_
     # the state the menus are drawn from reads the store's size; a click is the store's to keep
-    assert "rowSize: MacRowSizeStore.shared.size)" in view
+    assert "rowSize: MacRowSizeStore.shared.size, editor: " in view
     perform = flat(commands[commands.index("private func perform("):commands.index("static func shortcut(")])
     assert ("case .smallRows, .mediumRows, .largeRows, .biggerRows, .smallerRows: "
             "MacRowSizeStore.shared.perform(command) case .saveChanges:") in perform

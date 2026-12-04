@@ -32425,3 +32425,195 @@ explicit label replaces `.combine`'s words for MacPictureRow, so that its size a
 U7a, unchanged here; the captions' words as VoiceOver says them (856); that a dimmed Queue row, its element disabled,
 still offers its action (851); a double-click on a thumbnail in Search and Requests (849, 850); and Navidrome's
 placeholder for an album or an artist with no picture, which no test here has seen (858, 861).
+
+## The Mac editor's keys (U4b) (3 Dec, night)
+
+deadwax-plans/u4-build.md "U4b: what to build", as "App Design's answers (3 Dec)" 5, 6, 7, 8, 9, 14 and 16 shape it,
+James's "Yes, step albums" (question 9's bracket keys) and "U4b may start (3 Dec, night)", which wins over everything
+above it. Built on U7a's tip (5b9cf059), with U7a's docs-only commit (b78ee32b) merged in first (6a4401a2). One commit.
+The phone changes in nothing: its Tags, its foot and its words are as they were, and every Platform helper added is
+`self` on it.
+
+### What it does
+
+| what | on the Mac | where |
+| --- | --- | --- |
+| a click in Tags | ticks the row or unticks it, anywhere on it; ⌘-click the same; the row clicked becomes the anchor | MacColumnList's `ticks`, MacTagsTab's `tick`, Core's `EditAlbumPage.clicked` |
+| ⇧-click in Tags | every row from the anchor to this one, in the order drawn, given the anchor's tick - click 2 ticks it, ⇧-click 6 ticks 2-6 whether or not 6 was; the anchor kept; no anchor (or one no longer drawn) a plain click | `EditAlbumPage.clicked` |
+| the look | ticked rows in the selection's look (`.row.on`); the cursor - the row last clicked, or reached with ↑ ↓ - with the edge alone over its own ground; the box a drawn `DWCheckMark`, no control of its own | MacColumnList's `line`, MacTagsTab's column 0 |
+| Return, See a File's Every Tag… | open the cursor's row; a double-click opens nothing (its second click ticks nothing: `click.count == 1`) | MacTagsTab |
+| one question per run | a ⇧-click's run, or Select All, over typed work for other tracks asks "Discard changes?" once - one answer, through `choose` | MacTagsTab |
+| Select All | the foot's button beside See a File's Every Tag…: Select All, or Deselect All once every track is ticked (EditAlbumPage.selectAll, the phone's rule and words); VoiceOver "Select every track" / "Deselect every track" (TagEditWords) | MacTagsTab's `footButtons` |
+| the line | "Tick tracks to edit only those." (the phone's "Select tracks to edit only those. Tap › …" unchanged) | `EditAlbumPage.Words.tagsNote(.mac)` |
+| Space | Play/Pause, as everywhere (answer 7) - nothing new | - |
+| File > ⌘S | one item: Server settings' Save Changes while one of its pages is in front (as before, and first); else, with the album editor in front, the foot's own purple button, named as it is - **Apply** on Release, **Apply to 3 Tracks** on Tags - on exactly when that button is | Core's `MacMenu.saveWords` and `enabled`; MacEditFooter's `apply`; MacEditorKeys' `apply` |
+| ⌘S never | Next Album (Release's Apply once it moves on - `NeedsLookPage.movesOn`), Delete Permanently, Get Cover, Get Lyrics: "Apply", dimmed | MacEditFooter's `apply` gives `.none` |
+| View > ⌘1-⌘5 | Release, Tags, Artwork, Lyrics, Delete - fixed numbers, ⌘5 always Delete; the one shown ticked; a tab not offered dimmed; set through `choose`, as the tab buttons now set it | Core's `MacMenu.editor`; MacEditorKeys |
+| View > ⌘[ ⌘] | Previous Album and Next Album, queue mode only, each as its bar's button is (`MacEditQueueBar.steps`, the bar's one rule), through the host's own `take` and its "Discard changes?" | MacEditorKeys' `step` |
+| dimmed | every editor item with no editor in front, under any sheet, under either "Discard changes?" (the host's, Tags' own), over Now Playing and the sign-in; kept while typing (none of the keys types anything) | `MacMenu.editorOpen`, `MacRefresh.editorInFront` |
+| right-click | on Edit an album's folder list and Needs a look's list - not Tags: **Open Album** (a folder tagged with a release), **Copy Path**, **It's Fine as It Is** (with Edit albums and Look after the library) | MacFolderList's `MacFolderRowMenu` / `MacFolderRowItems`, one modifier both lists draw |
+
+### How it is built
+
+- **Core's MacMenu** gains `State.editor` (`MacMenu.Editor`: the tabs offered, the one shown, the foot's `Apply` -
+  `.none`, `.release(open:)`, `.tags(ticked:of:open:)` - queue mode's `Steps`, and whether a question is up), seven
+  commands (`releaseTab`…`deleteTab`, `previousAlbum`, `nextAlbum`), their keys, words and rules, and `editor(_:)`,
+  View's two sections. `saveChanges`' words and rule follow the page: Server settings' while it is in front, else the
+  editor's foot's. The App fills `editor` from the editor in front (`navigation.tab == .you` - the one tab it is drawn
+  on - and `MacRefresh.editorInFront`).
+- **MacRefresh** has a third kind of page, the editor's (`Page.editor`, set by MacEditorPage through Platform's
+  `macEditorPage`). It is never ⌘R's (`front` leaves it out, so Needs a look's ⌘R is its own beside it), and
+  `editorInFront` is any editor page as deep as the deepest thing showing - none under a sheet. Its page and the page
+  holding it are one page, so which appeared last doesn't count.
+- **MacEditorKeys** (MacAlbumEditor.swift, one per editor, `@State`) holds the tab - the editor's own state, as R10's
+  review had it, now set by the tab buttons and ⌘1-⌘5 alike - and what the menus read: the model, queue mode's place,
+  and both questions (`hostAsking` from the host's `askingDiscard`, `tagsAsking` from MacTagsTab, through the
+  environment). The menus reach it through a protocol of their own side, `MacEditorMenu` (MacCommands.swift), so
+  Shared never names App/Mac's type (tests/test_ios_mac_reach.py).
+- **The foot's rule, one function each**: U4a's `releaseApplyOff` and `tagsApplyOff` became static, taking the model,
+  and `MacEditFooter.apply(_:model:nav:)` reads them - the button and ⌘S can't disagree. ⌘S's `apply` reads the menu
+  again as it lands and calls the button's own `model.apply()` / `model.applyTags()`.
+- **The keys held with a click**: SwiftUI's tap can't say them on Catalyst, so App/Mac's `ClickKeys` (in
+  MacColumnList.swift, its one reader) keeps them from a UIGestureRecognizer on each window (`ClickKeysReader`, added as
+  a window first becomes key; started from Platform's Mac half at launch): it reads `modifierFlags` in `touchesBegan`
+  and fails at once, never cancelling, delaying or blocking a touch - the queue's TouchDown pattern. On the iPhone it
+  never starts.
+- **MacColumnList's one ask** (answer 16) is `ticks: MacListTicks<Row>?`, nil by default: `clicked` - handed every click
+  with its count and keys, and what it takes is the page's alone - and `ticked`, the rows drawn in the selection's
+  look. Without it every list draws and clicks as before (`filled` is `on`; the cursor's edge alone is reached only
+  where the two can differ). VoiceOver's row action is the page's click then, not the opening.
+- **The right-click** is one modifier, `MacFolderRowMenu`, with its page's `MacFolderRowHost` (the editor, the page's
+  scan, and the page's follow-up). Open Album asks the id bridge by the folder's release when it is chosen
+  (`client.storeAlbum(releaseMbid:)`, as the editor's header's Open album does) and pushes the album page over the
+  list's page on the Settings stack - which keeps the page under it, typed work and all. "Navidrome doesn't have this
+  album yet." (no `navidromeId`) and a failure ("Couldn't open the album.", or deadwax's words for whoever runs it) are
+  said through `player.say`, the notice capsule over the page's foot - the way the album page (MacAlbumPage) and the
+  sidebar's pins (PinWords.wontOpen) say a short failure: no new component. Copy Path copies the scan's path, the
+  folder under the library, as the editor's header shows it. It's Fine as It Is sends the folder's outstanding issues
+  (`MetadataQueue.outstanding`): on the folder the editor holds, the editor's own `markFine()` (which reads it again
+  and tells Needs a look itself); on another, LibraryScanModel's new `markFine` - judged as the editor's mark is
+  (`RetagFlow.outcome`): a refusal said, nothing more; any other end may have been written, so the page reads its scan
+  again and a Needs a look session is told (`NeedsLookModel.heard`, after `settle`) - and then the managing count is
+  asked again (`navigation.managed()`).
+
+### App Design's rulings, and what they replace
+
+- **R11's "the drawings' "Tick" is in no word"** ("The redesign, slice R11": "The app's verb is **Select**
+  (TagEditWords.select): the drawings' "Tick" is in no word.") - replaced on the Mac by answer 5: a click ticks a row,
+  and the line says "Tick tracks to edit only those." The phone's line, VoiceOver's Select and Deselect, and Select
+  All's words are unchanged; test_the_queue_is_the_queue allows that one word and no other.
+- **Slice 7's "⌘S is Server settings' alone"** ("File > Save changes ⌘S (455)": the rule `tabs && !nowPlaying &&
+  serverSettings && saveOpen`, the item's words Server settings' own) - replaced by answer 8: ⌘S is the page's. Server
+  settings' rule is as it was and wins while one of its pages is in front; with the album editor in front it is the
+  foot's Apply.
+- **R11's Tags clicks**: "A click selects a row; its checkbox ticks it; a double-click (or Return) opens its every tag",
+  with the box's column a control (MacColumnList's `controls: [0]`) so a double-click there ticked twice and never
+  opened - replaced by answer 5: every click ticks, the cursor is a separate edge, Return and See a File's Every Tag…
+  open, a double-click opens nothing. Tags no longer asks `controls`.
+- **Answer 6, ⌘A**: no list has both `copiesSelection` and `listKeys` today - `copiesSelection` is the event log's
+  alone (MacEventLogPage), `listKeys` MacColumnList's, Search's, an artist's, the Queue's and Requests' - so the button
+  ships alone and ⌘A is a question for after James has tried it. Edit > Select All stays the system's.
+- **Answer 9 / James**: ⌘[ ⌘] step albums (the ⌥⌘ alternative not built). Before this build no bracket key was anywhere
+  in ios/App or Core (grepped at 6a4401a2), and UIKit's Catalyst menu (MainMenu.nib, read for slice 7's review) has
+  ⇧⌘[ and ⇧⌘] - drawn ⌘{ and ⌘} - and ⌘|, never a plain ⌘[ or ⌘]. Whether UINavigationController answered a plain ⌘[
+  as Back anywhere is not verified: check 877 asks.
+
+### Decided here (beyond the brief's words)
+
+1. **The hook is a struct, not a bare closure**: `ticks: MacListTicks(clicked:ticked:)`, one optional parameter - the
+   page's clicks and the rows it draws ticked go together, and a list with one but not the other would draw a tick it
+   doesn't keep.
+2. **A double-click in Tags** hands both clicks over; the second (count 2) does nothing but keep the cursor. Whether
+   SwiftUI's single tap also fires for a double-click's second click (ticking it back) is not known without a Mac:
+   check 873 asks.
+3. **The anchor** is the row of the last click without ⇧ (⌘ included), let go with the tab's model; a ⇧-click with no
+   anchor, or one the files read again no longer hold, is a plain click and sets one.
+4. **⌘S's words where there is no Apply** (Artwork, Lyrics, Delete; Release once Apply is Next Album) are "Apply",
+   dimmed - the editor's verb, never Save Changes over an editor.
+5. **The editor's View items are always drawn**, dimmed with no editor in front - as Row Size's and the panels' are,
+   so the menu never changes length.
+6. **Only on Settings' tab** (`navigation.tab == .you`): the desktop frame keeps the other tabs' stacks alive, so a
+   page's going isn't relied on alone when the tab changes.
+7. **The row's mark lives in LibraryScanModel** (App/Edit, both devices compile it; the phone never calls it): every
+   write is a model's (test_apply_is_the_sheets_own_and_sends_no_plan), and the list counts nothing of the queue's
+   itself (`EditAlbumPage.issues`, never MetadataQueue - test_needs_a_look_is_counted_as_the_queue_counts_it).
+8. **Copy Path is the scan's path**, relative to the library - what the header shows; deadwax's absolute path isn't in
+   the scan.
+9. **It's Fine as It Is on a row is dimmed** with no outstanding issue, deadwax out of reach, or - on the folder the
+   editor holds - while the editor is writing or marking, as its own button is.
+
+### Tests
+
+- Core (Swift Testing): EditAlbumPageTests' `aClickTicksAndShiftClickGivesTheRangeTheAnchorsState` (new) and
+  `tagsWords` (the Mac's line, the right-click's words); MacMenuTests' `saveChangesIsTheEditorsFootsApplyOnItsPage`,
+  `theEditorsTabsByNumberEachTheOneShownTicked` and `previousAndNextAlbumAreQueueModesStepsAlone` (new),
+  `theKeysAsThePlanHasThem` (the seven keys, and no ⇧⌘[ or ⇧⌘] among any); TitleCaseTableTests (Copy path, and
+  ⌘S's two editor words). Fixtures: mac.json's tagsNote by hand (never DEADWAX_WORDS_WRITE, R11's rule - the writer
+  sorts differently), titlecase.md regenerated.
+- Python: test_ios_edit_parts_look.py's `test_a_click_ticks_a_tags_row_and_shift_click_gives_a_run_the_anchors_tick`,
+  `test_the_editors_keys_are_its_own_buttons` and `test_a_folders_right_click_is_the_editors_own_ways` (new); pins
+  moved in test_ios_mac.py (the menus, perform, ⌘S's page, ⌘R's four pages, the right-click list, Platform's helpers,
+  launching), test_ios_edit_look.py, test_ios_edit_parts_look.py, test_ios_artist_look.py (the row's drawing's digest -
+  `line` alone changed - and the list's fourth ask), test_ios_mac_queue.py, test_ios_mac_rows.py,
+  test_ios_needs_look_look.py, test_ios_lastfm_a3.py; tests/fixtures/ios_titled_sites.txt regenerated (Select All's
+  site given both its words by hand).
+
+### Mutations
+
+Each applied to the real file, the test named run, the file put back byte for byte (its sha256 checked) - 27, every
+one caught.
+
+Core (`swift test --filter`):
+
+1. A ⇧-click's run given the clicked row's tick turned over, not the anchor's - aClickTicksAndShiftClickGivesTheRangeTheAnchorsState.
+2. The anchor moved to the row ⇧-clicked - the same.
+3. ⇧ ignored, ⌘ taken as the run's key - the same (⌘-click's line).
+4. Any key held taken as a run (⌘-click a run) - the same.
+5. The Mac's line "Select tracks to edit only those." - tagsWords.
+6. Server settings' Save Changes losing to an editor behind it - saveChangesIsTheEditorsFootsApplyOnItsPage.
+7. Tags' ⌘S named "Apply", not its button's words - the same.
+8. "Discard changes?" ignored by `editorOpen` - the same.
+9. Now Playing ignored by `editorOpen` - the same.
+10. A tab not offered pressable by its number - theEditorsTabsByNumberEachTheOneShownTicked.
+11. Previous Album and Next Album's rules swapped - previousAndNextAlbumAreQueueModesStepsAlone.
+12. Previous Album on ⇧⌘[ - the same (run with the rest of MacMenuTests: theKeysAsThePlanHasThem too).
+13. Every offered tab ticked, not the one shown - theEditorsTabsByNumberEachTheOneShownTicked.
+14. ⌘S on whenever there is an Apply, its button's rule ignored - saveChangesIsTheEditorsFootsApplyOnItsPage.
+
+App (pytest):
+
+1. Open Album offered for a folder with no release - test_a_folders_right_click_is_the_editors_own_ways.
+2. MacColumnList's own select and open after the page took the click - test_a_click_ticks_a_tags_row_and_shift_click_gives_a_run_the_anchors_tick.
+3. A double-click's second click ticking (`click.count == 1` dropped) - the same.
+4. A tick while a write runs (`!busy` dropped) - the same.
+5. ⌘S on Release's Next Album (`movesOn` ignored in MacEditFooter.apply) - test_the_editors_keys_are_its_own_buttons.
+6. ⌘S pressing a dimmed Apply (`editor.apply.open` dropped from MacEditorKeys.apply) - the same.
+7. The editor's Apply before Server settings' save in `perform` - test_ios_mac.py's ⌘S test.
+8. The editor in front under a sheet (the level dropped from `editorInFront`) - test_ios_mac.py.
+9. Tags' "Discard changes?" not told to the menus - test_the_editors_keys_are_its_own_buttons.
+10. The window's recognizer never failing (it would hold every click) - test_ios_mac.py's ClickKeys pins.
+11. Select All pressable while a write runs - test_ios_edit_parts_look.py's foot test.
+12. The scan's mark going on to the page's follow-up after a refusal - test_a_folders_right_click_is_the_editors_own_ways.
+13. The editor's own mark skipped for the folder it holds - the same.
+
+### Checks run
+
+On this commit's tree, after every mutation was put back:
+
+- `swift test` of the whole package (DeadwaxKit): 2983 tests (runs of 12, 2803 and 168), all passing; the six known
+  issues are StreamingATaggedCopyTests' own `withKnownIssue`, as before.
+- Both unsigned builds, through build-locked.sh: the Mac Catalyst Release arm64 build and the iPhone Debug build, BUILD
+  SUCCEEDED, with no warning but AppIntents' metadata line; the project file unchanged.
+- ios/scripts/check_project.py: ok.
+- pyflakes on src and tests: clean.
+- The full pytest: 6987 passed, 1 skipped.
+- Every sim (100), Node 22: all passing.
+
+### Not verified
+
+Nothing ran on the Mac, a phone or a Simulator. So: that a window-level recognizer receives a Catalyst pointer click
+and reads its modifiers in `touchesBegan` (870 - its default touch types are left as they are); that SwiftUI's single
+tap fires for each click of a double-click (873); that NavigationStack's push and Settings' tab change fire the editor's
+onDisappear, so the menus let it go under an album page opened from a right-click (876, 879); whether a plain ⌘[ went
+Back anywhere before (877); VoiceOver's row action and VO-Shift-M on a folder row (880); and the notice's place for
+"Navidrome doesn't have this album yet." (878).

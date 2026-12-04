@@ -153,6 +153,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | EditAlbumPage.Words.compare | Compare | Compare |
 | EditAlbumPage.Words.compareFullSize | Compare full size… | Compare Full Size… |
 | EditAlbumPage.Words.compareWithPressing | Compare with this pressing… | Compare with This Pressing… |
+| EditAlbumPage.Words.copyPath | Copy path | Copy Path |
 | EditAlbumPage.Words.deselectAll | Deselect all | Deselect All |
 | EditAlbumPage.Words.editLegend | Edit all tracks | Edit All Tracks |
 | EditAlbumPage.Words.editLegend | Edit 1 track | Edit 1 Track |
@@ -616,6 +617,14 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacMenu.words | Large | Large |
 | MacMenu.words | Make Bigger | Make Bigger |
 | MacMenu.words | Make Smaller | Make Smaller |
+| MacMenu.words | Release | Release |
+| MacMenu.words | Tags | Tags |
+| MacMenu.words | Artwork | Artwork |
+| MacMenu.words | Delete | Delete |
+| MacMenu.words | Previous album | Previous Album |
+| MacMenu.words | Next album | Next Album |
+| MacMenu.words (an editor's) | Apply | Apply |
+| MacMenu.words (an editor's) | Apply to 3 tracks | Apply to 3 Tracks |
 | Normalization.label | Automatic | Automatic |
 | Normalization.label | By song | By Song |
 | Normalization.label | By album | By Album |

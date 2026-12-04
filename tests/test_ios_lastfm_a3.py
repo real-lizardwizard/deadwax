@@ -211,7 +211,7 @@ def test_the_macs_tick_is_after_repeats_submenu():
         "ForEach(section.filter { $0.command == .autoplay }, id: \\.command) { (each: MacMenu.Item) in tick(each) }")
     assert "case .autoplay: player.setAutoplay(!player.autoplay)" in commands
     assert ("lastfm: server.access.lastfm == .on, autoplay: player.autoplay, station: player.hasStation, "
-            "rowSize: MacRowSizeStore.shared.size)") in commands
+            "rowSize: MacRowSizeStore.shared.size, editor: ") in commands
     menu = flat(core("MacMenu.swift"))
     assert "[.shuffle] + Command.repeats + (state.lastfm ? [.autoplay] : [])" in menu
 

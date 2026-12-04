@@ -18,7 +18,10 @@ import SwiftUI
 /// tab's: Release's and Tags' Revert and Apply, Delete's Delete permanently.
 ///
 /// - The tab is this view's own state, above the model: changing it never touches typed work. A new model (the host's
-///   next opening) keeps the tab and puts Compare covers away.
+///   next opening) keeps the tab and puts Compare covers away. (U4b) Held in MacEditorKeys, the editor's as the menus
+///   reach it: View's ⌘1-⌘5 set it as the tab buttons do, File's ⌘S is the foot's own Apply under its button's rule,
+///   and ⌘[ ⌘] are queue mode's ‹ and Skip › through the host's `take` - all of it while the editor is the page in
+///   front (`macEditorPage`), and none of it under "Discard changes?" (`asking`, the host's; the Tags tab's own).
 /// - Its reads of the model are its own, and none of them a field's: a keystroke re-draws the tab and the foot, never
 ///   this view, nor its host (the folder list's rows).
 struct MacAlbumEditor<Bar: View>: View {
@@ -28,21 +31,28 @@ struct MacAlbumEditor<Bar: View>: View {
     let bar: Bar
     /// (R12) Queue mode, the host's: where the session is, and its step - nil from anywhere but Needs a look.
     let queue: MacEditQueue?
+    /// (U4b) The host's "Discard changes?" is up: the editor's menu items dimmed under it.
+    let asking: Bool
 
     @Environment(ServerModel.self) private var server
-    @State private var tab: AlbumEdit.Part = .release
+    /// (U4b) The tab chosen, and the editor as the menus reach it.
+    @State private var keys = MacEditorKeys()
     @State private var sheet: MacEditSheet?
     @State private var sheetPath: [EditPage] = []
 
-    init(model: EditAlbumModel, layout: EditAlbumPage.Layout, queue: MacEditQueue? = nil, @ViewBuilder bar: () -> Bar) {
+    init(model: EditAlbumModel, layout: EditAlbumPage.Layout, queue: MacEditQueue? = nil, asking: Bool = false,
+         @ViewBuilder bar: () -> Bar) {
         self.model = model
         self.layout = layout
         self.queue = queue
+        self.asking = asking
         self.bar = bar()
     }
 
     var body: some View {
-        Group {
+        // (U4b) the host's step, as it is drawn now: read when a key is pressed, never drawn from
+        keys.take = queue?.take
+        return Group {
             if !model.online && !model.scan.loaded {
                 MacEditNote(words: EditWords.needsDeadwax)
             } else if let album = model.album {
@@ -62,6 +72,18 @@ struct MacAlbumEditor<Bar: View>: View {
         .onChange(of: model.deleted) { (_: Bool, gone: Bool) -> Void in
             if gone { sheet = nil }
         }
+        // (U4b) what the menus read of the editor: its model, queue mode's place and the host's question
+        .onChange(of: ObjectIdentifier(model), initial: true) { (_: ObjectIdentifier, _: ObjectIdentifier) -> Void in
+            keys.model = model
+        }
+        .onChange(of: queue?.nav, initial: true) { (_: NeedsLook.Nav?, now: NeedsLook.Nav?) -> Void in
+            keys.nav = now
+        }
+        .onChange(of: asking, initial: true) { (_: Bool, now: Bool) -> Void in
+            keys.hostAsking = now
+        }
+        .environment(keys)
+        .macEditorPage(keys)
         .appSheet(item: $sheet, onDismiss: { sheetPath.removeAll() }) { (shown: MacEditSheet) in
             NavigationStack(path: $sheetPath) {
                 sheetRoot(shown)
@@ -84,7 +106,7 @@ struct MacAlbumEditor<Bar: View>: View {
     @ViewBuilder private func albumEditor(_ album: ScanAlbum) -> some View {
         let edit = Managing.albumEdit(server.access.permissions)
         let tabs = EditAlbumPage.tabs(editors: edit.editors, delete: edit.delete)
-        let showing = EditAlbumPage.shown(tab, in: tabs)
+        let showing = EditAlbumPage.shown(keys.tab, in: tabs)
         // (U4a) the foot's Show brings Release's What Apply does into the tab's scroll's view
         ScrollViewReader { (proxy: ScrollViewProxy) in
             VStack(alignment: .leading, spacing: 0) {
@@ -92,7 +114,8 @@ struct MacAlbumEditor<Bar: View>: View {
                 waits
                 if !tabs.isEmpty {
                     MacFolderTabs(tabs: tabs, words: { (part: AlbumEdit.Part) -> String in part.label },
-                                  chosen: Binding(get: { showing }, set: { (part: AlbumEdit.Part) -> Void in tab = part }),
+                                  chosen: Binding(get: { showing },
+                                                  set: { (part: AlbumEdit.Part) -> Void in keys.choose(part) }),
                                   spoken: EditAlbumPage.Words.parts)
                 }
                 ScrollView {
@@ -127,7 +150,7 @@ struct MacAlbumEditor<Bar: View>: View {
             }
         case .artwork:
             MacArtworkTab(model: model, album: album, twoColumns: layout.twoColumns,
-                          compare: { sheet = .compareCovers }, showRelease: { tab = .release })
+                          compare: { sheet = .compareCovers }, showRelease: { keys.choose(.release) })
         case .lyrics:
             MacLyricsTab(model: model, album: album)
         case .delete:
@@ -208,6 +231,67 @@ struct MacAlbumEditor<Bar: View>: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// (U4b - notes/ios.md "The Mac editor's keys (U4b)") The album editor as the menus reach it: the tab chosen - set by
+/// its tab buttons and View's ⌘1-⌘5 alike (`choose`) - and what File's ⌘S and View's ⌘[ ⌘] read and do: the foot's own
+/// Apply under its button's own rule (MacEditFooter.apply), and queue mode's steps through the host's own `take`, its
+/// gate and its "Discard changes?". One per editor (MacAlbumEditor's), known to the menus while its page is in front
+/// (MacEditorPage); typed work is never here.
+@MainActor
+@Observable
+final class MacEditorKeys: MacEditorMenu {
+    /// The tab chosen - EditAlbumPage.shown draws it while it is offered.
+    private(set) var tab: AlbumEdit.Part = .release
+    /// The editor's model: its host's opening.
+    var model: EditAlbumModel?
+    /// Queue mode's place, the host's - nil outside it.
+    var nav: NeedsLook.Nav?
+    /// The host's "Discard changes?" is up (a pick, a step, an opening, a facet).
+    var hostAsking = false
+    /// The Tags tab's "Discard changes?" is up (a tick, a range, Select All over typed work).
+    var tagsAsking = false
+    /// Queue mode's step, the host's own (MacEditQueue.take) - read when a key is pressed.
+    @ObservationIgnored var take: ((Int) -> Void)?
+
+    nonisolated init() {}
+
+    /// A tab chosen - its button, or its key.
+    func choose(_ part: AlbumEdit.Part) {
+        if tab != part { tab = part }
+    }
+
+    /// The editor as the menus draw it, for `permissions` - nil with no album in it (deadwax out of reach, which of
+    /// several folders, the status), or no tab to show.
+    func menu(_ permissions: Set<Access.Permission>) -> MacMenu.Editor? {
+        guard let model, model.album != nil else { return nil }
+        let edit = Managing.albumEdit(permissions)
+        let tabs = EditAlbumPage.tabs(editors: edit.editors, delete: edit.delete)
+        guard !tabs.isEmpty else { return nil }
+        let shown = EditAlbumPage.shown(tab, in: tabs)
+        // the foot as MacAlbumEditor draws it: Release's only with Edit albums
+        let apply = shown != .release || edit.editors ? MacEditFooter.apply(shown, model: model, nav: nav) : .none
+        let steps = nav.map { (now: NeedsLook.Nav) -> MacMenu.Steps in MacEditQueueBar.steps(now, model: model) }
+        return MacMenu.Editor(tabs: tabs, shown: shown, apply: apply, steps: steps, asking: hostAsking || tagsAsking)
+    }
+
+    /// File's ⌘S: the foot's own Apply on the tab shown, as its button calls it - only while its button's rule has it on.
+    func apply(_ permissions: Set<Access.Permission>) {
+        guard let model, let editor = menu(permissions), editor.apply.open, !editor.asking else { return }
+        switch editor.apply {
+        case .release:
+            Task { await model.apply() }
+        case .tags:
+            Task { await model.applyTags() }
+        case .none:
+            break
+        }
+    }
+
+    /// View's ⌘[ (-1) and ⌘] (1): queue mode's ‹ and Skip ›, through the host's own step.
+    func step(_ delta: Int) {
+        take?(delta)
     }
 }
 

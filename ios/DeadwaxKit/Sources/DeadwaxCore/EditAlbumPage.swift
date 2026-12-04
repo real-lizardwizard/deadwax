@@ -156,6 +156,29 @@ public enum EditAlbumPage {
         allTicked(files, ticked) ? [] : Set(files)
     }
 
+    /// (U4b, App Design's answer 5) A click on a Mac Tags row, as `keys` held it (`order` the rows as drawn): the ticks
+    /// it leaves and the anchor it leaves for the next ⇧-click. A click - or a ⌘-click, the same - turns the row's tick
+    /// over and makes it the anchor. A ⇧-click with an anchor still drawn gives every row from the anchor to this one the
+    /// state the anchor's row has now - the one the last plain click left it in: click 2 ticks it, ⇧-click 6 ticks 2 to 6
+    /// whether or not 6 was ticked - and keeps the anchor, so a second ⇧-click moves the range's far end. One answer for
+    /// the range, so the page asks "Discard changes?" once for it (MacTagsTab.choose).
+    public static func clicked(_ row: String, keys: MacMenu.Modifiers, in order: [String], ticked: Set<String>,
+                               anchor: String?) -> (ticked: Set<String>, anchor: String) {
+        if keys.contains(.shift), let anchor, let from = order.firstIndex(of: anchor),
+           let to = order.firstIndex(of: row) {
+            let range = order[min(from, to)...max(from, to)]
+            let on = ticked.contains(anchor)
+            var next = ticked
+            for name in range {
+                if on { next.insert(name) } else { next.remove(name) }
+            }
+            return (next, anchor)
+        }
+        var next = ticked
+        if next.contains(row) { next.remove(row) } else { next.insert(row) }
+        return (next, row)
+    }
+
     /// (R11's review) A tick on the Mac (or Edit this track…) over typed work for another set of tracks: "Discard
     /// changes?" first. The same tracks, or nothing typed over, and the editor takes the ticks now.
     public static func asksFirst(_ files: [String], ticked next: Set<String>, editing: [String], typed: Bool) -> Bool {
@@ -332,8 +355,15 @@ public enum EditAlbumPage {
         /// Either's plain chip, for a folder tagged with no release.
         public static let notMatched = "Not matched"
         public static let revert = "Revert"
-        /// The Mac's header: the album's page, when the editor was opened from it.
+        /// The Mac's header: the album's page, when the editor was opened from it - and (U4b) the right-click's on the
+        /// folder list and Needs a look's, for a folder tagged with a release.
         public static let openAlbum = "Open album"
+        /// (U4b) The folder lists' right-click: the folder's path as the scan has it, under the library.
+        public static let copyPath = "Copy path"
+        /// (U4b) Open album, when the id bridge answers that Navidrome has no album for the folder's release.
+        public static let notInNavidrome = "Navidrome doesn't have this album yet."
+        /// (U4b) Open album, when the id bridge couldn't be asked: ErrorWords.notice's lead.
+        public static let openFailed = "Couldn't open the album."
         /// The phone's Fields: the second label on the Year row.
         public static let original = "Original"
         /// The Mac's Pressing box (Main.dc.html's legend), its field as VoiceOver calls it, and its button: search
@@ -385,10 +415,11 @@ public enum EditAlbumPage {
         /// words ("Select every track").
         public static let selectAll = "Select all"
         public static let deselectAll = "Deselect all"
-        /// The line under the tracks (iEditTags, Main.dc.html) in the app's verb, Select (TagEditWords.select): the
-        /// drawings' "Tick" is never the app's word.
+        /// The line under the tracks (iEditTags, Main.dc.html). The phone's in the app's verb, Select
+        /// (TagEditWords.select); (U4b, App Design's answer 5) the Mac's the drawing's own since a click ticks a row - in
+        /// place of R11's "the drawings' Tick is never the app's word", for the Mac's line alone.
         public static func tagsNote(_ device: Device) -> String {
-            device == .mac ? "Select tracks to edit only those."
+            device == .mac ? "Tick tracks to edit only those."
                 : "Select tracks to edit only those. Tap › to see everything in a track's file."
         }
         /// The Mac's Tags: the editor's legend - "Edit 3 tracks", "Edit all tracks" with none ticked.

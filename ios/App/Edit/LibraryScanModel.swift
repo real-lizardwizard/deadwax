@@ -158,6 +158,25 @@ final class LibraryScanModel {
             return RetagFlow.outcome(of: error) == .refused ? .refused : .unanswered
         }
     }
+
+    /// (U4b - notes/ios.md "The Mac editor's keys (U4b)") A folder's outstanding issues marked fine from its row: the
+    /// Mac's right-click, on a folder no editor holds (the one an editor holds is the editor's own mark,
+    /// EditAlbumModel.markFine). Judged as the editor's mark is (RetagFlow.outcome): a refusal is said and nothing
+    /// follows; any other end may have been written, so the page follows it - reads the library again - with what a
+    /// failure says (else "may have finished"); a cancellation is neither. What to say, and whether to follow.
+    func markFine(_ album: ScanAlbum, client: DeadwaxClient, admin: Bool) async -> (said: String?, follow: Bool) {
+        do {
+            _ = try await client.markFine(path: album.path, issues: MetadataQueue.outstanding(album))
+            return (nil, true)
+        } catch {
+            if APIFailure.isCancellation(error) { return (nil, false) }
+            guard RetagFlow.outcome(of: error) != .refused else {
+                return (EditWords.said(error, failed: EditWords.markFineFailed, admin: admin), false)
+            }
+            return (EditWords.writeFailure(error, failed: EditWords.markFineFailed, admin: admin)
+                    ?? EditWords.mayHaveFinished, true)
+        }
+    }
 }
 
 /// A folder's cover as deadwax's library has it (`/library/art?album=`), kept in memory by the server, the folder, its
