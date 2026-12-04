@@ -430,7 +430,9 @@ def test_the_macs_downloaded_is_downloadmodels():
             "downloading: shelf.downloading.count, free: free, device: Platform.device)") in page
     assert "MacDownloaded.playlistsStatus(playlists: here.count," in page
     # the columns Core's, the cover as tall as View > Row Size says
-    assert "MacListColumn(title: MacDownloaded.title(column, tab: tab, device: Platform.device), width: MacDownloaded.width(column))" in page
+    # - (U5a) each by its case's name in what this Mac keeps (tests/test_ios_mac_columns.py)
+    assert ("MacListColumn(title: MacDownloaded.title(column, tab: tab, device: Platform.device), width: "
+            "MacDownloaded.width(column), key: column.rawValue)") in page
     assert page.count("CGFloat(rowSize.cover)") == 6
     # each cover beside its title in a centred stack, the cell on the title's baseline (test_ios_readout_rows'
     # test_a_tables_cover_rides_on_its_title holds the album's; the playlist's is here)

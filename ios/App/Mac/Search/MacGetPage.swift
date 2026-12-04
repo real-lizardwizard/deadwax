@@ -33,9 +33,12 @@ struct MacGetPage: View {
     @State private var heroTall: Double = 0
 
     /// The columns (Get.dc.html's .cols): Title takes what the others leave.
-    static let columns: [MacListColumn] = zip([GetPageWords.number, GetPageWords.title, GetPageWords.againstUsual,
-                                               GetPageWords.length], GetPageWords.widths).map {
-        (title: String, width: MacTable.Width) -> MacListColumn in MacListColumn(title: title, width: width)
+    static let columns: [MacListColumn] = zip(zip([GetPageWords.number, GetPageWords.title, GetPageWords.againstUsual,
+                                                   GetPageWords.length], GetPageWords.widths),
+                                               ["number", "title", "against", "length"]).map {
+        (column: (String, MacTable.Width), key: String) -> MacListColumn in
+        let (title, width) = column
+        return MacListColumn(title: title, width: width, key: key)
     }
 
     /// The drawing's numbers: the page 20 down and 22 in, the cover 132 and 18 from the words, the box 18 under.
@@ -318,7 +321,7 @@ struct MacGetPage: View {
         let headings = drawn.count - rows.count
         let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))
         let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))
-        return MacColumnList(columns: Self.columns, rows: rows, lines: drawn, selected: $selected,
+        return MacColumnList(columns: Self.columns, rows: rows, lines: drawn, key: "get", selected: $selected,
                              open: { (_: Line) -> Void in },
                              menu: { (_: Line) -> EmptyModifier in EmptyModifier() }) { (line: Line, column: Int) in
             cell(line, column)

@@ -59,7 +59,20 @@ struct MacPlaylistsPage: View {
     static func columns(_ shown: [MacAlbumFacts.PlaylistColumn]) -> [MacListColumn] {
         shown.map { (column: MacAlbumFacts.PlaylistColumn) -> MacListColumn in
             MacListColumn(title: MacAlbumFacts.playlistTitle(column, device: Platform.device),
-                          width: MacAlbumFacts.playlistWidth(column))
+                          width: MacAlbumFacts.playlistWidth(column), key: column.rawValue)
+        }
+    }
+
+    /// (U5a) The list in what this Mac keeps.
+    static let list = "playlists"
+
+    /// (U5a) The columns handed to the list: those that fit as this Mac keeps them (MacAlbumFacts.playlistColumns -
+    /// Whose and Changed dropped by their kept widths), and those hidden, which the list hides itself and its
+    /// right-click and View > Columns offer back. Whose and Changed dropped for room are offered again once they fit.
+    static func handed(width: Double, size: MacRowSize, kept: MacColumns.Kept) -> [MacAlbumFacts.PlaylistColumn] {
+        let fits = MacAlbumFacts.playlistColumns(width: width, size: size, kept: kept)
+        return MacAlbumFacts.PlaylistColumn.allCases.filter { (column: MacAlbumFacts.PlaylistColumn) -> Bool in
+            fits.contains(column) || kept.hidden.contains(column.rawValue)
         }
     }
 
@@ -185,10 +198,13 @@ struct MacPlaylistsPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(22)
             } else {
-                // (R5's review) the columns that fit the page: Whose and Changed left out beside the side panel
+                // (R5's review) the columns that fit the page: Whose and Changed left out beside the side panel -
+                // (U5a) at their kept widths, and the hidden ones handed on for the list to hide
                 GeometryReader { (room: GeometryProxy) in
-                    let shown = MacAlbumFacts.playlistColumns(width: Double(room.size.width), size: rowSize)
-                    MacColumnList(columns: Self.columns(shown), rows: rows, selected: $selected,
+                    let shown = Self.handed(width: Double(room.size.width), size: rowSize,
+                                            kept: MacColumnStore.shared.kept(Self.list))
+                    MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true,
+                                  selected: $selected,
                                   open: { (playlist: Playlist) -> Void in open(playlist) },
                                   menu: { (playlist: Playlist) -> PlaylistRightClick in
                                       PlaylistRightClick(route: PlaylistRoute(playlist))

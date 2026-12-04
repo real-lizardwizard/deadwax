@@ -301,7 +301,7 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
     # Requests' own on one first text baseline, a cover centred on its title as before; Requests' meter centred on the
     # row's words; the status bar's facts on one, its dividers centred on the words' line
     table = code_only((APP / "Mac" / "Components" / "MacColumnList.swift").read_text(encoding="utf-8"))
-    row = table[table.index("private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {"):]
+    row = table[table.index("private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"):]
     assert row[:row.index("ForEach(")].count("return HStack(alignment: .firstTextBaseline, spacing: 0) {") == 1
     requests = code_only((APP / "Mac" / "Requests" / "MacRequestsPage.swift").read_text(encoding="utf-8"))
     line = requests[requests.index("private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool)"):]

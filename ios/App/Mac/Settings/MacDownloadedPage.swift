@@ -174,8 +174,13 @@ struct MacDownloadedPage: View {
     private func columns(_ tab: MacDownloaded.Tab) -> [MacListColumn] {
         MacDownloaded.columns(tab).map { (column: MacDownloaded.Column) -> MacListColumn in
             MacListColumn(title: MacDownloaded.title(column, tab: tab, device: Platform.device),
-                          width: MacDownloaded.width(column))
+                          width: MacDownloaded.width(column), key: column.rawValue)
         }
+    }
+
+    /// (U5a) A tab's list in what this Mac keeps: the two tabs apart.
+    private static func list(_ tab: MacDownloaded.Tab) -> String {
+        "downloaded.\(tab.rawValue)"
     }
 
     @ViewBuilder private func content(albums all: [AlbumRow], playlists allPlaylists: [PlaylistRow]) -> some View {
@@ -210,7 +215,7 @@ struct MacDownloadedPage: View {
         } else if shown == .albums {
             let tab = MacDownloaded.Tab.albums
             let shownColumns = MacDownloaded.columns(tab)
-            MacColumnList(columns: columns(tab), rows: albums, selected: $selected,
+            MacColumnList(columns: columns(tab), rows: albums, key: Self.list(tab), hideable: true, selected: $selected,
                           open: { (row: AlbumRow) -> Void in open(row) },
                           menu: { (row: AlbumRow) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
                               // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
@@ -224,7 +229,8 @@ struct MacDownloadedPage: View {
         } else {
             let tab = MacDownloaded.Tab.playlists
             let shownColumns = MacDownloaded.columns(tab)
-            MacColumnList(columns: columns(tab), rows: playlists, selected: $selected,
+            MacColumnList(columns: columns(tab), rows: playlists, key: Self.list(tab), hideable: true,
+                          selected: $selected,
                           open: { (row: PlaylistRow) -> Void in navigation.open(.playlist(PlaylistRoute(id: row.id))) },
                           menu: { (row: PlaylistRow) -> PlaylistRightClick in
                               PlaylistRightClick(route: PlaylistRoute(id: row.id))

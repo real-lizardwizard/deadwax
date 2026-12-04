@@ -30,7 +30,7 @@ struct MacFolderList: View {
     @Environment(\.macRowSize) private var rowSize
 
     /// The columns, in the drawing's order.
-    private enum Column {
+    private enum Column: String {
         case album, artist, year, issues
     }
 
@@ -83,7 +83,7 @@ struct MacFolderList: View {
                 .padding(16)
         } else {
             let columns = shownColumns
-            MacColumnList(columns: columns.map(column), rows: rows,
+            MacColumnList(columns: columns.map(column), rows: rows, key: "edit.folders",
                           selected: $selected,
                           open: { (album: ScanAlbum) -> Void in selected = album.id },
                           // (U4b) its right-click - and (U7a) its cover's VoiceOver action, Show Cover Full Screen
@@ -105,10 +105,12 @@ struct MacFolderList: View {
 
     private func column(_ column: Column) -> MacListColumn {
         switch column {
-        case .album: return MacListColumn(title: EditWords.album, width: .flexible)
-        case .artist: return MacListColumn(title: EditWords.artist, width: .fixed(EditAlbumPage.artistWidth))
-        case .year: return MacListColumn(title: EditWords.year, width: .fixed(EditAlbumPage.yearWidth))
-        case .issues: return MacListColumn(title: "", width: .fixed(EditAlbumPage.countWidth))
+        case .album: return MacListColumn(title: EditWords.album, width: .flexible, key: column.rawValue)
+        case .artist: return MacListColumn(title: EditWords.artist, width: .fixed(EditAlbumPage.artistWidth),
+                                           key: column.rawValue)
+        case .year: return MacListColumn(title: EditWords.year, width: .fixed(EditAlbumPage.yearWidth),
+                                         key: column.rawValue)
+        case .issues: return MacListColumn(title: "", width: .fixed(EditAlbumPage.countWidth), key: column.rawValue)
         }
     }
 

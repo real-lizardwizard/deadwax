@@ -72,9 +72,12 @@ struct MacPeoplePage: View {
     private static let statusWidth: CGFloat = 520
 
     /// The list's columns (People.dc.html's .cols): Person takes what the others leave.
-    enum Column: CaseIterable {
+    enum Column: String, CaseIterable {
         case person, role, lastSignedIn
     }
+
+    /// (U5a) The list in what this Mac keeps.
+    static let list = "people"
 
     static let roleWidth: Double = 96
     static let lastSignedInWidth: Double = 118
@@ -89,32 +92,44 @@ struct MacPeoplePage: View {
     }
 
     /// The columns a list `width` wide draws: all three while Person keeps its least beside them; else Last signed in
-    /// left out, then Role too - each still in the Person cell's help, and in the panel.
-    static func shown(width: Double, size: MacRowSize) -> [Column] {
+    /// left out, then Role too - each still in the Person cell's help, and in the panel. (U5a) Each at its kept width.
+    static func shown(width: Double, size: MacRowSize, kept: MacColumns.Kept = MacColumns.Kept()) -> [Column] {
         var shown = Column.allCases
-        while shown.count > 1 && width - fixedWidth(shown) < personLeast(size) {
+        while shown.count > 1 && width - fixedWidth(shown, kept: kept) < personLeast(size) {
             shown.removeLast()
         }
         return shown
     }
 
-    /// The fixed columns' widths together.
-    static func fixedWidth(_ columns: [Column]) -> Double {
+    /// The fixed columns' widths together - (U5a) each as this Mac keeps it, within its least and most.
+    static func fixedWidth(_ columns: [Column], kept: MacColumns.Kept = MacColumns.Kept()) -> Double {
         columns.reduce(0.0) { (sum: Double, column: Column) -> Double in
             switch column {
             case .person: return sum
-            case .role: return sum + roleWidth
-            case .lastSignedIn: return sum + lastSignedInWidth
+            case .role: return sum + (MacColumns.fixed(rule(.role), kept: kept) ?? roleWidth)
+            case .lastSignedIn: return sum + (MacColumns.fixed(rule(.lastSignedIn), kept: kept) ?? lastSignedInWidth)
             }
+        }
+    }
+
+    /// (U5a) A column as Columns that drag's rules see it: every one titled.
+    static func rule(_ column: Column) -> MacColumns.Column {
+        switch column {
+        case .person: return MacColumns.Column(key: column.rawValue, width: .flexible, sizeable: true)
+        case .role: return MacColumns.Column(key: column.rawValue, width: .fixed(roleWidth), sizeable: true)
+        case .lastSignedIn:
+            return MacColumns.Column(key: column.rawValue, width: .fixed(lastSignedInWidth), sizeable: true)
         }
     }
 
     private static func listColumns(_ shown: [Column]) -> [MacListColumn] {
         shown.map { (column: Column) -> MacListColumn in
             switch column {
-            case .person: return MacListColumn(title: MacPeopleWords.person, width: .flexible)
-            case .role: return MacListColumn(title: MacPeopleWords.role, width: .fixed(roleWidth))
-            case .lastSignedIn: return MacListColumn(title: MacPeopleWords.lastSignedIn, width: .fixed(lastSignedInWidth))
+            case .person: return MacListColumn(title: MacPeopleWords.person, width: .flexible, key: column.rawValue)
+            case .role: return MacListColumn(title: MacPeopleWords.role, width: .fixed(roleWidth), key: column.rawValue)
+            case .lastSignedIn:
+                return MacListColumn(title: MacPeopleWords.lastSignedIn, width: .fixed(lastSignedInWidth),
+                                     key: column.rawValue)
             }
         }
     }
@@ -257,9 +272,9 @@ struct MacPeoplePage: View {
 
     private func list(_ state: PeopleState, width: CGFloat, now: Double, flow: PeopleFlow, online: Bool) -> some View {
         // the columns that keep the name its room at this width and Row Size
-        let shown = Self.shown(width: Double(width), size: rowSize)
+        let shown = Self.shown(width: Double(width), size: rowSize, kept: MacColumnStore.shared.kept(Self.list))
         return VStack(spacing: 0) {
-            MacColumnList(columns: Self.listColumns(shown), rows: state.people, selected: $selected,
+            MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list, selected: $selected,
                           open: { (person: PeoplePerson) -> Void in selected = person.id },
                           menu: { (_: PeoplePerson) -> EmptyModifier in EmptyModifier() }
             ) { (person: PeoplePerson, column: Int) in

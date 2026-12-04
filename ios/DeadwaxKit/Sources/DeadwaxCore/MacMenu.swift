@@ -47,6 +47,12 @@ import Foundation
 // Delete), the one shown ticked; and in queue mode ⌘[ and ⌘] Previous Album and Next Album, the queue bar's ‹ and Skip ›
 // (James, 3 Dec: "Yes, step albums"). Everything of the editor's is dimmed while "Discard changes?" is up, and with no
 // editor in front. Typing keeps them all: no field types with ⌘.
+//
+// (U5a, notes/ios.md "Columns that drag (U5a)") And View's Columns, after Row Size: the list in front's columns that
+// can hide, each ticked while it shows - Core's MacColumns says which, as the header's right-click does - then Reset
+// Columns under a divider, which puts the list's widths back and shows every column it hid (App Design's answers 5 and
+// 7 of 4 Dec). Dimmed with no such list in front - a list's page that offers hiding (Albums, Artists, Downloaded,
+// Playlists, a playlist, an album, an artist's discography) - and Reset Columns with nothing of the list's kept.
 
 public enum MacMenu {
     /// What the menus are drawn from - read by the App each time it draws them.
@@ -106,6 +112,9 @@ public enum MacMenu {
         /// (U4b) The album editor, while it is the page in front - Edit an album's or Needs a look's, showing an album:
         /// nil with any other page in front, or a sheet over it.
         public var editor: Editor?
+        /// (U5a) The list in front's columns that can hide (MacColumns.menu): nil with no list that offers hiding in
+        /// front.
+        public var columns: Columns?
 
         public init(queued: Bool = false, playing: Bool = false, shuffle: Bool = false, paged: PagedScope? = nil,
                     repeatMode: Repeat = .off, length: Double = 0, hasAlbum: Bool = false, typing: Bool = false,
@@ -113,7 +122,7 @@ public enum MacMenu {
                     sidebarShown: Bool = true, panel: MacDock.Tab? = nil, selected: Bool = false,
                     lyrics: LyricsHave = .unknown, serverSettings: Bool = false, saveOpen: Bool = false,
                     lastfm: Bool = false, autoplay: Bool = false, station: Bool = false,
-                    rowSize: MacRowSize = .standard, editor: Editor? = nil) {
+                    rowSize: MacRowSize = .standard, editor: Editor? = nil, columns: Columns? = nil) {
             self.queued = queued
             self.playing = playing
             self.shuffle = shuffle
@@ -137,7 +146,42 @@ public enum MacMenu {
             self.autoplay = autoplay
             self.station = station
             self.editor = editor
+            self.columns = columns
         }
+    }
+
+    /// (U5a) View > Columns as the list in front has them: its columns that can hide, in its order, each with the words
+    /// its header draws and whether it shows - and whether anything of the list's is kept, for Reset Columns.
+    public struct Columns: Sendable, Equatable {
+        public struct Choice: Sendable, Equatable {
+            /// The column's key (MacListColumn's).
+            public let key: String
+            public let words: String
+            public let shown: Bool
+
+            public init(key: String, words: String, shown: Bool) {
+                self.key = key
+                self.words = words
+                self.shown = shown
+            }
+        }
+
+        public var choices: [Choice]
+        /// A width or a hidden column kept: Reset Columns has something to put back.
+        public var kept: Bool
+
+        public init(choices: [Choice], kept: Bool) {
+            self.choices = choices
+            self.kept = kept
+        }
+    }
+
+    /// (U5a) One of View > Columns' ticks: a column of the list in front, ticked while it shows.
+    public struct ColumnItem: Sendable, Equatable {
+        public let key: String
+        public let words: String
+        public let enabled: Bool
+        public let ticked: Bool
     }
 
     /// (U4b) The album editor in front, as the menus read it: its tabs, the tab shown, its foot's Apply and queue mode's
@@ -215,6 +259,8 @@ public enum MacMenu {
         // (U4b) View's album editor: its five tabs by number, then queue mode's two steps
         case releaseTab, tagsTab, artworkTab, lyricsTab, deleteTab
         case previousAlbum, nextAlbum
+        // (U5a) View > Columns' last item, under its columns' ticks
+        case resetColumns
 
         /// (Slice 3) The View menu's side panel - (R3) the dock's four tabs, in the dock's order: Queue, Lyrics, Info, EQ.
         /// Sources is the Get page's own, and has no item.
@@ -362,6 +408,9 @@ public enum MacMenu {
         public static let largeRows = "Large"
         public static let biggerRows = "Make Bigger"
         public static let smallerRows = "Make Smaller"
+        /// (U5a) View's submenu of the list in front's columns, and its last item - the header's right-click's too.
+        public static let columns = "Columns"
+        public static let resetColumns = "Reset Columns"
     }
 
     /// How far Forward and Back move, in seconds.
@@ -400,6 +449,7 @@ public enum MacMenu {
         case .nextAlbum: return Shortcut(.character("]"), .command)
         case .shuffle, .repeatOff, .repeatAll, .repeatOne, .autoplay: return nil
         case .smallRows, .mediumRows, .largeRows: return nil
+        case .resetColumns: return nil
         }
     }
 
@@ -454,6 +504,23 @@ public enum MacMenu {
     /// Bigger and Make Smaller.
     public static func rowSize(_ state: State) -> [[Item]] {
         [Command.rowSizes, [.biggerRows, .smallerRows]].map { $0.map { item($0, state) } }
+    }
+
+    /// (U5a) View > Columns, its sections in order: the list in front's columns that can hide, each ticked while it
+    /// shows; Reset Columns, under a divider. With no such list in front, no columns and Reset Columns dimmed - the
+    /// submenu dimmed with it (`columnsOpen`).
+    public static func columns(_ state: State) -> (columns: [ColumnItem], reset: Item) {
+        let open = columnsOpen(state)
+        let items = (state.columns?.choices ?? []).map { (choice: Columns.Choice) -> ColumnItem in
+            ColumnItem(key: choice.key, words: choice.words, enabled: open, ticked: choice.shown)
+        }
+        return (items, item(.resetColumns, state))
+    }
+
+    /// (U5a) View > Columns can be used: a list that offers hiding in front, the tabs drawn and Now Playing not over
+    /// them.
+    public static func columnsOpen(_ state: State) -> Bool {
+        state.tabs && !state.nowPlaying && state.columns != nil
     }
 
     /// (The Mac's Row Size) The size a Row Size item leaves the rows at, from `size`: the one it names, or a step up
@@ -516,6 +583,7 @@ public enum MacMenu {
         case .largeRows: return Words.largeRows
         case .biggerRows: return Words.biggerRows
         case .smallerRows: return Words.smallerRows
+        case .resetColumns: return Words.resetColumns
         }
     }
 
@@ -579,6 +647,8 @@ public enum MacMenu {
         //? while there is a size to step to: Make Bigger dimmed at Large, Make Smaller at Small
         case .smallRows, .mediumRows, .largeRows: return true
         case .biggerRows, .smallerRows: return rowSize(after: command, from: state.rowSize) != nil
+        //? (U5a) the list in front's, while it has anything kept to put back
+        case .resetColumns: return columnsOpen(state) && state.columns?.kept == true
         }
     }
 

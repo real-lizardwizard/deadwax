@@ -33370,6 +33370,9 @@ the same rule - nothing more to build.
 the panel's a hairline, the sidebar's a point - since with no resize pointer the lit line is the only cue, so both
 light the same, at the more visible width. This replaces answer 16's "as the rule is"; FrameEdge's comment says so.
 
+**Answer 16, restated by App Design at U5b's merge (for the frame's edges and the columns' rules alike):** lit while the
+pointer is over the strip and while it drags; out on release; lit again as the pointer re-enters.
+
 **4. Lyrics' lines under the strip: wording only.** A docked synced line is a Button whose hit area and selbg fill run
 from the panel's left edge (LyricsView.swift's `dockedLine`), so the strip takes its first 8 points; LyricsView is
 phone-shared and stays untouched. FrameEdge's comment, test_the_strip_lies_inside_the_part_it_sizes's and this file no
@@ -33399,3 +33402,362 @@ each caught by that test and test_the_edge_is_lit_under_the_pointer_and_while_dr
 2: a drag, and a step, on a capped drawer keeping the cap (DesktopFrame keeping unconditionally) - each caught by
 test_a_capped_drawer_keeps_only_a_width_it_moved_to; `panelKept` keeping where it began - caught by Core's
 aCappedDrawerKeepsOnlyAWidthItMovedTo and that source test.
+
+## Columns that drag (U5a) (4 Dec)
+
+deadwax-plans/u5-build.md's U5a, as its "App Design's answers" (4 Dec) and the overrule after them have it - which win
+over the body - built on 1707fdaf (ios with Speed B merged). The Mac's column lists get rules that drag, their widths
+kept on this Mac per list, columns hidden from the header's right-click and View > Columns, and the list's own `sort:`
+hook, drawn only when a page passes one (U5c joins the pages' orders to it). No server change, no route, nothing on the
+phone (the iPhone never draws MacColumnList, and never asks the store); the app stays 0.13 (13). The checks are
+docs/ios.md's "Columns that drag (900-911)".
+
+### Section 4's "Catalyst can't", corrected
+
+MacColumnList's doc said "Catalyst can't resize or reorder a column (the build plan's section 4)", after
+mac-redesign-build.md. That holds only for the system's table (SwiftUI's Table, UITableView's columns): these lists
+draw their own header, so a rule's drag and a header's click are ordinary gestures on views of the list's own. The line
+now says so (MacColumnList.swift's doc, "Widths from Core's MacTable.widths …"): the rules drag by hand; nothing
+reorders a column.
+
+### What was built
+
+- **Core, MacColumns.swift** (pure; MacColumnsTests): which columns size (`sizeable`: titled, not "#", not one of the
+  page's `controls`), the name (the first sizeable column), each column's least and most, which rules drag (`drags`:
+  between two sizeable columns), which columns hide (`hideable`: every sizeable one but the name), the columns `shown`,
+  the menu's choices (`menu`), what's kept (`Kept`: a fixed column's points, a flexible one's share, the hidden keys)
+  and how it's saved (`Prefs`: one JSON string under `deadwax-mac-columns`, version 1 - any other version, an empty
+  value or a broken one reads as nothing kept), the fit (`widths`), a rule's drag (`dragged`), VoiceOver's step
+  (`adjusted`), what a drag's end keeps (`keeping`), and the order's words and arrow (`words`, `pointsUp`, `said`,
+  `reordered`).
+- **Core, MacMenu.swift**: `State.columns` (the list in front's, nil with none), `Columns` and `ColumnItem`,
+  `Command.resetColumns`, `Words.columns` ("Columns") and `Words.resetColumns` ("Reset Columns"), `columns(_:)` (View >
+  Columns' sections) and `columnsOpen(_:)` (the tabs drawn, Now Playing not over them, a list that hides in front).
+  Reset Columns has no key; it's enabled while View > Columns is open and something of the list's is kept.
+- **Core, MacLook.swift**: eight tokens (test_ios_mac_look.py's LOOK_FROM_U5A) - `columnHandle` 8 (the strip over a
+  rule), `columnLeastShare` 0.6 and `columnLeast` 40 (a fixed column's least), `columnMostTimes` 2.5 (its most),
+  `flexibleColumnLeast` 120, `nameColumnLeast` 160 (plus Row Size's cover growth), `columnStep` 10 (VoiceOver's adjust)
+  and `columnCaretGap` 6 (the sort's arrow after its word).
+- **Core, MacAlbumFacts.playlistColumns** reads the kept widths and the hidden set (check 907, the coordinator's change
+  of 4 Dec): the hidden columns dropped first, the rest counted at their kept widths (`fixedWidth(_:kept:)`, through
+  `playlistRule` and MacColumns.fixed), then Whose and Changed dropped as before when Playlist would go under its least.
+- **App, MacColumnStore.swift**: `MacColumnStore` (`@MainActor @Observable`, `.shared`) - every list's Kept, read from
+  UserDefaults as the app opens, written once for each change (`keep` - a guard for no change, one `defaults.set`),
+  `toggle` and `reset`; and `MacColumnsFront`, the list as View > Columns reaches it (below).
+- **App, MacColumnList.swift**: three asks more, each nothing unless a page asks it - `key` (the list's name in the
+  store: its rules drag, its widths are kept, its header's right-click has Reset Columns), `hideable` (its columns hide)
+  and `sort` (MacListSort: the arrow and the header's click). With no key the fit is exactly MacTable.widths, nothing
+  drags and nothing hides, so a list with none draws, clicks and reads as before.
+- **The pages**: every MacColumnList call has its `key:` - `albums`, `artists`, `playlists`, `downloaded.albums` and
+  `downloaded.playlists`, `playlist`, `album`, `artist.top`, `artist.most`, `artist.discography`, `edit.folders`,
+  `edit.tags`, `edit.release`, `needs-a-look`, `people`, `get` - and every MacListColumn its column `key:` (required,
+  so no column is left without one). `hideable: true` on Albums, Artists, Playlists, Downloaded's two, a playlist, an
+  album and the discography (answer 6); no page passes `sort:` (tests/test_ios_mac_columns.py holds both).
+
+### App Design's answers, as built
+
+- **Answers 2, 4 and 6 - what sizes, the fit, what hides.** A rule drags only between two sizeable columns
+  (MacColumns.drags); "#", an untitled column and a `controls` column never size, so the rules beside Tags' checkbox,
+  an album's •••, the discography's buttons and every "#" don't drag. The fit (MacColumns.widths): nothing kept - exactly
+  MacTable.widths; otherwise each fixed column at its kept points (clamped to its least and most), the flexible ones
+  sharing what's left by their kept shares, each up to its least; too narrow for that, the sizeable fixed columns shrink
+  toward their leasts, each by its share of the room above them - but only where that brings the flexible ones up to
+  their leasts: past that, nothing shrinks (its review, below). The fit never rewrites what's kept: a narrow window
+  squeezes, a wide one gives it back. Hiding is offered on
+  the seven lists answer 6 names; every sizeable column but the name hides.
+- **Leasts and mosts**: a fixed column's least is 60% of its width, never under 40 (and never over its own width); its
+  most 2.5×. A flexible column's least is 120; the name's 160 plus Row Size's cover growth (`rowSize.coverGrowth`, read
+  in the list's `fit`, never by the header). A column that doesn't size is its own width both ways.
+- **Answer 3 - the neighbour rule.** A drag moves one rule: the column left of it grows by what the one right of it
+  gives (MacColumns.dragged), each clamped to its least and most, never making either worse - so the rule stays under
+  the pointer within the limits, and picks up again as the pointer comes back past a limit (the width is a function of
+  the drag's translation). A column right of the name is widened from its left rule: check 900 drags Album | Artist to
+  the left. No double-click to fit.
+- **Answer 5 - Reset Columns, kept per list kind.** The header's right-click item is **Reset Columns**
+  (MacColumnList.columnsMenu, MacColumnStore.reset): the list's widths back and every hidden column shown, never its
+  order - the store has no order to touch (the order is the page's, and the store's code never names one; check 906).
+  Kept per list kind: Albums' Yours and All share `albums`, Downloaded's tabs are apart (`downloaded.<tab>`), the
+  artist page's three lists apart; per Mac in UserDefaults; a sign-out clears none of it (nothing but the store names
+  its key - tests/test_ios_mac_columns.py).
+- **Answer 7 - View > Columns, the one dynamic submenu.** In MacCommands after Row Size: the list in front's columns
+  that can hide, each a Toggle ticked while it shows (its words the header's, titled there), then a Divider and Reset
+  Columns, last - the submenu dimmed with no such list in front. **The menus-test ruling it extends, on App Design's
+  word:** test_ios_mac.py's test_the_menus_are_mac_menus_and_nothing_else holds the menus to MacMenu's items and
+  nothing else; it now learns `("Menu", "MacMenu.Words.columns.titled")` and `("Toggle", "column.words")` - the one
+  submenu whose items are the page's (the list's columns), each a tick of words its own header draws - and
+  `resetColumns` in the command list; test_ios_mac_rows.py's test_every_tick_carries_its_click_out (every tick
+  tick()'s, the one Toggle) learns the same second Toggle, its click the list's own store's. Nothing else in the menus
+  is the page's.
+- **Answer 9 - the hook.** `sort: MacListSort?` - the sortable columns by key with what each orders (`Kind`: text,
+  count, size, date), the order now (`Sorted`: any column's key, either direction) and the click handed to the page.
+  The order is the page's (it orders the rows it hands the list, which the rest of the page reads too), so the list
+  draws the arrow and hands the click on; after its own header's click the selection is brought into view once the
+  rows come back reordered (`sortedFrom`, MacColumns.reordered - the same ids in another order; never for a new
+  answer). The words are A to Z / Z to A, Most First / Fewest First, Largest First / Smallest First, Newest First /
+  Oldest First (MacColumns.Words); VoiceOver's value "sorted, most first" (MacColumns.said). No page's sort is wired:
+  U5c joins them.
+- **Answer 11 - the arrow.** DWCaret (drawn pointing down) 6 after the sorted column's word (MacLook.columnCaretGap),
+  in the header's label colour, turned 180° to point UP for an ascending order (A to Z, Oldest First, Fewest First,
+  Smallest First) and left pointing DOWN for a descending one (MacColumns.pointsUp) - on the sorted column alone.
+- **Answer 16 - the rule lit.** (App Design's answer 16, restated in the fix round, one behaviour with U5b's frame
+  edges:) "lit while the pointer is over its strip and while it drags; out on release; lit again as the pointer
+  re-enters." MacHeaderRule draws the rule in DWPalette.selbd while the pointer is over its strip
+  (`.onHover`, into MacColumnHover - an @Observable only the rules read, so the pointer's coming and going redraws a
+  rule, never the list) and while it drags - only a rule that drags (MacColumns.lit, its review); else
+  MacPalette.columnsRule; one point wide, in the header only. No click
+  or double-click on a rule. The strip is MacLook.columnHandle (8) wide, centred on the rule. **The resize cursor:
+  none.** SwiftUI's `pointerStyle` / `PointerStyle` (with its column-resize style) is macOS-only - unavailable on iOS
+  and so on Catalyst - and UIKit's UIPointerStyle offers an effect or a shape (a rounded rect, a vertical beam, a
+  path), none of them macOS's resize arrows; a hand-drawn shape would be a look of our own, not the Mac's cursor. So
+  the pointer stays the arrow over a rule; the rule's light is the sign it can be dragged (docs say so).
+- **Answer 19 - VoiceOver.** The header is one element per column (`.accessibilityElement(children: .contain)` on the
+  strip, MacHeaderVoice on each column: its words its label, a header; hidden for an untitled column). A sortable
+  column is also a button whose value is its order and whose default action is its click; a sizeable one has an
+  adjustable action of 10 points a step (MacLook.columnStep), by its right rule where that drags, else its left
+  (MacColumns.adjusted), kept as a drag's end keeps it.
+
+### How the drag is drawn, and why Speed B holds
+
+The drag lives in the list's own `@GestureState` (MacColumnDrag: which rule, how far) - reset by SwiftUI if the
+gesture is cancelled - set in `.updating` and nowhere else; the widths drawn are the fit with the drag applied, made in
+the list's `fit` at each redraw. The store is written once, in `.onEnded` (`dragged`, and nothing for a drag that moved
+nothing), never while the drag runs. The gesture is in the window's space (`coordinateSpace: .global`): the strip moves
+with the rule as the widths change, so its own local space would move under the pointer and feed the translation back;
+the window's doesn't, and the translation is just the pointer's travel.
+
+Speed B's Layout is asked only as `built.layouts.layout(rows, lines: lines)` - the rows and the headings, nothing else
+- in `box`, `flowing` and a sortable header's click; MacListBuilt never names what's kept, the fit, the drag or the
+store. So a drag, a hover, a kept width or a hidden column redraws the rows on screen at their widths and finds the
+very layout it found before: `builds` doesn't move. Pinned by tests/test_ios_mac_columns.py's
+test_a_drag_redraws_the_widths_and_never_builds_the_layout (the three calls, exactly; MacListBuilt's words) beside
+test_ios_speed_b.py's own pins; a drag's smoothness on a big list is check 900 (the rows on screen are redrawn at each
+step - a LazyVStack's - never the layout).
+
+### Which page View > Columns acts on
+
+MacRefresh (MacCommands.swift) already knows the page in front - the latest page shown as deep as the deepest thing
+showing (sheets count deeper). A list that offers hiding registers there as a page of its own (`Page.list`, its
+`columns` a weak MacColumnsMenu - a protocol declared on the menus' side, Shared, which may not name the Mac's list),
+through MacColumnsFront: a list in its own box as the box appears and goes; a list that flows in its page (the
+discography) while any of its lines - header, headings, rows - is on screen, so it's let go once the page scrolls it
+all away (View > Columns dimmed then). `columnsInFront` is the latest such page as deep as the deepest thing showing:
+none under a sheet. A list page is never ⌘R's (`front` skips it) nor ⌘S's (`settingsInFront` skips it), so the page it's
+drawn on keeps its Refresh and Server settings' Downloaded keeps Save Changes.
+
+### Each untitled column's key
+
+A column with no words needs a key of its own, chosen for what it holds: `check` (Tags' checkbox), `more` (an album's
+•••), `actions` (the discography's Play / Open / Get - ArtistPageFacts.Words.actions is ""), `note` (Release's note),
+`issues` (the folder lists' count). "#" is `number`. The rest are their enum's raw value (Playlists' PlaylistColumn,
+Downloaded's MacDownloaded.Column, the folder lists', Needs a look's and People's Column - made `String` for it) or a
+word of the column's own (Albums' `album`, `artist`, `year`, `songs`; Get's `number`, `title`, `against`, `length`).
+They're stored names: a renamed key loses what's kept under it, so tests/test_ios_mac_columns.py pins them all.
+
+### Notes, and what's left as it was
+
+- **Playlists' columns dropped for room aren't offered.** Whose and Changed left out because Playlist would go under
+  its least aren't handed to the list, so its right-click and View > Columns don't offer them until there's room; the
+  hidden ones are handed on (MacPlaylistsPage.handed) for the list to hide itself and offer back.
+- **Needs a look and the folder list narrow by the page**, not by their columns: their Artist column shows from a page
+  of 1000 (EditAlbumPage.Layout), at a list of a fixed width (398, or 280 without Artist), so a drag - which moves one
+  rule between two neighbours, the total unchanged - can't push past it; a width kept there that ever would is
+  squeezed by the fit. People's leaves Last Signed In, then Role, out by their kept widths (`shown(width:size:kept:)`).
+- **The scroll after a sort** is the box's alone; a list that flows in its page has the page's own scroll, and the
+  page brings its selection into view itself (MacListFlow).
+- MacQueue, DesktopFrame, MacPanels, Routes, the engine and DeadwaxAudio are untouched. The header stays 24 tall and
+  never reads Row Size; the handles don't either.
+
+### Tests
+
+Swift Testing's MacColumnsTests (16 tests: the rules above, check 907's playlistsDropWhoseAndChangedAtTheirKeptWidths,
+the Prefs read back, the order's words and arrow); TitleCaseTableTests' table learns MacMenu.Words.columns and
+resetColumns (titlecase.md regenerated with DEADWAX_WORDS_WRITE=titlecase; tests/fixtures/ios_titled_sites.txt with
+DEADWAX_TITLED_SITES_WRITE=1, no "?" source). tests/test_ios_mac_columns.py (13) holds the wiring: every list keyed and
+the seven hiding, no `sort:`, every column's key, the fit with no key, the drag and Speed B, the strip and the lit rule,
+VoiceOver, the arrow, the right-click, View > Columns' reach, the store, Playlists' and People's fit, the cells and
+the double-click through the columns shown. Re-pinned, each a change to every list (said in the commit):
+test_ios_artist_look.py's COLUMN_LIST_PARTS (box, header and line; heading unchanged) and the list's three asks,
+test_ios_speed_b.py's box, flowing and line, and the pins that read a column's or a list's call - the album, library,
+Release, People, Get, Downloaded and readout tests, test_ios_mac_rows.py's frames and menu, test_ios_mac.py's menus,
+right-clicks (COLUMN_RIGHT_CLICKS) and the two MacRefresh lookups.
+
+**Mutations, each applied alone and caught.** The app's wiring (pytest): the fit ignoring what's kept, a list with no
+key dragging, a list that offers no hiding hiding what's kept
+(test_a_list_with_no_key_keeps_nothing_drags_nothing_and_hides_nothing); the store written in `.updating`, the layout asked with the drag
+(test_a_drag_redraws_the_widths_and_never_builds_the_layout); the header reading Row Size (the strip test and
+test_ios_mac_rows' heights); a dragging rule not lit (the strip test); the arrow turned the wrong way (the arrow test);
+View > Columns never dimmed, and every keyed list registering for it (test_view_columns_is_the_list_in_fronts); the store
+written with nothing changed (the store test); a page passing `sort:` (test_no_page_sorts_through_the_list_yet); the
+double-click reading the page's `controls` rather than the drawn ones (the cells test, the artist page's and Speed B's
+double-click tests); Playlists not handing on the hidden (the Playlists and People test); a list page counted as ⌘R's
+(test_ios_mac's ⌘R and ⌘S tests); View's Reset Columns doing nothing (the menus test); the leasts' share 0.5
+(test_ios_mac_look). Core's (MacColumnsTests): MacTable's fit lost with nothing kept; a rule beside a column that doesn't
+size dragging; the leasts' share 0.5; an old version read as kept; the arrow up for descending; Playlists dropping by
+their own widths; the right column giving nothing; Reset Columns enabled with nothing kept; a new answer counted as a
+sort; the name hiding.
+
+**Not verified:** nothing ran on the Mac. That a rule drags smoothly on a long list, lights under the pointer, and
+that the pointer has no resize shape - checks 900, 901; VoiceOver's adjust on macOS's keys - 910; View > Columns'
+Toggle ticks drawn by Catalyst's menu bar - 905; that the drag's `.global` translation is the pointer's travel on Edit
+album's Tags and Release (pages on the Mac, not sheets - this line said "inside a sheet" until its review) - 904.
+
+### Its review: the fix round (4 Dec)
+
+U5a's review, with App Design's ruling on it, made into one more commit on U5a's (2e0fc27c). Each fix below, what it
+does now, and the test that fails without it.
+
+- **The Release box's tracks no longer lock after one drag** (MacColumns.widths). Beside the one-column editor the
+  tracks' leasts come to 532 (#'s 44, Title's 160, Length's 40, Your File's 120, Its Length's 48 and the untitled
+  note's 120, a flexible column's like any other) - more than that list ever has (about 340 to 580). With nothing kept
+  MacTable drew [44, 58, 62, 58, 80, 58] at 360; a 10 pt drag of Title | Length kept the widths, and the next fit
+  squeezed Length and Its Length to their leasts and shared the rest by the leasts - [44, 91.2, 40, 68.4, 48, 68.4], the
+  list jumping - after which no rule could move (a side at its least is never made worse). Now the fit squeezes only
+  where the squeeze brings the flexible columns up to their leasts; past that, nothing shrinks: MacTable's fit, answer
+  4's "as today" - the fixed columns as kept, the flexible ones sharing what's left by their shares, never under 0 -
+  so the list draws again exactly where the drag let go, and every rule goes on dragging. MacColumnsTests'
+  theReleaseBoxsNarrowTracksDrawAgainWhereADragLetGoAndGoOnDragging (the review's 360, then 340-531 with each of the
+  three rules dragged again) and theReleaseBoxsWideTracksJustUnderWhereTheySqueeze (the two-column editor's: 570, just
+  under the 572 where its squeeze reaches the leasts - the note is fixed there but untitled, so it never gives); and
+  aNarrowWindowShrinks... learns the edge (Albums with Artist kept at 300: 330 squeezes to [160, 90, 40, 40], 329 draws
+  [0, 300, 54, 58]).
+- **A drag keeps its own two columns, never one a narrow window squeezed** (MacColumns.keeping, now given the rule and
+  the widths the drag began on). It wrote every shown sizeable fixed column as drawn, so a drag in a narrow window kept
+  the squeeze: Artist kept at 375 is drawn about 323 on a 589 page, a 3 pt drag of Year | Songs kept 322.9, and a wider
+  window drew Artist at 323. Now only the rule's own two columns are written - each as it was kept (or its own width,
+  nothing kept), plus or minus the distance the rule moved, held between its least and most - with every flexible
+  column's share as drawn, as before. MacColumnsTests' aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed (Artist
+  375 after that drag, drawn 375 at 900; a squeezed column beside the rule kept from what was kept, not as drawn).
+- **VoiceOver's adjust keeps nothing for a step that moved nothing**: the drag's `guard now != fit.base`, beside it in
+  `adjust` (the rule it moves is Core's `MacColumns.rule(adjusting:drags:)`, which `adjusted` uses too). Pinned beside
+  the drag's in test_a_drag_redraws_the_widths_and_never_builds_the_layout.
+- **The light lets go.** A strip gone under the pointer - its column hidden from the header's right-click, the page
+  pushed by Return - never heard `.onHover`'s leaving, and the rule at that index stayed lit (with Length hidden,
+  Plays | •••, which has no strip). Now each strip's `.onDisappear` clears its hover, and a rule lights only if it drags
+  (`MacColumns.lit(drags:hovered:dragging:)`, fed `fit.draggable(at)` - false on a list with no key). MacColumnsTests'
+  onlyARuleThatDragsLights; the strip and MacHeaderRule pinned in
+  test_a_rule_drags_by_its_own_strip_and_lights_while_it_does.
+- **MacColumnList's doc** no longer says a list with no key reads exactly as before: every list's header is read one
+  column at a time by VoiceOver now, and carries the right-click (nothing in it with no key).
+- **`sortedFrom` lets go.** A header click whose order left the ids as they were kept it set, so a later answer that
+  reordered the same rows would scroll; and a list that flows in its page set it with nothing to let go of it. Now
+  it's set only for a list in a box of its own (`flow == nil`), and the box's `.onChange(of: sort?.sorted)` lets go of
+  it when the ids are the ones the click found. U5c's sort isn't there to drive it, so it's pinned by source
+  (test_the_sorted_column_draws_macoss_arrow, every assignment of it listed).
+- **Answer 16, restated - out on release.** App Design restated answer 16 during the fix round, for the columns' rules
+  exactly as for U5b's frame edges: "lit while the pointer is over its strip and while it drags; out on release; lit
+  again as the pointer re-enters." A rule let go with the pointer still on its strip stayed lit (only `.onHover(false)`
+  cleared it), and a rule dragged to its least - the pointer gone past the strip with no `.onHover(false)` while the
+  button was down - could stay lit with the pointer elsewhere. Now the strips' `.onChange(of: drag == nil)` - the
+  `@GestureState` reset by a drag let go or cancelled - puts the light out (`MacColumnHover.out()`) wherever the
+  pointer is; only `.onHover` lights it again, as the pointer comes back over a strip. With fix 4's `.onDisappear`
+  and "only a rule that drags lights", that's the whole of answer 16. U5b holds its frame edges' travel the same way
+  (FrameEdge's `.onChange(of: travel == nil)`). Pinned in test_a_rule_drags_by_its_own_strip_and_lights_while_it_does
+  (the `.onChange` as the strips' last modifier, `out()`, and nothing but `.onHover` lighting a rule).
+- MacLook.swift's stray blank line before its closing brace, gone.
+
+**Playlists' View > Columns, as the panel opens - built.** The menu read MacColumnsFront's `columns` and `words`,
+which weren't observed, so a page whose columns change with its width (Playlists' Whose and Changed, dropped for room
+as the side panel opens) left View > Columns offering the old ones until something observed changed. The fix is the
+menu's read made observed, and no more: MacColumnsFront is `@Observable` (its lines `@ObservationIgnored`; its page a
+`let`), told the list each drawing through `told(_:columns:words:)`, which changes each part only when it differs - so
+the Commands redraw for a change, never for a drawing - and the list's own right-click reads its own words (`words`),
+never the front's, so the list never depends on what it tells. Pinned in test_view_columns_is_the_list_in_fronts;
+check 907 now asks for it.
+
+**What the ruling leaves.** The fit squeezes, as answer 4 has it, wherever the squeeze can bring the flexible columns
+up to their leasts - and a list MacTable draws (nothing kept) with a flexible column under its least is drawn
+differently once anything is kept. So a first drag there doesn't land exactly where it let go, and in the squeeze's
+band a short drag of a rule beside a flexible column at its least doesn't move that rule at all: the fit puts the
+column back at its least, and the other sizeable fixed columns un-squeeze instead. The band is 532 to 586 beside the
+one-column editor (its tracks' list is about 340 to 580), 572 to 626 beside the two-column one. Worked through with a
+port of the fit: one-column at 560, MacTable draws [44, 124.7, 62, 124.7, 80, 124.7]; a 10 pt drag of Title | Length
+lets go at Title 134.7, and the fit draws [44, 160, 47.6, 120, 68.4, 120]; a 2 pt drag after that leaves Title at 160
+(Length 46.7, Its Length 69.3; under the third round's keeping, below, Length 44.2, Its Length 71.8). (Corrected in the
+third round, from the port: this said Title moves again with a drag past what's left of the squeeze, 16 pt there. It
+doesn't: all through the band the fit draws the flexible columns at their leasts, and at 560 the list leaves the band
+only once Length and Its Length come to 116 or less - Length alone, at its least 40 beside Its Length's 80, can't - so
+no drag of Title | Length moves Title at 560, under either keeping. Your File | Its Length can.)
+Two-column at 620 (just above the band, MacTable's [44, 137, 62, 137, 80, 160]): the 10 pt drag lets go at Title 147,
+and the fit holds Title at its 160 (Your File 124) - the floors of "none under its least". Nothing locks for good, but
+it's a partial lock: App Design's call whether the band should keep its squeeze (check 904 asks how far a short drag
+went). And at the width where the squeeze can no longer reach the leasts, the fit changes at once (Albums with Artist
+kept at 300: [160, 90, 40, 40] at 330, [0, 300, 54, 58] at 329). These are the ruling's own consequences, not changed
+here.
+
+**Tests**: MacColumnsTests 20 (4 new: onlyARuleThatDragsLights, aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed,
+theReleaseBoxsNarrowTracksDrawAgainWhereADragLetGoAndGoOnDragging, theReleaseBoxsWideTracksJustUnderWhereTheySqueeze;
+whatADragKeeps..., voiceOversAdjust... and aNarrowWindowShrinks... updated). test_ios_mac_columns.py's pins updated in
+place (13 tests); test_ios_artist_look.py's COLUMN_LIST_PARTS re-pinned (box and header).
+
+**Mutations, each applied alone and caught.** Core's (MacColumnsTests): the last resort squeezing to the leasts as
+before (theReleaseBoxsNarrowTracks..., theReleaseBoxsWideTracks... and aNarrowWindowShrinks...); a drag's end keeping
+every shown sizeable fixed column as drawn (aDragKeepsItsOwnTwoColumns..., whatADragKeeps..., theReleaseBoxsWideTracks...);
+the rule's own columns kept from their drawn widths rather than what was kept (aDragKeepsItsOwnTwoColumns...); the
+light ignoring whether the rule drags (onlyARuleThatDragsLights). The app's (pytest): the adjust's guard gone
+(test_a_drag_redraws_the_widths_and_never_builds_the_layout); a strip's `.onDisappear` gone, and MacHeaderRule lit
+whether it drags or not (test_a_rule_drags_by_its_own_strip_and_lights_while_it_does); the sort's `.onChange` gone, and
+`sortedFrom` set for a list that flows (test_the_sorted_column_draws_macoss_arrow); MacColumnsFront unobserved, and
+`told` without its guard (test_view_columns_is_the_list_in_fronts); the release's `.onChange` gone, and a release
+putting out only a rule the pointer had already left (test_a_rule_drags_by_its_own_strip_and_lights_while_it_does).
+
+**Not verified:** nothing ran on the Mac (deadwax was running, so no smoke run). That View > Columns redraws as
+Playlists' panel opens - 907; that a hidden column or a pushed page leaves no rule lit - 905, 909; that a rule goes
+out as a drag is let go and lights again as the pointer comes back - 900; the Release box's
+drags beside the one-column editor - 904.
+
+### Its third round: what you let go at (4 Dec)
+
+App Design's ruling, 4 Dec: **what you let go at is what's kept, for the dragged rule's columns.** One more commit on
+U5a's (83ffecd0), scoped to `MacColumns.keeping` and its callers' arguments.
+
+**What was wrong.** On Albums squeezed - Artist widened, then the window narrowed or the side panel opened - the Album |
+Artist line followed the pointer while held and snapped fully back on release, and it took about six drags before Album
+moved; the Artist | Year line settled a little short. Fix 2 (above) kept the rule's own two columns as they were KEPT,
+plus or minus the distance the rule moved: Artist kept at 375 and drawn 322.85 on a 589 page, a 10 pt drag of Album |
+Artist kept 365, and the next fit, needing the same squeeze, put Album straight back at its least 160.
+
+**Now.** `MacColumns.keeping(_:rule:of:into:)` - its `from:` (the widths the drag began on) gone, nothing needing it -
+writes each sizeable fixed column beside the rule at the width it was DRAWN as the drag ended (`widths[index]`), held
+between its least and most. Everything else as fix 2 has it: every other column's kept width untouched (so finding 2
+holds - a column the window squeezed beside no rule dragged is never kept squeezed), every shown flexible column's
+share as drawn, a hidden column's kept width and the columns hidden as they were. VoiceOver's step goes through the
+same keeping; both callers keep their `guard now != fit.base`. Fix 2's bullet above is the second round's rule, kept
+as history.
+
+**Worked through with a port of the fit** (Albums at 589, Artist kept 375, drawn [160, 322.85, 51.44, 54.71]):
+- Album | Artist 10 right (let go at Album 170): before, Artist kept 365 and the fit [160, 322.00, 51.81, 55.19] - the
+  rule back at 160, 10 short; ten-point drags left Album at 160, 160, 160, 160, 160, then 162, 172. Now Artist kept
+  312.85 and the fit [164.15, 312.85, 54, 58] - the rule 5.85 short of where it was let go (Year and Songs, nothing
+  kept, back at their own 54 and 58: the list no longer squeezes); each drag after moves Album 10 (174.15, 184.15...).
+- Artist | Year 10 left (let go at 472.85): before, Artist and Year kept 365 and 64, the fit [160, 314.68, 59.61, 54.71]
+  - the rule 1.83 short. Now 312.85 and 61.44 kept, the fit [160, 310.06, 61.17, 57.77] - the rule 2.80 past where it
+  was let go (the squeeze needed is smaller, so Songs un-squeezes and the rest give a little less). Within a few points
+  either way; not closer than before, the other side of it.
+- Year | Songs 3 right (finding 2): Artist's kept 375 untouched under both; a 900 window draws it 375. Before, Year and
+  Songs kept 57 and 55 ([413, 375, 57, 55] at 900); now 54.44 and 51.71 ([418.85, 375, 54.44, 51.71] at 900). At 589
+  the fit is now [160, 327.24, 52.02, 49.74]: Artist drawn 4.38 wider than before the drag (its kept 375 the same - the
+  list needs less squeeze), and the Year | Songs rule 1.96 past where it was let go (before, 0.55 short).
+- The ruling's own consequence: a column dragged in a squeezed list is kept at its squeezed width, so a wider window
+  draws it there - Artist 312.85 at 900 after the Album | Artist drag (before, 365).
+- The Release box: with nothing kept its columns are drawn as their own widths, so kept-plus-the-distance and drawn are
+  the same there - the first drag's fit is as before ([44, 160, 47.6, 120, 68.4, 120] at 560, [44, 160, 52, 124, 80,
+  160] at 620). After that, at 560, a 2 pt drag of Title | Length now fits [44, 160, 44.2, 120, 71.8, 120] (before,
+  [44, 160, 46.7, 120, 69.3, 120]); at 620, [44, 162, 50, 124, 80, 160] either way. The band itself (532-586 and
+  572-626) is unchanged, for James at 904.
+
+**Tests**: MacColumnsTests 21. New: aDraggedColumnKeepsTheWidthItWasLetGoAt - the two Albums cases (Artist kept
+312.85; the fit [164.15, 312.85, 54, 58], Album above 160 after one drag, the rule within 6 of where it was let go;
+Artist and Year kept 312.85 and 61.44, the fit [160, 310.06, 61.17, 57.77], the rule within 3) and VoiceOver's step on
+Artist keeping the same as the drag. aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed changed in its two clauses
+the ruling decides - Year and Songs kept as let go after the Year | Songs drag, and the squeezed column beside the rule
+kept as let go - with its finding-2 assertions as they were (Artist's kept 375 after the Year | Songs drag; 375 at
+900; the most still holding). whatADragKeeps... and the two Release tests: only the signature (each keeps columns
+drawn as kept, where the two rules agree). test_a_drag_redraws_the_widths_and_never_builds_the_layout's pin on the
+callers updated in place.
+
+**Mutation, applied alone and caught**: kept plus or minus the distance put back (the distance from the fit the drag
+began on, recomputed) - aDraggedColumnKeepsTheWidthItWasLetGoAt (8 issues) and aDragKeepsItsOwnTwoColumns... (3); the
+other 19 pass, as they should.
+
+**Not verified:** nothing ran on the Mac (deadwax was running, so no smoke run): check 903 now asks for both lines
+dragged in a squeezed Albums staying within a few points of where they were let go.

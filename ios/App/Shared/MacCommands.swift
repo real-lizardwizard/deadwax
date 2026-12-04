@@ -15,7 +15,9 @@ import UIKit
 /// tick after Repeat's submenu while Last.fm is on, in step with the Queue's chip (the same setting, PlayerModel's) - and
 /// (U4b, notes/ios.md "The Mac editor's keys (U4b)") the album editor's, while it is the page in front
 /// (MacRefresh.editorInFront): File's ⌘S its foot's own Apply, View's ⌘1-⌘5 its tabs and ⌘[ ⌘] queue mode's Previous
-/// Album and Next Album, each carried out through the editor's own path (MacEditorKeys).
+/// Album and Next Album, each carried out through the editor's own path (MacEditorKeys) - and (U5a, notes/ios.md "Columns
+/// that drag (U5a)") View's Columns under Row Size: the list in front's columns that can hide, each a tick, then Reset
+/// Columns, carried out through the list's own store (MacRefresh.columnsInFront).
 /// Drawn from Core's MacMenu and nothing else: each item's words, key, dimming and tick are MacMenu's, read
 /// from the player and the window each time the menus are drawn; this only carries the click out, through the very
 /// calls the player's own buttons make. The system's menus stay - About, Hide, Quit (⌘Q), Undo to Select All, Close
@@ -55,7 +57,9 @@ struct MacCommands: Commands {
                              rowSize: MacRowSizeStore.shared.size,
                              // (U4b) the album editor in front - on Settings, the one tab it is drawn on
                              editor: navigation.tab == .you
-                                 ? MacRefresh.shared.editorInFront?.menu(server.access.permissions) : nil)
+                                 ? MacRefresh.shared.editorInFront?.menu(server.access.permissions) : nil,
+                             // (U5a) the list in front that offers hiding: its columns, as View > Columns draws them
+                             columns: MacRefresh.shared.columnsInFront?.menu)
     }
 
     var body: some Commands {
@@ -82,6 +86,12 @@ struct MacCommands: Commands {
             Menu(MacMenu.Words.rowSize.titled) {
                 rowSizes(state)
             }
+            // (U5a) under Row Size: the list in front's columns that can hide, then Reset Columns - the submenu dimmed
+            // with no such list in front
+            Menu(MacMenu.Words.columns.titled) {
+                columnItems(state)
+            }
+            .disabled(!MacMenu.columnsOpen(state))
             // (U4b) the album editor's: its five tabs by number, then queue mode's two steps - dimmed with no editor in
             // front
             let editor = MacMenu.editor(state)
@@ -169,6 +179,25 @@ struct MacCommands: Commands {
         }
     }
 
+    /// (U5a) View > Columns: each column of the list in front that can hide a tick, ticked while it shows - its words
+    /// as the list's header draws them, titled there - then Reset Columns, a button, under a divider.
+    @ViewBuilder private func columnItems(_ state: MacMenu.State) -> some View {
+        let sections = MacMenu.columns(state)
+        ForEach(sections.columns, id: \.key) { (column: MacMenu.ColumnItem) in
+            Toggle(column.words, isOn: Binding(get: { column.ticked }, set: { (_: Bool) -> Void in toggle(column.key) }))
+                .disabled(!column.enabled)
+        }
+        if !sections.columns.isEmpty { Divider() }
+        button(sections.reset)
+    }
+
+    /// (U5a) A column of the list in front shown or hidden, through its own store - while View > Columns can be used
+    /// now, read again as the click lands.
+    private func toggle(_ column: String) {
+        guard MacMenu.columnsOpen(state) else { return }
+        MacRefresh.shared.columnsInFront?.toggle(column)
+    }
+
     private func item(_ command: MacMenu.Command, _ state: MacMenu.State) -> some View {
         button(MacMenu.item(command, state))
     }
@@ -241,6 +270,9 @@ struct MacCommands: Commands {
             MacRefresh.shared.editorInFront?.step(-1)
         case .nextAlbum:
             MacRefresh.shared.editorInFront?.step(1)
+        // (U5a) the list in front's widths back and every column it hid shown, through its own store
+        case .resetColumns:
+            MacRefresh.shared.columnsInFront?.reset()
         }
     }
 
@@ -338,6 +370,10 @@ final class MacRefresh {
         /// (U4b) The album editor's page (MacEditorPage), not a page with a Refresh: ⌘S's, ⌘1-⌘5's and ⌘[ ⌘]'s, never
         /// ⌘R's.
         var editor: (any MacEditorMenu)?
+        /// (U5a) A list that offers hiding (MacColumnsFront), not a page with a Refresh: View > Columns', never ⌘R's or
+        /// ⌘S's - its columns held weakly, the list holding this page.
+        var list = false
+        weak var columns: (any MacColumnsMenu)?
         /// Among the pages showing: let go here if its view goes without saying so.
         var listed = false
 
@@ -377,7 +413,7 @@ final class MacRefresh {
     private var front: Page? {
         let deepest = self.deepest
         return pages.last { (page: Page) -> Bool in
-            !page.sheet && !page.settings && page.editor == nil && page.level == deepest
+            !page.sheet && !page.settings && page.editor == nil && !page.list && page.level == deepest
         }
     }
 
@@ -395,7 +431,15 @@ final class MacRefresh {
     /// other sheet over it, or another page shown since, it isn't.
     var settingsInFront: Bool {
         let deepest = self.deepest
-        return pages.last { (page: Page) -> Bool in !page.sheet && page.level == deepest }?.settings == true
+        return pages.last { (page: Page) -> Bool in !page.sheet && !page.list && page.level == deepest }?.settings == true
+    }
+
+    /// (U5a) The list that offers hiding showing, as deep as the deepest thing showing - the latest of them: none under
+    /// a sheet, and none once its lines are all gone (a page pushed over it, another tab). Only a list registers, so
+    /// another page in front with no such list leaves none - the list it covered went as it was covered.
+    var columnsInFront: (any MacColumnsMenu)? {
+        let deepest = self.deepest
+        return pages.last { (page: Page) -> Bool in !page.sheet && page.list && page.level == deepest }?.columns
     }
 
     func appeared(_ page: Page) {
@@ -497,6 +541,19 @@ protocol MacEditorMenu: AnyObject {
     func choose(_ part: AlbumEdit.Part)
     /// View's ⌘[ (-1) and ⌘] (1): queue mode's ‹ and Skip ›.
     func step(_ delta: Int)
+}
+
+/// (U5a - notes/ios.md "Columns that drag (U5a)") A list that offers hiding as the menus reach it - MacColumnList's own
+/// (MacColumnsFront, the Mac's): what View > Columns draws and does, each through the list's own store. Named here, the
+/// menus' side, so they never name the Mac's list itself.
+@MainActor
+protocol MacColumnsMenu: AnyObject {
+    /// Its columns that can hide, each ticked while it shows, and whether anything of it is kept (MacColumns.menu).
+    var menu: MacMenu.Columns { get }
+    /// A column hidden if it shows, shown if it's hidden.
+    func toggle(_ key: String)
+    /// Reset Columns: its widths back and every column it hid shown.
+    func reset()
 }
 
 /// (U4b) The album editor's page (Platform's `macEditorPage`, on MacAlbumEditor): known to the menus while it shows, as

@@ -417,7 +417,9 @@ def test_the_macs_pages_are_the_phones_rules():
     # list hasn't them: an unlock that runs out mid-edit no longer moves the admin off the person, and a route's person
     # isn't dropped by the empty list before the first read
     people = flat(code(MAC_PEOPLE))
-    assert "MacColumnList(columns: Self.listColumns(shown), rows: state.people, selected: $selected," in people
+    #? (U5a) its rules drag, kept on this Mac (tests/test_ios_mac_columns.py) - nothing of it hides
+    assert ("MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list, selected: $selected,"
+            in people)
     assert ("static func chosen(_ selected: String?, in ids: [String]?) -> String? { guard let ids else { return selected } "
             "if let selected, ids.contains(selected) { return selected } return ids.first }") in people
     assert (".onChange(of: flow.view == .list ? flow.state?.people.map(\\.id) : nil, initial: true) { "
@@ -632,14 +634,18 @@ def test_the_macs_people_list_leaves_columns_out_before_a_name_loses_its_room():
     # least beside the others; Last signed in is left out first, then Role - each still said in the Person cell's help
     people = code(MAC_PEOPLE)
     page = flat(people)
-    assert "enum Column: CaseIterable { case person, role, lastSignedIn }" in page
-    assert ("static func shown(width: Double, size: MacRowSize) -> [Column] { var shown = Column.allCases "
-            "while shown.count > 1 && width - fixedWidth(shown) < personLeast(size) { shown.removeLast() } "
-            "return shown }") in page
+    # - (U5a) each at its width as this Mac keeps it, within its least and most (MacColumns.fixed): a Role widened
+    # leaves Last signed in out sooner, Person keeping its least as before
+    assert "enum Column: String, CaseIterable { case person, role, lastSignedIn }" in page
+    assert ("static func shown(width: Double, size: MacRowSize, kept: MacColumns.Kept = MacColumns.Kept()) -> [Column] "
+            "{ var shown = Column.allCases while shown.count > 1 && width - fixedWidth(shown, kept: kept) < "
+            "personLeast(size) { shown.removeLast() } return shown }") in page
     assert "static func personLeast(_ size: MacRowSize) -> Double { personLeast + size.coverGrowth }" in page
-    assert ("case .person: return sum case .role: return sum + roleWidth "
-            "case .lastSignedIn: return sum + lastSignedInWidth") in page
-    assert "let shown = Self.shown(width: Double(width), size: rowSize)" in page
+    assert ("case .person: return sum case .role: return sum + (MacColumns.fixed(rule(.role), kept: kept) ?? roleWidth) "
+            "case .lastSignedIn: return sum + (MacColumns.fixed(rule(.lastSignedIn), kept: kept) ?? "
+            "lastSignedInWidth)") in page
+    assert ("let shown = Self.shown(width: Double(width), size: rowSize, kept: MacColumnStore.shared.kept(Self.list))"
+            in page)
     assert "if shown.indices.contains(column) { cell(person, shown[column], now: now) }" in page
     assert "list(state, width: width, now: now, flow: flow, online: online) .frame(width: width)" in page
     assert "let width = Self.listWidth(room.size.width)" in page

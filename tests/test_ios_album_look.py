@@ -335,7 +335,9 @@ def test_the_macs_pages_are_routed_through_the_phones():
 
 
 def test_the_macs_columns_are_the_drawings():
-    column = r"MacListColumn\(title: MacAlbumFacts\.Words\.(\w+(?:\(Platform\.device\))?), width: \.(fixed\(\d+\)|flexible)\)"
+    #? (U5a) each with its key in what this Mac keeps (tests/test_ios_mac_columns.py holds the keys)
+    column = (r"MacListColumn\(title: MacAlbumFacts\.Words\.(\w+(?:\(Platform\.device\))?), width: \.(fixed\(\d+\)|flexible), "
+              r"key: \"[^\"]*\"\)")
     assert re.findall(column, bare(source(MAC_ALBUM))) == [
         ("number", "fixed(46)"), ("title", "flexible"), ("plays", "fixed(70)"), ("length", "fixed(66)"),
         ("more", "fixed(44)")]
@@ -350,11 +352,14 @@ def test_the_macs_columns_are_the_drawings():
     assert re.search(r"case playlist, songs, length, whose, changed, onDevice\n", words)
     lists = flat(bare(source(MAC_PLAYLISTS)))
     # (the Mac's Row Size) at the rows' size: Playlist's least grows with its cover
-    assert ("GeometryReader { (room: GeometryProxy) in let shown = MacAlbumFacts.playlistColumns(width: Double(room.size.width), size: rowSize)"
-            in lists)
-    assert "MacColumnList(columns: Self.columns(shown), rows: rows, selected: $selected," in lists
+    # - (U5a) and as this Mac keeps the list: what fits at the kept widths, the hidden ones handed on for the list to
+    # hide (tests/test_ios_mac_columns.py holds `handed`)
+    assert ("GeometryReader { (room: GeometryProxy) in let shown = Self.handed(width: Double(room.size.width), size: "
+            "rowSize, kept: MacColumnStore.shared.kept(Self.list))") in lists
+    assert "MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true, selected: $selected," in lists
     assert "if shown.indices.contains(column) { cell(playlist, shown[column]) }" in lists
-    assert "MacListColumn(title: MacAlbumFacts.playlistTitle(column, device: Platform.device), width: MacAlbumFacts.playlistWidth(column))" in lists
+    assert ("MacListColumn(title: MacAlbumFacts.playlistTitle(column, device: Platform.device), width: "
+            "MacAlbumFacts.playlistWidth(column), key: column.rawValue)") in lists
     assert "MacListColumn(title: MacAlbumFacts.Words." not in lists
     # a song's Plays is MacAlbumFacts' (a nil count a blank, never 0); (R5's review) its # the song's own number, a
     # disc's heading row above its first song wherever the phone draws one (more than one disc, or a disc titled)
@@ -366,8 +371,9 @@ def test_the_macs_columns_are_the_drawings():
     assert "MacAlbumFacts.number(" not in flat(bare(source(MAC_ALBUM)))
     songs = flat(body(bare(source(MAC_ALBUM)), "private func songs(_ album: Album) -> some View {"))
     assert "let drawn = MacAlbumFacts.songLines(songs, headings: desk.model.headings)" in songs
+    #? (U5a) its rules drag and its columns hide, kept on this Mac as one list for every album
     assert ("MacColumnList(columns: Self.columns, rows: rows, lines: drawn, controls: [Self.columns.count - 1], "
-            "selected: $selected,") in songs
+            "key: \" \", hideable: true, selected: $selected,") in songs
     # the headings the phone's own (AlbumModel's headings, DiscHeadings'), drawn by the list as group rows
     model = flat(bare(source("Models/AlbumModel.swift")))
     assert "DiscHeadings" in model and "headings" in model
@@ -422,8 +428,11 @@ def test_playlists_columns_fit_beside_the_side_panel():
     assert every + least <= column - sidebar - dock - 1, (every, least)
     # and the rule is the width the list is given, all or the dropped left out (MacAlbumFactsTests runs it)
     # - (the Mac's Row Size) Playlist's least the rows' size's (test_ios_mac_rows checks Large still fits)
-    choose = flat(body(facts, "public static func playlistColumns(width: Double, size: MacRowSize = .standard) -> [PlaylistColumn] {"))
-    assert "if width - fixedWidth(all) >= playlistLeast(size) { return all }" in choose
+    # - (U5a, check 907) the columns this Mac hides never counted, the others at their kept widths (MacColumnsTests'
+    # playlistsDropWhoseAndChangedAtTheirKeptWidths)
+    choose = flat(body(flat(facts), "public static func playlistColumns(width: Double, size: MacRowSize = .standard, "
+                              "kept: MacColumns.Kept = MacColumns.Kept()) -> [PlaylistColumn] {"))
+    assert "if width - fixedWidth(shown, kept: kept) >= playlistLeast(size) { return shown }" in choose
     assert "!playlistDropped.contains(column)" in choose
 
 

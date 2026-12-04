@@ -257,19 +257,30 @@ public enum MacAlbumFacts {
 
     /// The columns a list `width` wide draws: all six while Playlist keeps its least beside them, else all but Whose
     /// and Changed - so the fixed ones never reach past the page, as R2's lists keep theirs within it. (The Mac's Row
-    /// Size) Playlist's least is the rows' size's.
-    public static func playlistColumns(width: Double, size: MacRowSize = .standard) -> [PlaylistColumn] {
+    /// Size) Playlist's least is the rows' size's. (Columns that drag, U5a) As this Mac keeps the list (`kept`): its
+    /// hidden columns never drawn, and the others counted at their kept widths - so Whose widened drops with Changed
+    /// sooner, Playlist keeping its least as before.
+    public static func playlistColumns(width: Double, size: MacRowSize = .standard,
+                                       kept: MacColumns.Kept = MacColumns.Kept()) -> [PlaylistColumn] {
         let all = PlaylistColumn.allCases
-        if width - fixedWidth(all) >= playlistLeast(size) { return all }
-        return all.filter { (column: PlaylistColumn) -> Bool in !playlistDropped.contains(column) }
+        let shown = MacColumns.shown(all.map(playlistRule), hidden: kept.hidden).map { (index: Int) -> PlaylistColumn in
+            all[index]
+        }
+        if width - fixedWidth(shown, kept: kept) >= playlistLeast(size) { return shown }
+        return shown.filter { (column: PlaylistColumn) -> Bool in !playlistDropped.contains(column) }
     }
 
-    /// The fixed columns' widths together.
-    public static func fixedWidth(_ columns: [PlaylistColumn]) -> Double {
+    /// The fixed columns' widths together - (U5a) each as this Mac keeps it.
+    public static func fixedWidth(_ columns: [PlaylistColumn], kept: MacColumns.Kept = MacColumns.Kept()) -> Double {
         columns.reduce(0.0) { (sum: Double, column: PlaylistColumn) -> Double in
-            if case .fixed(let points) = playlistWidth(column) { return sum + points }
-            return sum
+            sum + (MacColumns.fixed(playlistRule(column), kept: kept) ?? 0)
         }
+    }
+
+    /// (U5a) A column as Columns that drag's rules see it: its key its case's name, every one titled - the list's
+    /// name, Playlist, never hidden.
+    public static func playlistRule(_ column: PlaylistColumn) -> MacColumns.Column {
+        MacColumns.Column(key: column.rawValue, width: playlistWidth(column), sizeable: true)
     }
 
     /// A column's header.
