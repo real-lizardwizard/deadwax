@@ -9848,7 +9848,9 @@ and an artist's Albums hide their columns too - from a right-click on the headin
   it again, drag the Year | Songs line a little, and widen the window: Artist is still at the width you left, not
   the squeezed one. Then, with Artist widened, narrow the window or open the side panel until Artist squeezes; drag
   the Artist | Year line a little, then the Album | Artist line a little: each follows the pointer while held, and
-  stays within a few points of where you let it go. Say if either goes back.
+  stays within a few points of where you let it go. Say if either goes back. Widen the window again: Artist stays
+  at the width you let it go at, narrower than you'd widened it - a column you drag keeps the width you leave it at,
+  squeezed or not.
 - **904 Every list.** **Not done yet.** On Artists, Downloaded (both tabs - each keeps its own widths) and Playlists,
   every line between two titled columns drags, and each list is as you left it after you go away and come back. Then
   where a list has what those don't: in Edit album's **Tags**, the line after the checkbox doesn't drag (Title |
@@ -9860,8 +9862,10 @@ and an artist's Albums hide their columns too - from a right-click on the headin
   tracks' headings' right-click, then drag their Title | Length line a little to the right and let go: it stays where
   you let go, the other columns where they were.
   Drag it again, then Length | Your File and Your File | Its Length: each still moves. Then widen the window a little
-  at a time, short of the editor's two columns, and at each width give Title | Length a short drag: say whether it
-  ever stays where it was, and how far a drag had to go to move it.
+  at a time, giving Title | Length a short drag at each width. Just before the editor shows its two columns, Title is
+  at its narrowest and that line no longer moves: a drag goes back as you let go, Title staying put and Length and
+  Its Length changing instead - that's meant - while Your File | Its Length still moves. Say at which widths Title |
+  Length went back, and whether that matters to you.
 - **905 Hide a column.** **Not done yet.** Right-click Albums' headings: **Artist**, **Year** and **Songs**, each
   ticked, then a line and **Reset Columns**. Untick Year: it goes, and Album takes the room. Open **View > Columns**:
   the same ticks, Year unticked. Tick Year back from there: it returns at its width. On a page with no such list -
