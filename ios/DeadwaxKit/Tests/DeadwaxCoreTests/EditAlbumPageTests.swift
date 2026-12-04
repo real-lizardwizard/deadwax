@@ -234,6 +234,101 @@ import Testing
         #expect(EditAlbumPage.selectAll(files, EditAlbumPage.selectAll(files, [])) == [])
     }
 
+    /// (U4b, App Design's answer 5) A click on a Mac Tags row turns its tick over - a ⌘-click the same - and makes it
+    /// the anchor, carrying the tick it left; a ⇧-click gives every row from the anchor to this one that tick, whichever
+    /// way round, and keeps the anchor.
+    @Test func aClickTicksAndShiftClickGivesTheRangeTheAnchorsState() {
+        let six = (1...6).map { (n: Int) -> String in "0\(n).flac" }
+        func at(_ index: Int, _ ticked: Bool) -> EditAlbumPage.TickAnchor {
+            EditAlbumPage.TickAnchor(row: six[index], ticked: ticked)
+        }
+        // a click ticks a row, and again unticks it - the row the anchor either way, with the tick it left
+        var made = EditAlbumPage.clicked(six[1], keys: [], in: six, ticked: [], anchor: nil)
+        #expect(made.ticked == [six[1]] && made.anchor == at(1, true))
+        made = EditAlbumPage.clicked(six[1], keys: [], in: six, ticked: made.ticked, anchor: made.anchor)
+        #expect(made.ticked == [] && made.anchor == at(1, false))
+        // ⌘-click: the same as a click
+        let command = EditAlbumPage.clicked(six[3], keys: .command, in: six, ticked: [six[0]], anchor: at(0, true))
+        #expect(command.ticked == [six[0], six[3]] && command.anchor == at(3, true))
+        // click 2 ticks it; ⇧-click 6 ticks 2 to 6 - whether or not 6 was ticked
+        let two = EditAlbumPage.clicked(six[1], keys: [], in: six, ticked: [], anchor: nil)
+        for sixTicked in [false, true] {
+            let before = two.ticked.union(sixTicked ? [six[5]] : [])
+            let range = EditAlbumPage.clicked(six[5], keys: .shift, in: six, ticked: before, anchor: two.anchor)
+            #expect(range.ticked == Set(six[1...5]), "6 ticked before: \(sixTicked)")
+            #expect(range.anchor == at(1, true), "the anchor kept")
+        }
+        // the anchor unticked by its click: the range unticked - rows outside it as they were
+        let off = EditAlbumPage.clicked(six[3], keys: [], in: six, ticked: Set(six), anchor: nil)
+        #expect(off.ticked == Set(six).subtracting([six[3]]) && off.anchor == at(3, false))
+        let cleared = EditAlbumPage.clicked(six[0], keys: .shift, in: six, ticked: off.ticked, anchor: off.anchor)
+        #expect(cleared.ticked == [six[4], six[5]] && cleared.anchor == at(3, false))
+        // a second ⇧-click moves the range's far end from the same anchor - upwards too
+        let back = EditAlbumPage.clicked(six[2], keys: .shift, in: six, ticked: [six[4]], anchor: at(4, true))
+        #expect(back.ticked == [six[2], six[3], six[4]] && back.anchor == at(4, true))
+        // ⇧ held with ⌘ is still the range
+        #expect(EditAlbumPage.clicked(six[2], keys: [.shift, .command], in: six, ticked: [six[4]],
+                                      anchor: at(4, true)).ticked == back.ticked)
+        // no anchor yet, or one no longer drawn (the files read again): a ⇧-click is a click
+        for anchor in [nil, EditAlbumPage.TickAnchor(row: "gone.flac", ticked: true)] {
+            let plain = EditAlbumPage.clicked(six[2], keys: .shift, in: six, ticked: [], anchor: anchor)
+            #expect(plain.ticked == [six[2]] && plain.anchor == at(2, true))
+        }
+        // ⌥ is no range of its own
+        #expect(EditAlbumPage.clicked(six[2], keys: .option, in: six, ticked: [], anchor: at(0, true)).ticked
+                == [six[2]])
+        // the order drawn decides the range - a disc's heading takes no row (MacTable.rows)
+        let drawn = [six[3], six[0], six[5]]
+        #expect(EditAlbumPage.clicked(six[5], keys: .shift, in: drawn, ticked: [six[3]], anchor: at(3, true)).ticked
+                == Set(drawn))
+    }
+
+    /// (U4b's review, App Design) The run takes the tick the anchor's own click left, not the row's tick at ⇧-click
+    /// time; a ⌃-click - the Mac's right-click - ticks nothing; a change of every track at once starts afresh.
+    @Test func theAnchorCarriesItsClicksTickAndABulkChangeDropsIt() {
+        let eight = (1...8).map { (n: Int) -> String in "0\(n).flac" }
+        func at(_ index: Int, _ ticked: Bool) -> EditAlbumPage.TickAnchor {
+            EditAlbumPage.TickAnchor(row: eight[index], ticked: ticked)
+        }
+        // the anchor's row changed since its click (Edit this track… left out, a release's renames, a tick parked and
+        // turned down elsewhere): the run still takes the tick the click left
+        let carried = EditAlbumPage.clicked(eight[5], keys: .shift, in: eight, ticked: [], anchor: at(1, true))
+        #expect(carried.ticked == Set(eight[1...5]) && carried.anchor == at(1, true))
+        let carriedOff = EditAlbumPage.clicked(eight[5], keys: .shift, in: eight, ticked: Set(eight),
+                                               anchor: at(1, false))
+        #expect(carriedOff.ticked == Set(eight).subtracting(eight[1...5]))
+        // scenario A: tick 2 (it lands); click 5 parked behind "Discard changes?" and Keep Editing - the page keeps the
+        // anchor it had; ⇧-click 8: 2 to 8 ticked
+        let two = EditAlbumPage.ticks(after: .click(eight[1], keys: []), in: eight, ticked: [], anchor: nil)
+        let parked = EditAlbumPage.ticks(after: .click(eight[4], keys: []), in: eight, ticked: two.ticked,
+                                         anchor: two.anchor)
+        #expect(parked.anchor == at(4, true), "the anchor it would leave, had it landed")
+        let run = EditAlbumPage.ticks(after: .click(eight[7], keys: .shift), in: eight, ticked: two.ticked,
+                                      anchor: two.anchor)
+        #expect(run.ticked == Set(eight[1...7]) && run.anchor == at(1, true))
+        // a ⌃-click: no tick, the anchor where it was - with ⇧ too
+        for keys in [MacMenu.Modifiers.control, [.control, .shift], [.control, .command]] {
+            let right = EditAlbumPage.clicked(eight[3], keys: keys, in: eight, ticked: [eight[0]], anchor: at(0, true))
+            #expect(right.ticked == [eight[0]] && right.anchor == at(0, true), "\(keys)")
+        }
+        // Select All, then Deselect All: every track, then none - the anchor dropped by each; the next ⇧-click a click
+        let all = EditAlbumPage.ticks(after: .all, in: eight, ticked: two.ticked, anchor: two.anchor)
+        #expect(all.ticked == Set(eight) && all.anchor == nil)
+        let none = EditAlbumPage.ticks(after: .all, in: eight, ticked: all.ticked, anchor: at(3, true))
+        #expect(none.ticked == [] && none.anchor == nil)
+        let plain = EditAlbumPage.ticks(after: .click(eight[5], keys: .shift), in: eight, ticked: none.ticked,
+                                        anchor: none.anchor)
+        #expect(plain.ticked == [eight[5]] && plain.anchor == at(5, true), "click 2, Deselect All, ⇧-click 6: 6 alone")
+        #expect(EditAlbumPage.ticks(after: .all, in: eight, ticked: [], anchor: at(1, true)).ticked
+                == EditAlbumPage.selectAll(eight, []), "the phone's own Select All")
+        // Edit this track…: that track alone, the anchor dropped
+        let only = EditAlbumPage.ticks(after: .only(eight[2]), in: eight, ticked: Set(eight[0...4]), anchor: at(0, true))
+        #expect(only.ticked == [eight[2]] && only.anchor == nil)
+        // a click through `ticks` is `clicked` itself
+        #expect(EditAlbumPage.ticks(after: .click(eight[6], keys: .shift), in: eight, ticked: [], anchor: at(2, true))
+                == EditAlbumPage.clicked(eight[6], keys: .shift, in: eight, ticked: [], anchor: at(2, true)))
+    }
+
     /// (R11's review) A tick over typed work for another set of tracks asks "Discard changes?" first; the same tracks,
     /// or nothing typed, never.
     @Test func aTickOverTypedWorkAsksFirst() {
@@ -291,12 +386,16 @@ import Testing
         #expect(EditAlbumPage.Words.applyTo(ticked: 0, of: 10) == "Apply to all 10 tracks")
         #expect(EditAlbumPage.Words.applyTo(ticked: 0, of: 1) == "Apply to all 1 track")
         #expect(EditAlbumPage.Words.applyTo(ticked: 0, of: 1406) == "Apply to all 1,406 tracks")
-        // the app's verb, never the drawings' Tick
-        for device in Device.allCases {
-            #expect(EditAlbumPage.Words.tagsNote(device).hasPrefix("Select tracks to edit only those."))
-            #expect(!EditAlbumPage.Words.tagsNote(device).contains("Tick"))
-        }
+        // the phone's in the app's verb, never the drawings' Tick - (U4b, App Design's answer 5) the Mac's the drawing's
+        // own, since a click ticks a row there
+        #expect(EditAlbumPage.Words.tagsNote(.iPhone).hasPrefix("Select tracks to edit only those."))
+        #expect(!EditAlbumPage.Words.tagsNote(.iPhone).contains("Tick"))
+        #expect(EditAlbumPage.Words.tagsNote(.mac) == "Tick tracks to edit only those.")
         #expect(EditAlbumPage.Words.tagsNote(.iPhone).hasSuffix("Tap \u{203a} to see everything in a track's file."))
+        // (U4b) the folder lists' right-click
+        #expect(EditAlbumPage.Words.openAlbum == "Open album" && EditAlbumPage.Words.copyPath == "Copy path")
+        #expect(EditAlbumPage.Words.notInNavidrome == "Navidrome doesn't have this album yet.")
+        #expect(EditAlbumPage.Words.openFailed == "Couldn't open the album.")
         #expect(EditAlbumPage.Words.selectAll == "Select all" && EditAlbumPage.Words.deselectAll == "Deselect all")
         #expect(EditAlbumPage.Words.seeEveryTag == "See a file's every tag\u{2026}")
         // (R11's review) a ticked row says so once, a checkbox's word: "selected" is VoiceOver's own, for the row the

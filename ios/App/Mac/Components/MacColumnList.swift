@@ -1,5 +1,6 @@
 import DeadwaxCore
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 /// A column of a list (MacColumnList): its header's words and its width - a fixed number of points, or a share of what
 /// the fixed ones leave (Core's MacTable.Width, the drawings' `grow`).
@@ -42,6 +43,13 @@ struct MacListColumn: Equatable {
 ///   - `flow`, the list as a section of a page that scrolls itself (an artist's, three lists long): no box and no scroll
 ///     view of its own - its header and rows lines of the page's lazy stack, made only as they come into view (and only
 ///     then their covers asked). The page lays the columns over its own width and hears the keys (MacListFlow).
+/// - (U4b - notes/ios.md "The Mac editor's keys (U4b)"; App Design's answers 5 and 16) `ticks`, one thing more a page may
+///   ask, nothing unless it does: its own clicks (Edit album's Tags, whose click ticks a row). Every click on a row - a
+///   double-click's two included - is handed to the page with the keys held (MacListClick: ClickKeys.held, read
+///   from UIKit, as SwiftUI's tap can't say them on Catalyst), and what the page takes is the page's alone: nothing of
+///   the list's follows, a double-click opening nothing. The rows the page has ticked are drawn in the selection's look
+///   (.row.on); the row selected - the cursor, which ↑ ↓ move and Return opens - in its edge alone over that, or over a
+///   row's own ground. VoiceOver's action is the page's click then, not the opening.
 struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View where Row.ID == String {
     let columns: [MacListColumn]
     let rows: [Row]
@@ -52,6 +60,8 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     var voice: ((Row) -> MacRowVoice)? = nil
     /// (R6's review) The list as a section of the page's own lazy stack. nil: the list's own box, scrolling itself.
     var flow: MacListFlow? = nil
+    /// (U4b) The page's own clicks, and the rows it draws ticked (Tags'). nil: a click selects and a double-click opens.
+    var ticks: MacListTicks<Row>? = nil
     @Binding var selected: String?
     /// A row opened - Return, a double-click, VoiceOver's action.
     let open: (Row) -> Void
@@ -207,6 +217,8 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
 
     private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {
         let on = row.id == selected
+        // (U4b) the selection's look: the row selected - or, with the page's own clicks, the rows it ticked
+        let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on
         // (25 Nov) the cells on one first text baseline: a readout's (M PLUS 1 Code's) shorter line would sit it higher
         // in a centred row
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -220,15 +232,24 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
             }
         }
         .font(Typeface.Mac.text(.base))
-        .foregroundStyle(on ? DWPalette.selt : DWPalette.head)
+        .foregroundStyle(filled ? DWPalette.selt : DWPalette.head)
         .frame(height: CGFloat(rowSize.rowHeight))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            if on {
-                // .row.on: the selection's fill, its edge inset (box-shadow: inset 0 0 0 1px var(--selbd))
+            if filled {
+                // .row.on: the selection's fill, its edge inset (box-shadow: inset 0 0 0 1px var(--selbd)) - (U4b) a
+                // ticked row's edge only while it is the cursor too
                 Rectangle()
                     .fill(DWPalette.selbg)
-                    .overlay(Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1))
+                    .overlay {
+                        if on { Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1) }
+                    }
+            } else if on {
+                // (U4b) the cursor on a row not ticked: the selection's edge alone, over the row's own ground
+                ZStack {
+                    if striped { MacPalette.rowStripe }
+                    Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1)
+                }
             } else if striped {
                 MacPalette.rowStripe
             }
@@ -243,16 +264,32 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
             guard MacTable.opens(at: Double(tap.location.x), widths: widths, controls: controls) else { return }
             click(MacTable.clicked(row.id, count: 2), row: row)
         })
-        .modifier(MacRowVoicing(voice: voice?(row), selected: on) { open(row) })
+        .modifier(MacRowVoicing(voice: voice?(row), selected: on) {
+            // (U4b) the page's own click, with no key held - else the row opened, as before
+            if let ticks {
+                _ = ticks.clicked(row, MacListClick(count: 1, keys: []))
+            } else {
+                open(row)
+            }
+        })
     }
 
     // MARK: doing
 
-    /// A click: the row selected and the keyboard the list's - and, a double-click, the row opened.
+    /// A click: the row selected and the keyboard the list's - and, a double-click, the row opened. (U4b) With the page's
+    /// own clicks, handed to the page first with the keys held: what it takes is its alone.
     private func click(_ click: MacTable.Click<String>, row: Row) {
         focused = true
         // (R6's review) a section of a page: the page's keyboard, for this list
         flow?.clicked()
+        if let ticks {
+            let count: Int
+            switch click {
+            case .select: count = 1
+            case .open: count = 2
+            }
+            if ticks.clicked(row, MacListClick(count: count, keys: ClickKeys.held)) { return }
+        }
         switch click {
         case .select(let id):
             selected = id
@@ -335,6 +372,20 @@ struct MacListFlow {
     }
 }
 
+/// (U4b) A page's own clicks on a MacColumnList (its `ticks` - Tags'): each click handed to `clicked`, which says
+/// whether the page took it, and the rows `ticked` drawn in the selection's look.
+struct MacListTicks<Row> {
+    let clicked: (Row, MacListClick) -> Bool
+    let ticked: (Row) -> Bool
+}
+
+/// (U4b) One click on a row, as the page is handed it: the click's count (1, or 2 for a double-click's second) and the
+/// keys held with it.
+struct MacListClick {
+    let count: Int
+    let keys: MacMenu.Modifiers
+}
+
 /// (R6's review) A row read as one element (MacColumnList's `voice`): its words, and its buttons as its actions.
 struct MacRowVoice {
     let label: String
@@ -374,5 +425,71 @@ private struct MacRowVoicing: ViewModifier {
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { open() }
         }
+    }
+}
+
+/// (U4b - notes/ios.md "The Mac editor's keys (U4b)") The keys held as the latest touch - a click, on the Mac - went
+/// down, in any of the app's windows: what a list that takes its own clicks reads (MacColumnList's `ticks` - Tags'
+/// ⇧-click and ⌘-click). SwiftUI's tap can't say them on Catalyst (its `modifiers` and `onModifierKeysChanged` are
+/// unavailable there); UIKit's own gesture recognizer can (`modifierFlags`). Read by a recognizer on each of the app's
+/// windows (ClickKeysReader), added as the window first becomes key - the main window, and a sheet's, each a window of
+/// its own on the Mac. Started at launch from Platform's Mac half (`launching`) - never on the iPhone, where no list
+/// takes its own clicks and `held` stays empty.
+@MainActor
+enum ClickKeys {
+    /// ⇧, ⌘, ⌥ and ⌃, as they were held at the latest click.
+    fileprivate(set) static var held: MacMenu.Modifiers = []
+    private static var started = false
+
+    static func start() {
+        guard !started else { return }
+        started = true
+        _ = NotificationCenter.default.addObserver(forName: UIWindow.didBecomeKeyNotification, object: nil,
+                                                   queue: .main) { (note: Notification) in
+            let window = note.object as? UIWindow
+            MainActor.assumeIsolated { ClickKeys.watch(window) }
+        }
+    }
+
+    /// The window's clicks read, once.
+    private static func watch(_ window: UIWindow?) {
+        guard let window else { return }
+        let reading = (window.gestureRecognizers ?? []).contains { (each: UIGestureRecognizer) -> Bool in
+            each is ClickKeysReader
+        }
+        if !reading { window.addGestureRecognizer(ClickKeysReader()) }
+    }
+
+    /// UIKit's flags as the menus' modifiers.
+    static func modifiers(_ flags: UIKeyModifierFlags) -> MacMenu.Modifiers {
+        var held: MacMenu.Modifiers = []
+        if flags.contains(.shift) { held.insert(.shift) }
+        if flags.contains(.command) { held.insert(.command) }
+        if flags.contains(.alternate) { held.insert(.option) }
+        if flags.contains(.control) { held.insert(.control) }
+        return held
+    }
+}
+
+/// (U4b) A touch going down anywhere in a window, its keys kept (ClickKeys.held), and nothing else: as the queue's
+/// TouchDown (AddToQueueSwipe), it never recognizes - it fails as the touch begins - never cancels or delays a touch,
+/// and recognizes beside every other gesture, so the click goes on to whatever it was for as if it weren't there.
+private final class ClickKeysReader: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        delegate = self
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        ClickKeys.held = ClickKeys.modifiers(modifierFlags)
+        state = .failed
+    }
+
+    func gestureRecognizer(_ gesture: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
     }
 }

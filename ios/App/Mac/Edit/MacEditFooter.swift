@@ -32,7 +32,8 @@ import SwiftUI
 /// the tab brought to What Apply does, which still says every one - then "Working out what Apply would do…", else the
 /// tab's own line; in queue mode in place of Apply moving on only when there is something to say. Its whole words on
 /// the pointer and to VoiceOver; still one row of 48. Apply's rule on each tab is one function the button reads
-/// (`releaseApplyOff`, `tagsApplyOff`).
+/// (`releaseApplyOff`, `tagsApplyOff`) - (U4b) and File's ⌘S reads it too (`apply`), so the key is never on where the
+/// button is off.
 ///
 /// (U4a's review, App Design) In queue mode what the foot says is never what takes it to two rows: one line, cut short
 /// (its whole words on the pointer and to VoiceOver, What Apply does saying every one), Show dropped before the foot
@@ -290,7 +291,7 @@ struct MacEditFooter: View {
                     .frame(minWidth: 72)
             }
             .buttonStyle(DWButtonStyle(kind: .pri))
-            .disabled(releaseApplyOff(retag))
+            .disabled(Self.releaseApplyOff(retag, model: model))
         }
     }
 
@@ -315,18 +316,38 @@ struct MacEditFooter: View {
             .frame(minWidth: 72)
         }
         .buttonStyle(DWButtonStyle(kind: .pri))
-        .disabled(tagsApplyOff(tags))
+        .disabled(Self.tagsApplyOff(tags, model: model))
     }
 
     /// (U4a) Release's Apply off - its button's one rule: the preview not the one Apply would send, or another write
-    /// running (the phone's ReleaseFoot's own gate).
-    private func releaseApplyOff(_ retag: RetagModel) -> Bool {
+    /// running (the phone's ReleaseFoot's own gate). (U4b) File's ⌘S reads it too (`apply`).
+    @MainActor static func releaseApplyOff(_ retag: RetagModel, model: EditAlbumModel) -> Bool {
         !retag.canApply || model.tagsApplying || model.getting || model.deleting
     }
 
-    /// (U4a) Tags' Apply off - its button's one rule: nothing Apply may write yet, or a write or a mark running.
-    private func tagsApplyOff(_ tags: TagsModel) -> Bool {
+    /// (U4a) Tags' Apply off - its button's one rule: nothing Apply may write yet, or a write or a mark running. (U4b)
+    /// File's ⌘S reads it too (`apply`).
+    @MainActor static func tagsApplyOff(_ tags: TagsModel, model: EditAlbumModel) -> Bool {
         !tags.canApply || model.writing || model.marking
+    }
+
+    /// (U4b) The foot's Apply on `part` as File's ⌘S has it - its words and whether its button is on, by the button's
+    /// own rule: Release's Apply, none once queue mode's purple button is Next album (`movesOn`); Tags' Apply to N
+    /// tracks; none under Artwork, Lyrics and Delete - Delete permanently is never a key's.
+    @MainActor static func apply(_ part: AlbumEdit.Part, model: EditAlbumModel, nav: NeedsLook.Nav?) -> MacMenu.Apply {
+        switch part {
+        case .release:
+            guard let retag = model.retag else { return .none }
+            if NeedsLookPage.movesOn(nav, applied: retag.applied != nil) { return .none }
+            return .release(open: !releaseApplyOff(retag, model: model))
+        case .tags:
+            guard let tags = model.tags else { return .none }
+            let names = (tags.files ?? []).map { (file: AlbumFile) -> String in file.filename }
+            return .tags(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count,
+                         open: !tagsApplyOff(tags, model: model))
+        case .artwork, .lyrics, .delete:
+            return .none
+        }
     }
 }
 

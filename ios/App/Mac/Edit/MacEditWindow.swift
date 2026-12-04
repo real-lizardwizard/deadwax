@@ -26,6 +26,10 @@ import SwiftUI
 ///   work - Discard then opens it here - and never draws an opening edited there (`macEdit(on:)`). Either page's queue
 ///   opening ends where the Run decides it (NeedsLookModel.closeEditor: a step to an album gone, a facet chosen), never
 ///   read here from the session going (R12's review took R10's handler of that out).
+/// - (U4b - notes/ios.md "The Mac editor's keys (U4b)") A folder's right-click (MacFolderRowMenu): Open Album for a
+///   folder tagged with a release, Copy Path, and It's Fine as It Is - the editor's own mark for the folder it holds,
+///   else a mark of the folder's own, the list read again after it and a queue's session told. View's ⌘[ ⌘] step only
+///   in queue mode, through `take` as the bar's ‹ and Skip › do.
 struct MacEditWindow: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(ServerModel.self) private var server
@@ -72,7 +76,7 @@ struct MacEditWindow: View {
         HStack(spacing: 0) {
             MacFolderList(scan: scan, typed: $typed, shown: $shown, selected: $selected,
                           artistColumn: layout.artistColumn, writing: model?.writing == true,
-                          lookAgain: { Task { await readList() } })
+                          lookAgain: { Task { await readList() } }, rowMenu: rowMenu)
                 .frame(width: CGFloat(layout.list))
             DWRule(colour: DWPalette.frame, vertical: true)
             Group {
@@ -80,7 +84,7 @@ struct MacEditWindow: View {
                     let queue = navigation.macEdit?.queue?.nav.map { (nav: NeedsLook.Nav) -> MacEditQueue in
                         MacEditQueue(nav: nav) { (delta: Int) -> Void in take(delta, model: model) }
                     }
-                    MacAlbumEditor(model: model, layout: layout, queue: queue) {
+                    MacAlbumEditor(model: model, layout: layout, queue: queue, asking: askingDiscard) {
                         if let queue { MacEditQueueBar(queue: queue, model: model) }
                     }
                 } else {
@@ -243,6 +247,18 @@ struct MacEditWindow: View {
         }
     }
 
+    // MARK: a folder's right-click (U4b)
+
+    /// What a folder's right-click needs of this page: the editor, for the folder it holds; and after a mark of another
+    /// folder, the list read again and - in queue mode - the queue's session told what became of the folder.
+    private var rowMenu: MacFolderRowHost {
+        MacFolderRowHost(editor: model, scan: scan) { (path: String) async -> Void in
+            _ = await scan.readShared(client: server.client, admin: server.access.seesDetail)
+            let found = scan.albums.first { (album: ScanAlbum) -> Bool in album.path == path }
+            navigation.macEdit?.queue?.heard(NeedsLook.FolderChange(from: path, album: found))
+        }
+    }
+
     // MARK: the queue
 
     /// A step through the queue, through the editor's gate: typed work asks first, as a pick does.
@@ -293,8 +309,14 @@ struct MacEditQueueBar: View {
     let queue: MacEditQueue
     let model: EditAlbumModel
 
+    /// (U4b) ‹ and Skip › as they can be pressed now - the bar's own rule, which View's ⌘[ and ⌘] read too.
+    @MainActor static func steps(_ nav: NeedsLook.Nav, model: EditAlbumModel) -> MacMenu.Steps {
+        MacMenu.Steps(back: nav.back && model.canStep, forward: nav.on && model.canStep)
+    }
+
     var body: some View {
         let nav = queue.nav
+        let steps = Self.steps(nav, model: model)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Button(NeedsLookPage.back.titled) {
                 queue.take(-1)
@@ -302,7 +324,7 @@ struct MacEditQueueBar: View {
             .buttonStyle(DWButtonStyle(size: .small))
             .accessibilityLabel(NeedsLookWords.previous)
             .help(NeedsLookWords.previous)
-            .disabled(!nav.back || !model.canStep)
+            .disabled(!steps.back)
             Text(nav.place)
                 .font(Typeface.Mac.mono(.small))
                 .foregroundStyle(DWPalette.t2)
@@ -315,7 +337,7 @@ struct MacEditQueueBar: View {
             .accessibilityLabel(nav.forwardSpoken)
             .accessibilityHint(nav.nextAlbum ? "" : NeedsLookWords.skipHint)
             .help(nav.nextAlbum ? nav.forwardSpoken : NeedsLookWords.skipHint)
-            .disabled(!nav.on || !model.canStep)
+            .disabled(!steps.forward)
         }
         .fixedSize()
     }

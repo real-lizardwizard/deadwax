@@ -241,8 +241,9 @@ def test_the_macs_page_hosts_the_one_editor_beside_the_queue():
     mac = bare(source(MAC))
     page = flat(body(mac, "struct MacNeedsALook: View {"))
     # the shared editor, with queue mode's bar in its slot - never its parts drawn here
-    assert ("MacAlbumEditor(model: editor, layout: layout, queue: queue) { if let queue { MacEditQueueBar(queue: queue, "
-            "model: editor) } }") in page
+    # (U4b) told whether this page's "Discard changes?" is up, for the menus
+    assert ("MacAlbumEditor(model: editor, layout: layout, queue: queue, asking: askingDiscard) { if let queue { "
+            "MacEditQueueBar(queue: queue, model: editor) } }") in page
     for part in ("MacEditHeader(", "MacFolderTabs(", "MacReleaseTab(", "MacEditFooter(", "appSheet("):
         assert part not in mac, part
     assert "MacEditNote(words: NeedsLookPage.pickAnAlbum)" in page
@@ -760,8 +761,9 @@ def test_the_macs_page_keeps_its_selection_on_the_session():
     take = flat(body(mac, "private func take(_ delta: Int, editor: EditAlbumModel) {"))
     assert take.endswith("model.go(by: delta, gate: editor.stepGate) selected = current }")
     # (M10) the rows off while a write runs: the page hands the list the editor's write, the list's rows take it
+    # (U4b) and a row's right-click's page (MacFolderRowHost)
     assert ("MacNeedsLookList(model: model, selected: $selected, artistColumn: layout.artistColumn, "
-            "writing: editor?.writing == true, choose: choose(facet:))") in page
+            "writing: editor?.writing == true, choose: choose(facet:), rowMenu: rowMenu)") in page
     listing = flat(body(mac, "private struct MacNeedsLookList: View {"))
     assert "let writing: Bool" in listing
     assert ".frame(maxHeight: .infinity) .disabled(model.ending != nil || !reachability.online || writing)" in listing
@@ -772,11 +774,14 @@ def test_the_macs_queue_bar_waits_for_the_step_gate():
     bar = flat(body(bare(source(WINDOW)), "struct MacEditQueueBar: View {"))
     assert ("Button(NeedsLookPage.back.titled) { queue.take(-1) } .buttonStyle(DWButtonStyle(size: .small)) "
             ".accessibilityLabel(NeedsLookWords.previous) .help(NeedsLookWords.previous) "
-            ".disabled(!nav.back || !model.canStep)") in bar
+            ".disabled(!steps.back)") in bar
     assert ("Button(nav.forward.titled) { queue.take(1) } .buttonStyle(DWButtonStyle(size: .small)) "
             ".accessibilityLabel(nav.forwardSpoken) .accessibilityHint(nav.nextAlbum ? \"\" : NeedsLookWords.skipHint) "
             ".help(nav.nextAlbum ? nav.forwardSpoken : NeedsLookWords.skipHint) "
-            ".disabled(!nav.on || !model.canStep) }") in bar
+            ".disabled(!steps.forward) }") in bar
+    # (U4b) the two read one rule, View's ⌘[ and ⌘] too (MacEditorKeys.menu)
+    assert ("let steps = Self.steps(nav, model: model)") in bar
+    assert ("MacMenu.Steps(back: nav.back && model.canStep, forward: nav.on && model.canStep)") in bar
     # the gate itself: Core's StepGate over the editor's writes, reads and waits
     gate = flat(body(bare(source(EDIT_MODEL)), "var stepGate: NeedsLook.StepGate {"))
     assert ("NeedsLook.StepGate(online: online, busy: writing || marking || following > 0, reading: scan.reading, "

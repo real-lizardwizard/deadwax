@@ -136,6 +136,7 @@ struct TitleCaseTableTests {
         ("EditAlbumPage.Words.compare", [EditAlbumPage.Words.compare]),
         ("EditAlbumPage.Words.compareFullSize", [EditAlbumPage.Words.compareFullSize]),
         ("EditAlbumPage.Words.compareWithPressing", [EditAlbumPage.Words.compareWithPressing]),
+        ("EditAlbumPage.Words.copyPath", [EditAlbumPage.Words.copyPath]),
         ("EditAlbumPage.Words.deselectAll", [EditAlbumPage.Words.deselectAll]),
         ("EditAlbumPage.Words.editLegend", [0, 1, 3].map(EditAlbumPage.Words.editLegend)),
         ("EditAlbumPage.Words.findReleases", [EditAlbumPage.Words.findReleases]),
@@ -451,6 +452,11 @@ struct TitleCaseTableTests {
         ("LibraryMenuItem.words", [false, true].flatMap { (p: Bool) in ([.shuffle(.ready), .downloaded, .refresh, .editOrder] + AlbumScope.allCases.map { LibraryMenuItem.albums($0) }).map { (item: LibraryMenuItem) in item.words(personal: p) } }),
         ("MacDock.Words.heading", (MacDock.Selected.allCases.map { MacDock.Subject.selected($0) } + [.playing]).compactMap(MacDock.Words.heading)),
         ("MacMenu.words", MacMenu.Command.allCases.map { MacMenu.words($0, MacMenu.State()) }),
+        // (U4b) File's ⌘S as the editor's foot words it: Release's Apply, Tags' Apply to N Tracks
+        ("MacMenu.words (an editor's)", [MacMenu.Apply.release(open: true), .tags(ticked: 3, of: 12, open: true)].map {
+            MacMenu.words(.saveChanges, MacMenu.State(editor: MacMenu.Editor(tabs: AlbumEdit.Part.allCases, shown: .tags,
+                                                                             apply: $0)))
+        }),
         ("Normalization.label", Normalization.allCases.map(\.label)),
         ("QualityFloor.label", QualityFloor.allCases.map(\.label)),
         ("RequestFilter.label", RequestFilter.allCases.map(\.label)),

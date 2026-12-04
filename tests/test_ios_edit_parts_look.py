@@ -104,7 +104,7 @@ def test_every_part_is_a_tab_on_both_devices():
     for view in ("MacReleaseTab(model: model, retag: retag, twoColumns: layout.twoColumns)",
                  "MacTagsTab(model: model, tags: tags, twoColumns: layout.twoColumns)",
                  "MacArtworkTab(model: model, album: album, twoColumns: layout.twoColumns, "
-                 "compare: { sheet = .compareCovers }, showRelease: { tab = .release })",
+                 "compare: { sheet = .compareCovers }, showRelease: { keys.choose(.release) })",
                  "MacLyricsTab(model: model, album: album)", "MacDeleteTab(model: model, album: album)"):
         assert view in editor, view
     for gone in ("partCard", "partSummary", "partPath", "case part(", "MacEditSheet.page("):
@@ -160,9 +160,10 @@ def test_only_the_ticked_rows_are_counted_and_edited():
     assert "let ticked = EditAlbumPage.ticked(names, tags.selection)" in tab
     assert "MacGroupBox(legend: EditAlbumPage.Words.editLegend(ticked))" in tab
     choose = flat(body(bare(source(MAC_TAGS)), "private func choose("))
-    assert choose.startswith("private func choose(_ next: Set<String>, names: [String], discard: Bool = false) "
-                             "{ let targets = EditAlbumPage.tagTargets(names, ticked: next)")
-    assert "tags.selection = next tags.edit(targets)" in choose
+    # (U4b's review) the ticks made with the anchor that lands with them (EditAlbumPage.Ticks)
+    assert choose.startswith("private func choose(_ next: EditAlbumPage.Ticks, names: [String], discard: Bool = false) "
+                             "{ let targets = EditAlbumPage.tagTargets(names, ticked: next.ticked)")
+    assert "tags.selection = next.ticked anchor = next.anchor tags.edit(targets)" in choose
     footer = flat(body(bare(source(FOOTER)), "@ViewBuilder private func tags(_ tags: TagsModel) -> some View {"))
     assert ("EditAlbumPage.Words.applyTo(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count)"
             in footer)
@@ -179,8 +180,8 @@ def test_a_tick_over_typed_work_asks_first_and_a_read_never_puts_it_away():
     choose = flat(body(bare(source(MAC_TAGS)), "private func choose("))
     # (R11's review) Core's rule (EditAlbumPage.asksFirst, EditAlbumPageTests) - and with a sheet up, the pick waits
     # for the sheet to have gone
-    assert ("if !discard && EditAlbumPage.asksFirst(names, ticked: next, editing: tags.editing, typed: tags.unsaved) "
-            "{ if everyTag != nil { picked = next } else { discarding = next } return }") in choose
+    assert ("if !discard && EditAlbumPage.asksFirst(names, ticked: next.ticked, editing: tags.editing, "
+            "typed: tags.unsaved) { if everyTag != nil { picked = next } else { discarding = next } return }") in choose
     assert ("Button(EditWords.discard.titled, role: .destructive) { if let next = discarding "
             "{ choose(next, names: fileNames, discard: true) } }") in tab
     assert "Button(EditWords.keepEditing.titled, role: .cancel) {} .returnCancels()" in tab
@@ -192,8 +193,13 @@ def test_a_tick_over_typed_work_asks_first_and_a_read_never_puts_it_away():
     assert ("switch EditAlbumPage.afterRead(now, ticked: tags.selection, editing: tags.editing, typed: tags.unsaved) "
             "{ case .keep, .stranded: break case .edit(let targets): tags.edit(targets) "
             "case .tick(let held): tags.selection = held }") in follow
-    # the ticks off while a write runs - (M3) VoiceOver's Select too, never ticking while busy
-    assert "let busy = tags.flow.applying || model.writing" in tab and ".disabled(busy)" in tab
+    # the ticks off while a write runs - (U4b) a click on a row, and Select All - (M3) VoiceOver's Select too, never
+    # ticking while busy
+    assert "let busy = tags.flow.applying || model.writing" in tab
+    assert "if click.count == 1, !busy { tick(line.file.filename, keys: click.keys, names: names) }" in tab
+    footer = flat(body(bare(source(MAC_TAGS)), "private func footButtons("))
+    assert ".accessibilityLabel(all ? TagEditWords.deselectAll : TagEditWords.selectAll) .disabled(names.isEmpty || busy)" \
+        in footer
     voice = flat(body(bare(source(MAC_TAGS)), "private func voice("))
     assert ("let toggle = MacRowAction(words: ticked ? EditAlbumPage.Words.deselect : TagEditWords.select) "
             "{ if !busy { tick(file.filename, names: names) } }") in voice
@@ -227,8 +233,9 @@ def test_edit_this_track_is_chosen_once_the_sheet_has_gone():
                             "picked = nil choose(next, names: fileNames) }) { (shown: EveryTag) in")
     content = sheet[:sheet.index(".macSheet()")]
     # (M1) never the editor set from inside the sheet: tags.edit there would put typed work away unasked
-    assert ("MacTrackTags(model: model, tags: tags, filename: shown.filename) { picked = [shown.filename] "
-            "everyTag = nil }") in content
+    # (U4b's review) that track alone, the ⇧-range's anchor dropped as it lands (EditAlbumPage.ticks, .only)
+    assert ("MacTrackTags(model: model, tags: tags, filename: shown.filename) { picked = EditAlbumPage.ticks(after: "
+            ".only(shown.filename), in: fileNames, ticked: tags.selection, anchor: anchor) everyTag = nil }") in content
     assert "tags.edit(" not in content and "choose(" not in content.replace("choose(next, names: fileNames)", "")
     # (M8) Edit this track… off while a write runs
     head = flat(body(bare(source(MAC_TAGS)), "private func head("))
@@ -245,10 +252,14 @@ def test_discard_changes_is_held_only_while_it_can_show():
     assert ("isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } })") in tab
     assert ".onChange(of: everyTag?.id) { (_: String?, now: String?) -> Void in if now != nil { discarding = nil } }" in tab
     assert (".onChange(of: ObjectIdentifier(tags)) { (_: ObjectIdentifier, _: ObjectIdentifier) -> Void in "
-            "everyTag = nil discarding = nil picked = nil }") in tab
+            "everyTag = nil discarding = nil picked = nil anchor = nil }") in tab
+    # (U4b) the menus told while the question is up - File's ⌘S and View's editor items dimmed under it - and no more
+    # once the tab goes
+    assert (".onChange(of: discarding != nil, initial: true) { (_: Bool, now: Bool) -> Void in keys?.tagsAsking = now } "
+            ".onDisappear { keys?.tagsAsking = false }") in tab
     # set in one place, choose's - only with no sheet up
     assert tab.count("discarding = next") == 1
-    assert tab.count("picked = next") == 1 and tab.count("picked = [shown.filename]") == 1
+    assert tab.count("picked = next") == 1 and tab.count("picked = EditAlbumPage.ticks(after: .only(") == 1
     # the names a question is answered with read when it is answered, never the body's from before
     names = flat(body(bare(source(MAC_TAGS)), "private var fileNames: [String] {"))
     assert "(tags.files ?? []).map" in names
@@ -263,11 +274,13 @@ def test_each_write_is_the_models_own_and_sends_no_plan():
     gate = ".disabled(!tags.canApply || model.writing || model.marking)"
     assert "Button { Task { await model.applyTags() } } label:" in footer
     assert "Task { await model.applyTags() }" in phone and gate in phone
-    # (U4a) the Mac's the same rule, one function its button reads (U4b's ⌘S reads it too)
-    assert ("private func tagsApplyOff(_ tags: TagsModel) -> Bool { !tags.canApply || model.writing || model.marking }"
-            in footer)
-    assert ".buttonStyle(DWButtonStyle(kind: .pri)) .disabled(tagsApplyOff(tags))" in footer
-    assert footer.count("tagsApplyOff(") == 2
+    # (U4a) the Mac's the same rule, one function its button reads - (U4b) and File's ⌘S, through the foot's `apply`
+    assert ("@MainActor static func tagsApplyOff(_ tags: TagsModel, model: EditAlbumModel) -> Bool { !tags.canApply || "
+            "model.writing || model.marking }") in footer
+    assert ".buttonStyle(DWButtonStyle(kind: .pri)) .disabled(Self.tagsApplyOff(tags, model: model))" in footer
+    assert ("return .tags(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count, "
+            "open: !tagsApplyOff(tags, model: model))") in footer
+    assert footer.count("tagsApplyOff(") == 3
     # Revert: every field typed over put back as the files say, by Revert's button alone
     assert ("Button(EditAlbumPage.Words.revert.titled) { for key in tags.draft.keys.sorted() { tags.revert(key) } } "
             ".buttonStyle(DWButtonStyle()) .disabled(!tags.unsaved || tags.flow.applying)") in footer
@@ -696,7 +709,140 @@ def test_the_parts_draw_no_value_of_their_own():
 def test_the_queue_is_the_queue():
     for name in PHONE_FILES + MAC_FILES + (CHECKBOX, SHEET, EDITOR):
         assert "Up Next" not in kept(source(name)), name
-    # the app's verb is Select (TagEditWords.select): the drawings' "Tick" in no word of the page's
+    # the app's verb is Select (TagEditWords.select): the drawings' "Tick" in no word of the page's - but (U4b, App
+    # Design's answer 5) the Mac's Tags line, where a click ticks a row as the drawing has it
     page = re.sub(r"//.*", "", (CORE / "EditAlbumPage.swift").read_text(encoding="utf-8"))
     words = [re.sub(r"\\\(\w+", "", word) for word in re.findall(r'"[^"\n]*"', page)]
-    assert words and not [w for w in words if re.search(r"\btick|Up Next", w, re.I)]
+    assert words and [w for w in words if re.search(r"\btick|Up Next", w, re.I)] == ['"Tick tracks to edit only those."']
+
+
+# ----------------------------------------------------------------------------- (U4b) the Mac editor's keys and clicks
+
+COLUMNS = "Mac/Components/MacColumnList.swift"
+FOLDERS = "Mac/Edit/MacFolderList.swift"
+WINDOW = "Mac/Edit/MacEditWindow.swift"
+NEEDS_LOOK = "Mac/Manage/MacNeedsALook.swift"
+SCAN = "Edit/LibraryScanModel.swift"
+
+
+def test_a_click_ticks_a_tags_row_and_shift_click_gives_a_run_the_anchors_tick():
+    """(U4b, App Design's answer 5 and 16 of 3 Dec - notes/ios.md "The Mac editor's keys (U4b)") Every click on a Tags
+    row is the tab's own, through MacColumnList's one ask (`ticks`): a click ticks or unticks, ⌘-click the same, ⇧-click
+    a run given the anchor's tick (Core's EditAlbumPage.clicked, EditAlbumPageTests), through `choose` and its one
+    "Discard changes?"; a double-click's second click ticks nothing and opens nothing."""
+    # the list: each click handed over first, with the keys held as it went down, and the list's own select and open
+    # only for a click the page didn't take
+    click = flat(body(bare(source(COLUMNS)), "private func click(_ click: MacTable.Click<String>, row: Row) {"))
+    assert ("focused = true flow?.clicked() if let ticks { let count: Int switch click { case .select: count = 1 "
+            "case .open: count = 2 } if ticks.clicked(row, MacListClick(count: count, keys: ClickKeys.held)) { return } } "
+            "switch click {") in click
+    # the tab's ask: the row the cursor, its tick turned over on a single click alone - never while a write runs
+    tab = flat(bare(source(MAC_TAGS)))
+    assert ("ticks: MacListTicks(clicked: { (line: TrackLine, click: MacListClick) -> Bool in selected = line.id "
+            "if click.count == 1, !busy { tick(line.file.filename, keys: click.keys, names: names) } return true }, "
+            "ticked: { (line: TrackLine) -> Bool in tags.selection.contains(line.file.filename) })") in tab
+    tick = flat(body(bare(source(MAC_TAGS)), "private func tick("))
+    assert ("choose(EditAlbumPage.ticks(after: .click(name, keys: held), in: MacTable.rows(lines), ticked: "
+            "tags.selection, anchor: anchor), names: names)") in tick
+    # (U4b's review, App Design) the anchor committed only as the ticks land, in choose's apply path - after the
+    # question's return, so a click "Keep Editing" turns down never moves it; never by the click itself
+    assert "anchor = " not in tick
+    choose = flat(body(bare(source(MAC_TAGS)), "private func choose("))
+    assert choose.index("discarding = next } return }") < choose.index("anchor = next.anchor")
+    assert tab.count("anchor = ") == 2, "set as ticks land (choose), and let go with the tab's model"
+    # the box drawn, never a control of its own: the row's click is its tick
+    assert "DWCheckMark(on: tags.selection.contains(file.filename))" in tab and "DWCheckbox(" not in tab
+    # Select All through the same question as a tick; the line the Mac's own words
+    footer = flat(body(bare(source(MAC_TAGS)), "private func footButtons("))
+    # (U4b's review, App Design) every track at once drops the anchor (EditAlbumPage.ticks, .all)
+    assert ("Button((all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll).titled) { "
+            "choose(EditAlbumPage.ticks(after: .all, in: names, ticked: tags.selection, anchor: anchor), "
+            "names: names) }") in footer
+    assert "Button(EditAlbumPage.Words.seeEveryTag.titled) { if let selected { everyTag = EveryTag(filename: selected) } }" \
+        in footer
+    assert "Text(EditAlbumPage.Words.tagsNote(Platform.device))" in tab
+    # no right-click on Tags' list: its clicks are its ticks
+    assert "menu: { (_: TrackLine) -> EmptyModifier in EmptyModifier() }" in tab and "macContextMenu" not in tab
+
+
+def test_the_editors_keys_are_its_own_buttons():
+    """(U4b, answers 8 and 9, and James's "Yes, step albums") File's ⌘S, View's ⌘1-⌘5 and ⌘[ ⌘]: the editor's own paths
+    - the foot's Apply under its button's own rule, the tab set as its button sets it, the host's own step - never a
+    second way."""
+    editor = flat(bare(source(EDITOR)))
+    keys = flat(body(bare(source(EDITOR)), "final class MacEditorKeys: MacEditorMenu {"))
+    # what the menus draw: the foot's Apply (Release's only with Edit albums, as the foot draws it), the bar's steps,
+    # and either question up
+    assert ("let apply = shown != .release || edit.editors ? MacEditFooter.apply(shown, model: model, nav: nav) : .none "
+            "let steps = nav.map { (now: NeedsLook.Nav) -> MacMenu.Steps in MacEditQueueBar.steps(now, model: model) } "
+            "return MacMenu.Editor(tabs: tabs, shown: shown, apply: apply, steps: steps, asking: hostAsking || tagsAsking)"
+            ) in keys
+    assert "let shown = EditAlbumPage.shown(tab, in: tabs)" in keys
+    # ⌘S: read again as it lands, the button's own call
+    assert ("func apply(_ permissions: Set<Access.Permission>) { guard let model, let editor = menu(permissions), "
+            "editor.apply.open, !editor.asking else { return } switch editor.apply { case .release: Task { await "
+            "model.apply() } case .tags: Task { await model.applyTags() } case .none: break } }") in keys
+    assert "func choose(_ part: AlbumEdit.Part) { if tab != part { tab = part } }" in keys
+    assert "func step(_ delta: Int) { take?(delta) }" in keys
+    # the editor tells its keys what they read, and the menus know its page
+    for wired in ("keys.take = queue?.take",
+                  ".onChange(of: ObjectIdentifier(model), initial: true) { (_: ObjectIdentifier, _: ObjectIdentifier) "
+                  "-> Void in keys.model = model }",
+                  ".onChange(of: queue?.nav, initial: true) { (_: NeedsLook.Nav?, now: NeedsLook.Nav?) -> Void in "
+                  "keys.nav = now }",
+                  ".onChange(of: asking, initial: true) { (_: Bool, now: Bool) -> Void in keys.hostAsking = now }",
+                  ".environment(keys) .macEditorPage(keys)"):
+        assert wired in editor, wired
+    # the foot's Apply as ⌘S has it: none once Apply is Next album, none on Artwork, Lyrics and Delete
+    apply = flat(body(bare(source(FOOTER)), "@MainActor static func apply("))
+    assert ("case .release: guard let retag = model.retag else { return .none } if NeedsLookPage.movesOn(nav, "
+            "applied: retag.applied != nil) { return .none } return .release(open: !releaseApplyOff(retag, model: model))"
+            ) in apply
+    assert "case .artwork, .lyrics, .delete: return .none" in apply
+    # each host tells it its own question
+    for host in (WINDOW, NEEDS_LOOK):
+        assert flat(bare(source(host))).count("queue: queue, asking: askingDiscard) {") == 1, host
+
+
+def test_a_folders_right_click_is_the_editors_own_ways():
+    """(U4b, answer 14) A folder's right-click on Edit an album's list and Needs a look's: Open Album (a folder tagged
+    with a release, the bridge asked when it's chosen), Copy Path, It's Fine as It Is - the editor's own mark for the
+    folder it holds, else the scan's model's, then the page's own follow-up."""
+    items = flat(body(bare(source(FOLDERS)), "private struct MacFolderRowItems: View {"))
+    assert ("if let release = EditAlbumPage.bridgeRelease(album) { Button(EditAlbumPage.Words.openAlbum.titled) { "
+            "Task { await open(release) } } .disabled(!reachability.online || server.client == nil) } "
+            "Button(EditAlbumPage.Words.copyPath.titled) { UIPasteboard.general.string = album.path } "
+            "if NeedsLookPage.offersFine(server.access.permissions) { Button(RetagWords.fine.titled) { "
+            "Task { await markFine() } } .disabled(!fineOpen) }") in items
+    # Open Album: the bridge asked now, for the person who asked; none in Navidrome said as a short failure is
+    assert "let found = try await client.storeAlbum(releaseMbid: release) guard person == server.person else { return }" \
+        in items
+    assert ("guard let id = found.navidromeId, !id.isEmpty else { player.say(EditAlbumPage.Words.notInNavidrome) "
+            "return } navigation.openAlbum(AlbumRoute(id: id,") in items
+    assert "player.say(EditWords.said(error, failed: EditAlbumPage.Words.openFailed, admin: server.access.seesDetail))" \
+        in items
+    # It's Fine as It Is: the editor's own mark on the folder it holds - as its own button is dimmed - else the scan's
+    # model's, then the page's follow-up only after a mark that may have been written
+    assert "guard let editor = host.editor, editor.album?.path == album.path else { return nil }" in items
+    assert "if let holding { return holding.online && !holding.marking && !holding.writing }" in items
+    assert ("if let holding { await holding.markFine() return } guard let client = server.client, reachability.online "
+            "else { return } let person = server.person let end = await host.scan.markFine(album, client: client, "
+            "admin: server.access.seesDetail) guard person == server.person else { return } if let said = end.said { "
+            "player.say(said) } guard end.follow else { return } await host.marked(album.path)") in items
+    mark = flat(body(bare(source(SCAN)), "func markFine(_ album: ScanAlbum, client: DeadwaxClient, admin: Bool)"))
+    assert ("_ = try await client.markFine(path: album.path, issues: MetadataQueue.outstanding(album)) return (nil, true)"
+            in mark)
+    assert ("guard RetagFlow.outcome(of: error) != .refused else { return (EditWords.said(error, failed: "
+            "EditWords.markFineFailed, admin: admin), false) }") in mark
+    # each page's follow-up: its scan read again, and a Needs a look session told what became of the folder
+    window = flat(body(bare(source(WINDOW)), "private var rowMenu: MacFolderRowHost {"))
+    assert ("MacFolderRowHost(editor: model, scan: scan) { (path: String) async -> Void in _ = await "
+            "scan.readShared(client: server.client, admin: server.access.seesDetail)") in window
+    assert "navigation.macEdit?.queue?.heard(NeedsLook.FolderChange(from: path, album: found))" in window
+    needs = flat(body(bare(source(NEEDS_LOOK)), "private var rowMenu: MacFolderRowHost {"))
+    assert ("MacFolderRowHost(editor: editor, scan: model.scan) { (path: String) async -> Void in _ = await "
+            "model.scan.readShared(client: server.client, admin: server.access.seesDetail) model.settle()") in needs
+    assert "model.heard(NeedsLook.FolderChange(from: path, album: found))" in needs
+    # both lists draw the one menu, beside their covers' VoiceOver action
+    assert "MacFolderRowMenu(album: album, host: rowMenu) .concat(FullSizeAction(" in flat(bare(source(FOLDERS)))
+    assert "MacFolderRowMenu(album: row.album, host: rowMenu) .concat(FullSizeAction(" in flat(bare(source(NEEDS_LOOK)))

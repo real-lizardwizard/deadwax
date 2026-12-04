@@ -4,9 +4,9 @@ import UIKit
 
 /// The Mac's Edit album, its Tags tab (the redesign, slice R11 - notes/ios.md "The redesign, slice R11: Tags, Artwork,
 /// Lyrics and Delete"; Main.dc.html): the phone's Tags and Edit tags on one tab - the folder's tracks in a list, each
-/// with its checkbox (the look's DWCheckbox, no words), its number, its title and its length, a heading per disc on a
-/// set; under them the line and See a file's every tag… (the row selected, in a sheet); and beside them (under them in
-/// one column) the editor for the tracks ticked - every track with none ticked (EditAlbumPage.tagTargets) - its legend
+/// with its checkbox (the look's box, DWCheckMark), its number, its title and its length, a heading per disc on a
+/// set; under them the line, Select All and See a file's every tag… (the row selected, in a sheet); and beside them
+/// (under them in one column) the editor for the tracks ticked - every track with none ticked (EditAlbumPage.tagTargets) - its legend
 /// saying which ("Edit 3 tracks"), the eleven fields on the look's wells in the drawing's order, each one's line and Undo
 /// under it, and what Apply would write in a well. Revert and Apply ("Apply to 3 tracks") are the foot's
 /// (MacEditFooter).
@@ -14,8 +14,17 @@ import UIKit
 /// Every rule is the phone's (TagsModel, EditAlbumModel): a tick changes which tracks the editor edits (TagsModel.edit -
 /// a new set starts from what its files say), so a tick that would change the set while typed work waits for its Apply
 /// asks "Discard changes?" first, as the phone's Edit N tracks… does; the preview is the server's plan of the fields
-/// typed over, and Apply (EditAlbumModel.applyTags) sends the fields for the server to plan again - never a plan. A
-/// click selects a row; its checkbox ticks it; a double-click (or Return) opens its every tag.
+/// typed over, and Apply (EditAlbumModel.applyTags) sends the fields for the server to plan again - never a plan.
+///
+/// (U4b - notes/ios.md "The Mac editor's keys (U4b)"; App Design's answer 5) A click anywhere on a row ticks it - or
+/// unticks it - and so does a ⌘-click; a ⇧-click gives every row from the last row clicked (the anchor) to this one the
+/// tick that click left it with (EditAlbumPage.clicked), one answer, so typed work for another set of tracks asks
+/// "Discard changes?" once. (U4b's review) The anchor lands with the ticks, never before: a click "Keep Editing" turns
+/// down moves nothing; Select All, Deselect All and Edit this track… drop it (EditAlbumPage.ticks); a ⌃-click ticks
+/// nothing. Ticked rows are drawn in the selection's look; the row last clicked or reached with ↑ ↓ is the cursor, its
+/// edge alone, and Return and See a file's every tag… open it - a double-click opens nothing (its first click ticks).
+/// Under the list, Select All - Deselect All once every track is ticked, the phone's words - through the same
+/// question. Space stays Play/Pause.
 ///
 /// (R11's review) The sheet's Edit this track… is chosen once the sheet has gone (its onDismiss), so "Discard
 /// changes?" shows; the question is held only while it can show. A release applied renaming the files under typed work
@@ -30,14 +39,20 @@ struct MacTagsTab: View {
     @FocusState private var focused: String?
     /// The row selected: the one See a file's every tag… opens.
     @State private var selected: String?
-    /// The ticks waiting on "Discard changes?": the selection they would make - only while the question is up (a sheet
-    /// coming up, or the tab's model held anew, clears it: R11's review).
-    @State private var discarding: Set<String>?
+    /// The ticks waiting on "Discard changes?": the selection they would make - (U4b's review) and the anchor that lands
+    /// with them - only while the question is up (a sheet coming up, or the tab's model held anew, clears it: R11's
+    /// review).
+    @State private var discarding: EditAlbumPage.Ticks?
     /// The file whose every tag is shown, in a sheet.
     @State private var everyTag: EveryTag?
     /// (R11's review) Edit this track…'s pick, waiting for the sheet to have gone: SwiftUI drops a question raised over
     /// a sheet on its way down, so "Discard changes?" is asked from the sheet's onDismiss.
-    @State private var picked: Set<String>?
+    @State private var picked: EditAlbumPage.Ticks?
+    /// (U4b) The row a ⇧-click's range runs from: the last one clicked without ⇧ - (U4b's review) with the tick its
+    /// click left it, set only as that click's ticks land (`choose`).
+    @State private var anchor: EditAlbumPage.TickAnchor?
+    /// (U4b) The editor as the menus reach it: told while "Discard changes?" is up here.
+    @Environment(MacEditorKeys.self) private var keys: MacEditorKeys?
 
     /// The fields in the order the tab draws them: Tab's.
     private static let order = TagEdit.fields.map { (field: TagEdit.Field) -> String in field.key }
@@ -84,12 +99,18 @@ struct MacTagsTab: View {
         .onChange(of: tags.unsaved) { (_: Bool, _: Bool) -> Void in
             follow(fileNames)
         }
-        // a question or a pick for another model is no question of this one's
+        // a question or a pick for another model is no question of this one's - (U4b) nor a range's anchor
         .onChange(of: ObjectIdentifier(tags)) { (_: ObjectIdentifier, _: ObjectIdentifier) -> Void in
             everyTag = nil
             discarding = nil
             picked = nil
+            anchor = nil
         }
+        // (U4b) File's ⌘S and View's editor items dimmed while the question is up
+        .onChange(of: discarding != nil, initial: true) { (_: Bool, now: Bool) -> Void in
+            keys?.tagsAsking = now
+        }
+        .onDisappear { keys?.tagsAsking = false }
         // a sheet coming up takes the question's place: it is never left waiting to show over something else
         .onChange(of: everyTag?.id) { (_: String?, now: String?) -> Void in
             if now != nil { discarding = nil }
@@ -111,7 +132,8 @@ struct MacTagsTab: View {
         }) { (shown: EveryTag) in
             NavigationStack {
                 MacTrackTags(model: model, tags: tags, filename: shown.filename) {
-                    picked = [shown.filename]
+                    picked = EditAlbumPage.ticks(after: .only(shown.filename), in: fileNames, ticked: tags.selection,
+                                                 anchor: anchor)
                     everyTag = nil
                 }
                 .toolbar {
@@ -127,24 +149,21 @@ struct MacTagsTab: View {
 
     // MARK: the ticks
 
-    /// A track ticked or unticked: the selection it makes, through "Discard changes?" when the editor would edit another
-    /// set of tracks over typed work.
-    private func tick(_ name: String, names: [String]) {
-        var next = tags.selection
-        if next.contains(name) {
-            next.remove(name)
-        } else {
-            next.insert(name)
-        }
-        choose(next, names: names)
+    /// A track clicked - ticked or unticked, or (U4b) with ⇧ a range given the anchor's tick (EditAlbumPage.ticks, in
+    /// the order the rows are drawn): the selection it makes and its anchor, through "Discard changes?" when the editor
+    /// would edit another set of tracks over typed work - once for a range.
+    private func tick(_ name: String, keys held: MacMenu.Modifiers = [], names: [String]) {
+        choose(EditAlbumPage.ticks(after: .click(name, keys: held), in: MacTable.rows(lines), ticked: tags.selection,
+                                   anchor: anchor), names: names)
     }
 
     /// The selection made - and the editor set to its tracks (every track with none ticked). Over typed work for another
     /// set it waits on "Discard changes?" (`discard`: answered; EditAlbumPage.asksFirst) - and with a sheet up, for the
-    /// sheet to have gone (`picked`, its onDismiss): a question raised over it would never show.
-    private func choose(_ next: Set<String>, names: [String], discard: Bool = false) {
-        let targets = EditAlbumPage.tagTargets(names, ticked: next)
-        if !discard && EditAlbumPage.asksFirst(names, ticked: next, editing: tags.editing, typed: tags.unsaved) {
+    /// sheet to have gone (`picked`, its onDismiss): a question raised over it would never show. (U4b's review) The
+    /// anchor is committed here, with the ticks, as they land - never while they wait: Keep Editing leaves it as it was.
+    private func choose(_ next: EditAlbumPage.Ticks, names: [String], discard: Bool = false) {
+        let targets = EditAlbumPage.tagTargets(names, ticked: next.ticked)
+        if !discard && EditAlbumPage.asksFirst(names, ticked: next.ticked, editing: tags.editing, typed: tags.unsaved) {
             if everyTag != nil {
                 picked = next
             } else {
@@ -152,7 +171,8 @@ struct MacTagsTab: View {
             }
             return
         }
-        tags.selection = next
+        tags.selection = next.ticked
+        anchor = next.anchor
         tags.edit(targets)
     }
 
@@ -224,8 +244,15 @@ struct MacTagsTab: View {
         let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))
         let busy = tags.flow.applying || model.writing
         return VStack(spacing: 0) {
-            MacColumnList(columns: Self.columns, rows: rows, lines: headings > 0 ? drawn : nil, controls: [0],
+            MacColumnList(columns: Self.columns, rows: rows, lines: headings > 0 ? drawn : nil,
                           voice: { (line: TrackLine) -> MacRowVoice in voice(line.file, names: names, busy: busy) },
+                          // (U4b) a click ticks: the row the cursor, its tick turned over - a double-click's second
+                          // click opening nothing - and the ticked rows drawn in the selection's look
+                          ticks: MacListTicks(clicked: { (line: TrackLine, click: MacListClick) -> Bool in
+                              selected = line.id
+                              if click.count == 1, !busy { tick(line.file.filename, keys: click.keys, names: names) }
+                              return true
+                          }, ticked: { (line: TrackLine) -> Bool in tags.selection.contains(line.file.filename) }),
                           selected: $selected,
                           open: { (line: TrackLine) -> Void in everyTag = EveryTag(filename: line.file.filename) },
                           menu: { (_: TrackLine) -> EmptyModifier in EmptyModifier() }) { (line: TrackLine, column: Int) in
@@ -234,18 +261,20 @@ struct MacTagsTab: View {
             // as tall as its lines: the tab's own page scrolls - a list that fits is never a scroll of its own
             .frame(height: tall)
             .scrollBounceBehavior(.basedOnSize)
-            HStack(spacing: 8) {
-                Text(EditAlbumPage.Words.tagsNote(Platform.device))
-                    .font(Typeface.Mac.text(.small))
-                    .foregroundStyle(DWPalette.t3)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Button(EditAlbumPage.Words.seeEveryTag.titled) {
-                    if let selected { everyTag = EveryTag(filename: selected) }
+            // (U4b) the line beside the buttons while the whole of each fits, else over them
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    note
+                    Spacer(minLength: 8)
+                    footButtons(names, busy: busy)
                 }
-                .buttonStyle(DWButtonStyle(size: .small))
-                .disabled(selected == nil)
-                .accessibilityHint(EditAlbumPage.Words.everyTagHint)
+                VStack(alignment: .leading, spacing: 4) {
+                    note
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        footButtons(names, busy: busy)
+                    }
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -254,6 +283,38 @@ struct MacTagsTab: View {
         }
         .clipShape(DWCorners.boxShape)
         .overlay(DWCorners.boxShape.strokeBorder(DWPalette.frame, lineWidth: 1))
+    }
+
+    /// The line under the tracks: (U4b) "Tick tracks to edit only those."
+    private var note: some View {
+        Text(EditAlbumPage.Words.tagsNote(Platform.device))
+            .font(Typeface.Mac.text(.small))
+            .foregroundStyle(DWPalette.t3)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The buttons under the tracks: (U4b) Select All - Deselect All once every track is ticked, the phone's words, and
+    /// VoiceOver its whole ones (TagEditWords.selectAll) - through "Discard changes?" as a tick is; and See a file's
+    /// every tag…, the cursor's row.
+    private func footButtons(_ names: [String], busy: Bool) -> some View {
+        let all = EditAlbumPage.allTicked(names, tags.selection)
+        return HStack(spacing: 8) {
+            Button((all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll).titled) {
+                // (U4b's review) every track at once: the anchor dropped as the ticks land
+                choose(EditAlbumPage.ticks(after: .all, in: names, ticked: tags.selection, anchor: anchor),
+                       names: names)
+            }
+            .buttonStyle(DWButtonStyle(size: .small))
+            .accessibilityLabel(all ? TagEditWords.deselectAll : TagEditWords.selectAll)
+            .disabled(names.isEmpty || busy)
+            Button(EditAlbumPage.Words.seeEveryTag.titled) {
+                if let selected { everyTag = EveryTag(filename: selected) }
+            }
+            .buttonStyle(DWButtonStyle(size: .small))
+            .disabled(selected == nil)
+            .accessibilityHint(EditAlbumPage.Words.everyTagHint)
+        }
+        .fixedSize()
     }
 
     /// The list's lines: a heading per disc on a set, each disc's tracks under it.
@@ -269,12 +330,8 @@ struct MacTagsTab: View {
     @ViewBuilder private func cell(_ file: AlbumFile, _ column: Int, names: [String], busy: Bool) -> some View {
         switch column {
         case 0:
-            DWCheckbox(words: TagEditWords.trackRow(label: tags.label(file), title: file.title ?? file.filename,
-                                                    artist: TagEditWords.artist(file, album: tags.album)),
-                       on: Binding(get: { tags.selection.contains(file.filename) },
-                                   set: { (_: Bool) -> Void in tick(file.filename, names: names) }),
-                       showsWords: false)
-                .disabled(busy)
+            // (U4b) the box alone: a click anywhere on the row ticks it (the list's `ticks`), the box's cell too
+            DWCheckMark(on: tags.selection.contains(file.filename))
         case 1:
             Text(tags.label(file))
                 .font(Typeface.Mac.mono(.small))
