@@ -14,7 +14,8 @@ deadwax-plans/u3-build.md): an album played, or added to a playlist, without ope
     duplicates answer opening the sheet on its question.
   - The phone's long press on exactly four views (LibraryTile, LibraryRow, ArtistAlbumRow, Search's album rows),
     through one new modifier, a tap still opening the album - (4 Dec) with no SwiftUI gesture on the tile at all, the
-    press watched by a UIKit recognizer on the window that never recognizes, cancels nothing and delays nothing.
+    press watched by a UIKit recognizer on the window that never recognizes, cancels nothing and delays nothing - and
+    watching only a touch on the tile's own page, never one on a sheet or the player bar over it (isDescendant).
 
 Read from the source, as every test of the app's look is: nothing here builds or runs the app. What the add's answer
 does (the sheet, the notice) and what Play and Shuffle take are Core's - DeadwaxKit's PlayInOneActionTests. The counts
@@ -463,10 +464,12 @@ def test_the_press_watcher_never_recognizes_cancels_or_delays():
 def test_the_press_is_down_until_it_lifts_moves_away_or_its_time_is_up():
     press = flat(code(PRESS))
     watcher = flat(body(code(PRESS), "private final class PressWatcher: UIGestureRecognizer,"))
-    # down on the tile sets pressing; a touch anywhere else fails at once, as the queue's TouchDown does
+    # down on the tile sets pressing; a touch anywhere else fails at once, as the queue's TouchDown does - and one over
+    # the tile on another page drawn over it (`onPage`: test_the_press_watcher_stays_on_its_page)
     began = flat(body(watcher, "override func touchesBegan("))
     assert ("guard let touch = touches.first, let marker, marker.window != nil, "
-            "marker.bounds.contains(touch.location(in: marker)) else { state = .failed return }") in began
+            "marker.bounds.contains(touch.location(in: marker)), Self.onPage(touch, of: marker) else "
+            "{ state = .failed return }") in began
     assert began.endswith("marker.pressed(true) }")
     # a move past the slop, an end, a cancel or the watched time clears it (`away`), and fails
     assert ("if hypot(at.x - downAt.x, at.y - downAt.y) > Self.slop { away() }"
@@ -505,6 +508,47 @@ def test_the_press_is_watched_from_the_window_behind_the_tile():
             "self.watcher = nil if held { let tell = pressed Task { @MainActor in tell(false) } }") in moved
     assert moved.endswith("guard let window else { return } let added = PressWatcher(marker: self) "
                           "window.addGestureRecognizer(added) watcher = added }")
+
+
+#? (notes/ios.md "The long-press watcher stays on its page (isDescendant)") the review of 72d1a87c's finding 3 and App
+#? Design's guard for it: on the window, the watcher saw a finger held on a sheet, Now Playing or the player bar over
+#? where its tile lies as a press on the tile, and asked for the album's songs. Now a touch over the tile must have
+#? landed on the tile's own page - its marker's nearest view controller's view, found up the responder chain as the
+#? touch begins and never kept - by `isDescendant(of:)`. Ruled out only when the touch's view and the page are both
+#? found; either missing, the touch is watched as before. No new waiting relation: the guard is a question the watcher
+#? asks itself, failing as a touch outside the tile does (test_the_press_watcher_never_recognizes_cancels_or_delays
+#? keeps the rest).
+def test_the_press_watcher_stays_on_its_page():
+    press = code(PRESS)
+    watcher_code = body(press, "private final class PressWatcher: UIGestureRecognizer,")
+    watcher = flat(watcher_code)
+    began = flat(body(watcher, "override func touchesBegan("))
+    # looked up as the touch begins - after the bounds, so only for a touch over the tile - failing as they do, at once
+    assert ("marker.bounds.contains(touch.location(in: marker)), Self.onPage(touch, of: marker) else "
+            "{ state = .failed return }") in began
+    assert began.index("Self.onPage(") < began.index("finger = touch") < began.index("marker.pressed(true)")
+    # the touch's own view inside the page; either not found, the touch is on the page as far as the guard goes
+    on_page = flat(body(watcher, "private static func onPage(_ touch: UITouch, of marker: UIView) -> Bool {"))
+    assert on_page == ("private static func onPage(_ touch: UITouch, of marker: UIView) -> Bool { guard let touched = "
+                       "touch.view, let page = pageView(of: marker) else { return true } "
+                       "return touched.isDescendant(of: page) }"), on_page
+    assert "return false" not in on_page and press.count("isDescendant(of:") == 1
+    # the page: the first view controller up the marker's responder chain, its view if loaded - never loaded for this
+    page = flat(body(watcher, "private static func pageView(of marker: UIView) -> UIView? {"))
+    assert page == ("private static func pageView(of marker: UIView) -> UIView? { var responder: UIResponder? = "
+                    "marker.next while let current = responder { if let controller = current as? UIViewController "
+                    "{ return controller.viewIfLoaded } responder = current.next } return nil }"), page
+    # never kept across touches: both static, each called from one place, and nothing stored but what was there - no
+    # controller, page or view held by the watcher or the marker
+    assert press.count("onPage(") == 2 and press.count("pageView(") == 2
+    members = r"^    (?:(?:private|fileprivate|static|weak|lazy|nonisolated)\s+)*(?:var|let)\s+(\w+)"
+    assert re.findall(members, watcher_code, re.M) == ["slop", "watched", "marker", "finger", "downAt", "timeUp",
+                                                       "holding"]
+    assert "var holding: Bool { finger != nil }" in watcher
+    marker_code = body(press, "private final class PressMarkerView: UIView {")
+    assert re.findall(members, marker_code, re.M) == ["pressed", "watcher"]
+    assert press.count("UIViewController") == 1 and press.count("viewIfLoaded") == 1
+    assert not re.search(r"\blazy\b", press)
 
 
 def test_the_press_starts_the_ask_beside_the_tap_and_the_scroll():

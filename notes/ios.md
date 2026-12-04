@@ -32798,7 +32798,9 @@ here.
 - **iOS 17 and 18+.** UIViewRepresentable, a UIGestureRecognizer subclass, its touch methods and the delegate are all
   iOS 13's, so nothing is `@available`-gated: the same code on 17 and on 18+ (TouchDown is iOS 18's only because it is
   the partner of SidewaysPan's UIGestureRecognizerRepresentable). The brief puts the old gesture's fault on iOS 18 and
-  later; the watcher is UIKit's own on both, the same code. James's phones run iOS 26.
+  later; the watcher is UIKit's own on both, the same code. (Corrected 4 Dec, in the isDescendant round: this said
+  "James's phones run iOS 26". Green Anole runs iOS 27.2 - "Phase 0 on James's iPhone (2026-11-10)" - and Ethan's
+  phone's iOS isn't recorded.)
 - **The Mac**: untouched. Platform's Mac `albumLongPress` is `self`, so AlbumLongPress (and with it the marker and the
   watcher) is never made there; the right-click (AlbumRightClick) is as it was. The file still compiles for Catalyst
   (UIKit is there).
@@ -32895,6 +32897,111 @@ four of them, in one commit after 72d1a87c was on both phones:
 - **Held:** the loose edge (finding 3), and App Design's guard against it - the touch's own view inside the marker's
   page (`isDescendant(of:)`), failing only when both are found - its own commit once James has passed 882-889 on both
   phones. Neither 4 nor 5 touches the touch handling or the bound, so his check of the scroll counts on either build.
+  Built since, as its own commit (1db82462): "The long-press watcher stays on its page (isDescendant)" below (check
+  931). It went ahead on James's "Yes it scrolls" from a cover in the Library - 882 partly done, 883-889 not done
+  yet - not once he had passed 882-889 on both phones, as planned here.
+
+### The long-press watcher stays on its page (isDescendant)
+
+The review of 72d1a87c's finding 3, held above, built as App Design's word of 4 Dec has it: "AlbumLongPress.swift
+only, its own commit" - 1db82462, on ios at 4f5ed675, then a docs-only round after its review (931 rewritten, these
+notes corrected). The guide's part: docs/ios.md's "A held finger stays on its page (931)".
+
+**What actually happened** (corrected after the review): it was released on James's "Yes it scrolls" from a cover in
+the Library, with 882 partly done and 883-889 not done yet - not "until James had passed 882-889 on both phones", as
+1db82462's message and this section first said.
+
+- **What was held, and why.** PressWatcher is on the window and took any touch inside its marker's bounds as a press
+  on its tile, whatever the touch landed on. So a finger held a quarter second on a sheet or the player bar (or Now
+  Playing, while it slides up or down), over where a tile lies, asked for that album's songs: one stray fetch, kept as
+  the menu's answer, nothing shown or played. Held as a commit of its own so the scroll fix James checked stayed the
+  one he got, and a guard that misread a tile's own touch would cost this commit alone.
+- **The guard** (PressWatcher's `onPage` and `pageView`, AlbumLongPress.swift). In `touchesBegan`, after the bounds
+  check (so only for a touch over the tile), the marker's nearest view controller is found up the responder chain from
+  the marker - a view's `next` is the controller whose view it is, else its superview; the walk LibraryTop's
+  `presentedOver` makes - and its `viewIfLoaded` is the page. The touch is failed at once, the same `state = .failed`
+  as a touch outside the tile, only when the touch's own view (`touch.view`) and the page are both found and
+  `touch.view.isDescendant(of: page)` is false. Either missing, the touch is watched exactly as before. Looked up at
+  every touch and kept nowhere: both functions are static, and the watcher's and the marker's stored properties are as
+  they were, since a tile isn't always on the page it was.
+- **No new waiting relation.** The guard is a question the watcher asks itself inside `touchesBegan`: no recognizer,
+  no delegate method, no setting, no `require(toFail:)`, nothing the ban in test_ios_play_in_one_action.py names. A
+  touch outside the tile still fails at once.
+- **The nearest controller, read from the code (not seen on a device).** A Library tile is drawn on LibraryView, the
+  root of the Library tab's TabStack (called at MainTabs.swift:151; its NavigationStack(path:) at :363) - AlbumsScreen
+  inside it (LibraryView.swift:510), or pushed (Routes.swift's `.albums`, `.downloaded`); an artist's albums on
+  ArtistView, a pushed page; Search's album rows on SearchScreen, the Search tab's root. SwiftUI holds each page of a
+  NavigationStack in a UIHostingController of its own in the stack's UINavigationController - what AppBack.swift's
+  BackHook counts on to find "the page's own controller - the one the stack holds". Nothing of the app's between a
+  tile and its page is a controller: the app's only UIViewControllerRepresentables are BackSwipe (a leaf on the page)
+  and SheetGoing (Get's sheets), and no tile is drawn inside either. So for a Library tile the nearest controller is
+  the Library tab's root page's hosting controller (a pushed Albums page's, an artist page's, Search's root page's for
+  the others).
+- **The review's two limits on that** (read these before changing `onPage` or where `albumLongPress` goes):
+  - **A belief, not a reading.** That no view controller stands between the marker and its page is read for the app's
+    own code (above), but for SwiftUI's own ScrollView, LazyVGrid, LazyVStack, Button, NavigationLink and
+    `contextMenu` it is a belief: their insides aren't the app's to read. Should one of them put a controller of its
+    own around a tile, the guard still holds as long as the touch on the tile lands inside that controller's view; if
+    it didn't, 931's second hold would show it.
+  - **A real List row needs a fresh look.** If `albumLongPress` is ever put on a row of a SwiftUI List (a collection
+    or table view's cell), `onPage` must be checked again. None of the four sites is in one today: "List" is the
+    Library's layout name, and LibraryRow sits in a LazyVStack (AlbumsScreen.swift:410, :449), as the Grid's tiles sit
+    in a LazyVGrid (:392, :437), an artist's album rows in ArtistView's LazyVStack (:210) and Search's rows in
+    SearchScreen's (:102).
+- **Ruled out** - outside the page's view:
+  - a sheet (appSheet, `.sheet`): its own presented controller, in the window's presentation container;
+  - Now Playing (MainTabs' `.appCover`, a full-screen cover on the phone): the same, as it rises and falls. Once it's up
+    iOS takes the tabs from under it (MainTabs' `onDisappear` counts on that), so the markers leave the window and
+    their watchers come off it already - the guard matters for the cover's way up and down;
+  - the player bar and the app's tab bar (AppTabBar, MiniPlayerView in it): an `.overlay` on MainTabs' TabView, drawn
+    by the controller that hosts MainTabs (RootView's, the window's root), above the TabView's own controller;
+  - the notice (TabStack's overlay on its NavigationStack): in the tab's controller, above the stack's pages;
+  - a pushed page's navigation bar: the stack's UINavigationController's, not the page's - harmless, since the bar
+    takes the tap;
+  - iOS's own menu open over other tiles, an alert, a popover, the sign-in over the app: each outside the page too.
+- **Not ruled out** - drawn in the page itself: the Library's letter index (ShelfIndexStrip), its top (LibraryTop) and
+  pull band, the offline banner, Search's field (SearchScreen's `safeAreaInset`). A finger held there over a tile
+  still asks, as before.
+- **How it would show wrong.** If `touch.view` for a touch on the tile itself came back outside the page (a hit test
+  answering with a view above the page's controller), the guard would fail the tile's own press: `pressing` never set,
+  so no ask - iOS's menu still comes up (its own, untouched), but Play and Shuffle stay dimmed over Loading and Play
+  plays nothing. 931 asks for that: an album that isn't downloaded (no download mark on its tile or row), held twice
+  in each of the four places, the second time Play and Shuffle lit at once and Play playing; if they aren't, the
+  build before 1db82462 is one revert away. **Why the second hold:** a downloaded album lights Play without asking
+  (`AlbumMenuAsk.shown` falls back to `downloads.keptAlbum`), and a first hold can't tell a slow answer from none,
+  since whether an open menu redraws when the answer lands is unknown (AlbumLongPress.swift:20).
+- **The Mac.** Nothing changes: Platform's Mac `albumLongPress` is `self` (Platform.swift:441), so AlbumLongPress, the
+  marker and the watcher are never made there. The file still compiles for Catalyst.
+- **iOS 17.** `next`, `viewIfLoaded` and `isDescendant(of:)` are all old UIKit: nothing gated, the same code on 17
+  and on 18 and later. Green Anole runs iOS 27.2 ("Phase 0 on James's iPhone (2026-11-10)"); Ethan's phone's iOS
+  isn't recorded.
+
+**Tests** (tests/test_ios_play_in_one_action.py, 24 now): `test_the_press_watcher_stays_on_its_page` pins the lookup in
+`touchesBegan` after the bounds and before the finger is taken, failing as they do; `onPage` word for word (the touch's
+view and the page both bound, `else { return true }`, then `isDescendant(of:)` - no `return false`, one
+`isDescendant(of:` in the file); `pageView` word for word (the walk from `marker.next`, `viewIfLoaded`, nil without
+one); and that nothing is kept across touches: `onPage(` and `pageView(` each named twice (made and called), the
+watcher's members still `slop`, `watched`, `marker`, `finger`, `downAt`, `timeUp`, `holding`, the marker's still
+`pressed`, `watcher`, one `UIViewController` and one `viewIfLoaded` in the file, no `lazy`.
+`test_the_press_is_down_until_it_lifts_moves_away_or_its_time_is_up`'s pin of the guard reads the new condition; the
+ban, the three settings, the delegate's three answers and the rest pass unchanged.
+
+**Mutations**, each applied alone by a script in the session's scratch (not committed) that copied the file, made the
+change, ran test_ios_play_in_one_action.py, put the file back and compared it byte for byte (the same):
+- the guard failing when the controller isn't found (`else { return false }`):
+  `test_the_press_watcher_stays_on_its_page` failed;
+- the guard removed (`, Self.onPage(touch, of: marker)` taken out of `touchesBegan`): that test and
+  `test_the_press_is_down_until_it_lifts_moves_away_or_its_time_is_up` failed;
+- (beyond the brief) a page kept, as a stored `private weak var kept: UIView?` on the watcher:
+  `test_the_press_watcher_stays_on_its_page` failed.
+
+**Not verified** - nothing ran on a phone, a Simulator or the Mac app: which controller the marker's chain reaches
+first; what `touch.view` is for a touch on a tile, on a sheet and on the player bar on a phone - the only reading of
+what a hit lands on is "The letter bar beats momentum (2026-11-15)"'s Catalyst probe, on the Mac running iOS 27.2's
+SwiftUI and UIKit (a point on a ScrollView's content hit a view with the scroll view in its chain, a point on an
+overlay the hosting view), not a phone; that a press on a tile still asks (931's second hold); that a hold over the
+player bar, a sheet or Now Playing as it slides asks nothing now (no fetch is visible either way, so only the
+device's network or a log could show it).
 
 ## Speed B: what's redrawn (4 Dec)
 
