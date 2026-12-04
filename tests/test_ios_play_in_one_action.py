@@ -411,11 +411,16 @@ def test_the_long_press_is_ios_own_menu_with_the_dots_items():
 #? gestures and gesture state they'd carry: on iOS 18 and later one on a tile inside a ScrollView takes the touch from
 #? the scroll view's pan, "simultaneous" or not (U3a's LongPressGesture did: a scroll started on a cover didn't scroll).
 #? UIGestureRecognizerRepresentable attaches with `.gesture(`; a UIKit recognizer that can recognize (a pan, a tap, a
-#? long press of UIKit's) takes the touch too
+#? long press of UIKit's) takes the touch too. (The review of 72d1a87c) Every one of UIKit's recognizers that can
+#? recognize, a recognizer set through `gestureRecognizers`, and an override of UIKit's own failure and prevention
+#? questions - the class's way of making another recognizer wait on this one, beside the delegate's
 SWIFTUI_GESTURES = ("simultaneousGesture", ".gesture(", "highPriorityGesture", "onLongPressGesture", "onTapGesture",
                     "LongPressGesture", "DragGesture", "TapGesture", "MagnifyGesture", "RotateGesture",
                     "GestureState", "UIGestureRecognizerRepresentable", "UIPanGestureRecognizer",
-                    "UITapGestureRecognizer", "UISwipeGestureRecognizer", "require(toFail:")
+                    "UITapGestureRecognizer", "UISwipeGestureRecognizer", "UILongPressGestureRecognizer",
+                    "UIPinchGestureRecognizer", "UIRotationGestureRecognizer", "UIScreenEdgePanGestureRecognizer",
+                    "gestureRecognizers", "require(toFail:", "shouldRequireFailure(of", "shouldBeRequiredToFail(by",
+                    "canPrevent(", "canBePrevented(")
 
 
 def test_no_gesture_on_an_album_tile_on_the_phone():
@@ -442,7 +447,7 @@ def test_the_press_watcher_never_recognizes_cancels_or_delays():
     assert sorted(settings) == [("cancelsTouchesInView", "false"), ("delaysTouchesBegan", "false"),
                                 ("delaysTouchesEnded", "false")], settings
     # it never recognizes: no state but .failed is ever set, so it can neither prevent nor cancel another gesture
-    states = re.findall(r"\bstate = \.(\w+)", watcher)
+    states = re.findall(r"\bstate\s*=\s*(?:UIGestureRecognizer\.State)?\.(\w+)", watcher)
     assert states and set(states) == {"failed"}, states
     assert "if state == .possible { state = .failed }" in watcher
     # beside every other gesture; it waits for none, and asks none to wait for it
@@ -451,6 +456,8 @@ def test_the_press_watcher_never_recognizes_cancels_or_delays():
                              ("shouldBeRequiredToFailBy other: UIGestureRecognizer", "false")):
         assert f"func gestureRecognizer(_ gesture: UIGestureRecognizer, {question}) -> Bool {{ {answer} }}" in watcher
     assert watcher.count("func gestureRecognizer(") == 3
+    # (the review of 72d1a87c) setting `state` is the subclass header's, imported here as its sister files do
+    assert "import UIKit.UIGestureRecognizerSubclass" in code(PRESS)
 
 
 def test_the_press_is_down_until_it_lifts_moves_away_or_its_time_is_up():
@@ -495,7 +502,7 @@ def test_the_press_is_watched_from_the_window_behind_the_tile():
     # on the window while the marker is in one, off it once it leaves - a finger still down let go after the pass
     moved = flat(body(marker, "override func didMoveToWindow() {"))
     assert ("let held = watcher.holding watcher.forget() watcher.view?.removeGestureRecognizer(watcher) "
-            "self.watcher = nil if held { Task { @MainActor [weak self] in self?.pressed(false) } }") in moved
+            "self.watcher = nil if held { let tell = pressed Task { @MainActor in tell(false) } }") in moved
     assert moved.endswith("guard let window else { return } let added = PressWatcher(marker: self) "
                           "window.addGestureRecognizer(added) watcher = added }")
 

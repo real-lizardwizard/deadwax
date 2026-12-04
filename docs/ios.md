@@ -9685,7 +9685,8 @@ touch as they did before the menu came. Any deadwax, with enough albums to scrol
 
 - **882 A scroll from a cover, in Grid.** **Not done yet.** In the Library, on Albums in Grid, put your finger on a
   cover and scroll down at once, then slowly, then with a flick: the page scrolls every time, as it does from the gap
-  between covers, and no menu comes up. Then scroll back up the same way, starting on a cover.
+  between covers, and no menu comes up. A fast flick that starts on a cover moves the page at once, with no beat
+  before it - say if a scroll works but hesitates. Then scroll back up the same way, starting on a cover.
 - **883 A scroll from a row, in List.** **Not done yet.** Albums in List: the same, starting on a row - on its cover, on
   its title. It scrolls every time, with no menu.
 - **884 A scroll from an artist's albums.** **Not done yet.** On an artist's page with more albums than fit, start a
@@ -9693,7 +9694,8 @@ touch as they did before the menu came. Any deadwax, with enough albums to scrol
 - **885 A scroll from Search's albums.** **Not done yet.** Search for something with many albums (an artist's name),
   then start a scroll on an album row in the results: the list scrolls, with no menu.
 - **886 Touch and hold still opens the menu.** **Not done yet.** Touch and hold a cover in Grid, a row in List, an
-  album on an artist's page and one in Search, and keep holding: iOS's own menu comes up, the album lifted, with
+  album on an artist's page and one in Search, and keep holding: iOS's own menu comes up as quickly as it did before
+  (about half a second, not after a full second), the album lifted, with
   **Play** and **Shuffle** at the top as 810 has it. Say how long Play and Shuffle stay dimmed over **Loading** for an
   album that isn't downloaded - a moment at most, since the songs are asked for as you press. Choose **Play**: it plays.
   Touch and hold, then drag away before the menu opens: nothing opens and nothing plays.

@@ -32778,14 +32778,15 @@ here.
   - **It never recognizes**: no state but `.failed` is ever set, so it can neither prevent nor cancel another gesture.
     `cancelsTouchesInView = false`, `delaysTouchesBegan = false`, `delaysTouchesEnded = false` (UIKit's default is
     true: the touch's end would reach the view only once the watcher failed). It recognizes simultaneously with everything.
-- **Why nothing waits on it.** A recognizer waits for another's failure only through `require(toFail:)` or either
-  delegate answering yes to `shouldRequireFailureOf` / `shouldBeRequiredToFailBy`. PressWatcher is private to the file
-  and named by no `require(toFail:)`; its own delegate answers no to both. The scroll view's pan (its delegate the
-  UIScrollView), the Button's tap (SwiftUI's) and the context menu's interaction (UIKit's) don't know it exists, and a
-  generic yes from any of them would have them waiting on every window recognizer the app adds (TouchDown,
-  ClickKeysReader) too. And should one wait all the same, the wait is bounded: a pan's by the slop (the
-  watcher fails at 10 points), a tap's by the end (it fails as the finger lifts), the menu's by the watched time (1 s).
-  None of this is seen on a device: it is UIKit's documented model, read, not run.
+- **Why nothing waits on it: the bound** (reworded after the review). Nothing here asks another recognizer to wait for
+  PressWatcher: it is private to the file, named by no `require(toFail:)`, and its own delegate answers no to both
+  failure questions. That can't rule out the rest: another recognizer's own class can override
+  `shouldRequireFailure(of:)` or `shouldBeRequiredToFail(by:)`, which is how UIKit's and SwiftUI's private recognizers
+  set up their relations, unseen from here. (TouchDown is no evidence either way: it fails as its touch begins, so a
+  wait on it could never show.) What holds whatever they do is the bound: a pan waits at most until the slop (the
+  watcher fails at 10 points), a tap until the finger lifts, the menu until the watched time (1 s). A menu that waited
+  on it would come up at a full second instead of about half a second - what 886 asks. None of this is seen on a
+  device: it is UIKit's documented model, read, not run.
 - **The menu opening.** iOS's menu appears at about half a second; the ask starts at the rest (a quarter), from the
   `.task` keyed on `pressing`, and AlbumMenuAsk.rested runs it in a Task of its own (`Task { @MainActor in await
   ask(…) }`), so nothing that clears `pressing` afterwards calls it off - the key changing only cancels the `.task`,
@@ -32874,3 +32875,22 @@ Everything about touches is the phone's to show - nothing ran on a phone, a Simu
 - that nothing of the system's waits on the watcher (read from UIKit's model, not seen); the same on iOS 17, which
   neither phone runs;
 - the loose edge above (a held finger over a tile under a sheet or the player bar asking for its songs).
+
+### The review's follow-up (4 Dec)
+
+The review of 72d1a87c found nothing that holds a scroll, a tap or the menu, and five small things; App Design took
+four of them, in one commit after 72d1a87c was on both phones:
+- **The bound, not the delegate** (finding 1): "Why nothing waits on it" above now rests on the bound, since another
+  recognizer's own class can set up a wait the delegate never hears. Check 886 asks that the menu comes up as quickly
+  as before (about half a second), not after a full second - how a wait on the watcher would show; and 882 (App
+  Design's) that a fast flick from a cover moves at once, with no beat before it.
+- **The ban widened** (finding 2): UIKit's long-press, pinch, rotation and screen-edge recognizers, `gestureRecognizers`,
+  and an override of `shouldRequireFailure(of:)`, `shouldBeRequiredToFail(by:)`, `canPrevent(` or `canBePrevented(`;
+  and the state's pin reads the long spelling too (`state = UIGestureRecognizer.State.recognized`).
+- **The deferred let-go** (finding 4): takes the tile's closure (`let tell = pressed`), not a weak marker, so a marker
+  freed before its Task runs can't leave `pressing` true.
+- **The subclass import** (finding 5): `import UIKit.UIGestureRecognizerSubclass` in AlbumLongPress.swift, as
+  AddToQueueSwipe.swift and MacColumnList.swift have it - `state` was settable only through theirs.
+- **Held:** the loose edge (finding 3), and App Design's guard against it - the touch's own view inside the marker's
+  page (`isDescendant(of:)`), failing only when both are found - its own commit once James has passed 882-889 on both
+  phones. Neither 4 nor 5 touches the touch handling or the bound, so his check of the scroll counts on either build.

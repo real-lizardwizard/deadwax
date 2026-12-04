@@ -1,6 +1,7 @@
 import DeadwaxCore
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// The phone's long press on an album's tile or row (Play in one action, U3a - App Design's answer 7 of 3 Dec;
 /// notes/ios.md "Play in one action (U3a)"): iOS's own context menu, through Platform's `albumLongPress` - on the
@@ -124,12 +125,17 @@ private final class PressMarkerView: UIView {
         if let watcher, watcher.view === window { return }
         if let watcher {
             // a finger still down as the tile left its window (it went from the page): let go - after this pass, since
-            // SwiftUI may be moving its views as this is called, and a state changed then is a change during an update
+            // SwiftUI may be moving its views as this is called, and a state changed then is a change during an update.
+            // (The review of 72d1a87c) The tile's own closure, taken now: a marker freed before the Task runs still
+            // lets its tile go, never leaving `pressing` true for a stray ask when the tile next appears.
             let held = watcher.holding
             watcher.forget()
             watcher.view?.removeGestureRecognizer(watcher)
             self.watcher = nil
-            if held { Task { @MainActor [weak self] in self?.pressed(false) } }
+            if held {
+                let tell = pressed
+                Task { @MainActor in tell(false) }
+            }
         }
         guard let window else { return }
         let added = PressWatcher(marker: self)
