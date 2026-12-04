@@ -136,6 +136,16 @@ public enum SignInRules {
     public static func endsSession(_ failure: APIFailure, sentUnder: String?, current: String?) -> Bool {
         failure.isSignedOut && sentUnder == current
     }
+
+    /// (The address race, 4 Dec) Whether a sign-in's answer is kept: only while the address in use is still the one it
+    /// was sent to, by the key everything kept per server goes by (`ServerAddress.key` - the session in the Keychain,
+    /// the kept /me, the download stores). Another address in use - its Check answered while the sign-in was out - or
+    /// none at all: the answer is a server's no longer in use, and nothing of it is kept (no cookie, no client, no /me,
+    /// the launch as the address in use has it); the session it made runs out at that server by itself. The same
+    /// server typed in another case is the same key, and kept.
+    public static func keepsSignIn(sentTo: String, inUse: String?) -> Bool {
+        inUse == sentTo
+    }
 }
 
 /// You's Sign out (SignOutRow.tsx), drawn only with logins on. It ends this phone's session and starts the app
