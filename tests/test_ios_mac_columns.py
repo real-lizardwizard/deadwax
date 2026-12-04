@@ -191,8 +191,13 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
             "state = MacColumnDrag(rule: rule, by: Double(now.translation.width)) }") in handles
     assert ".onEnded { (now: DragGesture.Value) -> Void in dragged(rule, by: Double(now.translation.width), fit: fit) }" in handles
     assert columns.count("MacColumnStore.shared.keep(") == 2
-    assert columns.count("MacColumnStore.shared.keep(MacColumns.keeping(now, of: fit.drawn, into: fit.kept), for: key)") == 2
+    # (its review) the rule's own two columns kept, from the widths the drag began on - never one a narrow window
+    # squeezed (MacColumnsTests' aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed)
+    assert flat(columns).count("MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, from: fit.base, of: "
+                               "fit.drawn, into: fit.kept), for: key)") == 2
     assert "guard now != fit.base else { return }" in member(columns, "private func dragged(")
+    # (its review) VoiceOver's adjust keeps nothing for a step that moved nothing, as a drag's end
+    assert "guard now != fit.base else { return }" in member(columns, "private func adjust(")
     fit = flat(member(columns, "private func fit(_ total: Double) -> MacColumnFit {"))
     assert ("let widths = drag.map { (now: MacColumnDrag) -> [Double] in MacColumns.dragged(base, rule: now.rule, by: "
             "now.by, leasts: leasts, mosts: mosts) } ?? base") in fit
@@ -212,7 +217,16 @@ def test_a_rule_drags_by_its_own_strip_and_lights_while_it_does():
     # the drag in the window's space, so the strip moving under the pointer never feeds back; no click of its own
     assert "ForEach(fit.drags.indices, id: \\.self) { (rule: Int) in if fit.drags[rule] {" in handles
     assert "Color.clear .frame(width: CGFloat(MacLook.columnHandle)) .frame(maxHeight: .infinity)" in handles
-    assert ".onHover { (inside: Bool) -> Void in hover.over(rule, inside) }" in handles
+    assert (".onHover { (inside: Bool) -> Void in hover.over(rule, inside) } .onDisappear { hover.over(rule, false) }"
+            in handles), "(its review) a strip gone under the pointer - its column hidden, a page pushed - unlit"
+    # (App Design's answer 16, restated - one behaviour with U5b's frame edges) lit while the pointer is over its strip
+    # and while it drags; out on release; lit again as the pointer re-enters: the gesture's state reset - a drag let go
+    # or cancelled - puts the light out wherever the pointer is, and only .onHover lights it again
+    assert handles.endswith(".onChange(of: drag == nil) { (_: Bool, released: Bool) -> Void in if released { "
+                            "hover.out() } }")
+    hovers = flat(member(columns, "private final class MacColumnHover {"))
+    assert "func out() { rule = nil }" in hovers
+    assert columns.count("hover.out()") == 1 and flat(columns).count("hover.over(rule, true)") == 0
     assert ".gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)" in handles
     assert ".offset(x: CGFloat(fit.edge(rule) - MacLook.columnHandle / 2))" in handles
     assert ".accessibilityHidden(true)" in handles
@@ -220,11 +234,14 @@ def test_a_rule_drags_by_its_own_strip_and_lights_while_it_does():
         assert gone not in handles, gone
     # (answer 16) the rule lit in the selection's border colour while the pointer is over its strip or it drags - the
     # header's alone, one point wide as it always is
+    # (its review) and only a rule that drags (MacColumnsTests' onlyARuleThatDragsLights)
     rule = flat(member(columns, "private struct MacHeaderRule: View {"))
-    assert ("DWRule(colour: dragging || hover.rule == rule ? DWPalette.selbd : MacPalette.columnsRule, vertical: true)"
-            in rule)
+    assert ("let lit = MacColumns.lit(drags: drags, hovered: hover.rule == rule, dragging: dragging) DWRule(colour: lit "
+            "? DWPalette.selbd : MacPalette.columnsRule, vertical: true)") in rule
     header = flat(member(columns, "private func header(_ fit: MacColumnFit) -> some View {"))
-    assert "MacHeaderRule(rule: at, hover: hover, dragging: drag?.rule == at)" in header
+    assert "MacHeaderRule(rule: at, hover: hover, drags: fit.draggable(at), dragging: drag?.rule == at)" in header
+    assert ("func draggable(_ rule: Int) -> Bool { drags.indices.contains(rule) && drags[rule] }"
+            in flat(member(columns, "private struct MacColumnFit {")))
     assert columns.count("MacHeaderRule(") == 1, "drawn in the header alone"
     # the pointer's coming and going is the rules' own: only MacHeaderRule reads where it is
     assert columns.count("hover.rule") == 1 and "@State private var hover = MacColumnHover()" in columns
@@ -253,6 +270,8 @@ def test_voiceover_reads_each_columns_header_on_its_own():
     adjust = flat(member(columns, "private func adjust(_ at: Int, fit: MacColumnFit) -> ((Double) -> Void)? {"))
     assert ("MacColumns.adjusted(fit.base, column: at, by: steps * MacLook.columnStep, drags: fit.drags, leasts: "
             "fit.leasts, mosts: fit.mosts)") in adjust
+    assert adjust.startswith("guard let key, let rule = MacColumns.rule(adjusting: at, drags: fit.drags) else { "
+                             "return nil }")
 
 
 def test_the_sorted_column_draws_macoss_arrow():
@@ -270,12 +289,19 @@ def test_the_sorted_column_draws_macoss_arrow():
     # once they're reordered - never for a new answer
     sorts = flat(member(columns, "private func sorts(_ index: Int) -> (() -> Void)? {"))
     assert "guard let sort, sort.kinds[columns[index].key] != nil else { return nil }" in sorts
-    assert "sortedFrom = built.layouts.layout(rows, lines: lines).ids sort.clicked(column)" in sorts
+    # (its review) set only for a list in a box of its own - a list that flows in its page is the page's to scroll,
+    # and nothing there would ever let go of it
+    assert "if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids } sort.clicked(column)" in sorts
     box = flat(member(columns, "@ViewBuilder private var box: some View {"))
     assert (".onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in guard let from = sortedFrom else { "
             "return } sortedFrom = nil guard MacColumns.reordered(from, now), let selected else { return } "
             "proxy.scrollTo(selected) }") in box
-    assert columns.count("sortedFrom =") == 2
+    # (its review) a click whose order left the rows as they were lets go of it, so a later answer reordering the same
+    # rows never scrolls
+    assert (".onChange(of: sort?.sorted) { (_: MacColumns.Sorted?, _: MacColumns.Sorted?) -> Void in if sortedFrom == "
+            "layout.ids { sortedFrom = nil } }") in box
+    assert re.findall(r"\bsortedFrom = (?!=)[^\n]*", columns) == [
+        "sortedFrom = nil", "sortedFrom = nil }", "sortedFrom = built.layouts.layout(rows, lines: lines).ids }"]
 
 
 # ---------------------------------------------------------------------------------------- hiding, the menus
@@ -290,7 +316,7 @@ def test_the_headers_right_click_hides_and_resets():
     # Columns alone on a list that hides nothing; nothing on a list with no key
     assert menu == flat("""
         if let key {
-            let menu = MacColumns.menu(rules, words: front.words, kept: MacColumnStore.shared.kept(key))
+            let menu = MacColumns.menu(rules, words: words, kept: MacColumnStore.shared.kept(key))
             if hideable {
                 ForEach(menu.choices, id: \\.key) { (choice: MacMenu.Columns.Choice) in
                     Toggle(choice.words, isOn: Binding(get: { choice.shown }, set: { (_: Bool) -> Void in
@@ -323,6 +349,22 @@ def test_view_columns_is_the_list_in_fronts():
     assert ("func came(_ line: String, level: Int) { page.level = level page.list = true page.columns = self let first = "
             "lines.isEmpty lines.insert(line) if first { MacRefresh.shared.appeared(page) } }") in front
     assert "func went(_ line: String) { lines.remove(line) if lines.isEmpty { MacRefresh.shared.went(page) } }" in front
+    # (its review) observed, so View > Columns follows a page whose columns change with its width - Playlists' Whose and
+    # Changed dropped for room as the panel opens - told each drawing, changed only when the columns did
+    store = flat(code(STORE))
+    assert "@MainActor @Observable final class MacColumnsFront: MacColumnsMenu {" in store
+    assert ('private(set) var list = "" private(set) var columns: [MacColumns.Column] = [] private(set) var words: '
+            '[String] = [] let page = MacRefresh.Page() @ObservationIgnored private var lines: Set<String> = []') in front
+    assert ("func told(_ list: String, columns: [MacColumns.Column], words: [String]) { if self.list != list { "
+            "self.list = list } if self.columns != columns { self.columns = columns } if self.words != words { "
+            "self.words = words } }") in front
+    fit = flat(member(columns, "private func fit(_ total: Double) -> MacColumnFit {"))
+    assert 'if offersHiding { front.told(key ?? "", columns: every, words: words) }' in fit
+    assert ("private var words: [String] { columns.indices.map { (index: Int) -> String in columns[index].title.titled } }"
+            in flat(columns))
+    # the list itself never reads what it tells: nothing of its own redraws for it
+    for read in ("front.list", "front.columns", "front.words"):
+        assert read not in columns, read
     # the menus reach it as the latest list as deep as the deepest thing showing; a list is never ⌘R's or ⌘S's page
     commands = flat(code(COMMANDS))
     assert ("var columnsInFront: (any MacColumnsMenu)? { let deepest = self.deepest return pages.last { (page: Page) -> "

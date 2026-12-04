@@ -55,18 +55,29 @@ final class MacColumnStore {
 /// while any line of it is on screen: the list's box as it appears - or, for a list that flows in its page's lazy stack
 /// (the discography), each of its lines as it comes and goes, the list in front while one of them is.
 @MainActor
+@Observable
 final class MacColumnsFront: MacColumnsMenu {
-    /// The list's key, its columns as the rules see them, and each column's words as its header draws them.
-    var list = ""
-    var columns: [MacColumns.Column] = []
-    var words: [String] = []
+    /// The list's key, its columns as the rules see them, and each column's words as its header draws them - (its
+    /// review) observed, so View > Columns follows a page whose columns change with its width (Playlists' Whose and
+    /// Changed, dropped for room as the panel opens), as its ticks follow the store.
+    private(set) var list = ""
+    private(set) var columns: [MacColumns.Column] = []
+    private(set) var words: [String] = []
 
     /// Its page on MacRefresh: held here, the page holding this weakly.
     let page = MacRefresh.Page()
     /// Its lines on screen now - a list in a box of its own has one, the box.
-    private var lines: Set<String> = []
+    @ObservationIgnored private var lines: Set<String> = []
 
     nonisolated init() {}
+
+    /// The list as it's drawn now, told each time it draws: changed only when it did, so the menus redraw for a change
+    /// and never for a drawing.
+    func told(_ list: String, columns: [MacColumns.Column], words: [String]) {
+        if self.list != list { self.list = list }
+        if self.columns != columns { self.columns = columns }
+        if self.words != words { self.words = words }
+    }
 
     var menu: MacMenu.Columns {
         MacColumns.menu(columns, words: words, kept: MacColumnStore.shared.kept(list))

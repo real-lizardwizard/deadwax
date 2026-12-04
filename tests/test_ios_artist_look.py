@@ -570,9 +570,11 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? The box, the header and the row's drawing draw the columns a list shows at the widths it keeps (MacColumnFit) - with
 #? no `key`, every column at MacTable.widths as before (MacColumnsTests' withNothingKeptTheFitIsMacTablesAsBefore) - the
 #? header each column's own VoiceOver element with its rules lit and dragged (answers 16 and 19): re-pinned at that
-#? change, said in its commit as a change to every list (tests/test_ios_mac_columns.py holds the new parts).
+#? change, said in its commit as a change to every list (tests/test_ios_mac_columns.py holds the new parts). (U5a's
+#? review, 4 Dec) The box letting go of a sort's click whose order left the rows as they were, and the header's rules lit
+#? only where they drag: re-pinned at that change (tests/test_ios_mac_columns.py holds both).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
-COLUMN_LIST_PARTS = {"box": "4a491154ce52f72b", "header": "c29d86db81112f1f", "heading": "0a5ad7e6350d6dee",
+COLUMN_LIST_PARTS = {"box": "09b6e4394258eab5", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
                      "line": "709c839d70535c81"}
 
 

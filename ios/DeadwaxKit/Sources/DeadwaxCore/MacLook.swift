@@ -110,5 +110,4 @@ public enum MacLook {
     public static let coverPlayInset: Double = 6
     public static let coverPlayGlyph: Double = 12
     public static let coverPlayGround: Double = 0.85
-
 }

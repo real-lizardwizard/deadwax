@@ -39,6 +39,23 @@ import Testing
         a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) < 0.000_001 }
     }
 
+    static func near(_ a: [String: Double], _ b: [String: Double]) -> Bool {
+        Set(a.keys) == Set(b.keys) && a.allSatisfy { (key: String, value: Double) -> Bool in
+            abs(value - (b[key] ?? .nan)) < 0.000_001
+        }
+    }
+
+    /// Release's tracks as the Release box draws them (MacReleaseTab's): #, Title, Length, Your File, Its Length, and the
+    /// note - untitled, so it never sizes - flexible beside the one-column editor, 160 beside the two-column one.
+    static func release(note: MacTable.Width) -> [Column] {
+        [Column(key: "number", title: "#", width: .fixed(44), control: false),
+         Column(key: "title", title: "Title", width: .flexible, control: false),
+         Column(key: "length", title: "Length", width: .fixed(62), control: false),
+         Column(key: "yourFile", title: "Your file", width: .flexible, control: false),
+         Column(key: "itsLength", title: "Its length", width: .fixed(80), control: false),
+         Column(key: "note", title: "", width: note, control: false)]
+    }
+
     // MARK: answer 2 - which rules drag
 
     @Test func aColumnIsSizeableTitledNotANumberAndNotButtons() {
@@ -61,6 +78,22 @@ import Testing
         #expect(MacColumns.drags(Self.discography) == [true, true, true, false])
         #expect(MacColumns.drags(Self.top) == [false, true])
         #expect(MacColumns.drags([Self.albums[0]]) == [] && MacColumns.drags([]) == [])
+    }
+
+    @Test func onlyARuleThatDragsLights() {
+        // (answer 16) lit while the pointer is over its strip, or while it drags
+        #expect(MacColumns.lit(drags: true, hovered: true, dragging: false))
+        #expect(MacColumns.lit(drags: true, hovered: false, dragging: true))
+        #expect(!MacColumns.lit(drags: true, hovered: false, dragging: false))
+        // (its review) never a rule that doesn't drag, whatever the pointer was last over
+        #expect(!MacColumns.lit(drags: false, hovered: true, dragging: false))
+        #expect(!MacColumns.lit(drags: false, hovered: true, dragging: true))
+        // the review's: an album's Length hidden with the pointer on Plays|Length - the rule there now Plays|•••, which
+        // has no strip
+        let shown = MacColumns.shown(Self.album, hidden: ["length"]).map { (index: Int) -> Column in Self.album[index] }
+        let drags = MacColumns.drags(shown)
+        #expect(drags == [false, true, false])
+        #expect(!MacColumns.lit(drags: drags[2], hovered: true, dragging: false))
     }
 
     // MARK: answer 3 - leasts and mosts
@@ -130,8 +163,9 @@ import Testing
         let mosts = MacColumns.mosts(Self.albums)
         let drawn = MacColumns.widths(Self.albums, kept: MacColumns.Kept(), total: 700, grow: 0)
         let dragged = MacColumns.dragged(drawn, rule: 0, by: -50, leasts: leasts, mosts: mosts)
-        let kept = MacColumns.keeping(dragged, of: Self.albums, into: MacColumns.Kept())
-        #expect(kept.points == ["artist": 200, "year": 54, "songs": 58] && kept.shares == ["album": 1])
+        let kept = MacColumns.keeping(dragged, rule: 0, from: drawn, of: Self.albums, into: MacColumns.Kept())
+        // the rule's own two columns: Artist's 150 and the 50 it moved - Album a share; Year and Songs nothing kept
+        #expect(kept.points == ["artist": 200] && kept.shares == ["album": 1])
         #expect(MacColumns.widths(Self.albums, kept: kept, total: 700, grow: 0) == dragged)
         // a wider window: the fixed ones as kept, Album the rest
         #expect(MacColumns.widths(Self.albums, kept: kept, total: 900, grow: 0) == [588, 200, 54, 58])
@@ -141,7 +175,7 @@ import Testing
         let moved = MacColumns.dragged(top, rule: 1, by: 50, leasts: MacColumns.leasts(Self.top, grow: 0),
                                        mosts: MacColumns.mosts(Self.top))
         #expect(moved == [46, 327, 227])
-        let shares = MacColumns.keeping(moved, of: Self.top, into: MacColumns.Kept())
+        let shares = MacColumns.keeping(moved, rule: 1, from: top, of: Self.top, into: MacColumns.Kept())
         #expect(shares.points.isEmpty, "# isn't sizeable: never kept")
         #expect(Self.close(MacColumns.widths(Self.top, kept: shares, total: 600, grow: 0), moved))
         // the shares average 1, and hold at another width
@@ -151,8 +185,40 @@ import Testing
         // a hidden column's kept width, and the columns hidden, stay as they were
         let hidden = MacColumns.Kept(points: ["year": 80], hidden: ["year"])
         let shown = [Self.albums[0], Self.albums[1], Self.albums[3]]
-        let after = MacColumns.keeping([400, 180, 58], of: shown, into: hidden)
-        #expect(after.points == ["year": 80, "artist": 180, "songs": 58] && after.hidden == ["year"])
+        let after = MacColumns.keeping([400, 180, 58], rule: 0, from: [430, 150, 58], of: shown, into: hidden)
+        #expect(after.points == ["year": 80, "artist": 180] && after.hidden == ["year"])
+        // a rule that isn't there keeps nothing new
+        #expect(MacColumns.keeping([400, 180, 58], rule: 2, from: [430, 150, 58], of: shown, into: hidden) == hidden)
+    }
+
+    @Test func aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed() {
+        // (its review) Artist kept at its most, 375; a 589 window squeezes it to about 323 so Album has its 160
+        let kept = MacColumns.Kept(points: ["artist": 375], shares: ["album": 1])
+        let leasts = MacColumns.leasts(Self.albums, grow: 0)
+        let mosts = MacColumns.mosts(Self.albums)
+        let narrow = MacColumns.widths(Self.albums, kept: kept, total: 589, grow: 0)
+        let squeeze: Double = 160 - (589 - 375 - 54 - 58)
+        let wanted: [Double] = [160, 375 - squeeze * 285 / 317, 54 - squeeze * 14 / 317, 58 - squeeze * 18 / 317]
+        #expect(Self.close(narrow, wanted))
+        #expect(abs(narrow[1] - 322.85) < 0.01)
+        // Year|Songs dragged 3 there: Year and Songs keep what they were kept at (their own widths, nothing kept) and
+        // the 3 - Artist's 375 untouched, so a wider window draws it at 375 again
+        let moved = MacColumns.dragged(narrow, rule: 2, by: 3, leasts: leasts, mosts: mosts)
+        #expect(Self.close(moved, [narrow[0], narrow[1], narrow[2] + 3, narrow[3] - 3]))
+        let after = MacColumns.keeping(moved, rule: 2, from: narrow, of: Self.albums, into: kept)
+        #expect(Self.near(after.points, ["artist": 375, "year": 57, "songs": 55]))
+        #expect(Self.close(MacColumns.widths(Self.albums, kept: after, total: 900, grow: 0), [413, 375, 57, 55]))
+        // a squeezed column beside the rule: what it was kept at and the distance moved - never as it was squeezed
+        let narrowed = MacColumns.dragged(narrow, rule: 1, by: -3, leasts: leasts, mosts: mosts)
+        #expect(Self.close(narrowed, [narrow[0], narrow[1] - 3, narrow[2] + 3, narrow[3]]))
+        let shrunk = MacColumns.keeping(narrowed, rule: 1, from: narrow, of: Self.albums, into: kept)
+        #expect(Self.near(shrunk.points, ["artist": 372, "year": 57]))
+        // held between its least and most: a step past them keeps the least or most
+        let most = MacColumns.Kept(points: ["artist": 375])
+        let wide = MacColumns.widths(Self.albums, kept: most, total: 1200, grow: 0)
+        #expect(wide == [713, 375, 54, 58])
+        #expect(MacColumns.keeping([703, 385, 54, 58], rule: 0, from: wide, of: Self.albums, into: most).points
+                == ["artist": 375])
     }
 
     @Test func voiceOversAdjustTakesItsRightRuleElseItsLeft() {
@@ -162,6 +228,10 @@ import Testing
         let mosts = MacColumns.mosts(Self.albums)
         let step = MacLook.columnStep
         #expect(step == 10)
+        // the rule it moves: its right where that drags, else its left - none where neither does
+        #expect(MacColumns.rule(adjusting: 0, drags: drags) == 0 && MacColumns.rule(adjusting: 3, drags: drags) == 2)
+        #expect(MacColumns.rule(adjusting: 0, drags: MacColumns.drags(Self.album)) == nil)
+        #expect(MacColumns.rule(adjusting: -1, drags: drags) == nil && MacColumns.rule(adjusting: 9, drags: drags) == nil)
         // Album and Artist by their right rules
         #expect(MacColumns.adjusted(widths, column: 0, by: step, drags: drags, leasts: leasts, mosts: mosts)
                 == [448, 140, 54, 58])
@@ -215,14 +285,70 @@ import Testing
         // the name's least at Large rows: its cover's growth on top
         let large = MacColumns.widths(Self.albums, kept: kept, total: 400, grow: MacRowSize.large.coverGrowth)
         #expect(large[0] == 160 + MacRowSize.large.coverGrowth)
-        // past every least: the fixed ones at theirs, Album what's left - never under 0
-        #expect(MacColumns.widths(Self.albums, kept: kept, total: 200, grow: 0) == [30, 90, 40, 40])
-        #expect(MacColumns.widths(Self.albums, kept: kept, total: 100, grow: 0) == [0, 90, 40, 40])
+        // down to where the fixed ones at their leasts leave Album its 160: 330
+        #expect(MacColumns.widths(Self.albums, kept: kept, total: 330, grow: 0) == [160, 90, 40, 40])
+        // (its review) narrower still, no squeeze: MacTable's fit, answer 4's "as today" - the fixed ones as kept and
+        // running past the edge, Album what's left, never under 0
+        #expect(MacColumns.widths(Self.albums, kept: kept, total: 329, grow: 0) == [0, 300, 54, 58])
+        #expect(MacColumns.widths(Self.albums, kept: kept, total: 200, grow: 0) == [0, 300, 54, 58])
+        let wider = MacColumns.Kept(points: ["artist": 100], shares: ["album": 1])
+        #expect(MacColumns.widths(Self.albums, kept: wider, total: 300, grow: 0) == [88, 100, 54, 58])
         // widened again: the widths as left - the fit is pure, and what's kept is never touched by it
         #expect(MacColumns.widths(Self.albums, kept: kept, total: 700, grow: 0) == [288, 300, 54, 58])
         // a kept width past its least or most (a hand-edited value) is drawn within them
         let wild = MacColumns.Kept(points: ["artist": 5000, "year": 1])
         #expect(MacColumns.widths(Self.albums, kept: wild, total: 1000, grow: 0) == [527, 375, 40, 58])
+    }
+
+    @Test func theReleaseBoxsNarrowTracksDrawAgainWhereADragLetGoAndGoOnDragging() {
+        // (its review) beside the one-column editor the tracks' leasts come to 532 - more than that list ever has
+        let narrow = Self.release(note: .flexible)
+        let leasts = MacColumns.leasts(narrow, grow: 0)
+        let mosts = MacColumns.mosts(narrow)
+        #expect(leasts == [44, 160, 40, 120, 48, 120] && leasts.reduce(0, +) == 532)
+        #expect(MacColumns.drags(narrow) == [false, true, true, true, false])
+        // the review's: nothing kept at 360, MacTable's
+        let drawn = MacColumns.widths(narrow, kept: MacColumns.Kept(), total: 360, grow: 0)
+        #expect(drawn == [44, 58, 62, 58, 80, 58])
+        // Title|Length 10 right, then the fit at the same width: where it let go - not squeezed to [44, 91.2, 40, 68.4,
+        // 48, 68.4], the list jumping
+        let moved = MacColumns.dragged(drawn, rule: 1, by: 10, leasts: leasts, mosts: mosts)
+        #expect(moved == [44, 68, 52, 58, 80, 58])
+        let kept = MacColumns.keeping(moved, rule: 1, from: drawn, of: narrow, into: MacColumns.Kept())
+        #expect(Self.close(MacColumns.widths(narrow, kept: kept, total: 360, grow: 0), moved))
+        // across the width that list has, every rule still dragging after it - squeezed, none of the three would
+        for total in [340.0, 360, 420, 480, 531] {
+            let before = MacColumns.widths(narrow, kept: MacColumns.Kept(), total: total, grow: 0)
+            let dragged = MacColumns.dragged(before, rule: 1, by: 10, leasts: leasts, mosts: mosts)
+            let keeps = MacColumns.keeping(dragged, rule: 1, from: before, of: narrow, into: MacColumns.Kept())
+            let after = MacColumns.widths(narrow, kept: keeps, total: total, grow: 0)
+            #expect(Self.close(after, dragged), "\(total)")
+            for (rule, by) in [(1, 5.0), (2, -5), (3, 5)] {
+                let next = MacColumns.dragged(after, rule: rule, by: by, leasts: leasts, mosts: mosts)
+                #expect(abs(next[rule] - after[rule] - by) < 0.000_001, "rule \(rule) at \(total)")
+            }
+        }
+    }
+
+    @Test func theReleaseBoxsWideTracksJustUnderWhereTheySqueeze() {
+        // beside the two-column editor: the note 160, fixed - 346 fixed, 280 for Title's and Your File's leasts, and 54
+        // that Length and Its Length can give (the note, untitled, never sizes) - so a list with widths kept squeezes
+        // from 572 to 626
+        let wide = Self.release(note: .fixed(160))
+        let leasts = MacColumns.leasts(wide, grow: 0)
+        let mosts = MacColumns.mosts(wide)
+        #expect(leasts == [44, 160, 40, 120, 48, 160])
+        // just under 572: nothing squeezes, and one drag draws again where it let go
+        let drawn = MacColumns.widths(wide, kept: MacColumns.Kept(), total: 570, grow: 0)
+        #expect(drawn == [44, 112, 62, 112, 80, 160])
+        let moved = MacColumns.dragged(drawn, rule: 1, by: 10, leasts: leasts, mosts: mosts)
+        #expect(moved == [44, 122, 52, 112, 80, 160])
+        let kept = MacColumns.keeping(moved, rule: 1, from: drawn, of: wide, into: MacColumns.Kept())
+        #expect(kept.points == ["length": 52])
+        #expect(Self.close(MacColumns.widths(wide, kept: kept, total: 570, grow: 0), moved))
+        // at 572 the squeeze reaches the leasts: Title and Your File at theirs, Length and Its Length at theirs
+        let edge = MacColumns.Kept(points: ["length": 62])
+        #expect(MacColumns.widths(wide, kept: edge, total: 572, grow: 0) == [44, 160, 40, 120, 48, 160])
     }
 
     @Test func flexibleColumnsShareByTheirSharesNoneUnderItsLeast() {

@@ -16,7 +16,9 @@ import Foundation
 // - The fit (answer 4): with nothing kept, a list draws as MacTable.widths draws it - exactly as before U5a. With widths
 //   kept, the fixed ones as kept and the flexible ones by their shares; a list too narrow for that shrinks its sizeable
 //   fixed columns towards their leasts, so the flexible ones keep theirs - and what's kept is never rewritten by it, so
-//   a wider window brings back the widths as they were left.
+//   a wider window brings back the widths as they were left. (Its review) Where even their leasts can't make that room,
+//   nothing shrinks: the fixed ones as kept, the flexible ones what's left - and a drag keeps only its own two columns,
+//   never one a narrow window squeezed.
 // - Hiding (answer 6): on a list that offers it, every sizeable column but the name can hide; a hidden one keeps its
 //   kept width for when it comes back. (Answer 5) One reset, Reset Columns: the list's widths back and every column it
 //   hid shown - never the order.
@@ -235,8 +237,12 @@ public enum MacColumns {
     /// - Widths kept: each sizeable fixed column as kept (held between its least and most), the flexible ones sharing
     ///   what's left by their shares, none under its least.
     /// - Too narrow for that: the sizeable fixed columns shrink towards their leasts, each by its share of the room they
-    ///   have above them, until the flexible ones have theirs. Past even that, the flexible ones share what's left by
-    ///   their leasts - never under 0 - and the fixed ones run past the edge, as every list did before.
+    ///   have above them, until the flexible ones have theirs.
+    /// - (Its review) Too narrow for even that - the squeeze can't bring the flexible ones up to their leasts: no
+    ///   squeeze. MacTable's fit, answer 4's "as today": the fixed columns as kept, the flexible ones sharing what's left
+    ///   by their shares - never under 0 - and the fixed ones running past the edge, as every list did before. So a
+    ///   list that's always this narrow (Release's tracks beside the one-column editor) draws again exactly where a
+    ///   drag let go, and its rules go on dragging - squeezed to their leasts, they'd have locked.
     public static func widths(_ columns: [Column], kept: Kept, total: Double, grow: Double) -> [Double] {
         guard kept.sized else { return MacTable.widths(columns.map(\.width), total: total) }
         let leasts = self.leasts(columns, grow: grow)
@@ -253,7 +259,7 @@ public enum MacColumns {
             }
         }
         guard !flexible.isEmpty else { return widths }
-        var room = total - widths.reduce(0, +)
+        let room = total - widths.reduce(0, +)
         let needed = flexible.reduce(0.0) { (sum: Double, index: Int) -> Double in sum + leasts[index] }
         if room < needed {
             // the sizeable fixed columns give, each by its share of the room above its least
@@ -262,15 +268,19 @@ public enum MacColumns {
                 return max(0, widths[index] - leasts[index])
             }
             let above = give.reduce(0, +)
-            let taken = min(needed - room, above)
-            if above > 0 {
+            if room + above >= needed {
                 for index in columns.indices where give[index] > 0 {
-                    widths[index] -= taken * give[index] / above
+                    widths[index] -= (needed - room) * give[index] / above
                 }
+                for index in flexible {
+                    widths[index] = leasts[index]
+                }
+                return widths
             }
-            room += taken
+            // past the leasts: no squeeze - the fixed ones as kept, the flexible ones what's left by their shares
+            let share = flexible.reduce(0.0) { (sum: Double, index: Int) -> Double in sum + shares[index] }
             for index in flexible {
-                widths[index] = room >= needed ? leasts[index] : max(0, room) * leasts[index] / needed
+                widths[index] = share > 0 ? max(0, room) * shares[index] / share : 0
             }
             return widths
         }
@@ -318,33 +328,47 @@ public enum MacColumns {
     /// by its right rule where that drags, else its left - nil where neither does.
     public static func adjusted(_ widths: [Double], column: Int, by step: Double, drags: [Bool], leasts: [Double],
                                 mosts: [Double]) -> [Double]? {
-        if column < drags.count, drags[column] {
-            return dragged(widths, rule: column, by: step, leasts: leasts, mosts: mosts)
-        }
-        if column > 0, column - 1 < drags.count, drags[column - 1] {
-            return dragged(widths, rule: column - 1, by: -step, leasts: leasts, mosts: mosts)
-        }
+        guard let rule = rule(adjusting: column, drags: drags) else { return nil }
+        return dragged(widths, rule: rule, by: rule == column ? step : -step, leasts: leasts, mosts: mosts)
+    }
+
+    /// The rule VoiceOver's adjust on `column` moves: its right where that drags, else its left - nil where neither does.
+    public static func rule(adjusting column: Int, drags: [Bool]) -> Int? {
+        if column >= 0, column < drags.count, drags[column] { return column }
+        if column > 0, column - 1 < drags.count, drags[column - 1] { return column - 1 }
         return nil
     }
 
-    /// What a drag's end keeps: every shown sizeable fixed column's points and every shown flexible column's share as
-    /// drawn (`widths`, of `columns`, the shown ones in order) - so the fit draws them again exactly where the drag let
-    /// go - the shares averaging 1. A hidden column's kept width, and the columns hidden, stay as they were.
-    public static func keeping(_ widths: [Double], of columns: [Column], into kept: Kept) -> Kept {
+    /// What a drag's end keeps, from the widths it began on (`base`, as the fit drew them) and those it left (`widths`),
+    /// of `columns`, the shown ones in order: the rule's own two columns, each sizeable fixed one as it was kept (or its
+    /// own width, nothing kept) - held between its least and most - and moved as far as the rule went; and every shown
+    /// flexible column's share as drawn, the shares averaging 1. (Its review) Nothing else: a column a narrow window
+    /// draws narrower than it's kept keeps what was kept, so the window widened draws it as kept again - never as the
+    /// narrow window drew it. A hidden column's kept width, and the columns hidden, stay as they were.
+    public static func keeping(_ widths: [Double], rule: Int, from base: [Double], of columns: [Column],
+                               into kept: Kept) -> Kept {
         var now = kept
+        guard rule >= 0, rule + 1 < columns.count, rule + 1 < widths.count, rule < base.count else { return now }
+        let moved = widths[rule] - base[rule]
+        for (index, by) in [(rule, moved), (rule + 1, -moved)] {
+            let column = columns[index]
+            guard column.sizeable, let points = fixed(column, kept: kept) else { continue }
+            now.points[column.key] = min(max(points + by, least(columns, at: index, grow: 0)), most(column))
+        }
         let flexible = columns.indices.filter { (index: Int) -> Bool in columns[index].width == .flexible }
         let room = flexible.reduce(0.0) { (sum: Double, index: Int) -> Double in
             sum + (index < widths.count ? widths[index] : 0)
         }
-        for (index, column) in columns.enumerated() where index < widths.count {
-            switch column.width {
-            case .fixed:
-                if column.sizeable { now.points[column.key] = widths[index] }
-            case .flexible:
-                if room > 0 { now.shares[column.key] = widths[index] * Double(flexible.count) / room }
-            }
+        for index in flexible where index < widths.count && room > 0 {
+            now.shares[columns[index].key] = widths[index] * Double(flexible.count) / room
         }
         return now
+    }
+
+    /// (Answer 16, and its review) A rule drawn lit, in the selection's border colour: one that drags, while the pointer
+    /// is over its strip or it drags - never a rule with no strip, whatever the pointer was last over.
+    public static func lit(drags: Bool, hovered: Bool, dragging: Bool) -> Bool {
+        drags && (hovered || dragging)
     }
 
     // MARK: the order (answers 9, 11 and 19)
