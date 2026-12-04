@@ -206,7 +206,8 @@ def test_each_page_asks_by_its_ids_keyed_on_the_page():
     search = code("Models/SearchModel.swift")
     assert "private(set) var ownedAnswers = 0" in search and search.count("ownedAnswers += 1") == 1
     asked = body(search, "private func askOwned() {")
-    assert ("guard let self, epoch == self.epoch else { return } self.askingOwned = false defer { self.ownedAnswers "
+    # (Speed B) once a changed answer's index is built off the main actor (tests/test_ios_speed_b.py)
+    assert ("guard epoch == self.epoch else { return } } self.askingOwned = false defer { self.ownedAnswers "
             "+= 1 } guard case .fresh(let answer, let etag)? = fetched else { return }") in asked
     # the bridge's word: in (answered or failed), or not asked at all - no library of your own
     assert "var bridgeSettled: Bool { !personal || store != nil || storeFailed }" in code(ALBUM_MODEL)

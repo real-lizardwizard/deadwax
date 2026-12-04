@@ -213,7 +213,9 @@ def test_the_tab_goes_when_its_get_page_is_left():
     # (the panel review's R19) the dock's page has no Close of its own: the panel put away is the Get over, as its
     # Close's endSources() and closePanel() were (tests/test_ios_get_look.py)
     assert "closeDock" not in sheet and "endSources" not in sheet
-    assert ".onDisappear { if navigation.macPanel == nil { navigation.endSources() } }" in flat(bare(source(MAC_TAB)))
+    # (Speed B) as the tab showing - kept hidden under another, the panel put away from there keeps it (test_ios_speed_b)
+    assert (".onDisappear { if shown && navigation.macPanel == nil { navigation.endSources() } }"
+            in flat(bare(source(MAC_TAB))))
     # the dock's page is let go with the Get, never as the tab is switched away from (its search outlives the tab)
     assert ".onDisappear { if !docked { model.close() } }" in sheet
     # (R7's review) and drawn again as its tab comes back, its Get as it was - never searched afresh

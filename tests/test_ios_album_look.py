@@ -372,8 +372,12 @@ def test_the_macs_columns_are_the_drawings():
     model = flat(bare(source("Models/AlbumModel.swift")))
     assert "DiscHeadings" in model and "headings" in model
     columns = flat(bare(source("Mac/Components/MacColumnList.swift")))
-    assert "let drawn = lines ?? rows.map { (row: Row) -> MacTable.Line<String> in .row(row.id) }" in columns
-    assert "let stripes = MacTable.stripes(drawn)" in columns
+    #? (Speed B) the lines and their stripes made by the list's layout, built once for its rows and headings
+    #? (MacTable.Layout - tests/test_ios_speed_b.py, MacTableLayoutTests)
+    assert "let layout = built.layouts.layout(rows, lines: lines)" in columns
+    layout = flat((CORE / "MacTableLayout.swift").read_text(encoding="utf-8"))
+    assert "let drawn = lines ?? rowIDs.map { (id: String) -> Line<String> in .row(id) }" in layout
+    assert "stripes = MacTable.stripes(drawn)" in layout
     assert "case .group(let title): heading(title)" in columns
     heading = flat(body(bare(source("Mac/Components/MacColumnList.swift")), "private func heading("))
     assert "MacLook.groupRowHeight" in heading and ".accessibilityAddTraits(.isHeader)" in heading

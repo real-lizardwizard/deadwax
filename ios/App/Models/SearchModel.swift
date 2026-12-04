@@ -846,6 +846,13 @@ final class SearchModel {
 
     /// `/library/owned`, with its ETag: kept in memory for the person; a failure keeps what is in hand, quietly. Its
     /// album artists are names the box is read against (the state's `ownedArtists`).
+    ///
+    /// (Speed B, fix 9 - notes/ios.md "Speed B: what's redrawn (4 Dec)") A changed answer's index - every album the
+    /// person has, thousands in a large library - is built off the main actor, compared with the answer in hand there
+    /// too, and swapped in whole with the answer, its version and its artists in one main-actor turn, then
+    /// `ownedAnswers` counted after them. The ask stays out (`askingOwned`) until then, so no newer ask starts under it
+    /// and `waitForOwned` waits for the index itself; a person changing meanwhile (`reset`, the epoch) lets the late
+    /// build go unlanded.
     private func askOwned() {
         guard !askingOwned, let client = server.client else { return }
         askingOwned = true
@@ -854,14 +861,23 @@ final class SearchModel {
         Task { [weak self] in
             let fetched = try? await client.owned(ifNoneMatch: tag)
             guard let self, epoch == self.epoch else { return }
+            var built: OwnedIndex?
+            if case .fresh(let answer, _)? = fetched {
+                let held = self.owned
+                built = await Task.detached(priority: .userInitiated) { () -> OwnedIndex? in
+                    answer == held ? nil : OwnedIndex(answer.albums)
+                }.value
+                // a sign-in changed while it was built: nothing of the last person's lands
+                guard epoch == self.epoch else { return }
+            }
             self.askingOwned = false
             // (A4's review) after the index below, in the same turn: a page reading both sees them together
             defer { self.ownedAnswers += 1 }
             guard case .fresh(let answer, let etag)? = fetched else { return }
             self.ownedTag = etag
-            if answer != self.owned {
+            if let built {
                 self.owned = answer
-                self.ownedIndex = OwnedIndex(answer.albums)
+                self.ownedIndex = built
                 self.ownedVersion += 1
                 self.state.ownedArtists = answer.artists
             }

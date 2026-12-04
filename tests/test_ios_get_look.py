@@ -116,11 +116,12 @@ def test_the_docks_close_is_the_docks_own_and_a_field_gets_escape_first():
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices) { "
             "navigation.sourcesQueued(get.request.id) }") in tab
     # edited words hold Escape, as Close's `.escapeCloses(!model.edited)` did; the panel put away ends the Get
-    assert (".id(get.request.id) .dockHoldsEscape(get.request.search.edited) .onDisappear { if navigation.macPanel == nil "
-            "{ navigation.endSources() } }") in tab
+    # (Speed B) only as the tab showing: kept hidden under another, the panel put away from there keeps the Get
+    assert (".id(get.request.id) .dockHoldsEscape(get.request.search.edited) .onDisappear { if shown && "
+            "navigation.macPanel == nil { navigation.endSources() } }") in tab
     assert tab.count("dockHoldsEscape") == 1 and tab.count("endSources") == 1
     # R16's hold on the whole tab is gone: Sources holds Escape only while its words are edited
-    page = flat(member(code(PANELS), "var page: some View"))
+    page = flat(member(code(PANELS), "func page(_ tab: MacDock.Tab) -> some View"))
     assert "case .sources: MacSourcesTab() }" in page and "MacSourcesTab() .dockHoldsEscape" not in page
     # the panel's one key, through the one owner - which answers a field with the cursor first
     key = flat(member(code(PANELS), "struct DockEscapeKey: View"))

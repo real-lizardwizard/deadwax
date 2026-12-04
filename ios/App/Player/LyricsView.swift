@@ -23,10 +23,17 @@ import SwiftUI
 ///   then its words in the window's 13, 14 in from the panel's sides - and the lit one on the purple ground, its time and
 ///   words the selection's; plain lyrics' rows have no time. Following, the hold and a line's tap are the phone's own:
 ///   only the rows are drawn otherwise, and the phone's (`docked` false) are as they were.
+/// - (Speed B's review - notes/ios.md "Speed B: what's redrawn (4 Dec)") KEPT HIDDEN IN THE DOCK (`docked` and `covered`:
+///   the side panel keeping Lyrics under another tab) LitClock isn't drawn, so the player's clock isn't read and a new
+///   sung line changes nothing drawn and scrolls nothing; shown again, LitClock comes back, lights the line being sung
+///   (its onAppear) and the lit line's change follows it. Still done while hidden, once each, from what was lit as the
+///   tab went: a follow on a change of size, on the answer coming again changed, on a play after a hold has run its
+///   time, and at the end of a hold's wait.
 struct LyricsView: View {
     /// The song's answer - synced or plain, with lines.
     let lyrics: SongLyrics
-    /// Up Next or Info is over Now Playing: the clock stands.
+    /// Up Next or Info is over Now Playing: the clock stands. (Speed B's review) In the Mac's dock, its tab kept hidden
+    /// under another (LyricsPanel's `!tabShown`): the clock not read at all - no LitClock drawn.
     let covered: Bool
     /// (R16) In the Mac's dock (LyricsPanel): its rows.
     let docked: Bool
@@ -113,10 +120,17 @@ struct LyricsView: View {
                 if hold.follows(now: Self.nowMs(), playing: player.isPlaying) { follow(proxy, smooth: false) }
             }
             .background {
-                TimelineView(.animation(minimumInterval: 0.1, paused: !runs)) { context in
-                    LitClock(lines: lines, synced: synced, moment: context.date) { lit = $0 }
+                // (Speed B's review, finding 1) the clock read only where the lines can be seen: in the Mac's dock with
+                // its tab kept hidden under another (`docked`, `covered`) there is no LitClock, so a new sung line
+                // lights nothing - nothing redrawn, faded or scrolled - and shown again, LitClock's onAppear lights the
+                // line being sung and the lit line's onChange follows it. The phone's (`docked` false) always drawn, as
+                // it was: covered there, only its timeline stands.
+                if !(docked && covered) {
+                    TimelineView(.animation(minimumInterval: 0.1, paused: !runs)) { context in
+                        LitClock(lines: lines, synced: synced, moment: context.date) { lit = $0 }
+                    }
+                    .accessibilityHidden(true)
                 }
-                .accessibilityHidden(true)
             }
             .onAppear {
                 // opened: the line being sung, and following at once - after the first layout, so it is there to go to
