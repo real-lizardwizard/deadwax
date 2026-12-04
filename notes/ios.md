@@ -34211,28 +34211,37 @@ Fixed in one commit on it (1a9e526a not amended); L3 and two nits left as they w
   IsInFront's states gain that one; the state's line pinned in test_ios_mac.py.
 - **H2 - Forward is each person's.** Someone else signing in over the app runs AppNavigation.reset(), which empties
   every stack and moves `session` in one change, while the desktop frame stays. MacHistoryWatch's handlers for the
-  session and for each stack run in an order nothing fixes: with the session's first, `began` dropped the pages and
-  took the new session, and the stack's emptying seen after it was recorded as a pop - the new person's Forward
-  offered the last person's page. Now each section's pages are kept under a stamp (Core's MacHistoryStamp: the
-  session and, the Library's alone, its root page). `MacHistory.moved(from:to:under:)` under any other stamp than the
-  last clears the pages, records nothing and takes the stamp; `next(under:)` is nil under any other stamp than the
-  pages were kept under. The session's handler (`personChanged`) drops at once the pages kept under another session,
-  leaving the stamps, so a stack's emptying seen after it is still no pop. MacHistoryStore keeps no session of its own
-  any more (`began` gone); it builds the stamp (`stamp(_:session:root:)`) and hands it to Core. The rule sits in Core,
-  not in the store as the review sketched it, so both orders can be tested - the same fix, in a testable place. Test:
-  MacKeysTests aSignInOverTheAppLeavesNoForwardWhicheverHandlerRunsFirst (the stack's handler first, the session's
-  first, a section with nothing to move; the new person's own pages work in each, and never under the old stamp); the
-  store's calls pinned in test_forward_is_per_section_cleared_by_a_push_and_a_sign_out.
-  - **Every sign-out moves the session**: You's Sign out (ServerModel.swift:289 `personChanged()`), someone else
-    signing in over the app (:255's `before`, then `accept`, :470-471), /me answering with someone else (:311, then
-    :470-471) and another server (:481) all run the person handlers, whose `navigation.reset()` (DeadwaxApp.swift:121)
-    moves `session` (Routes.swift:1107). **One way someone else gets in without it, ServerModel's, untouched here:** a
-    401 to `check()` (ServerModel.swift:191-193 - at launch, Try again from can't-reach at :334 and UnreachableView.swift
-    :41, Check of the same address at :229-230) shows the sign-in with no `personChanged()` and `me` kept, and a sign-in
-    there reads `before` only with the sign-in over the app (:255) - so someone else signing in at it isn't a new person:
-    the last person's pages, queue and Forward are theirs, as the pages and the queue always were. No sign-out happened
-    on this Mac (the session ended at the server); making any sign-in after one a change of person is ServerModel's, and
-    outside this round's files.
+  session and for each stack run in an order nothing fixes: with the session's first, `began` dropped the pages and took
+  the new session, and the stack's emptying seen after it was recorded as a pop - the new person's Forward offered the
+  last person's page. Now each section's pages are kept under a stamp (Core's MacHistoryStamp: the session and, the
+  Library's alone, its root page). `MacHistory.moved(from:to:under:)` under any other stamp than the last clears the
+  pages, records nothing and takes the stamp; `next(under:)` is nil under any other stamp than the pages were kept
+  under. The first move under a new stamp records nothing even when it is a Back - a playlist kept in Edit while the
+  sidebar changes the Library's page, then Edit left and ⌘[ - so Forward stays dim there; that fails safe. The session's
+  handler (`personChanged`) drops at once the pages kept under another session, leaving the stamps, so a stack's
+  emptying seen after it is still no pop. MacHistoryStore keeps no session of its own any more (`began` gone); it builds
+  the stamp (`stamp(_:session:root:)`) and hands it to Core. The rule sits in Core, not in the store as the review
+  sketched it, so both orders can be tested - the same fix, in a testable place. Test: MacKeysTests
+  aSignInOverTheAppLeavesNoForwardWhicheverHandlerRunsFirst (the stack's handler first, the session's first, a section
+  with nothing to move; the new person's own pages work in each, and never under the old stamp); the store's calls
+  pinned in test_forward_is_per_section_cleared_by_a_push_and_a_sign_out.
+  - **Every change of person moves the session, and the sign-in shown alone has nobody in hand.** You's Sign out
+    (ServerModel.swift:289 `personChanged()`), someone else signing in over the app (:255's `before`, then `accept`,
+    :470-471), /me answering with someone else (:311, then :470-471) and another server (:481) all run the person
+    handlers, whose `navigation.reset()` (DeadwaxApp.swift:121) moves `session` (Routes.swift:1107).
+    **Corrected (4 Dec):** this round's first write-up (and ae3a47b8's message) said a 401 to `check()` showed the
+    sign-in alone with the last person still in hand, so someone else signing in there kept their pages, queue and
+    Forward. That was wrong - it read the 401 in `check()` without tracing whether `me` could be non-nil there, and it
+    can't be (App Design and the coordinator traced it at 8a74c542). `init` fills `me` only when the app opens from the
+    kept /me (`launch = .ready`, `openedFromKept`, ServerModel.swift:122-127), and `start()` (:137-141) then runs
+    `askBehind()`, whose 401 goes to `sessionEnded` - the sign-in over the app, which compares who signs in
+    (`before: me?.user`). `check()` is reached only from `start()` without a kept /me, from `checkAddress()` after
+    `use()` or when not `.ready`, and from the can't-reach screen (its Try again, and the app coming to the front on it,
+    :334; `changeAddress()`'s one caller is that screen too, UnreachableView.swift:47) - with `me` nil on every one. So
+    every way the sign-in shows alone has nobody in hand, and a session the server ends shows the sign-in over the app,
+    which compares; resume waits for /me (PlayerModel+Resume.swift:4-6), and downloads open by server and person from
+    `me` (DownloadModel.swift:903-912). What the trace did turn up, being fixed in a slice of its own: a sign-in to
+    address A that answers after the person has typed address B and pressed Check keeps A's sign-in under B.
 - **M1 - a stale menu item does nothing.** `perform` re-read the item as it lands but checked only `enabled`, then did
   the command it was called with: an item drawn as the editor's (Release, say) and clicked as the editor's page left the
   front was let through by what the key does now (the Library section, live) and then did the editor's command, meant
