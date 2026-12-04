@@ -160,9 +160,10 @@ def test_only_the_ticked_rows_are_counted_and_edited():
     assert "let ticked = EditAlbumPage.ticked(names, tags.selection)" in tab
     assert "MacGroupBox(legend: EditAlbumPage.Words.editLegend(ticked))" in tab
     choose = flat(body(bare(source(MAC_TAGS)), "private func choose("))
-    assert choose.startswith("private func choose(_ next: Set<String>, names: [String], discard: Bool = false) "
-                             "{ let targets = EditAlbumPage.tagTargets(names, ticked: next)")
-    assert "tags.selection = next tags.edit(targets)" in choose
+    # (U4b's review) the ticks made with the anchor that lands with them (EditAlbumPage.Ticks)
+    assert choose.startswith("private func choose(_ next: EditAlbumPage.Ticks, names: [String], discard: Bool = false) "
+                             "{ let targets = EditAlbumPage.tagTargets(names, ticked: next.ticked)")
+    assert "tags.selection = next.ticked anchor = next.anchor tags.edit(targets)" in choose
     footer = flat(body(bare(source(FOOTER)), "@ViewBuilder private func tags(_ tags: TagsModel) -> some View {"))
     assert ("EditAlbumPage.Words.applyTo(ticked: EditAlbumPage.ticked(names, tags.selection), of: names.count)"
             in footer)
@@ -179,8 +180,8 @@ def test_a_tick_over_typed_work_asks_first_and_a_read_never_puts_it_away():
     choose = flat(body(bare(source(MAC_TAGS)), "private func choose("))
     # (R11's review) Core's rule (EditAlbumPage.asksFirst, EditAlbumPageTests) - and with a sheet up, the pick waits
     # for the sheet to have gone
-    assert ("if !discard && EditAlbumPage.asksFirst(names, ticked: next, editing: tags.editing, typed: tags.unsaved) "
-            "{ if everyTag != nil { picked = next } else { discarding = next } return }") in choose
+    assert ("if !discard && EditAlbumPage.asksFirst(names, ticked: next.ticked, editing: tags.editing, "
+            "typed: tags.unsaved) { if everyTag != nil { picked = next } else { discarding = next } return }") in choose
     assert ("Button(EditWords.discard.titled, role: .destructive) { if let next = discarding "
             "{ choose(next, names: fileNames, discard: true) } }") in tab
     assert "Button(EditWords.keepEditing.titled, role: .cancel) {} .returnCancels()" in tab
@@ -232,8 +233,9 @@ def test_edit_this_track_is_chosen_once_the_sheet_has_gone():
                             "picked = nil choose(next, names: fileNames) }) { (shown: EveryTag) in")
     content = sheet[:sheet.index(".macSheet()")]
     # (M1) never the editor set from inside the sheet: tags.edit there would put typed work away unasked
-    assert ("MacTrackTags(model: model, tags: tags, filename: shown.filename) { picked = [shown.filename] "
-            "everyTag = nil }") in content
+    # (U4b's review) that track alone, the ⇧-range's anchor dropped as it lands (EditAlbumPage.ticks, .only)
+    assert ("MacTrackTags(model: model, tags: tags, filename: shown.filename) { picked = EditAlbumPage.ticks(after: "
+            ".only(shown.filename), in: fileNames, ticked: tags.selection, anchor: anchor) everyTag = nil }") in content
     assert "tags.edit(" not in content and "choose(" not in content.replace("choose(next, names: fileNames)", "")
     # (M8) Edit this track… off while a write runs
     head = flat(body(bare(source(MAC_TAGS)), "private func head("))
@@ -257,7 +259,7 @@ def test_discard_changes_is_held_only_while_it_can_show():
             ".onDisappear { keys?.tagsAsking = false }") in tab
     # set in one place, choose's - only with no sheet up
     assert tab.count("discarding = next") == 1
-    assert tab.count("picked = next") == 1 and tab.count("picked = [shown.filename]") == 1
+    assert tab.count("picked = next") == 1 and tab.count("picked = EditAlbumPage.ticks(after: .only(") == 1
     # the names a question is answered with read when it is answered, never the body's from before
     names = flat(body(bare(source(MAC_TAGS)), "private var fileNames: [String] {"))
     assert "(tags.files ?? []).map" in names
@@ -740,15 +742,22 @@ def test_a_click_ticks_a_tags_row_and_shift_click_gives_a_run_the_anchors_tick()
             "if click.count == 1, !busy { tick(line.file.filename, keys: click.keys, names: names) } return true }, "
             "ticked: { (line: TrackLine) -> Bool in tags.selection.contains(line.file.filename) })") in tab
     tick = flat(body(bare(source(MAC_TAGS)), "private func tick("))
-    assert ("let made = EditAlbumPage.clicked(name, keys: held, in: MacTable.rows(lines), ticked: tags.selection, "
-            "anchor: anchor) anchor = made.anchor choose(made.ticked, names: names)") in tick
-    assert tab.count("anchor = ") == 2, "set by a click, and let go with the tab's model"
+    assert ("choose(EditAlbumPage.ticks(after: .click(name, keys: held), in: MacTable.rows(lines), ticked: "
+            "tags.selection, anchor: anchor), names: names)") in tick
+    # (U4b's review, App Design) the anchor committed only as the ticks land, in choose's apply path - after the
+    # question's return, so a click "Keep Editing" turns down never moves it; never by the click itself
+    assert "anchor = " not in tick
+    choose = flat(body(bare(source(MAC_TAGS)), "private func choose("))
+    assert choose.index("discarding = next } return }") < choose.index("anchor = next.anchor")
+    assert tab.count("anchor = ") == 2, "set as ticks land (choose), and let go with the tab's model"
     # the box drawn, never a control of its own: the row's click is its tick
     assert "DWCheckMark(on: tags.selection.contains(file.filename))" in tab and "DWCheckbox(" not in tab
     # Select All through the same question as a tick; the line the Mac's own words
     footer = flat(body(bare(source(MAC_TAGS)), "private func footButtons("))
+    # (U4b's review, App Design) every track at once drops the anchor (EditAlbumPage.ticks, .all)
     assert ("Button((all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll).titled) { "
-            "choose(EditAlbumPage.selectAll(names, tags.selection), names: names) }") in footer
+            "choose(EditAlbumPage.ticks(after: .all, in: names, ticked: tags.selection, anchor: anchor), "
+            "names: names) }") in footer
     assert "Button(EditAlbumPage.Words.seeEveryTag.titled) { if let selected { everyTag = EveryTag(filename: selected) } }" \
         in footer
     assert "Text(EditAlbumPage.Words.tagsNote(Platform.device))" in tab

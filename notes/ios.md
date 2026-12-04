@@ -16377,6 +16377,9 @@ well wide." Checks 452-458 (docs/ios.md, all not done yet). Built on `ios` from 
 
 ### File > Save changes ⌘S (455)
 
+(U4b: with the album editor in front, ⌘S is its foot's own Apply - "The Mac editor's keys (U4b)". Server settings'
+rule below is unchanged, and wins while one of its pages is in front.)
+
 - **Core's MacMenu** has a new command, `saveChanges`: **Save changes** (`ServerSettings.save`, the save bar's own
   word), ⌘S, in File under Import EQ File… and a divider. Its rule is `tabs && !nowPlaying && serverSettings &&
   saveOpen`. The State's two new facts:
@@ -22673,6 +22676,8 @@ left them.
   "Select tracks to edit only those." and **See a file's every tag…**. A click selects a row; its checkbox ticks it; a
   double-click (or Return) opens the file's every tag in a sheet (MacTrackTags: the inspector's groups, the pictures
   inside it, every raw tag in the readout face; Edit this track ticks that track alone, once the sheet has gone).
+  (U4b replaced these clicks: a click anywhere on a row ticks it, the box is drawn, and a double-click opens nothing -
+  "The Mac editor's keys (U4b)".)
   VoiceOver: a row is "Track 3, Shoot to Thrill, 5:17, checked" (`EditAlbumPage.Words.tagRow` - "selected" is
   VoiceOver's for the row the list has selected), its actions Select or Deselect and See a file's every tag…. Beside it
   (under it in one column - the Release tab's 620) the editor in a box whose legend says
@@ -22734,7 +22739,8 @@ row's VoiceOver words, the table's columns, Artwork's lines and Compare with thi
 saved is replaced, Delete's rows and who holds it - and, since the review, `selectAll`, `asksFirst`, `afterRead`,
 `deleteFoot`, `folderPages`, `bridgeRelease` and `coverPointer` ("After review"). EditAlbumPageTests: the strip's case
 and the new `onlyTheTickedRowsAreEdited`, `tagsWords`, `artworkAndLyricsWords` and `whatADeleteTakesIsSaidInRows` (and
-the review's four). The app's verb is **Select** (TagEditWords.select): the drawings' "Tick" is in no word.
+the review's four). The app's verb is **Select** (TagEditWords.select): the drawings' "Tick" is in no word. (U4b: on
+the Mac the line is "Tick tracks to edit only those." - App Design's answer 5, "The Mac editor's keys (U4b)".)
 
 **The words fixtures** (by hand, never DEADWAX_WORDS_WRITE): iphone.json and mac.json gain
 `EditAlbumPage.Words.tagsNote` and `EditAlbumPage.Words.seeFullSize` (new words, device-aware from birth - added as the
@@ -31175,7 +31181,7 @@ App Design's answers of 3 Dec (deadwax-plans/u4-build.md, "App Design's answers 
 copied to deadwax-plans/mac-redesign/MacEditorRelease.dc.html - the written answers win where the two differ) on the
 Mac's Edit album, its Release tab and its foot. The Mac only: the phone's Edit album draws none of it (answer 15,
 test_ios_edit_release_look.py's test_the_phone_is_as_it_was). U4b - ticking in Tags, Select All, ⌘S, ⌘1-⌘5, ⌘[ ⌘],
-right-click, MacColumnList's `clicked` hook - is not in this slice.
+right-click, MacColumnList's `clicked` hook (built in U4b as `ticks`) - is not in this slice.
 
 ### What it does
 
@@ -32439,7 +32445,7 @@ The phone changes in nothing: its Tags, its foot and its words are as they were,
 | what | on the Mac | where |
 | --- | --- | --- |
 | a click in Tags | ticks the row or unticks it, anywhere on it; ⌘-click the same; the row clicked becomes the anchor | MacColumnList's `ticks`, MacTagsTab's `tick`, Core's `EditAlbumPage.clicked` |
-| ⇧-click in Tags | every row from the anchor to this one, in the order drawn, given the anchor's tick - click 2 ticks it, ⇧-click 6 ticks 2-6 whether or not 6 was; the anchor kept; no anchor (or one no longer drawn) a plain click | `EditAlbumPage.clicked` |
+| ⇧-click in Tags | every row from the anchor to this one, in the order drawn, given the anchor's tick - click 2 ticks it, ⇧-click 6 ticks 2-6 whether or not 6 was; the anchor kept; no anchor (or one no longer drawn) a plain click. (The fix round) The tick the anchor's own click left, the anchor set only as its ticks land; Select All, Deselect All and Edit this track… drop it; a ⌃-click ticks nothing | `EditAlbumPage.clicked`, `EditAlbumPage.ticks` |
 | the look | ticked rows in the selection's look (`.row.on`); the cursor - the row last clicked, or reached with ↑ ↓ - with the edge alone over its own ground; the box a drawn `DWCheckMark`, no control of its own | MacColumnList's `line`, MacTagsTab's column 0 |
 | Return, See a File's Every Tag… | open the cursor's row; a double-click opens nothing (its second click ticks nothing: `click.count == 1`) | MacTagsTab |
 | one question per run | a ⇧-click's run, or Select All, over typed work for other tracks asks "Discard changes?" once - one answer, through `choose` | MacTagsTab |
@@ -32527,7 +32533,8 @@ The phone changes in nothing: its Tags, its foot and its words are as they were,
    SwiftUI's single tap also fires for a double-click's second click (ticking it back) is not known without a Mac:
    check 873 asks.
 3. **The anchor** is the row of the last click without ⇧ (⌘ included), let go with the tab's model; a ⇧-click with no
-   anchor, or one the files read again no longer hold, is a plain click and sets one.
+   anchor, or one the files read again no longer hold, is a plain click and sets one. (Changed by "U4b's review: the
+   fix round": it lands with its ticks and carries its click's tick.)
 4. **⌘S's words where there is no Apply** (Artwork, Lyrics, Delete; Release once Apply is Next Album) are "Apply",
    dimmed - the editor's verb, never Save Changes over an editor.
 5. **The editor's View items are always drawn**, dimmed with no editor in front - as Row Size's and the panels' are,
@@ -32617,3 +32624,113 @@ tap fires for each click of a double-click (873); that NavigationStack's push an
 onDisappear, so the menus let it go under an album page opened from a right-click (876, 879); whether a plain ⌘[ went
 Back anywhere before (877); VoiceOver's row action and VO-Shift-M on a folder row (880); and the notice's place for
 "Navidrome doesn't have this album yet." (878).
+
+## U4b's review: the fix round (3 Dec, night)
+
+deadwax-plans/u4-build.md "U4b: the review's fix round, App Design's word (3 Dec, night)", over U4b's commit
+(b0037ecc). Why: U4b's one review found checks 870 and 871 that couldn't pass as written (870's Deselect All with 2-6
+ticked, which the foot offers only with every track ticked; 871's "only 2 is ticked" after 870 left 5 and 6), a ⇧-range
+anchor that a click turned down by Keep Editing still moved, and that took the anchor row's tick as the ⇧-click found
+it, the guide saying "Marked fine" of a list that never says it, and two check lines missing.
+
+### What changed
+
+- **The anchor lands with its ticks** (MacTagsTab's `choose`). `tick` no longer sets it: `choose` commits
+  `anchor = next.anchor` beside `tags.selection`, after the question's `return`, so a click parked behind "Discard
+  changes?" and turned down by Keep Editing moves nothing. The ticks waiting (`discarding`, and `picked` for Edit this
+  track…) carry the anchor they would leave: Core's `EditAlbumPage.Ticks`, the ticks and the anchor together.
+- **It carries its click's tick** (Core's `EditAlbumPage.TickAnchor`, `clicked`): a plain click - or a ⌘-click - leaves
+  the row and the tick it left it with, and a ⇧-click's run takes that tick, never `ticked.contains(anchor)` read at
+  ⇧-click time.
+- **A change of every track drops it** (App Design's addition; Core's `EditAlbumPage.ticks(after:in:ticked:anchor:)`
+  over `TickChange`, which every change of the Mac's ticks now goes through): Select All and Deselect All (`.all`)
+  land with no anchor, so the next ⇧-click is a plain click - click 2, Select All, Deselect All, ⇧-click 6: 6 alone.
+  Edit this track… (`.only`) too - decided here: it replaces the whole selection as Select All does, and a ⇧-click
+  after it running from a row the click before it left would be no run anyone asked for.
+- **A ⌃-click ticks nothing** (decided here, so 878's new line holds): with ⌃ held, Core's `clicked` returns the ticks
+  and the anchor as they were - the Mac's right-click, should Catalyst hand a ⌃-click to the row's tap at all. A
+  right-click proper is the secondary button's, which SwiftUI's tap isn't (assumed, not seen).
+- **Docs** (docs/ios.md): the guide's Tags paragraph - the tick your click left, a click taken back with Keep Editing
+  not counting, Select All and Deselect All starting afresh, a ⌃-click ticking nothing; the right-click's It's Fine as
+  It Is - Marked fine is Needs a look's row alone, Edit an Album's list losing the issue count (EditAlbumPage.mark
+  holds no session mark); the checks' album needs eight tracks; 870 Select All then Deselect All, and the afresh line;
+  871 from none ticked, with scenario A; 878 a right-click or ⌃-click on a track; 879 Edit an Album's list's row; 881
+  everything else clicked as before, the reader being window-wide.
+
+Scenario A, as built: click 2 (no typed work - it lands, the anchor 2, ticked); type in Genre; click 5 - "Discard
+changes?", Keep Editing - nothing lands, the anchor still 2, ticked; ⇧-click 8 - 2 to 8, asked once more, the same
+question as any tick change over typed work; Discard - 2 to 8 ticked.
+
+Left as they are (App Design): the menu watching `tags.draft` (a redraw at each key), View's two Lyrics items, and the
+editor's items not dimmed under Delete's question (a confirmation dialog, not a sheet - MacRefresh never sees it).
+
+### Read again, with fresh eyes
+
+The coordinator's list of what the review didn't read: MacReleaseTab, MacArtworkTab, MacLyricsTab and MacDeleteTab in
+full; Core's MacTable; Routes' `open`, `openAlbum` and `followed`; and this file's sections U4b leans on - slice 7's
+"File > Save changes ⌘S (455)", R11's Tags, U4a.
+
+- **Stale, left for the coordinator** (not U4b's code): MacReleaseTab.swift's `compare` says "the comparison opened
+  over the page (MacEditWindow's sheet)" - the sheet is MacAlbumEditor's since R12 (`.appSheet(item: $sheet` there;
+  MacArtworkTab's own `compare` says so). A comment alone.
+- **Stale, pointed here**: slice 7's ⌘S section (⌘S is the editor's Apply with the editor in front), R11's Tags clicks
+  and its "Tick" in no word, U4a's "MacColumnList's `clicked` hook" (built as `ticks`) - each now says so in a line.
+- **Right, as U4b has it**: Open Album is AppNavigation.openAlbum - Now Playing closed, a moved album's id followed
+  (`followed`), pushed on the tab shown (Settings', from either list) and never twice on top. The foot's Release and
+  Tags Apply call exactly `model.apply()` and `model.applyTags()`, as ⌘S does - no confirmation of their own to skip.
+  Release's Tracks box is a MacColumnList with no `ticks`, so its clicks are as before. Compare covers and a file's
+  every tag are sheets one level down (MacSheet), so `editorInFront` is nil under them. Lyrics and Delete take no key
+  of their own; Delete Permanently's question is DeleteButton's, never a key's.
+- **MacTable**: `clicked` makes a count of 2 or more `.open`, and MacColumnList hears the double click as a
+  simultaneous gesture beside the single tap - so whether a double-click's second click also arrives as a single tap
+  is SwiftUI's, unseen (check 873, as before).
+
+### Tests
+
+- Core: EditAlbumPageTests' `aClickTicksAndShiftClickGivesTheRangeTheAnchorsState` (each anchor with its tick; ⌥ alone
+  no range) and `theAnchorCarriesItsClicksTickAndABulkChangeDropsIt` (new: the carried tick both ways, scenario A,
+  ⌃-click with ⇧ and ⌘, Select All then Deselect All, the afresh ⇧-click, Edit this track…, `ticks` over a click being
+  `clicked`).
+- Python: test_ios_edit_parts_look.py - `choose` takes Ticks and commits the anchor after the question's return;
+  `tick` sets no anchor; Select All and Edit this track… through `EditAlbumPage.ticks`.
+
+### Mutations
+
+Each applied to the real file, the test named run, the file put back byte for byte (its sha256 checked) - 10, every
+one caught.
+
+Core (`swift test --filter`):
+
+1. The run takes the anchor row's tick as the ⇧-click finds it (`ticked.contains(anchor.row)`) -
+   theAnchorCarriesItsClicksTickAndABulkChangeDropsIt.
+2. A plain click's anchor always carrying a tick - aClickTicksAndShiftClickGivesTheRangeTheAnchorsState.
+3. Select All and Deselect All keeping the anchor - theAnchorCarriesItsClicksTickAndABulkChangeDropsIt.
+4. Edit this track… keeping the anchor - the same.
+5. A ⌃-click ticking (the ⌃ line dropped) - the same.
+
+App (pytest, test_ios_edit_parts_look.py):
+
+1. The anchor committed before the question, while the ticks wait - test_a_click_ticks_a_tags_row_and_shift_click_gives_a_run_the_anchors_tick.
+2. The anchor set by the click itself, in `tick` - the same.
+3. The anchor never committed as the ticks land - the same.
+4. Select All by the phone's rule alone, keeping the anchor - the same.
+5. Edit this track… keeping the anchor - test_edit_this_track_is_chosen_once_the_sheet_has_gone.
+
+### Checks run
+
+On this commit's tree, after every mutation was put back:
+
+- `swift test` of the whole package (DeadwaxKit): 2984 tests, all passing; the six known issues StreamingATaggedCopyTests'
+  own, as before.
+- Both unsigned builds, through build-locked.sh: the Mac Catalyst Release arm64 build and the iPhone Debug build, BUILD
+  SUCCEEDED, with no warning but AppIntents' metadata line; the project file unchanged.
+- ios/scripts/check_project.py: ok.
+- pyflakes on src and tests: clean.
+- The full pytest: 6987 passed, 1 skipped.
+- Every sim (100), Node 22: all passing.
+
+### Not verified
+
+Nothing ran on the Mac or a phone. Beyond U4b's list: how Catalyst hands over a ⌃-click - to the row's tap with ⌃ in
+`modifierFlags` (Core drops it) or as a secondary click (no tap) - either way no tick, neither seen (878); and 881's
+window-wide reader beside the player's controls, the queue's drag, text selection and scrolling.

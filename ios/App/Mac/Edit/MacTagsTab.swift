@@ -18,8 +18,10 @@ import UIKit
 ///
 /// (U4b - notes/ios.md "The Mac editor's keys (U4b)"; App Design's answer 5) A click anywhere on a row ticks it - or
 /// unticks it - and so does a ⌘-click; a ⇧-click gives every row from the last row clicked (the anchor) to this one the
-/// anchor's state (EditAlbumPage.clicked), one answer, so typed work for another set of tracks asks "Discard changes?"
-/// once. Ticked rows are drawn in the selection's look; the row last clicked or reached with ↑ ↓ is the cursor, its
+/// tick that click left it with (EditAlbumPage.clicked), one answer, so typed work for another set of tracks asks
+/// "Discard changes?" once. (U4b's review) The anchor lands with the ticks, never before: a click "Keep Editing" turns
+/// down moves nothing; Select All, Deselect All and Edit this track… drop it (EditAlbumPage.ticks); a ⌃-click ticks
+/// nothing. Ticked rows are drawn in the selection's look; the row last clicked or reached with ↑ ↓ is the cursor, its
 /// edge alone, and Return and See a file's every tag… open it - a double-click opens nothing (its first click ticks).
 /// Under the list, Select All - Deselect All once every track is ticked, the phone's words - through the same
 /// question. Space stays Play/Pause.
@@ -37,16 +39,18 @@ struct MacTagsTab: View {
     @FocusState private var focused: String?
     /// The row selected: the one See a file's every tag… opens.
     @State private var selected: String?
-    /// The ticks waiting on "Discard changes?": the selection they would make - only while the question is up (a sheet
-    /// coming up, or the tab's model held anew, clears it: R11's review).
-    @State private var discarding: Set<String>?
+    /// The ticks waiting on "Discard changes?": the selection they would make - (U4b's review) and the anchor that lands
+    /// with them - only while the question is up (a sheet coming up, or the tab's model held anew, clears it: R11's
+    /// review).
+    @State private var discarding: EditAlbumPage.Ticks?
     /// The file whose every tag is shown, in a sheet.
     @State private var everyTag: EveryTag?
     /// (R11's review) Edit this track…'s pick, waiting for the sheet to have gone: SwiftUI drops a question raised over
     /// a sheet on its way down, so "Discard changes?" is asked from the sheet's onDismiss.
-    @State private var picked: Set<String>?
-    /// (U4b) The row a ⇧-click's range runs from: the last one clicked without ⇧.
-    @State private var anchor: String?
+    @State private var picked: EditAlbumPage.Ticks?
+    /// (U4b) The row a ⇧-click's range runs from: the last one clicked without ⇧ - (U4b's review) with the tick its
+    /// click left it, set only as that click's ticks land (`choose`).
+    @State private var anchor: EditAlbumPage.TickAnchor?
     /// (U4b) The editor as the menus reach it: told while "Discard changes?" is up here.
     @Environment(MacEditorKeys.self) private var keys: MacEditorKeys?
 
@@ -128,7 +132,8 @@ struct MacTagsTab: View {
         }) { (shown: EveryTag) in
             NavigationStack {
                 MacTrackTags(model: model, tags: tags, filename: shown.filename) {
-                    picked = [shown.filename]
+                    picked = EditAlbumPage.ticks(after: .only(shown.filename), in: fileNames, ticked: tags.selection,
+                                                 anchor: anchor)
                     everyTag = nil
                 }
                 .toolbar {
@@ -144,22 +149,21 @@ struct MacTagsTab: View {
 
     // MARK: the ticks
 
-    /// A track clicked - ticked or unticked, or (U4b) with ⇧ a range given the anchor's state (EditAlbumPage.clicked,
-    /// in the order the rows are drawn): the selection it makes, through "Discard changes?" when the editor would edit
-    /// another set of tracks over typed work - once for a range.
+    /// A track clicked - ticked or unticked, or (U4b) with ⇧ a range given the anchor's tick (EditAlbumPage.ticks, in
+    /// the order the rows are drawn): the selection it makes and its anchor, through "Discard changes?" when the editor
+    /// would edit another set of tracks over typed work - once for a range.
     private func tick(_ name: String, keys held: MacMenu.Modifiers = [], names: [String]) {
-        let made = EditAlbumPage.clicked(name, keys: held, in: MacTable.rows(lines), ticked: tags.selection,
-                                         anchor: anchor)
-        anchor = made.anchor
-        choose(made.ticked, names: names)
+        choose(EditAlbumPage.ticks(after: .click(name, keys: held), in: MacTable.rows(lines), ticked: tags.selection,
+                                   anchor: anchor), names: names)
     }
 
     /// The selection made - and the editor set to its tracks (every track with none ticked). Over typed work for another
     /// set it waits on "Discard changes?" (`discard`: answered; EditAlbumPage.asksFirst) - and with a sheet up, for the
-    /// sheet to have gone (`picked`, its onDismiss): a question raised over it would never show.
-    private func choose(_ next: Set<String>, names: [String], discard: Bool = false) {
-        let targets = EditAlbumPage.tagTargets(names, ticked: next)
-        if !discard && EditAlbumPage.asksFirst(names, ticked: next, editing: tags.editing, typed: tags.unsaved) {
+    /// sheet to have gone (`picked`, its onDismiss): a question raised over it would never show. (U4b's review) The
+    /// anchor is committed here, with the ticks, as they land - never while they wait: Keep Editing leaves it as it was.
+    private func choose(_ next: EditAlbumPage.Ticks, names: [String], discard: Bool = false) {
+        let targets = EditAlbumPage.tagTargets(names, ticked: next.ticked)
+        if !discard && EditAlbumPage.asksFirst(names, ticked: next.ticked, editing: tags.editing, typed: tags.unsaved) {
             if everyTag != nil {
                 picked = next
             } else {
@@ -167,7 +171,8 @@ struct MacTagsTab: View {
             }
             return
         }
-        tags.selection = next
+        tags.selection = next.ticked
+        anchor = next.anchor
         tags.edit(targets)
     }
 
@@ -295,7 +300,9 @@ struct MacTagsTab: View {
         let all = EditAlbumPage.allTicked(names, tags.selection)
         return HStack(spacing: 8) {
             Button((all ? EditAlbumPage.Words.deselectAll : EditAlbumPage.Words.selectAll).titled) {
-                choose(EditAlbumPage.selectAll(names, tags.selection), names: names)
+                // (U4b's review) every track at once: the anchor dropped as the ticks land
+                choose(EditAlbumPage.ticks(after: .all, in: names, ticked: tags.selection, anchor: anchor),
+                       names: names)
             }
             .buttonStyle(DWButtonStyle(size: .small))
             .accessibilityLabel(all ? TagEditWords.deselectAll : TagEditWords.selectAll)

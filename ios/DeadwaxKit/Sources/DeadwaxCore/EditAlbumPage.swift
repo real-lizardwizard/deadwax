@@ -156,27 +156,80 @@ public enum EditAlbumPage {
         allTicked(files, ticked) ? [] : Set(files)
     }
 
+    /// (U4b's review, App Design) Where a ⇧-click's run starts on the Mac's Tags: the row of the last plain click whose
+    /// ticks landed, and the tick that click left it with - the run takes that tick, never the row's as the ⇧-click
+    /// finds it.
+    public struct TickAnchor: Sendable, Equatable {
+        public var row: String
+        public var ticked: Bool
+
+        public init(row: String, ticked: Bool) {
+            self.row = row
+            self.ticked = ticked
+        }
+    }
+
+    /// (U4b's review) The Mac's ticks in Tags after a change, and the anchor that lands with them: the page holds both
+    /// until they land, so a change "Keep Editing" turns down moves neither (MacTagsTab.choose).
+    public struct Ticks: Sendable, Equatable {
+        public var ticked: Set<String>
+        public var anchor: TickAnchor?
+
+        public init(ticked: Set<String>, anchor: TickAnchor?) {
+            self.ticked = ticked
+            self.anchor = anchor
+        }
+    }
+
+    /// (U4b's review) A change of the Mac's ticks in Tags.
+    public enum TickChange: Sendable, Equatable {
+        /// A click on a row, with the keys held as it went down (`clicked`).
+        case click(String, keys: MacMenu.Modifiers)
+        /// Select All - or Deselect All, once every track is ticked (`selectAll`).
+        case all
+        /// Edit this track…: that track ticked alone.
+        case only(String)
+    }
+
+    /// (U4b's review, App Design) The ticks a change leaves, and its anchor (`order` the rows as drawn - every track).
+    /// A click is `clicked`'s. A change of every track's tick at once - Select All, Deselect All, Edit this track… -
+    /// starts afresh: no anchor, so the next ⇧-click is a plain click (click 2, Select All, Deselect All, ⇧-click 6:
+    /// 6 alone is ticked).
+    public static func ticks(after change: TickChange, in order: [String], ticked: Set<String>,
+                             anchor: TickAnchor?) -> Ticks {
+        switch change {
+        case .click(let row, let keys):
+            return clicked(row, keys: keys, in: order, ticked: ticked, anchor: anchor)
+        case .all:
+            return Ticks(ticked: selectAll(order, ticked), anchor: nil)
+        case .only(let row):
+            return Ticks(ticked: [row], anchor: nil)
+        }
+    }
+
     /// (U4b, App Design's answer 5) A click on a Mac Tags row, as `keys` held it (`order` the rows as drawn): the ticks
     /// it leaves and the anchor it leaves for the next ⇧-click. A click - or a ⌘-click, the same - turns the row's tick
-    /// over and makes it the anchor. A ⇧-click with an anchor still drawn gives every row from the anchor to this one the
-    /// state the anchor's row has now - the one the last plain click left it in: click 2 ticks it, ⇧-click 6 ticks 2 to 6
-    /// whether or not 6 was ticked - and keeps the anchor, so a second ⇧-click moves the range's far end. One answer for
-    /// the range, so the page asks "Discard changes?" once for it (MacTagsTab.choose).
+    /// over and makes it the anchor, carrying the tick it left (U4b's review). A ⇧-click with an anchor still drawn
+    /// gives every row from the anchor to this one the anchor's carried tick: click 2 ticks it, ⇧-click 6 ticks 2 to 6
+    /// whether or not 6 was ticked - and keeps the anchor, so a second ⇧-click moves the run's far end. One answer for
+    /// the run, so the page asks "Discard changes?" once for it (MacTagsTab.choose). (U4b's review) A ⌃-click is the
+    /// Mac's right-click: it ticks nothing and leaves the anchor where it was.
     public static func clicked(_ row: String, keys: MacMenu.Modifiers, in order: [String], ticked: Set<String>,
-                               anchor: String?) -> (ticked: Set<String>, anchor: String) {
-        if keys.contains(.shift), let anchor, let from = order.firstIndex(of: anchor),
+                               anchor: TickAnchor?) -> Ticks {
+        if keys.contains(.control) { return Ticks(ticked: ticked, anchor: anchor) }
+        if keys.contains(.shift), let anchor, let from = order.firstIndex(of: anchor.row),
            let to = order.firstIndex(of: row) {
             let range = order[min(from, to)...max(from, to)]
-            let on = ticked.contains(anchor)
             var next = ticked
             for name in range {
-                if on { next.insert(name) } else { next.remove(name) }
+                if anchor.ticked { next.insert(name) } else { next.remove(name) }
             }
-            return (next, anchor)
+            return Ticks(ticked: next, anchor: anchor)
         }
         var next = ticked
-        if next.contains(row) { next.remove(row) } else { next.insert(row) }
-        return (next, row)
+        let on = !next.contains(row)
+        if on { next.insert(row) } else { next.remove(row) }
+        return Ticks(ticked: next, anchor: TickAnchor(row: row, ticked: on))
     }
 
     /// (R11's review) A tick on the Mac (or Edit this track…) over typed work for another set of tracks: "Discard

@@ -651,8 +651,10 @@ The rest of the differences:
     fields for the ones ticked (**Edit 3 Tracks**, or all of them with none ticked), **Apply to 3 Tracks** at the foot,
     and **See a File's Every Tag…** (or Return) for everything in the file of the row you last clicked. A click
     anywhere on a row ticks it, or unticks it - ⌘-click too - and a ticked row is drawn as a selected one; ⇧-click
-    gives every row from the one you last clicked to this one that row's tick, so click 2 and ⇧-click 6 ticks 2 to 6;
-    **Select All** beside See a File's Every Tag… ticks every track (**Deselect All** once they all are). The row you
+    gives every row from the one you last clicked to this one the tick your click left that row with, so click 2 and
+    ⇧-click 6 ticks 2 to 6 (a click you took back with **Keep Editing** doesn't count, and after Select All or
+    Deselect All a ⇧-click is a plain click); **Select All** beside See a File's Every Tag… ticks every track
+    (**Deselect All** once they all are). A right-click or a ⌃-click on a track ticks nothing. The row you
     last clicked, or reached with ↑ ↓, keeps an edge round it; a double-click opens nothing, and Space is still Play or
     Pause. "Tick tracks to edit only those." says so under them. **Artwork** the Cover box
     (**Get Cover**, **Compare with This Pressing…**) and the CD art box (**Get CD Art**); **Lyrics** the count and **Get
@@ -665,9 +667,9 @@ The rest of the differences:
     Navidrome doesn't list the album yet, "Navidrome doesn't have this album yet." is said over the player bar, as a
     short failure is. Copy Path copies the folder's path under the library, the words the editor's header shows. It's
     Fine as It Is (with Edit albums and Look after the library) marks fine the folder's issues still outstanding -
-    without opening it: its row says Marked fine, and the sidebar's count follows - and is dimmed with none, while
-    deadwax can't be reached, or while the editor is writing to that folder. The list of tracks in Tags has no
-    right-click: its clicks are its ticks.
+    without opening it: in Needs a look its row says Marked fine, in Edit an Album's list its issue count leaves the
+    row, and the sidebar's count follows - and is dimmed with none, while deadwax can't be reached, or while the editor
+    is writing to that folder. The list of tracks in Tags has no right-click: its clicks are its ticks.
   - **Release, on the Mac** (the phone's Release is as it was). **The foot's line** beside Revert and Apply says the
     most pressing thing: what went wrong with an Apply, or with working out what it would do (red); after an Apply that
     ended with problems, "1 problem - see What Apply Does" (amber, never green); what an Apply did (green); the
@@ -9611,9 +9613,9 @@ it.
 
 Edit album on the Mac by mouse and keyboard, as App Design answered it on 3 Dec, with James's "Yes, step albums" - see
 [The Mac app](#the-mac-app), Managing on a big screen. The phone's Edit album is not changed. The Mac on macOS 15 or
-later, any deadwax, with an account that has Edit albums and Look after the library. Have an album with six tracks or
-more whose tags you don't mind changing and changing back, one of two discs, a folder with no tags, and four albums in
-Needs a look.
+later, any deadwax, with an account that has Edit albums and Look after the library. Have an album with eight tracks
+or more whose tags you don't mind changing and changing back, one of two discs, a folder with no tags, and four albums
+in Needs a look.
 
 - **869 A click ticks.** **Not done yet.** Settings > Manage > Edit an Album, the album, Tags. Under the tracks:
   "Tick tracks to edit only those." Click track 3 - on its title, its length, its box, anywhere on the row: it's ticked,
@@ -9621,12 +9623,15 @@ Needs a look.
   an edge round it - the row you last clicked. ⌘-click track 4: ticked, as a click does. ↑ and ↓ move the edge and tick
   nothing.
 - **870 Shift-click.** **Not done yet.** With none ticked, click track 2, then ⇧-click track 6: 2 to 6 are ticked.
-  **Deselect All**; click track 6, click track 2, then ⇧-click track 6: still 2 to 6, and 6 stays ticked. Click track 4
-  (it unticks), then ⇧-click track 1: 1 to 4 are unticked, 5 and 6 as they were. On the album of two discs, ⇧-click
-  across a disc's heading: the rows on both sides of it are ticked. Say whether each felt as a Mac list's ⇧-click does.
-- **871 One question for a run.** **Not done yet.** Tick track 2, change Genre, then ⇧-click track 6: **Discard
-  changes?** is asked once. **Keep Editing**: only 2 is ticked, your Genre still there. ⇧-click 6 again and **Discard**:
-  2 to 6 are ticked, the fields at what those tracks share.
+  **Select All**, then **Deselect All**; click track 6, click track 2, then ⇧-click track 6: still 2 to 6, and 6 stays
+  ticked. Click track 4 (it unticks), then ⇧-click track 1: 1 to 4 are unticked, 5 and 6 as they were. **Select All**,
+  **Deselect All**, then ⇧-click track 6: 6 alone is ticked - Select All and Deselect All start afresh, so the
+  ⇧-click after them is a plain click. On the album of two discs, click a track, then ⇧-click across a disc's heading:
+  the rows on both sides of it are ticked. Say whether each felt as a Mac list's ⇧-click does.
+- **871 One question for a run.** **Not done yet.** With none ticked, click track 2, change Genre, then ⇧-click track
+  6: **Discard changes?** is asked once. **Keep Editing**: only 2 is ticked, your Genre still there. Click track 5:
+  asked again - **Keep Editing**, and 5 stays unticked. ⇧-click track 8: asked once more, and **Discard**: 2 to 8 are
+  ticked - the run from 2, the last click you kept, not from 5 - the fields at what those tracks share.
 - **872 Select All.** **Not done yet.** Beside **See a File's Every Tag…**: **Select All**. Click it - every track is
   ticked, the box says **Edit 10 Tracks** (your count), and the button says **Deselect All**; click that - none. With
   something typed, either asks **Discard changes?** first. Make the window narrow: the line moves over the two
@@ -9657,18 +9662,19 @@ Needs a look.
   folder still picked. Copy Path, then paste into TextEdit: the folder's path as the editor's header shows it. The
   folder with no tags: no Open Album. A folder deadwax filed a moment ago, before Navidrome scanned it: "Navidrome
   doesn't have this album yet." over the player bar - say whether that's where you'd look for it. In Tags, a
-  right-click on a track offers nothing.
+  right-click or a ⌃-click on a track offers nothing and ticks nothing.
 - **879 It's Fine as It Is from the list.** **Not done yet.** In Needs a look, right-click an album that isn't open,
-  **It's Fine as It Is**: its row says **Marked fine** without opening it, and the sidebar's count drops by one. On
-  the album open beside the list it does what the foot's It's Fine as It Is does. An album marked fine already:
-  dimmed. Type in the open album, then right-click another album > **Open Album**, then Back: Needs a look as you left
+  **It's Fine as It Is**: its row says **Marked fine** without opening it, and the sidebar's count drops by one. In
+  Edit an Album's list, the same on a folder with issues that isn't open: its issue count leaves the row. On the
+  album open beside the list it does what the foot's It's Fine as It Is does. An album marked fine already: dimmed. Type in the open album, then right-click another album > **Open Album**, then Back: Needs a look as you left
   it, the album still open with what you typed.
 - **880 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5). A row of Tags: VO-Space ticks it, and it says
   "checked"; **Select All** is read as "Select every track". On a folder's row in Edit an Album's list: VO-Shift-M
   opens the right-click's three items.
-- **881 Both phones and the Mac.** **Not done yet.** On the Mac: 869 to 880. On Green Anole, then on Ethan's phone (or
-  "not done yet"): Edit album's Tags is as it was - a tap on a row ticks it, "Select tracks to edit only those." under
-  them, Select All at the foot.
+- **881 Both phones and the Mac.** **Not done yet.** On the Mac: 869 to 880 - and everything else you click is as it
+  was, since what reads the keys held with a click watches the whole window: the player's controls, dragging a song in
+  the queue, selecting text, scrolling. On Green Anole, then on Ethan's phone (or "not done yet"): Edit album's Tags is
+  as it was - a tap on a row ticks it, "Select tracks to edit only those." under them, Select All at the foot.
 
 ## What it can't do yet
 
