@@ -93,6 +93,13 @@ public enum MacTable {
         return selected
     }
 
+    /// (U6a - notes/ios.md "The Mac's keys and selection (U6a)") The row a list takes the keyboard on from its page's
+    /// Find (Return, ↓): the selection while it is still listed, else the first row - nil in an empty list, which takes
+    /// nothing (the field keeps the cursor).
+    public static func entering<ID: Hashable>(_ selected: ID?, in rows: [ID]) -> ID? {
+        kept(selected, in: rows) ?? rows.first
+    }
+
     /// What a click does.
     public enum Click<ID: Hashable & Sendable>: Hashable, Sendable {
         /// A click selects the row.

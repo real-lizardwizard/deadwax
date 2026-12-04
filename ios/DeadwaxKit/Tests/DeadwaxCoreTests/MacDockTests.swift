@@ -136,25 +136,37 @@ import Testing
         #expect(!MacDock.getStands(asked: nil, chosen: nil) && !MacDock.getStands(asked: nil, chosen: "re-1997"))
     }
 
-    @Test func escapeClosesThePanelAfterAFieldAndBeforeThePage() {
+    @Test func escapeClosesThePanelAfterAFieldAndASelectionAndBeforeThePage() {
         for shown in Self.every {
-            #expect(MacDock.escape(typing: true, shown: shown) == .field, "a field with the cursor first")
-            #expect(MacDock.escape(typing: false, shown: shown) == (shown == nil ? .page : .panel))
+            for selected in [false, true] {
+                #expect(MacDock.escape(typing: true, selected: selected, shown: shown) == .field,
+                        "a field with the cursor first")
+            }
+            // (U6a) then a selection the page in front lets go, whatever tab shows
+            #expect(MacDock.escape(typing: false, selected: true, shown: shown) == .selection)
+            #expect(MacDock.escape(typing: false, selected: false, shown: shown) == (shown == nil ? .page : .panel))
         }
         // the web's three as MacFrame has them
         for panel in MacFrame.Panel.allCases {
             let tab = MacDock.Tab.allCases.first { $0.panel == panel }
             for typing in [false, true] {
-                #expect(MacDock.escape(typing: typing, shown: tab) == MacFrame.escape(typing: typing, panel: panel))
+                for selected in [false, true] {
+                    #expect(MacDock.escape(typing: typing, selected: selected, shown: tab)
+                            == MacFrame.escape(typing: typing, selected: selected, panel: panel))
+                }
             }
         }
         // under the name its owners call it by, with the dock's tab: the same rule, the EQ's and Sources' too
         for shown in Self.every {
             for typing in [false, true] {
-                #expect(MacFrame.escape(typing: typing, panel: shown) == MacDock.escape(typing: typing, shown: shown))
+                for selected in [false, true] {
+                    #expect(MacFrame.escape(typing: typing, selected: selected, panel: shown)
+                            == MacDock.escape(typing: typing, selected: selected, shown: shown))
+                }
             }
         }
-        #expect(MacFrame.escape(typing: false, panel: MacDock.Tab.eq) == .panel, "the EQ's tab owns it as the others do")
+        #expect(MacFrame.escape(typing: false, selected: false, panel: MacDock.Tab.eq) == .panel,
+                "the EQ's tab owns it as the others do")
     }
 
     @Test func theQueueEndingTakesQueueAndInfoWithoutASelection() {

@@ -28,6 +28,8 @@ struct MacFolderList: View {
     let rowMenu: MacFolderRowHost
 
     @Environment(\.macRowSize) private var rowSize
+    /// (U6a) One more each time Find hands the list the keyboard (Return, ↓).
+    @State private var focusAsked = 0
 
     /// The columns, in the drawing's order.
     private enum Column: String {
@@ -40,7 +42,14 @@ struct MacFolderList: View {
         VStack(spacing: 0) {
             MacToolbar {
                 // (R10's review) words that fit the field's 114 points beside the switch; what it finds by its name
-                DWField(prompt: EditAlbumPage.Words.findFolders, text: $typed, spoken: EditWords.folderPrompt)
+                // (U6a) the page's Find: ⌘F's here, and Return and ↓ hand the list its keyboard - on its folder while
+                // it is listed, else its first, as ↑ and ↓ pick one; nothing found, and the field keeps the cursor
+                DWField(prompt: EditAlbumPage.Words.findFolders, text: $typed, spoken: EditWords.folderPrompt,
+                        find: FindHooks {
+                            guard scan.loaded, !rows.isEmpty else { return false }
+                            focusAsked += 1
+                            return true
+                        })
                     .help(EditWords.folderPrompt)
                 DWSegmented(options: EditAlbumPage.Shown.allCases,
                             words: { (option: EditAlbumPage.Shown) -> String in option.label },
@@ -83,8 +92,10 @@ struct MacFolderList: View {
                 .padding(16)
         } else {
             let columns = shownColumns
+            // (U6a) its folders named for type to select; its selection the editor's folder, never let go by Escape
             MacColumnList(columns: columns.map(column), rows: rows, key: "edit.folders",
-                          selected: $selected,
+                          named: { (album: ScanAlbum) -> String in album.album.isEmpty ? album.path : album.album },
+                          focusAsked: focusAsked, selected: $selected,
                           open: { (album: ScanAlbum) -> Void in selected = album.id },
                           // (U4b) its right-click - and (U7a) its cover's VoiceOver action, Show Cover Full Screen
                           menu: { (album: ScanAlbum) -> ModifiedContent<MacFolderRowMenu, FullSizeAction> in

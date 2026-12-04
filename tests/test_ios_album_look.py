@@ -357,7 +357,10 @@ def test_the_macs_columns_are_the_drawings():
     assert ("GeometryReader { (room: GeometryProxy) in let shown = Self.handed(width: Double(room.size.width), size: "
             "rowSize, kept: MacColumnStore.shared.kept(Self.list))") in lists
     # - (U5c) and its order from the header (tests/test_ios_mac_columns.py holds it)
+    # - (U6a) its rows named for type to select, its selection one Escape lets go, Find's Return its keyboard
+    #   (tests/test_ios_mac_keys.py holds them)
     assert ("MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true, sort: listSort, "
+            "named: { (playlist: Playlist) -> String in playlist.name }, letsGo: true, focusAsked: focusAsked, "
             "selected: $selected,") in lists
     assert "if shown.indices.contains(column) { cell(playlist, shown[column]) }" in lists
     assert ("MacListColumn(title: MacAlbumFacts.playlistTitle(column, device: Platform.device), width: "
@@ -374,8 +377,10 @@ def test_the_macs_columns_are_the_drawings():
     songs = flat(body(bare(source(MAC_ALBUM)), "private func songs(_ album: Album) -> some View {"))
     assert "let drawn = MacAlbumFacts.songLines(songs, headings: desk.model.headings)" in songs
     #? (U5a) its rules drag and its columns hide, kept on this Mac as one list for every album
+    #? (U6a) its songs named for type to select, and its selection let go by Escape and a click under the rows
     assert ("MacColumnList(columns: Self.columns, rows: rows, lines: drawn, controls: [Self.columns.count - 1], "
-            "key: \" \", hideable: true, selected: $selected,") in songs
+            "key: \" \", hideable: true, named: { (line: Line) -> String in line.song.title ?? \"\" }, letsGo: true, "
+            "selected: $selected,") in songs
     # the headings the phone's own (AlbumModel's headings, DiscHeadings'), drawn by the list as group rows
     model = flat(bare(source("Models/AlbumModel.swift")))
     assert "DiscHeadings" in model and "headings" in model

@@ -287,6 +287,8 @@ struct MacEditHolding: ViewModifier {
         content
             .keepsWindowOpen(holds)
             .navigationBarBackButtonHidden(holds)
+            // (U6a) and View > Back (⌘[) dimmed and refused meanwhile
+            .modifier(MacHoldsBack(held: holds))
             .onChange(of: holds, initial: true) { (_: Bool, now: Bool) -> Void in
                 guard model != nil else { return }
                 navigation.macEditHolding(now)

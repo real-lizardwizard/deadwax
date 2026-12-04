@@ -77,7 +77,9 @@ extension View {
         if AppBack.draws {
             preference(key: AppBackHidden.self, value: hidden)
         } else {
+            // (U6a) and on the Mac, View > Back (⌘[) dimmed and refused meanwhile (MacBackHold) - `self` on the iPhone
             navigationBarBackButtonHidden(hidden)
+                .holdsMacBack(hidden)
         }
     }
 

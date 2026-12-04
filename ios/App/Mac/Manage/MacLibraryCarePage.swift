@@ -394,10 +394,12 @@ private struct MacRunsBox: View {
         MacGroupBox(legend: LibraryCare.runsTitle, ground: DWPalette.bg) {
             VStack(alignment: .leading, spacing: 10) {
                 DWFieldRow(label: LibraryCare.narrowTo) {
+                    // (U6a) the page's Find: ⌘F's here, its words selected - with no list under it, Return and ↓ leave
+                    // the cursor where it is
                     DWField(prompt: LibraryCare.narrowPrompt, text: Binding(
                         get: { care.narrow },
                         set: { (typed: String) -> Void in care.narrow = typed }
-                    ), spoken: LibraryCare.narrowTo)
+                    ), spoken: LibraryCare.narrowTo, find: FindHooks { false })
                     .frame(maxWidth: MacCareLook.narrowWidth)
                 }
                 Text(LibraryCare.scopeNote(real: care.runs.real, inScope: snapshot.inScope, all: snapshot.all,

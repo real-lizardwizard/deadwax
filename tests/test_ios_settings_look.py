@@ -645,9 +645,13 @@ def test_the_macs_downloaded_keeps_the_first_ask_and_find():
     ask = flat(struct(code(APP / "Library" / "AlbumsScreen.swift"), "FirstAskCard"))
     assert "var macRoom = EdgeInsets()" in ask and ".padding(.bottom, 12) .padding(macRoom)" in ask
     # Find, as the Albums page's: at the toolbar's end, 230 wide - Core's rule (MacDownloaded.finds) on every row
+    #? (U6a) each the page's Find (find: FindHooks - tests/test_ios_mac_keys.py holds what it does), still 230 wide
     assert ("DWField(prompt: shown == .albums ? LibraryWords.findPlaceholder : LibrarySwitchWords.findPlaylists, text: "
-            "$typed) .frame(width: 230)") in page
-    assert "DWField(prompt: LibraryWords.findPlaceholder, text: $typed) .frame(width: 230)" in flat(code(APP / "Mac" / "Library" / "MacAlbumsPage.swift"))
+            "$typed, find: FindHooks { guard downloads.storeProblem == nil, finds(shelf) else { return false } "
+            "focusAsked += 1 return true }) .frame(width: 230)") in page
+    assert ("DWField(prompt: LibraryWords.findPlaceholder, text: $typed, find: FindHooks { guard library.layout == .list, "
+            "!rows.isEmpty else { return false } focusAsked += 1 return true }) .frame(width: 230)"
+            ) in flat(code(APP / "Mac" / "Library" / "MacAlbumsPage.swift"))
     assert "MacDownloaded.finds(typed, name: row.album?.name, artist: row.album?.artist)" in page
     assert "MacDownloaded.finds(typed, name: row.name)" in page
     assert "Find.noMatchText(\"albums\", typed: typed) : LibrarySwitchWords.noPlaylistMatch(typed)" in page

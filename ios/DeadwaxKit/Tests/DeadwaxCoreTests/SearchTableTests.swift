@@ -114,6 +114,12 @@ import Testing
         #expect(SearchTable.order(drawn, online: false)
                 == ["top|artist:ar-p", "top|album:nd-dummy", "artist:ar-p", "album:nd-dummy"])
         #expect(SearchTable.lineID(third, top: true) == "top|" + third.key)
+        // (U6a) type to select's names: each line's row's title, in the very order of its line - online or not
+        for online in [true, false] {
+            let names = SearchTable.names(drawn, online: online)
+            #expect(names.count == SearchTable.order(drawn, online: online).count)
+            #expect(names == [artist, dummy, artist, dummy, third].prefix(names.count).map(\.title), "\(online)")
+        }
     }
 
     @Test func theToolbarsHeadingAndWayToRequests() {

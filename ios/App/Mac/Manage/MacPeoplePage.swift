@@ -180,6 +180,8 @@ struct MacPeoplePage: View {
         .macStatus(MacStatusItems.Items(leading: Self.status(flow.view == .list ? flow.state : nil),
                                         trailing: Self.version(people.navidrome)))
         .navigationBarBackButtonHidden(flow.writing != nil)
+        // (U6a) and View > Back (⌘[) dimmed and refused while a write is out
+        .modifier(MacHoldsBack(held: flow.writing != nil))
         .editOutOfReach(!online && flow.state != nil)
         .pullToRefresh {
             await people.refresh()
@@ -274,7 +276,10 @@ struct MacPeoplePage: View {
         // the columns that keep the name its room at this width and Row Size
         let shown = Self.shown(width: Double(width), size: rowSize, kept: MacColumnStore.shared.kept(Self.list))
         return VStack(spacing: 0) {
-            MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list, selected: $selected,
+            // (U6a) its people named for type to select; its selection the person the page beside it shows, never let go
+            // by Escape
+            MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list,
+                          named: { (person: PeoplePerson) -> String in person.name }, selected: $selected,
                           open: { (person: PeoplePerson) -> Void in selected = person.id },
                           menu: { (_: PeoplePerson) -> EmptyModifier in EmptyModifier() }
             ) { (person: PeoplePerson, column: Int) in

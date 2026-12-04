@@ -37,6 +37,8 @@ struct MacDownloadedPage: View {
     @Environment(\.macRowSize) private var rowSize
     @State private var shown: MacDownloaded.Tab = .albums
     @State private var selected: String?
+    /// (U6a) One more each time Find hands the tab's list the keyboard (Return, ↓).
+    @State private var focusAsked = 0
     /// Find's words - the page's own, let go with a change of tab.
     @State private var typed = ""
     @State private var askingRemoveAll = false
@@ -112,7 +114,14 @@ struct MacDownloadedPage: View {
             } message: {
                 Text(shelf.removeAllMessage(downloads, server: server))
             }
-        DWField(prompt: shown == .albums ? LibraryWords.findPlaceholder : LibrarySwitchWords.findPlaylists, text: $typed)
+        // (U6a) the page's Find: ⌘F's here, and Return and ↓ hand the tab's list its keyboard - nothing found, and the
+        // field keeps the cursor
+        DWField(prompt: shown == .albums ? LibraryWords.findPlaceholder : LibrarySwitchWords.findPlaylists, text: $typed,
+                find: FindHooks {
+                    guard downloads.storeProblem == nil, finds(shelf) else { return false }
+                    focusAsked += 1
+                    return true
+                })
             .frame(width: 230)
     }
 
@@ -269,6 +278,16 @@ struct MacDownloadedPage: View {
         "downloaded.\(tab.rawValue)"
     }
 
+    /// (U6a) Find finds a row of the tab shown - read as Find's Return is pressed, never as the page is drawn.
+    private func finds(_ shelf: DownloadShelf) -> Bool {
+        if shown == .albums {
+            return Self.albums(shelf).contains { (row: AlbumRow) -> Bool in
+                MacDownloaded.finds(typed, name: row.album?.name, artist: row.album?.artist)
+            }
+        }
+        return Self.playlists(shelf).contains { (row: PlaylistRow) -> Bool in MacDownloaded.finds(typed, name: row.name) }
+    }
+
     @ViewBuilder private func content(albums all: [AlbumRow], playlists allPlaylists: [PlaylistRow]) -> some View {
         // (U5c) what Find finds, in the tab's order
         let albums = Self.ordered(all.filter { (row: AlbumRow) -> Bool in
@@ -306,9 +325,11 @@ struct MacDownloadedPage: View {
         } else if shown == .albums {
             let tab = MacDownloaded.Tab.albums
             let shownColumns = MacDownloaded.columns(tab)
-            // (U5c) its order from the header, every titled column - the tab's own
+            // (U5c) its order from the header, every titled column - the tab's own; (U6a) its rows named for type to
+            // select, its selection one Escape lets go, Find's Return its keyboard - both tabs
             MacColumnList(columns: columns(tab), rows: albums, key: Self.list(tab), hideable: true, sort: listSort(tab),
-                          selected: $selected,
+                          named: { (row: AlbumRow) -> String in row.album?.name ?? "" }, letsGo: true,
+                          focusAsked: focusAsked, selected: $selected,
                           open: { (row: AlbumRow) -> Void in open(row) },
                           menu: { (row: AlbumRow) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
                               // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
@@ -323,6 +344,7 @@ struct MacDownloadedPage: View {
             let tab = MacDownloaded.Tab.playlists
             let shownColumns = MacDownloaded.columns(tab)
             MacColumnList(columns: columns(tab), rows: playlists, key: Self.list(tab), hideable: true, sort: listSort(tab),
+                          named: { (row: PlaylistRow) -> String in row.name }, letsGo: true, focusAsked: focusAsked,
                           selected: $selected,
                           open: { (row: PlaylistRow) -> Void in navigation.open(.playlist(PlaylistRoute(id: row.id))) },
                           menu: { (row: PlaylistRow) -> PlaylistRightClick in

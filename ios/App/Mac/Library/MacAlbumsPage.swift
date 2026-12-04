@@ -45,6 +45,8 @@ struct MacAlbumsPage: View {
     @State private var typed = ""
     /// The row selected, by album id - in List alone.
     @State private var selected: String?
+    /// (U6a) One more each time Find hands the list the keyboard (Return, ↓).
+    @State private var focusAsked = 0
     /// The selected album's answer, asked once the selection rests: Play's songs.
     @State private var chosen: AlbumModel?
     /// (U5c) The Mac-only order - a header's that the Sort pop-up doesn't name, "songs:descending" - kept on this Mac
@@ -101,8 +103,10 @@ struct MacAlbumsPage: View {
             if library.layout == .list {
                 // (U5a) its rules drag and its columns hide, kept on this Mac - Yours and All one list
                 // (U5c) and its order from the header: every column, joined to the Sort pop-up's
+                // (U6a) its rows named for type to select, its selection one Escape lets go, Find's Return its keyboard
                 MacColumnList(columns: Self.columns, rows: rows, key: "albums", hideable: true, sort: listSort,
-                              selected: $selected,
+                              named: { (album: IndexAlbum) -> String in album.name ?? "" }, letsGo: true,
+                              focusAsked: focusAsked, selected: $selected,
                               open: { (album: IndexAlbum) -> Void in open(album) },
                               menu: { (album: IndexAlbum) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
                                   // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
@@ -194,7 +198,13 @@ struct MacAlbumsPage: View {
                     },
                     chosen: $library.layout, spoken: LibraryColumnWords.layout, large: true)
         Spacer(minLength: 0)
-        DWField(prompt: LibraryWords.findPlaceholder, text: $typed)
+        // (U6a) the page's Find: ⌘F's here, and Return and ↓ hand the List its keyboard - nothing found, or the Grid
+        // (which takes no keys), and the field keeps the cursor
+        DWField(prompt: LibraryWords.findPlaceholder, text: $typed, find: FindHooks {
+            guard library.layout == .list, !rows.isEmpty else { return false }
+            focusAsked += 1
+            return true
+        })
             .frame(width: 230)
     }
 

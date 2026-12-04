@@ -321,9 +321,10 @@ def test_command_r_is_every_pull_and_every_pages_refresh():
     #? (slice 7) Server settings' pages are ⌘S's, never ⌘R's: Refresh is as it was on them
     #? (U4b) nor the album editor's: Needs a look's ⌘R is its own beside it
     #? (U5a) nor a list that offers hiding (View > Columns' reach of it): the page it's drawn on keeps its ⌘R
+    #? (U6a) nor a page's Find (Edit > Find's reach of it): the page it's drawn on keeps its ⌘R
     front = " ".join(_body(commands, "private var front: Page? {").split())
     assert ("return pages.last { (page: Page) -> Bool in !page.sheet && !page.settings && page.editor == nil && "
-            "!page.list && page.level == deepest }") in front
+            "!page.list && page.find == nil && page.level == deepest }") in front
     assert "var sheetUp: Bool { deepest > 0 }" in commands
     refreshing = commands[commands.index("struct MacRefreshing: ViewModifier {"):commands.index("struct MacSheet: ViewModifier {")]
     assert "@Environment(\\.macSheetLevel) private var level" in refreshing and "page.level = level" in refreshing
@@ -394,7 +395,9 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                      r"\{ \(_: Int, section: \[MacMenu\.Item\]\) in\s*Divider\(\)\s*editorItems\(section\)\s*\}\s*\}$",
                      view.rstrip())
     editor = commands[commands.index("private func editorItems("):commands.index("private func rowSizes(")]
-    assert "if each.command.tab != nil {\n                tick(each)\n            } else {\n                button(each)" in editor
+    #? (U6a) and with no editor in front the same items are the sections (ticks) and Back and Forward (buttons)
+    assert ("if each.command.tab != nil || each.command.section != nil {\n                tick(each)\n            } else {"
+            "\n                button(each)") in editor
     # the state each time it's drawn, from the player and the window
     state = commands[commands.index("private var state: MacMenu.State {"):commands.index("var body: some Commands {")]
     for read in ("queued: player.hasQueue", "playing: player.isPlaying", "shuffle: player.shuffle",
@@ -409,11 +412,15 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  # (Last.fm, A3) Autoplay's tick while Last.fm is on, and Shuffle dimmed for a station's queue
                  "lastfm: server.access.lastfm == .on", "autoplay: player.autoplay", "station: player.hasStation",
                  # (U5a) the list in front that offers hiding: View > Columns'
-                 "columns: MacRefresh.shared.columnsInFront?.menu"):
+                 "columns: MacRefresh.shared.columnsInFront?.menu",
+                 # (U6a) the section showing, Back's page to pop and its hold, Forward's page - the person's
+                 "section: Self.section(navigation.tab), pushed: !navigation.shownStack.isEmpty",
+                 "holdsBack: MacBackHold.shared.held",
+                 "forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session) != nil)"):
         assert read in state, read
     # (U4b) the album editor in front, on Settings - the one tab it is drawn on - as its own page has it
     assert re.search(r"editor: navigation\.tab == \.you\s*\? MacRefresh\.shared\.editorInFront\?\.menu\("
-                     r"server\.access\.permissions\) : nil,\s*columns: MacRefresh\.shared\.columnsInFront\?\.menu\)", state)
+                     r"server\.access\.permissions\) : nil,\s*columns: MacRefresh\.shared\.columnsInFront\?\.menu,", state)
     # each click as the player's button makes it, read again as it lands
     perform = commands[commands.index("private func perform("):commands.index("static func shortcut(")]
     assert "let now = MacMenu.item(command, state)\n        guard now.enabled else { return }" in perform
@@ -434,7 +441,20 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  # (Last.fm, A3) the Queue's chip's own call
                  "case .autoplay:\n            player.setAutoplay(!player.autoplay)",
                  # (U5a) View > Columns' Reset Columns: the list in front's own store
-                 "case .resetColumns:\n            MacRefresh.shared.columnsInFront?.reset()"):
+                 "case .resetColumns:\n            MacRefresh.shared.columnsInFront?.reset()",
+                 # (U6a) Find to the page's own Find, else the sidebar's search, as before
+                 "case .find:\n            if let find = MacRefresh.shared.findInFront {\n                find()\n"
+                 "            } else {\n                navigation.find()\n            }",
+                 # (U6a) a section as it was left - chosen only when it isn't the one showing, so never popped - and
+                 # Search with the sidebar's search
+                 "case .librarySection, .searchSection, .requestsSection, .settingsSection:\n"
+                 "            guard let section = command.section else { return }\n"
+                 "            let tab = Self.tab(section)\n"
+                 "            if navigation.tab != tab { navigation.select(tab) }\n"
+                 "            if command == .searchSection { navigation.find() }",
+                 # (U6a) Back and Forward within the section showing, through its history
+                 "case .goBack:\n            MacHistoryStore.shared.back(navigation)",
+                 "case .goForward:\n            MacHistoryStore.shared.forward(navigation)"):
         assert call in perform, call
     # no volume of deadwax's own (audio fidelity first), and nothing of the engine's
     assert not re.search(r"(?i)volume|gain", code)
@@ -454,7 +474,10 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                      #? (U4b) View's album editor: its five tabs, then queue mode's two steps
                      "releaseTab", "tagsTab", "artworkTab", "lyricsTab", "deleteTab", "previousAlbum", "nextAlbum",
                      #? (U5a, answer 7) View > Columns' last item, under its divider
-                     "resetColumns"]
+                     "resetColumns",
+                     #? (U6a, answers 6 and 7) the sections on ⌘1-⌘4, and Back and Forward on ⌘[ ⌘] - the editor's
+                     #? items' keys, drawn in their place with no editor in front (MacMenu.doing)
+                     "librarySection", "searchSection", "requestsSection", "settingsSection", "goBack", "goForward"]
     for name in every:
         assert f"case .{name}" in perform or f".{name}," in perform or f", .{name}" in perform, name
 
@@ -696,6 +719,9 @@ ESCAPES = {
     #? Queue's one was its Done while in Edit - (U3b) none since: the Mac's queue has no Edit, the phone's no Escape
     #? (credits C2) a song's Info as a sheet, from an album page's song row: its bar's Done (songInfoBar), never Info's
     "Info/SongInfo.swift": 1,
+    #? (U6a, App Design's answer 1) the main window's selection owner (DesktopFrame's DeselectKey), between a field and
+    #? the panel; and a page's Find's own, letting the cursor go (FindKeys - the sidebar's search empties instead)
+    "Root/DesktopFrame.swift": 1, "Shared/MacKeyStores.swift": 1,
 }
 
 
@@ -716,10 +742,15 @@ GUARDED_ESCAPES = {
     #? sidebar's search, a page's), then the side panel's Done, then the page's - a playlist's Edit, its Cancel
     #? (R16) the panel's own key, while no page in the dock holds Escape - (U3b) the Queue's Done, which held it in
     #? Edit, gone with the Mac's Edit
+    #? (U6a) a list's selection between the field and the panel: the panel's, the selection's and the page's each only
+    #? as the one rule says (the selection's standing aside while a page in the dock holds Escape, and under a sheet)
     "Player/MacPanels.swift": ["!held && MacFrame.escape(typing: TextEditing.shared.typing,"],
-    "Playlists/PlaylistView.swift": ["MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == .page)"],
-    #? the sidebar's clear button: Escape empties the field only while it has the cursor
+    "Playlists/PlaylistView.swift": ["MacFrame.escape(typing: TextEditing.shared.typing, selected: Platform.selectionLetsGo,"],
+    "Root/DesktopFrame.swift": ["!MacDeselect.shared.dockHolds && !MacRefresh.shared.sheetUp"],
+    #? the sidebar's clear button: Escape empties the field only while it has the cursor - (U6a) and a page's Find
+    #? lets the cursor go only while it has it
     "Root/MacSidebarView.swift": ["focused)"],
+    "Shared/MacKeyStores.swift": ["focused.wrappedValue)"],
 }
 
 
@@ -762,13 +793,18 @@ def test_escape_presses_close_and_return_never_confirms():
         for guard in guards:
             assert any(each.startswith(guard) for each in found), f"{name}: {guard}"
     # (slice 3's review) the main window's owners, each through the one rule - the only Escapes not inside a sheet
-    rule = "MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == "
+    #? (U6a) the rule reads the selection Escape lets go: MacDeselect's in the Mac's own files, Platform's
+    #? `selectionLetsGo` (the same, false on the iPhone) in the playlist's page both devices draw
+    rule = "MacFrame.escape(typing: TextEditing.shared.typing, selected: {}, panel: navigation.macPanel) == "
     #? (R16) the panel's through its own key in MacPanel - (U3b) the Queue's Edit's Done no longer before it: Escape in
-    #? the Queue puts the panel away, as on every other tab
-    for name, held, owner in (("Player/MacPanels.swift", "!held && ", ".panel"),
-                              ("Playlists/PlaylistView.swift", "", ".page")):
+    #? the Queue puts the panel away, as on every other tab - (U6a) and the selection's, DeselectKey's, before it
+    for name, held, selected, owner in (
+            ("Player/MacPanels.swift", "!held && ", "MacDeselect.shared.holding", ".panel"),
+            ("Root/DesktopFrame.swift", "!MacDeselect.shared.dockHolds && !MacRefresh.shared.sheetUp && ",
+             "MacDeselect.shared.holding", ".selection"),
+            ("Playlists/PlaylistView.swift", "", "Platform.selectionLetsGo", ".page")):
         flat = re.sub(r"\s+", " ", bare(app[name]))
-        assert flat.count(".escapeCloses(" + held + rule + owner + ")") == 1, name
+        assert flat.count(".escapeCloses(" + held + rule.format(selected) + owner + ")") == 1, name
     assert ".escapeCloses(" not in bare(app["Info/InfoView.swift"]), "(R16) Info's Escape is the dock's"
     queue = bare(app["UpNext/UpNextScreen.swift"])
     assert ".escapeCloses(" not in queue and ".dockHoldsEscape(" not in queue, "(U3b) the Queue's Escape is the dock's"
@@ -1878,9 +1914,10 @@ def test_file_save_changes_is_server_settings_own_button_from_its_page():
     # the page in front: the latest page as deep as the deepest thing showing, one of Server settings' own
     refresh = commands[commands.index("final class MacRefresh"):commands.index("private struct MacSheetLevel")]
     settings = _body(refresh, "var settingsInFront: Bool {")
-    # (U5a) a list that offers hiding isn't a page: Downloaded's lists on Server settings' pages leave ⌘S its own
-    assert ("return pages.last { (page: Page) -> Bool in !page.sheet && !page.list && page.level == deepest }?.settings "
-            "== true") in settings
+    # (U5a) a list that offers hiding isn't a page: Downloaded's lists on Server settings' pages leave ⌘S its own -
+    # (U6a) nor a page's Find: Downloaded's and Library care's leave it too
+    assert ("return pages.last { (page: Page) -> Bool in !page.sheet && !page.list && page.find == nil && "
+            "page.level == deepest }?.settings == true") in " ".join(settings.split())
     page = _body(commands, "struct MacSettingsPage: ViewModifier {")
     for line in ("@Environment(\\.macSheetLevel) private var level", "page.settings = true", "page.level = level\n"):
         assert line in page, line
@@ -1891,7 +1928,9 @@ def test_file_save_changes_is_server_settings_own_button_from_its_page():
     assert ("return pages.last { (page: Page) -> Bool in !page.sheet && page.editor != nil && page.level == deepest }"
             "?.editor") in editor
     front = _body(refresh, "private var front: Page? {")
-    assert "!page.sheet && !page.settings && page.editor == nil && !page.list && page.level == deepest" in front
+    #? (U6a) nor a page's Find (⌘F's, never ⌘R's)
+    assert ("!page.sheet && !page.settings && page.editor == nil && !page.list && page.find == nil && page.level == "
+            "deepest") in front
     page = _body(commands, "struct MacEditorPage: ViewModifier {")
     for line in ("@Environment(\\.macSheetLevel) private var level", "page.editor = keys", "page.level = level\n"):
         assert line in page, line

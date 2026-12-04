@@ -317,7 +317,8 @@ def test_clear_empties_this_view_only_on_both():
     assert "let said = EventLog.status(feed.log.lines, stream: feed.stream)" in mac
     assert ("DWSegmented(options: EventLog.Shown.allCases, words: { (part: EventLog.Shown) -> String in "
             "EventLog.label(part) }, chosen: $level, spoken: EventLog.levels, large: true)") in mac
-    assert "DWField(prompt: EventLog.findPrompt, text: $typed)" in mac
+    # (U6a) the page's Find: ⌘F's, and Return and ↓ hand the lines the keyboard (tests/test_ios_mac_keys.py)
+    assert "DWField(prompt: EventLog.findPrompt, text: $typed, find: FindHooks {" in mac
     # Copy: the lines selected still shown, else every line shown
     assert "guard let text = EventLog.copyShown(selected, of: shown) else { return }" in mac
     # (R13's review) the narrower toolbars' levels pop-up chooses the level - bound, never a copy of it
@@ -335,7 +336,9 @@ def test_a_selection_the_level_or_find_hides_is_let_go_of():
     # CarePagesTests' aSelectionTheLevelOrFindHidesIsLetGo)
     mac = flat(code(MAC_LOG))
     assert ".onChange(of: shown.map(\\.id)) { _, ids in selected = EventLog.keptSelection(selected, shown: ids) }" in mac
-    assert mac.count("selected = ") == 2, "the change above, and Clear's"
+    # - (U6a) and Find's Return, which lights the newest line found only while no line selected is still shown
+    assert mac.count("selected = ") == 3, "the change above, Clear's and Find's Return"
+    assert "if selected.isDisjoint(with: ids) { selected = [first] }" in mac
     words = flat((CORE / "CarePages.swift").read_text(encoding="utf-8"))
     kept = words[words.index("public static func keptSelection("):]
     assert "return selected.intersection(ids)" in kept[:300]

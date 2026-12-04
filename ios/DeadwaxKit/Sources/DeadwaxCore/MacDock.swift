@@ -126,10 +126,11 @@ public enum MacDock {
         style == .drawer && shown != nil
     }
 
-    /// Escape's one owner with the dock (MacFrame.escape's order): a text field with the cursor first, then the panel -
-    /// whichever tab shows - then the page.
-    public static func escape(typing: Bool, shown: Tab?) -> MacFrame.Escape {
+    /// Escape's one owner with the dock (MacFrame.escape's order): a text field with the cursor first, then (U6a) a
+    /// selection the page in front lets go, then the panel - whichever tab shows - then the page.
+    public static func escape(typing: Bool, selected: Bool, shown: Tab?) -> MacFrame.Escape {
         if typing { return .field }
+        if selected { return .selection }
         return shown == nil ? .page : .panel
     }
 
@@ -249,10 +250,10 @@ public enum SharedEQFile: Sendable, Equatable {
 
 extension MacFrame {
     /// Escape's one owner with the dock's tab showing (nil: the panel closed) - MacDock.escape, under the name every
-    /// owner of it calls (the dock's own key, a playlist's Edit Cancel): the dock's tab owns it while one shows - (R16,
-    /// R17) every tab's, the EQ's too, through the panel's own key, no tab with a Done of its own - the page while none
-    /// does.
-    public static func escape(typing: Bool, panel: MacDock.Tab?) -> Escape {
-        MacDock.escape(typing: typing, shown: panel)
+    /// owner of it calls (the dock's own key, a playlist's Edit Cancel, (U6a) the frame's key that lets a selection go):
+    /// the dock's tab owns it while one shows - (R16, R17) every tab's, the EQ's too, through the panel's own key, no tab
+    /// with a Done of its own - the page while none does; (U6a) a selection the page in front lets go before either.
+    public static func escape(typing: Bool, selected: Bool, panel: MacDock.Tab?) -> Escape {
+        MacDock.escape(typing: typing, selected: selected, shown: panel)
     }
 }

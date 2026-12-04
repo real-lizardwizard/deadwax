@@ -325,8 +325,10 @@ menus and keys, and these differences.
   - **deadwax**, the app's name.
   - **The search field.** Type in it and Search's results fill the page - the same results as the phone's Search,
     which has no field of its own on the Mac. Return searches at once (MusicBrainz too), as the phone keyboard's
-    Search does. Escape empties it while the cursor's in it. **Edit > Find** ⌘F shows the sidebar and puts the cursor
-    here, leaving the page as it is.
+    Search does, and the cursor stays in the field; once the results are in, Return again - or ↓ - puts you in
+    Search's results on the first one, where ↑ and ↓ move and Return does its row's button. Escape empties it while
+    the cursor's in it. **View > Search** ⌘2 shows the sidebar and puts the cursor here, its words selected - and so
+    does **Edit > Find** ⌘F on a page with no Find of its own (see the menu bar below).
   - **Requests**, with the count of downloads on their way, as the phone's tab has it.
   - **Library.** With a library of your own, a switch beside the heading - **Yours** and **All**: Yours lists the
     Library's pages in the order you keep for its switch (Albums, Artists, ... - Playlists is its own group below),
@@ -363,7 +365,12 @@ menus and keys, and these differences.
   there. A split album or a compilation counts in the Albums of each artist on it, but its songs and plays only under
   the album's own artist. Every other row is faintly striped; click a row to light it, ↑ and ↓ move it, ⌘↑ and ⌘↓ go to
   the first and the last, Return or a double-click opens it, and right-clicking an album's row gives the album's menu,
-  as a cover's does. Drag the line between two column headings to size the columns, and right-click the headings to
+  as a cover's does. Type the start of a name to light it: letters typed within a second of each other make one word
+  ("wal", or "the w" - a leading "The" counts or not), each lighting the first row whose name starts so, and a word
+  that names none leaves the row where it was; Space still plays and pauses. **Escape** lets the lit row go, and so
+  does a click on the empty space under the last row (not a right-click or a ⌘-click) - Info then shows the song
+  playing. In **Find**, Return (or ↓) puts you in the list: on the lit row if Find still shows it, else the first
+  one; with nothing found, the cursor stays in Find. Drag the line between two column headings to size the columns, and right-click the headings to
   hide one (see **Columns** below); click a heading to sort by it (see **Sorting from the headings** below). **Play** plays the lit album, or the lit artist's songs, once they've come - dimmed until then;
   in Grid nothing is lit (choosing Grid lets the lit row go), so Play is dimmed there, and holding the pointer over it
   says to select one in List. **Shuffle** shuffles your library (All's, the collection), in Grid as in List. Grid or
@@ -515,8 +522,8 @@ and adds deadwax's:
 | --- | --- |
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
 | **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front - and in Edit album, its foot's own button, named as it is: **Apply** on Release, **Apply to 3 Tracks** on Tags (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
-| **Edit** | **Find** ⌘F: the cursor in the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
-| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line: dimmed unless that page has a list whose columns hide (see Columns below); then Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked; **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look - all dimmed unless Edit album is the page in front (see Managing below) |
+| **Edit** | **Find** ⌘F: the cursor in the page's own Find, its words selected, on a page that has one - Albums, Artists, Playlists, Downloaded, the Event log, Library care's Narrow to, and Edit album's Find folders; on any other page (Requests too), the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
+| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line: dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there; each section keeps its own, nothing is kept after you quit or sign out, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front, the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
 Format has nothing of deadwax's in it (there's nothing to format), and there's no deadwax Help (no Mac help book:
@@ -527,7 +534,7 @@ while the queue has a radio or songs Autoplay added it's dimmed unless it's on (
 Repeat submenu's three items are the words the Queue says to VoiceOver as Repeat changes: Repeat off, Repeat all, Repeat
 one. Queue is dimmed with nothing queued (unless its tab is showing: then it closes the panel), and Info too unless a
 row is selected, and Lyrics with nothing queued or for a song known to have none. **While a sheet is up** (Edit album's Tags, Artwork, Lyrics or Delete, Add to a playlist, the EQ, a cover full size - whichever cover you clicked - any of them)
-Settings…, Import EQ File…, Find, Refresh, Go to Current Song, the sidebar, the side panel's tabs and Edit album's tabs and steps
+Settings…, Import EQ File…, Find, Refresh, Go to Current Song, the sidebar, the side panel's tabs, the sections, Back and Forward, and Edit album's tabs and steps
 are dimmed: they'd act on the window under the sheet - and Save changes is, unless the sheet is Server settings' own page (the Library's Set up
 Navidrome) - and all of them until you're signed in. **While a text field has the
 cursor** - Search, Find in the Library, a name - Space types a space and ⌘→ and ⌘← move along the line: they don't
@@ -692,8 +699,12 @@ The rest of the differences:
   this?'s and Artist images' searches, Choose a source's search words, a new playlist's name: click Close or Cancel
   then. It closes a cover shown full size - whichever cover it is, and only the cover. In the window itself Escape
   goes to one thing at a time, in this order: a
-  text field with the cursor (the sidebar's search field's Escape empties it), then the side panel, whichever tab
-  shows - then a playlist's Edit, as its Cancel. **Return never confirms a delete or a write** in a question
+  text field with the cursor (the sidebar's search field's Escape empties it; a page's Find lets the cursor go), then
+  the lit row of a list where you pick something to play, open or read about - Albums, Artists, Playlists,
+  Downloaded's two tabs, an album's or a playlist's songs, an artist's three lists, Search's and Requests' tables -
+  then the side panel, whichever tab shows - then a playlist's Edit, as its Cancel. A list whose lit row is what the
+  page beside it shows or edits keeps it: Edit album's folders, Needs a look and People, and the Queue's is the
+  panel's (Escape closes the panel there, as before). **Return never confirms a delete or a write** in a question
   deadwax asks: Return is the question's Cancel (Keep editing, Keep it, Keep as it is, Cancel). A text field's own
   Return is as on the phone - New playlist's name field creates the playlist.
 - **Closing the window** (⌘W, or its red button) leaves the music playing, as Music's does. Click deadwax in the Dock
@@ -10026,6 +10037,50 @@ Any deadwax; the Mac on macOS 15 or later; any account; a window 1280 wide or mo
   and a button, and the sorted one says its order ("sorted, newest first"). On Green Anole, then on Ethan's phone (or
   "not done yet"): the Library's and an artist's Sort pickers have the same items as before and the phone's own order -
   nothing chosen on the Mac changes it.
+
+#### The Mac's keys and selection (932-944)
+
+The Mac's lists let their lit row go with Escape and a click on empty space, light a row as you type its name, and
+take the keyboard from their page's Find; ⌘F goes to the page's own Find, ⌘1-⌘4 to the sections, and ⌘[ ⌘] go Back and
+Forward (see **The menu bar**, **The page** and **Escape** in [The Mac app](#the-mac-app)). Any deadwax; the Mac on
+macOS 15 or later (and on 14 where a check says); any account; a window 1280 wide or more.
+
+- **932 Escape deselects.** **Not done yet.** Play an album. On Albums in List, click another: Info shows it. Press
+  Escape: nothing is lit, and Info shows the song playing. The same on Artists, an album's songs and an artist's
+  Albums.
+- **933 Escape's order.** **Not done yet.** Open Info, select an album, and type in Albums' Find. Escape: the cursor
+  leaves the field (and the sidebar's search empties, as before). Escape: the album is let go, Info still open on the
+  song playing. Escape: the panel closes. On a playlist, select a song, then open Edit: Escape Cancels Edit, as
+  before - Edit's list has no lit row for it to let go first.
+- **934 A click on empty space.** **Not done yet.** On a short list (a playlist of three songs), select a row, then
+  click under the last one: nothing is lit. The same beside an artist's lists. A click on a header, the toolbar or the
+  status bar lets nothing go.
+- **935 Type to select.** **Not done yet.** Click a row of Albums, type "wal" quickly: The Wall (or the first album
+  starting so) is lit and scrolled to. Pause, type "a": the first album under A. Type "the w": The Wall again.
+- **936 Its limits.** **Not done yet.** Space still plays or pauses, even after a letter. A word that matches nothing
+  leaves the selection where it was. ⌘A, ⌘C and the other ⌘ keys do what they did. It works on Artists, Playlists,
+  Downloaded, an album, a playlist, Search and Requests.
+- **937 From the sidebar's search.** **Not done yet.** Type a search and press Return: the results show. Press ↓: the
+  first result is lit, and ↓ ↑ move through them; Return does its row's button, as before. (On macOS 14 too.)
+- **938 From a page's Find.** **Not done yet.** On Albums, type in Find and press Return: the first album found is
+  lit, ↓ moves on, and Return opens it. The same with ↓ instead of Return, if it works - say if it doesn't. The same on
+  Artists, Playlists, Downloaded, the event log, Library care and Edit album's folders.
+- **939 ⌘F.** **Not done yet.** On Albums, ⌘F: the cursor is in Albums' Find, its words selected. On an album's page
+  (no Find of its own), ⌘F: the sidebar's search, as before. On Requests too: the sidebar's search - Requests' Artist
+  and Album are a search by hand, reached by clicking them. ⌘2 from Albums: Search, the cursor in the sidebar's search.
+- **940 The sections.** **Not done yet.** ⌘1 Library, ⌘2 Search, ⌘3 Requests, ⌘4 Settings, each as you left it - a
+  pushed album still there. View shows them with their keys, the one showing ticked. Open Edit album: View's same items
+  say Release, Tags, Artwork, Lyrics and Delete, and ⌘1-⌘5 go between its tabs as before.
+- **941 Back and Forward.** **Not done yet.** From Albums open an album, then its artist. ⌘[: the album. ⌘[: Albums;
+  Back is dimmed now. ⌘]: the album; ⌘]: the artist; Forward dimmed. Back twice, open another album: Forward is
+  dimmed. Each section keeps its own. The bar's back, clicked, gives Forward too.
+- **942 Back held.** **Not done yet.** In a playlist's Edit, Edit album with changes, and People while it writes: Back
+  is dimmed and ⌘[ does nothing.
+- **943 Edit album's steps.** **Not done yet.** Work through Needs a look in Edit album: View says Previous Album ⌘[
+  and Next Album ⌘], and they step as before; outside queue mode they're dimmed.
+- **944 VoiceOver, and the phones.** **Not done yet.** With VoiceOver on (⌘F5), typing a letter on a list reads the
+  row lit; the menu items read their words. On Green Anole, then on Ethan's phone (or "not done yet"): Library care's
+  Narrow to field and every page are as before.
 
 ## What it can't do yet
 

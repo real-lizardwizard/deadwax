@@ -630,6 +630,12 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacMenu.words | Previous album | Previous Album |
 | MacMenu.words | Next album | Next Album |
 | MacMenu.words | Reset Columns | Reset Columns |
+| MacMenu.words | Library | Library |
+| MacMenu.words | Search | Search |
+| MacMenu.words | Requests | Requests |
+| MacMenu.words | Settings | Settings |
+| MacMenu.words | Back | Back |
+| MacMenu.words | Forward | Forward |
 | MacMenu.words (an editor's) | Apply | Apply |
 | MacMenu.words (an editor's) | Apply to 3 tracks | Apply to 3 Tracks |
 | Normalization.label | Automatic | Automatic |

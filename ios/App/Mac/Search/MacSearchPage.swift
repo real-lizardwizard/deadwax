@@ -35,6 +35,8 @@ struct MacSearchPage: View {
     @State private var table = MacSearchTable()
     /// The table has the keyboard: ↑ ↓ Home End and Return are its.
     @FocusState private var focused: Bool
+    /// (U6a) The word typed so far on the table - held, never drawn from.
+    @State private var word = MacTypedWord()
 
     /// The toolbar as drawn, or folded.
     private enum Fit {
@@ -65,6 +67,16 @@ struct MacSearchPage: View {
         .onChange(of: order) { (_: [String], now: [String]) -> Void in
             // the selection follows the rows: kept while its row is drawn, else none - never another in its place
             table.selected = MacTable.kept(table.selected, in: now)
+        }
+        // (U6a, answer 4) the sidebar's search hands the table the keyboard (↓, or Return once results are in): on its
+        // first row - told whether there are rows to take it, and nothing once the page goes
+        .onChange(of: order.isEmpty) { (_: Bool, empty: Bool) -> Void in MacSearchKeys.shared.rows = !empty }
+        .onAppear { MacSearchKeys.shared.rows = !order.isEmpty }
+        .onDisappear { MacSearchKeys.shared.rows = false }
+        .onChange(of: MacSearchKeys.shared.asked) { (_: Int, _: Int) -> Void in
+            guard let first = order.first else { return }
+            focused = true
+            table.selected = first
         }
     }
 
@@ -139,6 +151,10 @@ struct MacSearchPage: View {
                             // the notes 10 in, as a cell's words; the rows and headings span the table (SearchLook.side)
                             .padding(.horizontal, SearchLook.side)
                             .padding(.bottom, MacSearchLook.bottom)
+                            // (U6a, App Design's answer 2) the ground under the rows, the table's height at least: a
+                            // plain click there lets the selection go - a row's own click, and a note's button, in front
+                            .frame(minHeight: max(0, page.size.height - CGFloat(MacLook.headerHeight)), alignment: .top)
+                            .background { MacListGround { groundClicked() } }
                         }
                         .onChange(of: table.selected) { (_: String?, now: String?) -> Void in
                             // a row the keys moved to, brought into view
@@ -165,6 +181,34 @@ struct MacSearchPage: View {
         .focused($focused)
         .focusEffectDisabled()
         .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key) }
+        // (U6a, answer 3) type to select: each row's name, in the order ↑ and ↓ move through - (answer 1) and its selection
+        // one Escape lets go
+        .typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in typed(characters, held: held) }
+        .macLetsGo(true, holding: table.selected != nil) { table.selected = nil }
+    }
+
+    /// (U6a) A press on the table: the word it makes selects the first row so named, as ↑ and ↓ move - none, and the
+    /// selection stays.
+    private func typed(_ characters: String, held: MacMenu.Modifiers) -> KeyPress.Result {
+        guard let typed = word.typed(characters, held: held) else { return .ignored }
+        if case .moved(let now) = MacListKeys.typed(typed, in: order, names: names) { table.selected = now }
+        return .handled
+    }
+
+    /// (U6a) A plain click on the ground: the selection let go, the keyboard the table's.
+    private func groundClicked() {
+        focused = true
+        table.selected = nil
+    }
+
+    /// (U6a) The rows' names in the order of `order`, for type to select.
+    private var names: [String] {
+        let state = search.state
+        if state.query.isEmpty { return [] }
+        if state.view.kind != nil {
+            return search.kindView.map { SearchTable.names($0, online: reachability.online) } ?? []
+        }
+        return state.drawn.map { SearchTable.names($0, online: reachability.online) } ?? []
     }
 
     /// (R7's review) To the list's top at once, as the phone's list jumps.
@@ -293,6 +337,25 @@ enum MacSearchLook {
 
     func open(_ id: String) {
         opened = (id, (opened?.ask ?? 0) + 1)
+    }
+}
+
+/// (U6a - notes/ios.md "The Mac's keys and selection (U6a)"; App Design's answer 4) The sidebar's search handing Search's
+/// table the keyboard: ↓ in the field, or Return once results are in, while the table shows rows - the table then takes
+/// it on its first row. The page says whether it shows any (`rows`, let go as it goes); the field asks (`ask`).
+@MainActor @Observable final class MacSearchKeys {
+    static let shared = MacSearchKeys()
+
+    /// Search's table is showing, with rows in it.
+    var rows = false
+    /// One more for every hand-over the field asks.
+    private(set) var asked = 0
+
+    /// The field hands the table the keyboard - false, and nothing done, with no rows to take it.
+    func ask() -> Bool {
+        guard rows else { return false }
+        asked += 1
+        return true
     }
 }
 

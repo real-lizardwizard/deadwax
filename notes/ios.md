@@ -33991,3 +33991,203 @@ App Design's review of 3dd0e97a: three findings and two nits, fixed in one commi
   each test_an_order_out_of_sight_is_named_after_the_status_bars_own_items.
 
 **Not verified:** as above - nothing ran on the Mac; check 926's status bar line is James's.
+
+## The Mac's keys and selection (U6a) (4 Dec)
+
+deadwax-plans/u6-build.md's U6a, with App Design's answers 1-8 and 13 of 4 Dec (the brief's last section, which wins
+over anything earlier in it), built on 8a74c542 (ios with U5c merged). Escape and a click on empty space let a list's
+selection go, a list selects as you type a name, a page's Find hands its list the keyboard, ⌘F goes to the page's own
+Find, ⌘1-⌘4 go to the sections and ⌘[ ⌘] go Back and Forward. No server change, no route; the app stays 0.13 (13);
+nothing on a phone changes. The checks are docs/ios.md's "The Mac's keys and selection (932-944)". U6b - Grid's click,
+hover, tooltips, MacColumnList's `line()` look - is a later part and none of it is here.
+
+### What it does
+
+- **Escape has one owner at a time** (Core's MacFrame.escape and MacDock.escape, which every owner reads): a field with
+  the cursor, then (new) a selection the page in front lets go, then the side panel, then the page (a playlist's Edit
+  Cancel). A sheet or a full-size cover owns it before any of them, in its own window, as before. A page's Find now
+  lets the cursor go on Escape (it kept Escape before); the sidebar's search empties itself, as before.
+- **The lists Escape lets go** (answer 1): Albums, Artists, Playlists, Downloaded's two tabs, an album's songs, a
+  playlist's songs, an artist page's three lists (Top Songs, the discography, Most Played - one hold for the three),
+  Search's table and Requests' table. Letting go is the list's own `selected = nil`, so its `.macSelects(nil)` follows
+  and Info shows the song playing again. The next Escape is the panel's.
+- **The lists it never lets go**: Edit an album's folder list, Needs a look's list and People (the brief's), and the
+  builder's finds of that kind - **Get's tracklist** (the album you don't have: its selection is the song the page was
+  opened from, the page's own mark of it) and **the Release tab's tracks** (Edit album, which select nothing:
+  `selected: .constant(nil)`). The Tags tab's ticks are untouched (no type to select either). The Queue's selection
+  stays the panel's. An Escape over any of them does what it did.
+- **A plain click on empty space** (answer 2) - under a list's last row, beside and under an artist page's lists, under
+  Search's and Requests' rows - lets the selection go and gives that list the keyboard, so the arrows and typing work
+  next. It selects nothing. With ⌘, ⇧, ⌥ or ⌃ held it does nothing; a right-click is no tap. The same lists as Escape's,
+  no others.
+- **Type to select** (answer 3) on every list with a words column, the never lists included (Edit album's folders,
+  Needs a look, People, Get's tracks): letters, digits and punctuation typed within MacLook.typeSelectPause (1 s) of
+  each other make one word; each press selects the first row, in the order drawn, whose name starts with the word under
+  either fold - the sorts' (Fold.key: a leading "The" and a bracketed aside left out) or Find's (Fold.findText) - with
+  the spaces out of both, so "w" and "the w" (typed "thew": Space is never typed) both find The Wall. No match: the
+  selection stays. Space stays Play/Pause even mid-word, and a press with ⌘, ⌃ or ⌥ is never typed (⇧ makes a
+  capital). The name is the row's first words column: an album's, an artist's, a playlist's or a song's name, People's
+  name, a folder's album (its path when it has none), Needs a look's title, Search's and Requests' row titles. The event
+  log has none, and gets none.
+- **A page's Find hands its list the keyboard** (answer 4): Return, and ↓ where SwiftUI hands it over, lights the
+  selection while it is among the rows found, else the first row (Core's MacTable.entering), and the field lets the
+  cursor go. Nothing found: the field keeps the cursor. ↑ on the list's first row stays there - nothing goes back to
+  the field. The sidebar's search: Return makes the search as before and keeps the cursor; Return again on the same
+  words, or ↓, hands Search's table the keyboard on its first row while it shows rows.
+- **Edit > Find (⌘F)** (answer 5) goes to the page in front's own Find, its words selected - the seven: Albums, Artists,
+  Playlists, Downloaded, the event log, Library care's Narrow to and Edit album's folders. Everywhere else the
+  sidebar's search, as before - Requests too: its Artist and Album are a search by hand, reached by clicking them.
+- **The sections on ⌘1-⌘4** (answer 6): Library, Search, Requests, Settings - **the tabs' order and words (AppTab's,
+  the phone's), not the sidebar's top-to-bottom**, where Requests sits above the Library. Each switches to its section
+  as it was left, its pages kept: a key never pops its section (the tab chosen again would; MacCommands' `perform`
+  never chooses the tab showing). ⌘2 also puts the cursor in the sidebar's search, its words selected. The section
+  showing is ticked. Dimmed under a sheet and the sign-in; kept while typing (⌘1 types nothing) and under Now Playing.
+  ⌘5 stays Delete, dimmed, outside the album editor.
+- **Back and Forward on ⌘[ and ⌘]** (answer 7), View's items "Back" and "Forward", as Finder and Safari word them:
+  within the section showing, never another. Back pops the section's top page, as the bar's back does - dimmed at its
+  root, under a sheet, the sign-in or Now Playing, and while the page in front holds its way back (a playlist's Edit,
+  Edit album with changes, People or a person writing, Change password while it changes), and refused as it runs by
+  the same state. Forward pushes again the page Back or the bar's back last took off, the next one first - per section,
+  in memory, cleared by a new push in that section and at sign-out; dimmed with nothing to push, and whenever Back is
+  dimmed for a hold, a sheet, the sign-in or Now Playing.
+- **Where they're drawn** (answer 8): View's last two sections, the album editor's (U4b). With the editor in front the
+  same five keys and two steps are its tabs and Previous Album and Next Album, exactly as U4b built them; anywhere
+  else they are the sections (and Delete, dimmed) and Back and Forward. No Go menu.
+
+### How it's built
+
+- **Core.** MacFrame.Escape gains `.selection`, and `escape(typing:selected:panel:)` (with MacDock's
+  `escape(typing:selected:shown:)`) puts it after a field and before the panel. MacTypeSelect (new) is the word - its
+  pause on the App's uptime clock, which presses type (`types`: printable scalars only, never Space or a blank, never
+  with ⌘ ⌃ ⌥) - and `match`, the first name in drawn order under either fold. MacHistory (new) is one section's Forward
+  pages, generic over the page: a pop leaves its pages (the one just above the new top pushed first), a push of the
+  next page takes it, anything else clears them. MacTable.entering is the row a list takes the keyboard on from its
+  Find. SearchTable.names mirrors `order` (one private `ordered` for both, so names and ids can't drift). MacMenu gains
+  four section commands and `goBack`/`goForward`, none with a key of its own, and `doing(_:_:)`: with no editor in
+  front the editor's seven items do those instead, so `item` draws the doing command's words, dimming and tick on the
+  item's own key. State gains `section`, `pushed`, `holdsBack`, `forward`. MacLook gains `typeSelectPause` (1),
+  `selectAllWait` (0.04) and `selectAllAsks` (6).
+- **Letting go** (App/Mac/Frame/MacDeselect.swift): MacDeselect is a MacInFront of the lists showing that let go, each
+  saying its holder's id while it has a row selected - the latest in front, so a page covered by another, or on a tab
+  not showing, holds nothing. `.macLetsGo(on, holding:letGo:)` says it (onAppear, onChange, onDisappear; a holder's
+  deinit lets it go if its window closed under it). DesktopFrame's DeselectKey is a hidden button - RowSizeAlternateKey's
+  and DockEscapeKey's way - whose `escapeCloses` is on only while MacFrame.escape says `.selection`, no page in the dock
+  holds Escape itself (MacPanel says `dockHolds`), and no sheet is up (MacRefresh.sheetUp). DockEscapeKey and a
+  playlist's Edit Cancel read the same rule with `selected:` (Platform.selectionLetsGo, false on the phone), so each
+  owner stands aside for the one before it. MacListGround is a clear, tap-only ground drawn behind a list's rows
+  (`.background`), so rows, headings and buttons keep their own clicks; the boxes' LazyVStacks are made at least as
+  tall as their room (`minHeight`) so the ground reaches the box's foot, and the artist page's as tall as its scroll
+  view (`tall`, read by onGeometryChange).
+- **MacColumnList** gains three inputs, every one defaulted so a list that passes none is as before: `named` (the
+  row's name for type to select), `letsGo` (Escape and the ground), `focusAsked` (a counter a page's Find moves to give
+  the list the keyboard). Type to select is Platform's `typeSelects` (onKeyPress, phases .down) beside `listKeys`; the
+  word is a MacTypedWord (a reference held in @State, so typing never writes view state), and a match moves `selected`
+  - the very binding ↑ ↓ set, so the box brings the row into view as an arrow does. The artist page, Search and
+  Requests, which draw their own lists, do the same with their own ids and names (the artist page's from the list with
+  the keys: `keysFor`).
+- **A page's Find** (App/Shared/MacKeyStores.swift): DWField gains `find: FindHooks?` (nil, and always nil on the
+  phone, is the field as before), applied through Platform's `findKeys`. FindKeys does Return (`onSubmit`) and ↓
+  (`findDown`: onKeyPress on ↓ with nothing held), a hidden Escape key while the field has the cursor, and registers a
+  MacRefresh.Page with a `find` - the cursor put in the field and Platform.selectAllSoon. MacRefresh.findInFront is the
+  latest such page as deep as the deepest thing showing, and a Find page is never ⌘R's front nor Settings'.
+  FindFocus (⌘F to the sidebar's search, and ⌘2) now selects the words too. selectAllSoon waits for a field to have the
+  cursor (TextEditing) and then sends UIResponder.selectAll to the first responder - never while no field has it, so a
+  list's Select All never answers.
+- **Search's hand-off from the sidebar**: MacSearchKeys (in MacSearchPage.swift) says whether the table has rows and
+  counts the sidebar's asks; the page lights its first row and takes the keyboard. Return hands off only when the
+  words were already asked (`askedForQuery`) - the first Return still makes the search, as before.
+- **Back held** (MacBackHold, MacHoldsBack): told by the six places that hide the back, through one path each - the
+  four `appBackHidden` users (PlaylistView's Edit, PeopleScreen twice, ChangePasswordScreen), whose Mac branch in
+  AppBack now also says `.holdsMacBack(hidden)`, and the Mac's two that hide iOS's own back (MacEditHolding,
+  MacPeoplePage). Each holds only while it shows. MacCommands reads `MacBackHold.shared.held` into the state, and its
+  `perform` re-reads the item as it lands (`guard now.enabled`), so a menu drawn a moment before the page held its back
+  never pops it.
+- **Forward** (MacHistoryStore, `.macHistory()` on DesktopFrame): watches the four stacks' changes, one MacHistory per
+  section, for AppNavigation's `session` only - a sign-out moves the session and every section's pages go.
+  `back` pops the section showing's stack; `forward` opens its next page through `navigation.open`, as any page is
+  opened.
+- **One key per item**: the sections and Back and Forward ride the editor's seven items (`doing`), so View's last two
+  sections keep their shape and no key is ever drawn on two items; `editorItems` draws a section as a tick, as it draws
+  the editor's tabs.
+
+### Decided here
+
+- **↓ is built** - SwiftUI's own key handling, `onKeyPress(keys: [.downArrow])` on the field, nothing swizzled, no
+  UIKeyCommand, no change to how a field edits. Whether Catalyst hands a focused UITextField's ↓ to SwiftUI on macOS 14
+  and 15 is unverified (nothing ran on the Mac), so check 938 keeps its ↓ sentence as "if it works - say if it
+  doesn't"; if it doesn't, Return still does it all.
+- **A playlist in Edit** (answer 1's last line): the Mac draws the phone's edit list in Edit (PlaylistView's
+  `if let desk, Platform.mac, !editing`), which has no selection, and the Mac's list leaves as Edit opens - so Escape
+  goes straight to Cancel there, as before. Check 933 says so instead of "lets a selected song go first".
+- **A word that matches nothing is still taken** (`.handled`): the press moves nothing and goes nowhere else.
+- **Forward is dimmed whenever Back is dimmed for a hold**, so nothing is pushed over a page holding its work, and
+  under Now Playing.
+- **The event log's Find**: Return and ↓ light the newest line found unless lines selected are still shown (as a click
+  on one does), and the field lets the cursor go; the arrows then do what they do after a click today.
+- **Library care's Narrow to** is one of the seven for ⌘F, but has no list under it: Return and ↓ leave the cursor
+  where it is.
+- **The sidebar's Return** keeps the cursor the first time (before, it kept it too, by default), and hands off only on
+  a Return for words already asked - so typing new words and Return never jumps away from the field.
+- **The section keys while Now Playing is up** are live (Back and Forward are not): what `navigation.select` does with
+  Now Playing over the pages is as before.
+
+### Tests
+
+- **Core** (Swift Testing): MacKeysTests (new: the numbers; the word within the pause and a new one after it; Space
+  and a ⌘ ⌃ ⌥ press never typed; the first row in drawn order under either fold, no match nil; each fold Fold's own;
+  a pop's pages as Forward's, several at once in order, a new push clearing them; MacTable.entering);
+  MacMenuTests theSectionsOnCommandOneToFourInTheTabsOrder, theBackAndForwardKeysStepWithinTheSection,
+  everyKeyDrawnIsOneItemsWhateverIsInFront; MacSidebarTests escapeHasOneOwnerTypingThenASelectionThenThePanelThenThePage
+  and MacDockTests escapeClosesThePanelAfterAFieldAndASelectionAndBeforeThePage (renamed from their U5b-era names, the
+  `selected:` case added); SearchTableTests: `names` in `order`'s order. TitleCaseTableTests' table gains the six new
+  items' words (Fixtures/words/titlecase.md regenerated).
+- **Source** (tests/test_ios_mac_keys.py, new, 12 tests): which lists let go and which are named (tables LETS_GO,
+  NEVER, NAMED - the never lists checked to say nothing to MacDeselect); the let-go store (MacInFront, the holder's
+  deinit); Escape's one owner (DeselectKey's exact rule, DockEscapeKey's, a playlist's Cancel's, FindKeys' Escape, no
+  list with an `escapeCloses` of its own but the album editor's and the Tags tab's, as before); the ground (plain
+  click only, behind the rows, the boxes' minHeight); type to select through `selected`; the seven `find: FindHooks {`
+  and no other; ⌘F's `findInFront` else the sidebar's; the sidebar's hand-off; Back held by all six places and
+  perform's re-read; Forward per section and cleared by the session; a section key never popping; the phone's stubs.
+  tests/test_ios_speed_b.py test_typing_letting_go_and_a_finds_hand_over_make_no_layout: none of the three builds a
+  Layout or re-runs a line (MacColumnList still builds `built.layouts.layout(` in three places, U5a's).
+- **Pins moved** (each to the new text, nothing dropped but what the change replaced): test_ios_artist_look.py
+  (MacColumnList's box hash, and its U6a inputs), test_ios_mac.py (the menus' state and perform, every list, ESCAPES
+  and GUARDED_ESCAPES, the front rule with `page.find == nil`, settingsInFront), test_ios_dock_look.py and
+  test_ios_get_look.py (the escape signatures), test_ios_flat_bars.py (appBackHidden's Mac branch),
+  test_ios_edit_look.py (MacEditHolding, the folders' DWField), test_ios_mac_look.py (the three tokens),
+  test_ios_mac_halves.py (DWField's hash), test_ios_album_look.py (the album's and Playlists' calls),
+  test_ios_search_look.py (Get's call), test_ios_care_look.py (the event log's DWField and its `selected = ` count),
+  test_ios_manage_look.py (People's call), test_ios_settings_look.py (Downloaded's and Albums' Find fields).
+
+**Mutations, each applied alone, caught and put back** (a script that put each file back byte for byte):
+- Space typed into a word (`types` letting " " through): MacKeysTests spaceAndAModifiedPressAreNeverTyped, 6 issues.
+- A pause that never resets the word (the `time - last <= typeSelectPause` test dropped):
+  aWordIsTypedWithinThePauseAndANewOneAfterIt, 2 issues.
+- "The" not skipped (`match` reading Find's fold alone, Fold.key's dropped): aWordSelectsTheFirstRowSoNamedInTheOrderDrawn
+  (3 issues) and eachFoldIsOneOfFoldsOwn (1).
+- Escape closing the panel before letting a selection go (MacDock.escape asking `shown` before `selected`): MacDockTests
+  escapeClosesThePanelAfterAFieldAndASelectionAndBeforeThePage, 8 issues; and test_ios_get_look.py's pin of the rule.
+- Forward kept after a new push (MacHistory's `forward = []` dropped): aNewPushClearsForwardsPages, 4 issues.
+- Back live while Edit album holds (MacEditHolding's `MacHoldsBack` dropped): test_back_is_held_by_every_page_that_hides_
+  its_back, and test_ios_edit_look.py's MacEditHolding chain.
+- Back live while the page holds, in the menu (`!state.holdsBack` dropped from `enabled`): MacMenuTests
+  theBackAndForwardKeysStepWithinTheSection, 2 issues.
+- Back's `perform` not re-checking the item as it lands: test_back_is_held_by_every_page_that_hides_its_back, and two of
+  test_ios_mac.py's.
+- ⌘1 popping the Library (`navigation.select(tab)` with the tab already showing): test_a_section_key_never_pops_its_
+  section.
+
+**Checks run** on the commit: swift test (DeadwaxKit) 2882 tests in 285 suites, 168 in 21 (6 known issues, as before)
+and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release build (arm64) succeeded; check_project.py
+ok; pyflakes clean; pytest 7056 passed, 1 skipped (the first full run found three pins this change had made stale -
+test_ios_mac.py's front rule, People's call, Downloaded's and Albums' Find fields - re-pinned and the whole suite run
+again); every sim on Node 22, 100, none failed.
+
+**Not verified:** nothing ran on the Mac (no smoke run): every check of 932-944 is James's. In particular: whether ↓
+reaches DWField's and the sidebar's onKeyPress on Catalyst (macOS 14 and 15); whether the hidden Escape key wins over
+a focused list's own keys (no list handles Escape - `typeSelects` ignores it as unprintable, `listKeys` takes ↑ ↓ Home
+End Return only - so it should pass through, but the responder chain wasn't watched); whether selectAllSoon's
+`sendAction(selectAll:)` reaches the field on Catalyst; whether the event log's ViewThatFits registers its Find once
+(it draws one of three toolbars; each FindKeys is its own page, and only the drawn one should appear); and a page
+popped by a delete (an album deleted from its page) becomes Forward's page like any pop - Forward then opens that page
+again, its album gone - what it shows then wasn't looked at.

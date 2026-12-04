@@ -27,6 +27,9 @@ struct DWField: View {
     @Binding var text: String
     /// What VoiceOver calls it, where the prompt isn't its name.
     var spoken: String?
+    /// (U6a - notes/ios.md "The Mac's keys and selection (U6a)") A Mac page's Find: Return and ↓ to its list, Escape out,
+    /// ⌘F to it (Platform's `findKeys`). nil - and always on the iPhone - the field as before.
+    var find: FindHooks? = nil
 
     @FocusState private var focused: Bool
 
@@ -38,6 +41,7 @@ struct DWField: View {
             .autocorrectionDisabled()
             .focused($focused)
             .focusEffectDisabled()
+            .findKeys(find, focused: $focused)
             // .in: padding 0 8px, on both
             .padding(.horizontal, 8)
             .lookHeight(DWLook.here.fieldHeight)

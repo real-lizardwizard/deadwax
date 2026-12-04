@@ -102,6 +102,36 @@ def test_a_list_builds_its_lines_once_for_its_rows_not_at_each_selection():
         }""")
 
 
+def test_typing_letting_go_and_a_finds_hand_over_make_no_layout():
+    # (U6a - notes/ios.md "The Mac's keys and selection (U6a)") a word typed, Escape or the ground letting the selection
+    # go, and a Find handing the list its keyboard each move the selection alone: the box makes its layout once, as
+    # before, and none of them makes another or maps the rows anew - each reads the layout the box made, its rows read
+    # by id as a line's are
+    columns = code(COLUMN_LIST)
+    assert columns.count("built.layouts.layout(") == 3, "the box's, a section's and a header click's (U5a), as before"
+    box = flat(member(columns, "@ViewBuilder private var box: some View {"))
+    assert (".typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in "
+            "typed(characters, held: held, in: layout) }") in box
+    assert ".onChange(of: focusAsked) { (_: Int, _: Int) -> Void in entered(layout.ids) }" in box
+    assert ".macLetsGo(letsGo, holding: selected != nil) { selected = nil }" in box
+    assert ".background { if letsGo { MacListGround { groundClicked() } } }" in box
+    for opening in ("private func typed(_ characters: String, held: MacMenu.Modifiers, in layout: MacTable.Layout) "
+                    "-> KeyPress.Result {", "private func entered(_ ids: [String]) {", "private func groundClicked() {"):
+        part = flat(member(columns, opening))
+        for made in ("layouts.layout(", "MacTable.Layout(", "MacTable.stripes(", "MacTable.rows(", "rows.map",
+                     "Dictionary(", "lines"):
+            assert made not in part, (opening, made)
+    assert flat(member(columns, "private func typed(_ characters: String, held: MacMenu.Modifiers, in layout: "
+                                "MacTable.Layout) -> KeyPress.Result {")) == flat("""
+        guard let named, let typed = word.typed(characters, held: held) else { return .ignored }
+        let names = layout.ids.map { (id: String) -> String in layout.row(id, in: rows).map(named) ?? "" }
+        if case .moved(let now) = MacListKeys.typed(typed, in: layout.ids, names: names) { selected = now }
+        return .handled""")
+    # the word typed so far is held in a class the body never reads: a keystroke redraws nothing but the selection
+    assert "@State private var word = MacTypedWord()" in columns
+    assert "final class MacTypedWord {" in columns and "word." not in box
+
+
 def test_a_layout_holds_ids_alone_and_a_row_is_read_from_the_rows_now():
     # every way a list's rows change - a rename, a pin, Fine, a download finished, a sort, Row Size, Tags' ticks - is
     # drawn: the layout is made again whenever an id comes, goes or moves, or a heading changes; a row's words are

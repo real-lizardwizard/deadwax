@@ -53,6 +53,16 @@ import Foundation
 // Columns under a divider, which puts the list's widths back and shows every column it hid (App Design's answers 5 and
 // 7 of 4 Dec). Dimmed with no such list in front - a list's page that offers hiding (Albums, Artists, Downloaded,
 // Playlists, a playlist, an album, an artist's discography) - and Reset Columns with nothing of the list's kept.
+//
+// (U6a, notes/ios.md "The Mac's keys and selection (U6a)") And View's last two sections anywhere but the album editor:
+// one item per key, its words following the page as ⌘S's do (App Design's answers 6-8 of 4 Dec). ⌘1-⌘4 the app's four
+// sections in the tabs' order - Library, Search, Requests, Settings - the one showing ticked, each switching to its
+// section as it was left and never popping it, dimmed under a sheet; ⌘5 Delete, dimmed, as before. ⌘[ and ⌘] Back and
+// Forward within the section showing (`goBack`, `goForward` - the skips own `back` and `forward`): Back dimmed at the
+// section's root, under a sheet, and while the page in front holds its way back (a playlist's Edit, Edit album with
+// changes, People or Change password writing), and refused as it runs by the same state; Forward dimmed with nothing
+// to push again (MacHistory). With the album editor in front the same five keys and two steps are its own, exactly as
+// U4b built them: an item's command is what it does now (`doing`), its key the item's.
 
 public enum MacMenu {
     /// What the menus are drawn from - read by the App each time it draws them.
@@ -115,6 +125,15 @@ public enum MacMenu {
         /// (U5a) The list in front's columns that can hide (MacColumns.menu): nil with no list that offers hiding in
         /// front.
         public var columns: Columns?
+        /// (U6a) The section showing - the app's tab, as the sidebar names them: ticked among ⌘1-⌘4. nil: none known.
+        public var section: MacSidebar.Tab?
+        /// (U6a) The section's stack has a page over its root: Back can pop it.
+        public var pushed: Bool
+        /// (U6a) The page in front holds its way back (its back hidden while it holds work - a playlist's Edit, Edit album
+        /// with changes, People or Change password writing): Back can't leave it, nor Forward cover it.
+        public var holdsBack: Bool
+        /// (U6a) Forward has a page to push again in the section showing (MacHistory.next).
+        public var forward: Bool
 
         public init(queued: Bool = false, playing: Bool = false, shuffle: Bool = false, paged: PagedScope? = nil,
                     repeatMode: Repeat = .off, length: Double = 0, hasAlbum: Bool = false, typing: Bool = false,
@@ -122,7 +141,9 @@ public enum MacMenu {
                     sidebarShown: Bool = true, panel: MacDock.Tab? = nil, selected: Bool = false,
                     lyrics: LyricsHave = .unknown, serverSettings: Bool = false, saveOpen: Bool = false,
                     lastfm: Bool = false, autoplay: Bool = false, station: Bool = false,
-                    rowSize: MacRowSize = .standard, editor: Editor? = nil, columns: Columns? = nil) {
+                    rowSize: MacRowSize = .standard, editor: Editor? = nil, columns: Columns? = nil,
+                    section: MacSidebar.Tab? = nil, pushed: Bool = false, holdsBack: Bool = false,
+                    forward: Bool = false) {
             self.queued = queued
             self.playing = playing
             self.shuffle = shuffle
@@ -147,6 +168,10 @@ public enum MacMenu {
             self.station = station
             self.editor = editor
             self.columns = columns
+            self.section = section
+            self.pushed = pushed
+            self.holdsBack = holdsBack
+            self.forward = forward
         }
     }
 
@@ -261,6 +286,10 @@ public enum MacMenu {
         case previousAlbum, nextAlbum
         // (U5a) View > Columns' last item, under its columns' ticks
         case resetColumns
+        // (U6a) what ⌘1-⌘4 and ⌘[ ⌘] do outside the album editor (`doing`): the app's four sections in the tabs' order,
+        // then Back and Forward - none a key of its own: each is drawn as the item whose key it rides
+        case librarySection, searchSection, requestsSection, settingsSection
+        case goBack, goForward
 
         /// (Slice 3) The View menu's side panel - (R3) the dock's four tabs, in the dock's order: Queue, Lyrics, Info, EQ.
         /// Sources is the Get page's own, and has no item.
@@ -315,6 +344,20 @@ public enum MacMenu {
             case .artworkTab: return .artwork
             case .lyricsTab: return .lyrics
             case .deleteTab: return .delete
+            default: return nil
+            }
+        }
+
+        /// (U6a) The app's four sections, in the tabs' order (AppTab's): ⌘1 Library to ⌘4 Settings.
+        public static let sections: [Command] = [.librarySection, .searchSection, .requestsSection, .settingsSection]
+
+        /// (U6a) The section this item shows - nil for every other.
+        public var section: MacSidebar.Tab? {
+            switch self {
+            case .librarySection: return .library
+            case .searchSection: return .search
+            case .requestsSection: return .requests
+            case .settingsSection: return .settings
             default: return nil
             }
         }
@@ -411,6 +454,9 @@ public enum MacMenu {
         /// (U5a) View's submenu of the list in front's columns, and its last item - the header's right-click's too.
         public static let columns = "Columns"
         public static let resetColumns = "Reset Columns"
+        /// (U6a) View's ⌘[ and ⌘] outside the album editor, as Finder and Safari word them: within the section showing.
+        public static let goBack = "Back"
+        public static let goForward = "Forward"
     }
 
     /// How far Forward and Back move, in seconds.
@@ -450,6 +496,9 @@ public enum MacMenu {
         case .shuffle, .repeatOff, .repeatAll, .repeatOne, .autoplay: return nil
         case .smallRows, .mediumRows, .largeRows: return nil
         case .resetColumns: return nil
+        //? (U6a) none of their own: each is drawn as the item it rides (`doing`), with that item's key - ⌘1-⌘4 the
+        //? editor's tabs' and ⌘[ ⌘] its steps', so no key is ever two items'
+        case .librarySection, .searchSection, .requestsSection, .settingsSection, .goBack, .goForward: return nil
         }
     }
 
@@ -474,11 +523,30 @@ public enum MacMenu {
         command == .playPause || command == .next || command == .previous
     }
 
-    /// One item, as it is now.
+    /// One item, as it is now: (U6a) what it does now (`doing`) - its words, dimming and tick that command's - on its own
+    /// key.
     public static func item(_ command: Command, _ state: State) -> Item {
+        let does = doing(command, state)
         let shortcut = state.typing && yieldsToTyping(command) ? nil : key(command)
-        return Item(command: command, words: words(command, state), shortcut: shortcut,
-                    enabled: enabled(command, state), ticked: ticked(command, state))
+        return Item(command: does, words: words(does, state), shortcut: shortcut,
+                    enabled: enabled(does, state), ticked: ticked(does, state))
+    }
+
+    /// (U6a) What an item does now - its words following the page, as ⌘S's do: with the album editor in front (`editor`,
+    /// "Discard changes?" up or not) ⌘1-⌘5 are its tabs and ⌘[ ⌘] queue mode's steps, exactly as U4b built them; anywhere
+    /// else ⌘1-⌘4 are the app's four sections, ⌘5 Delete still (dimmed), and ⌘[ ⌘] Back and Forward. Every other item
+    /// does itself.
+    public static func doing(_ command: Command, _ state: State) -> Command {
+        guard state.editor == nil else { return command }
+        switch command {
+        case .releaseTab: return .librarySection
+        case .tagsTab: return .searchSection
+        case .artworkTab: return .requestsSection
+        case .lyricsTab: return .settingsSection
+        case .previousAlbum: return .goBack
+        case .nextAlbum: return .goForward
+        default: return command
+        }
     }
 
     /// The Controls menu, its sections in order: Play/Pause, Next, Previous; the skips; Shuffle and Repeat's three
@@ -495,7 +563,8 @@ public enum MacMenu {
     }
 
     /// (U4b) View's album editor, its sections in order: its five tabs by number (the one shown ticked); Previous Album
-    /// and Next Album. Drawn always, dimmed with no editor in front.
+    /// and Next Album. Drawn always - (U6a) and with no editor in front the same five keys and two steps the sections
+    /// (the one showing ticked) and Back and Forward (`doing`), so the menu keeps its shape and every key one item.
     public static func editor(_ state: State) -> [[Item]] {
         [Command.tabs, [.previousAlbum, .nextAlbum]].map { $0.map { item($0, state) } }
     }
@@ -584,6 +653,13 @@ public enum MacMenu {
         case .biggerRows: return Words.biggerRows
         case .smallerRows: return Words.smallerRows
         case .resetColumns: return Words.resetColumns
+        //? (U6a) the tabs' own words, as the tab bar and the sidebar name them
+        case .librarySection: return MacSidebar.Words.library
+        case .searchSection: return SearchWords.title
+        case .requestsSection: return RequestWords.tab
+        case .settingsSection: return YouWords.title
+        case .goBack: return Words.goBack
+        case .goForward: return Words.goForward
         }
     }
 
@@ -649,6 +725,16 @@ public enum MacMenu {
         case .biggerRows, .smallerRows: return rowSize(after: command, from: state.rowSize) != nil
         //? (U5a) the list in front's, while it has anything kept to put back
         case .resetColumns: return columnsOpen(state) && state.columns?.kept == true
+        //? (U6a) never while the editor holds their keys - a menu drawn a moment before it came does nothing - and, as
+        //? Settings… and Find, with the tabs drawn and no sheet over them; the section showing too (it switches to
+        //? nothing, and never pops)
+        case .librarySection, .searchSection, .requestsSection, .settingsSection:
+            return state.editor == nil && state.tabs && !state.sheet
+        //? (U6a) within the section showing: Back with a page over its root, Forward with a page to push again - neither
+        //? while the page in front holds its way back (its work would be left, or covered), nor under a sheet
+        case .goBack, .goForward:
+            guard state.editor == nil, state.tabs, !state.sheet, !state.nowPlaying, !state.holdsBack else { return false }
+            return command == .goBack ? state.pushed : state.forward
         }
     }
 
@@ -663,6 +749,9 @@ public enum MacMenu {
         case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab:
             guard let editor = state.editor, let tab = command.tab else { return false }
             return editor.tabs.contains(tab) && editor.shown == tab
+        //? (U6a) the section showing - never while the editor holds their keys
+        case .librarySection, .searchSection, .requestsSection, .settingsSection:
+            return state.editor == nil && state.section != nil && state.section == command.section
         default: return false
         }
     }

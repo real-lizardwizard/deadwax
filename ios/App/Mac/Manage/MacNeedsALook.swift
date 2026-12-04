@@ -495,7 +495,11 @@ private struct MacNeedsLookList: View {
                               MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open),
                                           actions: [])
                           },
-                          key: "needs-a-look", selected: $selected,
+                          // (U6a) its albums named for type to select; its selection the editor's album beside it,
+                          // never let go by Escape
+                          key: "needs-a-look",
+                          named: { (row: NeedsLook.DrawnRow) -> String in NeedsLook.title(row.album) },
+                          selected: $selected,
                           open: { (row: NeedsLook.DrawnRow) -> Void in selected = row.id },
                           // (U4b) its right-click - and (U7a) its cover's VoiceOver action, Show Cover Full Screen
                           menu: { (row: NeedsLook.DrawnRow) -> ModifiedContent<MacFolderRowMenu, FullSizeAction> in

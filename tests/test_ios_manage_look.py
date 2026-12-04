@@ -418,8 +418,9 @@ def test_the_macs_pages_are_the_phones_rules():
     # isn't dropped by the empty list before the first read
     people = flat(code(MAC_PEOPLE))
     #? (U5a) its rules drag, kept on this Mac (tests/test_ios_mac_columns.py) - nothing of it hides
-    assert ("MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list, selected: $selected,"
-            in people)
+    #? (U6a) its people named for type to select - its selection never let go by Escape
+    assert ("MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list, named: { (person: "
+            "PeoplePerson) -> String in person.name }, selected: $selected,") in people
     assert ("static func chosen(_ selected: String?, in ids: [String]?) -> String? { guard let ids else { return selected } "
             "if let selected, ids.contains(selected) { return selected } return ids.first }") in people
     assert (".onChange(of: flow.view == .list ? flow.state?.people.map(\\.id) : nil, initial: true) { "

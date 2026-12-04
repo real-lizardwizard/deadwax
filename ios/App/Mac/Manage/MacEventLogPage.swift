@@ -87,7 +87,7 @@ struct MacEventLogPage: View {
                 DWSegmented(options: EventLog.Shown.allCases,
                             words: { (part: EventLog.Shown) -> String in EventLog.label(part) },
                             chosen: $level, spoken: EventLog.levels, large: true)
-                find(width: MacLogLook.findWidth)
+                find(width: MacLogLook.findWidth, feed: feed, shown: shown)
                 Spacer(minLength: 8)
                 if live { LiveChip(state: feed.stream) }
                 copy(shown)
@@ -96,7 +96,7 @@ struct MacEventLogPage: View {
             // narrower: the levels in a pop-up, Find narrower
             HStack(spacing: 6) {
                 levelsMenu
-                find(width: MacLogLook.narrowFindWidth)
+                find(width: MacLogLook.narrowFindWidth, feed: feed, shown: shown)
                 Spacer(minLength: 8)
                 if live { LiveChip(state: feed.stream) }
                 copy(shown)
@@ -105,7 +105,7 @@ struct MacEventLogPage: View {
             // narrowest: the chip left to the status bar
             HStack(spacing: 6) {
                 levelsMenu
-                find(width: MacLogLook.leastFindWidth)
+                find(width: MacLogLook.leastFindWidth, feed: feed, shown: shown)
                 Spacer(minLength: 8)
                 copy(shown)
                 clear(feed)
@@ -126,8 +126,16 @@ struct MacEventLogPage: View {
         .accessibilityValue(EventLog.label(level))
     }
 
-    private func find(width: CGFloat) -> some View {
-        DWField(prompt: EventLog.findPrompt, text: $typed)
+    private func find(width: CGFloat, feed: EventStream.Feed, shown: [EventLog.Line]) -> some View {
+        // (U6a) the page's Find: ⌘F's here, and Return and ↓ hand the lines the keyboard - the newest line found
+        // selected unless lines selected are still shown, as a click on one does; none found, and the field keeps the
+        // cursor
+        DWField(prompt: EventLog.findPrompt, text: $typed, find: FindHooks {
+            let ids = shown.map(\.id)
+            guard !feed.reading, let first = ids.first else { return false }
+            if selected.isDisjoint(with: ids) { selected = [first] }
+            return true
+        })
             .frame(width: width)
     }
 

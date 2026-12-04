@@ -295,7 +295,10 @@ struct MacPlaylistPage: View {
         let heard = player.current?.track
         // edge to edge to the page's foot, the frame's rule along its top (.cols' border-top)
         // (U5a) its rules drag and its columns hide, kept on this Mac - every playlist one list
-        return MacColumnList(columns: Self.columns, rows: lines, key: "playlist", hideable: true, selected: $selected,
+        // (U6a) its songs named for type to select, its selection one Escape lets go - before Edit's Cancel
+        return MacColumnList(columns: Self.columns, rows: lines, key: "playlist", hideable: true,
+                             named: { (line: Line) -> String in line.song.title ?? "" }, letsGo: true,
+                             selected: $selected,
                              open: { (line: Line) -> Void in open(line) },
                              menu: { (line: Line) -> SongRightClick in SongRightClick(menu: desk.row(line.song)) }
         ) { (line: Line, column: Int) in

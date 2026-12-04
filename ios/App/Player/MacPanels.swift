@@ -81,6 +81,9 @@ struct MacPanel: View {
         .frame(width: CGFloat(width))
         .frame(maxHeight: .infinity)
         .background(DWPalette.panel)
+        // (U6a) a page in it holding Escape keeps it from a selection's key too (DesktopFrame's DeselectKey)
+        .onChange(of: holds.any, initial: true) { (_: Bool, now: Bool) -> Void in MacDeselect.shared.dockHolds = now }
+        .onDisappear { MacDeselect.shared.dockHolds = false }
     }
 
     /// (R19 - James's decision 1, 26 Nov: "a click on the open tab") A folder tab clicked: the open one puts the panel
@@ -206,7 +209,8 @@ private struct DockEscapeKey: View {
         Button(action: { navigation.closePanel() }) {
             DWPalette.panel
         }
-        .escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == .panel)
+        .escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding,
+                                               panel: navigation.macPanel) == .panel)
         .focusable(false)
         .frame(width: 0, height: 0)
         .opacity(0)

@@ -46,17 +46,25 @@ import Testing
         #expect(MacFrame.columnMin - MacFrame.sidebarWidth - MacFrame.panelWidth >= 2 * MacFrame.tileMin)
     }
 
-    @Test func escapeHasOneOwnerTypingThenThePanelThenThePage() {
-        // (slice 3's review) a text field with the cursor keeps it, whatever else is up
+    @Test func escapeHasOneOwnerTypingThenASelectionThenThePanelThenThePage() {
+        // (slice 3's review) a text field with the cursor keeps it, whatever else is up - (U6a) a selection too
         for panel in MacFrame.Panel.allCases {
-            #expect(MacFrame.escape(typing: true, panel: panel) == .field, "\(panel)")
+            for selected in [false, true] {
+                #expect(MacFrame.escape(typing: true, selected: selected, panel: panel) == .field, "\(panel)")
+            }
+        }
+        // (U6a) then a selection the page in front lets go - before the panel showing and the page's Edit Cancel
+        for panel in MacFrame.Panel.allCases {
+            #expect(MacFrame.escape(typing: false, selected: true, panel: panel) == .selection, "\(panel)")
         }
         // then the panel showing (its Done) - before a playlist's Edit on the page under it
         for panel in MacFrame.Panel.allCases where panel != .none {
-            #expect(MacFrame.escape(typing: false, panel: panel) == .panel, "\(panel)")
+            #expect(MacFrame.escape(typing: false, selected: false, panel: panel) == .panel, "\(panel)")
         }
-        // and only with neither, the page's Edit Cancel
-        #expect(MacFrame.escape(typing: false, panel: MacFrame.Panel.none) == .page)
+        // and only with none of them, the page's Edit Cancel
+        #expect(MacFrame.escape(typing: false, selected: false, panel: MacFrame.Panel.none) == .page)
+        // the four owners, in Escape's order (App Design's answer 2 of 4 Dec)
+        #expect(MacFrame.Escape.allCases == [.field, .selection, .panel, .page])
     }
 
     @Test func aReadablePageKeepsItsScrollViewAcrossThePage() {

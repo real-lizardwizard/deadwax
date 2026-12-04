@@ -62,6 +62,8 @@ struct MacRequestsPage: View {
     @FocusState private var focused: Field?
     /// The table has the keyboard: ↑ ↓ Home End and Return are its.
     @FocusState private var tableFocused: Bool
+    /// (U6a) The word typed so far on the table - held, never drawn from.
+    @State private var word = MacTypedWord()
 
     private enum Field: Hashable {
         case artist, album
@@ -362,6 +364,11 @@ struct MacRequestsPage: View {
                                     }
                                 }
                             }
+                            // (U6a, App Design's answer 2) the ground under the rows, the table's height at least: a
+                            // plain click there lets the selection go - a row's own click in front of it
+                            .frame(minHeight: lines.isEmpty ? nil
+                                       : max(0, page.size.height - CGFloat(MacLook.headerHeight)), alignment: .top)
+                            .background { MacListGround { groundClicked() } }
                         }
                         .onChange(of: selected) { (_: String?, now: String?) -> Void in
                             // a row the keys moved to, brought into view
@@ -383,6 +390,28 @@ struct MacRequestsPage: View {
         .focused($tableFocused)
         .focusEffectDisabled()
         .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, rows: keys, board: board) }
+        // (U6a, answer 3) type to select: each row's album, in the order ↑ and ↓ move through - (answer 1) and its
+        // selection one Escape lets go
+        .typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in
+            typed(characters, held: held, keys: keys, rows: rows)
+        }
+        .macLetsGo(true, holding: selected != nil) { selected = nil }
+    }
+
+    /// (U6a) A press on the table: the word it makes selects the first row whose album it starts, as ↑ and ↓ move - none,
+    /// and the selection stays.
+    private func typed(_ characters: String, held: MacMenu.Modifiers, keys: [String],
+                       rows: [String: RequestRow]) -> KeyPress.Result {
+        guard let typed = word.typed(characters, held: held) else { return .ignored }
+        let names = keys.map { (key: String) -> String in rows[key]?.title ?? "" }
+        if case .moved(let now) = MacListKeys.typed(typed, in: keys, names: names) { selected = now }
+        return .handled
+    }
+
+    /// (U6a) A plain click on the ground: the selection let go, the keyboard the table's.
+    private func groundClicked() {
+        tableFocused = true
+        selected = nil
     }
 
     /// A key on the table: a move through its rows (MacTable.moved), or Return opening the row selected

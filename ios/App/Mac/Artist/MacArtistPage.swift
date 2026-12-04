@@ -68,6 +68,10 @@ struct MacArtistPage: View {
     @State private var keysFor: Table?
     @FocusState private var keysHere: Bool
     @State private var width: Double = 0
+    /// (U6a) The word typed so far on the page - held, never drawn from.
+    @State private var word = MacTypedWord()
+    /// (U6a) The page's height in the window: its ground reaches its foot.
+    @State private var tall: Double = 0
     /// (U5c) The discography's Mac-only order - a header's that the Albums heading's pop-up doesn't name,
     /// "songs:descending" - kept on this Mac for every artist, beside the shared order (AlbumOrder), never read by a
     /// phone: "" for none.
@@ -172,11 +176,22 @@ struct MacArtistPage: View {
                         page
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
+                    // (U6a, App Design's answer 2) the page's ground beside and under its lists: a plain click there lets
+                    // the three lists' selections go, the keyboard the page's - each row's, heading's and button's own
+                    // click in front of it - the page's height at least, so a short page's foot is ground too
+                    .frame(minHeight: CGFloat(tall), alignment: .top)
+                    .background { MacListGround { groundClicked() } }
                     .onGeometryChange(for: Double.self) { (page: GeometryProxy) -> Double in
                         Double(page.size.width)
                     } action: { (now: Double) -> Void in
                         width = now
                     }
+                }
+                // (U6a) the page's height, for its ground: measured as the window changes, never as it scrolls
+                .onGeometryChange(for: Double.self) { (view: GeometryProxy) -> Double in
+                    Double(view.size.height)
+                } action: { (now: Double) -> Void in
+                    tall = now
                 }
                 // the keys of the list a click last went to (MacListFlow), heard here - the page's own scroll view,
                 // which every row is in
@@ -184,6 +199,10 @@ struct MacArtistPage: View {
                 .focused($keysHere)
                 .focusEffectDisabled()
                 .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key) }
+                // (U6a, answer 3) type to select in the list a click last went to, as ↑ and ↓ move through it
+                .typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in
+                    typed(characters, held: held)
+                }
                 // a list's row selected by ↑ and ↓ (or a click): brought into the page's view, by its key - a row not
                 // yet made included, the ForEach's own identity
                 .onChange(of: selected) { (_: String?, now: String?) -> Void in bring(.discography, now, proxy) }
@@ -202,6 +221,8 @@ struct MacArtistPage: View {
         .onChange(of: ids(.most)) { (_: [String], now: [String]) -> Void in keep(.most, in: now) }
         // (U5c's review) and the discography's order, while nothing else names it
         .macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))
+        // (U6a, answer 1) the three lists' selections, one Escape lets go
+        .macLetsGo(true, holding: selected != nil || selectedTop != nil || selectedMost != nil) { letGo() }
     }
 
     // MARK: the keys (R6's review)
@@ -266,6 +287,37 @@ struct MacArtistPage: View {
         case .ignored:
             return .ignored
         }
+    }
+
+    /// (U6a) A press on the page: the word it makes selects the first row so named in the list a click last went to, as
+    /// ↑ and ↓ move - none, and the selection stays; with no list chosen, the page's own.
+    private func typed(_ characters: String, held: MacMenu.Modifiers) -> KeyPress.Result {
+        guard let table = keysFor, let typed = word.typed(characters, held: held) else { return .ignored }
+        if case .moved(let now) = MacListKeys.typed(typed, in: ids(table), names: names(table)) { select(table, now) }
+        return .handled
+    }
+
+    /// (U6a) A list's rows' names, in the order of `ids`: each row's first words column - a song's title, an album's.
+    private func names(_ table: Table) -> [String] {
+        switch table {
+        case .top: return desk.top.map(\.title)
+        case .discography: return rows.map { (row: ArtistJoin.Row) -> String in ArtistPageFacts.title(row) }
+        case .most: return desk.mostPlayed.map(\.title)
+        }
+    }
+
+    /// (U6a) Escape, or a click on the ground: every list's selection let go.
+    private func letGo() {
+        selected = nil
+        selectedTop = nil
+        selectedMost = nil
+    }
+
+    /// (U6a) A plain click on the page's ground: the selections let go, and the keyboard the page's - for the list a
+    /// click last went to.
+    private func groundClicked() {
+        letGo()
+        keysHere = true
     }
 
     /// The row selected in a list, brought into the page's view by its key.
