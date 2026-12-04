@@ -57,7 +57,7 @@ def test_a_list_builds_its_lines_once_for_its_rows_not_at_each_selection():
     assert box.startswith("let layout = built.layouts.layout(rows, lines: lines) GeometryReader {"), box[:120]
     assert ("ForEach(layout.placed, id: \\.line) { (placed: MacTable.Layout.Placed) in switch placed.line { "
             "case .group(let title): heading(title) case .row(let id): if let row = layout.row(id, in: rows) { "
-            "line(row, striped: layout.striped(placed.at), widths: widths) .modifier(menu(row)) .id(row.id) } } }") in box
+            "line(row, striped: layout.striped(placed.at), fit: fit) .modifier(menu(row)) .id(row.id) } } }") in box
     # the keys through the layout's rows, the selection kept among them as they change (MacTable.kept), as before
     assert flat(".listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: layout.ids) } "
                 ".onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in "
@@ -65,18 +65,20 @@ def test_a_list_builds_its_lines_once_for_its_rows_not_at_each_selection():
     flowing = flat(member(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {"))
     assert flowing == flat("""
         let layout = built.layouts.layout(rows, lines: lines)
-        let widths = MacTable.widths(columns.map { (column: MacListColumn) -> MacTable.Width in column.width },
-                                     total: flow.width)
+        let fit = self.fit(flow.width)
         let keyed = built.keyed(layout, flow: flow)
-        header(widths)
+        header(fit)
+            .modifier(MacColumnsShowing(front: front, line: "\\(flow.name)^", level: level, on: offersHiding))
         ForEach(keyed) { (entry: MacListFlow.Keyed) in
             switch entry.item {
             case .group(let title):
                 heading(title)
+                    .modifier(MacColumnsShowing(front: front, line: entry.id, level: level, on: offersHiding))
             case .row(let id):
                 if let row = layout.row(id, in: rows) {
-                    line(row, striped: layout.striped(entry.at), widths: widths)
+                    line(row, striped: layout.striped(entry.at), fit: fit)
                         .modifier(menu(row))
+                        .modifier(MacColumnsShowing(front: front, line: entry.id, level: level, on: offersHiding))
                 }
             }
         }""")
@@ -134,7 +136,7 @@ def test_a_layout_holds_ids_alone_and_a_row_is_read_from_the_rows_now():
         builds += 1
         return made""")
     columns = code(COLUMN_LIST)
-    line = flat(member(columns, "private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {"))
+    line = flat(member(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"))
     for live in ("let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on",
                  ".frame(height: CGFloat(rowSize.rowHeight))", "cell(row, index)",
                  ".modifier(MacRowVoicing(voice: voice?(row), selected: on) {"):
@@ -176,10 +178,11 @@ def test_a_click_a_double_click_and_the_keys_are_as_they_were():
         case .ignored:
             return .ignored
         }""")
-    line = flat(member(columns, "private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {"))
+    line = flat(member(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"))
     assert (".onTapGesture { click(MacTable.clicked(row.id, count: 1), row: row) } .simultaneousGesture(SpatialTapGesture"
             "(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in guard MacTable.opens(at: Double(tap.location.x)"
-            ", widths: widths, controls: controls) else { return } click(MacTable.clicked(row.id, count: 2), row: row) })"
+            ", widths: fit.widths, controls: fit.controls) else { return } click(MacTable.clicked(row.id, count: 2), "
+            "row: row) })"
             ) in line
 
 

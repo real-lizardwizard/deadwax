@@ -394,8 +394,10 @@ def test_the_macs_band_toolbar_and_status():
 def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
     mac = flat(bare(source(MAC_PAGE)))
     table = body(mac, "@ViewBuilder private var discography: some View {")
+    #? (U5a) its rules drag and its columns hide, kept on this Mac as one list for every artist (tests/test_ios_mac_columns)
     assert ("MacColumnList(columns: Self.columns, rows: rows, controls: [Self.buttonsColumn], voice: { (row: "
-            "ArtistJoin.Row) -> MacRowVoice in voice(row) }, flow: flow(.discography), selected: $selected,") in table
+            "ArtistJoin.Row) -> MacRowVoice in voice(row) }, flow: flow(.discography), key: \" \", "
+            "hideable: true, selected: $selected,") in table
     # (R6's review) "Albums" over it, the phone's heading: a row whose end is (since A2) the albums' order
     # (tests/test_ios_lastfm_a2.py holds the pop-up)
     assert "if !rows.isEmpty || desk.theirs != nil { albumsHead }" in table
@@ -435,10 +437,13 @@ def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
 def test_the_macs_top_songs_and_most_played_take_the_row_size_and_fit():
     mac = flat(bare(source(MAC_PAGE)))
     top = body(mac, "private var topSongs: some View {")
-    assert "MacColumnList(columns: Self.topColumns, rows: lines, flow: flow(.top), selected: $selectedTop," in top
+    #? (U5a) each its own list in what's kept - its rules drag, nothing hides
+    assert ("MacColumnList(columns: Self.topColumns, rows: lines, flow: flow(.top), key: \" \", "
+            "selected: $selectedTop,") in top
     assert "LastfmCredit(lastfmPage: desk.model.lastfm?.url, font: Typeface.Mac.text(.small)," in top
     most = body(mac, "private var mostPlayed: some View {")
-    assert "MacColumnList(columns: Self.mostColumns, rows: desk.mostPlayed, flow: flow(.most), selected: $selectedMost," in most
+    assert ("MacColumnList(columns: Self.mostColumns, rows: desk.mostPlayed, flow: flow(.most), key: \" \", "
+            "selected: $selectedMost,") in most
     assert ("SongRightClick(menu: QueueMenuRequest(pick: QueuePick.song(row.song, of: row.album), album: row.album))"
             in most)
     cover = body(mac, "private func songCover(")
@@ -451,7 +456,7 @@ def test_the_macs_top_songs_and_most_played_take_the_row_size_and_fit():
     top_columns = columns[columns.index("static let topColumns = ["):columns.index("static let mostColumns")]
     assert re.findall(r"width: \.(\w+)", top_columns) == ["fixed", "flexible", "flexible"]
     assert ("static let mostColumns = topColumns + [MacListColumn(title: MacAlbumFacts.Words.plays, "
-            "width: .fixed(Drawn.plays))]") in columns
+            "width: .fixed(Drawn.plays), key: \"plays\")]") in columns
     drawn = body(bare(source(MAC_PAGE)), "    enum Drawn {")
     rank, plays = (float(re.search(rf"static let {name}: Double = (\d+)", drawn).group(1)) for name in ("number", "plays"))
     assert (rank, plays) == (46, 70)
@@ -561,10 +566,14 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? The box reads its lines, its keys' rows, its stripes and each row's place from the layout it builds once for its rows
 #? (Core's MacTable.Layouts) rather than making them in body - the lines, the stripes and the rows drawn the same
 #? (MacTableLayoutTests' theLayoutIsTheListAsItWasDrawnInBody), the header, a heading and the row's drawing untouched:
-#? re-pinned at that change alone (tests/test_ios_speed_b.py holds the box's new lines).
+#? re-pinned at that change alone (tests/test_ios_speed_b.py holds the box's new lines). (Columns that drag, U5a, 4 Dec)
+#? The box, the header and the row's drawing draw the columns a list shows at the widths it keeps (MacColumnFit) - with
+#? no `key`, every column at MacTable.widths as before (MacColumnsTests' withNothingKeptTheFitIsMacTablesAsBefore) - the
+#? header each column's own VoiceOver element with its rules lit and dragged (answers 16 and 19): re-pinned at that
+#? change, said in its commit as a change to every list (tests/test_ios_mac_columns.py holds the new parts).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
-COLUMN_LIST_PARTS = {"box": "18bce16e2c3a87b6", "header": "19fb0259aeba13b3", "heading": "0a5ad7e6350d6dee",
-                     "line": "4b832b730d5310dd"}
+COLUMN_LIST_PARTS = {"box": "4a491154ce52f72b", "header": "c29d86db81112f1f", "heading": "0a5ad7e6350d6dee",
+                     "line": "709c839d70535c81"}
 
 
 def column_list_parts(text: str) -> dict:
@@ -578,10 +587,10 @@ def column_list_parts(text: str) -> dict:
     def digest(part: str) -> str:
         return hashlib.sha256(re.sub(r"\s+", " ", part.replace("@ViewBuilder", "")).strip().encode("utf-8")).hexdigest()[:16]
 
-    line = code[code.index("private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {"):]
+    line = code[code.index("private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"):]
     line = line[:line.index(".contentShape(Rectangle())") + len(".contentShape(Rectangle())")]
     return {"box": digest(inner("    @ViewBuilder private var box: some View {")),
-            "header": digest(inner("private func header(_ widths: [Double]) -> some View {")),
+            "header": digest(inner("private func header(_ fit: MacColumnFit) -> some View {")),
             "heading": digest(inner("private func heading(_ title: String) -> some View {")), "line": digest(line)}
 
 
@@ -593,6 +602,9 @@ def test_every_other_list_draws_as_before():
     # the fourth, a page's own clicks, Tags' alone: without it the selection's look is the row selected's, as before
     assert ("var controls: Set<Int> = [] " in columns and "var voice: ((Row) -> MacRowVoice)? = nil " in columns
             and "var flow: MacListFlow? = nil " in columns and "var ticks: MacListTicks<Row>? = nil " in columns)
+    # (U5a) and three more, each nothing unless a page asks it: no key keeps nothing, drags nothing and hides nothing
+    assert ("var key: String? = nil " in columns and "var hideable = false " in columns
+            and "var sort: MacListSort? = nil " in columns)
     assert "let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on " in columns
     for path in sorted((APP / "Mac").rglob("*.swift")):
         name = str(path.relative_to(APP))
@@ -652,7 +664,9 @@ def test_the_macs_lists_are_lazy_rows_of_the_pages_own_scroll_view():
     # MacColumnList's section: its header and its lines, no box, no scroll view - each line identified by its key
     columns = flat(bare(source(COLUMN_LIST)))
     flowing = body(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {")
-    assert "total: flow.width)" in flowing and "header(widths) ForEach(keyed) {" in flowing
+    #? (U5a) the columns over the page's width as this Mac keeps them (the list's `fit`)
+    assert "let fit = self.fit(flow.width)" in flowing and "header(fit) .modifier(" in flowing
+    assert "ForEach(keyed) {" in flowing
     #? (Speed B) each line's key made once for the list's layout and its name (MacListBuilt), by the same rule
     assert "let keyed = built.keyed(layout, flow: flow)" in flowing
     assert ("MacListFlow.Keyed(id: flow.key(placed.line, at: placed.at), at: placed.at, item: placed.line)"
@@ -669,9 +683,10 @@ def test_the_macs_lists_are_lazy_rows_of_the_pages_own_scroll_view():
 
 def test_a_double_click_on_a_rows_buttons_is_theirs():
     columns = flat(bare(source(COLUMN_LIST)))
-    line = body(columns, "private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {")
+    line = body(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {")
+    #? (U5a) the columns as drawn: a hidden column's place taken by the next, `controls` with it (MacColumnFit)
     assert ("simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in guard "
-            "MacTable.opens(at: Double(tap.location.x), widths: widths, controls: controls) else { return } "
+            "MacTable.opens(at: Double(tap.location.x), widths: fit.widths, controls: fit.controls) else { return } "
             "click(MacTable.clicked(row.id, count: 2), row: row) })") in line
     assert "TapGesture(count: 2)" not in line.replace("SpatialTapGesture(count: 2)", "")
     # the artist's buttons column, and an album's •••: the only cells with buttons in any Mac list
@@ -731,7 +746,7 @@ def test_voiceover_reads_a_discography_row_as_one_with_its_buttons_its_actions()
     # (U4b) the row's action the page's own click where it asks one (Tags' tick), else the opening, as before
     assert (".modifier(MacRowVoicing(voice: voice?(row), selected: on) { if let ticks { _ = ticks.clicked(row, "
             "MacListClick(count: 1, keys: [])) } else { open(row) } })") in flat(body(
-        columns, "private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {"))
+        columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"))
 
 
 # ----------------------------------------------------------------------------- VoiceOver, sizes, words

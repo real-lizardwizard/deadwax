@@ -30,12 +30,13 @@ struct MacPlaylistPage: View {
     /// The day "changed today" is read against: taken again at a day's change.
     @State private var now = ArtistTotals.now()
 
-    /// The columns (Playlist.dc.html's .cols): Title takes what the others leave.
+    /// The columns (Playlist.dc.html's .cols): Title takes what the others leave - (U5a) each by its key in what this Mac
+    /// keeps of the list.
     static let columns = [
-        MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(46)),
-        MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible),
-        MacListColumn(title: MacAlbumFacts.Words.album, width: .fixed(190)),
-        MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66)),
+        MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(46), key: "number"),
+        MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible, key: "title"),
+        MacListColumn(title: MacAlbumFacts.Words.album, width: .fixed(190), key: "album"),
+        MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66), key: "length"),
     ]
 
     /// The drawing's numbers: the hero 18 down, 22 in and 16 above the list, its cover 96 and 16 from the words, the
@@ -293,7 +294,8 @@ struct MacPlaylistPage: View {
         let lines = songs.enumerated().map { (index: Int, song: Song) -> Line in Line(index: index, song: song) }
         let heard = player.current?.track
         // edge to edge to the page's foot, the frame's rule along its top (.cols' border-top)
-        return MacColumnList(columns: Self.columns, rows: lines, selected: $selected,
+        // (U5a) its rules drag and its columns hide, kept on this Mac - every playlist one list
+        return MacColumnList(columns: Self.columns, rows: lines, key: "playlist", hideable: true, selected: $selected,
                              open: { (line: Line) -> Void in open(line) },
                              menu: { (line: Line) -> SongRightClick in SongRightClick(menu: desk.row(line.song)) }
         ) { (line: Line, column: Int) in

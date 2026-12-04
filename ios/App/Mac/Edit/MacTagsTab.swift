@@ -60,10 +60,10 @@ struct MacTagsTab: View {
     /// The list's columns (Main.dc.html's `.cols`): the checkbox, #, Title, Length - the checkbox's 34 its 13 box and the
     /// list's 10 each side.
     private static let columns = [
-        MacListColumn(title: "", width: .fixed(34)),
-        MacListColumn(title: EditAlbumPage.Words.number, width: .fixed(38)),
-        MacListColumn(title: EditAlbumPage.Words.title, width: .flexible),
-        MacListColumn(title: EditAlbumPage.Words.length, width: .fixed(62)),
+        MacListColumn(title: "", width: .fixed(34), key: "check"),
+        MacListColumn(title: EditAlbumPage.Words.number, width: .fixed(38), key: "number"),
+        MacListColumn(title: EditAlbumPage.Words.title, width: .flexible, key: "title"),
+        MacListColumn(title: EditAlbumPage.Words.length, width: .fixed(62), key: "length"),
     ]
 
     var body: some View {
@@ -253,7 +253,7 @@ struct MacTagsTab: View {
                               if click.count == 1, !busy { tick(line.file.filename, keys: click.keys, names: names) }
                               return true
                           }, ticked: { (line: TrackLine) -> Bool in tags.selection.contains(line.file.filename) }),
-                          selected: $selected,
+                          key: "edit.tags", selected: $selected,
                           open: { (line: TrackLine) -> Void in everyTag = EveryTag(filename: line.file.filename) },
                           menu: { (_: TrackLine) -> EmptyModifier in EmptyModifier() }) { (line: TrackLine, column: Int) in
                 cell(line.file, column, names: names, busy: busy)

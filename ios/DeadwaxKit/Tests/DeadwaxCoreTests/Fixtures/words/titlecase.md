@@ -302,8 +302,10 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacDownloaded.title | On this phone | On This Phone |
 | MacDownloaded.title | Playlist | Playlist |
 | MacDownloaded.title | On this Mac | On This Mac |
+| MacMenu.Words.columns | Columns | Columns |
 | MacMenu.Words.controls | Controls | Controls |
 | MacMenu.Words.repeatMenu | Repeat | Repeat |
+| MacMenu.Words.resetColumns | Reset Columns | Reset Columns |
 | MacMenu.Words.rowSize | Row Size | Row Size |
 | MacSidebar.Words.library | Library | Library |
 | MacSidebar.Words.manage | Manage | Manage |
@@ -623,6 +625,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacMenu.words | Delete | Delete |
 | MacMenu.words | Previous album | Previous Album |
 | MacMenu.words | Next album | Next Album |
+| MacMenu.words | Reset Columns | Reset Columns |
 | MacMenu.words (an editor's) | Apply | Apply |
 | MacMenu.words (an editor's) | Apply to 3 tracks | Apply to 3 Tracks |
 | Normalization.label | Automatic | Automatic |

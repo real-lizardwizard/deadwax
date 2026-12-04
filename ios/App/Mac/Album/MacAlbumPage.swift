@@ -72,13 +72,14 @@ struct MacAlbumPage: View {
     @State private var aboutFolding: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The columns (Album.dc.html's .cols): Title takes what the others leave.
+    /// The columns (Album.dc.html's .cols): Title takes what the others leave - (U5a) each by its key in what this Mac
+    /// keeps of the list, the ••• (untitled) by its own word.
     static let columns = [
-        MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(46)),
-        MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible),
-        MacListColumn(title: MacAlbumFacts.Words.plays, width: .fixed(70)),
-        MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66)),
-        MacListColumn(title: MacAlbumFacts.Words.more, width: .fixed(44)),
+        MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(46), key: "number"),
+        MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible, key: "title"),
+        MacListColumn(title: MacAlbumFacts.Words.plays, width: .fixed(70), key: "plays"),
+        MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66), key: "length"),
+        MacListColumn(title: MacAlbumFacts.Words.more, width: .fixed(44), key: "more"),
     ]
 
     /// The drawing's numbers: the page 20 down and 22 in, the cover 132 and 18 from the words, the songs' box 18 under
@@ -573,8 +574,9 @@ struct MacAlbumPage: View {
         let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))
         let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))
         // (R6's review) a double-click on a song's ••• is the menu's, never the song played as well (MacTable.opens)
+        // (U5a) its rules drag and its columns hide, kept on this Mac - every album one list
         return MacColumnList(columns: Self.columns, rows: rows, lines: drawn, controls: [Self.columns.count - 1],
-                             selected: $selected,
+                             key: "album", hideable: true, selected: $selected,
                              open: { (line: Line) -> Void in open(line) },
                              menu: { (line: Line) -> SongRightClick in SongRightClick(menu: row(line, album)) }
         ) { (line: Line, column: Int) in

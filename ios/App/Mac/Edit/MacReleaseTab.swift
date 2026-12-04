@@ -409,7 +409,7 @@ struct MacReleaseTab: View {
             // each line read as its cells in order, as every list's is - number, title, length, file, its length, what
             // to look at
             MacColumnList(columns: twoColumns ? MacReleaseLook.wideTracks : MacReleaseLook.narrowTracks, rows: rows,
-                          selected: .constant(nil), open: { (_: EditRelease.TrackRow) -> Void in },
+                          key: "edit.release", selected: .constant(nil), open: { (_: EditRelease.TrackRow) -> Void in },
                           menu: { (_: EditRelease.TrackRow) -> EmptyModifier in EmptyModifier() }) {
                     (row: EditRelease.TrackRow, column: Int) in
                 trackCell(row, column)
@@ -799,11 +799,11 @@ enum MacReleaseLook {
     static let narrowTracks = tracks(note: .flexible)
 
     private static func tracks(note: MacTable.Width) -> [MacListColumn] {
-        [MacListColumn(title: EditAlbumPage.Words.number, width: .fixed(44)),
-         MacListColumn(title: EditAlbumPage.Words.title, width: .flexible),
-         MacListColumn(title: EditAlbumPage.Words.length, width: .fixed(62)),
-         MacListColumn(title: EditRelease.Words.yourFile, width: .flexible),
-         MacListColumn(title: EditRelease.Words.itsLength, width: .fixed(80)),
-         MacListColumn(title: "", width: note)]
+        [MacListColumn(title: EditAlbumPage.Words.number, width: .fixed(44), key: "number"),
+         MacListColumn(title: EditAlbumPage.Words.title, width: .flexible, key: "title"),
+         MacListColumn(title: EditAlbumPage.Words.length, width: .fixed(62), key: "length"),
+         MacListColumn(title: EditRelease.Words.yourFile, width: .flexible, key: "yourFile"),
+         MacListColumn(title: EditRelease.Words.itsLength, width: .fixed(80), key: "itsLength"),
+         MacListColumn(title: "", width: note, key: "note")]
     }
 }

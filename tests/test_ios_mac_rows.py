@@ -169,8 +169,9 @@ def test_every_mac_list_reads_the_size_chosen():
     playlists = flat(bare(source(PLAYLISTS)))
     assert ("PlaylistCover(id: playlist.coverArt, side: CGFloat(rowSize.cover), pixels: CoverSize.row) "
             ".frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))") in playlists
-    # Playlists' columns fitted at the size's least
-    assert "MacAlbumFacts.playlistColumns(width: Double(room.size.width), size: rowSize)" in playlists
+    # Playlists' columns fitted at the size's least - (U5a) as this Mac keeps the list
+    assert "Self.handed(width: Double(room.size.width), size: rowSize, kept: MacColumnStore.shared.kept(Self.list))" in playlists
+    assert "MacAlbumFacts.playlistColumns(width: width, size: size, kept: kept)" in playlists
     # an album's songs: the box added up at the size the list draws its rows
     album = flat(bare(source(ALBUM)))
     assert "let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))" in album
@@ -315,7 +316,8 @@ def test_a_rows_words_sit_in_its_middle():
     # words beside it - and the row's frame centres that line in the row's height, whatever the size: never the top or
     # the foot (tests/test_ios_readout_rows.py holds every readout beside words to the baseline)
     assert calls(line, "HStack") == ["alignment: .firstTextBaseline, spacing: 0"], calls(line, "HStack")
-    assert calls(line, ".frame") == ["width: CGFloat(index < widths.count ? widths[index] : 0), alignment: .leading",
+    # - (U5a) each cell as wide as its column is drawn (MacColumnFit)
+    assert calls(line, ".frame") == ["width: CGFloat(fit.width(index)), alignment: .leading",
                                      "height: CGFloat(rowSize.rowHeight)",
                                      "maxWidth: .infinity, alignment: .leading"], calls(line, ".frame")
     for name in CELLS:
@@ -485,9 +487,11 @@ def test_the_menu_draws_row_size_under_refresh():
     code = bare(source(COMMANDS))
     commands = code[code.index("struct MacCommands: Commands {"):code.index("final class TextEditing")]
     view = flat(commands)
-    # (U4b) and the album editor's two sections after it (test_ios_mac.py)
+    # (U4b) and the album editor's two sections after it (test_ios_mac.py) - (U5a) after View > Columns, under Row
+    # Size (tests/test_ios_mac_columns.py)
     assert ("CommandGroup(after: .toolbar) { item(.refresh, state) Divider() Menu(MacMenu.Words.rowSize.titled) "
-            "{ rowSizes(state) } let editor = MacMenu.editor(state)") in view
+            "{ rowSizes(state) } Menu(MacMenu.Words.columns.titled) { columnItems(state) } "
+            ".disabled(!MacMenu.columnsOpen(state)) let editor = MacMenu.editor(state)") in view
     sizes_ = flat(body(commands, "@ViewBuilder private func rowSizes("))
     assert "let sections = MacMenu.rowSize(state)" in sizes_ and "if index > 0 { Divider() }" in sizes_
     assert "if each.command.rowSize != nil { tick(each) } else { button(each) }" in sizes_
@@ -535,8 +539,13 @@ def test_every_tick_carries_its_click_out():
     assert tick == ("private func tick(_ item: MacMenu.Item) -> some View { Toggle(item.words.titled, isOn: Binding(get: "
                     "{ item.ticked }, set: { (_: Bool) -> Void in perform(item.command) })) "
                     ".keyboardShortcut(Self.shortcut(item.shortcut)) .disabled(!item.enabled) }"), tick
-    # the one Toggle and the one Binding: every tick is tick()'s
-    assert commands.count("Toggle(") == 1 and commands.count("Binding(") == 1
+    # the one Toggle and the one Binding: every tick is tick()'s - (U5a) but View > Columns' columns, the one submenu
+    # whose items are the page's (App Design's answer 7 of 4 Dec): each a tick on its own Toggle, its click the list's
+    # own store's (tests/test_ios_mac_columns.py)
+    assert commands.count("Toggle(") == 2 and commands.count("Binding(") == 2
+    columns = flat(body(menus, "@ViewBuilder private func columnItems("))
+    assert ("Toggle(column.words, isOn: Binding(get: { column.ticked }, set: { (_: Bool) -> Void in toggle(column.key) "
+            "}))") in columns
     # each tick drawn through it: Shuffle, Repeat's three, the panels, the three sizes
     view = flat(menus)
     assert "if each.command == .shuffle { tick(each) } else { button(each) }" in view

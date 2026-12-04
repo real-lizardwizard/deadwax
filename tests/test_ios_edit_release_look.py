@@ -98,7 +98,7 @@ def track_columns() -> list:
     """The Tracks box's columns, as (title, fixed width or None) - its `tracks(note:)`."""
     code = flat(body(bare(source(TAB)), "private static func tracks(note: MacTable.Width) -> [MacListColumn] {"))
     return [(title, float(width) if width else None) for title, width in re.findall(
-        r"MacListColumn\(title: ([\w.\"]+), width: (?:\.fixed\(([\d.]+)\)|\.flexible|note)\)", code)]
+        r"MacListColumn\(title: ([\w.\"]+), width: (?:\.fixed\(([\d.]+)\)|\.flexible|note), key: \"[^\"]*\"\)", code)]
 
 
 # ---- the foot (answer 2)

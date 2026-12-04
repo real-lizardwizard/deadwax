@@ -320,9 +320,10 @@ def test_command_r_is_every_pull_and_every_pages_refresh():
     # Refresh dims it; a page inside a sheet that has one is the page in front
     #? (slice 7) Server settings' pages are ⌘S's, never ⌘R's: Refresh is as it was on them
     #? (U4b) nor the album editor's: Needs a look's ⌘R is its own beside it
+    #? (U5a) nor a list that offers hiding (View > Columns' reach of it): the page it's drawn on keeps its ⌘R
     front = " ".join(_body(commands, "private var front: Page? {").split())
     assert ("return pages.last { (page: Page) -> Bool in !page.sheet && !page.settings && page.editor == nil && "
-            "page.level == deepest }") in front
+            "!page.list && page.level == deepest }") in front
     assert "var sheetUp: Bool { deepest > 0 }" in commands
     refreshing = commands[commands.index("struct MacRefreshing: ViewModifier {"):commands.index("struct MacSheet: ViewModifier {")]
     assert "@Environment(\\.macSheetLevel) private var level" in refreshing and "page.level = level" in refreshing
@@ -359,7 +360,12 @@ def test_the_menus_are_mac_menus_and_nothing_else():
     assert re.findall(r"\b(Button|Toggle|Menu|CommandMenu)\(([^,){]*)", commands) == [
         #? (the Mac's Row Size) View > Row Size, a submenu of MacMenu's words (test_ios_mac_rows)
         ("Menu", "MacMenu.Words.rowSize.titled"),
+        #? (U5a, App Design's answer 7 of 4 Dec - notes/ios.md "Columns that drag (U5a)") View > Columns under it, the
+        #? one submenu whose items are the page's: the list in front's columns that can hide, each a tick of the words
+        #? its header draws (titled there), then Reset Columns, MacMenu's - and its columns' ticks (test_ios_mac_columns)
+        ("Menu", "MacMenu.Words.columns.titled"),
         ("CommandMenu", "MacMenu.Words.controls.titled"), ("Menu", "MacMenu.Words.repeatMenu.titled"),
+        ("Toggle", "column.words"),
         ("Button", "item.words.titled"), ("Toggle", "item.words.titled"),
     ]
     assert commands.count(".keyboardShortcut(Self.shortcut(item.shortcut))") == 2
@@ -401,11 +407,13 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  "serverSettings: MacRefresh.shared.settingsInFront",
                  "saveOpen: serverSettings.saveOpen(online: reachability.online)",
                  # (Last.fm, A3) Autoplay's tick while Last.fm is on, and Shuffle dimmed for a station's queue
-                 "lastfm: server.access.lastfm == .on", "autoplay: player.autoplay", "station: player.hasStation"):
+                 "lastfm: server.access.lastfm == .on", "autoplay: player.autoplay", "station: player.hasStation",
+                 # (U5a) the list in front that offers hiding: View > Columns'
+                 "columns: MacRefresh.shared.columnsInFront?.menu"):
         assert read in state, read
     # (U4b) the album editor in front, on Settings - the one tab it is drawn on - as its own page has it
     assert re.search(r"editor: navigation\.tab == \.you\s*\? MacRefresh\.shared\.editorInFront\?\.menu\("
-                     r"server\.access\.permissions\) : nil\)", state)
+                     r"server\.access\.permissions\) : nil,\s*columns: MacRefresh\.shared\.columnsInFront\?\.menu\)", state)
     # each click as the player's button makes it, read again as it lands
     perform = commands[commands.index("private func perform("):commands.index("static func shortcut(")]
     assert "let now = MacMenu.item(command, state)\n        guard now.enabled else { return }" in perform
@@ -424,7 +432,9 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  "case .previousAlbum:\n            MacRefresh.shared.editorInFront?.step(-1)",
                  "case .nextAlbum:\n            MacRefresh.shared.editorInFront?.step(1)",
                  # (Last.fm, A3) the Queue's chip's own call
-                 "case .autoplay:\n            player.setAutoplay(!player.autoplay)"):
+                 "case .autoplay:\n            player.setAutoplay(!player.autoplay)",
+                 # (U5a) View > Columns' Reset Columns: the list in front's own store
+                 "case .resetColumns:\n            MacRefresh.shared.columnsInFront?.reset()"):
         assert call in perform, call
     # no volume of deadwax's own (audio fidelity first), and nothing of the engine's
     assert not re.search(r"(?i)volume|gain", code)
@@ -442,7 +452,9 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                      #? (the Mac's Row Size) View > Row Size's three and its two steps
                      "smallRows", "mediumRows", "largeRows", "biggerRows", "smallerRows",
                      #? (U4b) View's album editor: its five tabs, then queue mode's two steps
-                     "releaseTab", "tagsTab", "artworkTab", "lyricsTab", "deleteTab", "previousAlbum", "nextAlbum"]
+                     "releaseTab", "tagsTab", "artworkTab", "lyricsTab", "deleteTab", "previousAlbum", "nextAlbum",
+                     #? (U5a, answer 7) View > Columns' last item, under its divider
+                     "resetColumns"]
     for name in every:
         assert f"case .{name}" in perform or f".{name}," in perform or f", .{name}" in perform, name
 
@@ -553,6 +565,9 @@ QUEUE_RIGHT_CLICKS = {"UpNext/UpNextScreen.swift": r"removeItem\(row, at: index,
 #? Needs a look's list, one modifier (MacFolderRowMenu) both draw: Open Album, Copy Path, It's Fine as It Is - never
 #? Tags' list, whose clicks are its ticks (tests/test_ios_edit_parts_look.py)
 EDITOR_RIGHT_CLICKS = {"Mac/Edit/MacFolderList.swift": r"MacFolderRowItems\(album: album, host: host\)"}
+#? (U5a, App Design's answers 5 and 6 of 4 Dec - notes/ios.md "Columns that drag (U5a)") a list's header: the columns
+#? that can hide, each a tick, then Reset Columns - MacColumnList's own, every list's with a key (tests/test_ios_mac_columns)
+COLUMN_RIGHT_CLICKS = {"Mac/Components/MacColumnList.swift": r"columnsMenu\(\)"}
 
 
 def test_a_right_click_is_the_menus_own_items():
@@ -597,10 +612,10 @@ def test_a_right_click_is_the_menus_own_items():
         if uses:
             found[name] = len(uses)
             for use in uses:
-                shape = (PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS | EDITOR_RIGHT_CLICKS).get(
+                shape = (PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS | EDITOR_RIGHT_CLICKS | COLUMN_RIGHT_CLICKS).get(
                     name, r"QueueMenuItems\(request: menu(\(song\))?, rightClick: true\)")
                 assert re.fullmatch(shape, use), f"{name}: {use}"
-    assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS | EDITOR_RIGHT_CLICKS}
+    assert found == SONG_ROWS | {name: 1 for name in PIN_RIGHT_CLICKS | QUEUE_RIGHT_CLICKS | EDITOR_RIGHT_CLICKS | COLUMN_RIGHT_CLICKS}
     tiles = {name: bare(text).count(".albumRightClick(") for name, text in app.items() if name != PLATFORM}
     assert {name: n for name, n in tiles.items() if n} == ALBUM_TILES
     rows = {name: bare(text).count(".playlistRightClick(") for name, text in app.items() if name != PLATFORM}
@@ -1859,7 +1874,9 @@ def test_file_save_changes_is_server_settings_own_button_from_its_page():
     # the page in front: the latest page as deep as the deepest thing showing, one of Server settings' own
     refresh = commands[commands.index("final class MacRefresh"):commands.index("private struct MacSheetLevel")]
     settings = _body(refresh, "var settingsInFront: Bool {")
-    assert "return pages.last { (page: Page) -> Bool in !page.sheet && page.level == deepest }?.settings == true" in settings
+    # (U5a) a list that offers hiding isn't a page: Downloaded's lists on Server settings' pages leave ⌘S its own
+    assert ("return pages.last { (page: Page) -> Bool in !page.sheet && !page.list && page.level == deepest }?.settings "
+            "== true") in settings
     page = _body(commands, "struct MacSettingsPage: ViewModifier {")
     for line in ("@Environment(\\.macSheetLevel) private var level", "page.settings = true", "page.level = level\n"):
         assert line in page, line
@@ -1870,7 +1887,7 @@ def test_file_save_changes_is_server_settings_own_button_from_its_page():
     assert ("return pages.last { (page: Page) -> Bool in !page.sheet && page.editor != nil && page.level == deepest }"
             "?.editor") in editor
     front = _body(refresh, "private var front: Page? {")
-    assert "!page.sheet && !page.settings && page.editor == nil && page.level == deepest" in front
+    assert "!page.sheet && !page.settings && page.editor == nil && !page.list && page.level == deepest" in front
     page = _body(commands, "struct MacEditorPage: ViewModifier {")
     for line in ("@Environment(\\.macSheetLevel) private var level", "page.editor = keys", "page.level = level\n"):
         assert line in page, line

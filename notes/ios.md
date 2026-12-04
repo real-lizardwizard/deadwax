@@ -33183,3 +33183,197 @@ test_the_side_panel_keeps_lyrics_info_and_sources_under_the_tab_showing); the ph
 **Not verified:** nothing ran on the Mac. That a hidden Lyrics costs nothing as lines change, and that the sung line
 is lit and followed as it shows, is check 893; Album info's progress and Debug on switching back, 892; VoiceOver, 895.
 That the environment reaches a page pushed in Info's NavigationStack (Album info) is SwiftUI's rule, not seen.
+
+## Columns that drag (U5a) (4 Dec)
+
+deadwax-plans/u5-build.md's U5a, as its "App Design's answers" (4 Dec) and the overrule after them have it - which win
+over the body - built on 1707fdaf (ios with Speed B merged). The Mac's column lists get rules that drag, their widths
+kept on this Mac per list, columns hidden from the header's right-click and View > Columns, and the list's own `sort:`
+hook, drawn only when a page passes one (U5c joins the pages' orders to it). No server change, no route, nothing on the
+phone (the iPhone never draws MacColumnList, and never asks the store); the app stays 0.13 (13). The checks are
+docs/ios.md's "Columns that drag (900-911)".
+
+### Section 4's "Catalyst can't", corrected
+
+MacColumnList's doc said "Catalyst can't resize or reorder a column (the build plan's section 4)", after
+mac-redesign-build.md. That holds only for the system's table (SwiftUI's Table, UITableView's columns): these lists
+draw their own header, so a rule's drag and a header's click are ordinary gestures on views of the list's own. The line
+now says so (MacColumnList.swift's doc, "Widths from Core's MacTable.widths …"): the rules drag by hand; nothing
+reorders a column.
+
+### What was built
+
+- **Core, MacColumns.swift** (pure; MacColumnsTests): which columns size (`sizeable`: titled, not "#", not one of the
+  page's `controls`), the name (the first sizeable column), each column's least and most, which rules drag (`drags`:
+  between two sizeable columns), which columns hide (`hideable`: every sizeable one but the name), the columns `shown`,
+  the menu's choices (`menu`), what's kept (`Kept`: a fixed column's points, a flexible one's share, the hidden keys)
+  and how it's saved (`Prefs`: one JSON string under `deadwax-mac-columns`, version 1 - any other version, an empty
+  value or a broken one reads as nothing kept), the fit (`widths`), a rule's drag (`dragged`), VoiceOver's step
+  (`adjusted`), what a drag's end keeps (`keeping`), and the order's words and arrow (`words`, `pointsUp`, `said`,
+  `reordered`).
+- **Core, MacMenu.swift**: `State.columns` (the list in front's, nil with none), `Columns` and `ColumnItem`,
+  `Command.resetColumns`, `Words.columns` ("Columns") and `Words.resetColumns` ("Reset Columns"), `columns(_:)` (View >
+  Columns' sections) and `columnsOpen(_:)` (the tabs drawn, Now Playing not over them, a list that hides in front).
+  Reset Columns has no key; it's enabled while View > Columns is open and something of the list's is kept.
+- **Core, MacLook.swift**: eight tokens (test_ios_mac_look.py's LOOK_FROM_U5A) - `columnHandle` 8 (the strip over a
+  rule), `columnLeastShare` 0.6 and `columnLeast` 40 (a fixed column's least), `columnMostTimes` 2.5 (its most),
+  `flexibleColumnLeast` 120, `nameColumnLeast` 160 (plus Row Size's cover growth), `columnStep` 10 (VoiceOver's adjust)
+  and `columnCaretGap` 6 (the sort's arrow after its word).
+- **Core, MacAlbumFacts.playlistColumns** reads the kept widths and the hidden set (check 907, the coordinator's change
+  of 4 Dec): the hidden columns dropped first, the rest counted at their kept widths (`fixedWidth(_:kept:)`, through
+  `playlistRule` and MacColumns.fixed), then Whose and Changed dropped as before when Playlist would go under its least.
+- **App, MacColumnStore.swift**: `MacColumnStore` (`@MainActor @Observable`, `.shared`) - every list's Kept, read from
+  UserDefaults as the app opens, written once for each change (`keep` - a guard for no change, one `defaults.set`),
+  `toggle` and `reset`; and `MacColumnsFront`, the list as View > Columns reaches it (below).
+- **App, MacColumnList.swift**: three asks more, each nothing unless a page asks it - `key` (the list's name in the
+  store: its rules drag, its widths are kept, its header's right-click has Reset Columns), `hideable` (its columns hide)
+  and `sort` (MacListSort: the arrow and the header's click). With no key the fit is exactly MacTable.widths, nothing
+  drags and nothing hides, so a list with none draws, clicks and reads as before.
+- **The pages**: every MacColumnList call has its `key:` - `albums`, `artists`, `playlists`, `downloaded.albums` and
+  `downloaded.playlists`, `playlist`, `album`, `artist.top`, `artist.most`, `artist.discography`, `edit.folders`,
+  `edit.tags`, `edit.release`, `needs-a-look`, `people`, `get` - and every MacListColumn its column `key:` (required,
+  so no column is left without one). `hideable: true` on Albums, Artists, Playlists, Downloaded's two, a playlist, an
+  album and the discography (answer 6); no page passes `sort:` (tests/test_ios_mac_columns.py holds both).
+
+### App Design's answers, as built
+
+- **Answers 2, 4 and 6 - what sizes, the fit, what hides.** A rule drags only between two sizeable columns
+  (MacColumns.drags); "#", an untitled column and a `controls` column never size, so the rules beside Tags' checkbox,
+  an album's •••, the discography's buttons and every "#" don't drag. The fit (MacColumns.widths): nothing kept - exactly
+  MacTable.widths; otherwise each fixed column at its kept points (clamped to its least and most), the flexible ones
+  sharing what's left by their kept shares, each up to its least; too narrow for that, the sizeable fixed columns shrink
+  toward their leasts, each by its share of the room above them, and past even that the flexible ones share what's
+  left. The fit never rewrites what's kept: a narrow window squeezes, a wide one gives it back. Hiding is offered on
+  the seven lists answer 6 names; every sizeable column but the name hides.
+- **Leasts and mosts**: a fixed column's least is 60% of its width, never under 40 (and never over its own width); its
+  most 2.5×. A flexible column's least is 120; the name's 160 plus Row Size's cover growth (`rowSize.coverGrowth`, read
+  in the list's `fit`, never by the header). A column that doesn't size is its own width both ways.
+- **Answer 3 - the neighbour rule.** A drag moves one rule: the column left of it grows by what the one right of it
+  gives (MacColumns.dragged), each clamped to its least and most, never making either worse - so the rule stays under
+  the pointer within the limits, and picks up again as the pointer comes back past a limit (the width is a function of
+  the drag's translation). A column right of the name is widened from its left rule: check 900 drags Album | Artist to
+  the left. No double-click to fit.
+- **Answer 5 - Reset Columns, kept per list kind.** The header's right-click item is **Reset Columns**
+  (MacColumnList.columnsMenu, MacColumnStore.reset): the list's widths back and every hidden column shown, never its
+  order - the store has no order to touch (the order is the page's, and the store's code never names one; check 906).
+  Kept per list kind: Albums' Yours and All share `albums`, Downloaded's tabs are apart (`downloaded.<tab>`), the
+  artist page's three lists apart; per Mac in UserDefaults; a sign-out clears none of it (nothing but the store names
+  its key - tests/test_ios_mac_columns.py).
+- **Answer 7 - View > Columns, the one dynamic submenu.** In MacCommands after Row Size: the list in front's columns
+  that can hide, each a Toggle ticked while it shows (its words the header's, titled there), then a Divider and Reset
+  Columns, last - the submenu dimmed with no such list in front. **The menus-test ruling it extends, on App Design's
+  word:** test_ios_mac.py's test_the_menus_are_mac_menus_and_nothing_else holds the menus to MacMenu's items and
+  nothing else; it now learns `("Menu", "MacMenu.Words.columns.titled")` and `("Toggle", "column.words")` - the one
+  submenu whose items are the page's (the list's columns), each a tick of words its own header draws - and
+  `resetColumns` in the command list; test_ios_mac_rows.py's test_every_tick_carries_its_click_out (every tick
+  tick()'s, the one Toggle) learns the same second Toggle, its click the list's own store's. Nothing else in the menus
+  is the page's.
+- **Answer 9 - the hook.** `sort: MacListSort?` - the sortable columns by key with what each orders (`Kind`: text,
+  count, size, date), the order now (`Sorted`: any column's key, either direction) and the click handed to the page.
+  The order is the page's (it orders the rows it hands the list, which the rest of the page reads too), so the list
+  draws the arrow and hands the click on; after its own header's click the selection is brought into view once the
+  rows come back reordered (`sortedFrom`, MacColumns.reordered - the same ids in another order; never for a new
+  answer). The words are A to Z / Z to A, Most First / Fewest First, Largest First / Smallest First, Newest First /
+  Oldest First (MacColumns.Words); VoiceOver's value "sorted, most first" (MacColumns.said). No page's sort is wired:
+  U5c joins them.
+- **Answer 11 - the arrow.** DWCaret (drawn pointing down) 6 after the sorted column's word (MacLook.columnCaretGap),
+  in the header's label colour, turned 180° to point UP for an ascending order (A to Z, Oldest First, Fewest First,
+  Smallest First) and left pointing DOWN for a descending one (MacColumns.pointsUp) - on the sorted column alone.
+- **Answer 16 - the rule lit.** MacHeaderRule draws the rule in DWPalette.selbd while the pointer is over its strip
+  (`.onHover`, into MacColumnHover - an @Observable only the rules read, so the pointer's coming and going redraws a
+  rule, never the list) and while it drags; else MacPalette.columnsRule; one point wide, in the header only. No click
+  or double-click on a rule. The strip is MacLook.columnHandle (8) wide, centred on the rule. **The resize cursor:
+  none.** SwiftUI's `pointerStyle` / `PointerStyle` (with its column-resize style) is macOS-only - unavailable on iOS
+  and so on Catalyst - and UIKit's UIPointerStyle offers an effect or a shape (a rounded rect, a vertical beam, a
+  path), none of them macOS's resize arrows; a hand-drawn shape would be a look of our own, not the Mac's cursor. So
+  the pointer stays the arrow over a rule; the rule's light is the sign it can be dragged (docs say so).
+- **Answer 19 - VoiceOver.** The header is one element per column (`.accessibilityElement(children: .contain)` on the
+  strip, MacHeaderVoice on each column: its words its label, a header; hidden for an untitled column). A sortable
+  column is also a button whose value is its order and whose default action is its click; a sizeable one has an
+  adjustable action of 10 points a step (MacLook.columnStep), by its right rule where that drags, else its left
+  (MacColumns.adjusted), kept as a drag's end keeps it.
+
+### How the drag is drawn, and why Speed B holds
+
+The drag lives in the list's own `@GestureState` (MacColumnDrag: which rule, how far) - reset by SwiftUI if the
+gesture is cancelled - set in `.updating` and nowhere else; the widths drawn are the fit with the drag applied, made in
+the list's `fit` at each redraw. The store is written once, in `.onEnded` (`dragged`, and nothing for a drag that moved
+nothing), never while the drag runs. The gesture is in the window's space (`coordinateSpace: .global`): the strip moves
+with the rule as the widths change, so its own local space would move under the pointer and feed the translation back;
+the window's doesn't, and the translation is just the pointer's travel.
+
+Speed B's Layout is asked only as `built.layouts.layout(rows, lines: lines)` - the rows and the headings, nothing else
+- in `box`, `flowing` and a sortable header's click; MacListBuilt never names what's kept, the fit, the drag or the
+store. So a drag, a hover, a kept width or a hidden column redraws the rows on screen at their widths and finds the
+very layout it found before: `builds` doesn't move. Pinned by tests/test_ios_mac_columns.py's
+test_a_drag_redraws_the_widths_and_never_builds_the_layout (the three calls, exactly; MacListBuilt's words) beside
+test_ios_speed_b.py's own pins; a drag's smoothness on a big list is check 900 (the rows on screen are redrawn at each
+step - a LazyVStack's - never the layout).
+
+### Which page View > Columns acts on
+
+MacRefresh (MacCommands.swift) already knows the page in front - the latest page shown as deep as the deepest thing
+showing (sheets count deeper). A list that offers hiding registers there as a page of its own (`Page.list`, its
+`columns` a weak MacColumnsMenu - a protocol declared on the menus' side, Shared, which may not name the Mac's list),
+through MacColumnsFront: a list in its own box as the box appears and goes; a list that flows in its page (the
+discography) while any of its lines - header, headings, rows - is on screen, so it's let go once the page scrolls it
+all away (View > Columns dimmed then). `columnsInFront` is the latest such page as deep as the deepest thing showing:
+none under a sheet. A list page is never ⌘R's (`front` skips it) nor ⌘S's (`settingsInFront` skips it), so the page it's
+drawn on keeps its Refresh and Server settings' Downloaded keeps Save Changes.
+
+### Each untitled column's key
+
+A column with no words needs a key of its own, chosen for what it holds: `check` (Tags' checkbox), `more` (an album's
+•••), `actions` (the discography's Play / Open / Get - ArtistPageFacts.Words.actions is ""), `note` (Release's note),
+`issues` (the folder lists' count). "#" is `number`. The rest are their enum's raw value (Playlists' PlaylistColumn,
+Downloaded's MacDownloaded.Column, the folder lists', Needs a look's and People's Column - made `String` for it) or a
+word of the column's own (Albums' `album`, `artist`, `year`, `songs`; Get's `number`, `title`, `against`, `length`).
+They're stored names: a renamed key loses what's kept under it, so tests/test_ios_mac_columns.py pins them all.
+
+### Notes, and what's left as it was
+
+- **Playlists' columns dropped for room aren't offered.** Whose and Changed left out because Playlist would go under
+  its least aren't handed to the list, so its right-click and View > Columns don't offer them until there's room; the
+  hidden ones are handed on (MacPlaylistsPage.handed) for the list to hide itself and offer back.
+- **Needs a look and the folder list narrow by the page**, not by their columns: their Artist column shows from a page
+  of 1000 (EditAlbumPage.Layout), at a list of a fixed width (398, or 280 without Artist), so a drag - which moves one
+  rule between two neighbours, the total unchanged - can't push past it; a width kept there that ever would is
+  squeezed by the fit. People's leaves Last Signed In, then Role, out by their kept widths (`shown(width:size:kept:)`).
+- **The scroll after a sort** is the box's alone; a list that flows in its page has the page's own scroll, and the
+  page brings its selection into view itself (MacListFlow).
+- MacQueue, DesktopFrame, MacPanels, Routes, the engine and DeadwaxAudio are untouched. The header stays 24 tall and
+  never reads Row Size; the handles don't either.
+
+### Tests
+
+Swift Testing's MacColumnsTests (16 tests: the rules above, check 907's playlistsDropWhoseAndChangedAtTheirKeptWidths,
+the Prefs read back, the order's words and arrow); TitleCaseTableTests' table learns MacMenu.Words.columns and
+resetColumns (titlecase.md regenerated with DEADWAX_WORDS_WRITE=titlecase; tests/fixtures/ios_titled_sites.txt with
+DEADWAX_TITLED_SITES_WRITE=1, no "?" source). tests/test_ios_mac_columns.py (13) holds the wiring: every list keyed and
+the seven hiding, no `sort:`, every column's key, the fit with no key, the drag and Speed B, the strip and the lit rule,
+VoiceOver, the arrow, the right-click, View > Columns' reach, the store, Playlists' and People's fit, the cells and
+the double-click through the columns shown. Re-pinned, each a change to every list (said in the commit):
+test_ios_artist_look.py's COLUMN_LIST_PARTS (box, header and line; heading unchanged) and the list's three asks,
+test_ios_speed_b.py's box, flowing and line, and the pins that read a column's or a list's call - the album, library,
+Release, People, Get, Downloaded and readout tests, test_ios_mac_rows.py's frames and menu, test_ios_mac.py's menus,
+right-clicks (COLUMN_RIGHT_CLICKS) and the two MacRefresh lookups.
+
+**Mutations, each applied alone and caught.** The app's wiring (pytest): the fit ignoring what's kept, a list with no
+key dragging, a list that offers no hiding hiding what's kept
+(test_a_list_with_no_key_keeps_nothing_drags_nothing_and_hides_nothing); the store written in `.updating`, the layout asked with the drag
+(test_a_drag_redraws_the_widths_and_never_builds_the_layout); the header reading Row Size (the strip test and
+test_ios_mac_rows' heights); a dragging rule not lit (the strip test); the arrow turned the wrong way (the arrow test);
+View > Columns never dimmed, and every keyed list registering for it (test_view_columns_is_the_list_in_fronts); the store
+written with nothing changed (the store test); a page passing `sort:` (test_no_page_sorts_through_the_list_yet); the
+double-click reading the page's `controls` rather than the drawn ones (the cells test, the artist page's and Speed B's
+double-click tests); Playlists not handing on the hidden (the Playlists and People test); a list page counted as ⌘R's
+(test_ios_mac's ⌘R and ⌘S tests); View's Reset Columns doing nothing (the menus test); the leasts' share 0.5
+(test_ios_mac_look). Core's (MacColumnsTests): MacTable's fit lost with nothing kept; a rule beside a column that doesn't
+size dragging; the leasts' share 0.5; an old version read as kept; the arrow up for descending; Playlists dropping by
+their own widths; the right column giving nothing; Reset Columns enabled with nothing kept; a new answer counted as a
+sort; the name hiding.
+
+**Not verified:** nothing ran on the Mac. That a rule drags smoothly on a long list, lights under the pointer, and
+that the pointer has no resize shape - checks 900, 901; VoiceOver's adjust on macOS's keys - 910; View > Columns'
+Toggle ticks drawn by Catalyst's menu bar - 905; that the drag's `.global` translation is the pointer's travel inside
+a sheet (Edit album's Tags and Release) - 904.

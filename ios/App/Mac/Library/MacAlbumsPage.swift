@@ -47,12 +47,13 @@ struct MacAlbumsPage: View {
     /// How long the selection rests before its album is asked for: 200 ms.
     private static let rest: UInt64 = 200_000_000
 
-    /// The columns: Album takes what the others leave (Albums.dc.html's widths).
+    /// The columns: Album takes what the others leave (Albums.dc.html's widths) - (U5a) each by its key in what this Mac
+    /// keeps of the list.
     private static let columns = [
-        MacListColumn(title: LibraryColumnWords.album, width: .flexible),
-        MacListColumn(title: LibraryColumnWords.artist, width: .fixed(150)),
-        MacListColumn(title: LibraryColumnWords.year, width: .fixed(54)),
-        MacListColumn(title: LibraryColumnWords.songs, width: .fixed(58)),
+        MacListColumn(title: LibraryColumnWords.album, width: .flexible, key: "album"),
+        MacListColumn(title: LibraryColumnWords.artist, width: .fixed(150), key: "artist"),
+        MacListColumn(title: LibraryColumnWords.year, width: .fixed(54), key: "year"),
+        MacListColumn(title: LibraryColumnWords.songs, width: .fixed(58), key: "songs"),
     ]
 
     /// What the album list is asked again on: who is signed in, and the scope's generation.
@@ -76,7 +77,8 @@ struct MacAlbumsPage: View {
             tools
         } content: {
             if library.layout == .list {
-                MacColumnList(columns: Self.columns, rows: rows, selected: $selected,
+                // (U5a) its rules drag and its columns hide, kept on this Mac - Yours and All one list
+                MacColumnList(columns: Self.columns, rows: rows, key: "albums", hideable: true, selected: $selected,
                               open: { (album: IndexAlbum) -> Void in open(album) },
                               menu: { (album: IndexAlbum) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
                                   // (U7a) and its cover's VoiceOver action, Show Cover Full Screen

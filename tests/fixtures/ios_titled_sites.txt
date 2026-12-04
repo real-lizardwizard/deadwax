@@ -410,6 +410,9 @@ Mac/Artist/MacArtistPage.swift | current) { ArtistManageWords.moveItem($0) } | t
 Mac/Artist/MacArtistPage.swift | desk.albumOrder.shown.words | table: AlbumOrder.words
 Mac/Artist/MacArtistPage.swift | words | component
 Mac/Artist/MacArtistPage.swift | words | helper
+Mac/Components/MacColumnList.swift | MacMenu.Words.resetColumns | table: MacMenu.Words.resetColumns
+Mac/Components/MacColumnList.swift | columns[index].title | component
+Mac/Components/MacColumnList.swift | columns[index].title | component
 Mac/Components/MacColumnList.swift | columns[index].title | component
 Mac/Components/MacFolderTabs.swift | words(tab) | component
 Mac/Components/MacGroupBox.swift | legend | component
@@ -855,6 +858,7 @@ Shared/AboutSection.swift | (open ? AboutWords.less : AboutWords.more) | table: 
 Shared/AboutSection.swift | AboutWords.heading | table: AboutWords.heading
 Shared/AboutSection.swift | AboutWords.source(paragraph.source) | table: AboutWords.source
 Shared/ErrorNote.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
+Shared/MacCommands.swift | MacMenu.Words.columns | table: MacMenu.Words.columns
 Shared/MacCommands.swift | MacMenu.Words.controls | table: MacMenu.Words.controls
 Shared/MacCommands.swift | MacMenu.Words.repeatMenu | table: MacMenu.Words.repeatMenu
 Shared/MacCommands.swift | MacMenu.Words.rowSize | table: MacMenu.Words.rowSize

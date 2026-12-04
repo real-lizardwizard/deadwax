@@ -37,6 +37,27 @@ public enum MacLook {
     /// .row.grp: a group's heading row inside a list.
     public static let groupRowHeight: Double = 26
 
+    // MARK: lists' columns that drag (U5a)
+
+    /// (Columns that drag, U5a - App Design's answers 2, 3, 11 and 16 of 4 Dec; notes/ios.md "Columns that drag (U5a)")
+    /// A list's column rules that drag (MacColumnList, Core's MacColumns). No dw.css rule or drawing has any of them:
+    /// these are the answers' own numbers.
+    ///
+    /// The strip over a header's rule that takes its drag: this wide, centred on the rule.
+    public static let columnHandle: Double = 8
+    /// A fixed column's least: this share of its own width, never under `columnLeast` - and never wider than its own.
+    public static let columnLeastShare: Double = 0.6
+    public static let columnLeast: Double = 40
+    /// A fixed column's most: this many times its own width.
+    public static let columnMostTimes: Double = 2.5
+    /// A flexible column's least - and the list's name's (its first flexible column), before Row Size's cover growth.
+    public static let flexibleColumnLeast: Double = 120
+    public static let nameColumnLeast: Double = 160
+    /// VoiceOver's adjust on a column's header: this many points a step.
+    public static let columnStep: Double = 10
+    /// (Answer 11) The sort's caret this far after its column's word (dw.css's .btn gap, as DWPopUp's).
+    public static let columnCaretGap: Double = 6
+
     // MARK: the sidebar
 
     /// .nav: a sidebar row.
@@ -89,4 +110,5 @@ public enum MacLook {
     public static let coverPlayInset: Double = 6
     public static let coverPlayGlyph: Double = 12
     public static let coverPlayGround: Double = 0.85
+
 }

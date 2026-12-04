@@ -361,7 +361,8 @@ menus and keys, and these differences.
   there. A split album or a compilation counts in the Albums of each artist on it, but its songs and plays only under
   the album's own artist. Every other row is faintly striped; click a row to light it, ↑ and ↓ move it, ⌘↑ and ⌘↓ go to
   the first and the last, Return or a double-click opens it, and right-clicking an album's row gives the album's menu,
-  as a cover's does. **Play** plays the lit album, or the lit artist's songs, once they've come - dimmed until then;
+  as a cover's does. Drag the line between two column headings to size the columns, and right-click the headings to
+  hide one (see **Columns** below). **Play** plays the lit album, or the lit artist's songs, once they've come - dimmed until then;
   in Grid nothing is lit (choosing Grid lets the lit row go), so Play is dimmed there, and holding the pointer over it
   says to select one in List. **Shuffle** shuffles your library (All's, the collection), in Grid as in List. Grid or
   List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or albums - each counted
@@ -369,7 +370,7 @@ menus and keys, and these differences.
   **Playlist**, **Songs**, **Length**, **Whose** ("Yours", the owner's name, or "From a file"), **Changed** (Last
   played's words) and **On This Mac** (a chip once it's downloaded, else how far its download has got) - yours first,
   then those shared with you, then those from files. On a page too narrow for them all, Whose and Changed are left
-  out, so the name always has room. Its toolbar has **New Playlist…**, **Play** and **Shuffle** for the lit playlist
+  out, so the name always has room - at the widths you've given the columns, so a wider Whose leaves them out sooner. Its toolbar has **New Playlist…**, **Play** and **Shuffle** for the lit playlist
   (dimmed until its songs have come - offline, only its songs on this Mac - and only while it's listed: a playlist
   **Find** hides is let go) and **Find in playlists**; right-click a row for its menu; the status bar counts those
   listed ("9 playlists · 7 yours · 2 shared with you" - only what Find finds while you type, nothing while there are
@@ -496,7 +497,7 @@ and adds deadwax's:
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
 | **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front - and in Edit album, its foot's own button, named as it is: **Apply** on Release, **Apply to 3 Tracks** on Tags (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
 | **Edit** | **Find** ⌘F: the cursor in the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
-| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); then Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked; **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look - all dimmed unless Edit album is the page in front (see Managing below) |
+| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line: dimmed unless that page has a list whose columns hide (see Columns below); then Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked; **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look - all dimmed unless Edit album is the page in front (see Managing below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
 Format has nothing of deadwax's in it (there's nothing to format), and there's no deadwax Help (no Mac help book:
@@ -608,7 +609,31 @@ The rest of the differences:
   is kept on this Mac, as Grid or List is, and is as you left it after you quit; the phone has no Row Size, and its
   rows don't change. All songs is still the phone's page, so it doesn't follow it yet. The side panel's Queue keeps
   its rows 40 tall with a cover of 28 at Small and Medium (since 2 Dec, when every row got its cover), and grows them
-  to Large's 52 and 40.
+  to Large's 52 and 40. A bigger Row Size gives the name column (an album's, an artist's, a song's) a little more
+  room at its narrowest, as its cover grows (see Columns).
+- **Columns.** In every list the Mac draws as its own, the line between two column headings drags. Hold the pointer
+  over it and it lights in the selection's purple (the pointer stays the arrow: the Mac's resize pointer isn't
+  offered to an app built this way); drag it, and the column on its left grows by what the column on its right gives
+  up, the line staying under the pointer. So to widen a column right of the name - Albums' **Artist**, say - drag the
+  line on its left, between Album and Artist, to the left. Each column stops at its narrowest - three fifths of the
+  width it first has, and never under 40 points; the name column 160, more at a bigger Row Size; a column that shares
+  the room left over (an artist's **In Your Library**) 120 - and a column of a set width (Year, Artist on Albums) at
+  its widest two and a half times the width it first has. Only a line between two titled columns drags: never beside
+  **#**, Tags' checkbox, or a column of buttons (an album's **•••**, an artist's **Play** and **Open**). A click on a line does nothing, and there's no double-click to
+  fit. The widths are kept on this Mac, each kind of list its own: Albums' Yours and All share one, Downloaded's two
+  tabs are two, an artist's Top Songs, Your Most Played and Albums are three, and every album's songs share one, as do
+  every playlist's. They're as you left them after you quit, and signing out or in as someone else keeps them - they're
+  this Mac's, as Row Size is. A narrow window squeezes the columns toward their narrowest without changing what's
+  kept: widen it, and they're back as you left them. **Hiding a column**: on Albums, Artists, Playlists, Downloaded,
+  an album's songs, a playlist's songs and an artist's Albums, right-click the headings for every titled column but
+  the name, each ticked while it shows - untick one to hide it, the others taking its room - then **Reset Columns**
+  under a line. **View > Columns** has the same for the list on the page in front. **Reset Columns** puts that list's
+  widths back and shows every column it hid - only that list's, and never its order; it's dimmed while there's
+  nothing to put back. The other lists - Edit album's Tags and Release, the folder lists, Needs a look, Get's
+  tracklist, People - size their columns too, and their right-click has Reset Columns alone. On Playlists, Whose and
+  Changed left out for room aren't offered until there's room for them again. With VoiceOver on, each heading is read
+  on its own, and a column that sizes can be widened or narrowed 10 points at a time with VoiceOver's adjust (as a
+  slider's).
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
   typed (Artist images, a playlist's Edit), Escape asks too. Where Close doesn't ask, Escape does nothing
   while you've typed something Close would throw away - Add a person's passwords, Reset password's, Which artist is
@@ -9769,6 +9794,64 @@ albums or more.
 - **899 On both phones.** **Not done yet.** On Green Anole, then on Ethan's phone: open deadwax, go straight to
   Search and type an artist you have - typing keeps up, and the albums you have are marked **In your library** in
   Search and on the artist's page, as before.
+
+#### Columns that drag (900-911)
+
+The Mac's lists size their columns by hand now: the line between two column headings drags, and the widths are kept
+on this Mac, each kind of list its own. Albums, Artists, Playlists, Downloaded, an album's songs, a playlist's songs
+and an artist's Albums hide their columns too - from a right-click on the headings, or **View > Columns** - and
+**Reset Columns** puts a list back as it first was. The Mac on macOS 15 or later, any deadwax, any account; a window
+1280 wide or more unless a check says otherwise.
+
+- **900 A rule drags.** **Not done yet.** In the Library, Albums as a list: hold the pointer over the line between
+  **Album** and **Artist** in the headings - it lights purple, and goes back to grey as the pointer leaves. Drag it to
+  the left: Album narrows and Artist widens by the same, the line staying under the pointer and purple while you
+  drag; Year and Songs keep their widths, and the rows below follow as you go, smoothly. Let go: it stays. Then drag
+  the line between Artist and **Year** to the right: Artist widens, Year narrows. Click a line, and double-click one:
+  nothing happens. Say whether the pointer changes over the line (it isn't meant to - see Columns above).
+- **901 Limits.** **Not done yet.** Drag the Album | Artist line as far left as it goes: it stops, Album still showing
+  its cover and the start of its title (160 points at Small). Drag the Artist | Year line as far left as it goes:
+  it stops with Artist's names ending in an ellipsis. As far right as it goes: it stops with the years still showing.
+  Drag far past each stop and back: the line picks up again as the pointer comes back over it.
+- **902 Kept per list.** **Not done yet.** Quit deadwax and open it again: Albums' widths are as you left them, on
+  Yours and on All alike. Artists' widths are their own - change Artists', and Albums' don't move.
+- **903 A narrow window.** **Not done yet.** With Artist widened on Albums, narrow the window to its smallest: the
+  columns squeeze to fit and nothing runs past the edge. Widen it again: Artist is back at the width you left.
+- **904 Every list.** **Not done yet.** On Artists, Downloaded (both tabs - each keeps its own widths) and Playlists,
+  every line between two titled columns drags, and each list is as you left it after you go away and come back. Then
+  where a list has what those don't: in Edit album's **Tags**, the line after the checkbox doesn't drag (Title |
+  Length does); on an album's page, neither the line after **#** nor the one before the **•••** drags, and on an album
+  with two or more discs the disc headings stay across the whole list as you drag; on an artist's page, the line
+  before the **Play** and **Open** buttons doesn't drag, and dragging another while the page is scrolled half-way
+  keeps the page where it is.
+- **905 Hide a column.** **Not done yet.** Right-click Albums' headings: **Artist**, **Year** and **Songs**, each
+  ticked, then a line and **Reset Columns**. Untick Year: it goes, and Album takes the room. Open **View > Columns**:
+  the same ticks, Year unticked. Tick Year back from there: it returns at its width. On a page with no such list -
+  Requests or Search - View > Columns is dimmed. On Playlists, hide Songs: it goes, and comes back from View > Columns.
+- **906 What can't hide, and Reset Columns.** **Not done yet.** Album, the name, is never offered; on an album's page
+  neither are **#**, **Title** or the •••. With Albums' widths changed and Year hidden, choose **Reset Columns** (the
+  headings' right-click, or View > Columns' last item): every width on Albums goes back and Year returns - and
+  Artists' widths stay as you left them, and Albums' order (Sort) doesn't change. Reset Columns is dimmed once there's
+  nothing to put back. On Tags, Release's tracks, the folder lists, Needs a look, Get and People, the headings'
+  right-click has Reset Columns alone, and it works the same.
+- **907 Playlists beside the panel.** **Not done yet.** In a window 1280 wide, on Playlists, widen **Whose** a long
+  way, then open the side panel: Whose and Changed are left out when Playlist runs short - sooner than with Whose at
+  its own width - and Playlist keeps room for its name. Close the panel: they're back, Whose at your width. Hide
+  **Songs** and open the panel again: Whose and Changed stay longer.
+- **908 Clicks as before.** **Not done yet.** After sizing and hiding columns, in each list: a click selects a row
+  and a double-click opens it, anywhere along it. On an album's page the ••• opens its menu, and a double-click on it
+  is the •••'s, not the row's; on an artist's page **Play** and **Open** take their own clicks, and with **Songs**
+  hidden too. In Tags, a click on a row ticks it and ⇧-click ticks a run, as before. A click on a row's cover still
+  opens it full size, and selects nothing.
+- **909 Keys as before.** **Not done yet.** After sizing columns: ↑, ↓, Home, End, ⌘↑, ⌘↓ and Return work in every
+  list as before, and the row selected stays in view; stop on a row, and a moment later **Play** plays it.
+- **910 VoiceOver.** **Not done yet.** Turn VoiceOver on (⌘F5) and move along Albums' headings: each is read on its
+  own as a heading - Album, Artist, Year, Songs - and Artist can be made wider and narrower 10 points at a time with
+  VoiceOver's adjust (say which keys did it). The rows are read as before, and a cover's **Show Cover Full Screen**
+  action is still there.
+- **911 Sign-out and the phones.** **Not done yet.** Sign out and in again (as yourself, or as someone else): widths
+  and hidden columns stay - they're this Mac's. On Green Anole, then on Ethan's phone (or "not done yet"): nothing has
+  changed - the Library, an album and a playlist look and work as before.
 
 ## What it can't do yet
 

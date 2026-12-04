@@ -76,21 +76,22 @@ struct MacArtistPage: View {
     /// drawing's Type is left out - Navidrome's albums carry none - and its 250 for In your library shared, so a window
     /// of 880 keeps both readable.
     static let columns = [
-        MacListColumn(title: ArtistPageFacts.Words.album, width: .flexible),
-        MacListColumn(title: ArtistPageFacts.Words.year, width: .fixed(Drawn.year)),
-        MacListColumn(title: ArtistPageFacts.Words.songs, width: .fixed(Drawn.songs)),
-        MacListColumn(title: ArtistPageFacts.Words.inYourLibrary, width: .flexible),
-        MacListColumn(title: ArtistPageFacts.Words.actions, width: .fixed(Drawn.actions)),
+        MacListColumn(title: ArtistPageFacts.Words.album, width: .flexible, key: "album"),
+        MacListColumn(title: ArtistPageFacts.Words.year, width: .fixed(Drawn.year), key: "year"),
+        MacListColumn(title: ArtistPageFacts.Words.songs, width: .fixed(Drawn.songs), key: "songs"),
+        MacListColumn(title: ArtistPageFacts.Words.inYourLibrary, width: .flexible, key: "inYourLibrary"),
+        MacListColumn(title: ArtistPageFacts.Words.actions, width: .fixed(Drawn.actions), key: "actions"),
     ]
 
     /// Top Songs' columns (an album page's song rows, Album.dc.html's): the rank, the song with its cover, its album -
     /// the two sharing what the rank leaves. Most played's the same, with Plays at the end as the album page's.
     static let topColumns = [
-        MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(Drawn.number)),
-        MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible),
-        MacListColumn(title: ArtistPageFacts.Words.album, width: .flexible),
+        MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(Drawn.number), key: "number"),
+        MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible, key: "title"),
+        MacListColumn(title: ArtistPageFacts.Words.album, width: .flexible, key: "album"),
     ]
-    static let mostColumns = topColumns + [MacListColumn(title: MacAlbumFacts.Words.plays, width: .fixed(Drawn.plays))]
+    static let mostColumns = topColumns + [MacListColumn(title: MacAlbumFacts.Words.plays, width: .fixed(Drawn.plays),
+                                                         key: "plays")]
 
     /// The drawing's numbers: the band 132 tall at least, its picture 88 and 18 from the words, 22 in; the page's
     /// sections 22 in, 20 under each, a section's heading 18 above its list and 8 over it; the columns' widths. (About
@@ -484,7 +485,7 @@ struct MacArtistPage: View {
     @ViewBuilder private var topSongs: some View {
         let lines = desk.top.map { (row: TopSongs.Row) -> TopLine in TopLine(row: row) }
         sectionHead(LastfmWords.topSongs)
-        MacColumnList(columns: Self.topColumns, rows: lines, flow: flow(.top), selected: $selectedTop,
+        MacColumnList(columns: Self.topColumns, rows: lines, flow: flow(.top), key: "artist.top", selected: $selectedTop,
                       open: { (line: TopLine) -> Void in openTop(line.row) },
                       menu: { (line: TopLine) -> ModifiedContent<SongRightClickIfHeld, FullSizeAction> in
                           // (U7a) and its cover's VoiceOver action, Show Cover Full Screen - a song you have's
@@ -505,7 +506,8 @@ struct MacArtistPage: View {
     /// of the page's lazy stack, as Top Songs'. Never drawn with no plays at all (desk.mostPlayed empty).
     @ViewBuilder private var mostPlayed: some View {
         sectionHead(ArtistPageFacts.Words.yourMostPlayed)
-        MacColumnList(columns: Self.mostColumns, rows: desk.mostPlayed, flow: flow(.most), selected: $selectedMost,
+        MacColumnList(columns: Self.mostColumns, rows: desk.mostPlayed, flow: flow(.most), key: "artist.most",
+                      selected: $selectedMost,
                       open: { (row: MostPlayedSongs.Row) -> Void in openMost(row) },
                       menu: { (row: MostPlayedSongs.Row) -> ModifiedContent<SongRightClick, FullSizeAction> in
                           SongRightClick(menu: QueueMenuRequest(pick: QueuePick.song(row.song, of: row.album),
@@ -684,9 +686,10 @@ struct MacArtistPage: View {
         let rows = desk.rows
         if !rows.isEmpty || desk.theirs != nil { albumsHead }
         if !rows.isEmpty {
+            // (U5a) its rules drag and its columns hide, kept on this Mac - every artist's one list
             MacColumnList(columns: Self.columns, rows: rows, controls: [Self.buttonsColumn],
                           voice: { (row: ArtistJoin.Row) -> MacRowVoice in voice(row) }, flow: flow(.discography),
-                          selected: $selected,
+                          key: "artist.discography", hideable: true, selected: $selected,
                           open: { (row: ArtistJoin.Row) -> Void in open(row) },
                           menu: { (row: ArtistJoin.Row) -> ModifiedContent<DiscographyRightClick, FullSizeAction> in
                               DiscographyRightClick(route: Self.route(row))

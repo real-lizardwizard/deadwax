@@ -321,7 +321,7 @@ private struct MacNeedsLookList: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The columns, in the drawing's order.
-    private enum Column {
+    private enum Column: String {
         case album, artist, issues
     }
 
@@ -495,7 +495,7 @@ private struct MacNeedsLookList: View {
                               MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open),
                                           actions: [])
                           },
-                          selected: $selected,
+                          key: "needs-a-look", selected: $selected,
                           open: { (row: NeedsLook.DrawnRow) -> Void in selected = row.id },
                           // (U4b) its right-click - and (U7a) its cover's VoiceOver action, Show Cover Full Screen
                           menu: { (row: NeedsLook.DrawnRow) -> ModifiedContent<MacFolderRowMenu, FullSizeAction> in
@@ -529,10 +529,11 @@ private struct MacNeedsLookList: View {
 
     private func column(_ column: Column) -> MacListColumn {
         switch column {
-        case .album: return MacListColumn(title: EditWords.album, width: .flexible)
-        case .artist: return MacListColumn(title: EditWords.artist, width: .fixed(MacNeedsLookLook.artistWidth))
+        case .album: return MacListColumn(title: EditWords.album, width: .flexible, key: column.rawValue)
+        case .artist: return MacListColumn(title: EditWords.artist, width: .fixed(MacNeedsLookLook.artistWidth),
+                                           key: column.rawValue)
         case .issues: return MacListColumn(title: NeedsLookPage.issuesColumn,
-                                           width: .fixed(MacNeedsLookLook.issuesWidth))
+                                           width: .fixed(MacNeedsLookLook.issuesWidth), key: column.rawValue)
         }
     }
 

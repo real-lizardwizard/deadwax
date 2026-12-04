@@ -56,13 +56,14 @@ struct MacArtistsPage: View {
     /// How long the selection rests before its artist is asked for: 200 ms.
     private static let rest: UInt64 = 200_000_000
 
-    /// The columns: Artist takes what the others leave (Artists.dc.html's widths).
+    /// The columns: Artist takes what the others leave (Artists.dc.html's widths) - (U5a) each by its key in what this
+    /// Mac keeps of the list.
     private static let columns = [
-        MacListColumn(title: LibraryColumnWords.artist, width: .flexible),
-        MacListColumn(title: LibraryColumnWords.albums, width: .fixed(76)),
-        MacListColumn(title: LibraryColumnWords.songs, width: .fixed(76)),
-        MacListColumn(title: LibraryColumnWords.plays, width: .fixed(70)),
-        MacListColumn(title: LibraryColumnWords.lastPlayed, width: .fixed(124)),
+        MacListColumn(title: LibraryColumnWords.artist, width: .flexible, key: "artist"),
+        MacListColumn(title: LibraryColumnWords.albums, width: .fixed(76), key: "albums"),
+        MacListColumn(title: LibraryColumnWords.songs, width: .fixed(76), key: "songs"),
+        MacListColumn(title: LibraryColumnWords.plays, width: .fixed(70), key: "plays"),
+        MacListColumn(title: LibraryColumnWords.lastPlayed, width: .fixed(124), key: "lastPlayed"),
     ]
 
     /// What the artists are asked again on: who is signed in, deadwax in reach, and the scope's generation.
@@ -90,7 +91,8 @@ struct MacArtistsPage: View {
             if library.layout == .list {
                 // (Pins) a right-click is Pin or Unpin alone: an artist's row had none before, and their page's ••• is
                 // its own - (U7a-3) and its picture's VoiceOver action, Show Picture Full Screen
-                MacColumnList(columns: Self.columns, rows: rows, selected: $selected,
+                // (U5a) its rules drag and its columns hide, kept on this Mac - Yours and All one list
+                MacColumnList(columns: Self.columns, rows: rows, key: "artists", hideable: true, selected: $selected,
                               open: { (artist: Artist) -> Void in open(artist) },
                               menu: { (artist: Artist) -> ModifiedContent<ArtistPinRightClick, FullSizeAction> in
                                   ArtistPinRightClick(artist: artist)

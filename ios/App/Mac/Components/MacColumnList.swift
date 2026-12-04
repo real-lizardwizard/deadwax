@@ -3,10 +3,13 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// A column of a list (MacColumnList): its header's words and its width - a fixed number of points, or a share of what
-/// the fixed ones leave (Core's MacTable.Width, the drawings' `grow`).
+/// the fixed ones leave (Core's MacTable.Width, the drawings' `grow`) - and (Columns that drag, U5a) its key: what this
+/// Mac keeps of it is kept under it, so it never changes - the page's column enum's raw value, or a word of its own for
+/// an untitled column (the checkbox, the •••).
 struct MacListColumn: Equatable {
     let title: String
     let width: MacTable.Width
+    let key: String
 }
 
 /// A column list (dw.css's .cols and .row - the redesign, slice R2, notes/ios.md "The redesign, slice R2: Albums and
@@ -19,8 +22,10 @@ struct MacListColumn: Equatable {
 ///   MacTable.stripes); the selected one (.row.on) in the selection's fill, its purple edge inset and its words. (The
 ///   Mac's Row Size) As tall as View > Row Size says - 30, 40 or 52 (MacRowSize.rowHeight, the environment's
 ///   `macRowSize`) - its words centred in it at their own size; the header (24) and a heading's row (26) never change.
-/// - Widths from Core's MacTable.widths over the list's own width. Catalyst can't resize or reorder a column (the build
-///   plan's section 4).
+/// - Widths from Core's MacTable.widths over the list's own width - and (Columns that drag, U5a - notes/ios.md "Columns
+///   that drag (U5a)") from what this Mac keeps of the list once its `key` has anything kept (MacColumns.widths). The
+///   build plan's section 4 said Catalyst can't resize a column: a list draws its own header, so its rules drag by
+///   hand (`handles`); nothing reorders a column.
 /// - A click selects a row; a double-click opens it (MacTable.clicked). With the list focused (a click gives it the
 ///   keyboard), ↑ and ↓ move the selection, Home and End go to either end (MacTable.moved), and Return opens the row
 ///   selected (MacTable.returned) - Platform's `listKeys`, the one place the list hears a key. Space is never the
@@ -55,6 +60,22 @@ struct MacListColumn: Equatable {
 ///   again only when the rows' ids, their order or the headings change, never as the selection moves. Only ids are
 ///   kept: each row drawn is read from `rows` as the page hands them now, so a row whose words change under its id is
 ///   drawn as it is now.
+/// - (Columns that drag, U5a; App Design's answers of 4 Dec) Three things more a page may ask, each nothing unless it
+///   does - a list with no `key` draws, clicks and reads exactly as before:
+///   - `key`, the list's name in what this Mac keeps (MacColumnStore): its rules between two sizeable columns drag
+///     (an 8 pt strip over each, MacLook.columnHandle - the rule lit in the selection's border colour while the pointer
+///     is over it or it drags), the column left of the rule growing by what the one right of it gives, each between
+///     its least and most (Core's MacColumns); the widths kept once the drag ends, never while it runs, and never
+///     rewritten by a narrow window. Its header's right-click: Reset Columns. VoiceOver reads each column's header on
+///     its own, a sizeable one with an adjust of 10 points a step.
+///   - `hideable`, its columns hide: every sizeable one but the name, from the header's right-click (each a tick, then
+///     Reset Columns) and View > Columns while the list is the one in front (MacColumnsFront).
+///   - `sort`, its order as the header shows it (MacListSort): the arrow after the sorted column's word, a sortable
+///     column's header a button handing its click to the page - which orders the rows - and the selection brought into
+///     view once they're reordered. Drawn only when passed.
+///   Speed B holds: what's kept and the live drag change the widths, never the layout - `built` is made again only as
+///   the rows' ids, their order or the headings change - so a drag redraws the rows on screen at their new widths and
+///   builds nothing.
 struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View where Row.ID == String {
     let columns: [MacListColumn]
     let rows: [Row]
@@ -67,6 +88,13 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     var flow: MacListFlow? = nil
     /// (U4b) The page's own clicks, and the rows it draws ticked (Tags'). nil: a click selects and a double-click opens.
     var ticks: MacListTicks<Row>? = nil
+    /// (U5a) The list's name in what this Mac keeps of its widths and hidden columns - one per list kind (Albums' Yours
+    /// and All share one). nil: nothing kept, no rule drags, nothing hides - the list as before U5a.
+    var key: String? = nil
+    /// (U5a) Its columns hide, from the header's right-click and View > Columns: the browsing lists'.
+    var hideable = false
+    /// (U5a) Its order as the header shows it. nil: no arrow, and a header's click does nothing.
+    var sort: MacListSort? = nil
     @Binding var selected: String?
     /// A row opened - Return, a double-click, VoiceOver's action.
     let open: (Row) -> Void
@@ -80,6 +108,17 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     @Environment(\.macRowSize) private var rowSize
     /// (Speed B) The list's layout, built once for its rows and headings - and, as a section of a page, its lines' keys.
     @State private var built = MacListBuilt()
+    /// (U5a) The rule being dragged and how far, while it is: the widths drawn from it - kept once, as it ends.
+    @GestureState private var drag: MacColumnDrag? = nil
+    /// (U5a) The rule the pointer is over: its own, so only the rules redraw as the pointer moves.
+    @State private var hover = MacColumnHover()
+    /// (U5a) The list as View > Columns reaches it while it shows - a list that offers hiding.
+    @State private var front = MacColumnsFront()
+    /// (U5a) How many sheets deep the list is drawn: View > Columns' while it's the deepest.
+    @Environment(\.macSheetLevel) private var level
+    /// (U5a, the scroll after a sort) The rows' ids as a sortable header was clicked: the selection brought into view
+    /// once they're reordered.
+    @State private var sortedFrom: [String]? = nil
 
     var body: some View {
         if let flow {
@@ -95,10 +134,10 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         // the list's own, made again only as its rows' ids or its headings change - each row read from `rows` now
         let layout = built.layouts.layout(rows, lines: lines)
         GeometryReader { (room: GeometryProxy) in
-            let widths = MacTable.widths(columns.map { (column: MacListColumn) -> MacTable.Width in column.width },
-                                         total: Double(room.size.width))
+            // (U5a) the columns drawn and their widths: as kept, a rule's live drag on top - never the layout
+            let fit = self.fit(Double(room.size.width))
             VStack(spacing: 0) {
-                header(widths)
+                header(fit)
                 ScrollViewReader { (proxy: ScrollViewProxy) in
                     ScrollView(.vertical) {
                         LazyVStack(spacing: 0) {
@@ -108,7 +147,7 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                                     heading(title)
                                 case .row(let id):
                                     if let row = layout.row(id, in: rows) {
-                                        line(row, striped: layout.striped(placed.at), widths: widths)
+                                        line(row, striped: layout.striped(placed.at), fit: fit)
                                             .modifier(menu(row))
                                             .id(row.id)
                                     }
@@ -126,6 +165,14 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                         guard let selected else { return }
                         proxy.scrollTo(selected)
                     }
+                    // (U5a, answer 12) after the list's own header was clicked, the selection brought into view once
+                    // the rows are reordered - never for a new answer, which a list being scrolled isn't moved for
+                    .onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in
+                        guard let from = sortedFrom else { return }
+                        sortedFrom = nil
+                        guard MacColumns.reordered(from, now), let selected else { return }
+                        proxy.scrollTo(selected)
+                    }
                 }
             }
         }
@@ -137,6 +184,7 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
             let kept = MacTable.kept(selected, in: now)
             if kept != selected { selected = kept }
         }
+        .modifier(MacColumnsShowing(front: front, line: "box", level: level, on: offersHiding))
     }
 
     // MARK: a section of a page (R6's review)
@@ -149,40 +197,91 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         // (Speed B) the list's layout and its lines' keys, each made again only as its rows' ids, its headings or its
         // name change - each row read from `rows` now
         let layout = built.layouts.layout(rows, lines: lines)
-        let widths = MacTable.widths(columns.map { (column: MacListColumn) -> MacTable.Width in column.width },
-                                     total: flow.width)
+        let fit = self.fit(flow.width)
         let keyed = built.keyed(layout, flow: flow)
-        header(widths)
+        header(fit)
+            .modifier(MacColumnsShowing(front: front, line: "\(flow.name)^", level: level, on: offersHiding))
         ForEach(keyed) { (entry: MacListFlow.Keyed) in
             switch entry.item {
             case .group(let title):
                 heading(title)
+                    .modifier(MacColumnsShowing(front: front, line: entry.id, level: level, on: offersHiding))
             case .row(let id):
                 if let row = layout.row(id, in: rows) {
-                    line(row, striped: layout.striped(entry.at), widths: widths)
+                    line(row, striped: layout.striped(entry.at), fit: fit)
                         .modifier(menu(row))
+                        .modifier(MacColumnsShowing(front: front, line: entry.id, level: level, on: offersHiding))
                 }
             }
         }
     }
 
+    // MARK: the columns (U5a)
+
+    /// The columns as Core's MacColumns sees them: each by its key, sizeable when titled, not "#" and not `controls`.
+    private var rules: [MacColumns.Column] {
+        columns.indices.map { (index: Int) -> MacColumns.Column in
+            MacColumns.Column(key: columns[index].key, title: columns[index].title, width: columns[index].width,
+                              control: controls.contains(index))
+        }
+    }
+
+    /// Whether View > Columns reaches this list while it shows.
+    private var offersHiding: Bool { key != nil && hideable }
+
+    /// The columns drawn over `total` points: those shown, each as wide as what's kept says - MacTable.widths with
+    /// nothing kept, so a list with no `key` is drawn as before - and a rule's drag in progress on top.
+    private func fit(_ total: Double) -> MacColumnFit {
+        let kept = key.map { (list: String) -> MacColumns.Kept in MacColumnStore.shared.kept(list) } ?? MacColumns.Kept()
+        let every = rules
+        // (U5a) a list that offers hiding: View > Columns' reach of it told its columns as they're drawn now
+        if offersHiding {
+            front.list = key ?? ""
+            front.columns = every
+            front.words = columns.indices.map { (index: Int) -> String in columns[index].title.titled }
+        }
+        let shown = MacColumns.shown(every, hidden: hideable ? kept.hidden : [])
+        let drawn = shown.map { (index: Int) -> MacColumns.Column in every[index] }
+        let grow = rowSize.coverGrowth
+        let base = MacColumns.widths(drawn, kept: kept, total: total, grow: grow)
+        let leasts = MacColumns.leasts(drawn, grow: grow)
+        let mosts = MacColumns.mosts(drawn)
+        let widths = drag.map { (now: MacColumnDrag) -> [Double] in
+            MacColumns.dragged(base, rule: now.rule, by: now.by, leasts: leasts, mosts: mosts)
+        } ?? base
+        return MacColumnFit(shown: shown, drawn: drawn, kept: kept, base: base, widths: widths, leasts: leasts,
+                            mosts: mosts, drags: key == nil ? [] : MacColumns.drags(drawn), controls: controls)
+    }
+
     // MARK: the header
 
-    private func header(_ widths: [Double]) -> some View {
+    private func header(_ fit: MacColumnFit) -> some View {
         HStack(spacing: 0) {
-            ForEach(columns.indices, id: \.self) { (index: Int) in
-                Text(columns[index].title.titled)
-                    .lineLimit(1)
-                    // .cols > div: padding 0 10px
-                    .padding(.horizontal, 10)
-                    .frame(width: CGFloat(index < widths.count ? widths[index] : 0), alignment: .leading)
-                    .frame(maxHeight: .infinity)
-                    .overlay(alignment: .trailing) {
-                        // .cols > div's rule, none after the last (:last-child)
-                        if index < columns.count - 1 {
-                            DWRule(colour: MacPalette.columnsRule, vertical: true)
-                        }
+            ForEach(fit.shown, id: \.self) { (index: Int) in
+                let at = fit.position(index)
+                // (U5a, answer 11) the sort's arrow 6 after the sorted column's word, in the header's label colour
+                HStack(spacing: CGFloat(MacLook.columnCaretGap)) {
+                    Text(columns[index].title.titled)
+                    if let sorted = sort?.sorted, sorted.key == columns[index].key {
+                        DWCaret(colour: DWPalette.label)
+                            .rotationEffect(MacColumns.pointsUp(sorted.direction) ? .degrees(180) : .zero)
                     }
+                }
+                .lineLimit(1)
+                // .cols > div: padding 0 10px
+                .padding(.horizontal, 10)
+                .frame(width: CGFloat(fit.width(index)), alignment: .leading)
+                .frame(maxHeight: .infinity)
+                .overlay(alignment: .trailing) {
+                    // .cols > div's rule, none after the last (:last-child) - (U5a, answer 16) lit while its strip
+                    // has the pointer or drags
+                    if at < fit.shown.count - 1 {
+                        MacHeaderRule(rule: at, hover: hover, dragging: drag?.rule == at)
+                    }
+                }
+                // (U5a, answer 19) each column's header an element of its own
+                .modifier(MacHeaderVoice(title: columns[index].title.titled, said: said(index),
+                                         sorts: sorts(index), adjust: adjust(at, fit: fit)))
             }
         }
         .font(Typeface.Mac.text(.label).weight(.semibold))
@@ -191,8 +290,94 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(MacPalette.columnsFace)
         .overlay(alignment: .bottom) { DWRule(colour: DWPalette.frame) }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .overlay(alignment: .topLeading) { handles(fit) }
+        .accessibilityElement(children: .contain)
+        // (U5a, answers 5 and 6) the header's right-click: the columns that hide, then Reset Columns
+        .macContextMenu { columnsMenu() }
+    }
+
+    /// (U5a, answers 3 and 16) An 8 pt strip over each rule that drags, centred on it: the pointer over it lights its
+    /// rule, and a drag moves it by the neighbour rule (MacColumns.dragged) - the widths drawn from the gesture's own
+    /// state while it runs, in the window's space (`.global`) so the strip moving under the pointer never feeds back, and
+    /// kept once as it ends. No click and no double-click of its own: a click on a rule does nothing.
+    @ViewBuilder private func handles(_ fit: MacColumnFit) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(fit.drags.indices, id: \.self) { (rule: Int) in
+                if fit.drags[rule] {
+                    Color.clear
+                        .frame(width: CGFloat(MacLook.columnHandle))
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .onHover { (inside: Bool) -> Void in hover.over(rule, inside) }
+                        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                            .updating($drag) { (now: DragGesture.Value, state: inout MacColumnDrag?, _: inout Transaction) in
+                                state = MacColumnDrag(rule: rule, by: Double(now.translation.width))
+                            }
+                            .onEnded { (now: DragGesture.Value) -> Void in
+                                dragged(rule, by: Double(now.translation.width), fit: fit)
+                            })
+                        .offset(x: CGFloat(fit.edge(rule) - MacLook.columnHandle / 2))
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// (U5a, answers 5 and 6) The header's right-click: on a list that offers hiding, each column that can hide a tick,
+    /// ticked while it shows (as View > Columns has them), then Reset Columns under a divider - on any other list with a
+    /// key, Reset Columns alone. Nothing on a list with none. Reset Columns dimmed while nothing of the list's is kept.
+    @ViewBuilder private func columnsMenu() -> some View {
+        if let key {
+            let menu = MacColumns.menu(rules, words: front.words, kept: MacColumnStore.shared.kept(key))
+            if hideable {
+                ForEach(menu.choices, id: \.key) { (choice: MacMenu.Columns.Choice) in
+                    Toggle(choice.words, isOn: Binding(get: { choice.shown }, set: { (_: Bool) -> Void in
+                        MacColumnStore.shared.toggle(choice.key, in: key)
+                    }))
+                }
+                Divider()
+            }
+            Button(MacMenu.Words.resetColumns.titled) { MacColumnStore.shared.reset(key) }
+                .disabled(!menu.kept)
+        }
+    }
+
+    /// (U5a, answer 19) A sorted column's VoiceOver value: "sorted, most first".
+    private func said(_ index: Int) -> String? {
+        guard let sort, let sorted = sort.sorted, sorted.key == columns[index].key else { return nil }
+        return MacColumns.said(sort.kinds[sorted.key] ?? .text, sorted.direction)
+    }
+
+    /// (U5a, answer 9) A sortable column's click: handed to the page, which orders the rows - the selection brought into
+    /// view once they're reordered. nil for a column that doesn't sort, and with no `sort`.
+    private func sorts(_ index: Int) -> (() -> Void)? {
+        guard let sort, sort.kinds[columns[index].key] != nil else { return nil }
+        let column = columns[index].key
+        return {
+            sortedFrom = built.layouts.layout(rows, lines: lines).ids
+            sort.clicked(column)
+        }
+    }
+
+    /// (U5a, answer 19) VoiceOver's adjust on a sizeable column's header: 10 points a step (MacLook.columnStep), by its
+    /// right rule where that drags, else its left - kept as a drag's end keeps it. nil where neither rule drags.
+    private func adjust(_ at: Int, fit: MacColumnFit) -> ((Double) -> Void)? {
+        guard let key, fit.drags.indices.contains(at) && fit.drags[at]
+                || fit.drags.indices.contains(at - 1) && fit.drags[at - 1] else { return nil }
+        return { (steps: Double) -> Void in
+            guard let now = MacColumns.adjusted(fit.base, column: at, by: steps * MacLook.columnStep, drags: fit.drags,
+                                                leasts: fit.leasts, mosts: fit.mosts) else { return }
+            MacColumnStore.shared.keep(MacColumns.keeping(now, of: fit.drawn, into: fit.kept), for: key)
+        }
+    }
+
+    /// (U5a) A drag's end: the widths it leaves kept, once - nothing for a drag that moved nothing.
+    private func dragged(_ rule: Int, by delta: Double, fit: MacColumnFit) {
+        guard let key else { return }
+        let now = MacColumns.dragged(fit.base, rule: rule, by: delta, leasts: fit.leasts, mosts: fit.mosts)
+        guard now != fit.base else { return }
+        MacColumnStore.shared.keep(MacColumns.keeping(now, of: fit.drawn, into: fit.kept), for: key)
     }
 
     // MARK: a heading (R5's review)
@@ -215,20 +400,21 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
 
     // MARK: a row
 
-    private func line(_ row: Row, striped: Bool, widths: [Double]) -> some View {
+    private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {
         let on = row.id == selected
         // (U4b) the selection's look: the row selected - or, with the page's own clicks, the rows it ticked
         let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on
         // (25 Nov) the cells on one first text baseline: a readout's (M PLUS 1 Code's) shorter line would sit it higher
         // in a centred row
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            ForEach(columns.indices, id: \.self) { (index: Int) in
+            // (U5a) the columns shown, each cell by its column's index in the page's own `columns`
+            ForEach(fit.shown, id: \.self) { (index: Int) in
                 cell(row, index)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     // .row > div: padding 0 10px
                     .padding(.horizontal, 10)
-                    .frame(width: CGFloat(index < widths.count ? widths[index] : 0), alignment: .leading)
+                    .frame(width: CGFloat(fit.width(index)), alignment: .leading)
             }
         }
         .font(Typeface.Mac.text(.base))
@@ -259,9 +445,10 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         .onTapGesture {
             click(MacTable.clicked(row.id, count: 1), row: row)
         }
-        // (R6's review) a double-click on a cell's button is the button's: the row opens from its other columns
+        // (R6's review) a double-click on a cell's button is the button's: the row opens from its other columns -
+        // (U5a) its columns as drawn, a hidden one's place taken by the next
         .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in
-            guard MacTable.opens(at: Double(tap.location.x), widths: widths, controls: controls) else { return }
+            guard MacTable.opens(at: Double(tap.location.x), widths: fit.widths, controls: fit.controls) else { return }
             click(MacTable.clicked(row.id, count: 2), row: row)
         })
         .modifier(MacRowVoicing(voice: voice?(row), selected: on) {
@@ -511,5 +698,189 @@ private final class ClickKeysReader: UIGestureRecognizer, UIGestureRecognizerDel
     func gestureRecognizer(_ gesture: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         true
+    }
+}
+
+// MARK: columns that drag (U5a)
+
+/// (Columns that drag, U5a - notes/ios.md "Columns that drag (U5a)"; App Design's answers 9, 11 and 19 of 4 Dec) A
+/// list's order as its header shows it (MacColumnList's `sort`) - drawn only when a page passes one: U5a ships it on no
+/// page, and U5c joins the pages' orders to it. The order is the page's, never the list's - the page orders the rows it
+/// hands the list, which every other part of the page reads too - so the list draws the arrow on the sorted column (up
+/// for an ascending order, macOS's convention) and hands a sortable column's click to the page, any column and either
+/// direction.
+struct MacListSort {
+    /// Each column that sorts, by its key, and what it orders - which says its order's words ("A to Z", "Most First").
+    let kinds: [String: MacColumns.Kind]
+    /// The order now: its column's key and its direction. nil - an order no column has (Recently Added) - or a column
+    /// hidden: no arrow.
+    let sorted: MacColumns.Sorted?
+    /// A sortable column's header clicked, by its key: the page chooses the order.
+    let clicked: (String) -> Void
+}
+
+/// (U5a) A rule's drag while it runs (MacColumnList's gesture state): which rule, after which drawn column, and how far
+/// the pointer has gone since it began.
+private struct MacColumnDrag: Equatable {
+    let rule: Int
+    let by: Double
+}
+
+/// (U5a) The columns as one drawing of a list lays them out: those shown (by their index in the page's `columns`), as
+/// Core's rules see them, what's kept, the widths before a drag in progress (`base`, what its end keeps from) and as
+/// drawn now, each one's least and most, which rules drag, and the columns of buttons where they're drawn. Made each
+/// time the list is drawn, from what's kept and the live drag - never kept itself, and never part of the layout.
+private struct MacColumnFit {
+    let shown: [Int]
+    let drawn: [MacColumns.Column]
+    let kept: MacColumns.Kept
+    let base: [Double]
+    let widths: [Double]
+    let leasts: [Double]
+    let mosts: [Double]
+    let drags: [Bool]
+    /// The page's `controls` where they're drawn: a hidden column's place taken by the next.
+    let controls: Set<Int>
+    /// Each shown column's drawn place, by its index in the page's `columns`.
+    private let places: [Int: Int]
+
+    init(shown: [Int], drawn: [MacColumns.Column], kept: MacColumns.Kept, base: [Double], widths: [Double],
+         leasts: [Double], mosts: [Double], drags: [Bool], controls: Set<Int>) {
+        self.shown = shown
+        self.drawn = drawn
+        self.kept = kept
+        self.base = base
+        self.widths = widths
+        self.leasts = leasts
+        self.mosts = mosts
+        self.drags = drags
+        self.controls = Set(shown.indices.filter { (at: Int) -> Bool in controls.contains(shown[at]) })
+        places = Dictionary(uniqueKeysWithValues: shown.enumerated().map { (at: Int, index: Int) -> (Int, Int) in
+            (index, at)
+        })
+    }
+
+    /// A shown column's drawn place.
+    func position(_ index: Int) -> Int {
+        places[index] ?? 0
+    }
+
+    /// A shown column's width as drawn.
+    func width(_ index: Int) -> Double {
+        guard let at = places[index], at < widths.count else { return 0 }
+        return widths[at]
+    }
+
+    /// Where the rule after the drawn column `rule` is, from the list's leading edge.
+    func edge(_ rule: Int) -> Double {
+        widths.prefix(rule + 1).reduce(0, +)
+    }
+}
+
+/// (U5a, answer 16) The rule the pointer is over, if any - observed only by the rules themselves (MacHeaderRule), so the
+/// pointer coming and going redraws a rule, never the list.
+@MainActor
+@Observable
+private final class MacColumnHover {
+    var rule: Int?
+
+    func over(_ rule: Int, _ inside: Bool) {
+        if inside {
+            self.rule = rule
+        } else if self.rule == rule {
+            self.rule = nil
+        }
+    }
+}
+
+/// (U5a, answer 16) A rule between two of the header's columns (.cols > div's): the header's own colour - lit in the
+/// selection's border colour (DWPalette.selbd), one point wide as it always is, while the pointer is over its strip or
+/// it drags. The header's alone: the rows' columns have no rules.
+private struct MacHeaderRule: View {
+    let rule: Int
+    let hover: MacColumnHover
+    let dragging: Bool
+
+    var body: some View {
+        DWRule(colour: dragging || hover.rule == rule ? DWPalette.selbd : MacPalette.columnsRule, vertical: true)
+    }
+}
+
+/// (U5a, answer 19) A column's header as VoiceOver reads it: an element of its own (no longer the whole header combined),
+/// its words its label and a header - none for a column with no words; a sortable one a button whose value is its order
+/// ("sorted, most first") and whose action is its click; a sizeable one adjustable, 10 points a step.
+private struct MacHeaderVoice: ViewModifier {
+    let title: String
+    let said: String?
+    let sorts: (() -> Void)?
+    let adjust: ((Double) -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(sorts == nil ? .isHeader : [.isHeader, .isButton])
+            .accessibilityHidden(title.isEmpty)
+            .modifier(MacHeaderSorts(sorts: sorts, said: said))
+            .modifier(MacHeaderAdjusts(adjust: adjust))
+    }
+}
+
+/// (U5a, answer 9) A sortable column's header: its click the page's (MacListSort.clicked), and VoiceOver's action and
+/// value with it. Any other column's header takes no click, as every header before U5a.
+private struct MacHeaderSorts: ViewModifier {
+    let sorts: (() -> Void)?
+    let said: String?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let sorts {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture(perform: sorts)
+                .accessibilityValue(said ?? "")
+                .accessibilityAction(.default, sorts)
+        } else {
+            content
+        }
+    }
+}
+
+/// (U5a, answer 19) A sizeable column's header: VoiceOver's adjust widens or narrows it a step.
+private struct MacHeaderAdjusts: ViewModifier {
+    let adjust: ((Double) -> Void)?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let adjust {
+            content
+                .accessibilityAdjustableAction { (direction: AccessibilityAdjustmentDirection) -> Void in
+                    switch direction {
+                    case .increment: adjust(1)
+                    case .decrement: adjust(-1)
+                    @unknown default: break
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// (U5a, answer 7) A line of a list that offers hiding coming and going - its box, or, for a list that flows in its
+/// page, its header, headings and rows - so View > Columns reaches the list while any of it is on screen
+/// (MacColumnsFront). Nothing for any other list.
+private struct MacColumnsShowing: ViewModifier {
+    let front: MacColumnsFront
+    let line: String
+    let level: Int
+    let on: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if on {
+            content
+                .onAppear { front.came(line, level: level) }
+                .onDisappear { front.went(line) }
+        } else {
+            content
+        }
     }
 }
