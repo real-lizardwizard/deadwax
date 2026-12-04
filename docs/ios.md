@@ -9762,18 +9762,22 @@ touch as they did before the menu came. Any deadwax, with enough albums to scrol
 
 **Not done yet.** Touch and hold an album and the app asks for its songs while you hold, so **Play** and **Shuffle**
 are ready as the menu comes up. Until now it asked too when your finger was held on something drawn over a cover - a
-sheet, Now Playing, the player bar - for the album underneath, though nothing showed. Now only a finger on the cover's
-own page asks. Nothing you see should change: a scroll, a tap and the menu are as 882 to 889 have them. The phone
-alone; the Mac doesn't change.
+sheet, the player bar - for the album underneath, though nothing showed. Now only a finger on the cover's own page
+asks. Nothing you see should change: a scroll, a tap and the menu are as 882 to 889 have them. The phone alone; the
+Mac doesn't change.
 
-- **931 As quick as before, and nothing new over the Library.** **Not done yet.** On Green Anole, then on Ethan's phone
-  (or "not done yet"). In the Library, on Albums in Grid, put your finger on a cover and scroll down at once, then
-  with a fast flick, as in 882: the page scrolls every time and moves at once, with no beat before it. Touch and hold
-  a cover in Grid, a row in List and an album on an artist's page, as in 886: iOS's own menu comes up as quickly as
-  before (about half a second), with **Play** and **Shuffle** at the top, and they're dimmed over **Loading** no
-  longer than before - say if they stay dimmed longer. Choose **Play**: it plays. Then, with something playing, open
-  Now Playing over the Library and touch and hold where a cover lies underneath: nothing new happens - no album's
-  menu, nothing played. Say which build each phone has.
+- **931 Held twice, in four places.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"); say
+  which build each phone has. First, in the Library on Albums in Grid, put your finger on a cover and scroll down at
+  once, then with a fast flick, as in 882: the page scrolls every time and moves at once, with no beat before it. Then
+  choose an album that isn't downloaded: in the Library, one with no download mark at the end of its artist's line -
+  no arrow in a circle, no ring, no **!** in a circle (with VoiceOver on, nothing like "Downloaded", "Partly
+  downloaded", "Downloading" or "Waiting to download" after its artist). Find that album in four places: its cover in
+  Grid, its row in List, its row on its artist's page, and its row in Search (search for its name). In each, touch and
+  hold it until the menu comes up, let go and close the menu (tap outside it), then touch and hold it again. Both
+  times the menu comes up as quickly as before (about half a second, not after a full second). The second time,
+  **Play** and **Shuffle** are lit at once, not dimmed over **Loading**: choose **Play**, and it plays. If Play and
+  Shuffle are still dimmed over Loading on the second hold, in any of the four places, say which: the build before
+  this one is one revert away, and going back to it is the fix.
 
 #### Faster on the Mac (890-899)
 
