@@ -18,7 +18,8 @@ import Foundation
 //   fixed columns towards their leasts, so the flexible ones keep theirs - and what's kept is never rewritten by it, so
 //   a wider window brings back the widths as they were left. (Its review) Where even their leasts can't make that room,
 //   nothing shrinks: the fixed ones as kept, the flexible ones what's left - and a drag keeps only its own two columns,
-//   never one a narrow window squeezed.
+//   never one a narrow window squeezed beside no rule dragged; (the third round, App Design's ruling of 4 Dec) the two
+//   it keeps, as they were drawn when it was let go.
 // - Hiding (answer 6): on a list that offers it, every sizeable column but the name can hide; a hidden one keeps its
 //   kept width for when it comes back. (Answer 5) One reset, Reset Columns: the list's widths back and every column it
 //   hid shown - never the order.
@@ -339,21 +340,21 @@ public enum MacColumns {
         return nil
     }
 
-    /// What a drag's end keeps, from the widths it began on (`base`, as the fit drew them) and those it left (`widths`),
-    /// of `columns`, the shown ones in order: the rule's own two columns, each sizeable fixed one as it was kept (or its
-    /// own width, nothing kept) - held between its least and most - and moved as far as the rule went; and every shown
-    /// flexible column's share as drawn, the shares averaging 1. (Its review) Nothing else: a column a narrow window
-    /// draws narrower than it's kept keeps what was kept, so the window widened draws it as kept again - never as the
-    /// narrow window drew it. A hidden column's kept width, and the columns hidden, stay as they were.
-    public static func keeping(_ widths: [Double], rule: Int, from base: [Double], of columns: [Column],
-                               into kept: Kept) -> Kept {
+    /// What a drag's end keeps, from the widths it left (`widths`, of `columns`, the shown ones in order): the rule's own
+    /// two columns, each sizeable fixed one at the width it was drawn as the drag ended - held between its least and
+    /// most - and every shown flexible column's share as drawn, the shares averaging 1. (App Design's ruling of 4 Dec,
+    /// the third round) What you let go at is what's kept, for the columns you dragged: a column squeezed by a narrow
+    /// window and dragged is kept as it was let go, so the next fit, needing less squeeze, settles the rule within a few
+    /// points of where it was let go - never back where the squeeze held it. (Its review) Nothing else: a column a narrow
+    /// window draws narrower than it's kept, beside no rule dragged, keeps what was kept, so the window widened draws it
+    /// as kept again. A hidden column's kept width, and the columns hidden, stay as they were.
+    public static func keeping(_ widths: [Double], rule: Int, of columns: [Column], into kept: Kept) -> Kept {
         var now = kept
-        guard rule >= 0, rule + 1 < columns.count, rule + 1 < widths.count, rule < base.count else { return now }
-        let moved = widths[rule] - base[rule]
-        for (index, by) in [(rule, moved), (rule + 1, -moved)] {
+        guard rule >= 0, rule + 1 < columns.count, rule + 1 < widths.count else { return now }
+        for index in [rule, rule + 1] {
             let column = columns[index]
-            guard column.sizeable, let points = fixed(column, kept: kept) else { continue }
-            now.points[column.key] = min(max(points + by, least(columns, at: index, grow: 0)), most(column))
+            guard column.sizeable, case .fixed = column.width else { continue }
+            now.points[column.key] = min(max(widths[index], least(columns, at: index, grow: 0)), most(column))
         }
         let flexible = columns.indices.filter { (index: Int) -> Bool in columns[index].width == .flexible }
         let room = flexible.reduce(0.0) { (sum: Double, index: Int) -> Double in

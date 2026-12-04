@@ -627,7 +627,9 @@ The rest of the differences:
   this Mac's, as Row Size is. A narrow window squeezes the columns toward their narrowest without changing what's
   kept: widen it, and they're back as you left them. In a window too narrow for even that, nothing squeezes: the
   columns stand at the widths you left and run past the edge, as every list did before. A drag keeps only the two
-  columns beside its line, so a column the window squeezed is never kept at its squeezed width. **Hiding a column**:
+  columns beside its line, each at the width it had when you let go - so even in a squeezed list the line stays within
+  a few points of where you let it go - and a column the window squeezed that you didn't drag is never kept at its
+  squeezed width. **Hiding a column**:
   on Albums, Artists, Playlists, Downloaded, an album's songs, a playlist's songs and an artist's Albums, right-click
   the headings for every titled column but the name, each ticked while it shows - untick one to hide it, the others
   taking its room - then **Reset Columns** under a line. **View > Columns** has the same for the list on the page in
@@ -9825,7 +9827,9 @@ and an artist's Albums hide their columns too - from a right-click on the headin
 - **903 A narrow window.** **Not done yet.** With Artist widened on Albums, narrow the window to its smallest: the
   columns squeeze to fit and nothing runs past the edge. Widen it again: Artist is back at the width you left. Narrow
   it again, drag the Year | Songs line a little, and widen the window: Artist is still at the width you left, not
-  the squeezed one.
+  the squeezed one. Then, with Artist widened, narrow the window or open the side panel until Artist squeezes; drag
+  the Artist | Year line a little, then the Album | Artist line a little: each follows the pointer while held, and
+  stays within a few points of where you let it go. Say if either goes back.
 - **904 Every list.** **Not done yet.** On Artists, Downloaded (both tabs - each keeps its own widths) and Playlists,
   every line between two titled columns drags, and each list is as you left it after you go away and come back. Then
   where a list has what those don't: in Edit album's **Tags**, the line after the checkbox doesn't drag (Title |

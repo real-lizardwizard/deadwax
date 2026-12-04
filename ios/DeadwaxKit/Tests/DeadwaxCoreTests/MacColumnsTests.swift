@@ -163,7 +163,7 @@ import Testing
         let mosts = MacColumns.mosts(Self.albums)
         let drawn = MacColumns.widths(Self.albums, kept: MacColumns.Kept(), total: 700, grow: 0)
         let dragged = MacColumns.dragged(drawn, rule: 0, by: -50, leasts: leasts, mosts: mosts)
-        let kept = MacColumns.keeping(dragged, rule: 0, from: drawn, of: Self.albums, into: MacColumns.Kept())
+        let kept = MacColumns.keeping(dragged, rule: 0, of: Self.albums, into: MacColumns.Kept())
         // the rule's own two columns: Artist's 150 and the 50 it moved - Album a share; Year and Songs nothing kept
         #expect(kept.points == ["artist": 200] && kept.shares == ["album": 1])
         #expect(MacColumns.widths(Self.albums, kept: kept, total: 700, grow: 0) == dragged)
@@ -175,7 +175,7 @@ import Testing
         let moved = MacColumns.dragged(top, rule: 1, by: 50, leasts: MacColumns.leasts(Self.top, grow: 0),
                                        mosts: MacColumns.mosts(Self.top))
         #expect(moved == [46, 327, 227])
-        let shares = MacColumns.keeping(moved, rule: 1, from: top, of: Self.top, into: MacColumns.Kept())
+        let shares = MacColumns.keeping(moved, rule: 1, of: Self.top, into: MacColumns.Kept())
         #expect(shares.points.isEmpty, "# isn't sizeable: never kept")
         #expect(Self.close(MacColumns.widths(Self.top, kept: shares, total: 600, grow: 0), moved))
         // the shares average 1, and hold at another width
@@ -185,10 +185,10 @@ import Testing
         // a hidden column's kept width, and the columns hidden, stay as they were
         let hidden = MacColumns.Kept(points: ["year": 80], hidden: ["year"])
         let shown = [Self.albums[0], Self.albums[1], Self.albums[3]]
-        let after = MacColumns.keeping([400, 180, 58], rule: 0, from: [430, 150, 58], of: shown, into: hidden)
+        let after = MacColumns.keeping([400, 180, 58], rule: 0, of: shown, into: hidden)
         #expect(after.points == ["year": 80, "artist": 180] && after.hidden == ["year"])
         // a rule that isn't there keeps nothing new
-        #expect(MacColumns.keeping([400, 180, 58], rule: 2, from: [430, 150, 58], of: shown, into: hidden) == hidden)
+        #expect(MacColumns.keeping([400, 180, 58], rule: 2, of: shown, into: hidden) == hidden)
     }
 
     @Test func aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed() {
@@ -201,24 +201,70 @@ import Testing
         let wanted: [Double] = [160, 375 - squeeze * 285 / 317, 54 - squeeze * 14 / 317, 58 - squeeze * 18 / 317]
         #expect(Self.close(narrow, wanted))
         #expect(abs(narrow[1] - 322.85) < 0.01)
-        // Year|Songs dragged 3 there: Year and Songs keep what they were kept at (their own widths, nothing kept) and
-        // the 3 - Artist's 375 untouched, so a wider window draws it at 375 again
+        // Year|Songs dragged 3 there: Artist's 375 untouched, so a wider window draws it at 375 again - Year and Songs
+        // (App Design's ruling, 4 Dec, the third round) kept as they were let go, 54.44 and 51.71
         let moved = MacColumns.dragged(narrow, rule: 2, by: 3, leasts: leasts, mosts: mosts)
         #expect(Self.close(moved, [narrow[0], narrow[1], narrow[2] + 3, narrow[3] - 3]))
-        let after = MacColumns.keeping(moved, rule: 2, from: narrow, of: Self.albums, into: kept)
-        #expect(Self.near(after.points, ["artist": 375, "year": 57, "songs": 55]))
-        #expect(Self.close(MacColumns.widths(Self.albums, kept: after, total: 900, grow: 0), [413, 375, 57, 55]))
-        // a squeezed column beside the rule: what it was kept at and the distance moved - never as it was squeezed
+        let after = MacColumns.keeping(moved, rule: 2, of: Self.albums, into: kept)
+        #expect(Self.near(after.points, ["artist": 375, "year": narrow[2] + 3, "songs": narrow[3] - 3]))
+        let widened = MacColumns.widths(Self.albums, kept: after, total: 900, grow: 0)
+        #expect(widened[1] == 375)
+        #expect(Self.close(widened, [900 - 375 - narrow[2] - narrow[3], 375, narrow[2] + 3, narrow[3] - 3]))
+        // a squeezed column beside the rule (App Design's ruling, 4 Dec): kept as it was let go, its squeezed width and
+        // the 3 - not what it was kept at moved by the 3
         let narrowed = MacColumns.dragged(narrow, rule: 1, by: -3, leasts: leasts, mosts: mosts)
         #expect(Self.close(narrowed, [narrow[0], narrow[1] - 3, narrow[2] + 3, narrow[3]]))
-        let shrunk = MacColumns.keeping(narrowed, rule: 1, from: narrow, of: Self.albums, into: kept)
-        #expect(Self.near(shrunk.points, ["artist": 372, "year": 57]))
+        let shrunk = MacColumns.keeping(narrowed, rule: 1, of: Self.albums, into: kept)
+        #expect(Self.near(shrunk.points, ["artist": narrow[1] - 3, "year": narrow[2] + 3]))
         // held between its least and most: a step past them keeps the least or most
         let most = MacColumns.Kept(points: ["artist": 375])
         let wide = MacColumns.widths(Self.albums, kept: most, total: 1200, grow: 0)
         #expect(wide == [713, 375, 54, 58])
-        #expect(MacColumns.keeping([703, 385, 54, 58], rule: 0, from: wide, of: Self.albums, into: most).points
+        #expect(MacColumns.keeping([703, 385, 54, 58], rule: 0, of: Self.albums, into: most).points
                 == ["artist": 375])
+    }
+
+    @Test func aDraggedColumnKeepsTheWidthItWasLetGoAt() {
+        // (App Design's ruling, 4 Dec, the third round) Albums squeezed - Artist widened to 375, then the window or the
+        // side panel left the list 589: drawn [160, 322.85, 51.44, 54.71]. What you let go at is what's kept, for the
+        // two columns beside the rule dragged - never their kept widths moved by the distance
+        let kept = MacColumns.Kept(points: ["artist": 375], shares: ["album": 1])
+        let leasts = MacColumns.leasts(Self.albums, grow: 0)
+        let mosts = MacColumns.mosts(Self.albums)
+        let narrow = MacColumns.widths(Self.albums, kept: kept, total: 589, grow: 0)
+        #expect(narrow[0] == 160 && abs(narrow[1] - 322.854_889_59) < 0.000_001
+                && abs(narrow[2] - 51.438_485_804) < 0.000_001 && abs(narrow[3] - 54.706_624_606) < 0.000_001)
+        // Album|Artist 10 right: Artist kept at 312.85 as it was let go - not 365, its 375 less the 10, which squeezed
+        // Album straight back to its least 160 - so Album moves on the first drag, and the rule settles within 6 of it
+        let right = MacColumns.dragged(narrow, rule: 0, by: 10, leasts: leasts, mosts: mosts)
+        #expect(Self.close(right, [170, narrow[1] - 10, narrow[2], narrow[3]]))
+        let wider = MacColumns.keeping(right, rule: 0, of: Self.albums, into: kept)
+        #expect(Self.near(wider.points, ["artist": narrow[1] - 10]))
+        #expect(abs((wider.points["artist"] ?? 0) - 312.854_889_59) < 0.000_001)
+        let a = MacColumns.widths(Self.albums, kept: wider, total: 589, grow: 0)
+        #expect(Self.close(a, [589 - (narrow[1] - 10) - 54 - 58, narrow[1] - 10, 54, 58]))
+        #expect(a[0] > 160, "Album moves on the first drag")
+        #expect(abs(a[0] - right[0]) < 6, "the rule settles \(a[0] - right[0]) from where it was let go")
+        // Artist|Year 10 left: Artist and Year kept as let go, 312.85 and 61.44 - not 365 and 64 - and Songs, beside
+        // no rule dragged, nothing new; the next fit squeezes a little less, so the rule settles within 3 of it
+        let left = MacColumns.dragged(narrow, rule: 1, by: -10, leasts: leasts, mosts: mosts)
+        #expect(Self.close(left, [160, narrow[1] - 10, narrow[2] + 10, narrow[3]]))
+        let narrower = MacColumns.keeping(left, rule: 1, of: Self.albums, into: kept)
+        #expect(Self.near(narrower.points, ["artist": narrow[1] - 10, "year": narrow[2] + 10]))
+        #expect(abs((narrower.points["year"] ?? 0) - 61.438_485_804) < 0.000_001)
+        let b = MacColumns.widths(Self.albums, kept: narrower, total: 589, grow: 0)
+        #expect(b[0] == 160 && abs(b[1] - 310.056_706_796) < 0.000_001 && abs(b[2] - 61.169_302_561) < 0.000_001
+                && abs(b[3] - 57.773_990_643) < 0.000_001)
+        let settled = b[0] + b[1] - (left[0] + left[1])
+        #expect(abs(settled) < 3, "the rule settles \(settled) from where it was let go")
+        // VoiceOver's step on Artist goes through the same keeping: its right rule, 10 narrower - the same widths kept
+        let step = MacColumns.adjusted(narrow, column: 1, by: -MacLook.columnStep, drags: MacColumns.drags(Self.albums),
+                                       leasts: leasts, mosts: mosts)
+        #expect(MacColumns.rule(adjusting: 1, drags: MacColumns.drags(Self.albums)) == 1)
+        #expect(step.map { (now: [Double]) -> Bool in Self.close(now, left) } == true)
+        if let step {
+            #expect(Self.near(MacColumns.keeping(step, rule: 1, of: Self.albums, into: kept).points, narrower.points))
+        }
     }
 
     @Test func voiceOversAdjustTakesItsRightRuleElseItsLeft() {
@@ -314,13 +360,13 @@ import Testing
         // 48, 68.4], the list jumping
         let moved = MacColumns.dragged(drawn, rule: 1, by: 10, leasts: leasts, mosts: mosts)
         #expect(moved == [44, 68, 52, 58, 80, 58])
-        let kept = MacColumns.keeping(moved, rule: 1, from: drawn, of: narrow, into: MacColumns.Kept())
+        let kept = MacColumns.keeping(moved, rule: 1, of: narrow, into: MacColumns.Kept())
         #expect(Self.close(MacColumns.widths(narrow, kept: kept, total: 360, grow: 0), moved))
         // across the width that list has, every rule still dragging after it - squeezed, none of the three would
         for total in [340.0, 360, 420, 480, 531] {
             let before = MacColumns.widths(narrow, kept: MacColumns.Kept(), total: total, grow: 0)
             let dragged = MacColumns.dragged(before, rule: 1, by: 10, leasts: leasts, mosts: mosts)
-            let keeps = MacColumns.keeping(dragged, rule: 1, from: before, of: narrow, into: MacColumns.Kept())
+            let keeps = MacColumns.keeping(dragged, rule: 1, of: narrow, into: MacColumns.Kept())
             let after = MacColumns.widths(narrow, kept: keeps, total: total, grow: 0)
             #expect(Self.close(after, dragged), "\(total)")
             for (rule, by) in [(1, 5.0), (2, -5), (3, 5)] {
@@ -343,7 +389,7 @@ import Testing
         #expect(drawn == [44, 112, 62, 112, 80, 160])
         let moved = MacColumns.dragged(drawn, rule: 1, by: 10, leasts: leasts, mosts: mosts)
         #expect(moved == [44, 122, 52, 112, 80, 160])
-        let kept = MacColumns.keeping(moved, rule: 1, from: drawn, of: wide, into: MacColumns.Kept())
+        let kept = MacColumns.keeping(moved, rule: 1, of: wide, into: MacColumns.Kept())
         #expect(kept.points == ["length": 52])
         #expect(Self.close(MacColumns.widths(wide, kept: kept, total: 570, grow: 0), moved))
         // at 572 the squeeze reaches the leasts: Title and Your File at theirs, Length and Its Length at theirs

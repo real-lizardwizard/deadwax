@@ -191,10 +191,12 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
             "state = MacColumnDrag(rule: rule, by: Double(now.translation.width)) }") in handles
     assert ".onEnded { (now: DragGesture.Value) -> Void in dragged(rule, by: Double(now.translation.width), fit: fit) }" in handles
     assert columns.count("MacColumnStore.shared.keep(") == 2
-    # (its review) the rule's own two columns kept, from the widths the drag began on - never one a narrow window
-    # squeezed (MacColumnsTests' aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed)
-    assert flat(columns).count("MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, from: fit.base, of: "
-                               "fit.drawn, into: fit.kept), for: key)") == 2
+    # (its review) the rule's own two columns kept - never one a narrow window squeezed beside no rule dragged
+    # (MacColumnsTests' aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed) - and (App Design's ruling, 4 Dec)
+    # as they were let go: the widths the drag left, not the kept ones moved by its distance
+    # (MacColumnsTests' aDraggedColumnKeepsTheWidthItWasLetGoAt)
+    assert flat(columns).count("MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, "
+                               "into: fit.kept), for: key)") == 2
     assert "guard now != fit.base else { return }" in member(columns, "private func dragged(")
     # (its review) VoiceOver's adjust keeps nothing for a step that moved nothing, as a drag's end
     assert "guard now != fit.base else { return }" in member(columns, "private func adjust(")

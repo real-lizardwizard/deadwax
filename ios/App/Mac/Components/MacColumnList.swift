@@ -393,19 +393,17 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                                                 leasts: fit.leasts, mosts: fit.mosts) else { return }
             // (its review) a step that moved nothing - the column at its least or most - keeps nothing, as a drag's
             guard now != fit.base else { return }
-            MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, from: fit.base, of: fit.drawn,
-                                                          into: fit.kept), for: key)
+            MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, into: fit.kept), for: key)
         }
     }
 
-    /// (U5a) A drag's end: the widths it leaves kept, once - the rule's own two columns (MacColumns.keeping) - and
-    /// nothing for a drag that moved nothing.
+    /// (U5a) A drag's end: the widths it leaves kept, once - the rule's own two columns as they were let go
+    /// (MacColumns.keeping, App Design's ruling of 4 Dec) - and nothing for a drag that moved nothing.
     private func dragged(_ rule: Int, by delta: Double, fit: MacColumnFit) {
         guard let key else { return }
         let now = MacColumns.dragged(fit.base, rule: rule, by: delta, leasts: fit.leasts, mosts: fit.mosts)
         guard now != fit.base else { return }
-        MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, from: fit.base, of: fit.drawn,
-                                                      into: fit.kept), for: key)
+        MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, into: fit.kept), for: key)
     }
 
     // MARK: a heading (R5's review)

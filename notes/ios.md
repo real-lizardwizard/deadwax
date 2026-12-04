@@ -33453,7 +33453,11 @@ column back at its least, and the other sizeable fixed columns un-squeeze instea
 one-column editor (its tracks' list is about 340 to 580), 572 to 626 beside the two-column one. Worked through with a
 port of the fit: one-column at 560, MacTable draws [44, 124.7, 62, 124.7, 80, 124.7]; a 10 pt drag of Title | Length
 lets go at Title 134.7, and the fit draws [44, 160, 47.6, 120, 68.4, 120]; a 2 pt drag after that leaves Title at 160
-(Length 46.7, Its Length 69.3) - Title moves again only with a drag past what's left of the squeeze (16 pt there).
+(Length 46.7, Its Length 69.3; under the third round's keeping, below, Length 44.2, Its Length 71.8). (Corrected in the
+third round, from the port: this said Title moves again with a drag past what's left of the squeeze, 16 pt there. It
+doesn't: all through the band the fit draws the flexible columns at their leasts, and at 560 the list leaves the band
+only once Length and Its Length come to 116 or less - Length alone, at its least 40 beside Its Length's 80, can't - so
+no drag of Title | Length moves Title at 560, under either keeping. Your File | Its Length can.)
 Two-column at 620 (just above the band, MacTable's [44, 137, 62, 137, 80, 160]): the 10 pt drag lets go at Title 147,
 and the fit holds Title at its 160 (Your File 124) - the floors of "none under its least". Nothing locks for good, but
 it's a partial lock: App Design's call whether the band should keep its squeeze (check 904 asks how far a short drag
@@ -33481,3 +33485,60 @@ putting out only a rule the pointer had already left (test_a_rule_drags_by_its_o
 Playlists' panel opens - 907; that a hidden column or a pushed page leaves no rule lit - 905, 909; that a rule goes
 out as a drag is let go and lights again as the pointer comes back - 900; the Release box's
 drags beside the one-column editor - 904.
+
+### Its third round: what you let go at (4 Dec)
+
+App Design's ruling, 4 Dec: **what you let go at is what's kept, for the dragged rule's columns.** One more commit on
+U5a's (83ffecd0), scoped to `MacColumns.keeping` and its callers' arguments.
+
+**What was wrong.** On Albums squeezed - Artist widened, then the window narrowed or the side panel opened - the Album |
+Artist line followed the pointer while held and snapped fully back on release, and it took about six drags before Album
+moved; the Artist | Year line settled a little short. Fix 2 (above) kept the rule's own two columns as they were KEPT,
+plus or minus the distance the rule moved: Artist kept at 375 and drawn 322.85 on a 589 page, a 10 pt drag of Album |
+Artist kept 365, and the next fit, needing the same squeeze, put Album straight back at its least 160.
+
+**Now.** `MacColumns.keeping(_:rule:of:into:)` - its `from:` (the widths the drag began on) gone, nothing needing it -
+writes each sizeable fixed column beside the rule at the width it was DRAWN as the drag ended (`widths[index]`), held
+between its least and most. Everything else as fix 2 has it: every other column's kept width untouched (so finding 2
+holds - a column the window squeezed beside no rule dragged is never kept squeezed), every shown flexible column's
+share as drawn, a hidden column's kept width and the columns hidden as they were. VoiceOver's step goes through the
+same keeping; both callers keep their `guard now != fit.base`. Fix 2's bullet above is the second round's rule, kept
+as history.
+
+**Worked through with a port of the fit** (Albums at 589, Artist kept 375, drawn [160, 322.85, 51.44, 54.71]):
+- Album | Artist 10 right (let go at Album 170): before, Artist kept 365 and the fit [160, 322.00, 51.81, 55.19] - the
+  rule back at 160, 10 short; ten-point drags left Album at 160, 160, 160, 160, 160, then 162, 172. Now Artist kept
+  312.85 and the fit [164.15, 312.85, 54, 58] - the rule 5.85 short of where it was let go (Year and Songs, nothing
+  kept, back at their own 54 and 58: the list no longer squeezes); each drag after moves Album 10 (174.15, 184.15...).
+- Artist | Year 10 left (let go at 472.85): before, Artist and Year kept 365 and 64, the fit [160, 314.68, 59.61, 54.71]
+  - the rule 1.83 short. Now 312.85 and 61.44 kept, the fit [160, 310.06, 61.17, 57.77] - the rule 2.80 past where it
+  was let go (the squeeze needed is smaller, so Songs un-squeezes and the rest give a little less). Within a few points
+  either way; not closer than before, the other side of it.
+- Year | Songs 3 right (finding 2): Artist's kept 375 untouched under both; a 900 window draws it 375. Before, Year and
+  Songs kept 57 and 55 ([413, 375, 57, 55] at 900); now 54.44 and 51.71 ([418.85, 375, 54.44, 51.71] at 900). At 589
+  the fit is now [160, 327.24, 52.02, 49.74]: Artist drawn 4.38 wider than before the drag (its kept 375 the same - the
+  list needs less squeeze), and the Year | Songs rule 1.96 past where it was let go (before, 0.55 short).
+- The ruling's own consequence: a column dragged in a squeezed list is kept at its squeezed width, so a wider window
+  draws it there - Artist 312.85 at 900 after the Album | Artist drag (before, 365).
+- The Release box: with nothing kept its columns are drawn as their own widths, so kept-plus-the-distance and drawn are
+  the same there - the first drag's fit is as before ([44, 160, 47.6, 120, 68.4, 120] at 560, [44, 160, 52, 124, 80,
+  160] at 620). After that, at 560, a 2 pt drag of Title | Length now fits [44, 160, 44.2, 120, 71.8, 120] (before,
+  [44, 160, 46.7, 120, 69.3, 120]); at 620, [44, 162, 50, 124, 80, 160] either way. The band itself (532-586 and
+  572-626) is unchanged, for James at 904.
+
+**Tests**: MacColumnsTests 21. New: aDraggedColumnKeepsTheWidthItWasLetGoAt - the two Albums cases (Artist kept
+312.85; the fit [164.15, 312.85, 54, 58], Album above 160 after one drag, the rule within 6 of where it was let go;
+Artist and Year kept 312.85 and 61.44, the fit [160, 310.06, 61.17, 57.77], the rule within 3) and VoiceOver's step on
+Artist keeping the same as the drag. aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed changed in its two clauses
+the ruling decides - Year and Songs kept as let go after the Year | Songs drag, and the squeezed column beside the rule
+kept as let go - with its finding-2 assertions as they were (Artist's kept 375 after the Year | Songs drag; 375 at
+900; the most still holding). whatADragKeeps... and the two Release tests: only the signature (each keeps columns
+drawn as kept, where the two rules agree). test_a_drag_redraws_the_widths_and_never_builds_the_layout's pin on the
+callers updated in place.
+
+**Mutation, applied alone and caught**: kept plus or minus the distance put back (the distance from the fit the drag
+began on, recomputed) - aDraggedColumnKeepsTheWidthItWasLetGoAt (8 issues) and aDragKeepsItsOwnTwoColumns... (3); the
+other 19 pass, as they should.
+
+**Not verified:** nothing ran on the Mac (deadwax was running, so no smoke run): check 903 now asks for both lines
+dragged in a squeezed Albums staying within a few points of where they were let go.
