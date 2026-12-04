@@ -80,7 +80,7 @@ struct MacDownloadedPage: View {
                 content(albums: albums, playlists: playlists)
             }
         }
-        .macStatus(status(shelf))
+        .macStatus(status(shelf, listed: shown == .albums ? !albums.isEmpty : !playlists.isEmpty))
         .onChange(of: shown) { _, _ in
             selected = nil
             typed = ""
@@ -429,7 +429,10 @@ struct MacDownloadedPage: View {
 
     // MARK: the status bar
 
-    private func status(_ shelf: DownloadShelf) -> MacStatusItems.Items {
+    /// (U5c's review) And, after the counts, the shown tab's order while nothing else names it: one that isn't On This
+    /// Mac, Coming First (today's, named nowhere), its column hidden - read from the order kept and the tab's hidden
+    /// columns alone, while the tab lists anything.
+    private func status(_ shelf: DownloadShelf, listed: Bool) -> MacStatusItems.Items {
         let said: (leading: [String], trailing: [String])
         if shown == .albums {
             said = MacDownloaded.status(albums: shelf.albumsHere, songs: shelf.songsHere, bytes: downloads.bytesHere,
@@ -441,6 +444,19 @@ struct MacDownloadedPage: View {
                                                  bytes: here.reduce(Int64(0)) { (sum: Int64, row: DownloadShelf.PlaylistLine) -> Int64 in sum + row.bytes },
                                                  free: free, device: Platform.device)
         }
-        return MacStatusItems.Items(leading: said.leading, trailing: said.trailing)
+        let outOfSight = listed ? unseenOrder(shown).map { (words: String) -> [String] in [words] } ?? [] : []
+        return MacStatusItems.Items(leading: said.leading + outOfSight, trailing: said.trailing)
+    }
+
+    /// The tab's order in the status bar's words while nothing else names it (Core's MacListOrders.unseen).
+    private func unseenOrder(_ tab: MacDownloaded.Tab) -> String? {
+        MacListOrders.unseen(order(tab), standing: MacListOrders.Downloaded.standing, popUp: false,
+                             kinds: MacListOrders.Downloaded.kinds(tab),
+                             hidden: { () -> Set<String> in MacColumnStore.shared.kept(Self.list(tab)).hidden },
+                             title: { (key: String) -> String in
+                                 MacDownloaded.Column(rawValue: key).map { (column: MacDownloaded.Column) -> String in
+                                     MacDownloaded.title(column, tab: tab, device: Platform.device)
+                                 } ?? ""
+                             })
     }
 }

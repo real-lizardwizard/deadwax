@@ -200,7 +200,8 @@ struct MacArtistPage: View {
         .onChange(of: ids(.discography)) { (_: [String], now: [String]) -> Void in keep(.discography, in: now) }
         .onChange(of: ids(.top)) { (_: [String], now: [String]) -> Void in keep(.top, in: now) }
         .onChange(of: ids(.most)) { (_: [String], now: [String]) -> Void in keep(.most, in: now) }
-        .macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs)))
+        // (U5c's review) and the discography's order, while nothing else names it
+        .macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))
     }
 
     // MARK: the keys (R6's review)
@@ -792,18 +793,28 @@ struct MacArtistPage: View {
                            clicked: { (key: String) -> Void in clicked(key) })
     }
 
-    /// A header clicked: Newest First (chosen as the pop-up chooses it, the Mac-only order cleared) or a Mac-only order
-    /// (kept, the shared order left as it was).
+    /// A header clicked: Newest First (the Mac-only order cleared, and chosen as the pop-up chooses it - (its review)
+    /// only when it isn't the order shown, so Most Played stored while this artist offers none stays stored) or a
+    /// Mac-only order (kept, the shared order left as it was) - Core's Discography.click.
     private func clicked(_ key: String) {
-        switch MacListOrders.Discography.landed(key, order: desk.albumOrder.shown, mac: mac) {
-        case .shared(let order):
-            macOrder = ""
-            desk.albumOrder.choose(order)
-        case .macOnly(let sorted):
-            macOrder = MacListOrders.written(sorted)
-        case nil:
-            break
-        }
+        guard let click = MacListOrders.Discography.click(key, shown: desk.albumOrder.shown, mac: mac) else { return }
+        macOrder = click.macOrder
+        if let order = click.choose { desk.albumOrder.choose(order) }
+    }
+
+    /// (Its review) The status bar's item for the discography's order while nothing else names it: a Mac-only order
+    /// whose column is hidden, with the Albums heading's pop-up not drawn (it's Last.fm's, A2 - its face names the
+    /// order when it is). Read from the order kept and the list's hidden columns alone.
+    private var unseenOrder: [String] {
+        guard !desk.rows.isEmpty,
+              let words = MacListOrders.unseen(mac, standing: nil, popUp: desk.albumOrder.offered,
+                                               kinds: MacListOrders.Discography.kinds,
+                                               hidden: { () -> Set<String> in
+                                                   MacColumnStore.shared.kept("artist.discography").hidden
+                                               },
+                                               title: { (key: String) -> String in Self.title(key) })
+        else { return [] }
+        return [words]
     }
 
     /// The pop-up's choice on the Mac: the page's, its items unticked while a Mac-only order is the order, and either

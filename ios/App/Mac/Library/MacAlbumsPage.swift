@@ -78,9 +78,12 @@ struct MacAlbumsPage: View {
         let online: Bool
     }
 
-    /// (U5c) What the albums in a Mac-only order are made from: the scope's list (its serial), the shared order and
-    /// Find's words it was drawn in (LibraryModel.drawn's own key), and the order.
+    /// (U5c) What the albums in a Mac-only order are made from: who is signed in, the scope's list (its serial), the
+    /// shared order and Find's words it was drawn in (LibraryModel.drawn's own key), and the order. (Its review) The
+    /// person first: a sign-out empties LibraryModel's serials, so the next person's first list is serial 1 again, and
+    /// the page - kept under the sign-in, never made again - would hand back the last person's albums.
     struct SortedKey: Equatable {
+        let person: Int
         let scope: AlbumScope
         let serial: Int
         let sort: AlbumSort
@@ -203,7 +206,8 @@ struct MacAlbumsPage: View {
     private var rows: [IndexAlbum] {
         guard let drawn = library.drawn(scope, typed: typed) else { return [] }
         guard let mac else { return drawn.groups.flatMap { (group: DrawnGroup) -> [IndexAlbum] in group.albums } }
-        let key = SortedKey(scope: scope, serial: drawn.serial, sort: drawn.sort, typed: drawn.typed, mac: mac)
+        let key = SortedKey(person: server.person, scope: scope, serial: drawn.serial, sort: drawn.sort,
+                            typed: drawn.typed, mac: mac)
         return sorting.value(key) {
             MacListOrders.Albums.sorted(drawn.albums, found: drawn.view.found, by: mac).map { (place: Int) -> IndexAlbum in
                 drawn.albums[place]

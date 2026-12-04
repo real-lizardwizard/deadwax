@@ -67,6 +67,29 @@ public enum MacListOrders {
         "\(title), \(MacColumns.words(kind, direction).lowercased())"
     }
 
+    // MARK: an order out of sight, in the status bar (its review)
+
+    /// The status bar's item for an order nothing else names: "Sorted by", the column's title as its header draws it
+    /// (titled), a comma, and its direction's words in the status bar's sentence case - "Sorted by Size, largest
+    /// first", "Sorted by In Your Library, yours last". A single letter (A to Z) and the Mac's name keep their capital.
+    public static func sortedBy(_ title: String, _ kind: Kind, _ direction: Direction) -> String {
+        let words = MacColumns.words(kind, direction).split(separator: " ").map { (word: Substring) -> String in
+            word.count == 1 || word == Device.mac.noun ? String(word) : word.lowercased()
+        }
+        return "Sorted by \(title.titled), \(words.joined(separator: " "))"
+    }
+
+    /// (App Design's ruling, James's to overrule) Whether the status bar names the order, and its words: only an
+    /// order that isn't the list's default (`standing` - a default whose column isn't drawn is named nowhere), whose
+    /// column isn't drawn (`hidden`, asked only then - so a list in its default order never reads what this Mac keeps)
+    /// and that no pop-up drawn names (`popUp`); nil otherwise. Nothing sorts or measures for it.
+    public static func unseen(_ sorted: Sorted?, standing: Sorted?, popUp: Bool, kinds: [String: Kind],
+                              hidden: () -> Set<String>, title: (String) -> String) -> String? {
+        guard let sorted, sorted != standing, !popUp, let kind = kinds[sorted.key], hidden().contains(sorted.key)
+        else { return nil }
+        return sortedBy(title(sorted.key), kind, sorted.direction)
+    }
+
     // MARK: what's kept on this Mac
 
     /// A kept order as written: the column's key and its direction, "plays:descending"; nothing for none.
@@ -313,6 +336,23 @@ public enum MacListOrders {
 
         public static func landed(_ key: String, order: AlbumOrder, mac: Sorted?) -> Landed<AlbumOrder>? {
             MacListOrders.landed(key, kinds: kinds, now: mac ?? arrow(order), named: named)
+        }
+
+        /// (Its review) A header's click as the page applies it: the Mac-only order kept after it ("" for none), and
+        /// the shared order to choose - only one that isn't the order shown. Newest First is shown while this artist
+        /// offers no Most Played though the device has Most Played stored: a click landing back on Newest First clears
+        /// the Mac-only order and chooses nothing, so it never writes Newest First over a choice made elsewhere.
+        public struct Click: Equatable, Sendable {
+            public let macOrder: String
+            public let choose: AlbumOrder?
+        }
+
+        public static func click(_ key: String, shown: AlbumOrder, mac: Sorted?) -> Click? {
+            switch landed(key, order: shown, mac: mac) {
+            case .shared(let order): return Click(macOrder: "", choose: order != shown ? order : nil)
+            case .macOnly(let sorted): return Click(macOrder: MacListOrders.written(sorted), choose: nil)
+            case nil: return nil
+            }
         }
 
         public static func mac(_ saved: String) -> Sorted? {

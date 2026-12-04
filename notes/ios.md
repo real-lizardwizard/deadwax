@@ -33792,8 +33792,8 @@ docs/ios.md's "Sorting from the header (922-930)".
   - The discography (AlbumOrder): Year, Newest First is Newest First. Mac-only: Album either way, Year Oldest First,
     Songs and In Your Library either way. Most Played has no column, so no arrow.
   A click landing on a shared order sets it (LibraryModel.sort, ArtistsModel.order, the page's `desk.albumOrder.choose`
-  - as the pop-up sets them) and clears the Mac-only order; one landing on a Mac-only order keeps it and leaves the
-  shared order as it was.
+  - as the pop-up sets them; the discography's only when it isn't the order shown, its review's finding 2) and clears
+  the Mac-only order; one landing on a Mac-only order keeps it and leaves the shared order as it was.
 - **The arrow** (answer 11, U5a's DWCaret): the Mac-only order's column; else the shared order's (`arrow`); none for
   Recently Added and Most Played. Downloaded and Playlists always draw their order's - a column dropped for room or
   hidden draws none, the order still the order.
@@ -33827,10 +33827,10 @@ docs/ios.md's "Sorting from the header (922-930)".
 - The shared orders stay where they were (the phone's keys, per device). Nothing clears any of them at sign-out.
 - **The sorted rows, made once** (MacListOrders.Kept, a page's `@State` - its `sorts` counted in Core): each page's
   rows in a Mac-only (or a non-default) order are made only when what they were made from changes:
-  - Albums `sorting`: (scope, the drawn shelf's serial, its sort, Find's words, the order) - LibraryModel.drawn's own
-    key - to the albums; with no Mac-only order the rows are drawn.groups, as before.
-  - Artists `sorting`: (ArtistsModel's drawn artists - its kept arrays, compared at once while nothing changed -
-    what's found of them, the totals' answer `totalsOf`, the order) to the artists.
+  - Albums `sorting`: (who is signed in - its review's -, scope, the drawn shelf's serial, its sort, Find's words, the
+    order) - LibraryModel.drawn's own key - to the albums; with no Mac-only order the rows are drawn.groups, as before.
+  - Artists `sorting`: (who is signed in - its review's -, ArtistsModel's drawn artists - its kept arrays, compared at
+    once while nothing changed - what's found of them, the totals' answer `totalsOf`, the order) to the artists.
   - The discography, Downloaded's two tabs (`sortingAlbums`, `sortingPlaylists`) and Playlists: (the rows' ids in
     the list's own order, their facts in the sorted column, the order) to the rows' places. The facts are read as
     the page is drawn (a map, no sort - the discography's Songs from the answer in hand); the places are sorted only
@@ -33918,3 +33918,76 @@ Playlists' boxes bring the selection back into view once their rows come back re
   the_page_where_it_is, and U5a's test_the_sorted_column_draws_macoss_arrow.
 
 **Not verified:** nothing ran on the Mac (no smoke run): every check of 922-930 is James's.
+
+### Its review: the fix round (4 Dec)
+
+App Design's review of 3dd0e97a: three findings and two nits, fixed in one commit on it.
+
+- **Finding 1 - the sorted rows are the signed-in person's.** Albums' and Artists' `SortedKey` begin with `person: Int`
+  (`server.person`), as their LoadKey and ChosenKey already did. Without it, a sign-out empties LibraryModel's serials,
+  so the next person's first list is serial 1 again in the same scope, sort and Find - and the page, kept across the
+  sign-in, handed back the last person's albums in a Mac-only order. Artists the same way through the totals' key,
+  which starts at serial 1 again while the next person's plays differ over the same artists. The other three lists
+  were safe as they were: their keys hold the rows' ids in the list's own order and the sorted column's facts, read
+  from the signed-in person's own answer (the discography's from the artist page's answer, In Your Library from
+  `desk.personal`'s marks; Downloaded's from this person's shelf; Playlists' from their list), so another person's
+  rows or facts make another key. Test: test_the_sorted_rows_are_the_signed_in_persons.
+- **Finding 2 - a header click keeps the stored Most Played.** On an artist Last.fm offers no Most Played for, the
+  discography shows Newest First while this device keeps Most Played stored (`desk.albumOrder.shown`). Year's first
+  click is Mac-only (Oldest First); the second lands on Newest First, a shared order - and `clicked` chose it, writing
+  Newest First over the Most Played chosen elsewhere, for every artist. Core's `Discography.click(key, shown:mac:)`
+  now gives the Mac-only order kept ("" for none) and the shared order to choose only when it isn't the one shown
+  (the review's `if order != desk.albumOrder.shown`, made testable in Core); the page applies it. Test:
+  MacListOrdersTests aHeaderClickNeverRewritesAChoiceMadeElsewhere - the traced case: Most Played stored, Newest First
+  shown, Year clicked twice; afterwards Most Played is still stored, the Mac-only order is cleared, and the list reads
+  Newest First (its arrow Year, down). The page's call is pinned in
+  test_choosing_any_item_drops_the_mac_only_order_and_so_does_a_click_landing_on_a_shared_one.
+- **Finding 3 - an order out of sight is named in the status bar** (App Design's ruling). (a) A default order whose
+  column isn't drawn is named nowhere, as before (Downloaded's On This Mac, Coming First; Playlists' Whose, Yours
+  First). (b) An order that isn't the default, whose column is hidden, and that no pop-up drawn names gets one item
+  after the status bar's own: "Sorted by " + the column's title as its header draws it + ", " + the direction's words
+  in the status bar's case - "Sorted by Size, largest first", "Sorted by In Your Library, yours last", "Sorted by
+  Changed, oldest first". Core's `sortedBy` (beside `foot` and `spoken`) makes the words, and `unseen(_:standing:
+  popUp:kinds:hidden:title:)` decides; the pages hand it the order kept and a closure reading the list's hidden
+  columns, asked only for a non-default order with no pop-up, so a list in its default order never reads
+  MacColumnStore. Nothing sorts or measures for it, and no SortedKey changed.
+  - Where: the discography (`unseenOrder` - `standing: nil`, so only a Mac-only order; `popUp:
+    desk.albumOrder.offered`, the pop-up being drawn exactly then, A2), Downloaded's shown tab (`unseenOrder(tab)`),
+    Playlists (`unseenOrder(rows)`), each only while its list has rows. Never Albums or Artists: their pop-up is
+    always drawn and names a Mac-only order on its face.
+  - The direction's words are lower-cased but for a single letter and the Mac's name: "Sorted by Artist, Z to A",
+    "Sorted by On This Mac, on this Mac first" - the brief's "lower-cased" read so that A to Z and the Mac keep their
+    capitals on screen (`spoken`, VoiceOver's, lower-cases them all).
+  - A hidden key is a column not drawn: the hidden set is written only by View > Columns and the header's right-click,
+    both offering only the columns that can hide (MacColumns.hideable).
+  - **A gap, left as the ruling allows:** Playlists' Whose and Changed left out for room in a narrow window aren't
+    named. Which are left out is worked out inside the list's GeometryReader (`Self.handed`, from its width); naming
+    them would mean lifting that width into the page's state - more than one item read from the order and the shown
+    columns. Hidden ones are named. The discography and Downloaded leave nothing out for room.
+  - Tests: MacListOrdersTests anOrderOutOfSightIsNamedInTheStatusBar (one order of each list's words, and `unseen`'s
+    rules - the hidden set asked only when it matters); test_an_order_out_of_sight_is_named_after_the_status_bars_own_
+    items (the three pages, once each, after their own items, never Albums or Artists, nothing sorting in it).
+    test_a_drag_redraws_the_widths_and_never_builds_the_layout now lets the artist page and Downloaded read the store
+    - its hidden columns alone, one read each. Pins moved: test_ios_album_look.py (Playlists' status line) and
+    test_ios_artist_look.py (the artist page's).
+- **Nits.** TitleCaseTableTests' `MacListOrders.foot` entry gains "In Your Library, Yours Last" (its ascending), and
+  Fixtures/words/titlecase.md is regenerated. And, notes only: on the Mac, the pages still drawn with the phone's
+  AlbumsScreen and ArtistsScreen (the Library's Downloaded stand-in, `AlbumsScreen(list: .downloaded)`, and
+  `.albums`/`.artists` routes) use the phone's Sort pickers, bound straight to LibraryModel.sort and
+  ArtistsModel.order. Choosing an order there doesn't drop a Mac-only order, which still applies back on the Mac's
+  Albums or Artists (the pop-up there showing it at its foot). AlbumsScreen and ArtistsScreen are unchanged.
+
+**Mutations, each applied alone, caught and put back:**
+- Finding 1: Albums' key built with `person: 0` (and, alone, Artists'):
+  test_the_sorted_rows_are_the_signed_in_persons.
+- Finding 2: Core's `click` choosing whatever it lands on (`choose: order`):
+  aHeaderClickNeverRewritesAChoiceMadeElsewhere (Newest First written over Most Played). The page choosing the shown
+  order when Core chose none (`click.choose ?? Optional(desk.albumOrder.shown)`): test_choosing_any_item_drops_the_
+  mac_only_order_and_so_does_a_click_landing_on_a_shared_one.
+- Finding 3: `unseen` without `hidden().contains(sorted.key)` (a column drawn named too):
+  anOrderOutOfSightIsNamedInTheStatusBar, 3 issues; without `sorted != standing` (the default named): the same, 2
+  issues; `sortedBy` lower-casing nothing: the same, 8 issues. Playlists' status bar without `+ unseenOrder(rows)`,
+  Downloaded's item with no rows (`listed` made `true`), the discography's with its pop-up drawn (`popUp: false`):
+  each test_an_order_out_of_sight_is_named_after_the_status_bars_own_items.
+
+**Not verified:** as above - nothing ran on the Mac; check 926's status bar line is James's.

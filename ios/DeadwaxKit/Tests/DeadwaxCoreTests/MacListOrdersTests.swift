@@ -427,4 +427,68 @@ import Testing
         #expect(kept.value(Self.up("songs"), make: make) == [2], "a new order")
         #expect(kept.sorts == 2)
     }
+
+    // MARK: its review
+
+    /// (Finding 2) The traced case: Most Played stored on the device, an artist with no plays - so Newest First shown -
+    /// and Year clicked twice. The first click is this Mac's Year, Oldest First; the second lands back on Newest First,
+    /// which clears it and chooses nothing: Most Played is still stored, and the list reads Newest First.
+    @Test func aHeaderClickNeverRewritesAChoiceMadeElsewhere() {
+        typealias D = MacListOrders.Discography
+        var stored = AlbumOrder.played
+        var macOrder = ""
+        // no plays: Most Played isn't offered, so the page shows Newest First whatever is stored
+        func shown() -> AlbumOrder { .newest }
+        func header(_ key: String) {
+            guard let applied = D.click(key, shown: shown(), mac: D.mac(macOrder)) else { return }
+            macOrder = applied.macOrder
+            if let order = applied.choose { stored = order }
+        }
+        header("year")
+        #expect(macOrder == "year:ascending" && stored == .played, "Year, Oldest First: this Mac's")
+        header("year")
+        #expect(macOrder == "" && D.mac(macOrder) == nil, "the Mac-only order cleared")
+        #expect(stored == .played, "Most Played still stored")
+        #expect(shown() == .newest && D.arrow(shown()) == Self.down("year"), "the list reads Newest First")
+        // a click landing on an order other than the one shown still chooses it, as the pop-up does
+        #expect(D.click("year", shown: .played, mac: nil) == D.Click(macOrder: "", choose: .newest))
+        #expect(D.click("songs", shown: .played, mac: nil) == D.Click(macOrder: "songs:descending", choose: nil))
+        #expect(D.click("actions", shown: .newest, mac: nil) == nil)
+    }
+
+    /// (Finding 3b) The status bar's words for an order nothing else names - one of each list's.
+    @Test func anOrderOutOfSightIsNamedInTheStatusBar() {
+        #expect(MacListOrders.sortedBy("Size", .size, .descending) == "Sorted by Size, largest first")
+        #expect(MacListOrders.sortedBy(ArtistPageFacts.Words.inYourLibrary,
+                                       MacListOrders.Discography.kinds["inYourLibrary"]!, .ascending)
+                == "Sorted by In Your Library, yours last")
+        #expect(MacListOrders.sortedBy("Changed", .date, .ascending) == "Sorted by Changed, oldest first")
+        #expect(MacListOrders.sortedBy("Artist", .text, .descending) == "Sorted by Artist, Z to A")
+        #expect(MacListOrders.sortedBy("On this Mac", MacListOrders.Downloaded.here, .ascending)
+                == "Sorted by On This Mac, here first")
+        let onDevice = MacListOrders.Playlists.kinds(device: .mac)["onDevice"]!
+        #expect(MacListOrders.sortedBy("On this Mac", onDevice, .descending) == "Sorted by On This Mac, on this Mac first")
+        #expect(MacListOrders.sortedBy("Length", .length, .ascending) == "Sorted by Length, shortest first")
+
+        // when: not the default, its column not drawn, no pop-up drawn naming it - the hidden columns asked only then
+        var asked = 0
+        func hidden(_ keys: Set<String>) -> () -> Set<String> { { asked += 1; return keys } }
+        let kinds = MacListOrders.Downloaded.kinds(.albums)
+        let standing = MacListOrders.Downloaded.standing
+        let title = { (key: String) -> String in key == "size" ? "Size" : key }
+        #expect(MacListOrders.unseen(Self.down("size"), standing: standing, popUp: false, kinds: kinds,
+                                     hidden: hidden(["size"]), title: title) == "Sorted by Size, largest first")
+        #expect(MacListOrders.unseen(Self.down("size"), standing: standing, popUp: false, kinds: kinds,
+                                     hidden: hidden(["artist"]), title: title) == nil, "drawn: the arrow names it")
+        #expect(asked == 2)
+        #expect(MacListOrders.unseen(standing, standing: standing, popUp: false, kinds: kinds,
+                                     hidden: hidden(["here"]), title: title) == nil, "the default: named nowhere")
+        #expect(MacListOrders.unseen(nil, standing: nil, popUp: false, kinds: kinds,
+                                     hidden: hidden(["here"]), title: title) == nil, "no order")
+        #expect(MacListOrders.unseen(Self.up("year"), standing: nil, popUp: true, kinds: MacListOrders.Discography.kinds,
+                                     hidden: hidden(["year"]), title: title) == nil, "the pop-up's face names it")
+        #expect(asked == 2, "a list in its default order, or with its pop-up drawn, never asks what's hidden")
+        #expect(MacListOrders.unseen(Self.up("year"), standing: nil, popUp: false, kinds: MacListOrders.Discography.kinds,
+                                     hidden: hidden(["year"]), title: { _ in "Year" }) == "Sorted by Year, oldest first")
+    }
 }

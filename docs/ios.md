@@ -681,9 +681,11 @@ The rest of the differences:
   Every order is kept on this Mac, after you quit and whoever signs in. The rest of the page follows the list: the
   Grid's tiles are in the same order, ↑ and ↓ move through it, and the lit row stays lit and is brought into view -
   except on an artist's page, which stays where it is. A column hidden, or left out for room, keeps its order without
-  its arrow. The other lists - an album's or a playlist's songs, Top Songs, Your Most Played, Edit album's lists, Get,
-  Needs a look and People - don't sort from their headings. With VoiceOver on, a heading that sorts is read as a
-  heading and a button, the sorted one with its order ("sorted, newest first").
+  its arrow. While its column is hidden, an order no Sort pop-up on the page says - this Mac's own on an artist's
+  Albums with no Sort showing, any but the one they start with on Downloaded and Playlists - is named at the end of the
+  status bar: "Sorted by Size, largest first". The other lists - an album's or a playlist's songs, Top Songs,
+  Your Most Played, Edit album's lists, Get, Needs a look and People - don't sort from their headings. With VoiceOver
+  on, a heading that sorts is read as a heading and a button, the sorted one with its order ("sorted, newest first").
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
   typed (Artist images, a playlist's Edit), Escape asks too. Where Close doesn't ask, Escape does nothing
   while you've typed something Close would throw away - Add a person's passwords, Reset password's, Which artist is
@@ -10012,7 +10014,8 @@ Any deadwax; the Mac on macOS 15 or later; any account; a window 1280 wide or mo
 - **926 Downloaded and Playlists.** **Not done yet.** On each, every titled column sorts, and a second click reverses.
   At first the arrow is on On This Mac (Downloaded) and Whose (Playlists), pointing down, in today's order; click it to
   reverse it, and again to have today's order back. Downloaded's two tabs keep their own order. Quit and reopen: every
-  order is as you left it, the pop-ups too.
+  order is as you left it, the pop-ups too. Reverse On This Mac and hide it (right-click a heading): the status bar
+  ends with "Sorted by On This Mac, here first"; show it again from the same menu and that goes.
 - **927 The selection across a sort.** **Not done yet.** Select an album far down Albums, then click Year: it's still
   selected and scrolled into view. ↓ goes to the next one in the new order, and Info stays on it.
 - **928 Never sorted.** **Not done yet.** A click on the headings of a playlist, an album, an artist's Top Songs and

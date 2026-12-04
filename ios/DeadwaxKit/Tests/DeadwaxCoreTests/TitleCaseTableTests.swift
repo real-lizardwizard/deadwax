@@ -458,7 +458,9 @@ struct TitleCaseTableTests {
         ("MacListOrders.foot", [MacListOrders.foot(LibraryColumnWords.album, .text, .descending),
                                 MacListOrders.foot(LibraryColumnWords.lastPlayed, .date, .ascending),
                                 MacListOrders.foot(ArtistPageFacts.Words.inYourLibrary,
-                                                   MacListOrders.Discography.kinds["inYourLibrary"] ?? .text, .descending)]),
+                                                   MacListOrders.Discography.kinds["inYourLibrary"] ?? .text, .descending),
+                                MacListOrders.foot(ArtistPageFacts.Words.inYourLibrary,
+                                                   MacListOrders.Discography.kinds["inYourLibrary"] ?? .text, .ascending)]),
         ("MacMenu.words", MacMenu.Command.allCases.map { MacMenu.words($0, MacMenu.State()) }),
         // (U4b) File's ⌘S as the editor's foot words it: Release's Apply, Tags' Apply to N Tracks
         ("MacMenu.words (an editor's)", [MacMenu.Apply.release(open: true), .tags(ticked: 3, of: 12, open: true)].map {

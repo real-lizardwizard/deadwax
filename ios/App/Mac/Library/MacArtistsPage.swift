@@ -91,10 +91,12 @@ struct MacArtistsPage: View {
         let online: Bool
     }
 
-    /// (U5c) What the artists in a Mac-only order are made from: the artists drawn (ArtistsModel's, kept there - so
-    /// the same arrays while nothing changed, compared at once), what's found of them in the shared order, the totals'
-    /// answer, and the order.
+    /// (U5c) What the artists in a Mac-only order are made from: who is signed in, the artists drawn (ArtistsModel's,
+    /// kept there - so the same arrays while nothing changed, compared at once), what's found of them in the shared
+    /// order, the totals' answer, and the order. (Its review) The person first: the totals' key starts at serial 1
+    /// again for the next person, whose plays differ over the same artists.
     struct SortedKey: Equatable {
+        let person: Int
         let artists: [Artist]
         let found: [Int]
         let totals: ArtistTotalsKey?
@@ -240,7 +242,8 @@ struct MacArtistsPage: View {
         guard let drawn else { return [] }
         guard let mac else { return drawn.groups.flatMap { (group: DrawnArtistGroup) -> [Artist] in group.artists } }
         let totals = self.totals
-        let key = SortedKey(artists: drawn.artists, found: drawn.view.found, totals: totalsOf, mac: mac)
+        let key = SortedKey(person: server.person, artists: drawn.artists, found: drawn.view.found, totals: totalsOf,
+                            mac: mac)
         return sorting.value(key) {
             MacListOrders.Artists.sorted(drawn.artists, found: drawn.view.found, totals: totals, by: mac)
                 .map { (place: Int) -> Artist in drawn.artists[place] }

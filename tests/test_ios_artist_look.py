@@ -383,7 +383,10 @@ def test_the_macs_band_toolbar_and_status():
     assert "if let theirs = desk.theirs { MacGroove() DWSegmented(options: [true, false]," in tools
     assert "set: { (studio: Bool) -> Void in desk.studio(studio) }), spoken: ArtistPageFacts.Words.studioLabel" in tools
     assert "ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) }" in mac
-    assert ".macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs)))" in mac
+    # (U5c's review) and the discography's order while nothing else names it (test_ios_mac_columns.py's
+    # test_an_order_out_of_sight_is_named_after_the_status_bars_own_items)
+    assert (".macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + "
+            "unseenOrder))") in mac
     # the page's order under the band: Top Songs (in place), the discography, Top Songs (late), Most played
     page = body(mac, "@ViewBuilder private var page: some View {")
     order = [page.index(part) for part in ("== .inPlace { topSongs }", "discography", "!= .inPlace { topSongs }",

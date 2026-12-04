@@ -107,7 +107,7 @@ struct MacPlaylistsPage: View {
             content(rows, online: online)
         }
         // (R5's review) what is listed: Find's, the downloaded shelf offline - nothing while none is
-        .macStatus(MacStatusItems.Items(leading: MacAlbumFacts.playlistsStatus(rows)))
+        .macStatus(MacStatusItems.Items(leading: MacAlbumFacts.playlistsStatus(rows) + unseenOrder(rows)))
         // (R5's review) the selection is only ever a playlist shown: let go here, at the page, when its row isn't - a
         // list with no rows isn't drawn, so MacColumnList's own keeping never runs
         .onChange(of: rows.map(\.id), initial: true) { (_: [String], ids: [String]) -> Void in
@@ -209,6 +209,27 @@ struct MacPlaylistsPage: View {
             guard let kind = kinds[key] else { return }
             orderKept = MacListOrders.written(MacListOrders.clicked(key, kind: kind, now: order))
         })
+    }
+
+    /// (Its review) The status bar's item for the order while nothing else names it: one that isn't Whose, Yours First
+    /// (today's, named nowhere), its column hidden - read from the order kept and the list's hidden columns alone. A
+    /// column left out for room isn't named: which are is known only inside the list's GeometryReader (a gap,
+    /// notes/ios.md).
+    private func unseenOrder(_ rows: [Playlist]) -> [String] {
+        guard !rows.isEmpty,
+              let words = MacListOrders.unseen(order, standing: MacListOrders.Playlists.standing, popUp: false,
+                                               kinds: MacListOrders.Playlists.kinds(device: Platform.device),
+                                               hidden: { () -> Set<String> in
+                                                   MacColumnStore.shared.kept(Self.list).hidden
+                                               },
+                                               title: { (key: String) -> String in
+                                                   MacAlbumFacts.PlaylistColumn(rawValue: key).map {
+                                                       (column: MacAlbumFacts.PlaylistColumn) -> String in
+                                                       MacAlbumFacts.playlistTitle(column, device: Platform.device)
+                                                   } ?? ""
+                                               })
+        else { return [] }
+        return [words]
     }
 
     private func selectedPlaylist(_ rows: [Playlist]) -> Playlist? {
