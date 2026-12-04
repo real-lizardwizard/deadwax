@@ -9702,10 +9702,12 @@ only one started somewhere else did. Now nothing on a cover or a row holds the f
 there, so the album's songs can be asked for while you hold it, and the scroll, a tap and the album's menu each get the
 touch as they did before the menu came. Any deadwax, with enough albums to scroll; the phone on iOS 17 or later.
 
-- **882 A scroll from a cover, in Grid.** **Not done yet.** In the Library, on Albums in Grid, put your finger on a
-  cover and scroll down at once, then slowly, then with a flick: the page scrolls every time, as it does from the gap
-  between covers, and no menu comes up. A fast flick that starts on a cover moves the page at once, with no beat
-  before it - say if a scroll works but hesitates. Then scroll back up the same way, starting on a cover.
+- **882 A scroll from a cover, in Grid.** **Partly done** (4 Dec, with the fix - ios 87c1ea07 or later: "Yes it
+  scrolls" - the Library scrolls from a cover; which phone, the flick, and scrolling back up, not yet). In the Library,
+  on Albums in Grid, put your finger on a cover and scroll down at once, then slowly, then with a flick: the page
+  scrolls every time, as it does from the gap between covers, and no menu comes up. A fast flick that starts on a
+  cover moves the page at once, with no beat before it - say if a scroll works but hesitates. Then scroll back up the
+  same way, starting on a cover.
 - **883 A scroll from a row, in List.** **Not done yet.** Albums in List: the same, starting on a row - on its cover, on
   its title. It scrolls every time, with no menu.
 - **884 A scroll from an artist's albums.** **Not done yet.** On an artist's page with more albums than fit, start a
