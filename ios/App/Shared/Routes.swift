@@ -373,12 +373,26 @@ final class AppNavigation {
     /// Only the Mac's window writes it (LibraryView) - and (slice 3) the sidebar's rows, which the Library's page follows.
     var macLibraryPage: LibraryPage?
     /// (The Mac app, slice 3) The desktop frame's sidebar is shown: View > Hide Sidebar (⌃⌘S) puts it away, Find brings
-    /// it back. Never read on the iPhone.
-    var macSidebarShown = true
+    /// it back. Never read on the iPhone. (U5b - notes/ios.md "The sidebar and the panel drag (U5b)") Kept on the Mac as
+    /// it changes and read back as the app opens - shown, with nothing kept (`keptSidebarShown`); a sign-out leaves it
+    /// as it is.
+    var macSidebarShown = AppNavigation.keptSidebarShown() {
+        didSet {
+            guard Platform.mac, macSidebarShown != oldValue else { return }
+            UserDefaults.standard.set(macSidebarShown, forKey: MacFrameSizes.sidebarShownKey)
+        }
+    }
     /// (The Mac app, slice 3) The side panel showing - (the Mac redesign, R3) the dock's tab: Queue, Lyrics, Info, the EQ,
     /// or Sources while a Get page is open, one at a time (MacDock.toggled); nil while it's closed. Always nil on the
-    /// iPhone, where they are Now Playing's sheet and its face.
-    private(set) var macPanel: MacDock.Tab?
+    /// iPhone, where they are Now Playing's sheet and its face. (U5b, App Design's answer 17) Kept on the Mac as it
+    /// changes - closed too, so a sign-out's (`reset`) is kept - and the tab last shown opens again as the app does, never
+    /// Sources (`keptPanel`).
+    private(set) var macPanel: MacDock.Tab? = AppNavigation.keptPanel() {
+        didSet {
+            guard Platform.mac, macPanel != oldValue else { return }
+            UserDefaults.standard.set(MacFrameSizes.saved(macPanel), forKey: MacFrameSizes.panelTabKey)
+        }
+    }
     /// (R3) A Get page is open, so the dock draws Sources (MacDock.tabs) - (R7) a Get asked for on it, in the dock
     /// (`macSources`). Its going takes Sources with it (MacDock.kept).
     private(set) var macGetOpen = false {
@@ -394,9 +408,24 @@ final class AppNavigation {
     /// (R3) A list on the page in front has a row selected (MacSelection, mirrored by DesktopFrame): Info is about it
     /// then, so View > Info opens with nothing queued, and it stays as the queue ends (MacDock.afterQueueEnds).
     var macSelected = false
-    /// (The Mac app, slice 3) How the panel is drawn at the window's width (MacFrame.panelStyle): a drawer over the page's
-    /// edge closes as an album is opened from the player (`openAlbum`). DesktopFrame keeps it.
+    /// (The Mac app, slice 3) How the panel is drawn at the window's width (MacFrame.panelStyle) - (U5b) and the widths
+    /// the sidebar and the panel are kept at (MacFrameSizes.panelStyle): a drawer over the page's edge closes as an album
+    /// is opened from the player (`openAlbum`). DesktopFrame keeps it.
     var macPanelStyle: MacFrame.PanelStyle = .column
+
+    /// (U5b) Whether the sidebar shows as the app opens: as this Mac left it (MacFrameSizes.sidebarShown) - read on the
+    /// Mac alone; the iPhone's never does, and keeps slice 3's true.
+    nonisolated private static func keptSidebarShown() -> Bool {
+        guard Platform.mac else { return true }
+        return MacFrameSizes.sidebarShown(saved: UserDefaults.standard.object(forKey: MacFrameSizes.sidebarShownKey) as? Bool)
+    }
+
+    /// (U5b, App Design's answer 17) The side panel's tab as the app opens: the one this Mac last showed - the Queue,
+    /// Lyrics, Info or the EQ - or closed; never Sources (MacFrameSizes.tab). Read on the Mac alone: the iPhone's is nil.
+    nonisolated private static func keptPanel() -> MacDock.Tab? {
+        guard Platform.mac else { return nil }
+        return MacFrameSizes.tab(saved: UserDefaults.standard.string(forKey: MacFrameSizes.panelTabKey))
+    }
 
     /// A file shared to deadwax (`.onOpenURL`): shown by the preview that is up, in place - else (SharedEQFile) on the
     /// phone by the EQ sheet, opened over Now Playing (by Now Playing) or over the tabs (here), and (R3's review) on the

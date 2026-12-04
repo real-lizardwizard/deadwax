@@ -607,9 +607,12 @@ def test_large_still_fits_where_the_lists_fit_tests_measure():
     column, smallest, web = number(frame, "columnMin"), number(frame, "smallestWidth"), number(frame, "panelWidth")
     opening = number(frame, "openingWidth")
     # the smallest window's page (880, the panel a drawer over it), a 1280 window's beside the dock R3 drew (400) and
-    # beside the web's panel (470)
-    pages = {"smallest": smallest - sidebar, "dock": column - sidebar - dock - 1, "narrowest": column - sidebar - web - 1}
-    assert pages == {"smallest": 660, "dock": 659, "narrowest": 589}
+    # beside the web's panel (470) - (U5b) and the smallest window's with the sidebar dragged to its widest (280), the
+    # page's narrowest a kept width leaves: still wider than the narrowest the lists are measured at
+    pages = {"smallest": smallest - sidebar, "dock": column - sidebar - dock - 1, "narrowest": column - sidebar - web - 1,
+             "widest sidebar": smallest - number(look, "sidebarMost")}
+    assert pages == {"smallest": 660, "dock": 659, "narrowest": 589, "widest sidebar": 600}
+    assert pages["widest sidebar"] >= pages["narrowest"]
     # Playlists: Playlist's least grows with the cover; every column at the smallest window and beside the dock
     facts = core("MacAlbumFacts.swift")
     assert "playlistLeast + size.coverGrowth" in facts

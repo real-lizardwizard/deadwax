@@ -33183,3 +33183,146 @@ test_the_side_panel_keeps_lyrics_info_and_sources_under_the_tab_showing); the ph
 **Not verified:** nothing ran on the Mac. That a hidden Lyrics costs nothing as lines change, and that the sung line
 is lit and followed as it shows, is check 893; Album info's progress and Debug on switching back, 892; VoiceOver, 895.
 That the environment reaches a page pushed in Info's NavigationStack (Album info) is SwiftUI's rule, not seen.
+
+## The sidebar and the panel drag (U5b)
+
+deadwax-plans/u5-build.md's "U5b: what to build", as App Design's answers of 4 Dec (its last section, "App Design's
+answers", which wins) changed it. Built on 1707fdaf (ios with speed B merged), beside U5a in another worktree: no file of
+U5a's touched (MacColumnList, MacColumnStore, MacColumns, MacMenu, MacCommands, the pages). On the Mac the sidebar's right
+edge drags it 200 to 280 and the side panel's left edge drags it 400 to 520; the Mac keeps both widths, whether the
+sidebar shows, and the panel's tab. Nothing on the phone changes, nothing the app plays changes (no diff to
+DeadwaxAudio or the player's files). The checks are docs/ios.md's "The sidebar and the panel (912-921)".
+
+### App Design's answers, as built
+
+- **13, the sidebar: 200 to 280, 220 until dragged; 200 measured.** MacLook's `sidebarLeast` (200) and `sidebarMost`
+  (280), MacFrameSizes' `sidebar` range. **Measured** in the app's own fonts (tests/ios_fonts.py) with the sidebar's own
+  paddings read from MacSidebarView (.side 10 a side, .nav 8 a side): every fixed row in semibold (a lit row, the widest
+  it draws) with its count at "99+" where it has one (Requests, Needs a Look), Library's heading with its Yours | All
+  switch, Manage folded with its count and chevron, the wordmark. The widest is Library's heading, 164.3 - 35 to spare
+  at 200, so the least stays 200 (the answer's "if a fixed row is cut at 200" never arises). A playlist's or a pin's
+  name is cut to fit by design (`lineLimit(1)`), not a fixed row. test_ios_mac_frame_sizes.py's
+  test_the_sidebar_reads_whole_at_its_least holds it: the least is max(200, the widest need), and the widest need as it
+  stands; check 913 asks the eye.
+- **14, the panel: 400 to 520, 400 until dragged; a drawer never leaves less than 200 of the page.** `panelMost` (520),
+  `pageBesideDrawer` (200); `MacFrameSizes.panelDrawn(asked, page:)` holds the width drawn to the range and, as a
+  drawer, to the page less 200 - never below 400, which wins where the two meet: the smallest window (880) with the
+  sidebar at 280 leaves a page of 600, a drawer of 400 and so 200 less the panel's hairline rule (199.5 at 2x). A column
+  always has the room (the crossing below), so the cap only ever holds a drawer back, and only while it is drawn: the
+  width kept is never rewritten by a narrow window.
+- **15, the Mac's own crossing.** `MacFrameSizes.panelStyle(width:sidebar:panel:)` = MacFrame.panelStyle at the window
+  less however far the sidebar and the panel are past 220 and 400: a column while the page keeps the 659 it keeps
+  beside the drawings' 400 in a 1280 window. At the default widths it is MacFrame.panelStyle's answer exactly - Core's
+  theCrossingIsTheWebsAtTheDefaultWidths runs MacFrameVectorTests' own fixture (frame/frame-vectors.json, its 15
+  widths) and a sweep 0 to 3000; MacFrameVectorTests and the web's rule are untouched. The sidebar's kept width counts
+  whether it shows or not, so hiding it moves nothing, as before. DesktopFrame's `style` is this one, and feeds
+  AppNavigation's `macPanelStyle` as it always did; a drag across the crossing flips column and drawer as a window
+  resize does (the panel is drawn in one place either way, so nothing in it is made again).
+- **16, the edges: lit, no resize pointer.** **No resize pointer can be had on Catalyst:** SwiftUI's `pointerStyle` is
+  `@available(iOS, unavailable)` in the Mac Catalyst SDK's SwiftUI interface (the Mac's alone, as the brief feared), and
+  UIKit's UIPointerStyle/UIPointerShape give beams, rounded rects and paths only - no system resize cursors; AppKit's
+  NSCursor is reached from a Catalyst app only through an AppKit plug-in bundle or the Objective-C runtime, neither of
+  which the app has, and neither was built here. So the handle shows itself by its rule: `FrameEdge`
+  (DesktopFrame.swift) is a strip MacLook.edgeHandle (8) wide, as tall as the part, whose `.onHover` (as the Queue's
+  keys hear the pointer) and drag light the part's rule - DWRule in DWPalette.selbd, one point wide, drawn over the
+  rule there (`allowsHitTesting(false)`). The strip lies INSIDE the part it sizes, from its rule: the sidebar's last 8
+  of its own 10-point trailing padding (so MacSidebarView is untouched and its scroller and rows sit left of it); the
+  panel's first 8 from its rule, inside every inset its tabs and pages keep (folder tabs 10, DockLook.rowInset 8, rowSide
+  10, headerSide 12, lyricsHeader 14, side 16). So no control of the sidebar's, the panel's or the page's is under it,
+  and the page's own scroller beside a column is never covered. The drag is a `DragGesture(minimumDistance: 1,
+  coordinateSpace: .global)`: the window's space, so the strip moving with the edge never moves the drag; a press that
+  doesn't move is no drag, and there is no click or double-click action. Put away under the pointer (⌃⌘S, a tab's key,
+  Escape) a strip hears no leaving, so it lets its lighting go as it disappears (`.onDisappear`) - else it would come
+  back lit.
+- **17, the tab kept, never Sources.** AppNavigation's `macPanel` is written as it changes (`deadwax-mac-panel-tab`, the
+  tab's rawValue, "" while closed - so `reset()`'s `macPanel = nil` at a sign-out is kept as closed, `reset()` itself
+  unchanged) and read back as the app opens through `MacFrameSizes.tab(saved:)`, which opens nothing for a tab this
+  build doesn't know or for Sources (`MacDock.opens(tab, getOpen: false)` - no Get is open as the app opens). A
+  launch with the same person signed in never calls `personChanged`, so nothing resets the restored tab.
+  **A restored Queue or Info while the resume is still putting the queue back:** MacPanel draws
+  `MacDock.empty(tab, playing: player.current != nil, selected:)` (MacPanels.swift), so until /me has answered and
+  ResumeController's restore (PlayerModel.restoreQueue -> QueueController.restoreQueue) sets the player's current song,
+  the Queue says **Nothing playing** (MacDock.Words.nothingPlaying), and Info does too with nothing selected - today's
+  words, unchanged. When the queue is put back (paused), both show it. With nothing to put back, the Queue stays open
+  saying Nothing playing: DesktopFrame's `.onChange(of: player.hasQueue)` isn't initial, so nothing closes it, as
+  nothing closes a Queue opened by hand with nothing queued. Check 918 asks how long the moment is.
+- **19, as recommended, and the handles adjustable too.** Each FrameEdge is one VoiceOver element, **Sidebar width** or
+  **Side panel width** (MacDock.Words.spoken's) with its width ("220 points") as its value, and an adjustable action a
+  step of MacLook.edgeStep (10) wider or narrower, held as a drag is (`sidebarStepped`, `panelStepped`) and kept at once.
+- **20, nothing on the phone.** `macSidebarShown` and `macPanel` are read back (`keptSidebarShown`, `keptPanel`) and
+  written (their didSets) behind `Platform.mac` alone: the phone keeps slice 3's `true` and nil, and writes neither key.
+  MacFrameStore and FrameEdge are named only by DesktopFrame, drawn only on the Mac.
+
+### Where it's built
+
+- **Core:** MacFrameSizes.swift (pure: the ranges, `clamped`, the four keys, what's kept read back, `page`,
+  `panelDrawn`, `panelStyle`, a drag's and a step's width, VoiceOver's words) and six MacLook tokens - `sidebarLeast`
+  200, `sidebarMost` 280, `panelMost` 520, `pageBesideDrawer` 200, `edgeHandle` 8, `edgeStep` 10 - each in
+  test_ios_mac_look.py's LOOK_FROM_ANSWERS. Tested by MacFrameSizesTests (11, Swift Testing).
+- **MacFrameStore** (App/Root): `@Observable`, the two widths on this Mac (`deadwax-mac-sidebar-width`,
+  `deadwax-mac-panel-width`), as MacRowSizeStore keeps Row Size - read as the app opens through the limits, written by
+  `keep(sidebar:)` and `keep(panel:)` only when the width changes. Per Mac, never per person: a sign-out keeps them.
+- **Routes.swift (AppNavigation):** `macSidebarShown` (`deadwax-mac-sidebar-shown`) and `macPanel` kept and read back,
+  on the Mac alone.
+- **DesktopFrame:** the drag's live width in `@State` (`sidebarDrag`, `panelDrag` - nil while nothing is dragged), the
+  widths drawn from it or the store, the page's padding and MacPanel's width from the panel's drawn width, `style` the
+  Mac's crossing, the two FrameEdges as overlays. **A drag changes only those two @State widths** - the page is handed
+  no width, MacPanel keeps its identity (and with it speed B's kept layers), and the store is written once, as the
+  drag ends (`ended:`), never as it moves. The panel drags from the width drawn as it began (a drawer narrower than
+  kept starts where it's seen).
+- **MacPanels.swift:** MacPanel's frame takes `width` - its one change.
+
+### Decided tests changed, on App Design's word (answers 13-15, 4 Dec)
+
+test_ios_mac.py's #? lines for the dock "MacLook's 400 wide" (now as wide as it is drawn, 400 to 520 - answer 14),
+the sidebar's `.frame(width: CGFloat(MacLook.sidebarWidth))` (now `sidebarWidth`, 200 to 280 - answer 13), `style`'s
+`MacFrame.panelStyle(width: width)` (now the Mac's crossing - answer 15), the frame's order finding the panel's
+overlay by its own line (the sidebar's edge has a one-line overlay of its own now), and MacPanel's
+`.frame(width: CGFloat(MacLook.panelWidth))` (now `width`). test_ios_mac_rows.py's pages gained "widest sidebar", the
+smallest window's page with the sidebar at 280 (600, still past the narrowest the lists are measured at, 589) -
+nothing else in it changed. test_ios_mac_look.py's LOOK_FROM_ANSWERS gained the six tokens.
+
+### Tests and mutations
+
+Core's MacFrameSizesTests (11, Swift Testing): App Design's limits; a kept width held to them (nan and infinity
+too); the sidebar shown as left; the tab last shown opening again, never Sources nor a closed panel; the crossing
+the web's at the default widths over MacFrameVectorTests' own fixture and a sweep; the crossing moving as far as the
+sidebar and the panel widened (1400, 1340, 1460, and below the defaults, 1260); a drawer leaving 200 and never below
+400; the page never narrower than the lists are measured at (589 - 600 at 880 with the sidebar at 280) at every kept
+width, in column and drawer; a drag following the pointer and stopping at the ends; VoiceOver's step; its words.
+
+tests/test_ios_mac_frame_sizes.py (11): the sidebar's least measured; the sizes MacLook's, no raw width; the strip
+inside the part; the frame drawing the widths kept or dragged; a drag moving only the widths and keeping once as it
+ends; the edge lit under the pointer and while dragged, no click; VoiceOver's adjust; the store; the sidebar shown and
+the tab kept on the Mac alone (a sign-out still closing the panel, leaving the sidebar); MacPanel's width; the phone
+naming none of it.
+
+**Mutations** (each applied, the tests named failing, put back byte for byte). Core, against MacFrameSizesTests: the
+crossing ignoring the widths (theCrossingMovesAsFarAsTheSidebarAndThePanelWidened,
+thePageIsNeverNarrowerThanTheListsAreMeasuredAt); counting only the panel (the same two); Sources opening again
+(theTabLastShownOpensAgainNeverSources); a drawer past the page's 200 (aDrawerLeavesThePage200AndIsNeverBelow400,
+aDragFollowsThePointerAndStopsAtTheEnds, voiceOversStepIsTenPointsHeldAsADragIs); a drawer below 400 (the drawer's
+test); the sidebar hidden with nothing kept (theSidebarShownAsItWasLeft); a kept width not held
+(aWidthKeptIsHeldToItsLimits); the panel's drag the wrong way (the drag's and the step's tests); VoiceOver's panel
+step the wrong way (the step's); the page counting a hidden sidebar (the drawer's); a closed panel kept as a tab (the
+tab's). The app's wiring, against the source tests: the store written as the sidebar drags, and the panel's drag
+never let go (test_a_drag_moves_only_the_widths_and_keeps_once_as_it_ends); the sidebar shown kept on the phone too,
+the tab read back on the phone too, a sign-out showing the sidebar again
+(test_the_sidebar_shown_and_the_tab_are_kept_on_the_mac_alone); the lit rule in the frame's colour, never lit under
+the pointer, the drag in the strip's own space, a double-click on the edge, the lighting kept as it's put away
+(test_the_edge_is_lit_under_the_pointer_and_while_dragged_and_a_click_does_nothing); the panel's strip on the page's
+side (test_the_frame_draws_the_widths_kept_or_dragged); the panel at 400 whatever the frame hands it
+(test_the_panel_is_as_wide_as_the_frame_hands_it, test_ios_mac's test_the_panels_are_one_at_a_time_and_never_modal);
+the sidebar at 220 whatever is kept, and the crossing the web's at every width (test_the_frame_draws_the_widths_kept_or_dragged,
+test_ios_mac's test_the_frame_holds_the_sidebar_the_page_a_panel_and_the_bar); the store writing a width it already
+holds (test_the_widths_are_kept_in_one_store_the_frame_alone_reads); the strip 12 wide
+(test_the_strip_lies_inside_the_part_it_sizes, test_ios_mac_look's test_mac_look_is_dw_css_size_by_size); the
+sidebar's least 190 (test_the_sidebar_reads_whole_at_its_least, test_the_sizes_are_macLooks_and_name_no_number_of_their_own,
+test_mac_look_is_dw_css_size_by_size); VoiceOver's adjust gone (test_voiceover_adjusts_an_edge).
+
+**Not verified:** nothing ran on a Mac with a window to drag. That the drag is smooth (only the frame's widths
+change - the code says so, the eye hasn't seen it), that `.onHover` lights the rule over an 8-point strip on Catalyst,
+that a press on the strip doesn't reach a Queue row's cell under its first 8 points (by design it doesn't: those 8
+points are the strip's), whether the scroll wheel over the strip still scrolls the panel's list beneath it (it may
+not, for the same reason), that VoiceOver finds and adjusts the two edges, and how long a restored Queue says Nothing
+playing - checks 912-921. Mac smoke run: not done (James's app running).

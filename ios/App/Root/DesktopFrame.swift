@@ -9,7 +9,9 @@ import SwiftUI
 ///   names the window too (Platform.nameWindow). The frame is laid under the title bar for it - the strip as tall as the
 ///   bar is, 28 at least (MacLook.titleHeight).
 /// - The sidebar at the left (MacSidebarView), MacLook.sidebarWidth (220, the redesign's) wide, put away and back by
-///   View > Hide Sidebar (⌃⌘S); its rule at its right its own.
+///   View > Hide Sidebar (⌃⌘S); its rule at its right its own. (U5b - notes/ios.md "The sidebar and the panel drag
+///   (U5b)") Its right edge drags it 200 to 280 (FrameEdge), kept on this Mac (MacFrameStore), shown or hidden as it was
+///   left (AppNavigation's `macSidebarShown`).
 /// - The page: the tab the sidebar's rows lead to, as its stack stands (AppNavigation's four stacks, the iPhone's), in
 ///   the iPhone's TabView with its bar hidden - every tab's pages kept as the tabs keep them, only the one showing on
 ///   screen, so each page appears and goes as it does under the tab bar (⌘R's page, the counts, the event log's stream
@@ -21,7 +23,10 @@ import SwiftUI
 /// - The side panel - (R3) a dock of tabs, Queue, Lyrics, Info and EQ (Sources with a Get page), one at a time
 ///   (MacPanel, MacDock) - a third column 400 wide in a window 1280 wide or more, a drawer over the page's right
 ///   edge below that (MacFrame.panelStyle); drawn in one place either way, so crossing 1280 keeps it as it is. Never modal: a drawer lies over the page's edge, the rest of the page and the
-///   sidebar still answer. Opening an album from the player puts a drawer away (AppNavigation.openAlbum).
+///   sidebar still answer. Opening an album from the player puts a drawer away (AppNavigation.openAlbum). (U5b) Its left
+///   edge drags it 400 to 520, kept on this Mac; it is a column while the page keeps beside it what it keeps at the
+///   default widths in a 1280 window (MacFrameSizes.panelStyle, the Mac's crossing), and a drawer never leaves less than
+///   200 of the page (MacFrameSizes.panelDrawn). Its tab is kept too, and opens again with the app (never Sources).
 /// - The player bar along the foot (PlayerBar), always: "Nothing playing" while nothing is queued.
 /// - (The Mac's Row Size) Every list's rows as tall as View > Row Size says (Small, Medium or Large, kept on this Mac -
 ///   MacRowSizeStore): the one choice handed down to all of them (the environment's `macRowSize`), so they change
@@ -53,8 +58,36 @@ struct DesktopFrame: View {
     @State private var selection = MacSelection()
     /// (R1) The Library switch's order, as this Mac keeps it (LibraryView's own): where the app is, for the title.
     @AppStorage(LibraryPages.storageKey) private var savedOrder = ""
+    /// (U5b - notes/ios.md "The sidebar and the panel drag (U5b)") While an edge is dragged, its width under the pointer -
+    /// the only thing that changes as it moves: the frame's widths alone, drawn from here, and kept (MacFrameStore) once,
+    /// as the drag ends. Nil while nothing is dragged.
+    @State private var sidebarDrag: Double?
+    @State private var panelDrag: Double?
+    /// (U5b, App Design's answer 16) The edge the pointer is over: its rule lit, as it is while it drags.
+    @State private var overEdge: FrameEdge.Part?
 
-    private var style: MacFrame.PanelStyle { MacFrame.panelStyle(width: width) }
+    /// (U5b, answer 15) The panel's place - the Mac's own crossing, counting the sidebar's width whether it shows or not:
+    /// at the default widths, MacFrame.panelStyle(width:)'s.
+    private var style: MacFrame.PanelStyle {
+        MacFrameSizes.panelStyle(width: width, sidebar: sidebarWidth, panel: panelWidth)
+    }
+
+    /// (U5b) The sidebar's width drawn: a drag's while one runs, else as this Mac keeps it.
+    private var sidebarWidth: Double { sidebarDrag ?? frameSizes.sidebarWidth }
+
+    /// (U5b, answer 14) The panel's width drawn: a drag's while one runs, else as this Mac keeps it - as a drawer never
+    /// leaving less than 200 of the page, never below 400 (what's kept stays as it was).
+    private var panelWidth: Double {
+        MacFrameSizes.panelDrawn(panelDrag ?? frameSizes.panelWidth, page: pageWidth)
+    }
+
+    /// (U5b) The page beside the sidebar - what a drawer lies over: the window less the sidebar while it shows.
+    private var pageWidth: Double {
+        MacFrameSizes.page(window: width, sidebar: sidebarWidth, shown: navigation.macSidebarShown)
+    }
+
+    /// (U5b) The two widths as this Mac keeps them - read here alone.
+    private var frameSizes: MacFrameStore { MacFrameStore.shared }
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -64,7 +97,9 @@ struct DesktopFrame: View {
             HStack(spacing: 0) {
                 if navigation.macSidebarShown {
                     MacSidebarView()
-                        .frame(width: CGFloat(MacLook.sidebarWidth))
+                        .frame(width: CGFloat(sidebarWidth))
+                        // (U5b) its right edge drags it, the strip inside it over its rule (MacSidebarView untouched)
+                        .overlay(alignment: .trailing) { sidebarEdge }
                 }
                 // (slice 3's review) the panel in one place whichever way it's drawn - over the page's edge or in a
                 // column the page makes room for - so a window crossing 1280 keeps it as it was (Up Next's Edit, the
@@ -72,17 +107,19 @@ struct DesktopFrame: View {
                 VStack(spacing: 0) {
                     page
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        // (R3) the dock, MacLook.panelWidth (400) wide, whichever of its tabs shows
-                        .padding(.trailing, MacDock.makesRoom(style, panel) ? CGFloat(MacLook.panelWidth) + hairline : 0)
+                        // (R3) the dock, whichever of its tabs shows - (U5b) as wide as it is drawn, 400 to 520
+                        .padding(.trailing, MacDock.makesRoom(style, panel) ? CGFloat(panelWidth) + hairline : 0)
                         .overlay(alignment: .trailing) {
                             if let panel {
                                 HStack(spacing: 0) {
                                     rule
-                                    MacPanel(tab: panel)
+                                    MacPanel(tab: panel, width: panelWidth)
                                 }
                                 // (the panel review's R19) the drawer's own drop, as dark as it always was
                                 .shadow(color: MacDock.liesOver(style, panel) ? Self.drawerDrop : Color.clear,
                                         radius: MacDock.liesOver(style, panel) ? 16 : 0)
+                                // (U5b) its left edge drags it, the strip inside it from its rule
+                                .overlay(alignment: .leading) { panelEdge }
                             }
                         }
                     // (R1) the status bar under the page and the panel, while the page in front says something
@@ -210,6 +247,44 @@ struct DesktopFrame: View {
     /// View > Row Size, as this Mac keeps it (MacRowSizeStore, which the menus read too) - read here alone.
     private var rowSize: MacRowSize { MacRowSizeStore.shared.size }
 
+    // MARK: the edges that drag (U5b)
+
+    /// (U5b, App Design's answers 13, 16 and 19) The sidebar's right edge: dragged, it follows the pointer from 200 to
+    /// 280 - the page beside it following - and is kept as it is let go; VoiceOver adjusts it 10 at a time.
+    private var sidebarEdge: some View {
+        FrameEdge(part: .sidebar, lit: overEdge == .sidebar || sidebarDrag != nil,
+                  value: MacFrameSizes.Words.points(sidebarWidth), over: $overEdge,
+                  dragged: { (by: Double) -> Void in
+                      sidebarDrag = MacFrameSizes.sidebarDragged(from: frameSizes.sidebarWidth, by: by)
+                  },
+                  ended: { (by: Double) -> Void in
+                      frameSizes.keep(sidebar: MacFrameSizes.sidebarDragged(from: frameSizes.sidebarWidth, by: by))
+                      sidebarDrag = nil
+                  },
+                  stepped: { (wider: Bool) -> Void in
+                      frameSizes.keep(sidebar: MacFrameSizes.sidebarStepped(from: frameSizes.sidebarWidth, wider: wider))
+                  })
+    }
+
+    /// (U5b, answers 14, 16 and 19) The side panel's left edge: dragged, it follows the pointer from 400 to 520 - and,
+    /// as a drawer, only as far as leaves 200 of the page - and is kept as it is let go, as drawn; VoiceOver adjusts it
+    /// 10 at a time. Dragged from the width drawn as it began.
+    private var panelEdge: some View {
+        let drawn = MacFrameSizes.panelDrawn(frameSizes.panelWidth, page: pageWidth)
+        return FrameEdge(part: .panel, lit: overEdge == .panel || panelDrag != nil,
+                         value: MacFrameSizes.Words.points(panelWidth), over: $overEdge,
+                         dragged: { (by: Double) -> Void in
+                             panelDrag = MacFrameSizes.panelDragged(from: drawn, by: by, page: pageWidth)
+                         },
+                         ended: { (by: Double) -> Void in
+                             frameSizes.keep(panel: MacFrameSizes.panelDragged(from: drawn, by: by, page: pageWidth))
+                             panelDrag = nil
+                         },
+                         stepped: { (wider: Bool) -> Void in
+                             frameSizes.keep(panel: MacFrameSizes.panelStepped(from: drawn, wider: wider, page: pageWidth))
+                         })
+    }
+
     /// (R19's review) The drawer's shadow over the page: black at 0.2, the old palette's well's very value, named here -
     /// DWPalette's buttonDrop is a button's 1-px drop, more than twice as dark.
     private static let drawerDrop = Color.black.opacity(0.2)
@@ -224,6 +299,73 @@ struct DesktopFrame: View {
     /// One pixel, in points.
     private var hairline: CGFloat {
         1 / max(displayScale, 1)
+    }
+}
+
+/// (The sidebar and the panel drag, U5b - App Design's answers 13-16 and 19 of 4 Dec; notes/ios.md "The sidebar and the
+/// panel drag (U5b)") The strip over the sidebar's right edge or the side panel's left one, MacLook.edgeHandle wide and
+/// as tall as the part, that drags it. It lies inside the part it sizes, from its rule - the sidebar's last 8 are its own
+/// padding, the panel's first 8 its tabs' and pages' inset - so no row, tab or control of the sidebar's, the panel's or
+/// the page's is ever under it.
+///
+/// - Under the pointer, and while it drags, its rule is lit: drawn in the selection's edge colour (DWPalette.selbd), one
+///   point wide as the rule is, the part's whole height (`.onHover`, as the Queue's keys hear the pointer). No resize
+///   pointer: Catalyst has none to give (SwiftUI's `pointerStyle` is the Mac's alone, unavailable to an iOS app, and
+///   UIKit's pointer shapes are beams and outlines).
+/// - A drag in the window's own space (`.global`), so the strip moving with the edge never moves the drag; reported as
+///   the pointer's travel since it began, which the frame turns into a width (MacFrameSizes). A press that doesn't move
+///   is no drag (minimumDistance 1): a click does nothing, and there is no double-click.
+/// - To VoiceOver one adjustable element: its name and its width, a step wider or narrower at a time.
+struct FrameEdge: View {
+    /// Which edge.
+    enum Part: Hashable {
+        case sidebar, panel
+    }
+
+    let part: Part
+    let lit: Bool
+    /// Its width now, as VoiceOver reads it.
+    let value: String
+    @Binding var over: Part?
+    /// The pointer's travel since the drag began, to the right positive - as it moves, and as it lets go.
+    let dragged: (Double) -> Void
+    let ended: (Double) -> Void
+    /// VoiceOver's adjust: a step wider (true) or narrower.
+    let stepped: (Bool) -> Void
+
+    var body: some View {
+        ZStack(alignment: part == .sidebar ? .trailing : .leading) {
+            Color.clear
+                .frame(width: CGFloat(MacLook.edgeHandle))
+                .contentShape(Rectangle())
+                .onHover { (inside: Bool) -> Void in
+                    if inside {
+                        over = part
+                    } else if over == part {
+                        over = nil
+                    }
+                }
+                .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { (drag: DragGesture.Value) -> Void in dragged(Double(drag.translation.width)) }
+                    .onEnded { (drag: DragGesture.Value) -> Void in ended(Double(drag.translation.width)) })
+            if lit {
+                DWRule(colour: DWPalette.selbd, vertical: true)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(maxHeight: .infinity)
+        // put away under the pointer (⌃⌘S, a tab's key, Escape), it hears no leaving: lit again only as it's entered
+        .onDisappear { if over == part { over = nil } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(part == .sidebar ? MacFrameSizes.Words.sidebar : MacFrameSizes.Words.panel)
+        .accessibilityValue(value)
+        .accessibilityAdjustableAction { (direction: AccessibilityAdjustmentDirection) -> Void in
+            switch direction {
+            case .increment: stepped(true)
+            case .decrement: stepped(false)
+            @unknown default: break
+            }
+        }
     }
 }
 
