@@ -99,6 +99,17 @@ public enum MacColumns {
         return min(max(kept.points[column.key] ?? points, least), most(column))
     }
 
+    /// (U6c-1) The least a list that scrolls sideways is laid over (MacColumnList's `scrollsAtLeast` - Requests'): its
+    /// columns' fixed widths as kept (`fixed`) and each flexible one's least - so a page narrower than that scrolls
+    /// sideways rather than squeeze a column, and a column hidden (not among `columns`) gives its room up. With nothing
+    /// kept and nothing hidden, Requests' own least as before (RequestColumns.width: its fixed columns and the album's
+    /// least at the rows' size).
+    public static func leastTotal(_ columns: [Column], kept: Kept, grow: Double) -> Double {
+        columns.indices.reduce(0.0) { (sum: Double, index: Int) -> Double in
+            sum + (fixed(columns[index], kept: kept) ?? least(columns, at: index, grow: grow))
+        }
+    }
+
     public static func leasts(_ columns: [Column], grow: Double) -> [Double] {
         columns.indices.map { (index: Int) -> Double in least(columns, at: index, grow: grow) }
     }

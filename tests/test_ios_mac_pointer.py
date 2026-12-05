@@ -283,11 +283,18 @@ def test_a_row_the_list_moves_itself_lets_go():
     # click, a key), Row Size, a header's sort: whatever the pointer lit lets go first, the row then under the pointer
     # lighting as it moves. (Find narrowing the rows under a still pointer, and the Grid reflowing on a resize, are
     # leftovers - check 960 asks; nothing reads a position per frame to chase them.)
+    #? (U6c-1, App Design's answer 10 - notes/ios.md "Requests on the shared list (U6c-1)") and a fourth: whenever the
+    #? rows change (`layout.ids` - Find narrowing, a download arriving or finishing, a new answer), on every list in a
+    #? box of its own - which closes Find's leftover; the Grid's reflow stays one (check 960)
     columns = bare(COLUMN_LIST)
     assert columns.count("proxy.scrollTo(") == 3
     box = flat(body(columns, "@ViewBuilder private var box: some View"))
     assert box.count("pointer.clear() proxy.scrollTo(") == 3, "each of the box's three scrolls"
-    assert columns.count("pointer.clear()") == 3
+    assert ".onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in pointer.clear() let kept =" in box
+    assert columns.count("pointer.clear()") == 4
+    # written only while a row is lit: a change of rows under no lit row writes nothing, so redraws nothing
+    clear = flat(body(bare(POINTER), "func clear()"))
+    assert clear == "func clear() { if key != nil { key = nil } }"
 
 
 # ----------------------------------------------------------------------------- the scroll watch (condition 4)

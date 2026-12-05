@@ -304,6 +304,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacDownloaded.title | On this Mac | On This Mac |
 | MacMenu.Words.columns | Columns | Columns |
 | MacMenu.Words.controls | Controls | Controls |
+| MacMenu.Words.defaultOrder | Default Order | Default Order |
 | MacMenu.Words.repeatMenu | Repeat | Repeat |
 | MacMenu.Words.resetColumns | Reset Columns | Reset Columns |
 | MacMenu.Words.rowSize | Row Size | Row Size |
@@ -630,6 +631,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacMenu.words | Previous album | Previous Album |
 | MacMenu.words | Next album | Next Album |
 | MacMenu.words | Reset Columns | Reset Columns |
+| MacMenu.words | Default Order | Default Order |
 | MacMenu.words | Library | Library |
 | MacMenu.words | Search | Search |
 | MacMenu.words | Requests | Requests |

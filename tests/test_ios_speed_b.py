@@ -59,8 +59,10 @@ def test_a_list_builds_its_lines_once_for_its_rows_not_at_each_selection():
             "case .group(let title): heading(title) case .row(let id): if let row = layout.row(id, in: rows) { "
             "line(row, striped: layout.striped(placed.at), fit: fit) .modifier(menu(row)) .id(row.id) } } }") in box
     # the keys through the layout's rows, the selection kept among them as they change (MacTable.kept), as before
+    #? (U6c-1, App Design's answer 10) the pointer's light let go first as they change - MacHover's own write, made
+    #? only while a row is lit: nothing of the layout's
     assert flat(".listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: layout.ids) } "
-                ".onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in "
+                ".onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in pointer.clear() "
                 "let kept = MacTable.kept(selected, in: now) if kept != selected { selected = kept } }") in box
     flowing = flat(member(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {"))
     assert flowing == flat("""
@@ -167,8 +169,12 @@ def test_a_layout_holds_ids_alone_and_a_row_is_read_from_the_rows_now():
         return made""")
     columns = code(COLUMN_LIST)
     line = flat(member(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"))
+    #? (U6c-1, answer 2) the height a list's own where it asks one (Requests'), Row Size's otherwise - read live as
+    #? before, never from the layout; (answers 7 and 9) the note under the cells and the dimming read from the row now
     for live in ("let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on",
-                 ".frame(height: CGFloat(rowSize.rowHeight))", "cell(row, index)",
+                 ".frame(height: CGFloat(rowHeight ?? rowSize.rowHeight))", "cell(row, index)",
+                 ".modifier(MacRowBelow(asked: below != nil, view: below?(row, filled), width: fit.span))",
+                 ".modifier(MacRowDims(dims: dimmed?(row)))",
                  ".modifier(MacRowVoicing(voice: voice?(row), selected: on) {"):
         assert live in line, live
     assert "Row" not in member(columns, "private final class MacListBuilt {").replace("MacTable.Layout", "")

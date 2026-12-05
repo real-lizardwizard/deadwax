@@ -19,6 +19,15 @@ import SwiftUI
 ///   Mac's Row Size) Its rows are View > Row Size's - Small its drawing's 34 with a 22 cover, Medium and Large every
 ///   list's 40 with 28 and 52 with 40 (MacRowSize.requestRowHeight and requestCover) - the meter as it is, centred;
 ///   the album's least grows with the cover (RequestColumns.albumLeast(_:)), so its title keeps its room.
+/// - **On the shared list** (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)"; u6c-build.md, App Design's
+///   answers of 5 Dec): the table is a MacColumnList under `requests`, so it has every list's ways - its columns drag
+///   and hide (all but Album and the buttons; the header's right-click and View > Columns), what's kept kept on this
+///   Mac; type to select on the album's title, Escape and a click on the ground let the selection go; a row lights under
+///   the pointer, letting go as the rows move. Album, Artist and From sort within each heading - the headings keep
+///   their order, Progress and Speed never sort - kept on this Mac (`deadwax-mac-requests-order`), Default Order putting
+///   the board's own back, and the status bar naming an order whose column is hidden. The one Another source in the
+///   accent is the first drawn (RequestColumns.primary). Artist and From have their whole words in their help. Its
+///   cells, buttons, note and selected line are the page's own; narrower than its columns' least it scrolls sideways.
 /// - **The buttons** (RequestAction.buttons): a row's main one - Cancel (asking first with Confirm before cancelling on,
 ///   as the phone's ✕ does, and then cancelling only the row as it is by then), Another source - and a done row's Play
 ///   (its album from the first song, in the click, when its songs are in hand, else Open's) and Open. A refused row's
@@ -60,10 +69,18 @@ struct MacRequestsPage: View {
     @State private var searches = 0
     /// The toolbar's field with the cursor.
     @FocusState private var focused: Field?
-    /// The table has the keyboard: ↑ ↓ Home End and Return are its.
-    @FocusState private var tableFocused: Bool
-    /// (U6a) The word typed so far on the table - held, never drawn from.
-    @State private var word = MacTypedWord()
+    /// (U6c-1) The order from the header, kept on this Mac: "" - the board's own - until a header is clicked.
+    @AppStorage(MacListOrders.Requests.storageKey) private var orderKept = ""
+    /// (U6c-1) The table's lines in that order, made once per answer and order - never as the page is drawn.
+    @State private var sorting = MacListOrders.Kept<SortedKey, [MacTable.Line<String>]>()
+
+    /// (U6c-1) What the sorted lines are made from: the filter's lines in the board's order, each row's fact in the
+    /// sorted column, and the order.
+    struct SortedKey: Equatable {
+        let lines: [MacTable.Line<String>]
+        let facts: [MacListOrders.Fact]
+        let sorted: MacColumns.Sorted
+    }
 
     private enum Field: Hashable {
         case artist, album
@@ -80,7 +97,8 @@ struct MacRequestsPage: View {
             content(board)
         }
         // the downloads' speed in the readout face (25 Nov): it changes with every poll
-        .macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) : [],
+        // (U6c-1) and the order, where nothing else names it - its column hidden
+        .macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) + unseenOrder(board) : [],
                                         readouts: [RequestWords.speed(RequestFilter.speed(board))]))
         // the sheet let go - closed, or a Get asked for: its search goes as the dismissal begins
         .appSheet(item: Binding(get: { getting }, set: { (next: GetRequest?) in
@@ -332,106 +350,68 @@ struct MacRequestsPage: View {
         .padding(20)
     }
 
-    // MARK: the table
+    // MARK: the table (U6c-1: the shared list)
 
+    /// (U6c-1) The table's name in what this Mac keeps of its widths and hidden columns (MacColumnStore).
+    static let list = "requests"
+
+    /// The table's columns, Requests.dc.html's (RequestColumns): each by its column's key - what this Mac keeps of it
+    /// and its order are kept under it - the buttons' untitled, so it never drags, hides or sorts.
+    private static let columns: [MacListColumn] = RequestColumns.Column.allCases.enumerated().map {
+        (index: Int, column: RequestColumns.Column) -> MacListColumn in
+        MacListColumn(title: RequestColumns.title(column), width: RequestColumns.widths[index], key: column.rawValue)
+    }
+
+    /// The buttons' column: its cells are buttons, so a double-click there is theirs.
+    private static let buttonsColumn = RequestColumns.Column.allCases.count - 1
+
+    /// (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") The table, on the shared list (MacColumnList) under
+    /// `requests`: its columns drag and hide (all but Album and the buttons), Album, Artist and From sort within each
+    /// heading, a row lights under the pointer, and the keys, type to select, Escape and the ground's click are the
+    /// list's. Its cells, buttons, note and selected line are the page's; its rows View > Row Size's own (34 with a 22
+    /// cover at Small), its note under a row's cells inside the row, the row dimmed whole while it's being cancelled, and
+    /// narrower than its columns' least it scrolls sideways, header and rows together.
     private func table(_ board: RequestsView) -> some View {
-        let lines = filter.lines(board)
-        let stripes = MacTable.stripes(lines)
         let rows = Self.byKey(board)
-        let keys = MacTable.rows(lines)
-        return GeometryReader { (page: GeometryProxy) in
-            let total = Double(page.size.width)
-            let widths = RequestColumns.widths(total, size: rowSize).map { CGFloat($0) }
-            ScrollView(.horizontal) {
-                VStack(spacing: 0) {
-                    header(widths)
-                    if lines.isEmpty {
-                        note(filter.nothing)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    ScrollViewReader { (proxy: ScrollViewProxy) in
-                        ScrollView(.vertical) {
-                            LazyVStack(spacing: 0) {
-                                ForEach(Array(lines.enumerated()), id: \.element) {
-                                    (index: Int, line: MacTable.Line<String>) in
-                                    switch line {
-                                    case .group(let title):
-                                        groupLine(title)
-                                    case .row(let key):
-                                        if let row = rows[key] {
-                                            rowLine(row, widths: widths, striped: stripes[index])
-                                        }
-                                    }
-                                }
-                            }
-                            // (U6a, App Design's answer 2) the ground under the rows, the table's height at least: a
-                            // plain click there lets the selection go - a row's own click in front of it
-                            .frame(minHeight: lines.isEmpty ? nil
-                                       : max(0, page.size.height - CGFloat(MacLook.headerHeight)), alignment: .top)
-                            .background { MacListGround { groundClicked() } }
-                        }
-                        .onChange(of: selected) { (_: String?, now: String?) -> Void in
-                            // a row the keys moved to, brought into view
-                            if let now { proxy.scrollTo(MacTable.Line<String>.row(now)) }
-                        }
-                        // (the Mac's Row Size, after review) and the row selected, brought back into view as the rows
-                        // grow or shrink under it
-                        .onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in
-                            if let selected { proxy.scrollTo(MacTable.Line<String>.row(selected)) }
-                        }
-                    }
-                }
-                .frame(width: CGFloat(RequestColumns.width(total, size: rowSize)), height: page.size.height)
+        let lines = drawnLines(board, rows: rows)
+        let drawn = MacTable.rows(lines).compactMap { (key: String) -> RequestRow? in rows[key] }
+        // (U6c-1, App Design's answer 6) the one Another source in the accent: the first drawn
+        let primary = RequestColumns.primary(lines, rows: rows)
+        let gets = server.access.can(.request)
+        return MacColumnList(columns: Self.columns, rows: drawn, lines: Self.headed(lines),
+                             controls: [Self.buttonsColumn],
+                             voice: { (row: RequestRow) -> MacRowVoice in voice(row) },
+                             key: Self.list, hideable: true, sort: listSort,
+                             named: { (row: RequestRow) -> String in row.title }, letsGo: true,
+                             rowHeight: rowSize.requestRowHeight, coverGrowth: rowSize.requestCoverGrowth,
+                             below: { (row: RequestRow, on: Bool) -> AnyView? in
+                                 // (U2c) what happened, under the row's cells and part of the row: with none, the row
+                                 // is as tall as it was
+                                 RequestNote.of(row, gets: gets).map { (note: RequestNote) -> AnyView in
+                                     AnyView(rowNote(note, on: on))
+                                 }
+                             },
+                             scrollsAtLeast: true,
+                             dimmed: { (row: RequestRow) -> Bool in row.dimmed },
+                             selected: $selected,
+                             // a double click or Return opens a done row's album
+                             open: { (row: RequestRow) -> Void in
+                                 if row.opens != nil { requests.open(row) }
+                             },
+                             menu: { (row: RequestRow) -> RequestRowMenu in
+                                 RequestRowMenu(row: row, offered: offered(row), act: act)
+                             }
+        ) { (row: RequestRow, column: Int) in
+            cell(row, column, primary: primary)
+        }
+        // what this filter shows nothing of, under the header
+        .overlay(alignment: .topLeading) {
+            if lines.isEmpty {
+                note(filter.nothing)
+                    .padding(.top, CGFloat(MacLook.headerHeight))
+                    .allowsHitTesting(false)
             }
-            .scrollDisabled(RequestColumns.width(total, size: rowSize) <= total)
         }
-        // the table takes the keyboard once a row is clicked: ↑ ↓ Home End move the selection, Return opens a done row
-        .focusable()
-        .focused($tableFocused)
-        .focusEffectDisabled()
-        .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, rows: keys, board: board) }
-        // (U6a, answer 3) type to select: each row's album, in the order ↑ and ↓ move through - (answer 1) and its
-        // selection one Escape lets go
-        .typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in
-            typed(characters, held: held, keys: keys, rows: rows)
-        }
-        .macLetsGo(true, holding: selected != nil) { selected = nil }
-    }
-
-    /// (U6a) A press on the table: the word it makes selects the first row whose album it starts, as ↑ and ↓ move - none,
-    /// and the selection stays.
-    private func typed(_ characters: String, held: MacMenu.Modifiers, keys: [String],
-                       rows: [String: RequestRow]) -> KeyPress.Result {
-        guard let typed = word.typed(characters, held: held) else { return .ignored }
-        let names = keys.map { (key: String) -> String in rows[key]?.title ?? "" }
-        if case .moved(let now) = MacListKeys.typed(typed, in: keys, names: names) { selected = now }
-        return .handled
-    }
-
-    /// (U6a) A plain click on the ground: the selection let go, the keyboard the table's.
-    private func groundClicked() {
-        tableFocused = true
-        selected = nil
-    }
-
-    /// A key on the table: a move through its rows (MacTable.moved), or Return opening the row selected
-    /// (MacTable.returned) as a double click does - a done row's album.
-    private func pressed(_ key: ListKey, rows: [String], board: RequestsView) -> KeyPress.Result {
-        let move: MacTable.Key
-        switch key {
-        case .up: move = .up
-        case .down: move = .down
-        case .home: move = .home
-        case .end: move = .end
-        case .open:
-            guard let opened = MacTable.returned(selected, in: rows), let row = Self.byKey(board)[opened],
-                  row.opens != nil else { return .ignored }
-            requests.open(row)
-            return .handled
-        }
-        guard !rows.isEmpty else { return .ignored }
-        selected = MacTable.moved(selected, move, in: rows)
-        return .handled
     }
 
     /// Every row on the board by its key.
@@ -441,122 +421,121 @@ struct MacRequestsPage: View {
                           uniquingKeysWith: { (first: RequestRow, _: RequestRow) -> RequestRow in first })
     }
 
-    /// The columns' strip (.cols): its gradient, the frame's rule under it, each heading 10 in with a rule after it.
-    private func header(_ widths: [CGFloat]) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Array(RequestColumns.Column.allCases.enumerated()), id: \.element) {
-                (index: Int, column: RequestColumns.Column) in
-                Text(RequestColumns.title(column).titled)
-                    .font(Typeface.Mac.text(.label).weight(.semibold))
-                    .foregroundStyle(DWPalette.label)
-                    .lineLimit(1)
-                    .padding(.horizontal, 10)
-                    .frame(width: widths[index], alignment: .leading)
-                    .frame(maxHeight: .infinity)
-                    .overlay(alignment: .trailing) {
-                        if index < widths.count - 1 {
-                            DWRule(colour: MacPalette.columnsRule, vertical: true)
-                        }
-                    }
-            }
+    /// The headings in the header's style (titled), as every list's heading is drawn.
+    private static func headed(_ lines: [MacTable.Line<String>]) -> [MacTable.Line<String>] {
+        lines.map { (line: MacTable.Line<String>) -> MacTable.Line<String> in
+            if case .group(let title) = line { return .group(title.titled) }
+            return line
         }
-        .frame(height: CGFloat(MacLook.headerHeight))
-        .background(MacPalette.columnsFace)
-        .overlay(alignment: .bottom) { DWRule(colour: DWPalette.frame) }
-        .accessibilityHidden(true)
     }
 
-    /// A heading's line (.row.grp): its words 10 in, on its own ground.
-    private func groupLine(_ title: String) -> some View {
-        Text(title.titled)
-            .font(Typeface.Mac.text(.label).weight(.semibold))
-            .foregroundStyle(DWPalette.label)
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: CGFloat(DWLook.here.groupRowHeight))
-            .background(MacPalette.groupRowFace)
-            .overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }
-            .accessibilityAddTraits(.isHeader)
+    // MARK: the order (U6c-1)
+
+    /// The order kept on this Mac: nil - the board's own - until a header is clicked, and again after Default Order.
+    private var listOrder: MacColumns.Sorted? { MacListOrders.Requests.order(orderKept) }
+
+    /// (U6c-1, App Design's answer 4) The table's lines: the filter's headings each over its rows - in the board's
+    /// order, or the header's within each heading (MacListOrders.Requests), made once per answer and order (`sorting`)
+    /// and never as the page is drawn. A poll moves nothing: what the order reads (an album's words, its artist, its
+    /// source) never changes with a download's progress.
+    private func drawnLines(_ board: RequestsView, rows: [String: RequestRow]) -> [MacTable.Line<String>] {
+        let lines = filter.lines(board)
+        guard let sorted = listOrder else { return lines }
+        let facts = MacTable.rows(lines).map { (key: String) -> MacListOrders.Fact in
+            rows[key].map { (row: RequestRow) -> MacListOrders.Fact in
+                MacListOrders.Requests.fact(row, key: sorted.key)
+            } ?? .words(nil)
+        }
+        return sorting.value(SortedKey(lines: lines, facts: facts, sorted: sorted)) {
+            MacListOrders.Requests.lines(lines, rows: rows, by: sorted)
+        }
     }
 
-    /// A row (.row, as tall as View > Row Size says - 34 at Small, its drawing's): its cells at the columns' widths,
-    /// striped every other one, selected in the selection's colours - one element for VoiceOver, everything it shows its
-    /// label, its actions its buttons'.
-    private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool) -> some View {
+    /// (U6c-1, answers 4 and 5) The header: the arrow on the order's column (none in the board's own order), Album,
+    /// Artist and From's clicks choosing the next - A to Z, then its reverse - and Default Order putting the board's own
+    /// back.
+    private var listSort: MacListSort {
+        let kinds = MacListOrders.Requests.kinds
+        let now = listOrder
+        return MacListSort(kinds: kinds, sorted: now, clicked: { (key: String) -> Void in
+            guard let kind = kinds[key] else { return }
+            orderKept = MacListOrders.written(MacListOrders.clicked(key, kind: kind, now: now))
+        }, defaultOrder: { orderKept = "" })
+    }
+
+    /// (U6c-1) The status bar's item for the order while nothing else names it (U5c's rule): one that isn't the board's
+    /// own, its column hidden - read from the order kept and the table's hidden columns alone.
+    private func unseenOrder(_ board: RequestsView) -> [String] {
+        guard !board.empty,
+              let words = MacListOrders.unseen(listOrder, standing: nil, popUp: false,
+                                               kinds: MacListOrders.Requests.kinds,
+                                               hidden: { () -> Set<String> in
+                                                   MacColumnStore.shared.kept(Self.list).hidden
+                                               },
+                                               title: { (key: String) -> String in
+                                                   RequestColumns.Column(rawValue: key).map(RequestColumns.title) ?? ""
+                                               })
+        else { return [] }
+        return [words]
+    }
+
+    // MARK: a row
+
+    /// (U6c-1, App Design's answer 15) A row as VoiceOver reads it, one element: everything it shows, who asked and
+    /// which try included (RequestSpoken.row), its actions named as its buttons are - a button only where its activation
+    /// does something (a done row, which opens).
+    private func voice(_ row: RequestRow) -> MacRowVoice {
+        let actions = offered(row).map { (action: RequestAction) -> MacRowAction in
+            MacRowAction(words: action.words(row)) { act(action, row) }
+        }
+        return MacRowVoice(label: RequestSpoken.row(row, runs: server.access.seesDetail,
+                                                    gets: server.access.can(.request), note: openNote(row)),
+                           actions: actions, button: row.opens != nil)
+    }
+
+    /// Everything a row offers: its buttons', its •••'s, its right-click's and VoiceOver's.
+    private func offered(_ row: RequestRow) -> [RequestAction] {
+        RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online)
+    }
+
+    /// A row's cell in the column at `column` (RequestColumns.Column's order): the list lays it out, 10 in either side
+    /// at its column's width, cut short with its whole in its help.
+    @ViewBuilder private func cell(_ row: RequestRow, _ column: Int, primary: String?) -> some View {
         let on = selected == row.key
-        let offered = RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online)
-        // (U2c) what happened, under the row's cells and part of the row: with none, the row is as tall as it was
-        let note = RequestNote.of(row, gets: server.access.can(.request))
-        return VStack(alignment: .leading, spacing: 0) {
-            // (25 Nov) the cells on one first text baseline: a readout's (M PLUS 1 Code's) shorter line would sit it
-            // higher in a centred row
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                cell(widths[0]) { albumCell(row) }
-                cell(widths[1]) {
-                    Text(row.artist)
-                        .font(Typeface.Mac.text(.base))
-                        .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
-                        .lineLimit(1)
-                }
-                cell(widths[2]) {
-                    Text(row.from ?? "")
-                        .font(Typeface.Mac.mono(.small))
-                        .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
-                        .lineLimit(1)
-                }
-                cell(widths[3]) { progressCell(row) }
-                cell(widths[4]) { speedCell(row) }
-                cell(widths[5], alignment: .trailing) { buttons(row) }
-            }
-            .frame(height: CGFloat(rowSize.requestRowHeight))
-            if let note {
-                rowNote(note, widths: widths, on: on)
-            }
+        switch RequestColumns.Column.allCases[column] {
+        case .album:
+            albumCell(row)
+        case .artist:
+            // (U6c-1, answer 11) the whole words in its help
+            Text(row.artist)
+                .font(Typeface.Mac.text(.base))
+                .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
+                .lineLimit(1)
+                .help(row.artist)
+        case .from:
+            Text(row.from ?? "")
+                .font(Typeface.Mac.mono(.small))
+                .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
+                .lineLimit(1)
+                .help(row.from ?? "")
+        case .progress:
+            progressCell(row)
+        case .speed:
+            speedCell(row)
+        case .actions:
+            buttons(row, primary: primary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .foregroundStyle(on ? DWPalette.selt : DWPalette.head)
-        .background {
-            if on {
-                Rectangle()
-                    .fill(DWPalette.selbg)
-                    .overlay(Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1))
-            } else if striped {
-                MacPalette.rowStripe
-            }
-        }
-        .overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }
-        .opacity(row.dimmed ? DWPalette.off : 1)
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { clicked(row, count: 2) }
-        .onTapGesture { clicked(row, count: 1) }
-        // the right-click: everything the row offers, its buttons' and its •••'s
-        .macContextMenu {
-            ForEach(offered, id: \.self) { (action: RequestAction) in
-                Button(action.words(row).titled) { act(action, row) }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(RequestSpoken.row(row, runs: server.access.seesDetail, gets: server.access.can(.request),
-                                              note: openNote(row)))
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityActions {
-            ForEach(offered, id: \.self) { (action: RequestAction) in
-                Button(action.words(row)) { act(action, row) }
-            }
-        }
-        // (U7a) its cover's VoiceOver action, Show Cover Full Screen
-        .coverAction(.archive(row.cover.map { [ArchiveCoverID(.release, $0.lowercased())] } ?? []), album: row.title,
-                     artist: row.artist)
     }
 
-    /// (U2c) A row's note (RequestNote), under its cells: from the album's words to the end of the Speed column
-    /// (RequestColumns.noteLeading and noteWidth), in the words' face at .s, wrapped whole and never cut - the notice as
-    /// the server sent it in the second colour (in red where it is, or begins with, the row's error, its Progress cell
-    /// then empty, so it is drawn once), and the next source's lead in the first text colour, " - ", its summary in the
-    /// second.
-    private func rowNote(_ note: RequestNote, widths: [CGFloat], on: Bool) -> some View {
-        let columns = widths.map { (width: CGFloat) -> Double in Double(width) }
-        return VStack(alignment: .leading, spacing: 2) {
+    /// (U2c) A row's note (RequestNote), under its cells inside the row - the list lays it as wide as the columns before
+    /// the buttons: its words from the album's (RequestColumns.noteLeading) to a cell's 10 short of that end
+    /// (noteTrailing) - to the end of the Speed column with every column shown - in the words' face at .s, wrapped whole
+    /// and never cut: the notice as the server sent it in the second colour (in red where it is, or begins with, the
+    /// row's error, its Progress cell then empty, so it is drawn once), and the next source's lead in the first text
+    /// colour, " - ", its summary in the second.
+    private func rowNote(_ note: RequestNote, on: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             if let notice = note.notice {
                 Text(notice)
                     .foregroundStyle(note.red ? DWPalette.redChipText : on ? DWPalette.selt : DWPalette.t2)
@@ -568,8 +547,9 @@ struct MacRequestsPage: View {
         }
         .font(Typeface.Mac.text(.small))
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: CGFloat(RequestColumns.noteWidth(columns, size: rowSize)), alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, CGFloat(RequestColumns.noteLeading(rowSize)))
+        .padding(.trailing, CGFloat(RequestColumns.noteTrailing))
         .padding(.bottom, CGFloat(RequestColumns.noteBelow))
     }
 
@@ -584,24 +564,6 @@ struct MacRequestsPage: View {
         }
         guard let lead, let summary else { return lead ?? summary }
         return Text("\(lead)\(Text(verbatim: " - ").foregroundStyle(on ? DWPalette.selt : DWPalette.t3))\(summary)")
-    }
-
-    private func cell<Content: View>(_ width: CGFloat, alignment: Alignment = .leading,
-                                     @ViewBuilder content: () -> Content) -> some View {
-        content()
-            .padding(.horizontal, 10)
-            .frame(width: width, alignment: alignment)
-    }
-
-    private func clicked(_ row: RequestRow, count: Int) {
-        tableFocused = true
-        switch MacTable.clicked(row.key, count: count) {
-        case .select(let key):
-            selected = key
-        case .open(let key):
-            selected = key
-            if row.opens != nil { requests.open(row) }
-        }
     }
 
     /// The cover (.cover: its 1 point edge, square) and the title, the title's whole, which try and who asked
@@ -714,12 +676,13 @@ struct MacRequestsPage: View {
     }
 
     /// The buttons column (240): the row's main action - a done row's Play and Open - and its ••• for the rest.
-    private func buttons(_ row: RequestRow) -> some View {
+    /// `primary`: the row whose Another source is the accent's (RequestColumns.primary).
+    private func buttons(_ row: RequestRow, primary: String?) -> some View {
         let gets = server.access.can(.request)
         let more = RequestAction.more(row, gets: gets)
         return HStack(spacing: 6) {
             ForEach(RequestAction.buttons(row, gets: gets), id: \.self) { (action: RequestAction) in
-                button(action, row)
+                button(action, row, primary: primary)
             }
             if !more.isEmpty {
                 Menu {
@@ -739,7 +702,7 @@ struct MacRequestsPage: View {
         .disabled(row.busy)
     }
 
-    @ViewBuilder private func button(_ action: RequestAction, _ row: RequestRow) -> some View {
+    @ViewBuilder private func button(_ action: RequestAction, _ row: RequestRow, primary: String?) -> some View {
         switch action {
         case .cancel:
             Button(action.words(row).titled) { act(.cancel, row) }
@@ -749,7 +712,7 @@ struct MacRequestsPage: View {
                 .help([RequestWords.cancelLabel(row), row.askedBy].compactMap { $0 }.joined(separator: "\n"))
         case .nextPeer:
             Button(action.words(row).titled) { act(.nextPeer, row) }
-                .buttonStyle(DWButtonStyle(kind: Self.nextKind(row), size: .small))
+                .buttonStyle(DWButtonStyle(kind: Self.nextKind(row, primary: primary), size: .small))
         case .askAgain:
             Button(action.words(row).titled) { act(.askAgain, row) }
                 .buttonStyle(DWButtonStyle(size: .small))
@@ -771,9 +734,10 @@ struct MacRequestsPage: View {
         }
     }
 
-    /// Another source in the accent when it's the way on (Core's `primary`), plain otherwise.
-    private static func nextKind(_ row: RequestRow) -> DWButtonStyle.Kind {
-        guard let next = row.nextPeer, next.primary else { return .normal }
+    /// Another source in the accent when it's the way on - (U6c-1, App Design's answer 6) the first the table draws
+    /// (RequestColumns.primary: in the board's own order the board's own, `NextPeer.primary`) - plain otherwise.
+    private static func nextKind(_ row: RequestRow, primary: String?) -> DWButtonStyle.Kind {
+        guard row.nextPeer != nil, row.key == primary else { return .normal }
         return .pri
     }
 
@@ -816,5 +780,27 @@ struct MacRequestsPage: View {
         } else {
             requests.open(row)
         }
+    }
+}
+
+/// (U6c-1) What Requests hangs on each row of its list (MacColumnList's `menu`), on the row's whole height and every
+/// column: its right-click - everything it offers, its buttons' and its •••'s - and (U7a) its cover's VoiceOver action,
+/// Show Cover Full Screen, on the row's one element.
+private struct RequestRowMenu: ViewModifier {
+    let row: RequestRow
+    let offered: [RequestAction]
+    let act: (RequestAction, RequestRow) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            // the right-click: everything the row offers, its buttons' and its •••'s
+            .macContextMenu {
+                ForEach(offered, id: \.self) { (action: RequestAction) in
+                    Button(action.words(row).titled) { act(action, row) }
+                }
+            }
+            // (U7a) its cover's VoiceOver action, Show Cover Full Screen
+            .coverAction(.archive(row.cover.map { [ArchiveCoverID(.release, $0.lowercased())] } ?? []),
+                         album: row.title, artist: row.artist)
     }
 }

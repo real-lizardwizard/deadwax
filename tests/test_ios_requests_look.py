@@ -321,20 +321,25 @@ def test_the_macs_table_is_the_drawings():
                  "fit == .full ? 210 : 140    // drawn: Requests .bar .in width 2"):
         assert line in code, line
     page = flat(bare(source(MAC_PAGE)))
+    #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") the strip, the headings, the stripes and the selected
+    #? line are the shared list's now (MacColumnList), every Mac list's - drawn as Requests drew them, so held there
+    shared = flat(bare(source("Mac/Components/MacColumnList.swift")))
     # the columns' strip (.cols: 24 tall, its gradient, the frame's rule, its labels 11.5 semibold, a rule after each)
     cols = mac_look.rule(".cols")
     assert (cols["height"], cols["font-size"], cols["font-weight"]) == ("24px", "11.5px", "600")
-    assert ".frame(height: CGFloat(MacLook.headerHeight)) .background(MacPalette.columnsFace)" in page
-    assert ".overlay(alignment: .bottom) { DWRule(colour: DWPalette.frame) }" in page
-    assert "DWRule(colour: MacPalette.columnsRule, vertical: true)" in page
+    assert (".frame(height: CGFloat(MacLook.headerHeight)) .frame(maxWidth: .infinity, alignment: .leading) "
+            ".background(MacPalette.columnsFace) .overlay(alignment: .bottom) { DWRule(colour: DWPalette.frame) }") in shared
+    assert "DWRule(colour: lit ? DWPalette.selbd : MacPalette.columnsRule, vertical: true)" in shared
     # a heading (.row.grp: 26, its own ground, the label's colour) and a row (34, striped every other one, selected in
     # the selection's colours, the row line under it)
-    assert ".frame(height: CGFloat(DWLook.here.groupRowHeight)) .background(MacPalette.groupRowFace)" in page
-    assert "let stripes = MacTable.stripes(lines)" in page and "MacPalette.rowStripe" in page
+    assert ".frame(height: CGFloat(MacLook.groupRowHeight)) .background(MacPalette.groupRowFace)" in shared
+    assert "line(row, striped: layout.striped(placed.at), fit: fit)" in shared and "MacPalette.rowStripe" in shared
     #? (the Mac's Row Size) 34 at Small, its drawing's - MacRowSize.requestRowHeight, View > Row Size's (test_ios_mac_rows)
-    assert ".frame(height: CGFloat(rowSize.requestRowHeight))" in page
-    assert ("Rectangle() .fill(DWPalette.selbg) .overlay(Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1))"
-            in page)
+    #? - (U6c-1, answer 2) given to the shared list as its `rowHeight`, with its 22 cover's growth
+    assert "rowHeight: rowSize.requestRowHeight, coverGrowth: rowSize.requestCoverGrowth," in page
+    assert ".frame(height: CGFloat(rowHeight ?? rowSize.rowHeight))" in shared
+    assert ("Rectangle() .fill(DWPalette.selbg) .overlay { if on { Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1) } }"
+            in shared)
     palette = (APP / "Mac" / "Look" / "MacPalette.swift").read_text(encoding="utf-8")
     for line in ("static let columnsFace = vertical(hex(0x1a1822), hex(0x131219))   // dw: .cols background",
                  "static let columnsRule = hex(0x262430)                            // dw: .cols > div border-right",
@@ -506,8 +511,9 @@ def test_the_macs_toolbar_and_status_bar():
     assert "Button(RequestWords.keepIt.titled, role: .cancel) {} .returnCancels()" in page
     # the status bar: the counts and the speed summed, Core's - (the app's fonts, 25 Nov) the speed in the readout face,
     # as it ticks (test_ios_palette.py's TICKING)
-    assert (".macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) : [], "
-            "readouts: [RequestWords.speed(RequestFilter.speed(board))]))") in page
+    #? (U6c-1, U5c's rule) and after the counts, the order where nothing else names it - its column hidden
+    assert (".macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) + "
+            "unseenOrder(board) : [], readouts: [RequestWords.speed(RequestFilter.speed(board))]))") in page
 
 
 def test_the_toolbars_fields_take_tab_and_return_as_the_phones_form_does():
@@ -529,19 +535,20 @@ def test_the_toolbars_fields_take_tab_and_return_as_the_phones_form_does():
 def test_the_macs_keys_move_through_the_rows_and_return_opens_one_done():
     # (R8's review) ↑ ↓ Home End move the selection (MacTable.moved), Return opens the row selected as a double click
     # does (MacTable.returned) - through Platform's helper, on the table while it has the keyboard
+    #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") the keys are the shared list's now (MacColumnList's
+    #? own, test_ios_mac_keys.py): the page gives it the open - a done row's alone - and type to select on the album's
+    #? title, and keeps no focus, key handler or scroll of its own
     page = flat(bare(source(MAC_PAGE)))
     table = body(page, "private func table(_ board: RequestsView) -> some View {")
-    assert (".focusable() .focused($tableFocused) .focusEffectDisabled() .listKeys { (key: ListKey) -> KeyPress.Result in "
-            "pressed(key, rows: keys, board: board) }") in table
-    assert "let keys = MacTable.rows(lines)" in table
-    assert "if let now { proxy.scrollTo(MacTable.Line<String>.row(now)) }" in table
-    pressed = body(page, "private func pressed(_ key: ListKey, rows: [String], board: RequestsView) -> KeyPress.Result {")
-    for part in ("case .up: move = .up", "case .down: move = .down", "case .home: move = .home", "case .end: move = .end",
-                 "guard let opened = MacTable.returned(selected, in: rows), let row = Self.byKey(board)[opened], "
-                 "row.opens != nil else { return .ignored } requests.open(row) return .handled",
-                 "selected = MacTable.moved(selected, move, in: rows)"):
-        assert part in pressed, part
-    assert "tableFocused = true" in body(page, "private func clicked(_ row: RequestRow, count: Int) {")
+    assert "selected: $selected, open: { (row: RequestRow) -> Void in if row.opens != nil { requests.open(row) } }" in table
+    assert "named: { (row: RequestRow) -> String in row.title }, letsGo: true," in table
+    for gone in ("listKeys", "focusable()", "@FocusState private var tableFocused", "proxy.scrollTo", "onKeyPress",
+                 "func pressed(", "func clicked("):
+        assert gone not in page, gone
+    shared = flat(bare(source("Mac/Components/MacColumnList.swift")))
+    for part in (".listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: layout.ids) }",
+                 "guard let id = MacTable.returned(selected, in: ids) else { return .ignored }"):
+        assert part in shared, part
     # a selection a filter hides is let go
     assert ("selected = MacTable.kept(selected, in: MacTable.rows(now.lines(requests.board)))"
             in body(page, ".onChange(of: filter) {"))
@@ -558,19 +565,27 @@ def test_a_row_is_one_element_for_voiceover_its_actions_its_buttons():
     # (R8's review, plan 3.3) the Mac's row and each phone card are one element: everything they show, and their actions
     # named as their buttons are - Cancel or Leave, Another source, Same source again, Play, Open
     page = flat(bare(source(MAC_PAGE)))
-    row = body(page, "private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool) -> some View {")
-    assert ("let offered = RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online)"
-            in row)
-    assert (".accessibilityElement(children: .ignore) .accessibilityLabel(RequestSpoken.row(row, runs: "
-            "server.access.seesDetail, gets: server.access.can(.request), note: openNote(row))) "
-            ".accessibilityAddTraits(on ? .isSelected : []) "
-            ".accessibilityActions { ForEach(offered, id: \\.self) { (action: RequestAction) in "
-            "Button(action.words(row)) { act(action, row) } } }") in row
+    #? (U6c-1, App Design's answer 15) the row is one element through the shared list's `voice` (MacRowVoicing): the
+    #? same words and actions as before, a button only where its activation does something - a done row, which opens
+    assert ("private func offered(_ row: RequestRow) -> [RequestAction] { RequestAction.offered(row, gets: "
+            "server.access.can(.request), online: reachability.online) }") in page
+    voice = body(page, "private func voice(_ row: RequestRow) -> MacRowVoice {")
+    assert ("let actions = offered(row).map { (action: RequestAction) -> MacRowAction in "
+            "MacRowAction(words: action.words(row)) { act(action, row) } }") in voice
+    assert ("return MacRowVoice(label: RequestSpoken.row(row, runs: server.access.seesDetail, gets: "
+            "server.access.can(.request), note: openNote(row)), actions: actions, button: row.opens != nil)") in voice
+    assert "voice: { (row: RequestRow) -> MacRowVoice in voice(row) }," in page
+    shared = flat(bare(source("Mac/Components/MacColumnList.swift")))
+    assert (".accessibilityAddTraits(voice.button ? (selected ? [.isButton, .isSelected] : .isButton) : "
+            "(selected ? .isSelected : []))") in shared
     assert ".accessibilityElement(children: .contain)" not in page
-    # the right-click holds the same, and the ••• the rest
+    # the right-click holds the same, and the ••• the rest - (U6c-1) through the shared list's `menu`, with the
+    # cover's Show Cover Full Screen on the row (it was the cover's alone)
+    menu = body(page, "private struct RequestRowMenu: ViewModifier {")
     assert (".macContextMenu { ForEach(offered, id: \\.self) { (action: RequestAction) in Button(action.words(row).titled) "
-            "{ act(action, row) } } }") in row
-    buttons = body(page, "private func buttons(_ row: RequestRow) -> some View {")
+            "{ act(action, row) } } }") in menu
+    assert "menu: { (row: RequestRow) -> RequestRowMenu in RequestRowMenu(row: row, offered: offered(row), act: act) }" in page
+    buttons = body(page, "private func buttons(_ row: RequestRow, primary: String?) -> some View {")
     assert "ForEach(RequestAction.buttons(row, gets: gets), id: \\.self)" in buttons
     assert "let more = RequestAction.more(row, gets: gets)" in buttons and "if !more.isEmpty { Menu {" in buttons
     act = body(page, "private func act(_ action: RequestAction, _ row: RequestRow) {")

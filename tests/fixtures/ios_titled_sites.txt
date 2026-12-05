@@ -411,6 +411,7 @@ Mac/Artist/MacArtistPage.swift | current) { ArtistManageWords.moveItem($0) } | t
 Mac/Artist/MacArtistPage.swift | words | table: MacListOrders.foot
 Mac/Artist/MacArtistPage.swift | words | component
 Mac/Artist/MacArtistPage.swift | words | helper
+Mac/Components/MacColumnList.swift | MacMenu.Words.defaultOrder | table: MacMenu.Words.defaultOrder
 Mac/Components/MacColumnList.swift | MacMenu.Words.resetColumns | table: MacMenu.Words.resetColumns
 Mac/Components/MacColumnList.swift | columns[index].title | component
 Mac/Components/MacColumnList.swift | columns[index].title | component
@@ -591,7 +592,6 @@ Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.c
 Mac/Requests/MacRequestsPage.swift | filter.label | table: RequestFilter.label
 Mac/Requests/MacRequestsPage.swift | option.label | table: RequestFilter.label
 Mac/Requests/MacRequestsPage.swift | row.cancelWords.action | table: CancelWords.action
-Mac/Requests/MacRequestsPage.swift | title | helper
 Mac/Requests/MacRequestsPage.swift | title | table: RequestWords.title
 Mac/Search/MacGetPage.swift | GetPageWords.openArtist | table: GetPageWords.openArtist
 Mac/Search/MacGetPage.swift | Pressings.notOnThisPressing | table: Pressings.notOnThisPressing

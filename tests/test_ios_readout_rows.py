@@ -304,11 +304,11 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
     row = table[table.index("private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"):]
     assert row[:row.index("ForEach(")].count("return HStack(alignment: .firstTextBaseline, spacing: 0) {") == 1
     requests = code_only((APP / "Mac" / "Requests" / "MacRequestsPage.swift").read_text(encoding="utf-8"))
-    line = requests[requests.index("private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool)"):]
-    #? (U2c) the cells' line first in the row, its note (RequestNote) under it - no readout in the note
-    cells = line[:line.index("cell(widths[0])")]
-    assert re.search(r"return VStack\(alignment: \.leading, spacing: 0\) \{\s*(?://[^\n]*\n\s*)*"
-                     r"HStack\(alignment: \.firstTextBaseline, spacing: 0\) \{\s*$", cells), cells
+    #? (U2c) the cells' line first in the row, its note (RequestNote) under it - no readout in the note - (U6c-1) the
+    #? shared list's line now (above), the note its `below`, stacked under that line by MacRowBelow
+    below = table[table.index("private struct MacRowBelow: ViewModifier {"):]
+    assert re.search(r"if asked \{\s*VStack\(alignment: \.leading, spacing: 0\) \{\s*content\s*if let view \{", below)
+    assert "readout" not in requests[requests.index("private func rowNote("):requests.index("private func nextWords(")]
     progress = requests[requests.index("@ViewBuilder private func progressCell(_ row: RequestRow)"):]
     progress = progress[:progress.index("case .waiting:")]
     assert "HStack(alignment: .firstTextBaseline, spacing: 8) {" in progress
@@ -333,6 +333,8 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
                      "Mac/Manage/MacNeedsALook.swift",
                      # (R14) People's list
                      "Mac/Manage/MacPeoplePage.swift",
+                     #? (U6c-1) Requests' table, on the shared list
+                     "Mac/Requests/MacRequestsPage.swift",
                      # (R7) Get's tracklist
                      "Mac/Search/MacGetPage.swift",
                      # (R9) Downloaded's albums and playlists

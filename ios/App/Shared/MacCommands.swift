@@ -209,7 +209,9 @@ struct MacCommands: Commands {
     }
 
     /// (U5a) View > Columns: each column of the list in front that can hide a tick, ticked while it shows - its words
-    /// as the list's header draws them, titled there - then Reset Columns, a button, under a divider.
+    /// as the list's header draws them, titled there - then Reset Columns, a button, under a divider. (U6c-1, App
+    /// Design's answer 5) And under Reset Columns, on a list whose default order has no column (Requests'), Default
+    /// Order - as its header's right-click has it.
     @ViewBuilder private func columnItems(_ state: MacMenu.State) -> some View {
         let sections = MacMenu.columns(state)
         ForEach(sections.columns, id: \.key) { (column: MacMenu.ColumnItem) in
@@ -218,6 +220,7 @@ struct MacCommands: Commands {
         }
         if !sections.columns.isEmpty { Divider() }
         button(sections.reset)
+        if let order = MacMenu.defaultOrder(state) { button(order) }
     }
 
     /// (U5a) A column of the list in front shown or hidden, through its own store - while View > Columns can be used
@@ -310,6 +313,9 @@ struct MacCommands: Commands {
         // (U5a) the list in front's widths back and every column it hid shown, through its own store
         case .resetColumns:
             MacRefresh.shared.columnsInFront?.reset()
+        // (U6c-1) the list in front's default order put back, as its header's right-click puts it back
+        case .defaultOrder:
+            MacRefresh.shared.columnsInFront?.defaultOrder()
         // (U6a, App Design's answer 6) a section as it was left - its pages kept, never popped (the tab chosen again
         // would pop them: not here) - and Search with the cursor in the sidebar's search, its words selected
         case .librarySection, .searchSection, .requestsSection, .settingsSection:
@@ -622,6 +628,9 @@ protocol MacColumnsMenu: AnyObject {
     func toggle(_ key: String)
     /// Reset Columns: its widths back and every column it hid shown.
     func reset()
+    /// (U6c-1) Default Order: its default order put back - on a list whose default has no column (`menu.defaultOrder`
+    /// says whether it has one); nothing on any other.
+    func defaultOrder()
 }
 
 /// (U4b) The album editor's page (Platform's `macEditorPage`, on MacAlbumEditor): known to the menus while it shows, as

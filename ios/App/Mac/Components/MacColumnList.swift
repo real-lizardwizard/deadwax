@@ -79,6 +79,21 @@ struct MacListColumn: Equatable {
 ///   Speed B holds: what's kept and the live drag change the widths, never the layout - `built` is made again only as
 ///   the rows' ids, their order or the headings change - so a drag redraws the rows on screen at their new widths and
 ///   builds nothing.
+/// - (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)"; u6c-build.md, App Design's answers of 5 Dec) Five
+///   things more a page may ask, each nothing unless it does - Requests' table, the one list that asks them:
+///   - `rowHeight`, its rows' height its own (Requests' 34 at Small), and `coverGrowth`, its cover's growth from Small
+///     that the name's least grows by (its 22 cover's).
+///   - `below`, a line under a row's cells inside the row (Requests' note, U2c): on the row's ground, selected,
+///     striped, lit and dimmed with it, part of its one element for VoiceOver - laid as wide as the columns before
+///     the buttons, and as tall as it is: the LazyVStack measures each row as it comes, never the layout.
+///   - `scrollsAtLeast`, its columns never squeezed: narrower than their least (MacColumns.leastTotal, hidden columns
+///     left out), its header and rows scroll sideways together - the header still put as the rows scroll down, and a
+///     sideways scroll letting the lit row go as any scroll does.
+///   - `dimmed`, a row dimmed whole, its ground and stripe with it.
+///   And one for every list (answer 10): the pointer's light lets go whenever the rows come, go or move
+///   (`layout.ids`) - written only while a row is lit (MacHover.clear). `MacListSort.defaultOrder`, an order with no
+///   column (Requests'): Default Order under Reset Columns in the header's right-click and View > Columns, dimmed while
+///   it's the order.
 struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View where Row.ID == String {
     let columns: [MacListColumn]
     let rows: [Row]
@@ -107,6 +122,20 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     /// (U6a) One more each time the page's Find hands it the keyboard (Return, ↓): focused, on its selection while it is
     /// listed, else on its first row (MacTable.entering).
     var focusAsked = 0
+    /// (U6c-1, answer 2) Its rows' height, its own (Requests' - MacRowSize.requestRowHeight, 34 at Small). nil: View >
+    /// Row Size's, as every list's.
+    var rowHeight: Double? = nil
+    /// (U6c-1, answer 2) Its cover's growth from Small, which the name's least grows by (Requests' 22 cover -
+    /// MacRowSize.requestCoverGrowth). nil: every list's (MacRowSize.coverGrowth).
+    var coverGrowth: Double? = nil
+    /// (U6c-1, answer 7) What a row draws under its cells, inside the row (Requests' note) - handed whether the row is
+    /// drawn selected - laid as wide as the columns before the buttons. nil (or nil for a row): its cells alone.
+    var below: ((Row, Bool) -> AnyView?)? = nil
+    /// (U6c-1, answer 8) Its columns never squeezed: a page narrower than their least scrolls its header and rows
+    /// sideways together. False: laid over the page's width, as every list.
+    var scrollsAtLeast = false
+    /// (U6c-1, answer 9) A row drawn dimmed, whole - its ground and stripe with it. nil: none.
+    var dimmed: ((Row) -> Bool)? = nil
     @Binding var selected: String?
     /// A row opened - Return, a double-click, VoiceOver's action.
     let open: (Row) -> Void
@@ -208,12 +237,19 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                     }
                 }
             }
+            // (U6c-1, answer 8) a list whose columns are never squeezed: laid over their least where the page is
+            // narrower, its header and rows scrolling sideways together - nothing for any other list
+            .modifier(MacListSideways(laid: scrollsAtLeast ? fit.total : nil, room: room.size))
         }
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
         .listKeys { (key: ListKey) -> KeyPress.Result in pressed(key, ids: layout.ids) }
         .onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in
+            // (U6c-1, App Design's answer 10) rows came, went or moved with no scroll to say so - a download arriving
+            // or finishing, Find narrowing, a new answer: the pointer's light lets go, the row now under it lighting as
+            // the pointer moves (MacHover writes only while a row is lit)
+            pointer.clear()
             let kept = MacTable.kept(selected, in: now)
             if kept != selected { selected = kept }
         }
@@ -285,17 +321,26 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         if offersHiding {
             front.told(key ?? "", columns: every, words: words)
         }
+        // (U6c-1, answer 5) and its Default Order, View > Columns' item under Reset Columns: none on a list whose order
+        // has no such item (every list but Requests)
+        if offersHiding {
+            let put = putsDefault
+            front.toldOrder(put == nil ? nil : sort?.sorted != nil, put: put)
+        }
         let shown = MacColumns.shown(every, hidden: hideable ? kept.hidden : [])
         let drawn = shown.map { (index: Int) -> MacColumns.Column in every[index] }
-        let grow = rowSize.coverGrowth
-        let base = MacColumns.widths(drawn, kept: kept, total: total, grow: grow)
+        let grow = coverGrowth ?? rowSize.coverGrowth
+        // (U6c-1, answer 8) a list whose columns are never squeezed: laid over their least where the page is narrower
+        let laid = scrollsAtLeast ? max(total, MacColumns.leastTotal(drawn, kept: kept, grow: grow)) : total
+        let base = MacColumns.widths(drawn, kept: kept, total: laid, grow: grow)
         let leasts = MacColumns.leasts(drawn, grow: grow)
         let mosts = MacColumns.mosts(drawn)
         let widths = drag.map { (now: MacColumnDrag) -> [Double] in
             MacColumns.dragged(base, rule: now.rule, by: now.by, leasts: leasts, mosts: mosts)
         } ?? base
         return MacColumnFit(shown: shown, drawn: drawn, kept: kept, base: base, widths: widths, leasts: leasts,
-                            mosts: mosts, drags: key == nil ? [] : MacColumns.drags(drawn), controls: controls)
+                            mosts: mosts, drags: key == nil ? [] : MacColumns.drags(drawn), controls: controls,
+                            total: laid)
     }
 
     // MARK: the header
@@ -396,6 +441,12 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
             }
             Button(MacMenu.Words.resetColumns.titled) { MacColumnStore.shared.reset(key) }
                 .disabled(!menu.kept)
+            // (U6c-1, App Design's answer 5) under it, on a list whose default order has no column (Requests'): the
+            // default put back - dimmed while it is the order
+            if let put = putsDefault {
+                Button(MacMenu.Words.defaultOrder.titled, action: put)
+                    .disabled(sort?.sorted == nil)
+            }
         }
     }
 
@@ -411,9 +462,24 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     private func sorts(_ index: Int) -> (() -> Void)? {
         guard let sort, sort.kinds[columns[index].key] != nil else { return nil }
         let column = columns[index].key
-        return {
+        return reordering { sort.clicked(column) }
+    }
+
+    /// (U6c-1, App Design's answer 5) Default Order, on a list whose default order has no column
+    /// (MacListSort.defaultOrder - Requests'): handed to the page, the selection brought into view as after a column's
+    /// click. nil on every other list.
+    private var putsDefault: (() -> Void)? {
+        guard let put = sort?.defaultOrder else { return nil }
+        return reordering(put)
+    }
+
+    /// (U5a, answer 12) An order chosen from the header - a column's click, or (U6c-1) Default Order: the rows' ids as
+    /// they are noted first, so the selection is brought into view once they're reordered (in a box of the list's own),
+    /// then the page chooses.
+    private func reordering(_ choose: @escaping () -> Void) -> () -> Void {
+        {
             if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids }
-            sort.clicked(column)
+            choose()
         }
     }
 
@@ -478,7 +544,9 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         }
         .font(Typeface.Mac.text(.base))
         .foregroundStyle(filled ? DWPalette.selt : DWPalette.head)
-        .frame(height: CGFloat(rowSize.rowHeight))
+        .frame(height: CGFloat(rowHeight ?? rowSize.rowHeight))
+        // (U6c-1, answer 7) what the page draws under the cells, inside the row - nothing unless it asks
+        .modifier(MacRowBelow(asked: below != nil, view: below?(row, filled), width: fit.span))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if filled {
@@ -502,6 +570,8 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
             }
         }
         .overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }
+        // (U6c-1, answer 9) the row dimmed whole, its ground and stripe with it - nothing unless the page asks
+        .modifier(MacRowDims(dims: dimmed?(row)))
         .contentShape(Rectangle())
         // (U6b) the pointer over the row, told to the list's MacHover alone - (its review) at every move, so a row a
         // scroll let go lights again as the pointer moves inside it; MacHover writes only a change
@@ -708,6 +778,9 @@ struct MacListClick {
 struct MacRowVoice {
     let label: String
     let actions: [MacRowAction]
+    /// (U6c-1, App Design's answer 15) A button to VoiceOver - true on every list's row, whose activation opens it;
+    /// Requests' only on a row whose activation does something (a done row, which opens).
+    var button = true
 }
 
 /// One of a row's actions to VoiceOver: the button's words, and what it does - in the tap, as the button's own.
@@ -719,7 +792,8 @@ struct MacRowAction: Identifiable {
 }
 
 /// How VoiceOver reads a row: its cells in order (`.combine`), as every list did before - or, with `voice`, as one
-/// element of its own words, its buttons its actions. A button either way, selected when it is; its action opens it.
+/// element of its own words, its buttons its actions. A button either way (but, U6c-1, a voice's that says it isn't),
+/// selected when it is; its action opens it.
 private struct MacRowVoicing: ViewModifier {
     let voice: MacRowVoice?
     let selected: Bool
@@ -730,7 +804,8 @@ private struct MacRowVoicing: ViewModifier {
             content
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(voice.label)
-                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAddTraits(voice.button ? (selected ? [.isButton, .isSelected] : .isButton)
+                                        : (selected ? .isSelected : []))
                 .accessibilityAction { open() }
                 .accessibilityActions {
                     ForEach(voice.actions) { (action: MacRowAction) in
@@ -833,6 +908,10 @@ struct MacListSort {
     let sorted: MacColumns.Sorted?
     /// A sortable column's header clicked, by its key: the page chooses the order.
     let clicked: (String) -> Void
+    /// (U6c-1, App Design's answer 5) A default order no column has (Requests' board order): Default Order under Reset
+    /// Columns - the header's right-click and View > Columns - putting it back, dimmed while `sorted` is nil. nil: no
+    /// such item, as every other list (a default with a column is put back from its header).
+    var defaultOrder: (() -> Void)? = nil
 }
 
 /// (U5a) A rule's drag while it runs (MacColumnList's gesture state): which rule, after which drawn column, and how far
@@ -857,11 +936,14 @@ private struct MacColumnFit {
     let drags: [Bool]
     /// The page's `controls` where they're drawn: a hidden column's place taken by the next.
     let controls: Set<Int>
+    /// (U6c-1) The width the columns are laid over: the page's - or, a list that scrolls sideways, their least where the
+    /// page is narrower.
+    let total: Double
     /// Each shown column's drawn place, by its index in the page's `columns`.
     private let places: [Int: Int]
 
     init(shown: [Int], drawn: [MacColumns.Column], kept: MacColumns.Kept, base: [Double], widths: [Double],
-         leasts: [Double], mosts: [Double], drags: [Bool], controls: Set<Int>) {
+         leasts: [Double], mosts: [Double], drags: [Bool], controls: Set<Int>, total: Double) {
         self.shown = shown
         self.drawn = drawn
         self.kept = kept
@@ -870,6 +952,7 @@ private struct MacColumnFit {
         self.leasts = leasts
         self.mosts = mosts
         self.drags = drags
+        self.total = total
         self.controls = Set(shown.indices.filter { (at: Int) -> Bool in controls.contains(shown[at]) })
         places = Dictionary(uniqueKeysWithValues: shown.enumerated().map { (at: Int, index: Int) -> (Int, Int) in
             (index, at)
@@ -895,6 +978,74 @@ private struct MacColumnFit {
     /// Whether the rule after the drawn column `rule` drags - none on a list with no key.
     func draggable(_ rule: Int) -> Bool {
         drags.indices.contains(rule) && drags[rule]
+    }
+
+    /// (U6c-1) The columns before the first column of buttons, as wide as they're drawn now (every column, on a list
+    /// with none): what a row's `below` is laid over - a hidden column's room given up with it.
+    var span: Double {
+        widths.prefix(controls.min() ?? widths.count).reduce(0, +)
+    }
+}
+
+/// (U6c-1, App Design's answer 8) A list whose columns are never squeezed (MacColumnList's `scrollsAtLeast` -
+/// Requests'): its header and rows laid over `laid` points in a horizontal scroll view the page's height - scrolling only
+/// while that's wider than the page - so they move sideways together, and the header stays put as the rows scroll down
+/// inside it. nil: the list as every other, no scroll view of its own.
+private struct MacListSideways: ViewModifier {
+    let laid: Double?
+    let room: CGSize
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let laid {
+            ScrollView(.horizontal) {
+                content
+                    .frame(width: CGFloat(laid), height: room.height)
+            }
+            .scrollDisabled(CGFloat(laid) <= room.width)
+        } else {
+            content
+        }
+    }
+}
+
+/// (U6c-1, App Design's answer 7) What a page draws under a row's cells, inside the row (MacColumnList's `below` -
+/// Requests' note): the row's cells, then the line laid as wide as the columns before the buttons - so it is on the row's
+/// ground, selected, striped, lit and dimmed with it, and inside its one element for VoiceOver. Asked, the row is always
+/// this stack - with or without a line - so a note coming or going never makes its cells again; not asked, the row as
+/// every list's.
+private struct MacRowBelow: ViewModifier {
+    let asked: Bool
+    let view: AnyView?
+    let width: Double
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if asked {
+            VStack(alignment: .leading, spacing: 0) {
+                content
+                if let view {
+                    view
+                        .frame(width: CGFloat(width), alignment: .leading)
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// (U6c-1, App Design's answer 9) A row dimmed whole (MacColumnList's `dimmed` - Requests' while it's being cancelled):
+/// its cells, its ground and its stripe, the selection's too - DWPalette.off, as Requests drew it. nil: the row as
+/// every list's.
+private struct MacRowDims: ViewModifier {
+    let dims: Bool?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let dims {
+            content
+                .opacity(dims ? DWPalette.off : 1)
+        } else {
+            content
+        }
     }
 }
 

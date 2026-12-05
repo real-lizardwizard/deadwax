@@ -182,7 +182,8 @@ def test_a_notice_that_is_the_error_is_drawn_once():
     page = flat(bare(source(MAC_PAGE)))
     progress = body(page, "@ViewBuilder private func progressCell(_ row: RequestRow) -> some View {")
     assert 'Text(row.problem ?? (row.noticeIsReason ? nil : reason) ?? "")' in progress
-    note = body(page, "private func rowNote(_ note: RequestNote, widths: [CGFloat], on: Bool) -> some View {")
+    #? (U6c-1) the note laid by the shared list (its `below`), so it takes no widths of its own
+    note = body(page, "private func rowNote(_ note: RequestNote, on: Bool) -> some View {")
     assert ".foregroundStyle(note.red ? DWPalette.redChipText : on ? DWPalette.selt : DWPalette.t2)" in note
     # Core: red only for the error; what VoiceOver hears says it once
     filter_ = flat(bare(core("RequestFilter.swift")))
@@ -272,34 +273,50 @@ def test_the_next_source_is_drawn_only_where_another_source_is_offered():
     for name in (CARDS, MAC_PAGE):
         code = bare(source(name))
         assert not re.search(r"\brow\.next\b(?!Peer)", code), name
-    assert "RequestNote.of(row, gets: server.access.can(.request))" in flat(bare(source(MAC_PAGE)))
+    #? (U6c-1) asked once for the table, as the row line asked it for each row
+    table = flat(bare(source(MAC_PAGE)))
+    assert "let gets = server.access.can(.request)" in table and "RequestNote.of(row, gets: gets)" in table
 
 
 # ----------------------------------------------------------------------------- the Mac's table
 
 def test_the_row_note_is_part_of_the_row_and_a_row_without_one_is_as_tall_as_before():
+    #? (U6c-1, App Design's answer 7 - notes/ios.md "Requests on the shared list (U6c-1)") the row is the shared list's
+    #? now (MacColumnList): its note the page's, given as the list's `below` - drawn under the cells inside the row
     page = flat(bare(source(MAC_PAGE)))
-    row = body(page, "private func rowLine(_ row: RequestRow, widths: [CGFloat], striped: Bool) -> some View {")
+    table = body(page, "private func table(_ board: RequestsView) -> some View {")
+    assert ("below: { (row: RequestRow, on: Bool) -> AnyView? in RequestNote.of(row, gets: gets).map "
+            "{ (note: RequestNote) -> AnyView in AnyView(rowNote(note, on: on)) } },") in table
+    shared = flat(bare(source("Mac/Components/MacColumnList.swift")))
+    row = body(shared, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {")
     # the cells' line as it was, at the row's height; the note under it only with something in it
-    assert ("return VStack(alignment: .leading, spacing: 0) { HStack(alignment: .firstTextBaseline, spacing: 0) {" in row)
-    assert (".frame(height: CGFloat(rowSize.requestRowHeight)) if let note { rowNote(note, widths: widths, on: on) } } "
-            ".foregroundStyle(on ? DWPalette.selt : DWPalette.head) .background {") in row
+    assert ".frame(height: CGFloat(rowHeight ?? rowSize.rowHeight)) .modifier(MacRowBelow(asked: below != nil, " \
+           "view: below?(row, filled), width: fit.span)) .frame(maxWidth: .infinity, alignment: .leading) .background {" in row
+    below = body(shared, "private struct MacRowBelow: ViewModifier {")
+    assert ("if asked { VStack(alignment: .leading, spacing: 0) { content if let view { view "
+            ".frame(width: CGFloat(width), alignment: .leading) } } } else { content }") in below
     # one selection, one stripe, one rule, one element: every one of them on the whole, after the note
-    after = row[row.index("rowNote(note, widths: widths, on: on) } }"):]
-    for part in ("Rectangle() .fill(DWPalette.selbg)", "MacPalette.rowStripe",
+    after = row[row.index(".modifier(MacRowBelow("):]
+    for part in ("Rectangle() .fill(DWPalette.selbg)", "MacRowGround(key: row.id, striped: striped, hover: pointer)",
                  ".overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }",
-                 ".onTapGesture { clicked(row, count: 1) }", ".accessibilityElement(children: .ignore)"):
+                 ".modifier(MacRowDims(dims: dimmed?(row)))",
+                 ".onTapGesture { click(MacTable.clicked(row.id, count: 1), row: row) }",
+                 ".modifier(MacRowVoicing(voice: voice?(row), selected: on) {"):
         assert part in after, part
-    assert ".accessibilityLabel(RequestSpoken.row(row, runs: server.access.seesDetail, gets: server.access.can(.request), " \
-           "note: openNote(row)))" in after
-    # the note: from the album's words to the end of the Speed column, the words' face at .s, wrapped whole - no
-    # height of its own, nothing cut
-    note = body(page, "private func rowNote(_ note: RequestNote, widths: [CGFloat], on: Bool) -> some View {")
+    assert ("return MacRowVoice(label: RequestSpoken.row(row, runs: server.access.seesDetail, gets: "
+            "server.access.can(.request), note: openNote(row)), actions: actions, button: row.opens != nil)") in page
+    # the note: from the album's words to a cell's 10 short of the buttons, the words' face at .s, wrapped whole - no
+    # height of its own, nothing cut - (U6c-1) as wide as the columns before the buttons (MacColumnFit.span), so a
+    # column hidden gives its room up; with every column shown its words' room is RequestColumns.noteWidth's, as before
+    # (MacRequestsListTests.theNotesRoomIsAsBeforeWithEveryColumnShown)
+    note = body(page, "private func rowNote(_ note: RequestNote, on: Bool) -> some View {")
     assert ".font(Typeface.Mac.text(.small)) .fixedSize(horizontal: false, vertical: true)" in note
-    assert ".frame(width: CGFloat(RequestColumns.noteWidth(columns, size: rowSize)), alignment: .leading)" in note
+    assert ".frame(maxWidth: .infinity, alignment: .leading)" in note
     assert ".padding(.leading, CGFloat(RequestColumns.noteLeading(rowSize)))" in note
+    assert ".padding(.trailing, CGFloat(RequestColumns.noteTrailing))" in note
     assert ".padding(.bottom, CGFloat(RequestColumns.noteBelow))" in note
     assert "lineLimit" not in note and "height" not in note.lower()
+    assert "widths.prefix(controls.min() ?? widths.count).reduce(0, +)" in body(shared, "var span: Double {")
     words = body(page, "private func nextWords(_ note: RequestNote, on: Bool) -> Text? {")
     assert "Text(words).foregroundStyle(on ? DWPalette.selt : DWPalette.text)" in words
     assert "Text(words).foregroundStyle(on ? DWPalette.selt : DWPalette.t2)" in words

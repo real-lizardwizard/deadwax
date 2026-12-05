@@ -16,6 +16,7 @@ CORE = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 COLUMN_LIST = APP / "Mac" / "Components" / "MacColumnList.swift"
 STORE = APP / "Mac" / "Components" / "MacColumnStore.swift"
 COMMANDS = APP / "Shared" / "MacCommands.swift"
+REQUESTS_PAGE = APP / "Mac" / "Requests" / "MacRequestsPage.swift"
 
 
 def code(path: Path) -> str:
@@ -79,6 +80,9 @@ LISTS = {
     "Mac/Manage/MacNeedsALook.swift": [('"needs-a-look"', False)],
     "Mac/Manage/MacPeoplePage.swift": [("Self.list", False)],
     "Mac/Search/MacGetPage.swift": [('"get"', False)],
+    #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") Requests' table moved onto the shared list, a browsing
+    #? list: keyed, every column but Album and the buttons hides
+    "Mac/Requests/MacRequestsPage.swift": [("Self.list", True)],
 }
 
 
@@ -95,6 +99,7 @@ def test_every_list_is_keyed_and_the_browsing_lists_hide_their_columns():
     files = mac_files()
     assert 'static let list = "playlists"' in files["Mac/Library/MacPlaylistsPage.swift"]
     assert 'static let list = "people"' in files["Mac/Manage/MacPeoplePage.swift"]
+    assert 'static let list = "requests"' in files["Mac/Requests/MacRequestsPage.swift"]
     assert ('private static func list(_ tab: MacDownloaded.Tab) -> String { "downloaded.\\(tab.rawValue)" }'
             in files["Mac/Settings/MacDownloadedPage.swift"])
     named = [key for calls in LISTS.values() for key, _ in calls if key.startswith('"')]
@@ -111,6 +116,8 @@ SORTED = {
     "Mac/Settings/MacDownloadedPage.swift": [("Self.list(tab)", "listSort(tab)"), ("Self.list(tab)", "listSort(tab)")],
     "Mac/Artist/MacArtistPage.swift": [('"artist.top"', None), ('"artist.most"', None),
                                        ('"artist.discography"', "listSort")],
+    #? (U6c-1, App Design's answer 4 of 5 Dec) and a sixth: Requests, its Album, Artist and From within each heading
+    "Mac/Requests/MacRequestsPage.swift": [("Self.list", "listSort")],
 }
 
 
@@ -153,6 +160,9 @@ ENUM_KEYS = {
                                        "album, artist, issues"),
     "Mac/Manage/MacPeoplePage.swift": (APP / "Mac" / "Manage" / "MacPeoplePage.swift", "enum Column: String",
                                        "person, role, lastSignedIn"),
+    #? (U6c-1) Requests' columns are Core's RequestColumns.Column, by raw value - the very keys its order is kept under
+    "Mac/Requests/MacRequestsPage.swift": (CORE / "RequestFilter.swift", "public enum Column: String",
+                                           "album, artist, from, progress, speed, actions"),
 }
 
 
@@ -181,7 +191,11 @@ def test_a_list_with_no_key_keeps_nothing_drags_nothing_and_hides_nothing():
     assert ("let kept = key.map { (list: String) -> MacColumns.Kept in MacColumnStore.shared.kept(list) } ?? "
             "MacColumns.Kept()") in fit
     assert "let shown = MacColumns.shown(every, hidden: hideable ? kept.hidden : [])" in fit
-    assert "let base = MacColumns.widths(drawn, kept: kept, total: total, grow: grow)" in fit
+    #? (U6c-1, answer 8) laid over `laid` - the page's width, `total`, on every list but one that asks
+    #? `scrollsAtLeast` (Requests'), where it is their least when the page is narrower
+    assert "let laid = scrollsAtLeast ? max(total, MacColumns.leastTotal(drawn, kept: kept, grow: grow)) : total" in fit
+    assert "let base = MacColumns.widths(drawn, kept: kept, total: laid, grow: grow)" in fit
+    assert "var scrollsAtLeast = false " in flat(columns)
     assert "drags: key == nil ? [] : MacColumns.drags(drawn)" in fit
     # with nothing kept the widths are MacTable's, as every list had them (MacColumnsTests holds the numbers)
     widths = flat(member(code(CORE / "MacColumns.swift"),
@@ -189,7 +203,9 @@ def test_a_list_with_no_key_keeps_nothing_drags_nothing_and_hides_nothing():
                          "[Double] {"))
     assert widths.startswith("guard kept.sized else { return MacTable.widths(columns.map(\\.width), total: total) }")
     # (answer 2) the leasts grow with the name's cover (Row Size's), never the header's own height
-    assert "let grow = rowSize.coverGrowth" in fit
+    #? (U6c-1, answer 2) the rows' size's - or a list's own cover's growth where it asks one (Requests' 22 cover)
+    assert "let grow = coverGrowth ?? rowSize.coverGrowth" in fit
+    assert "var coverGrowth: Double? = nil " in flat(columns)
     assert "let leasts = MacColumns.leasts(drawn, grow: grow)" in fit
 
 
@@ -228,9 +244,12 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
         if "MacColumnStore" in text:
             assert name in ("Mac/Components/MacColumnList.swift", "Mac/Components/MacColumnStore.swift",
                             "Mac/Library/MacPlaylistsPage.swift", "Mac/Manage/MacPeoplePage.swift",
-                            "Mac/Artist/MacArtistPage.swift", "Mac/Settings/MacDownloadedPage.swift"), name
+                            "Mac/Artist/MacArtistPage.swift", "Mac/Settings/MacDownloadedPage.swift",
+                            #? (U6c-1) Requests names its order out of sight too, as Playlists does
+                            "Mac/Requests/MacRequestsPage.swift"), name
     for page, read in ((ARTIST_PAGE, 'MacColumnStore.shared.kept("artist.discography").hidden'),
-                       (DOWNLOADED, "MacColumnStore.shared.kept(Self.list(tab)).hidden")):
+                       (DOWNLOADED, "MacColumnStore.shared.kept(Self.list(tab)).hidden"),
+                       (REQUESTS_PAGE, "MacColumnStore.shared.kept(Self.list).hidden")):
         assert code(page).count("MacColumnStore") == 1 and read in code(page), page.name
 
 
@@ -315,7 +334,10 @@ def test_the_sorted_column_draws_macoss_arrow():
     assert "guard let sort, sort.kinds[columns[index].key] != nil else { return nil }" in sorts
     # (its review) set only for a list in a box of its own - a list that flows in its page is the page's to scroll,
     # and nothing there would ever let go of it
-    assert "if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids } sort.clicked(column)" in sorts
+    #? (U6c-1) through `reordering`, which Default Order shares: the ids noted, then the page's own choice
+    assert "return reordering { sort.clicked(column) }" in sorts
+    reordering = flat(member(columns, "private func reordering(_ choose: @escaping () -> Void) -> () -> Void {"))
+    assert reordering == "{ if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids } choose() }"
     box = flat(member(columns, "@ViewBuilder private var box: some View {"))
     # - (U6b's review) the pointer's light let go first: the rows move with no scroll event
     assert (".onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in guard let from = sortedFrom else { "
@@ -352,7 +374,16 @@ def test_the_headers_right_click_hides_and_resets():
             }
             Button(MacMenu.Words.resetColumns.titled) { MacColumnStore.shared.reset(key) }
                 .disabled(!menu.kept)
+            if let put = putsDefault {
+                Button(MacMenu.Words.defaultOrder.titled, action: put)
+                    .disabled(sort?.sorted == nil)
+            }
         }""")
+    #? (U6c-1, App Design's answer 5 of 5 Dec) then Default Order, on a list whose default order has no column alone
+    #? (MacListSort.defaultOrder - Requests'), dimmed while it is the order - nothing on any other list
+    puts = flat(member(columns, "private var putsDefault: (() -> Void)? {"))
+    assert puts == "guard let put = sort?.defaultOrder else { return nil } return reordering(put)"
+    assert "var defaultOrder: (() -> Void)? = nil" in flat(member(columns, "struct MacListSort {"))
     # Reset Columns puts back the list's widths and shows every column it hid - never its order (answer 5)
     store = flat(member(code(STORE), "final class MacColumnStore {"))
     assert "func reset(_ list: String) { keep(MacColumns.Kept(), for: list) }" in store
@@ -408,7 +439,19 @@ def test_view_columns_is_the_list_in_fronts():
                 .disabled(!column.enabled)
         }
         if !sections.columns.isEmpty { Divider() }
-        button(sections.reset)""")
+        button(sections.reset)
+        if let order = MacMenu.defaultOrder(state) { button(order) }""")
+    #? (U6c-1, App Design's answer 5) Default Order mirrored under Reset Columns through the same hand-over: the front
+    #? told it with its columns, the menu's state reading it, its click the list's own
+    front = flat(member(code(STORE), "final class MacColumnsFront: MacColumnsMenu {"))
+    assert ("func toldOrder(_ offered: Bool?, put: (() -> Void)?) { if defaultOffered != offered { defaultOffered = "
+            "offered } putBack = put }") in front
+    assert "var menu = MacColumns.menu(columns, words: words, kept: MacColumnStore.shared.kept(list)) menu.defaultOrder = defaultOffered return menu" in front
+    assert "func defaultOrder() { putBack?() }" in front
+    fit = flat(member(columns, "private func fit(_ total: Double) -> MacColumnFit {"))
+    assert ("if offersHiding { let put = putsDefault front.toldOrder(put == nil ? nil : sort?.sorted != nil, put: put) }"
+            in fit)
+    assert "case .defaultOrder:\n            MacRefresh.shared.columnsInFront?.defaultOrder()" in code(COMMANDS)
     toggle = flat(member(code(COMMANDS), "private func toggle(_ column: String) {"))
     assert toggle == "guard MacMenu.columnsOpen(state) else { return } MacRefresh.shared.columnsInFront?.toggle(column)"
 
@@ -582,7 +625,8 @@ def test_every_list_is_sorted_once_and_everything_reads_the_one_sorted_list():
 def test_a_sort_in_flow_mode_leaves_the_page_where_it_is():
     # (App Design at U5a's heads-up) the discography flows in its page: a header's click there remembers no ids, so its
     # new order scrolls nothing - a box's list alone brings its selection back into view
-    assert ("if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids } sort.clicked(column)"
+    #? (U6c-1) the ids noted in `reordering`, which a header's click and Default Order share
+    assert ("if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids } choose()"
             in flat(code(COLUMN_LIST)))
     artist = code(ARTIST_PAGE)
     assert ('flow: flow(.discography), key: "artist.discography", hideable: true, sort: listSort, selected: $selected,'
@@ -603,15 +647,25 @@ def test_a_mac_only_order_writes_only_this_macs_keys():
         ARTIST_PAGE: "@AppStorage(MacListOrders.Discography.storageKey) private var macOrder = \"\"",
         DOWNLOADED: "@AppStorage(MacListOrders.Downloaded.storageKey) private var orders = \"\"",
         LIBRARY / "MacPlaylistsPage.swift": "@AppStorage(MacListOrders.Playlists.storageKey) private var orderKept = \"\"",
+        #? (U6c-1) and Requests' order, "" for the board's own
+        REQUESTS_PAGE: "@AppStorage(MacListOrders.Requests.storageKey) private var orderKept = \"\"",
     }
     for path, line in stores.items():
         text = code(path)
         assert text.count("@AppStorage(") == 1 and line in text, path.name
+        #? (U6c-1) Requests' page already read Cancel's confirmation from UserDefaults (U2c), before this order - the
+        #? one read it has, and nothing of the order's
+        if path == REQUESTS_PAGE:
+            assert re.findall(r"UserDefaults[^)]*\)", text) == [
+                "UserDefaults.standard.string(forKey: ConfirmCancel.storageKey)"], path.name
+            continue
         assert "UserDefaults" not in text, path.name
     core = code(CORE / "MacListOrders.swift")
     assert re.findall(r'public static let storageKey = "([^"]+)"', core) == [
         "deadwax-mac-albums-order", "deadwax-mac-artists-order", "deadwax-mac-artist-albums-order",
-        "deadwax-mac-downloaded-order", "deadwax-mac-playlists-order"]
+        "deadwax-mac-downloaded-order", "deadwax-mac-playlists-order",
+        #? (U6c-1) Requests', kept per Mac as the others
+        "deadwax-mac-requests-order"]
     assert "UserDefaults" not in core
     # the phone's models learn nothing of it
     for model in ("LibraryModel.swift", "ArtistsModel.swift"):
