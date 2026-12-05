@@ -3362,9 +3362,15 @@ median - 17.7% of its 21.3 ms; 4.089 ms on average (19.2%), 21.061 ms at worst (
   | 20f6526e (a cancelled run) | 14.1% | 6f1df9dc | 11.6% | 2950b7b5 | 11.1% |
   | d936d0d6 | 11.9% | 9d7ffdec | 11.3% | **71e88e45** | **17.7%** |
 
-  Lowest 10.2%, typical 11.6%, highest before 5 Dec 14.2%; 71e88e45's 17.7% the first over 15%. The worst block is
-  usually 2.4-5.7 ms, several at 11-17 ms, one at 39.8 ms (87c1ea07), 21.1 ms on 71e88e45: it isn't bounded, and
-  isn't judged.
+  Of these 27: lowest 10.2%, typical 11.6%, highest before 5 Dec 14.2%, and 71e88e45's 17.7% the only one over 15%.
+  The worst block is usually 2.4-5.7 ms, several at 11-17 ms, one at 39.8 ms (87c1ea07), 21.1 ms on 71e88e45: it isn't
+  bounded, and isn't judged. The table starts 27 Nov (UTC), after the earlier failure below, so 71e88e45's is the
+  second time this test has read over 15% on the runner, not the first.
+- **Once before, 14 Nov.** GitHub's run 43576041720, on ios 5aeb89a3 ("Merge Phase 4, slice 3: Download a
+  playlist..."), created 08:29Z on 14 Nov 2026: attempt 1's macos job failed in "The EQ's render, release build" at
+  EQRealTimeTests.swift:390, `medianShare → 0.15103515625 <= 0.15`, its line "3.222 ms a block's median - 15.1% of its
+  21.3 ms; 3.530 ms on average (16.5%), 7.445 ms at worst (300 crossfades)". Attempt 2 passed at 12.3% (2.615 ms).
+  back-home parked it then as the runner's speed, not the code, with "widen it if it flakes again".
 - **71e88e45's own EQ code on this M2: thirteen release runs (the coordinator's, 5 Dec)** - the measurement that pinned
   the red to the runner. `swift test -c release --filter EQRealTimeTests/theWorstCaseCostsLittleOfEachBlock` on a
   `git archive` copy of 71e88e45's ios/DeadwaxKit, through build-locked.sh, holding the lock for all thirteen, each
@@ -3411,6 +3417,10 @@ judged the same way (`silenceCostsNoMoreThanNoise`), which ran no mutation.
   render, nothing can make the render faster than it is. A render that really got slower is slower in every attempt,
   since each runs the same code over the same banks from a fresh start, so it still fails all three. What the best of
   three forgives is only a slowdown that isn't there on a second look.
+- **Not widened, though 14 Nov's note said to widen it if it flaked again.** It flaked again, and the bound stays at
+  15%, judged on the best of three instead. A wider bound would also let a render that really got slower through,
+  while the best of three still fails one that is slower in every attempt - the mutation below failed all three at
+  19.1-19.2%. On this M2 a bound of 20% would have passed that render twice as slow.
 
 **The mutation (run this time).** A render really twice as slow, made in the test alone (a temporary edit of
 EQRealTimeTests.swift, nothing under Sources): every counted block published a new bank and rendered, then published
