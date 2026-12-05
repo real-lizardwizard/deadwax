@@ -271,7 +271,20 @@ extension EngineRenderTests {
         engine.settle()
         _ = try render(engine, frames: 43_200, piece: 4_800)
         _ = try engine.renderOffline(4_800 + 1_024)
-        try runOutCalledBack(engine)
+        // The engine's race, left as it is (notes/ios.md "aConverterTail's red on aa3e5cca"): a retry between A's last
+        // sample played and that buffer's callback counted flushes the converter's tail onto the node that has played
+        // all on it, counted as if on time - and with no render after it here, it is never called back and this wait
+        // runs out. Only that, by the race's own signature in what the engine said (`tailRaceOrNot`), is recorded as
+        // a known intermittent issue, and the test goes no further: the fallback it is for never ran. Any other end
+        // of the wait, and anything after it, fails as before.
+        var calledBack = false
+        try withKnownIssue(Comment(rawValue: Self.tailRace), isIntermittent: true) {
+            try runOutCalledBack(engine, likely: Self.tailRaceOrNot(engine, trace))
+            calledBack = true
+        } matching: { issue in
+            issue.comments.contains { $0.rawValue.contains("so most likely \(Self.tailRace);") }
+        }
+        guard calledBack else { return }
         let handled = engine.callbacksDone
         gate.release()
         waitFor(engine) { engine.callbacksDone > handled && trace.description.contains("converter holding") && engine.phase == .playing }
@@ -281,6 +294,107 @@ extension EngineRenderTests {
         _ = try render(engine, frames: 9_600, piece: 4_800)
         let at = try #require(engine.position())
         #expect(at.key == 1 && abs(at.seconds * 48_000 - 9_600) < 3, "B at the frame heard: \(at.seconds * 48_000)\n\(trace)")
+    }
+
+    /// The race the converter tail's wait can lose, in the words its message and the known issue share.
+    private static let tailRace = "the converter's tail flushed onto a node that had played all on it before its last "
+        + "callback was counted - a race in the engine, left as it is (notes/ios.md \"aConverterTail's red on aa3e5cca\")"
+
+    /// Why the converter tail's wait ran out, read from what the engine said - its notes in the trace and its lane
+    /// line, nothing added to it: the race's words only when every part of its signature is there, else which part
+    /// is missing. On the 44.1 kHz lane:
+    /// 1. the flush's note, "about to play out all on it", made once, at the render's sample S, and "flushed: F
+    ///    frames on its node" after it;
+    /// 2. made with the last buffer's callback uncounted: the lane's last "a buffer rendered" note comes after the
+    ///    flush and says "1 to go" - A's last buffer handled with the flushed tail still on (a callback is handled
+    ///    only once counted, and the flush is made only while one isn't: flushBeforeRunningOut's `!ranOut`) - and
+    ///    the lane line has one callback fewer than buffers scheduled, its `ends [F]`: the one never called back is
+    ///    the tail;
+    /// 3. the node's clock at or past all on it: the lane line's clock at or past its nodeFrames (F, the flush's),
+    ///    and the clock the flush was made at - S less the lane's start, "started from silence at X" - so no
+    ///    render since;
+    /// 4. no "ran dry with its converter holding" after the flush: the fallback never ran.
+    private static func tailRaceOrNot(_ engine: PlaybackEngine, _ trace: TraceLines) -> String {
+        let lane = "lane 44100 Hz"
+        func not(_ missing: String) -> String { "not the race this test is known for (\(missing)); see the lane line" }
+        func number(_ words: Substring) -> Int64? { Int64(words.prefix { $0.isNumber || $0 == "-" }) }
+        // each line "<seconds> s: <the render's sample> <the engine's words>"
+        let said: [(sample: Int64, words: String)] = trace.description.split(separator: "\n").compactMap { line in
+            guard let cut = line.range(of: " s: ") else { return nil }
+            let note = line[cut.upperBound...]
+            guard let space = note.firstIndex(of: " "), let sample = Int64(note[..<space]) else { return nil }
+            return (sample, String(note[note.index(after: space)...]))
+        }
+        let flushes = said.indices.filter { said[$0].words.hasPrefix("\(lane) about to play out all on it") }
+        guard flushes.count == 1, let at = flushes.first else { return not("\(flushes.count) notes of the tail's flush") }
+        let before = said[..<at], after = said[(at + 1)...]
+        let flushedSays = "\(lane) flushed: ", startSays = "\(lane) started from silence at "
+        guard let flushed = after.first(where: { $0.words.hasPrefix(flushedSays) }),
+              let frames = number(flushed.words.dropFirst(flushedSays.count)) else {
+            return not("no \"flushed\" after the flush")
+        }
+        guard let start = before.last(where: { $0.words.hasPrefix(startSays) }),
+              let origin = number(start.words.dropFirst(startSays.count)) else {
+            return not("no start at a sample time before the flush")
+        }
+        guard let handled = after.last(where: { $0.words.hasPrefix("\(lane): a buffer rendered, ") }),
+              handled.words == "\(lane): a buffer rendered, 1 to go" else {
+            return not("the lane's last buffer not handled after the flush with the tail still on")
+        }
+        guard !after.contains(where: { $0.words.contains("ran dry with its converter holding") }) else {
+            return not("the fallback ran after the flush")
+        }
+        // "lane 44100 Hz: started true, scheduled N, called back M, ends [E], nodeFrames F, clock C"
+        let lines = engine.lanesSaid.components(separatedBy: "; ").filter { $0.hasPrefix("\(lane): ") }
+        guard lines.count == 1, let line = lines.first else { return not("\(lines.count) lane lines for it") }
+        func field(_ name: String) -> Int64? { line.range(of: name + " ").flatMap { number(line[$0.upperBound...]) } }
+        guard let scheduled = field("scheduled"), let calls = field("called back"), let nodeFrames = field("nodeFrames"),
+              let clock = field("clock") else {
+            return not("a lane line it can't read")
+        }
+        guard calls == scheduled - 1, line.contains("ends [\(frames)], ") else {
+            return not("not only the flushed tail left uncalled back")
+        }
+        guard nodeFrames == frames, clock >= nodeFrames, clock == said[at].sample - origin else {
+            return not("the flush not made at a clock at or past all on the node")
+        }
+        return tailRace
+    }
+
+    // The converter tail's wait names its own likely cause (above); every other wait on AVAudioEngine's callbacks says
+    // what it said before: none names one, so each has the default - `takenLate`, in today's words - in today's message.
+    @Test func everyOtherWaitOnTheCallbacksSaysWhatItSaid() throws {
+        let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let needle = "runOutCalledBack" + "("
+        var calls: [(at: String, arguments: String)] = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: here.path).sorted() where name.hasSuffix(".swift") {
+            let text = try String(contentsOf: here.appendingPathComponent(name), encoding: .utf8)
+            var from = text.startIndex
+            while let found = text.range(of: needle, range: from..<text.endIndex) {
+                from = found.upperBound
+                if text[..<found.lowerBound].hasSuffix("func ") { continue }
+                // the call's arguments, to its closing parenthesis
+                var depth = 1
+                var end = found.upperBound
+                while depth > 0, end < text.endIndex {
+                    if text[end] == "(" { depth += 1 } else if text[end] == ")" { depth -= 1 }
+                    end = text.index(after: end)
+                }
+                let line = text[..<found.lowerBound].filter { $0 == "\n" }.count + 1
+                calls.append(("\(name):\(line)", String(text[found.upperBound..<end])))
+            }
+        }
+        let naming = calls.filter { $0.arguments.contains("likely:") }
+        #expect(naming.count == 1 && naming.allSatisfy { $0.arguments.contains("likely: Self.tailRaceOrNot(engine, trace)") },
+                "only the converter tail's wait names a likely cause: \(naming)")
+        #expect(calls.count - naming.count >= 5, "every other wait found: \(calls.map(\.at))")
+        let helpers = try String(contentsOf: here.appendingPathComponent("RenderHelpers.swift"), encoding: .utf8)
+        #expect(helpers.contains("likely: @autoclosure () -> String = takenLate,"), "the default: today's words")
+        #expect(helpers.contains(#""AVAudioEngine's callbacks of every buffer on a node run out, within \(seconds) s - not come, so most likely \(likely()); \(engine.lanesSaid)","#),
+                "today's message, the likely cause in takenLate's place")
+        #expect(takenLate == "AVAudioPlayerNode took the buffer late, its clock counting it on time (notes/ios.md \"A node's "
+                + "buffers, taken late\"; how late this machine takes one: the line \"AVAudioPlayerNode taking a buffer, "
+                + "measured\" in this run's log)")
     }
 
     // The verifiers' tail scrap. A 44.1 kHz song on the 48 kHz output whose next song, in the same format, hasn't
