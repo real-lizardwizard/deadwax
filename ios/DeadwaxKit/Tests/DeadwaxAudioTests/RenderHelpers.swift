@@ -104,15 +104,16 @@ func completionsHandled(_ engine: PlaybackEngine, seconds: Double = 5,
 /// once, before the callbacks came - not held, as the engine is built to do, and B laid over A's end
 /// (notes/ios.md "A node's buffers, taken late").
 /// `likely` is the message's likely cause - `takenLate` unless a test knows its own (the converter tail's race,
-/// notes/ios.md "aConverterTail's red on aa3e5cca"), read only once the wait has run out.
-func runOutCalledBack(_ engine: PlaybackEngine, seconds: Double = 5, likely: @autoclosure () -> String = takenLate,
+/// notes/ios.md "aConverterTail's red on aa3e5cca"), asked only once the wait has run out, and given the one reading
+/// of `lanesSaid` the message ends with.
+func runOutCalledBack(_ engine: PlaybackEngine, seconds: Double = 5, likely: (_ lanes: String) -> String = { _ in takenLate },
                       sourceLocation: SourceLocation = #_sourceLocation) throws {
     let until = Date().addingTimeInterval(seconds)
     while !engine.runOutCalledBack, Date() < until { Thread.sleep(forTimeInterval: 0.001) }
     // No render comes while this waits, so a buffer the node took late - its clock past it, its audio a render
     // behind - is never called back: that, unless the test holds AVAudioEngine's callbacks off itself (callbackLag)
     try #require(engine.runOutCalledBack,
-                 "AVAudioEngine's callbacks of every buffer on a node run out, within \(seconds) s - not come, so most likely \(likely()); \(engine.lanesSaid)",
+                 "AVAudioEngine's callbacks of every buffer on a node run out, within \(seconds) s - not come, so most likely \({ lanes in "\(likely(lanes)); \(lanes)" }(engine.lanesSaid))",
                  sourceLocation: sourceLocation)
 }
 

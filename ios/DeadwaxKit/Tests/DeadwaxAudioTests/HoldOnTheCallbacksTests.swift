@@ -279,7 +279,7 @@ extension EngineRenderTests {
         // of the wait, and anything after it, fails as before.
         var calledBack = false
         try withKnownIssue(Comment(rawValue: Self.tailRace), isIntermittent: true) {
-            try runOutCalledBack(engine, likely: Self.tailRaceOrNot(engine, trace))
+            try runOutCalledBack(engine, likely: { Self.tailRaceOrNot($0, trace) })
             calledBack = true
         } matching: { issue in
             issue.comments.contains { $0.rawValue.contains("so most likely \(Self.tailRace);") }
@@ -301,8 +301,8 @@ extension EngineRenderTests {
         + "callback was counted - a race in the engine, left as it is (notes/ios.md \"aConverterTail's red on aa3e5cca\")"
 
     /// Why the converter tail's wait ran out, read from what the engine said - its notes in the trace and its lane
-    /// line, nothing added to it: the race's words only when every part of its signature is there, else which part
-    /// is missing. On the 44.1 kHz lane:
+    /// line (`lanes`, the message's own reading of it), nothing added to it: the race's words only when every part
+    /// of its signature is there, else which part is missing. On the 44.1 kHz lane, the only lane:
     /// 1. the flush's note, "about to play out all on it", made once, at the render's sample S, and "flushed: F
     ///    frames on its node" after it;
     /// 2. made with the last buffer's callback uncounted: the lane's last "a buffer rendered" note comes after the
@@ -314,7 +314,7 @@ extension EngineRenderTests {
     ///    and the clock the flush was made at - S less the lane's start, "started from silence at X" - so no
     ///    render since;
     /// 4. no "ran dry with its converter holding" after the flush: the fallback never ran.
-    private static func tailRaceOrNot(_ engine: PlaybackEngine, _ trace: TraceLines) -> String {
+    private static func tailRaceOrNot(_ lanes: String, _ trace: TraceLines) -> String {
         let lane = "lane 44100 Hz"
         func not(_ missing: String) -> String { "not the race this test is known for (\(missing)); see the lane line" }
         func number(_ words: Substring) -> Int64? { Int64(words.prefix { $0.isNumber || $0 == "-" }) }
@@ -344,9 +344,11 @@ extension EngineRenderTests {
         guard !after.contains(where: { $0.words.contains("ran dry with its converter holding") }) else {
             return not("the fallback ran after the flush")
         }
-        // "lane 44100 Hz: started true, scheduled N, called back M, ends [E], nodeFrames F, clock C"
-        let lines = engine.lanesSaid.components(separatedBy: "; ").filter { $0.hasPrefix("\(lane): ") }
-        guard lines.count == 1, let line = lines.first else { return not("\(lines.count) lane lines for it") }
+        // "lane 44100 Hz: started true, scheduled N, called back M, ends [E], nodeFrames F, clock C", the only lane
+        let lines = lanes.components(separatedBy: "; ")
+        guard lines.count == 1, let line = lines.first, line.hasPrefix("\(lane): ") else {
+            return not("\(lines.count) lanes, not the 44.1 kHz lane alone")
+        }
         func field(_ name: String) -> Int64? { line.range(of: name + " ").flatMap { number(line[$0.upperBound...]) } }
         guard let scheduled = field("scheduled"), let calls = field("called back"), let nodeFrames = field("nodeFrames"),
               let clock = field("clock") else {
@@ -385,13 +387,14 @@ extension EngineRenderTests {
             }
         }
         let naming = calls.filter { $0.arguments.contains("likely:") }
-        #expect(naming.count == 1 && naming.allSatisfy { $0.arguments.contains("likely: Self.tailRaceOrNot(engine, trace)") },
-                "only the converter tail's wait names a likely cause: \(naming)")
+        #expect(naming.count == 1 && naming.allSatisfy {
+            $0.arguments.contains("likely: { Self.tailRaceOrNot($0, trace) }")
+        }, "only the converter tail's wait names a likely cause: \(naming)")
         #expect(calls.count - naming.count >= 5, "every other wait found: \(calls.map(\.at))")
         let helpers = try String(contentsOf: here.appendingPathComponent("RenderHelpers.swift"), encoding: .utf8)
-        #expect(helpers.contains("likely: @autoclosure () -> String = takenLate,"), "the default: today's words")
-        #expect(helpers.contains(#""AVAudioEngine's callbacks of every buffer on a node run out, within \(seconds) s - not come, so most likely \(likely()); \(engine.lanesSaid)","#),
-                "today's message, the likely cause in takenLate's place")
+        #expect(helpers.contains("likely: (_ lanes: String) -> String = { _ in takenLate },"), "the default: today's words")
+        #expect(helpers.contains(#""AVAudioEngine's callbacks of every buffer on a node run out, within \(seconds) s - not come, so most likely \({ lanes in "\(likely(lanes)); \(lanes)" }(engine.lanesSaid))","#),
+                "today's message, the likely cause in takenLate's place, the lanes read once")
         #expect(takenLate == "AVAudioPlayerNode took the buffer late, its clock counting it on time (notes/ios.md \"A node's "
                 + "buffers, taken late\"; how late this machine takes one: the line \"AVAudioPlayerNode taking a buffer, "
                 + "measured\" in this run's log)")
