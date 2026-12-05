@@ -322,8 +322,9 @@ def test_the_macs_table_is_the_drawings():
         assert line in code, line
     page = flat(bare(source(MAC_PAGE)))
     #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") the strip, the headings, the stripes and the selected
-    #? line are the shared list's now (MacColumnList), every Mac list's - drawn as Requests drew them, so held there
-    shared = flat(bare(source("Mac/Components/MacColumnList.swift")))
+    #? line are the shared list's now (MacColumnList), every Mac list's - drawn as Requests drew them, so held there -
+    #? (U6c-2) the strip and its rules in the shared header, where they moved line for line (MacColumnHeader)
+    shared = flat(bare(source("Mac/Components/MacColumnList.swift") + source("Mac/Components/MacColumnHeader.swift")))
     # the columns' strip (.cols: 24 tall, its gradient, the frame's rule, its labels 11.5 semibold, a rule after each)
     cols = mac_look.rule(".cols")
     assert (cols["height"], cols["font-size"], cols["font-weight"]) == ("24px", "11.5px", "600")

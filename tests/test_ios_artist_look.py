@@ -598,18 +598,25 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? rowSize.rowHeight`, then `.modifier(MacRowBelow(asked: below != nil, ...))` and `.modifier(MacRowDims(dims:
 #? dimmed?(row)))` - each the content itself, and View > Row Size's height, on every list that asks no `rowHeight`,
 #? `below` or `dimmed` (its pin before, ff26b972843f21d2). Only Requests asks any of them (the loop below), and each
-#? hook's default was mutated in turn and caught (the commit says by which test).
+#? hook's default was mutated in turn and caught (the commit says by which test). (Search's columns, U6c-2, 5 Dec) The
+#? header moved, line for line, into MacColumnHeader.swift - shared there so Search's table, which keeps its own drawing
+#? of its rows, takes the very same header - and is digested there: the same digest as before the move (its body
+#? untouched, `private` dropped from its declaration alone), the box, a heading and the row's drawing untouched in
+#? MacColumnList (tests/test_ios_mac_columns.py holds the forwarders that keep the box's and the section's lines as they
+#? were, and every moved part's lines where they are now).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
+COLUMN_HEADER = "Mac/Components/MacColumnHeader.swift"
 COLUMN_LIST_PARTS = {"box": "1ce8671c1435fd79", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
                      "line": "866679aa6ceb25ea"}
 
 
-def column_list_parts(text: str) -> dict:
+def column_list_parts(text: str, header: str) -> dict:
     import hashlib
     code = phone_look.bare(text)
+    shared = phone_look.bare(header)
 
-    def inner(opening: str) -> str:
-        whole = body(code, opening)
+    def inner(opening: str, within: str = code) -> str:
+        whole = body(within, opening)
         return whole[whole.index("{", len(opening) - 1) + 1:-1]
 
     def digest(part: str) -> str:
@@ -618,12 +625,15 @@ def column_list_parts(text: str) -> dict:
     line = code[code.index("private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"):]
     line = line[:line.index(".contentShape(Rectangle())") + len(".contentShape(Rectangle())")]
     return {"box": digest(inner("    @ViewBuilder private var box: some View {")),
-            "header": digest(inner("private func header(_ fit: MacColumnFit) -> some View {")),
+            "header": digest(inner("    func header(_ fit: MacColumnFit) -> some View {", shared)),
             "heading": digest(inner("private func heading(_ title: String) -> some View {")), "line": digest(line)}
 
 
 def test_every_other_list_draws_as_before():
-    assert column_list_parts(source(COLUMN_LIST)) == COLUMN_LIST_PARTS
+    assert column_list_parts(source(COLUMN_LIST), source(COLUMN_HEADER)) == COLUMN_LIST_PARTS
+    #? (U6c-2) one header, the shared one's - MacColumnList draws it through its forwarder (test_ios_mac_columns.py's
+    #? test_every_list_draws_the_shared_header_built_from_its_own_asks)
+    assert phone_look.bare(source(COLUMN_HEADER)).count("    func header(_ fit: MacColumnFit) -> some View {") == 1
     columns = flat(bare(source(COLUMN_LIST)))
     assert "var body: some View { if let flow { flowing(flow) } else { box } }" in columns
     # the three asks are nothing unless a page asks them - and only the artist's page and an album's do - (U4b) and
@@ -652,7 +662,7 @@ def test_every_other_list_draws_as_before():
     assert "let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on " in columns
     for path in sorted((APP / "Mac").rglob("*.swift")):
         name = str(path.relative_to(APP))
-        if name in (COLUMN_LIST, MAC_PAGE):
+        if name in (COLUMN_LIST, COLUMN_HEADER, MAC_PAGE):
             continue
         code = flat(bare(path.read_text(encoding="utf-8")))
         for call in re.findall(r"MacColumnList\(.*?\) \{", code):

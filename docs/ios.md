@@ -382,14 +382,17 @@ menus and keys, and these differences.
   lights the tile, and a double-click there opens nothing; a dimmed album (not on this Mac while deadwax can't be
   reached) doesn't light in Grid, though List lights it. With VoiceOver on, a tile's action opens its album or artist,
   as before. **Under the pointer** a list's row lights faintly - never the lit one, never a disc's or a group's
-  heading; Search's table, the event log and Library care's tables don't light yet - as do the
+  heading, and Search's table's rows too (since 5 Dec); the event log and Library care's tables don't light yet - as do the
   sidebar's rows and a tile's name; a button's face lifts a shade (never one that's on, like Info's while its panel is
   open, nor a dimmed one); the player's keys, the Grid | List switch and the headings don't change. A row (or a button)
   scrolled out from under a still pointer should not stay lit - check 960 - nor should one when the rows of a list in
-  its own box change under a still pointer (Find narrowing them, a download arriving or finishing in Requests), and
+  its own box change under a still pointer (Find narrowing them, a download arriving or finishing in Requests, another
+  kind or new words on Search), and
   the row then under the pointer lights as the pointer moves. On an artist's page, whose lists run down the page,
   a row arriving under a still pointer while the page is still loading can leave the old row lit until the pointer
-  moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a
+  moves. On Search's table the same can happen when rows are pushed along by something that isn't a row - a note
+  appearing above them (your library can't be reached, or a search went wrong), or a song's albums opening above the
+  pointer - until the pointer moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a
   song's, an album's artist in Albums and Downloaded, in any list, or on a Grid tile, and in Requests a download's
   artist and who it's from - and its whole name shows, however narrow its column. Grid or List is kept on this Mac,
   apart from the phone's. How many albums (or artists) and songs (or albums - each counted once) are listed, and "1
@@ -675,8 +678,8 @@ The rest of the differences:
   columns beside its line, each at the width it had when you let go - so even in a squeezed list the line stays within
   a few points of where you let it go - and a column the window squeezed that you didn't drag is never kept at its
   squeezed width. **Hiding a column**:
-  on Albums, Artists, Playlists, Downloaded, an album's songs, a playlist's songs, an artist's Albums and Requests,
-  right-click the headings for every titled column but the name, each ticked while it shows - untick one to hide it,
+  on Albums, Artists, Playlists, Downloaded, an album's songs, a playlist's songs, an artist's Albums, Requests and
+  Search, right-click the headings for every titled column but the name, each ticked while it shows - untick one to hide it,
   the others taking its room - then **Reset Columns** under a line. **View > Columns** has the same for the list on
   the page in
   front. **Reset Columns** puts that list's widths back and shows every column it hid - only that list's, and never
@@ -689,6 +692,14 @@ The rest of the differences:
   so beside the side panel it scrolls, and hiding From and Speed makes it fit. While the table is scrolling sideways,
   a drag of the line beside Album keeps Album as wide as you let it go. Where the table fits its page, Album takes
   whatever room the other columns leave. A column you widen stays that wide, so a narrower window may then scroll.
+  **Search**'s table is one of these lists too since 5 Dec: its lines drag (never beside its buttons), and every
+  column but Name and the buttons hides - **Kind**, **Artist**, **Year** and **In Your Library** - staying hidden
+  however wide the window. In a narrow window or beside the side panel the year, then the kind, then the artist still
+  make room, at the widths you've left them - so a column you widened makes the next give way sooner - and come back
+  once there's room; one left out for room isn't offered in the right-click or View > Columns until it's back, as on
+  Playlists. Once its page is narrower than Name at its least and the other columns shown at the widths they have -
+  about 530 with nothing widened, In Your Library counting at its 200 - it scrolls sideways as Requests' table does.
+  Search stays ranked: its headings don't sort, and a click on one does nothing.
   With VoiceOver on, each heading is read on its own, and a column that sizes can be widened or narrowed 10 points at
   a time with VoiceOver's adjust (as a slider's).
 - **Sorting from the headings.** On Albums, Artists, Playlists, Downloaded (each tab) and an artist's Albums, click
@@ -723,7 +734,7 @@ The rest of the differences:
   its arrow. While its column is hidden, an order no Sort pop-up on the page says - this Mac's own on an artist's
   Albums with no Sort showing, any but the one they start with on Downloaded, Playlists and Requests - is named at the
   end of the status bar: "Sorted by Size, largest first". The other lists - an album's or a playlist's songs, Top Songs,
-  Your Most Played, Edit album's lists, Get, Needs a look and People - don't sort from their headings. With VoiceOver
+  Your Most Played, Edit album's lists, Get, Needs a look, People and Search's table - don't sort from their headings. With VoiceOver
   on, a heading that sorts is read as a heading and a button, the sorted one with its order ("sorted, newest first").
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
   typed (Artist images, a playlist's Edit), Escape asks too. Where Close doesn't ask, Escape does nothing
@@ -2268,9 +2279,16 @@ toolbar is narrow), and **Search Soulseek by Hand…** (with Get albums), which 
 toolbar's Artist field. The table's columns are **Name**, **Kind**, **Artist**, **Year** and **In Your Library**, then
 each row's buttons - **Play** (a song whose album is in), **Open** (one of yours) or **Get** (an album you don't have:
 its page, where Get the album is); Top results and each section are a heading row. In a narrow window, or beside the side panel, the year, then the kind,
-then the artist make room, so nothing scrolls sideways. Click a row to select it, double-click it (or press Return)
-for its first button, ↑ ↓ Home and End to move; a right-click is its •••. The status bar counts what's shown, and how
-much of it is in your library.
+then the artist make room: with the columns as they come, nothing then scrolls sideways. The lines between the
+headings drag and every column but Name and the buttons hides, as on Albums - kept on this Mac, so a column you widen
+makes the next give way sooner (see **Columns** in [The Mac app](#the-mac-app)) - but the headings don't sort: the
+results stay ranked. A column you widen stays that wide, so a narrower window may then scroll sideways: In Your
+Library widened to 330 in a window 880 wide makes the table scroll a little beside the side panel at 1280. If you
+widen Name while the table is scrolling sideways, it stays that wide too. On a wider window that can leave less room,
+so the year, then the kind, then the artist may give way sooner. Drag the line beside Name again, or choose **Reset
+Columns**, to let it go. Click a row to select it, double-click it (or press Return) for its first button, ↑ ↓ Home
+and End to move; a right-click is its •••. A row lights faintly under the pointer. The status bar counts what's shown, and how much of it is in your
+library.
 
 **The list is drawn once for the words, and nothing moves under your finger.** Your library answers in a
 fraction of a second and MusicBrainz in a second or more, so the list comes in steps, as the web app's
@@ -10210,7 +10228,7 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
   the pointer next moves. Then with a row lit, change View > Row Size, click a column heading to sort, and press ↓
   until the list scrolls: the row that lit lets go each time. Then rest the pointer on a row of Albums in List and
   type in Find so the rows under the still pointer change: the row that lit lets go too (any change of the rows of a
-  list in its own box lets it go now). Two are **not** handled, and are asked here plainly: resize the window so
+  list in its own box lets it go now - on Search's table too, since 982, for another kind or new words). Two are **not** handled, and are asked here plainly: resize the window so
   Albums' Grid reflows under a still pointer - say whether a tile's name stays lit until the pointer moves (it may:
   nothing tells the light the tiles moved); and open an artist's page and rest the pointer on a row of its albums,
   Top Songs or Most Played while the page is still loading - when a row arrives above it, the old row can stay lit
@@ -10233,9 +10251,10 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
   the pointer passes, the stripes showing again behind it - never the lit row, never a disc's or a group's heading (an
   album's discs). The same on Artists, Playlists, Downloaded, an album's songs, a playlist, an artist's lists, Get's
   tracklist, Edit album's folders, Release and Tags, Needs a look and People, Requests' table (since its table moved
-  onto the shared list: 967), on the sidebar's rows and pins (not its Library, Pinned, Playlists and Manage headings,
-  not the row you're on) and on a Grid tile's name (not its cover). **Not yet lit**, and as before: Search's table,
-  the event log and Library care's tables, and the side panel's Queue - say if any of them lights. The toolbar's
+  onto the shared list: 967), Search's table (since it took the shared list's headings and row ground: 982), on the
+  sidebar's rows and pins (not its Library, Pinned, Playlists and Manage headings, not the row you're on) and on a
+  Grid tile's name (not its cover). **Not yet lit**, and as before: the event log and Library care's tables, and the
+  side panel's Queue - say if any of them lights. The toolbar's
   buttons, a dialog's and a sheet's - the purple and the red too - lift a shade under the pointer; a dimmed one
   doesn't, and a toolbar button that's on (Queue, Lyrics, Info with its panel open) keeps its look. The player's keys,
   Grid | List and the column headings don't change. A tile
@@ -10350,6 +10369,78 @@ come and go, are only seen on James's Mac.
   Requests sideways part of the way, then drag the line between Artist and From (or From and Progress) slowly
   across. Say what happens: does the line stay under the pointer as you drag? Does the table itself move sideways
   while you drag - or does only the line move? Let go: does the line stay where you let it go?
+
+#### Search's columns (982-991)
+
+Search's table on the Mac now has the headings every other Mac list has, and its rows light as theirs do: its column
+lines drag, its columns hide, and a column's width is kept on this Mac - but its headings don't sort, so the results
+stay ranked (see **Columns** in [The Mac app](#the-mac-app), and **On the Mac** in [Search](#search)). The rows are
+still Search's own, the phone's list drawn as a table, so everything a row does is as before. Any deadwax; the Mac on
+macOS 15 or later; a window 1280 wide or more. Search for something with plenty of results (an artist with albums in
+your library and more on MusicBrainz, such as "portishead"), on All. **Not verified anywhere yet**: none of this has
+run on a Mac - the builds compile and the tests read the source, but how the headings drag, hide and give way, and how
+the rows light, are only seen on James's Mac.
+
+- **982 Drag and hide.** **Not done yet.** Drag the line between Name and Kind: both change width as you drag, and
+  stay where you let go; the lines between Kind, Artist, Year and In Your Library drag too, and none beside the
+  buttons. Right-click the headings: **Kind**, **Artist**, **Year** and **In Your Library**, each ticked, then a line
+  and **Reset Columns** - no Default Order. Untick Kind: it goes and Name takes the room. Open **View > Columns**: the
+  same, Kind unticked. Tick Kind back from there: it returns. **Reset Columns** puts the widths back and shows every
+  column. Hide Year, then quit and reopen: Year is still hidden, and a width you dragged is as you left it.
+- **983 A hidden column stays hidden.** **Not done yet.** Hide In Your Library, then make the window as wide as the
+  screen: it stays hidden, and Name takes its room. Show it again from the headings' right-click.
+- **984 Giving way, and coming back.** **Not done yet.** In a window 1280 wide, every column shows. Make the window
+  880 wide: the year, then the kind, then the artist give way, leaving Name, In Your Library and the buttons, and
+  nothing scrolls sideways. Widen it again: they come back, the artist first. Back at 1280, open the side panel (Info,
+  ⌘I): the same three give way; close it: they're back. At 880, right-click the headings and open View > Columns:
+  only In Your Library is offered (and any column you hid, unticked) - not the three away for room. Then, at 1280
+  with the panel closed, drag the line between Name and Kind about 80 to the left - Kind widens - and narrow the
+  window slowly: the year gives way about 80 points sooner than before, as a column you widen keeps its width.
+  **Reset Columns**. Then Name held: in a window 880 wide, drag the line between Name and In Your Library about 80 to
+  the left (In Your Library widens). Widen the window to 1280 and open the side panel: the table scrolls sideways a
+  little. Drag the same line about 80 to the right and let go: Name stays that wide. Close the panel and narrow the
+  window slowly: the year gives way at a window about 1185 wide, where with Name not held it went at about 1105.
+  That's the app doing what it should - Name is kept as wide as you let it go while the table scrolled. Drag
+  the line between Name and Kind a little (or choose **Reset Columns**): Name is let go, and the year comes back.
+  **Reset Columns** afterwards.
+- **985 A click on a heading does nothing.** **Not done yet.** Click **Name**, **Kind**, **Year** and **In Your
+  Library**: no arrow, and the rows don't move - Top results first, then each section, as ranked. The status bar
+  names no order.
+- **986 Rows light, and let go.** **Not done yet.** Move the pointer down the table: each row lights faintly as the
+  pointer passes, the stripes showing again behind it - never the selected row, never Top Results or a section's
+  heading, never a "Searching…" line. Open a song's albums with its triangle: each album under it lights too. Rest the pointer on a row and scroll with the wheel without moving it: the row that lit doesn't stay
+  lit. Click in the sidebar's search, rest the pointer on a row so it lights, and type other words without moving
+  the pointer: as the new results come in, the lit row lets go, and moving the pointer lights the one now under
+  it. With a row lit, press ↓ until the table scrolls, then change **View > Row Size**: it lets go each time. Say if a
+  row stays lit after the rows moved under it - except when a note appears above the rows or a song's albums open
+  above the pointer: the old row can stay lit then until the pointer moves, as the guide says.
+- **987 Top results, a song's albums and the buttons, as before.** **Not done yet.** Top results first, then Artists,
+  Albums and Songs, each with its heading; a MusicBrainz song's triangle opens its albums under it, in by a cover's
+  width. **Play** plays at once, in the click; **Open** opens your album or artist; **Get** opens the page of an album
+  you don't have. Double-click a row away from its buttons: its first button's. Double-click a button: only that
+  button's. A right-click is the row's •••; a click on a cover opens it full size. **Search Soulseek by Hand…**, the
+  kinds and the status bar's counts are as before.
+- **988 The keys, as before.** **Not done yet.** Click a row, then type the first letters of another row's name
+  quickly: that row is selected. Escape: it's let go. Select a row and click the empty space under the last row: let
+  go. In the sidebar's search, press ↓ (or Return once results are in): the first row is selected and ↑ ↓ Home End
+  move from there.
+- **989 Sideways, past the least.** **Not done yet.** Open the side panel (Info, ⌘I) and narrow the window until
+  Search scrolls sideways - once Name at its least, In Your Library and the buttons no longer fit (about 530 points of
+  page at Small with nothing widened; if the window won't go that narrow, first widen In Your Library by dragging the
+  line between Name and it to the left): the headings and the rows scroll together, and scrolling down keeps the
+  headings put, as before. Rest the pointer on a row so it lights, and scroll sideways without moving it: the row lets
+  go, as it does for a scroll down. Scroll part of the way sideways, then drag the line between Name and In Your
+  Library slowly about 40 to the right. Say what happens: does the line stay under the pointer as you drag? Does the
+  table itself move sideways while you drag - or does only the line move? Let go: it stays where you let it go and
+  doesn't jump back. Close the panel: the table fits again. Say if the line ever jumps back after you let go. Then,
+  with the panel closed, search for something with a long list of results (an artist with many albums and songs, on
+  All), scroll down a way, and drag a column line slowly back and forth: say whether the line keeps up with the
+  pointer, or lags behind it. **Reset Columns** afterwards.
+- **990 VoiceOver.** **Not done yet.** With VoiceOver on (⌘F5): each heading is read on its own - Name, Kind, Artist,
+  Year, In Your Library - as a heading, not a button; on Kind, VoiceOver's adjust widens or narrows it 10 points at a
+  time. Each row is read as before, its buttons its actions.
+- **991 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): Search is as
+  before - the chips, the list, its rows and what a tap on each does - nothing on a phone changes.
 
 ## What it can't do yet
 

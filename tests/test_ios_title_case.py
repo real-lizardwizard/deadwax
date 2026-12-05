@@ -55,11 +55,14 @@ TITLE_ONCE = [
     ("EQ/EQPagePieces.swift", "struct EQListHead", "Text(legend.titled)"),
     ("EQ/EQPagePieces.swift", "struct EQCheckedGroup", "Text(legend.titled)"),
     ("EQ/EQScreen.swift", "struct EQButtonWords", "Text(words.titled)"),
-    ("Mac/Components/MacColumnList.swift", "struct MacColumnList", "Text(columns[index].title.titled)"),
-    # the column headings drawn by hand, outside MacColumnList: Search's and the Event log's
+    #? (U6c-2) every list's column headings drawn by the shared header, where MacColumnList's header moved line for
+    #? line (MacColumnHeader)
+    ("Mac/Components/MacColumnHeader.swift", "struct MacColumnHeader", "Text(columns[index].title.titled)"),
+    # the column headings drawn by hand, outside MacColumnList: the Event log's
     #? (U6c-1) Requests' no more: its table is on the shared list, its headings MacColumnList's (above), handed
     #? RequestColumns.title through MacListColumn - a titled site still (tests/fixtures/ios_titled_sites.txt)
-    ("Mac/Search/MacSearchPage.swift", "private func header(", "Text(SearchTable.title(column).titled)"),
+    #? (U6c-2) and Search's no more: its strip is the shared header (above), handed SearchTable.title through
+    #? MacListColumn - a titled site still, as Requests'
     ("Mac/Manage/MacEventLogPage.swift", "private struct MacLogHeader", "Text(EventLog.columns[index].titled)"),
     ("Mac/Components/MacFolderTabs.swift", "struct MacFolderTabs", "Text(words(tab).titled)"),
     ("Phone/PhoneStrip.swift", "struct PhoneStrip", "Text(words(option).titled)"),

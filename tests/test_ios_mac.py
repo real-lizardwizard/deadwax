@@ -604,7 +604,9 @@ QUEUE_RIGHT_CLICKS = {"UpNext/UpNextScreen.swift": r"removeItem\(row, at: index,
 EDITOR_RIGHT_CLICKS = {"Mac/Edit/MacFolderList.swift": r"MacFolderRowItems\(album: album, host: host\)"}
 #? (U5a, App Design's answers 5 and 6 of 4 Dec - notes/ios.md "Columns that drag (U5a)") a list's header: the columns
 #? that can hide, each a tick, then Reset Columns - MacColumnList's own, every list's with a key (tests/test_ios_mac_columns)
-COLUMN_RIGHT_CLICKS = {"Mac/Components/MacColumnList.swift": r"columnsMenu\(\)"}
+#? - (U6c-2) drawn by the shared header, MacColumnHeader, where the header moved line for line: every list's, and
+#? Search's table's
+COLUMN_RIGHT_CLICKS = {"Mac/Components/MacColumnHeader.swift": r"columnsMenu\(\)"}
 
 
 def test_a_right_click_is_the_menus_own_items():
