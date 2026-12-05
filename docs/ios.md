@@ -382,11 +382,14 @@ menus and keys, and these differences.
   lights the tile, and a double-click there opens nothing; a dimmed album (not on this Mac while deadwax can't be
   reached) doesn't light in Grid, though List lights it. With VoiceOver on, a tile's action opens its album or artist,
   as before. **Under the pointer** a list's row lights faintly - never the lit one, never a disc's or a group's
-  heading - as do the sidebar's rows and a tile's name; a button's face lifts a shade (never one that's on, like Info's
-  while its panel is open, nor a dimmed one); the player's keys, the Grid | List switch and the headings don't change. A
-  row scrolled out from under a still pointer doesn't stay lit. **Rest the pointer on a name** - an album's, an
-  artist's, a playlist's, a song's, in any list, or on a Grid tile - and its whole name shows, however narrow its
-  column. Grid or List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or albums - each counted
+  heading; Search's and Requests' tables, the event log and Library care's tables don't light yet - as do the
+  sidebar's rows and a tile's name; a button's face lifts a shade (never one that's on, like Info's while its panel is
+  open, nor a dimmed one); the player's keys, the Grid | List switch and the headings don't change. A row (or a button)
+  scrolled out from under a still pointer should not stay lit - check 960 - and the row then under the pointer lights
+  as the pointer moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a song's, an album's
+  artist in Albums and Downloaded, in any list, or on a Grid tile - and its whole name shows, however narrow its
+  column. Grid or List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or
+  albums - each counted
   once) are listed, and "1 selected", are in the status bar along the foot. **Playlists** is a list in columns too:
   **Playlist**, **Songs**, **Length**, **Whose** ("Yours", the owner's name, or "From a file"), **Changed** (Last
   played's words) and **On This Mac** (a chip once it's downloaded, else how far its download has got) - yours first,
@@ -10153,15 +10156,21 @@ Mac on macOS 15 or later; any account; a window 1280 wide or more. **Not verifie
 on a Mac - the builds compile and the tests read the source, but whether Catalyst hands a scroll to the window (960's
 clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a tile are only seen on James's Mac.
 
-- **960 Scrolling, as before, and no row left lit.** **Not done yet.** Scroll every kind of list with the mouse's wheel
-  and with two fingers on the trackpad - Albums and Artists in List and in Grid, a long album, a playlist, an
-  artist's page, Search's and Requests' tables, Downloaded, the event log, the sidebar, the side panel's Queue,
-  Lyrics and Info, Edit album's folder list and its tabs, and a wide table scrolled sideways: each scrolls exactly as
-  before, momentum and all. Then rest the pointer on a row of Albums in List (it lights faintly) and scroll with the
-  wheel without moving the pointer: the row that lit doesn't stay lit as it moves away - none is lit, or the one now
-  under the pointer is. Move the pointer a little: the row under it lights. The same starting the scroll over a lit
-  row, on a trackpad, in the sidebar and on a Grid tile's name. Say if a row stays lit after it has scrolled away -
-  then the honest fallback is that it clears as the pointer next moves.
+- **960 Scrolling, as before, and no row left lit.** **Not done yet.** Scroll every kind of list with the mouse's
+  wheel and with two fingers on the trackpad - Albums and Artists in List and in Grid, a long album, a playlist, an
+  artist's page, Search's and Requests' tables, Downloaded, the event log, the sidebar, the side panel's Queue, Lyrics
+  and Info, Edit album's folder list and its tabs, and a wide table scrolled sideways: each scrolls exactly as before,
+  momentum and all. Then rest the pointer on a row of Albums in List (it lights faintly) and scroll with the wheel
+  without moving the pointer: the row that lit doesn't stay lit as it moves away - none is lit, or the one now under
+  the pointer is. Move the pointer a little, still inside that row: the row under it lights. The same starting the
+  scroll over a lit row, on a trackpad, at the very top and bottom of a list, on a short list, in the sidebar, on a
+  Grid tile's name, and over a lifted button on a page that scrolls (it lets its lift go, and lifts again as the
+  pointer moves). Say if a row stays lit after it has scrolled away - then the honest fallback is that it clears as
+  the pointer next moves. Then with a row lit, change View > Row Size, click a column heading to sort, and press ↓
+  until the list scrolls: the row that lit lets go each time. Two are **not** handled, and are asked here plainly:
+  type in Find so the rows under a still pointer change, and resize the window so Albums' Grid reflows under a still
+  pointer - say whether a row or a tile's name stays lit until the pointer moves (it may: nothing tells the light the
+  rows moved).
 - **961 Grid selects.** **Not done yet.** Albums in Grid. Click an album's name: it's lit as drawn - its name and
   artist in purple on the lit row's purple, its cover's edge purple - Info shows it, the status bar says "1 selected",
   and the toolbar's Play plays it once its songs have come. Double-click the name: the album opens, once (Back
@@ -10176,17 +10185,21 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
   name and line in purple, the circle's edge purple) and Play plays their albums; a double-click on the name opens
   their page; a click on the picture opens it full size; a right-click is Pin or Unpin and leaves the lit artist lit.
 - **964 Rows and buttons light.** **Not done yet.** Move the pointer down Albums in List: each row lights faintly as
-  the pointer passes, the stripes showing again behind it - never the lit row, never a disc's or a group's heading
-  (an album's discs). The same on every list, on the sidebar's rows and pins (not its Library, Pinned, Playlists and
-  Manage headings, not the row you're on) and on a Grid tile's name (not its cover). The toolbar's buttons, a dialog's
-  and a sheet's - the purple and the red too - lift a shade under the pointer; a dimmed one doesn't, and a toolbar
-  button that's on (Queue, Lyrics, Info with its panel open) keeps its look. The player's keys, Grid | List and the
-  column headings don't change. A tile still shows its ▶ as before.
+  the pointer passes, the stripes showing again behind it - never the lit row, never a disc's or a group's heading (an
+  album's discs). The same on Artists, Playlists, Downloaded, an album's songs, a playlist, an artist's lists, Get's
+  tracklist, Edit album's folders, Release and Tags, Needs a look and People, on the sidebar's rows and pins (not its
+  Library, Pinned, Playlists and Manage headings, not the row you're on) and on a Grid tile's name (not its cover).
+  **Not yet lit**, and as before: Search's table, Requests' table, the event log and Library care's tables, and the
+  side panel's Queue - say if any of them lights. The toolbar's buttons, a dialog's and a sheet's - the purple and the
+  red too - lift a shade under the pointer; a dimmed one doesn't, and a toolbar button that's on (Queue, Lyrics, Info
+  with its panel open) keeps its look. The player's keys, Grid | List and the column headings don't change. A tile
+  still shows its ▶ as before.
 - **965 Tooltips.** **Not done yet.** Narrow Albums' Album column until a title is cut short and rest the pointer on
-  it: the whole title shows. The same on Artists, Playlists, Downloaded (both tabs), a playlist (a song's title, its
-  artist, its album), an album's songs (a title, and an artist where it differs from the album's) and the Grid tiles -
-  an album tile shows its album's name anywhere on its name and artist (and the cover's own "Show Cover Full Screen"
-  on the cover; say if the name shows there instead), an artist tile on their name.
+  it: the whole title shows. The same on its Artist column, Artists, Playlists, Downloaded (both tabs, and the Albums
+  tab's Artist column), a playlist (a song's title, its artist, its album), an album's songs (a title, and an artist
+  where it differs from the album's) and the Grid tiles - an album tile shows its album's name anywhere on its name
+  and artist (and the cover's own "Show Cover Full Screen" on the cover; say if the name shows there instead), an
+  artist tile on their name.
 - **966 VoiceOver, and the phones.** **Not done yet.** With VoiceOver on (⌘F5), in Albums' Grid: a tile is read as
   before and activating it (VO-Space) opens the album; click an album's name with the mouse - say whether it opens the
   album or lights it (with VoiceOver on it should open, as before; if it lights it, VoiceOver's state isn't reaching

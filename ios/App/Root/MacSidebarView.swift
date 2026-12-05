@@ -182,7 +182,8 @@ struct MacSidebarView: View {
                 // (U6b) the pointer's faint ground while it is over the row (.nav:hover)
                 .background { MacNavGround(key: AnyHashable(pin.id), hover: pointer) }
                 .contentShape(Rectangle())
-                .onHover { (inside: Bool) -> Void in pointer.over(AnyHashable(pin.id), inside) }
+                // (U6b's review) at every move: lit again after a scroll as the pointer moves inside it
+                .onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(AnyHashable(pin.id), phase) }
         }
         .buttonStyle(.plain)
         .opacity(pin.pending ? DWPalette.off : 1)
@@ -322,7 +323,8 @@ struct MacSidebarView: View {
                 }
             }
             .contentShape(Rectangle())
-            .onHover { (inside: Bool) -> Void in pointer.over(AnyHashable(each), inside) }
+            // (U6b's review) at every move: lit again after a scroll as the pointer moves inside it
+            .onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(AnyHashable(each), phase) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenRow(each, words: words ?? MacSidebar.label(each)))

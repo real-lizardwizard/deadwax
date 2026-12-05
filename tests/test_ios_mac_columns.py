@@ -317,9 +317,10 @@ def test_the_sorted_column_draws_macoss_arrow():
     # and nothing there would ever let go of it
     assert "if flow == nil { sortedFrom = built.layouts.layout(rows, lines: lines).ids } sort.clicked(column)" in sorts
     box = flat(member(columns, "@ViewBuilder private var box: some View {"))
+    # - (U6b's review) the pointer's light let go first: the rows move with no scroll event
     assert (".onChange(of: layout.ids) { (_: [String], now: [String]) -> Void in guard let from = sortedFrom else { "
             "return } sortedFrom = nil guard MacColumns.reordered(from, now), let selected else { return } "
-            "proxy.scrollTo(selected) }") in box
+            "pointer.clear() proxy.scrollTo(selected) }") in box
     # (its review) a click whose order left the rows as they were lets go of it, so a later answer reordering the same
     # rows never scrolls
     assert (".onChange(of: sort?.sorted) { (_: MacColumns.Sorted?, _: MacColumns.Sorted?) -> Void in if sortedFrom == "

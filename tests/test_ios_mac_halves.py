@@ -198,8 +198,12 @@ def mac_halves() -> dict[str, str]:
 #? pointer (`.btn:hover`, `.btn.pri:hover`, `.btn.red:hover` - DWPointerOver's `.onHover`, `lifted` never while dimmed,
 #? `.on` unchanged), its red's face split into a Mac half that lifts and the phone's as it was; the phone's path is held
 #? unchanged by tests/test_ios_mac_pointer.py (its pin before, 05ac2b1f28675581).
+#? (4 Dec, U6b's review) DWButtonStyle re-pinned on purpose: DWPointerOver's Mac branch hears the pointer at every move
+#? (`.onContinuousHover`, writing `over` only as it changes) and lets a lift go at the next scroll (Platform's
+#? `scrollLetsGo`, `self` on the iPhone); its phone branch, `content`, and the phone's path are as they were
+#? (test_the_phones_button_is_as_it_was, unchanged) - its pin before, 2403c5e50ceddc1f.
 PINNED = {
-    "Look/DWButtonStyle.swift": "2403c5e50ceddc1f",
+    "Look/DWButtonStyle.swift": "caef27f60198bb4d",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
     "Look/DWChip.swift": "cf86e3708a29bfc1",
     "Look/DWCorners.swift": "83374adce74fcc79",

@@ -327,6 +327,8 @@ struct MacAlbumsPage: View {
             case 1:
                 HStack(spacing: 4) {
                     Text(album.artist ?? "")
+                        // (U6b's review, Q12) the whole artist under the pointer, however narrow the column
+                        .help(album.artist ?? "")
                     // the download mark at the artist's end, as the rows before R2 had it
                     if let mark = DownloadWords.mark(download) {
                         DownloadMark(mark: mark, fraction: DownloadWords.Mark.fraction(download),

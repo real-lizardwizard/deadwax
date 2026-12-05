@@ -34536,8 +34536,11 @@ MacPlaylistsPage's name; MacDownloadedPage's album and song names; MacPlaylistPa
 title and artist (test_every_name_has_its_tooltip). **Not as written**: the album tile's `.help` is on the whole tile,
 from MacAlbumsPage (LibraryTile is phone-shared, and condition 1 allows only the `selected` lines in it), so the name
 shows over the artist line too; over the cover, the cover's own help (MacCoverClick's "Show Cover Full Screen", nested
-inside) is meant to win - assumed; over an empty face that help is "" and whether the name shows there is unseen (check
-965). Whether VoiceOver reads a title twice (the tooltip as a hint) is check 966.
+inside) is meant to win - assumed. Over an empty face the cover's help is still set (MacTileCover's
+`.help(CoverViewerWords.help(for:))` is unconditional), but its overlay takes no hit there (`.allowsHitTesting(opens)`),
+so what shows over an empty face is unseen (check 965). (Corrected in its review's fix round: this said the cover's help
+was "" there - FullSizeClick's, a list row's cover, not the tile's.) Whether VoiceOver reads a title twice (the tooltip
+as a hint) is check 966. Since the fix round, Albums' Artist column and Downloaded's (the Albums tab) have theirs too.
 
 ### Left over (named, not built)
 
@@ -34545,11 +34548,23 @@ inside) is meant to win - assumed; over an empty face that help is "" and whethe
   double-click there opens nothing - it opened the album before (U7a's checks 858, 861 changed with it).
 - A dimmed tile (not on this Mac while deadwax can't be reached) can't be selected in Grid (LibraryTile's Button is
   disabled); List selects its row.
-- A click just beside an artist's circle selects the artist; a double-click there opens nothing (not the words).
+- A click just beside an artist's circle selects the artist; a double-click there opens nothing (not the words) -
+  accepted by App Design in the review.
 - The Library's Downloaded Grid on the Mac (AlbumsScreen, the phone's page) and Similar Artists still open on a click.
 - Grid has no arrows, Return or type to select; switching Grid to List doesn't scroll to the selection.
 - VoiceOver isn't told a tile is selected (no `.isSelected` trait on the tile).
-- Buttons have no scroll-clear: a button under a still pointer as its list scrolls keeps its lift until the pointer moves.
+- (Its review) Rows the pointer lit that move with no scroll event and no `scrollTo` of the list's own: Find narrowing
+  the rows under a still pointer, and the Grid reflowing as the window is resized. The light stays on its key until the
+  pointer moves - accepted by App Design, asked plainly in check 960, and not chased: no per-frame reading of a
+  position, no layout observation.
+- (Its review) Four tables don't light: Search's table, Requests' table, the event log and Library care's tables. Each
+  draws its own `.row` rows (MacPalette.rowStripe), not MacColumnList's; the canvas's `.row:hover` covers every row,
+  so these four are behind it (check 964 names them). Whether Search and Requests move onto the shared list is a
+  question App Design is putting to James. The side panel's Queue (the phone-shared UpNextScreen's rows) doesn't light
+  either.
+- (Its review) LibraryTiles.swift's comment on `.tileCoverOpens` (:80-81) still says the name and artist under the
+  cover open the album: stale on the Albums Grid since U6b (they select; a double-click opens), still true on the
+  Library's Downloaded Grid. Left untouched: condition 1 allows only the `selected` lines in that phone-shared file.
 
 ### Tests
 
@@ -34587,4 +34602,58 @@ and both builds again, succeeded; every sim on Node 22.23.4, 100, none failed.
 **Not verified:** nothing ran on a Mac or a phone - the builds compile and the tests read the source. Unseen: whether
 Catalyst offers scroll events to a window's recognizer (960), whether the scroll is untouched on every list (960),
 how the Button's clicks and the double-click land together (961, 963), the tooltips' order over the cover (965), and
-VoiceOver's state on the Mac and a tooltip read twice (966).
+VoiceOver's state on the Mac and a tooltip read twice (966). Since its review: whether `onContinuousHover` lights the
+row again as the pointer moves inside it after a scroll, whether a lifted button lets go at a scroll, and what Find's
+narrowing and the Grid's reflow leave lit (960).
+
+### Its review: the fix round (4 Dec)
+
+The review found sound, and kept as it was: the scroll recognizer against every condition, the phone's button path
+(its digest recomputed against aa3e5cca), Grid's click, Speed B (`line()` writes the hover and never reads it; three
+layout calls), the re-pins and dw.css. App Design ruled on the rest, James's to overrule; one commit on 73db9bdc:
+
+1. **A row lights again under a still pointer.** `.onHover` says only coming and going: once a scroll let a row's
+   ground go, moving inside the same row never lit it again - at a list's top or bottom, on a short list, a nudge, the
+   sidebar. MacColumnList's rows, the sidebar's rows and pins, and the Mac's buttons (DWPointerOver's Mac branch) now
+   hear `.onContinuousHover`. MacHover's new `over(_:_ phase:)` goes through the guarded `over(_:_ inside:)`, so a
+   move over the row already lit writes nothing; DWPointerOver writes `over` only as it changes. Speed B holds:
+   `line()` only writes (`pointer.over(row.id, phase)`), never reads a key, and makes no layout -
+   test_the_pointer_makes_no_layout_and_redraws_no_line reads `line()`'s body ("pointer" twice: told and handed to the
+   ground; "Hover" twice: the modifier and its phase; no `.key`, no `.onHover`), the three `built.layouts.layout(`,
+   MacHover's two `over`s, `clear()` and its four writes, and every Swift file for a key read outside the grounds.
+2. **A lit row the list moves itself lets go.** `MacHover.clear()` before each of MacColumnList's three
+   `proxy.scrollTo` (its selection brought into view - a click, a key; Row Size; a header's sort): rows that move with
+   no scroll event. The box's digest re-pinned with the reason beside it (test_ios_artist_look.py);
+   test_a_row_the_list_moves_itself_lets_go holds the three, and the two tests that read a scroll whole now read its
+   clear (test_the_row_selected_stays_in_view_as_the_size_changes, test_the_sorted_column_draws_macoss_arrow). Find's
+   narrowing and the Grid's reflow are left over (above).
+3. **Tooltips on the two Artist columns** - Albums' and Downloaded's Albums tab - in test_every_name_has_its_tooltip.
+4. **Check 964 names the lists that light**, and the four tables (and the Queue) that don't.
+5. **A lifted button lets go at the next scroll**, as a row does: MacScrollLetsGo is internal, and Platform gains
+   `scrollLetsGo(_:_:)` - the Mac half `modifier(MacScrollLetsGo(lit: lit, letGo: letGo))`, the iPhone half `self` -
+   which DWPointerOver's Mac branch lays on (`.scrollLetsGo(over) { over = false }`), so App/Look names only
+   Platform's helper. DWButtonStyle's mac-halves pin moved (the reason beside it); test_the_phones_button_is_as_it_was
+   is unchanged and passes.
+
+And: the tooltip paragraph's claim about an empty face corrected (above); docs/ios.md's "doesn't stay lit" made
+check 960's; MacCoverClick.swift's Mac-only comments say the words select on the Albums and Artists Grids (Similar
+Artists and the Library's Downloaded still open on a click); LibraryTiles.swift's stale comment left (above).
+
+**Mutations**, each applied alone, run, and restored byte for byte; each caught by the test named:
+- (1) a row back on `.onHover`, MacHover's phase form writing at every move, and a line reading the key in its hover:
+  test_the_pointer_makes_no_layout_and_redraws_no_line; a sidebar row and a sidebar pin back on `.onHover`:
+  test_never_the_row_selected_nor_a_heading; a button writing `over` at every move:
+  test_the_mac_lifts_each_kind_but_on_never_while_dimmed;
+- (2) the sort's scroll without its clear: test_a_row_the_list_moves_itself_lets_go; `clear()` writing when nothing is
+  lit: test_the_pointer_makes_no_layout_and_redraws_no_line;
+- (3) Albums' and Downloaded's Artist columns each without its tooltip: test_every_name_has_its_tooltip;
+- (5) a lifted button kept through a scroll (no `scrollLetsGo`), and the iPhone's `scrollLetsGo` doing something:
+  test_the_mac_lifts_each_kind_but_on_never_while_dimmed; DWButtonStyle naming MacScrollLetsGo itself: that test and
+  test_ios_mac_reach.py's two; the phone's button branch hearing it: test_the_phones_button_is_as_it_was.
+
+**Checks run** before the commit: swift test (DeadwaxKit) 2888 tests in 286 suites, 168 in 21 (6 known issues, as
+before) and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release build (arm64) succeeded, one
+warning each (AppIntents' metadata, as before); check_project.py ok; pyflakes clean; the full pytest 7070 passed, 1
+skipped and 1 failed - test_ios_mac_columns.py's test_the_sorted_column_draws_macoss_arrow, which reads the sort's
+scroll whole and now meets its `pointer.clear()` - its assertion taken to the new line (a test-only change), and that
+file again, 23 passed; every sim on Node 22.23.4, 100, none failed.

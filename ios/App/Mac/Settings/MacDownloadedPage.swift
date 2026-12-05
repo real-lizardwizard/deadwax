@@ -383,6 +383,8 @@ struct MacDownloadedPage: View {
         case .artist:
             Text(row.album?.artist ?? "")
                 .foregroundStyle(DWPalette.t2)
+                // (U6b's review, Q12) the whole artist under the pointer, however narrow the column
+                .help(row.album?.artist ?? "")
         case .songs:
             Text(row.songs)
                 .font(Typeface.Mac.mono(.small))

@@ -181,12 +181,15 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                     }
                     .onChange(of: selected) { (_: String?, now: String?) -> Void in
                         guard let now else { return }
+                        // (U6b's review) rows moved with no scroll event: the pointer's light lets go
+                        pointer.clear()
                         proxy.scrollTo(now)
                     }
                     // (the Mac's Row Size, after review) rows taller or shorter move the one selected: brought back
                     // into view
                     .onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in
                         guard let selected else { return }
+                        pointer.clear()
                         proxy.scrollTo(selected)
                     }
                     // (U5a, answer 12) after the list's own header was clicked, the selection brought into view once
@@ -195,6 +198,7 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                         guard let from = sortedFrom else { return }
                         sortedFrom = nil
                         guard MacColumns.reordered(from, now), let selected else { return }
+                        pointer.clear()
                         proxy.scrollTo(selected)
                     }
                     // (its review) a click whose order left the rows as they were: nothing waits for them, so a later
@@ -499,8 +503,9 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         }
         .overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }
         .contentShape(Rectangle())
-        // (U6b) the pointer over the row, told to the list's MacHover alone
-        .onHover { (inside: Bool) -> Void in pointer.over(row.id, inside) }
+        // (U6b) the pointer over the row, told to the list's MacHover alone - (its review) at every move, so a row a
+        // scroll let go lights again as the pointer moves inside it; MacHover writes only a change
+        .onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(row.id, phase) }
         .onTapGesture {
             click(MacTable.clicked(row.id, count: 1), row: row)
         }

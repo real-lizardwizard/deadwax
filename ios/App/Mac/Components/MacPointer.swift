@@ -31,10 +31,28 @@ final class MacHover {
         }
     }
 
+    /// (U6b's review) The same from `onContinuousHover`, which says every move - so a row whose light a scroll let go
+    /// lights again as the pointer moves inside it, where `onHover` said nothing until it left. Still set only when it
+    /// changes: a move over the row already lit writes nothing.
+    func over(_ key: AnyHashable, _ phase: HoverPhase) {
+        switch phase {
+        case .active:
+            over(key, true)
+        case .ended:
+            over(key, false)
+        }
+    }
+
     /// Its ground gone - scrolled out of a lazy stack, its row removed or selected: its light with it, wherever the
     /// pointer is. Lit again only as the pointer moves over it.
     func out(_ key: AnyHashable) {
         if self.key == key { self.key = nil }
+    }
+
+    /// (U6b's review) The list moved its rows itself - scrolled to its selection (a click, a key, Row Size, a sort) -
+    /// with no scroll event to say so: whatever was lit lets go, the row now under the pointer lighting as it moves.
+    func clear() {
+        if key != nil { key = nil }
     }
 }
 
@@ -93,8 +111,9 @@ final class MacScrollWatch: UIPanGestureRecognizer, UIGestureRecognizerDelegate 
 }
 
 /// (U6b) A lit ground's light let go at the next scroll (MacScrolls): the count read only while `lit`, so a ground not
-/// lit observes nothing and a scroll redraws none of them.
-private struct MacScrollLetsGo: ViewModifier {
+/// lit observes nothing and a scroll redraws none of them. (U6b's review) A lifted button's too, through Platform's Mac
+/// half (`scrollLetsGo`), so App/Look names no Mac type.
+struct MacScrollLetsGo: ViewModifier {
     let lit: Bool
     let letGo: () -> Void
 

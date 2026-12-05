@@ -175,9 +175,20 @@ def test_the_mac_lifts_each_kind_but_on_never_while_dimmed():
            "edge: DWPalette.redEdge," in face
     on = face[face.index("case .on:"):]
     assert "lifted" not in on, "a button that is on keeps its look"
-    # the pointer heard on the Mac alone
+    # the pointer heard on the Mac alone - (its review) at every move, written only as it changes, and let go at the
+    # next scroll through Platform's helper (App/Look names no Mac type: test_ios_mac_reach.py)
     pointer = flat(body(bare(BUTTON), "private struct DWPointerOver: ViewModifier"))
-    assert ("if Platform.mac { content.onHover { (inside: Bool) -> Void in over = inside } } else { content }") in pointer
+    assert ("if Platform.mac { content .onContinuousHover { (phase: HoverPhase) -> Void in switch phase { case .active: "
+            "if !over { over = true } case .ended: if over { over = false } } } .scrollLetsGo(over) { over = false } } "
+            "else { content }") in pointer
+    assert ".onHover" not in flat(bare(BUTTON)) and "MacScrollLetsGo" not in flat(bare(BUTTON))
+    platform = PLATFORM.read_text(encoding="utf-8")
+    mac_half = flat(phone_look.bare(platform[platform.index("#if targetEnvironment(macCatalyst)"):
+                                             platform.index("\n#else\n")]))
+    phone_half = flat(phone_look.bare(platform[platform.index("\n#else\n"):]))
+    assert ("func scrollLetsGo(_ lit: Bool, _ letGo: @escaping () -> Void) -> some View { "
+            "modifier(MacScrollLetsGo(lit: lit, letGo: letGo)) }") in mac_half
+    assert "func scrollLetsGo(_ lit: Bool, _ letGo: @escaping () -> Void) -> some View { self }" in phone_half
     # the lifts are read nowhere else: DWButtonBody's Mac path alone draws them
     for name in ("buttonHoverEdge", "buttonHoverFace", "primaryHoverFace", "redHoverFace"):
         users = [str(path.relative_to(APP)) for path in sorted(APP.rglob("*.swift"))
@@ -195,7 +206,10 @@ def test_the_pointer_makes_no_layout_and_redraws_no_line():
     assert columns.count("built.layouts.layout(") == 3, "the box's, a section's and a header click's, as before"
     line = flat(body(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View"))
     assert line.count("pointer") == 2, "told, and handed to the ground - never read"
-    assert ".onHover { (inside: Bool) -> Void in pointer.over(row.id, inside) }" in line
+    # (its review) told at every move, so a row a scroll let go lights again under a still-moving pointer - and only
+    # told: the closure writes through MacHover, which writes only a change
+    assert ".onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(row.id, phase) }" in line
+    assert ".onHover" not in line and line.count("Hover") == 2, "onContinuousHover and HoverPhase, nothing else"
     assert "MacRowGround(key: row.id, striped: striped, hover: pointer)" in line
     assert "pointer.key" not in columns and ".key" not in line
     # the grounds read the key; nothing else does, in any list
@@ -205,9 +219,15 @@ def test_the_pointer_makes_no_layout_and_redraws_no_line():
             assert not re.search(r"\b(pointer|hover)\.key\b", code), path
     grounds = bare(POINTER)
     assert len(re.findall(r"\bhover\.key\b", grounds)) == 3, "MacRowGround's, MacNavGround's and MacTileGround's"
-    # MacHover sets its key only as it changes (onContinuousHover says every move)
+    # MacHover sets its key only as it changes (onContinuousHover says every move) - (its review) the phase's form
+    # through the same guarded one, and clear() only from a key
     over = flat(body(grounds, "func over(_ key: AnyHashable, _ inside: Bool)"))
     assert "if self.key != key { self.key = key }" in over and "else if self.key == key { self.key = nil }" in over
+    phase = flat(body(grounds, "func over(_ key: AnyHashable, _ phase: HoverPhase)"))
+    assert phase == ("func over(_ key: AnyHashable, _ phase: HoverPhase) { switch phase { case .active: over(key, true) "
+                     "case .ended: over(key, false) } }"), phase
+    assert flat(body(grounds, "func clear()")) == "func clear() { if key != nil { key = nil } }"
+    assert len(re.findall(r"\bself\.key = |\bkey = nil\b", grounds)) == 4, "over's two, out's and clear's writes"
     for opening in ("private func line(", "@ViewBuilder private var box: some View"):
         part = flat(body(columns, opening + ("_ row: Row, striped: Bool, fit: MacColumnFit) -> some View"
                                              if opening.endswith("(") else "")))
@@ -224,7 +244,7 @@ def test_never_the_row_selected_nor_a_heading():
                         r"striped: striped, hover: pointer\) \} \} ", ground), ground
     assert "MacPalette.rowStripe" in ground and ground.count("MacPalette.rowStripe") == 1, "the cursor's own stripe"
     heading = flat(body(columns, "private func heading(_ title: String) -> some View"))
-    assert "onHover" not in heading and "Ground" not in heading
+    assert "Hover" not in heading and "Ground" not in heading
     # the ground: the pointer's in the stripe's place, else the stripe, else nothing
     row = flat(body(bare(POINTER), "struct MacRowGround: View"))
     assert "(lit ? MacPalette.pointerGround : striped ? MacPalette.rowStripe : Color.clear)" in row
@@ -233,18 +253,21 @@ def test_never_the_row_selected_nor_a_heading():
     assert "@State private var pointer = MacHover()" in sidebar
     row = flat(body(sidebar, "private func row(_ each: MacSidebar.Row, words: String? = nil, current: MacSidebar.Row?,"))
     assert ".background { if lit { SelectedFill() } else { MacNavGround(key: AnyHashable(each), hover: pointer) } }" in row
-    assert ".onHover { (inside: Bool) -> Void in pointer.over(AnyHashable(each), inside) }" in row
+    assert ".onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(AnyHashable(each), phase) }" in row
     pin = flat(body(sidebar, "private func pinRow(_ pin: Pin, personal: Bool) -> some View"))
     assert ".background { MacNavGround(key: AnyHashable(pin.id), hover: pointer) }" in pin
+    assert ".onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(AnyHashable(pin.id), phase) }" in pin
     for heading in ("private func foldHead(", "private func heading(_ words: String) -> some View"):
         part = flat(body(sidebar, heading))
-        assert "onHover" not in part and "MacNavGround" not in part, heading
-    assert len(re.findall(r"\.onHover", sidebar)) == 2
+        assert "Hover" not in part and "MacNavGround" not in part, heading
+    assert len(re.findall(r"\.onContinuousHover", sidebar)) == 2 and ".onHover" not in sidebar
 
 
 def test_a_lit_ground_lets_go_at_a_scroll_and_as_it_goes():
     grounds = bare(POINTER)
-    lets_go = flat(body(grounds, "private struct MacScrollLetsGo: ViewModifier"))
+    # (its review) internal, so Platform's Mac half can lay it on a lifted button (`scrollLetsGo`)
+    assert "private struct MacScrollLetsGo" not in grounds
+    lets_go = flat(body(grounds, "struct MacScrollLetsGo: ViewModifier"))
     # the count read only while lit: a scroll redraws a lit ground at most
     assert (".onChange(of: lit ? MacScrolls.shared.count : nil) { (was: Int?, now: Int?) -> Void in "
             "if was != nil, now != nil { letGo() } }") in lets_go
@@ -253,6 +276,18 @@ def test_a_lit_ground_lets_go_at_a_scroll_and_as_it_goes():
         assert ".modifier(MacScrollLetsGo(lit: lit) { hover.out(key) })" in part, ground
         assert ".onDisappear { hover.out(key) }" in part, ground
         assert ".allowsHitTesting(false)" in part, ground
+
+
+def test_a_row_the_list_moves_itself_lets_go():
+    # (U6b's review, fix 2) the list moving its rows itself sends no scroll event - its selection scrolled into view (a
+    # click, a key), Row Size, a header's sort: whatever the pointer lit lets go first, the row then under the pointer
+    # lighting as it moves. (Find narrowing the rows under a still pointer, and the Grid reflowing on a resize, are
+    # leftovers - check 960 asks; nothing reads a position per frame to chase them.)
+    columns = bare(COLUMN_LIST)
+    assert columns.count("proxy.scrollTo(") == 3
+    box = flat(body(columns, "@ViewBuilder private var box: some View"))
+    assert box.count("pointer.clear() proxy.scrollTo(") == 3, "each of the box's three scrolls"
+    assert columns.count("pointer.clear()") == 3
 
 
 # ----------------------------------------------------------------------------- the scroll watch (condition 4)
@@ -356,13 +391,18 @@ def test_a_tiles_words_select_and_open_and_its_cover_stays_the_viewers():
 #? each list's name cells and the Grid tiles' names: the whole words, always (SwiftUI can't say a Text was cut short)
 HELP = {
     "Mac/Library/MacAlbumsPage.swift": ["Text(album.name ?? \"\") .help(album.name ?? \"\")",
-                                        "{ open(album) }) .help(album.name ?? \"\")"],
+                                        "{ open(album) }) .help(album.name ?? \"\")",
+                                        # (U6b's review) the Artist column
+                                        "Text(album.artist ?? \"\") .help(album.artist ?? \"\")"],
     "Mac/Library/MacArtistsPage.swift": ["Text(artist.name ?? \"\") .help(artist.name ?? \"\")",
                                          ".lineLimit(1) .help(artist.name ?? \"\")"],
     "Mac/Library/MacPlaylistsPage.swift": ["Text(playlist.name) .help(playlist.name)"],
     "Mac/Settings/MacDownloadedPage.swift": ["Text(row.album?.name ?? PlayerWords.untitled) "
                                             ".help(row.album?.name ?? PlayerWords.untitled)",
-                                            "Text(row.name) .help(row.name)"],
+                                            "Text(row.name) .help(row.name)",
+                                            # (U6b's review) the Artist column
+                                            "Text(row.album?.artist ?? \"\") .foregroundStyle(DWPalette.t2) "
+                                            ".help(row.album?.artist ?? \"\")"],
     "Mac/Album/MacPlaylistPage.swift": ["Text(song.title ?? \"\") .help(song.title ?? \"\")",
                                         ".foregroundStyle(DWPalette.t2) .help(artist)",
                                         "Text(song.album ?? \"\") .foregroundStyle(DWPalette.t2) .help(song.album ?? \"\")"],

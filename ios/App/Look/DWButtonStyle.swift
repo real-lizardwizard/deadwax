@@ -220,12 +220,23 @@ private struct DWButtonBody: View {
 }
 
 /// (U6b) The pointer over a button, heard on the Mac alone: the phone has no pointer, and its buttons hear nothing.
+/// (Its review) Heard at every move, written only as it changes, so a button a scroll let go lifts again as the pointer
+/// moves on it; and let go at the next scroll (Platform's `scrollLetsGo`), as a list's row is.
 private struct DWPointerOver: ViewModifier {
     @Binding var over: Bool
 
     func body(content: Content) -> some View {
         if Platform.mac {
-            content.onHover { (inside: Bool) -> Void in over = inside }
+            content
+                .onContinuousHover { (phase: HoverPhase) -> Void in
+                    switch phase {
+                    case .active:
+                        if !over { over = true }
+                    case .ended:
+                        if over { over = false }
+                    }
+                }
+                .scrollLetsGo(over) { over = false }
         } else {
             content
         }

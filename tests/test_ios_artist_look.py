@@ -585,9 +585,13 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? a row neither selected nor ticked draws its ground through MacRowGround - the stripe on a striped row, as before, and
 #? the pointer's faint ground in its place while the pointer is over it (.row:hover) - in place of the stripe drawn
 #? inline: the line alone re-pinned (its pin before, 709c839d70535c81), the box, the header and a heading untouched
-#? (tests/test_ios_mac_pointer.py holds the ground, and test_ios_speed_b.py that the pointer makes no layout).
+#? (tests/test_ios_mac_pointer.py holds the ground, and test_ios_speed_b.py that the pointer makes no layout). (Its review,
+#? 4 Dec) The box re-pinned on purpose: `pointer.clear()` before each of its three `proxy.scrollTo` (a selection brought
+#? into view, Row Size, a header's sort) - rows the list moves itself send no scroll event, so the pointer's light lets go
+#? there; nothing else in the box changed (its pin before, 9980d2d35046ae04; test_ios_mac_pointer.py's
+#? test_a_row_the_list_moves_itself_lets_go holds the three).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
-COLUMN_LIST_PARTS = {"box": "9980d2d35046ae04", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
+COLUMN_LIST_PARTS = {"box": "97b6518024ce93e1", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
                      "line": "ff26b972843f21d2"}
 
 
