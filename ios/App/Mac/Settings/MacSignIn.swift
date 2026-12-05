@@ -189,9 +189,13 @@ struct MacSignIn: View {
                         .onSubmit { check() }
                         .font(Typeface.Mac.mono(.base))
                         .modifier(MacSignInField(focused: focused == .address))
+                        // (the address race, 4 Dec) a sign-in out goes to the address shown: the address waits for it,
+                        // dimmed as Check beside it is
+                        .disabled(form.busy)
+                        .opacity(form.busy ? DWPalette.off : 1)
                     Button((server.checkingAddress ? SettingsWords.checking : SettingsWords.check).titled) { check() }
                         .buttonStyle(DWButtonStyle(size: .small))
-                        .disabled(server.checkingAddress)
+                        .disabled(server.checkingAddress || form.busy)
                 }
                 if checked, let report = server.addressReport {
                     ForEach(report.lines(Platform.device), id: \.self) { line in
@@ -232,6 +236,8 @@ struct MacSignIn: View {
 
     private func check() {
         guard !over, !server.checkingAddress else { return }
+        // (the address race, 4 Dec) nor while a sign-in is out - Return in the password included
+        guard !form.busy else { return }
         checked = true
         focused = nil
         server.addressText = typed

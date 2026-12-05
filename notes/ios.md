@@ -34421,3 +34421,135 @@ and pyflakes run again.
 **Not verified:** as before - nothing ran on the Mac. The first round's unknowns are now checks 945-948 (↓ in a field,
 the words selected, Escape over a focused list, the event log's three toolbars) and 949 (a page popped by a delete
 on Forward).
+
+## The address race: a sign-in keeps nothing for an address no longer in use (4 Dec)
+
+deadwax-plans/address-race-build.md, App Design's ruling of 4 Dec, built on ios 8a74c542. Found by the builder of
+deadwax-plans/signin-person-build.md, a slice App Design closed as not needed: whenever the sign-in shows on its own,
+`me` is already nil - ServerModel sets it only with the launch `.ready`, and every way out of `.ready` (Sign out,
+another server) clears it after `personChanged()` - so there's nobody in hand to compare with, and U6a's "Sign out
+finding" (that a 401 to `check()` keeps the last person's pages, queue and Forward for whoever signs in next) doesn't
+happen. Tracing that turned up this race instead. No server change, no route; the app stays 0.13 (13). The checks are
+docs/ios.md's "Signing in while the address changes (950-959)".
+
+### The fault, as it was at 8a74c542
+
+- The address and Check stayed usable while a sign-in was out: Check was disabled only by `server.checkingAddress`
+  (SignInView.swift:206-210, MacSignIn.swift:192-194), the address field never (SignInView.swift:192-204,
+  MacSignIn.swift:184-191). Return in the password reached Check too, once the address typed was no longer the one in
+  use (`returned()` calls `check()`, whose guard was only `!over, !server.checkingAddress`).
+- `signIn()` held the address it started with (ServerModel.swift:248), awaited (:250), and kept the answer under it
+  without asking whether it was still the one in use: the cookie in the Keychain and a client for it (:251-253),
+  `asks += 1` (:254 - which also made the new address's own /me, if still out, an old answer to drop), then `accept`
+  kept the old server's person as me.json under `self.address` (:469) and `launch = .ready` (:260).
+- So: sign in to A; while it's out, type B and press Check. `use(B)` clears `me` (:486) and B's `check()` asks. When
+  A's answer lands, the address is B, the client A's, and A's person is kept as B's.
+
+### What changed
+
+- **Core** (SignInRules.swift): `SignInRules.keepsSignIn(sentTo:inUse:)` - `inUse == sentTo`, by `ServerAddress.key`,
+  the key the Keychain's session, the kept /me and the download stores all go by. Another key, or none in use:
+  nothing kept. The same server typed in another case is one key, and kept: the key, not ServerAddress's own `==`
+  (which compares the bases as they were made), since nothing kept per server tells the two apart.
+- **ServerModel.signIn**: `guard SignInRules.keepsSignIn(sentTo: address.key, inUse: self.address?.key) else { return
+  nil }`, straight after the answer and before anything of it is kept: no cookie saved, no client made, `asks` not
+  moved (so the new address's /me, if out, is still the newest answer), and the sign-in over the app, `meFailure`, the
+  Sign out row, /me and the launch all as the address in use has them. It returns nil - the form forgets the password
+  and says nothing. Nothing is sent to A: the session it made there runs out by itself (30 days unused, src/auth.py
+  SESSION_IDLE_SECONDS).
+- **The screens** (SignInView, MacSignIn): while the form is busy (`form.busy`: a sign-in out from this screen), Check
+  is disabled beside `server.checkingAddress`; the address field is disabled and dimmed by `DWPalette.off` (the
+  opacity DWButtonStyle gives Check beside it, so the two dim alike whatever SwiftUI does with a disabled field's own
+  foreground style); and `check()` refuses (`guard !form.busy`), so Return in the password can't Check either. Over
+  the app neither is drawn - the address is said, not typed - as before.
+- A sign-in that fails after the address moved returns its problem as before: nothing of a failure is kept. With the
+  screens' change the screen it would show on can't have changed address under it.
+
+### The race and the reverse race, before and after
+
+- **The race** (a sign-in to A out, then another address's Check):
+  - Before: as above - the address B, the client A's, A's person kept as B's me.json, `launch` `.ready` over it.
+  - After, on the screen that sent it: it can't begin - the address and Check are off while that screen's form is
+    busy, and Return in the password refuses at `check()`. But the form is the screen's own `@State`: a screen drawn
+    afresh while the sign-in is out starts idle, and the address can still move by the ways below. In each it's the
+    guard at ServerModel.swift:255, not a screen, that keeps nothing of A's answer, and B's launch goes on as it would
+    have:
+    - **The Mac's window closed and opened again from the Dock** while the sign-in is out - the likeliest way left,
+      and it needs no answer from deadwax at all. Info-Mac.plist has UIApplicationSupportsMultipleScenes on, and every
+      model is the app's, not the window's (DeadwaxApp.swift:226-228), so the new window's MacSignIn has a fresh form
+      (not busy) while `launch` is still `.signedOut`: the address, Check and Sign In are all live, and Check of B runs
+      `use(B)`. On the Mac it's the guard that closes the race. Read from how SwiftUI's scenes work and the app's own
+      comment; not watched happen.
+    - **A quiet 200** (`askWhileSignedOut`, :349-358) opens the app: then Settings > This Phone > Change Address, or
+      Sign Out, whose new sign-in screen has a fresh form where Check of B works.
+    - **Over the app**: `refreshMe`'s 200 takes the sign-in away (`signInOver = nil`, :317) while its sign-in is out,
+      and Change Address can then be reached.
+    - Checked and closed: Change Address (ServerAddressView) can't be reached under the sign-in over the app - RootView
+      draws the app with `allowsHitTesting(server.signInOver == nil)`, and on the Mac MacCommands.swift:47 passes
+      `tabs: server.launch == .ready && server.signInOver == nil`, so Settings… (and every menu item that reaches the
+      app's pages, Find and Refresh among them) is off while it's up.
+    - Every way the address moves: `address` is written only at :117 (the launch) and :487 (in `use`); `use(` has one
+      caller, :229 in `checkAddress`; `checkAddress` is called only from SignInView.swift:278, MacSignIn.swift:245 and
+      ServerAddressView.swift:102; and `changeAddress()` (:235) moves `launch`, never `address`.
+- **The reverse race** (a Check out when Sign In is pressed):
+  - Before: Sign In was already off while a Check is out - `SignInGate.signInOn` requires `!checking`, and
+    `checkingAddress` is held through all of `checkAddress` by its `defer`; `submit()` asks the gate again in the tap;
+    Return in the password goes through `submit()` or `check()`, each refusing while checking; and in Check's own
+    `check()` stage `launch` is `.checking`, so `asksSignIn` is false as well.
+  - After: the same. Were a sign-in sent anyway while a Check was out and that Check then moved the address, the guard
+    keeps nothing of it.
+
+Check 951 never changes the address in use: a Check that fails saves nothing (ServerModel.swift:208-223 return before
+`use`). It's honest as worded, but it tests Sign In's gate around a typed change, not a change of server.
+
+**Seen in review, pre-existing, not changed here** (no fix is planned in this slice):
+- A reopened Mac window can send a second sign-in while the first is out. Both go to the same address and both are
+  kept; the later cookie wins.
+- A sign-in from the launch's screen that answers after a quiet 200 has opened the app accepts with `before: nil`
+  (:260 - `signInOver` is nil - then :264). If the two answers named different people, `me` would change without
+  `personChanged()`. Logins turned off can't do it - with them off deadwax's /auth/login answers 409
+  (src/routes/auth.py:54-55) - so it would need the old session to answer 200 for one person while a sign-in for
+  another is in flight.
+
+### A sign-in with no address change: unchanged on every path
+
+With no address change `self.address?.key == address.key`, so the guard passes and every line after it is today's, in
+today's order (test_a_sign_in_with_no_address_change_is_as_it_was pins them line for line). At launch, from Try
+Again, at Check of the same address, over the app, at another server (its own Check first, then a sign-in there - one
+address throughout) and after Sign out, a sign-in goes to the address in use and is kept as before. What a person
+sees differently is only the address and Check dimmed while **Signing In…** shows.
+
+### Phone-shared files
+
+ServerModel.swift and SignInRules.swift are both devices'; SignInView.swift is the phone's screen (MacSignIn.swift the
+Mac's alone). On the phone:
+- ServerModel.swift: the guard, its three comment lines and two lines of `signIn`'s doc comment. A sign-in at the
+  address in use is as before.
+- SignInRules.swift: `keepsSignIn` and its doc comment.
+- SignInView.swift: the address field's `.disabled(form.busy)` and `.opacity(form.busy ? DWPalette.off : 1)`, after
+  its box (FieldLook) so the box dims with it, with a comment; Check's `.disabled(server.checkingAddress ||
+  form.busy)`; and `check()`'s second guard, `guard !form.busy else { return }`, with a comment.
+
+### Tests
+
+- **Core**, SignInAddressTests (2): the same address kept; another address, another port, https and none in use -
+  nothing kept; the same server typed in capitals, with the web app's path, with a trailing slash or with spaces round
+  it - one key, kept; and a host in capitals and in lower case, one key.
+- **Source**, tests/test_ios_address_race.py (4): the rule; the guard once, straight after the answer, before every
+  line that keeps anything, nothing awaited after it, and nothing signing A's session out; the rest of `signIn` line
+  for line as before; both screens' Check, address field (disabled and dimmed, on its box) and `check()` guard, with
+  Sign In's own gate as it was.
+- No existing test lost or changed a line.
+
+**Mutations, each applied alone, caught and put back:**
+- In ServerModel.signIn: the guard removed; the guard moved after the Keychain's save; the guard returning a problem
+  instead of nil; the guard on ServerAddress's `==` instead of Core's rule - each
+  test_an_answer_for_an_address_no_longer_in_use_keeps_nothing and test_a_sign_in_with_no_address_change_is_as_it_was.
+- On the phone and on the Mac, each alone: Check not off while a sign-in is out; the address field not disabled; the
+  address field not dimmed; `check()`'s `guard !form.busy` removed - each test_check_and_the_address_wait_while_a_
+  sign_in_is_out.
+- In Core's rule: `inUse != nil` (any address in use kept) - 3 issues; `true` - 4; `inUse == nil || inUse == sentTo`
+  (none in use kept) - 1; each SignInAddressTests aSignInIsKeptOnlyForTheAddressStillInUse.
+
+**Not verified:** nothing ran on a phone or the Mac, and the race itself was never produced - no server here answers a
+sign-in slowly enough to type an address and press Check under it; 950-952 are James's, and none of them tries it.

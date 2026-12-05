@@ -963,7 +963,8 @@ macOS keeping one app's data from another, not a missing file.
 The sign-in is one screen (one dialog on the Mac) since the build after the phone went flat (still 0.13): **Where
 deadwax Is** - the address and **Check** - then **Who You Are** - your name, password and **Sign In**. Sign in stays
 dim until Check has found deadwax at the address in the box; change the address and it's dim again until you Check
-it. With logins off, Check alone opens the app.
+it. While a sign-in is on its way (**Signing In…**), the address and Check are dim too: the sign-in goes to the
+address it was pressed for, and they're back as soon as it answers. With logins off, Check alone opens the app.
 
 1. **deadwax's Address**: the address you open deadwax at, by IP (`192.168.1.20:8090`) or by name.
    `http://` is assumed when you don't type it, and a pasted web-app link (`.../player/`) works too.
@@ -10127,6 +10128,29 @@ macOS 15 or later (and on 14 where a check says); any account; a window 1280 wid
 - **949 Forward over a page that's gone.** **Not done yet.** Open a playlist, ⌘[, then delete that playlist from
   Playlists. ⌘]: the playlist's page opens, its playlist gone - say what it shows - and ⌘[ goes back. The same with an
   album: open it from Albums, ⌘[, delete it in Edit album, ⌘1, then ⌘].
+
+#### Signing in while the address changes (950-959)
+
+On the sign-in, the address and **Check** are dim while a sign-in is on its way, on the phones and the Mac; and a
+sign-in that answers after another address's Check has changed the address in use keeps nothing (see [The first time
+you open it](#the-first-time-you-open-it)). That second part can't be made to happen on purpose - the sign-in would
+have to take longer than typing another address and pressing Check - so no check here tries it; the tests hold it.
+Any deadwax with logins on. Each check on Green Anole, on Ethan's phone and on the Mac, each saying which build it
+has, or "not done yet".
+
+- **950 Signing in still works.** **Not done yet.** **Sign Out** (Settings > Account), then sign in again at the same
+  address with your own name and password: the app opens as it always has after a sign-in, and what you'd downloaded
+  is still there. Sign out again and try a wrong password first: "That user name and password didn't work.", and then
+  the right one lets you in.
+- **951 Changing the address, then signing in.** **Not done yet.** Signed out, type an address deadwax isn't at in
+  the address box - yours with the port one higher, say - and press **Check**: it says it couldn't reach deadwax there
+  (say what it said), and Sign In stays dim. Put your own address back and press **Check**: "deadwax answered" shows.
+  Sign in: the app opens as in 950.
+- **952 The address and Check wait while you sign in.** **Not done yet.** Signed out, type your name and password and
+  press **Sign In**. While it says **Signing In…**, the address box and **Check** are dim, and tapping (on the Mac,
+  clicking) them does nothing - if you can see it: say if it's too quick to tell. Then sign out and sign in with a
+  wrong password: as "That user name and password didn't work." shows, the address box and Check are back - type in
+  the box and press Check, and both work.
 
 ## What it can't do yet
 

@@ -200,13 +200,17 @@ struct SignInView: View {
             .onSubmit { check() }
             .font(Typeface.Phone.mono(.row))
             .modifier(FieldLook(focused: focused == .address))
+            // (the address race, 4 Dec) a sign-in out goes to the address shown: the address waits for it, dimmed as
+            // Check beside it is
+            .disabled(form.busy)
+            .opacity(form.busy ? DWPalette.off : 1)
             .accessibilityLabel(SettingsWords.address)
     }
 
     private var checkButton: some View {
         Button((server.checkingAddress ? SettingsWords.checking : SettingsWords.check).titled) { check() }
             .buttonStyle(DWButtonStyle())
-            .disabled(server.checkingAddress)
+            .disabled(server.checkingAddress || form.busy)
     }
 
     /// Who you are: the user name and the password, each its own box, its name over it.
@@ -265,6 +269,8 @@ struct SignInView: View {
     /// deadwax answers, saves it and goes on from /me - a sign-in asked for, the app, or the can't-reach screen.
     private func check() {
         guard !over, !server.checkingAddress else { return }
+        // (the address race, 4 Dec) nor while a sign-in is out - Return in the password included
+        guard !form.busy else { return }
         checked = true
         focused = nil
         server.addressText = typed

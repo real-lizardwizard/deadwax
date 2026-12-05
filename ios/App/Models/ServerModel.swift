@@ -243,11 +243,16 @@ final class ServerModel {
     /// Signs in (`SignInForm.submit()`'s body: the name trimmed, the password as typed). Nil when deadwax let them in:
     /// the session is kept in the Keychain for this server, /me's answer is the app's, and the sign-in goes - over
     /// the app, the same person carries on and someone else starts again (Access.afterSignIn). Otherwise what went
-    /// wrong (hand its `error` to `SignInForm.failed`).
+    /// wrong (hand its `error` to `SignInForm.failed`). (The address race, 4 Dec) Nil too, keeping nothing, when the
+    /// address in use moved while it was out (SignInRules.keepsSignIn).
     func signIn(name: String, password: String) async -> SignInProblem? {
         guard let address else { return SignInProblem(error: APIFailure.other("There's no deadwax address to sign in to.")) }
         do {
             let (answer, cookie) = try await makeClient(address, session: nil).signIn(username: name, password: password)
+            // (the address race, 4 Dec) another address's Check moved the address in use while this was out: the answer
+            // is a server's no longer in use - no cookie kept, no client made, no /me kept, the launch left as the
+            // address in use has it; the session it made runs out at that server by itself
+            guard SignInRules.keepsSignIn(sentTo: address.key, inUse: self.address?.key) else { return nil }
             SessionStore.save(cookie, for: address.key)
             session = cookie
             client = makeClient(address, session: cookie)
