@@ -45,6 +45,9 @@ enum MacPalette {
     static let groupRowFace = hex(0x100f15)                           // dw: .row.grp background
     /// (R8's review) A row's cover's edge.
     static let coverEdge = hex(0x34323c)                              // dw: .cover border
+    /// (U6b) The pointer over a row, a sidebar's row or a Grid tile's words: a faint ground, in the stripe's place on a
+    /// row. `.nav:hover` and `.mtile > .w:hover::before` are this same colour (tests/test_ios_mac_pointer.py).
+    static let pointerGround = rgba(255, 255, 255, 0.055)             // dw: .row:hover background
 
     // MARK: the player bar, its keys and display
 

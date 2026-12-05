@@ -420,3 +420,39 @@
    length and plays columns, the status bar. The boards still mark these values .mono; this rule is what draws them. */
 .dw .kv .mono:not(.ell), .dw .group .q + .mono:not(.ell) { font-family: inherit; font-size: inherit; }
 .dw.ph .kv .mono:not(.ell) { font-size: 13px; }
+
+/* The Mac's pointer (U6b, 4 Dec - App Design's drawing, James's to overrule). The Mac's alone: a phone has no pointer
+   and the app draws none of this there (a phone board answers a mouse on the canvas only because a browser does).
+   `.hov` is the same look held still, so a board can show it.
+   Rows and the sidebar's rows: a faint ground under the pointer - never on the row selected, which keeps its own look,
+   and never on a group's heading. It takes the stripe's place while it is there. */
+.dw .row:hover, .dw .row.hov { background: rgba(255, 255, 255, 0.055); }
+.dw .row.on:hover, .dw .row.on.hov { background: var(--selbg); }
+.dw .row.grp:hover { background: #100f15; }
+.dw .nav:hover, .dw .nav.hov { background: rgba(255, 255, 255, 0.055); }
+.dw .nav.on:hover, .dw .nav.on.hov { background: var(--selbg); }
+/* Buttons: the face a step lighter, the edge with it. A button that is on (.btn.on) keeps its look, and a dimmed
+   button never lifts. The player's keys, the segmented controls and the list's headings have no hover look. */
+.dw .btn:hover, .dw .btn.hov { border-color: #4b4859; background: linear-gradient(to bottom, #393644, #292631); }
+.dw .btn.pri:hover, .dw .btn.pri.hov { border-color: #6b21a8; background: linear-gradient(to bottom, #c385f8, #a14bee); }
+.dw .btn.red:hover, .dw .btn.red.hov { border-color: #991b1b; background: linear-gradient(to bottom, #e46161, #c72727); }
+.dw .btn.on:hover, .dw .btn.on.hov { border-color: var(--selbd); background: var(--selbg); }
+/* The Mac's Grid: a tile is its cover and, under it, its words (.w: the name, then the artist). The words are what a
+   click selects (the cover's click opens it full size, U7a). Selected: the row's own look behind the words, reaching
+   6 past them each side and 3 above and below so the words don't move, and the cover's edge lit. The pointer over the
+   words of a tile not selected: the rows' faint ground in the same place. */
+.dw .mtile { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.dw .mtile > .w { position: relative; margin-top: 7px; }
+.dw .mtile > .w > * { position: relative; }
+.dw .mtile > .w::before { content: ""; position: absolute; inset: -3px -6px; border: 1px solid transparent; }
+.dw .mtile > .w:hover::before, .dw .mtile.hov > .w::before { background: rgba(255, 255, 255, 0.055); }
+.dw .mtile.on > .w::before { border-color: var(--selbd); background: var(--selbg); }
+.dw .mtile.on > .w .b, .dw .mtile.on > .w .q { color: var(--selt); }
+.dw .mtile.on > .cover { border-color: var(--selbd); }
+/* A phone has no pointer: its rows and buttons under a mouse on the canvas stay as drawn. */
+.dw.ph .row:hover, .dw.ph .nav:hover { background: none; }
+.dw.ph .row.on:hover { background: var(--selbg); }
+.dw.ph .btn:hover { border-color: #3d3a49; background: linear-gradient(to bottom, #2e2c38, #201e28); }
+.dw.ph .btn.pri:hover { border-color: #6b21a8; background: linear-gradient(to bottom, #b56af5, #9333ea); }
+.dw.ph .btn.red:hover { border-color: #991b1b; background: linear-gradient(to bottom, #dc4a4a, #b91c1c); }
+.dw.ph .btn.on:hover { border: 0; background: none; }

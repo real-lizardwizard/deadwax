@@ -138,4 +138,14 @@ public enum MacLook {
     /// but a field with the cursor. Own numbers: nothing drawn has them.
     public static let selectAllWait: Double = 0.04
     public static let selectAllAsks = 6
+
+    // MARK: a Grid tile's words (U6b)
+
+    /// (U6b - dw.css's `.mtile > .w` and `.mtile > .w::before`; notes/ios.md "The Mac's pointer (U6b)") A Mac Grid
+    /// tile's words begin this far under its cover (`margin-top: 7px`); the ground behind them - the selection's while
+    /// the tile is selected, the pointer's while it is over them - reaches this far past them each side and this far above
+    /// and below (`inset: -3px -6px`), so the words don't move.
+    public static let tileWordsGap: Double = 7
+    public static let tileWordsReach: Double = 6
+    public static let tileWordsRise: Double = 3
 }

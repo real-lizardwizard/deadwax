@@ -497,6 +497,12 @@ extension View {
         modifier(MacArtistTile(source: source, artist: artist, side: side))
     }
 
+    /// (U6b's review) A look the pointer lit - a button's lift (DWPointerOver) - let go at the next scroll in the window,
+    /// as a list's lit row is (MacScrollLetsGo, MacScrollWatch's count read only while `lit`).
+    func scrollLetsGo(_ lit: Bool, _ letGo: @escaping () -> Void) -> some View {
+        modifier(MacScrollLetsGo(lit: lit, letGo: letGo))
+    }
+
     /// (Slice 2) A playlist's row: its page's •••'s items on a right-click (MacRightClick.swift).
     func playlistRightClick(_ route: PlaylistRoute) -> some View {
         modifier(PlaylistRightClick(route: route))
@@ -1016,6 +1022,11 @@ extension View {
 
     /// (U7a-3) The Mac's alone: an artist's tile's tap opens the artist, as before.
     func artistTileOpens(_ source: CoverSource, artist: String, side: CGFloat) -> some View {
+        self
+    }
+
+    /// (U6b's review) The Mac's alone: the phone has no pointer, so nothing is lit by one.
+    func scrollLetsGo(_ lit: Bool, _ letGo: @escaping () -> Void) -> some View {
         self
     }
 

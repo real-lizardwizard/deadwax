@@ -402,15 +402,26 @@ LOOK_FROM_U5A = {"columnHandle": 8, "columnLeastShare": 0.6, "columnLeast": 40, 
 #? (answers 5 and 6) - the select-all looked for every 0.04 s, six times at most. selectAllAsks is a count (an Int),
 #? read on its own below
 LOOK_FROM_U6A = {"typeSelectPause": 1, "selectAllWait": 0.04}
+#? (U6b) a Mac Grid tile's words: under its cover by `.mtile > .w`'s margin-top, and the ground behind them reaching past
+#? them by `.mtile > .w::before`'s inset (-3px -6px: 3 above and below, 6 each side) - read below, its two numbers
+LOOK_FROM_U6B = {"tileWordsGap": (".mtile > .w", "margin-top")}
+LOOK_FROM_U6B_INSET = {"tileWordsRise": 3, "tileWordsReach": 6}
 
 
 def test_mac_look_is_dw_css_size_by_size():
     text = LOOK.read_text(encoding="utf-8")
     found = dict(re.findall(r"public static let (\w+): Double = ([0-9.]+)\n", text))
     every = set(LOOK_FROM_CSS) | set(LOOK_FROM_DRAWINGS) | set(LOOK_FROM_ANSWERS) | set(LOOK_FROM_U5A) | set(LOOK_FROM_U6A)
+    every |= set(LOOK_FROM_U6B) | set(LOOK_FROM_U6B_INSET)
     assert set(found) == every, set(found) ^ every
-    for name, (selector, prop) in LOOK_FROM_CSS.items():
+    for name, (selector, prop) in (LOOK_FROM_CSS | LOOK_FROM_U6B).items():
         assert float(found[name]) == px(rule(selector)[prop]), f"MacLook.{name} is not {selector}'s {prop}"
+    # (U6b) the inset's two numbers, CSS's order (top and bottom, then the sides), each negative: the ground outside
+    inset = [-px(part[1:]) if part.startswith("-") else px(part)
+             for part in rule(".mtile > .w::before")["inset"].split()]
+    assert inset == [-LOOK_FROM_U6B_INSET["tileWordsRise"], -LOOK_FROM_U6B_INSET["tileWordsReach"]], inset
+    for name, size in LOOK_FROM_U6B_INSET.items():
+        assert float(found[name]) == size, name
     for name, size in (LOOK_FROM_DRAWINGS | LOOK_FROM_ANSWERS | LOOK_FROM_U5A | LOOK_FROM_U6A).items():
         assert float(found[name]) == size, name
     assert re.findall(r"public static let (\w+) = (\d+)\n", text) == [("selectAllAsks", "6")]

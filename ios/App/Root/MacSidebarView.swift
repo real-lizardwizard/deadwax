@@ -45,6 +45,9 @@ struct MacSidebarView: View {
     /// The switch's side last shown, and the folded groups (the web's keys and values).
     @AppStorage(MacSidebar.sideKey) private var savedSide = ""
     @AppStorage(MacSidebar.foldedKey) private var savedFolds = ""
+    /// (U6b - notes/ios.md "The Mac's pointer (U6b)") The row the pointer is over: read only by the rows' grounds
+    /// (MacNavGround), so the pointer moving redraws a ground, never the sidebar.
+    @State private var pointer = MacHover()
 
     var body: some View {
         let personal = server.access.hasLibrary
@@ -176,7 +179,11 @@ struct MacSidebarView: View {
                 .padding(.leading, 20)
                 .padding(.trailing, 8)
                 .frame(height: CGFloat(MacLook.navRowHeight))
+                // (U6b) the pointer's faint ground while it is over the row (.nav:hover)
+                .background { MacNavGround(key: AnyHashable(pin.id), hover: pointer) }
                 .contentShape(Rectangle())
+                // (U6b's review) at every move: lit again after a scroll as the pointer moves inside it
+                .onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(AnyHashable(pin.id), phase) }
         }
         .buttonStyle(.plain)
         .opacity(pin.pending ? DWPalette.off : 1)
@@ -306,8 +313,18 @@ struct MacSidebarView: View {
             .padding(.leading, sub ? 20 : 8)
             .padding(.trailing, 8)
             .frame(height: CGFloat(MacLook.navRowHeight))
-            .background { if lit { SelectedFill() } }
+            // (U6b) the pointer's faint ground while it is over a row - never the row where you are (.nav.on keeps
+            // its look) and never a heading
+            .background {
+                if lit {
+                    SelectedFill()
+                } else {
+                    MacNavGround(key: AnyHashable(each), hover: pointer)
+                }
+            }
             .contentShape(Rectangle())
+            // (U6b's review) at every move: lit again after a scroll as the pointer moves inside it
+            .onContinuousHover { (phase: HoverPhase) -> Void in pointer.over(AnyHashable(each), phase) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenRow(each, words: words ?? MacSidebar.label(each)))

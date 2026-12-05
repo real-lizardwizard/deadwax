@@ -438,7 +438,9 @@ def test_the_macs_downloaded_is_downloadmodels():
     # test_a_tables_cover_rides_on_its_title holds the album's; the playlist's is here)
     assert len(re.findall(r"\b(?:CoverImage|PlaylistCover)\(", page)) == 2
     assert re.search(r"HStack\(spacing: 8\) \{ CoverImage\(id: row\.album\?\.coverArt[^{}]* Text\(row\.album\?\.name", page)
-    assert re.search(r"HStack\(spacing: 8\) \{ PlaylistCover\(id: row\.coverArt[^{}]* Text\(row\.name\) \}", page)
+    # - (U6b) its name's tooltip after it (test_ios_mac_pointer.py's test_every_name_has_its_tooltip)
+    assert re.search(r"HStack\(spacing: 8\) \{ PlaylistCover\(id: row\.coverArt[^{}]* Text\(row\.name\) "
+                     r"\.help\(row\.name\) \}", page)
     assert "MacDownloaded.songs(here: here.songs, of: here.total)" in page and "MacDownloaded.when(doneAt, now: now)" in page
     # a right-click is its page's •••'s items; a double-click or Return opens it
     assert "AlbumRightClick(route: route(row))" in page and "PlaylistRightClick(route: PlaylistRoute(id: row.id))" in page

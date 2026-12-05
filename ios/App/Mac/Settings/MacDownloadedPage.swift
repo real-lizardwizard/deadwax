@@ -377,10 +377,14 @@ struct MacDownloadedPage: View {
                     .coverClick(.navidrome(row.album?.coverArt ?? ""), album: row.album?.name ?? "",
                                 artist: row.album?.artist ?? "")
                 Text(row.album?.name ?? PlayerWords.untitled)
+                    // (U6b, Q12) the whole words under the pointer, however narrow the column
+                    .help(row.album?.name ?? PlayerWords.untitled)
             }
         case .artist:
             Text(row.album?.artist ?? "")
                 .foregroundStyle(DWPalette.t2)
+                // (U6b's review, Q12) the whole artist under the pointer, however narrow the column
+                .help(row.album?.artist ?? "")
         case .songs:
             Text(row.songs)
                 .font(Typeface.Mac.mono(.small))
@@ -415,6 +419,8 @@ struct MacDownloadedPage: View {
                     .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
                 Text(row.name)
+                    // (U6b, Q12) the whole words under the pointer, however narrow the column
+                    .help(row.name)
             }
         case .artist:
             EmptyView()

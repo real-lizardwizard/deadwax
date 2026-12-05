@@ -415,8 +415,9 @@ def test_a_short_window_keeps_properties_on_the_page():
 def test_the_row_selected_stays_in_view_as_the_size_changes():
     # Rows taller or shorter move the one selected: each list brings it back into view, as it does when the keys move it
     columns = flat(bare(source(COLUMN_LIST)))
+    # - (U6b's review) the pointer's light let go first: the rows move with no scroll event
     assert (".onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in guard let selected else { return } "
-            "proxy.scrollTo(selected) }") in columns
+            "pointer.clear() proxy.scrollTo(selected) }") in columns
     assert ".id(row.id)" in columns
     requests = flat(bare(source(REQUESTS)))
     assert (".onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in if let selected { "

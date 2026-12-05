@@ -122,6 +122,9 @@ COVER_FRAMES = [
     ("Mac/Edit/MacTagsTab.swift", r"ZStack \{(?=\s*DWPalette\.card\s*if let image)"),
     ("Playlists/PlaylistPicker.swift", r"ZStack \{(?=\s*Palette\.coverEmpty\s*Image\(systemName: symbol\))"),
     ("Playlists/PlaylistsScreen.swift", r"struct PlaylistCover: View \{.*?Group \{"),
+    # (U6b) the Mac's selected Grid tile: its cover's edge lit, laid over the cover from outside LibraryTile
+    ("Mac/Components/MacPointer.swift",
+     r"Color\.clear(?=\s*\.overlay\(DWCorners\.coverShape\.strokeBorder\(DWPalette\.selbd)"),
 ]
 
 

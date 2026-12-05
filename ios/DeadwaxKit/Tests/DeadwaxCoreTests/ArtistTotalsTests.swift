@@ -149,16 +149,18 @@ import Testing
         #expect(LibraryColumnWords.playing == "Playing")
     }
 
-    /// (R2's review, finding 2) Play's help while it has nothing to play: Grid selects nothing, so the way is List.
+    /// (R2's review, finding 2) Play's help while it has nothing to play - (U6b, its reversal) the same in Grid and in
+    /// List, which select alike now: never "in List".
     @Test func playSaysHowToHaveSomethingToPlay() {
-        #expect(LibraryColumnWords.playHelp(list: false, selected: false, artist: false) == "Select an album in List to play it.")
-        #expect(LibraryColumnWords.playHelp(list: false, selected: true, artist: false) == "Select an album in List to play it.",
-                "Grid: whatever was selected is not")
-        #expect(LibraryColumnWords.playHelp(list: true, selected: false, artist: false) == "Select an album to play it.")
-        #expect(LibraryColumnWords.playHelp(list: true, selected: true, artist: false) == "", "its songs coming: nothing")
-        #expect(LibraryColumnWords.playHelp(list: false, selected: false, artist: true) == "Select an artist in List to play them.")
-        #expect(LibraryColumnWords.playHelp(list: true, selected: false, artist: true) == "Select an artist to play them.")
-        #expect(LibraryColumnWords.playHelp(list: true, selected: true, artist: true) == "")
+        #expect(LibraryColumnWords.playHelp(selected: false, artist: false) == "Select an album to play it.")
+        #expect(LibraryColumnWords.playHelp(selected: true, artist: false) == "", "its songs coming: nothing")
+        #expect(LibraryColumnWords.playHelp(selected: false, artist: true) == "Select an artist to play them.")
+        #expect(LibraryColumnWords.playHelp(selected: true, artist: true) == "")
+        for selected in [false, true] {
+            for artist in [false, true] {
+                #expect(!LibraryColumnWords.playHelp(selected: selected, artist: artist).contains("List"))
+            }
+        }
     }
 
     @Test func thePhonesRowSaysTheSongsOnceTheyAreInHand() {

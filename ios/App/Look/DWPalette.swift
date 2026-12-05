@@ -66,6 +66,13 @@ enum DWPalette {
     static let redEdge = hex(0x991b1b)                                // dw: .btn.red border-color
     static let redFace = vertical(hex(0xdc4a4a), hex(0xb91c1c))       // dw: .btn.red background
     static let redText = hex(0xffffff)                                // dw: .btn.red color
+    // (U6b) the Mac's buttons under the pointer: the face a step lighter, the edge with it - read by DWButtonBody's Mac
+    // path alone (a phone has no pointer). The primary's and the red's edges under it are their own edges (primaryEdge,
+    // redEdge), and a button that is on keeps its look: tests/test_ios_mac_pointer.py holds both to the rules
+    static let buttonHoverEdge = hex(0x4b4859)                        // dw: .btn:hover border-color
+    static let buttonHoverFace = vertical(hex(0x393644), hex(0x292631))    // dw: .btn:hover background
+    static let primaryHoverFace = vertical(hex(0xc385f8), hex(0xa14bee))   // dw: .btn.pri:hover background
+    static let redHoverFace = vertical(hex(0xe46161), hex(0xc72727))       // dw: .btn.red:hover background
 
     // MARK: the phone's primary: the app's own purple (PrimaryButton's)
 

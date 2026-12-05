@@ -161,12 +161,12 @@ public enum LibraryColumnWords {
     /// (R2's review) The album playing's mark in the Album column (Albums.dc.html's a.playing), to VoiceOver.
     public static let playing = "Playing"
 
-    /// (R2's review) Play's help while it has nothing to play: in Grid (`list` false) nothing is selected, so the way is
-    /// List; in List, a row to select; with one selected whose songs are still coming, nothing to say.
-    public static func playHelp(list: Bool, selected: Bool, artist: Bool) -> String {
+    /// (R2's review) Play's help while it has nothing to play: one to select; with one selected whose songs are still
+    /// coming, nothing to say. (U6b - notes/ios.md "The Mac's pointer (U6b)") Grid selects as List does, so the words
+    /// are the same in both: "in List" gone.
+    public static func playHelp(selected: Bool, artist: Bool) -> String {
         let what = artist ? "an artist" : "an album"
         let them = artist ? "them" : "it"
-        if !list { return "Select " + what + " in List to play " + them + "." }
         return selected ? "" : "Select " + what + " to play " + them + "."
     }
 }
