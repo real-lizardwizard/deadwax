@@ -193,7 +193,8 @@ public enum SearchTable {
         }
     }
 
-    /// A row's buttons, its main one first - the one its double-click and VoiceOver's own action take. A song plays when
+    /// A row's buttons, its main one first - the one its double-click and VoiceOver's own action take (a Get's open the
+    /// page alone since U8a - `opening`). A song plays when
     /// its album's songs are in hand (`plays`), and opens its album whether or not; an album or an artist of the
     /// library's opens; MusicBrainz's opens what you hold (yours, by the id bridge) and gets what you don't - the album
     /// you don't have, where Get the album is. Nothing for a row that can do nothing (a song on no album).
@@ -207,6 +208,15 @@ public enum SearchTable {
         case .group, .songAlbum, .mbSong:
             return [held ? .open : .get]
         }
+    }
+
+    /// (U8a - notes/ios.md "A row's Get starts Sources (U8a) (5 Dec)") What a row's own action does - its double-click,
+    /// Return and VoiceOver's default: its main button's (`actions`' first), save that a Get opens the page alone (App
+    /// Design's Q2) - only the Get button itself, or VoiceOver's Get action, starts Sources, so there is always a way to
+    /// look at an album you don't have without searching Soulseek. nil for a row with no buttons.
+    public static func opening(_ actions: [Action]) -> Action? {
+        guard let first = actions.first else { return nil }
+        return first == .get ? .open : first
     }
 
     // MARK: the rows in order

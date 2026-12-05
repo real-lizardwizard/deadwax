@@ -2273,12 +2273,14 @@ asks Navidrome, and shows **one list**, the web app's:
 line, the one in use white over a short purple line; **Top Results** and each section's name is a heading, its **See
 All** in purple at its end; each row is 60 points tall with a thin line under it - its cover (round for an artist),
 its title and line - and ends in what a tap on it does: a small grey **▶** for a song that plays, **Get** in purple
-for an album you don't have, and **›** for a page. On the Mac (see [The Mac app](#the-mac-app)) it is one table under
+for an album you don't have, and **›** for a page. **Get** is a button of its own: tap it for the album's page with
+Choose a Source already starting (see [Getting an album](#getting-an-album)); tap anywhere else on the row for the page
+alone. On the Mac (see [The Mac app](#the-mac-app)) it is one table under
 a toolbar: "Results for “portishead”", the four kinds (folded into one pop-up named for the kind in use where the
 toolbar is narrow), and **Search Soulseek by Hand…** (with Get albums), which opens Requests with the cursor in its
 toolbar's Artist field. The table's columns are **Name**, **Kind**, **Artist**, **Year** and **In Your Library**, then
 each row's buttons - **Play** (a song whose album is in), **Open** (one of yours) or **Get** (an album you don't have:
-its page, where Get the album is); Top results and each section are a heading row. In a narrow window, or beside the side panel, the year, then the kind,
+its page, with Sources starting in the side panel); Top results and each section are a heading row. In a narrow window, or beside the side panel, the year, then the kind,
 then the artist make room: with the columns as they come, nothing then scrolls sideways. The lines between the
 headings drag and every column but Name and the buttons hides, as on Albums - kept on this Mac, so a column you widen
 makes the next give way sooner (see **Columns** in [The Mac app](#the-mac-app)) - but the headings don't sort: the
@@ -2286,8 +2288,8 @@ results stay ranked. A column you widen stays that wide, so a narrower window ma
 Library widened to 330 in a window 880 wide makes the table scroll a little beside the side panel at 1280. If you
 widen Name while the table is scrolling sideways, it stays that wide too. On a wider window that can leave less room,
 so the year, then the kind, then the artist may give way sooner. Drag the line beside Name again, or choose **Reset
-Columns**, to let it go. Click a row to select it, double-click it (or press Return) for its first button, ↑ ↓ Home
-and End to move; a right-click is its •••. A row lights faintly under the pointer. The status bar counts what's shown, and how much of it is in your
+Columns**, to let it go. Click a row to select it, double-click it (or press Return) for its first button - on a row
+whose button is **Get**, the album's page alone, with nothing searched - ↑ ↓ Home and End to move; a right-click is its •••. A row lights faintly under the pointer. The status bar counts what's shown, and how much of it is in your
 library.
 
 **The list is drawn once for the words, and nothing moves under your finger.** Your library answers in a
@@ -2338,8 +2340,9 @@ go.
   to the queue](#adding-to-the-queue)) - on iOS 18 and later; on iOS 17 the ••• adds. A song you don't have
   (MusicBrainz's) has no ••• and no swipe.
 - **An album** opens its page; **an artist**, theirs. Back takes you to the list as you left it.
-- **An album you don't have** opens its page: its cover, its title and artist, "2008 · Album · not in your
-  library", then **Get the Album** (the purple button) and **Pressing** with the chosen pressing's name and a ▾ - tap
+- **An album you don't have** opens its page - from its row's **Get**, with Choose a Source already starting over it
+  (on the Mac, Sources in the side panel), as if you had tapped Get the Album there: its cover, its title and artist,
+  "2008 · Album · not in your library", then **Get the Album** (the purple button) and **Pressing** with the chosen pressing's name and a ▾ - tap
   it for every pressing MusicBrainz knows, the usual one ticked, each
   with its format, year, country and label, how it compares with the usual tracklist ("+1 bonus track: …"), and
   "In your library" for one you have; an album of more than 30 pressings has a filter ("JP, CD, a label or
@@ -2360,7 +2363,10 @@ go.
   live albums and soundtracks are folded behind **On 4 Compilations and Live Albums** - tap it to show them.
   Tap an album: its page opens with a pressing that has the song chosen, the song's track tinted, and
   brought into view if it's further down (only if you haven't scrolled the page yourself). One of yours
-  opens your album's page. In Top results a song you don't have opens the album its line names.
+  opens your album's page. On the phone these albums say no **Get**, so a tap opens the page alone; on the Mac an
+  album's **Get** button opens it with Sources starting, as an album's row does. In Top results a song you don't have
+  opens the album its line names, and says **Get** at its end as an album's row does: **Get** opens the page with Choose
+  a Source starting, the rest of the row the page alone.
 - **An artist you don't have** opens their page: their name, who they are ("Group · Bristol · since
   1991"), and **Albums** - their albums from MusicBrainz, newest first, each with its cover and "1994 · in
   your library · 2 pressings" or "2008 · Live album · not in your library", the one you have ticked.
@@ -2397,7 +2403,10 @@ go.
   announced as it comes in ("In your library: 1 artist, 2 albums, 11 songs.", then "Also found: 2 artists, 3
   albums, 4 songs."), and a chip as it's chosen ("Showing albums."). A chip's view says what it drew as it
   comes in: "In your library: 2 albums.", then "Found earlier: 1 album. More found: 3 albums." (each once for
-  the words). On an album opened from a song, its track reads "…, the song you searched for".
+  the words). On an album opened from a song, its track reads "…, the song you searched for". A row that says **Get**
+  opens the album's page alone from VoiceOver's double-tap, and **Get** is one of its actions (swipe up or down to it,
+  "Get Dummy"): the page with Choose a Source starting. On the Mac the same - its own action (VO-Space) opens the page
+  alone, and its actions (VO-⌘-Space) offer **Get**.
 
 ## Getting an album
 
@@ -2405,6 +2414,18 @@ On an album you don't have's page (see [Search](#search)), once its pressings ar
 the album's line, above **Pressing**: the page's one purple button, for the pressing chosen under it (the Mac's is at
 the start of its toolbar). To get another pressing, choose it first. Without **Get albums** (with logins on, an admin gives it) there's no button, and in its place
 "Getting albums is off for you - ask an admin."
+
+**From Search.** A Search row's **Get** - the purple word at the end of an album you don't have's row on the phone,
+the row's **Get** button on the Mac - opens the album's page and starts Choose a Source on it at once, for the pressing
+the page chooses, as if you had tapped Get the Album: the sheet comes up over the page on the phone, and the side panel
+opens on **Sources** on the Mac. It starts as soon as the page could get it - its pressings in, with Get albums and
+deadwax in reach - and only once: close it and you're on the page, and coming back to the page (from another tab, Now
+Playing or the background) never starts it again; **Get** on the row again does. If the pressings can't load as the
+page opens, nothing starts until **Try Again** brings them. **Pick the Best Source for Me** picks as it does from Get
+the Album. It starts even when deadwax already has that pressing or someone is downloading it: Choose a Source says
+so, with Join or Add. The rest of the row - on the Mac, a double-click or Return - opens the page alone, to read its
+tracklist or choose a pressing, and nothing is searched. An artist's page's albums, and every other way to an album's
+page, open it alone, as before.
 
 For an album MusicBrainz doesn't have, or one you'd rather find by name, **Search Soulseek…** at the top of
 [Requests](#requests) searches by the artist and album you type, and opens the same Choose a source page.
@@ -2501,8 +2522,8 @@ Under the cards, what was searched: 'Searched for “Portishead Dummy” · 41 s
 - **Soulseek couldn't be searched**: why - slskd's own sentence where it gave one ("slskd is not connected to the
   Soulseek network, so it cannot search"), otherwise "Downloads aren't working right now." - with **Try Again**.
 
-**Pick the Best Source for Me** (Settings > Getting Albums' When I tap Get): Get the album opens the sheet and searches
-as ever, and as the answer comes, the best match through the chips as they are then (your quality floor's, unless
+**Pick the Best Source for Me** (Settings > Getting Albums' When I tap Get): Get the album - or a Search row's **Get** -
+opens the sheet and searches as ever, and as the answer comes, the best match through the chips as they are then (your quality floor's, unless
 you've tapped one) at 75% or more is got for you, as a card's Get would be: the sheet closes onto Requests, the
 download there. Never for a pressing you have or that's on its way, nor one deadwax can't judge (a pressing
 MusicBrainz lists no tracks for: there's nothing to check the sources against). When nothing qualifies, the sources
@@ -7773,10 +7794,11 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   (Under "Results for “…”" in the toolbar: All, Artists, Albums and Songs, and **Search Soulseek by Hand…** at the
   end. The table: Top results, then Artists, Albums and Songs as heading rows, each row its cover and name, its kind,
   artist, year and where it is in your library - "in your library" a small green chip - and its button: **Play**
-  plays the song from its album, **Open** opens your album or artist, **Get** opens an album you don't have's page. A
-  kind narrows the search itself - Albums finds up to 50 albums and the albums you don't have - not just the rows
-  already shown, and the one chosen stays lit. Double-click or Return does a row's button - a double-click on a button
-  is that button's alone; ↑ and ↓ move; a right-click on a song or an album gives its menu. Every other row is striped,
+  plays the song from its album, **Open** opens your album or artist, **Get** opens an album you don't have's page -
+  with Sources starting (since 993). A kind narrows the search itself - Albums finds up to 50 albums and the albums
+  you don't have - not just the rows already shown, and the one chosen stays lit. Double-click or Return does a row's
+  button - on a row whose button is Get, the page alone (since 993) - a double-click on a button is that button's
+  alone; ↑ and ↓ move; a right-click on a song or an album gives its menu. Every other row is striped,
   starting again under each heading. Scroll down, then choose another kind or type other words: the list starts at
   its top again. Make the window 880 wide, then open the side panel at 1280: the year, then the kind, then the artist
   give way, nothing scrolls sideways, and the toolbar's kinds fold into one pop-up where they don't fit. View > Row Size
@@ -7792,7 +7814,8 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   back: the chips, Sort and Sample rate are as you left them. Choose another pressing: the Sources tab goes, and Get the
   album searches for the one chosen. Go back to Search, or to another page or sidebar row: the Sources tab is gone, and
   Get the album again searches afresh. A card's Get closes the tab and shows Requests with the download in it. With
-  VoiceOver, a Search row reads as one, its buttons as its actions, and its own action is its first button's.)
+  VoiceOver, a Search row reads as one, its buttons as its actions, and its own action is its first button's - a Get
+  row's opening the page alone (since 998).)
 - **566 By hand.** **Not done yet.** On the Mac, Search's **Search Soulseek by Hand…** opens Requests with the cursor
   in its toolbar's Artist field; type an artist and album and Search: Choose a source opens as it does from Requests.
   (Without Get albums, the button isn't there.)
@@ -10417,8 +10440,9 @@ the rows light, are only seen on James's Mac.
 - **987 Top results, a song's albums and the buttons, as before.** **Not done yet.** Top results first, then Artists,
   Albums and Songs, each with its heading; a MusicBrainz song's triangle opens its albums under it, in by a cover's
   width. **Play** plays at once, in the click; **Open** opens your album or artist; **Get** opens the page of an album
-  you don't have. Double-click a row away from its buttons: its first button's. Double-click a button: only that
-  button's. A right-click is the row's •••; a click on a cover opens it full size. **Search Soulseek by Hand…**, the
+  you don't have (with Sources starting, since 993). Double-click a row away from its buttons: its first button's
+  (a Get row's page alone, since 993). Double-click a button: only that button's. A right-click is the row's •••
+  (an album or a song of yours; an album you don't have has none); a click on a cover opens it full size. **Search Soulseek by Hand…**, the
   kinds and the status bar's counts are as before.
 - **988 The keys, as before.** **Not done yet.** Click a row, then type the first letters of another row's name
   quickly: that row is selected. Escape: it's let go. Select a row and click the empty space under the last row: let
@@ -10440,7 +10464,56 @@ the rows light, are only seen on James's Mac.
   Year, In Your Library - as a heading, not a button; on Kind, VoiceOver's adjust widens or narrows it 10 points at a
   time. Each row is read as before, its buttons its actions.
 - **991 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): Search is as
-  before - the chips, the list, its rows and what a tap on each does - nothing on a phone changes.
+  before - the chips, the list, its rows and what a tap on each does - nothing on a phone changes (since 992, a row's
+  **Get** opens the page with Choose a Source starting).
+
+#### A row's Get starts Sources (992-998)
+
+Search's **Get** on an album you don't have is a control of its own now, on both devices: it opens the album's page
+with Choose a Source already starting, for the pressing the page chooses, and the rest of the row opens the page alone,
+as before (see **An album you don't have** in [Search](#search), and **From Search** in [Getting an
+album](#getting-an-album)). Nothing else opens a page with a search. Any deadwax; the Mac on macOS 15 or later, a
+window 1280 wide or more; the phones. Search, on All, for an album you don't have (an artist and an album, such as
+"portishead roseland"). **Not verified anywhere yet**: none of this has run on a phone or a Mac - the builds compile
+and the tests read the source, but whether the phone's sheet comes up as the page slides in, and how the Get word
+takes a finger, are only seen on the devices.
+
+- **992 Get, and the rest of the row, on a phone.** (Needs a phone.) **Not done yet.** Tap **Get** at the end of an
+  album row: the album's page opens and Choose a Source comes up over it at once, searching, its subtitle naming the
+  album and the pressing the page chose. Say if the sheet ever doesn't come up, or comes up only after a pause. Cancel:
+  you're on the album's page, the pressing as chosen; **Get the Album** there searches again. Back: Search's results as
+  you left them. Now tap the same row away from **Get** - its cover or its title: the page opens alone, and nothing is
+  searched. The same two taps on Top Results' song album (it says **Get** too). The rows look as before - as tall, the
+  word where it was, in purple - and a tap just to the left of the word, a fingertip away, still counts as **Get**.
+- **993 Get, and the rest of the row, on the Mac.** (Mac only.) **Not done yet.** Click **Get** on an album row: the
+  album's page opens, and the side panel opens on Sources, searching for the chosen pressing. Back, then double-click
+  the same row away from its button: the page opens alone, with no Sources. Back, select the row and press Return: the
+  page alone again. The same three on Top Results' song album, and on a song's album under its triangle that says
+  **Get**. A row that says **Open** opens your album from its button, a double-click or Return, as before, with no
+  Sources.
+- **994 Only a Get starts it.** (Needs a phone, then the Mac.) **Not done yet.** Open the same album's page any other
+  way - the rest of its row, an artist's page's albums, Back to it, another tab and back, or the app sent away and back:
+  nothing is searched. On a phone, a song's album under its triangle (it says no **Get**) opens the page alone.
+- **995 Once.** (Needs a phone, then the Mac.) **Not done yet.** Start it from a row's **Get**, then close it (Cancel
+  on a phone, Escape on the Mac). Open Now Playing and close it (a phone), or switch tabs and come back: it doesn't
+  start again. Back to the results and **Get** on the same row again: it does, a new search. If you can be quick, tap a
+  row's **Get** and switch tabs before the page's pressings are in, then come back: nothing starts, and **Get the
+  Album** is there to tap.
+- **996 When it can't yet.** (Needs a phone, then the Mac.) **Not done yet.** Signed in as someone without **Get
+  albums**: a row's **Get** opens the page, which says "Getting albums is off for you - ask an admin.", and nothing
+  starts. If the page can't load its pressings as it opens (deadwax or MusicBrainz away for a moment - it says why, with
+  **Try Again**), nothing starts; **Try Again** once it's back: Choose a Source starts as the pressings come in. Say if
+  you never see this one - it only happens when something is away.
+- **997 Pick the Best Source for Me.** (Needs a phone, then the Mac.) **Not done yet.** In Settings > Getting Albums,
+  set **When I tap Get** to **Pick the Best Source for Me**. Tap a row's **Get**: the page opens, the search runs, the
+  best source is asked for as it lands, and Requests shows its new row. Tap the rest of another row: the page alone,
+  nothing searched or got. Set it back to **Show Me the Sources**: a row's **Get** shows the sources and picks nothing.
+- **998 VoiceOver, and the phones.** (Needs a phone.) **Not done yet.** With VoiceOver on, an album row you don't have
+  is read as before, as one - its title and its line. Double-tap: the page opens alone. Swipe up or down on the row:
+  "Get" and the album's name is one of its actions; double-tap it: the page opens and Choose a Source comes up, with
+  VoiceOver in it. On the Mac (⌘F5), a row's own action (VO-Space) opens the page alone, and its actions (VO-⌘-Space)
+  offer **Get**, which opens it with Sources. On Green Anole, then on Ethan's phone (or "not done yet"): 992, and the
+  phone halves of 994-997.
 
 ## What it can't do yet
 

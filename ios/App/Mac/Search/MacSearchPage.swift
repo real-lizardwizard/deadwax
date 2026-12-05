@@ -569,7 +569,9 @@ struct MacSearchTableRow: View {
 /// One row of the table (Search.dc.html's .row): the name cell (the page's - its cover and title), the kind, artist,
 /// year and place cells (SearchTable.Cells), and the buttons - every action the row's own (`act`), carried out by
 /// SearchScreen's row as its tap is on the phone. As tall as View > Row Size says, striped as the table says, selected
-/// in the selection's colours; one element for VoiceOver, its buttons its actions and its own action the first's.
+/// in the selection's colours; one element for VoiceOver, its buttons its actions and its own action the first's - (U8a)
+/// save a Get's: a row that says Get opens its page alone from its double-click, Return and VoiceOver's own action, and
+/// only its Get button (and VoiceOver's Get action) starts Sources (SearchTable.opening).
 struct MacSearchRow<Name: View>: View {
     let id: String
     let title: String
@@ -642,7 +644,8 @@ struct MacSearchRow<Name: View>: View {
         .accessibilityLabel(spoken)
         .accessibilityValue(busy ? SearchWords.loading : "")
         .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
-        // (R7's review) its default action its first button's, as MacColumnList's rows open on theirs
+        // (R7's review) its default action its first button's, as MacColumnList's rows open on theirs - (U8a) a Get's
+        // opening the page alone, Get one of its named actions below
         .accessibilityAction { main() }
         .accessibilityActions {
             if !disabled {
@@ -663,10 +666,11 @@ struct MacSearchRow<Name: View>: View {
         }
     }
 
-    /// The row's first button's - its double-click, Return and VoiceOver's own.
+    /// The row's first button's - its double-click, Return and VoiceOver's own. (U8a) A Get's opens the page alone
+    /// (SearchTable.opening): only the Get button itself starts Sources.
     private func main() {
-        guard !disabled, let first = actions.first else { return }
-        act(first)
+        guard !disabled, let own = SearchTable.opening(actions) else { return }
+        act(own)
     }
 
     @ViewBuilder private func cell(_ column: SearchTable.Column, on: Bool) -> some View {

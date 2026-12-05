@@ -49,6 +49,10 @@ import SwiftUI
 ///   model and actions (GroupDesk): every load, ask, pick and announcement stays this page's. Its Get the album opens
 ///   the side panel's Sources tab beside the page (AppNavigation.getSources), never the sheet; the tab closes when the
 ///   page leaves the front.
+///
+/// (U8a - notes/ios.md "A row's Get starts Sources (U8a) (5 Dec)") Opened by a Search row's Get, the page starts Sources
+/// itself (`wishStarts`) the first moment Get the Album could be tapped, as that tap would - the sheet on the phone, the
+/// dock's tab on the Mac - once: any Sources started spends the wish, and the page come back to never starts it.
 struct GroupView<Desk: View>: View {
     let route: GroupRoute
     private let desk: ((GroupDesk) -> Desk)?
@@ -183,6 +187,11 @@ struct GroupView<Desk: View>: View {
         .onChange(of: page.chosenId) { _, chosen in
             navigation.pressingChosen(chosen, on: route)
         }
+        // (U8a) a Search row's Get: Sources started the first moment this page could Get by hand - once, as `get` spends
+        // the wish - and never on a timer
+        .onChange(of: wishStarts(page), initial: true) { _, starts in
+            if starts { get(self.page) }
+        }
         // the quality floor's word, for somebody else's download in the line (useGetSettings(shown))
         .onChange(of: storeShown, initial: true) { _, shown in
             if shown { getSettings.ask() }
@@ -205,6 +214,16 @@ struct GroupView<Desk: View>: View {
     /// The page is the one shown: the top of its tab's stack, the tab shown, Now Playing not over it.
     private var isShown: Bool {
         navigation.shownStack.last == .group(route) && !navigation.nowPlayingShown
+    }
+
+    /// (U8a - notes/ios.md "A row's Get starts Sources (U8a) (5 Dec)") A row's Get wished for this page
+    /// (AppNavigation.getWanted) starts Sources now: Get the Album could be tapped - a pressing chosen, Get albums,
+    /// deadwax in reach, the phone's button's three and the Mac's desk's - the page shown and the app in front
+    /// (GetWish.starts). Each part is watched, so the pressings landing, Try Again's, or deadwax coming back starts it.
+    private func wishStarts(_ page: GroupPage) -> Bool {
+        GetWish.starts(navigation.getWanted, page: route, chosen: download(page) != nil,
+                       allowed: server.access.can(.request), online: reachability.online, shown: isShown,
+                       active: scenePhase == .active)
     }
 
     /// (Phase 6) The store line may be asked: the page shown, the Sources sheet closed, the app in front.
@@ -241,6 +260,8 @@ struct GroupView<Desk: View>: View {
         let request = GetRequest(id: GetRequest.numbered(), release: release,
                                  subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)),
                                  search: SourcesSearch())
+        // (U8a) Sources starting - from a row's Get, or by hand: a row's Get wished for this page is spent
+        navigation.getStarted(on: route)
         if Platform.mac {
             navigation.getSources(request, from: route)
         } else {
