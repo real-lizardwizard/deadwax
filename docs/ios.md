@@ -9862,7 +9862,7 @@ sheet, the player bar - for the album underneath, though nothing showed. Now onl
 asks. Nothing you see should change: a scroll, a tap and the menu are as 882 to 889 have them. The phone alone; the
 Mac doesn't change.
 
-- **931 Held twice, in four places.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"); say
+- **931 Held twice, in four places.** **Done** (5 Dec, d097f8f0, iOS 27.2.1: "All good" on Green Anole at 00:31Z and on Ethan's phone at 00:37Z). On Green Anole, then on Ethan's phone (or "not done yet"); say
   which build each phone has. First, in the Library on Albums in Grid, put your finger on a cover and scroll down at
   once, then with a fast flick, as in 882: the page scrolls every time and moves at once, with no beat before it. Then
   choose an album that isn't downloaded: in the Library, one with no download mark at the end of its artist's line -

@@ -35451,7 +35451,8 @@ sha-256 checked; the lag step's setting):
   flush are the same either way.
 - **Open, so it isn't lost: a small test of its own for that guard**, queued after U6c-2 - built and mutation-measured
   with the engine untouched, not a reshaping of this test. At the lag step's setting the race has shown 1 in 5 and 1 in
-  10 on this Mac with no known load, which is more often than the tracer's natural runs.
+  10 on this Mac with no known load, which is more often than the tracer's natural runs. Built since: "The engine
+  guard's own test (guard-test) (5 Dec)" below - with the guard dropped it fails every run.
 
 **Counting the race on GitHub.** The step stays green; the log gains the known-issue lines and its last line ends
 "with N known issues" (StreamingATaggedCopy's 6 are in that count on every Audio run here, so a race is one more).
@@ -35822,3 +35823,109 @@ Unmutated, the copy passed both runs (the five Mac look files, 134; SearchTableT
 
 **Not verified** (nothing ran on a Mac): that a drag no longer re-runs SearchContent, and that the line keeps up with
 the pointer on a long list (check 989); the hold as check 984 walks it; checks 982-991 as before.
+
+## The engine guard's own test (guard-test) (5 Dec)
+
+deadwax-plans/guard-test-build.md (App Design's ruling, 5 Dec), on b9ebb00d: the open item at the end of "The
+converter-tail race recorded as known (race-test) (5 Dec)". One new test,
+aConverterTailNeverGoesOntoANodeWhoseLastCallbackIsCounted (HoldOnTheCallbacksTests.swift:414), with a test source of
+its own beside it (CountedFirst, :450). The engine is untouched - PlaybackEngine.swift's sha-256 075a5621...e7e979,
+b9ebb00d's, before and after every mutation below - and RenderHelpers.swift is unchanged. Check 931 is marked done in
+the guide in the same commit (below).
+
+### What it does
+
+A 44.1 kHz song A (1 s) on the 48 kHz output, B next in the same format, B's bytes never coming. The render goes to
+38400 in pieces, every callback handled: A all on its node (ten buffers, 47373 frames of the output's), its converter
+holding its end, two of the buffers still to play ("2 to go"), and B read at every retry. Then one render to 49024 -
+past all on the node by 1651 frames, inside ranOut's backstop of 12000 (`ranOutBackstopSeconds`, :1654), so the lane
+counts as run out only once AVAudioEngine has called its last buffer back. The test waits until the engine has handled
+every callback of A's, then reads what the engine said:
+
+- the guard's line (:440): no "about to play out all on it" note anywhere in the trace - nothing flushed onto the node
+  once its last callback was counted;
+- (:442) "ran dry with its converter holding" - the fallback (:2168) put A's last frames on, the lane begun again, when
+  that callback was handled.
+
+With flushBeforeRunningOut's guard (`!ranOut(lane)`, :1794) dropped, the read after the count flushes ("about to play
+out all on it", then "flushed: 48000 frames on its node") onto a node that has played all, the last buffer is handled
+with the tail still on ("1 to go"), and the fallback never runs: both lines fail.
+
+### Why it is steady
+
+Two things could make a run say nothing about the guard. Each is closed by order on the engine's own serial queue, not
+by a time:
+
+- **The race the converter tail's test is known for.** A retry between the render's end and AVAudioEngine's callback of
+  A's last buffer flushes the tail legitimately - the count not in, the guard can't stop it - and here it would read as
+  the guard failing (1 in 5 and 1 in 10 at the lag step's setting). So B's source holds the engine's queue itself: the
+  first read made after the render waits inside `read`, on the engine's queue, until `callbacksArrived` (counted on
+  AVAudioEngine's own thread, off the queue) has every buffer on the node, then answers `.waiting`.
+  flushBeforeRunningOut is called only after a `.waiting` read, in the same pump (:1503), so nothing reaches it between
+  the render and the count. A read before the render answers at once - it has to, since `renderOffline` is a
+  `queue.sync` - and can't flush: the node is 8973 frames from its end, past the flush's window of 3360.
+- **"After the render", known on the queue.** The test thread can't say so: renderOffline holds the queue, and a retry
+  can run between the render's end and the test's next line. The engine keeps its AVAudioEngine private, and every test
+  accessor of a node's clock is a `queue.sync`, which deadlocks from inside a read. So the source reads the render's
+  progress where the queue isn't needed: the EQ unit's blocks rendered (`engine.eq`, public, `EQHost.status().blocks` -
+  what Debug shows - counted for every block the render passes through it, passing through or filtering,
+  EQUnit.swift:329). The test reads it before the last render; a read that sees it moved comes after that render.
+- **The last callback handled before any read.** Its handling runs the fallback first and empties the converter, and a
+  dropped guard would then never be asked. The render passes two buffers' ends; AVAudioEngine calls them back in order,
+  each handling queued as its callback is counted (`queue.async`, no completionLag, :1695), and `played` ends with a
+  pump (:2252). So the first of the two handlings - or a retry before it - reads B and is held until the count, ahead of
+  the last one's handling: the guard is asked with the count in, every run.
+
+Nothing is told apart by when: what fails a run is whether the engine said the flush's note at all. The test's own
+preconditions are `#require`s, so a run that didn't put the question to the guard fails loudly rather than passing.
+Before the last render: A's last buffers on the node (at least two), every callback before them handled
+(`callbacksDone`, `callbacksOutstanding`, `callbacksArrived`, and the engine's own "a buffer rendered" notes agreeing),
+nothing flushed. After it: B's read answered with every callback in and the last not yet handled
+(`CountedFirst.everyCallbackIn`, with its line in the trace - "B's stream, read after the render: ... (10 of 10 called
+back, 9 handled)" in every run looked at).
+
+What it uses was all there before: the engine's notes ("a buffer rendered", "about to play out all on it", "flushed",
+"ran dry with its converter holding"); `callbacksArrived`, `callbacksDone`, `callbacksOutstanding`, `lanesSaid`;
+`engine.eq`'s status; and `DEADWAX_TEST_SCHEDULE_LAG` through liveEngine. No engine note or hook. completionLag and
+callbackLag are not used.
+
+**What it doesn't hold.** ranOut's backstop - the clock 0.25 s past all on the node - is never reached here, so a guard
+reading only the count would pass. With one lane, ranOut read for the wrong lane can't show either. The converter tail's
+known issue (part 2 of its signature) now rests on a guard that is tested: dropped, this test fails every run.
+
+### The proof
+
+Each mutation was a temporary edit of the guard's line, built and run, then the file copied back from a copy made at
+b9ebb00d; the sha-256 was 075a56219864ef39e60328c2b988770c960bccda9dcdbc637d69a07e0cb7e979 (b9ebb00d's) before each and
+after each restore, and the intact engine was built again before its runs. Every batch was the test alone through
+build-locked.sh, debug as ios.yml runs both steps (the lag step at `DEADWAX_TEST_SCHEDULE_LAG=0.010`):
+
+- the guard dropped (`!ranOut(lane),` removed): 25 runs plain, 25 failed; 25 at the lag step's setting, 25 failed;
+- weakened - the count's case let through, the backstop alone left (`!ranOut(lane) || lane.calls.value >=
+  lane.scheduled`): 25 plain, 25 failed; 25 at the lag setting, 25 failed;
+- weakened - the count compared off by one, no backstop (`lane.calls.value <= lane.scheduled`): 25 plain, 25 failed; 25
+  at the lag setting, 25 failed;
+- intact: 100 plain, 100 passed outright; 100 at the lag step's setting, 100 passed outright - no issue and no known
+  issue recorded in either.
+
+Every failing run failed at :440 (`flushes.isEmpty`: the flush's note right after B's read with 10 of 10 called back and
+9 handled) and :442 (no fallback), and at neither precondition. Not asked for: 50 more intact runs at the lag step's
+setting with 7 CPU hogs (`yes`) running, 50 passed outright.
+
+### Check 931
+
+As App Design added to the brief: docs/ios.md's check 931, "Held twice, in four places" - James's "All good" on Green
+Anole at 00:31Z and on Ethan's phone at 00:37Z, 5 Dec, both on d097f8f0, iOS 27.2.1 - reads `**Done** (5 Dec, d097f8f0,
+iOS 27.2.1: "All good" on Green Anole at 00:31Z and on Ethan's phone at 00:37Z).` in place of its "**Not done yet.**",
+and nothing else in the check changed (its line left unwrapped, as 652a's is). The section's own opening "**Not done
+yet.**", above the check, is left as it is: no section's opening mark has been changed when its checks were done.
+
+### Checks run
+
+Before the commit, with this section in place before this paragraph was filled: swift test (DeadwaxKit, through
+build-locked.sh, debug) 2909 tests in 288 suites, 170 in 21 (6 known issues, StreamingATaggedCopy's, as before - none
+the converter tail's) and 12 in 1, all passed; the lag step as ios.yml runs it, 170 in 21 passed with the same 6 known
+issues; the new test and everyOtherWaitOnTheCallbacksSaysWhatItSaid passed in both. check_project.py ok; pyflakes over
+src and tests clean; the 84 pytest files that read notes/ios.md, docs/ios.md or the Audio tests, with test_source_bytes
+(TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)), 1412 passed, 1 skipped; every sim on Node 22.23.4, 100, none failed. No app
+build: no app file changes. Then the same pytest files and every sim ran again with this paragraph filled.
