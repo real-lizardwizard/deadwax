@@ -1469,6 +1469,82 @@ Mac the same run passed 3 of 3, 7 CPU hogs included.
   184 ms call again - 1 in about 2,900 under -b, so 10 clean runs of the three say little; finding 1's test is
   what holds the fix.
 
+### aConverterTail's red on aa3e5cca (5 Dec): a race in the engine, pinned
+
+- **The run:** iOS run 47459586929 on aa3e5cca (the U6a merge), macos job 145481542690, failed at 02:09Z on 5 Dec in
+  the step "The engine's offline renders, its buffers taken late" (ios.yml:100, `DEADWAX_TEST_SCHEDULE_LAG: "0.010"`).
+  The failure: `aConverterTailAfterTheNodeRanOutIsCountedWhereItPlays`, HoldOnTheCallbacksTests.swift:274,
+  `engine.runOutCalledBack → false`, "lane 44100 Hz: started true, scheduled 11, called back 10, ends [48000]". It
+  passed in the plain step of the same job. 68c6b7d0 and d097f8f0 passed this step with the same engine, tests and
+  workflow.
+- **Locally, before the trace:** five runs of the lag step on an idle Mac (bda71cf4, whose audio sources, audio tests
+  and Package.swift are aa3e5cca's), one failure (run 4, 02:28Z, max lag 0.30 ms), with the same lane line: "scheduled
+  11, called back 10".
+- **The mechanism (traced 5 Dec, the engine's lines read by the coordinator and App Design):** while the next song's
+  bytes are missing, every 50 ms retry calls `flushBeforeRunningOut()` (PlaybackEngine.swift:1500-1503). Its guard
+  (:1793-1801) needs `!ranOut(lane)` and `nodeFrames - clock <= window`; `ranOut` (:1644-1650) is true only once every
+  callback is counted, or the clock is 0.25 s past the end. Between the node playing its last sample and that
+  buffer's completion being counted, `ranOut` says no and the window check passes with nothing left, so the
+  resampler's tail (buf10, 627 frames) is flushed onto a node that has run out - `enqueue` (:1672) has no run-out
+  guard. The test has no render after its last `renderOffline`, so the tail is never played or called back. The 10 ms
+  schedule lag plays no part: the decision is made before the hook.
+- **The tracer's rates:**
+  - Natural (no probe): 0 failures in about 518 runs of the test. The full lag step, as ios.yml:100 runs it: 8 runs,
+    0 failures. The plain step, as ios.yml runs it (the whole package, no lag): 8 runs, 0 failures. The test looped
+    alone with the lag: 348 reps idle, 54 with 4 CPU hogs, 100 with 7 hogs. 0 failures.
+  - Probed with the engine's own `callbackLag` test hook (AVAudioEngine's completion thread held off), 44 failures,
+    every one ending the wait with CI's exact signature, `scheduled 11, called back 10, ends [48000], nodeFrames
+    48000, clock 49024`:
+
+    | delay | where | lag step | plain |
+    | --- | --- | --- | --- |
+    | 60 ms | test alone | 5 of 5 | 5 of 5 |
+    | 60 ms | full step | 1 of 1 | 1 of 1 |
+    | 5 ms | test alone | 12 of 40 | 16 of 40 |
+    | 2 ms | test alone | 4 of 40 | not run |
+
+  - CI: one failure of this test in the last 100 iOS runs (only 47459586929).
+- **One test, not a family:** every other `runOutCalledBack` wait was checked one by one - RanDryTests.swift:83 and
+  :133 and HoldOnTheCallbacksTests.swift:85 (48 kHz lanes, the stream behind mid-song), HoldOnTheCallbacksTests.swift:189
+  (a resampled lane whose song is still open), :576 (a 48 kHz tail lane; :548 skips the wait on purpose).
+- **What the tracer could not establish (its words):**
+  - A natural failure with my logging in. The mechanism rests on the probe plus the exact signature match.
+  - What made the callback late on CI and in your local run 4. CI's own measured line shows that runner letting a
+    10 ms sleep run 42 ms late at the median, which fits but isn't proof.
+  - Anything on a phone. There, the open question is whether the 50 ms check really runs late enough to miss the
+    window.
+  - Whether CI's plain step runs the audio tests in their own process. Locally each test bundle runs separately.
+  - Whether AVAudioPlayerNode's completion queue is shared across nodes.
+- **The rerun (App Design, 5 Dec):** the failed job is re-run once. A red on this test with this signature
+  ("scheduled N, called back N−1" on that lane) is this race again: App Design is told and allows one more rerun, no
+  more. A red on anything else stops everything.
+- **The engine is left as it is (App Design's ruling, 5 Dec; James's to overrule).** The one fix found was a guard in
+  `flushBeforeRunningOut`: no flush once the node's clock has reached all on it, so a late flush leaves the tail to
+  `played()`'s fallback (:2161-2182). The tracer probed it (traces/f-i-probe.out, seven arms, 3 runs each, the same
+  every time):
+  - In the race the sound is identical with the guard and without it (P6 and P7: silent at 23,373, the tail at
+    23,800). The guard corrects only the count - the tail counted 427 frames ahead without it.
+  - Where the node's count runs ahead of its samples, the guard brings back the tail scrap (P2: `clockAhead` 600 - "no
+    flush, clock 23400 >= nodeFrames 23373", then the fallback, silent from 23,373 and the tail at 23,824), where today
+    the flush is seamless (P1, bit-equal to A alone). With an exact count it never fires on a seamless flush (P3).
+  - The count can still run ahead today: a buffer the node took a render late (:1265ff), bytes found between a node's
+    end and its callbacks, the host-time fallback start (PlaybackEngine.swift:2049-2057), and the phone, where a
+    sample-time start landing exactly is still a phone check (notes :1746-1749).
+  So it risks a worse sound to fix a count. Audio first: no. A guard keyed on the callbacks can't tell the two apart
+  (the last buffer uncounted in both: calls 4/5 at P1's seamless flush, 9/10 in the race).
+  **Look at the guard again only if** the phone check shows a sample-time start landing exactly on the phones (its
+  count with its first sample, as on this Mac - notes :1675-1679). Even then, the live output's lastRenderTime (the start or
+  the end of the last render) is unmeasured, and decides whether the guard catches a callback still in flight live.
+- **A test-only fix that renders after the tail doesn't hold** (traced 5 Dec): with renders in the wait, every race
+  fails "B at the frame heard" (HoldOnTheCallbacksTests.swift:296), reading 10226.938775510203 against 9,600 ± 3 in all
+  17 failures - the test's 627-frame render plays B, not A's tail, because under the race the fallback the test exists
+  for never runs. A render before the wait fails at :282 every time (the flush comes after it). So the test records the
+  race as a known intermittent issue on its own signature (App Design's ruling) - see that slice's section.
+- **ranOut's doc is dated, and was left:** PlaybackEngine.swift:1637 still quotes the hold review's host-time figures
+  (the clock reading "played all" 580-1092 frames early). Those came from starting a node at a host time; since
+  "Starts at a sample time" (:2021-2033; notes :1675-1679) a start from silence lands exactly on this Mac, its count
+  with it. Not corrected because it's an engine file, which changes only when a change asks for it.
+
 ### The hold on the callbacks (fix/engine-hold)
 
 98a9d9e's hold ("A lane run dry, its last completion still to come", above) was reviewed through three lenses,
@@ -35150,3 +35226,145 @@ named:
 - the list: fit saying `scrolls: true`, scrolling at the least too (`>=`), the drag's end passing `scrolling: true`,
   and VoiceOver's adjust passing no `scrolling` - each test_a_drag_redraws_the_widths_and_never_builds_the_layout.
 The copy unmutated passed both runs (MacRequestsListTests and MacColumnsTests, 34; the three Mac look files, 66).
+
+## The converter-tail race recorded as known (race-test) (5 Dec)
+
+deadwax-plans/race-test-build.md, with App Design's answer of 5 Dec (which wins over the rest), built on 0845648a
+(U6b's tip). The engine is left exactly as it is - App Design's ruling, James's to overrule; why, in "aConverterTail's
+red on aa3e5cca (5 Dec): a race in the engine, pinned", above - and the one test,
+aConverterTailAfterTheNodeRanOutIsCountedWhereItPlays, records the race as a known intermittent issue, matched on its
+own signature. Nothing under Sources/ changes, nor the app, the project, ios/Config or the version; nothing a listener
+can see changes, so docs/ios.md has no check for it.
+
+### What it does
+
+- **The wait is the same wait.** The test's wait on AVAudioEngine's callbacks (RenderHelpers.swift's
+  `runOutCalledBack`: its bound, what it counts and when it returns, not a character changed) now runs inside
+  `withKnownIssue(isIntermittent: true)` with a matcher. Only an issue whose message names the race ("so most likely
+  the converter's tail flushed onto a node that had played all on it before its last callback was counted - a race in
+  the engine, left as it is (notes/ios.md ...);") is known. That likely cause is worked out once the wait has run out,
+  by `tailRaceOrNot` beside the test, from what the engine said and nothing added to it.
+- **The signature**, all four parts, on the 44.1 kHz lane (since the second commit, below, the only lane in the lane
+  line):
+  1. the flush's own note, "about to play out all on it, the next song not here", made once (PlaybackEngine.swift:1800),
+     at the render's sample S (the engine's note prefix offline, :1404), with "flushed: F frames on its node" (:1780)
+     after it;
+  2. made with the last buffer's callback uncounted: the lane's last "a buffer rendered, N to go" note (:2160) comes
+     after the flush and says "1 to go" - A's last buffer handled with the flushed tail still on. No note marks a
+     callback counted; a callback is handled only once it is counted, and the flush is made only while one isn't
+     (`!ranOut(lane)`, :1794). And the lane line at the wait's end (`lanesSaid`, :615-622): called back one fewer
+     than scheduled, `ends [F]` - the one never called back is the tail;
+  3. the node's clock at or past all on it: the lane line's clock at or past its nodeFrames, which is F (nothing put on
+     since), and equal to S less the lane's start ("started from silence at X", :1867) - the clock the flush was made
+     at, no render since. At or past F is stricter than at or past what was on the node before the flush; in this
+     test the renders end at 43,200 and 49,024 only, so nothing is lost by it;
+  4. no "ran dry with its converter holding" (:2168) after the flush: the fallback the test is for never ran.
+- **On the race the test goes no further**: the rest of it is about that fallback. A wait that runs out any other way
+  is not matched, so it fails as before - rethrown, the test ending there - its message naming which part of the
+  signature is missing ("not the race this test is known for (...); see the lane line"). Everything after the wait
+  is as before. Neither branch says "taken late" any more: the trace ruled it out for this test.
+- **The message only, in RenderHelpers.swift**: `runOutCalledBack` takes `likely` - since the second commit (below) a
+  closure given the lane line, `(_ lanes: String) -> String`, defaulting to `{ _ in takenLate }` (today's words) -
+  asked only when the wait has run out, with the one reading of `lanesSaid` the message ends with too. Every other
+  caller passes none - RanDryTests.swift :83 and :133, HoldOnTheCallbacksTests.swift :85, :189 and :576 - so their
+  messages are today's, word for word. everyOtherWaitOnTheCallbacksSaysWhatItSaid pins it: it reads every call of the
+  wait in the test folder (only the converter tail's names a likely cause, and at least five others don't), the
+  default, the message's words with the likely cause in `takenLate`'s place, and `takenLate`'s own words.
+- ios.yml's comment on the lag step (:90-99) is left: it speaks of the buffers taken late that the step holds, which
+  is still so; the race is this test's own, said in its message and here.
+
+### Tests
+
+The proof, the race brought on by the engine's `callbackLag` hook switched on from the environment for these runs only
+(not committed), at `DEADWAX_TEST_SCHEDULE_LAG=0.010` (the lag step's), the test alone:
+- 60 ms, 5 runs: 5 races, 5 known issues, the message "scheduled 11, called back 10, ends [48000], nodeFrames 48000,
+  clock 49024" - CI's lane line;
+- 5 ms, 40 runs: 7 races, all 7 known; the other 33 passed outright;
+- no lag, 10 runs at the lag step's setting and 10 plain: 20 passed, no race, no known issue.
+
+**Mutations**, each applied alone and restored byte for byte (the engine's sha-256 checked):
+- the fallback's count broken - played()'s `lane.timeline.extend(id: next, frames: kept)` (PlaybackEngine.swift:2177)
+  given `kept + 300`: with no lag the test failed 3 of 3 at "B at the frame heard" (9272.38 for 9,600), each a failure,
+  none known. (Under the race the fallback never runs, so no mutation of it can show there - the hole the known issue
+  leaves, and why it is matched only on the race's own signature.)
+- the signature made to miss (its "1 to go" read as "2 to go"), the race at 60 ms: 2 of 2 failed at the wait, not
+  known, "not the race this test is known for (the lane's last buffer not handled after the flush with the tail still
+  on)".
+
+**Checks run** before the commit: swift test (DeadwaxKit) 2888 tests in 286 suites, 169 in 21 (U6b's 168 and
+everyOtherWaitOnTheCallbacksSaysWhatItSaid; 6 known issues, StreamingATaggedCopy's, as before) and 12 in 1, all
+passed, the converter tail passing outright; the lag step as ios.yml:100 runs it (`DEADWAX_TEST_SCHEDULE_LAG=0.010`,
+DeadwaxAudioTests), 169 passed with the same 6 known issues; check_project.py ok; pyflakes clean; the full pytest 7071
+passed, 1 skipped; every sim on Node 22.23.4, 100, none failed. No app build: no app file changes.
+
+### The second commit, after the review (5 Dec)
+
+deadwax-plans/race-test-build.md's "The second commit, as ruled after the measurements" (App Design, 5 Dec), on
+02f91766. The review found that the signature's part 2 - the last callback uncounted - rests on flushBeforeRunningOut's
+own `!ranOut(lane)` guard (PlaybackEngine.swift:1794): were the guard dropped, a flush made after the count would match
+all four parts and be recorded as known, where before this slice it failed. App Design first asked for an order check
+(the "1 to go" note at least completionLag after the flush's note), then withdrew it on the measurements below and
+took option (a).
+
+- **In:** the signature requires the lane line to hold the 44.1 kHz lane alone (else "N lanes, not the 44.1 kHz lane
+  alone"); the signature and the message read `lanesSaid` once, the same reading (the `likely` closure above); the pin
+  follows the new default and message; in the record, the engine's ranges corrected (the guard :1793-1801, the
+  fallback :2161-2182, the sample-time branch :2021-2033), "notes" put before the notes' own line numbers, and the
+  test's lines this commit moves (:576, :548).
+- **Out: the order check.** Nothing of it is in the test.
+- **What the pin can't see:** `likely` is a plain closure, so a caller could pass it as a trailing closure with no
+  `likely:` label (`runOutCalledBack(engine) { ... }`), and the pin's text search - "likely:" in the parenthesised
+  arguments - would miss that caller. None exists today.
+
+**The dropped-guard hole, measured** (the guard removed in a temporary state and restored byte for byte, the engine's
+sha-256 checked; the lag step's setting):
+- **Real, but narrow.** flushBeforeRunningOut is called only on a read that comes back `.waiting` (:1503), and once the
+  wait sees the count the test lets B's bytes come: the next retry reads frames and parks on the hold (`.ranOut`,
+  :1596), never reaching the flush - "entry 1 held: its lane's node has played all on it, its last completion to come",
+  then the fallback 0.26 s later. So a flush after the count can only pass for the race if it lands between the count
+  and the wait's poll seeing it (RenderHelpers.swift:112 polls every 1 ms). One after that has only the microseconds
+  before the bytes are let go, and would leave the fallback the test waits for never coming - read from the code, not
+  seen.
+- 02f91766's test with the guard dropped: 10 runs, 10 passed outright, no flush; 100 more with the trace printed, 99
+  passed outright with no flush and 1 was recorded as known. Whether that one's flush came just before the count (the
+  race, which the guard can't stop) or just after it (the hole), nothing the engine says can tell - its flush-to-"1 to
+  go" time, 0.2604 s, lies inside the range below. The hole showed at most once in 110 runs here, and that one may
+  have been the race itself.
+- **No wall-clock order tells the hole from the race.** Forced - the guard dropped and a flush queued right after each
+  count (one more temporary engine line) - 5 of 5 runs were recorded as known with the order check in: from the
+  flush's note to "1 to go" took 0.2537, 0.2540, 0.2505, 0.2631 and 0.2594 s, every one at or over 0.25. The handling
+  is queued 0.25 s after the count (`queue.asyncAfter`, :1693) and its timer fires late - here by at least 0.5 to
+  13 ms, the time less 0.25 - more than the difference between a flush just before the count and one just after it.
+  The real races in the proof below took 0.2517 to 0.3259 s (the one with no lag, 0.2633): the same range.
+- **No test covers flushBeforeRunningOut's `!ranOut` guard**, before this slice or since: with it dropped the whole
+  Audio suite passed (169 tests, the 6 known issues StreamingATaggedCopy's) - this test included, whose runs with no
+  flush are the same either way.
+- **Open, so it isn't lost: a small test of its own for that guard**, queued after U6c-2 - built and mutation-measured
+  with the engine untouched, not a reshaping of this test. At the lag step's setting the race has shown 1 in 5 and 1 in
+  10 on this Mac with no known load, which is more often than the tracer's natural runs.
+
+**Counting the race on GitHub.** The step stays green; the log gains the known-issue lines and its last line ends
+"with N known issues" (StreamingATaggedCopy's 6 are in that count on every Audio run here, so a race is one more).
+gh-runs.sh (the coordinator's) counts them from the macos job's log, through `gh run view <id> --job <job> --log`, and
+prints under an iOS run "macos recorded N known issue(s)[, M of them the converter tail's race]". By hand:
+`gh run view <id> --log | grep 'recorded a known issue'` - each such line names its test, the race's
+aConverterTailAfterTheNodeRanOutIsCountedWhereItPlays.
+
+**The proof, again** - the race brought on by the engine's `callbackLag` switched on from the environment for these
+runs only (not committed), at `DEADWAX_TEST_SCHEDULE_LAG=0.010`, the test alone - every race recorded as known, every
+other run passed outright:
+- 60 ms, 5 runs: 5 races, 5 known;
+- 5 ms, 40 runs: 8 races, all 8 known; the other 32 passed outright;
+- no lag, 10 runs at the lag step's setting: one race of its own, known; the other 9 passed outright;
+- no lag, 10 runs plain: 10 passed, no race, no known issue.
+
+The race with no lag, 1 in 10, is the one natural race in this proof. No gate or build is known to have been running
+then (U6c-1's gate began 16 minutes later). It is one event; with the tracer's 0 failures in about 518 natural runs (154
+of them with 4 or 7 CPU hogs) and the earlier record's 1 in 5 lag-step runs, nothing is drawn from it.
+
+everyOtherWaitOnTheCallbacksSaysWhatItSaid passed.
+
+**Checks run** before the second commit: swift test (DeadwaxKit) 2888 tests in 286 suites, 169 in 21 (6 known issues,
+StreamingATaggedCopy's, as before) and 12 in 1, all passed, the converter tail passing outright; the lag step as
+ios.yml:100 runs it, 169 passed with the same 6 known issues; check_project.py ok; pyflakes clean; the full pytest 7071
+passed, 1 skipped; every sim on Node 22.23.4, 100, none failed. No app build: no app file changes.
