@@ -35428,7 +35428,9 @@ status bar, the toolbar's ViewThatFits, and SearchContent through a desk made af
   989's long list asks James whether the line keeps up.
 - Speed B (no MacTable.Layout and no MacListBuilt in Search, before or after): a typed letter re-runs the page's body
   only if it moves the selection (MacTypedWord isn't observed; `table.selected` is); an arriving answer re-runs the
-  page, the box and SearchContent. Neither makes a Layout or touches MacListBuilt.
+  page, the box and SearchContent. Neither makes a Layout or touches MacListBuilt. (The third commit) A typed letter
+  or an arrow that moves the selection re-runs the page's body too (`macLetsGo` reads `table.selected`), so the desk is
+  made again and the box, and likely SearchContent, re-run - as they did at 56e5fe74.
 - Nothing phone-shared changed for it: SearchScreen.swift, SearchTableDesk and SearchTableRow have no diff.
 - MacColumnHeader's doc says what holds for both owners - MacColumnList and the box: each is the view that draws the
   header and its rows and nothing round them, so a drag re-runs that owner and the rows reading the widths.
@@ -35459,8 +35461,12 @@ status bar, the toolbar's ViewThatFits, and SearchContent through a desk made af
 test_ios_mac_columns.py's test_a_drag_re_runs_searchs_table_never_its_page. Moved to the box, each the same assertion:
 test_searchs_table_takes_the_shared_header (the handed and fit line, `head`, and the four states - now once in the box
 and once in the file), test_ios_search_look.py's two `listed` reads, test_ios_mac_pointer.py's `listed`, and the store
-readers' pin (`kept(MacSearchPage.list)`). Removed lines: those reads of `private func list(...)`, `Self.list` in the
-three pins that now say `MacSearchPage.list`, and `assert state in page, state` (now a count in the box and the file).
+readers' pin (`kept(MacSearchPage.list)`). Removed lines: those reads of `private func list(...)`; `Self.list` in four
+lines of three tests, each now saying `MacSearchPage.list` - test_a_drag_redraws_the_widths_and_never_builds_the_layout's
+store readers' pin, test_searchs_table_takes_the_shared_header's handed line and `head`'s `key:`, and
+test_ios_search_look.py's pin in test_the_macs_tables_take_the_row_size; and `assert state in page, state` (now a count
+in the box and the file). (The third commit) test_a_drag_re_runs_searchs_table_never_its_page also holds that the box
+has no `onChange(of: drag`.
 
 **Checks run** on the round, with this section in place before this paragraph was filled: swift test (DeadwaxKit,
 through build-locked.sh) 2909 tests in 288 suites (the two new), 168 in 21 (6 known issues, as before) and 12 in 1, all

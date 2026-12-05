@@ -973,6 +973,8 @@ def test_a_drag_re_runs_searchs_table_never_its_page():
     assert flat(box).count("@GestureState private var drag: MacColumnDrag? = nil") == 1
     assert source.count("@GestureState") == 1
     assert "drag: $drag, hover: hover, front: front)" in flat(box)
+    # nor does the box answer a drag's change with work of its own: the drag reaches the header and the widths alone
+    assert "onChange(of: drag" not in flat(box)
     # the page draws the box, handing it what it makes in its own body; round it the page's keys, as before (U6a)
     listed = flat(member(page, "    private func list(_ order: [String]) -> some View {"))
     assert listed.startswith("MacSearchTableBox(table: table, desk: desk, striped: striped) { groundClicked() } "

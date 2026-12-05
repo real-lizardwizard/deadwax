@@ -10424,7 +10424,7 @@ the rows light, are only seen on James's Mac.
   quickly: that row is selected. Escape: it's let go. Select a row and click the empty space under the last row: let
   go. In the sidebar's search, press ↓ (or Return once results are in): the first row is selected and ↑ ↓ Home End
   move from there.
-- **989 Sideways, past the narrowest.** **Not done yet.** Open the side panel (Info, ⌘I) and narrow the window until
+- **989 Sideways, past the least.** **Not done yet.** Open the side panel (Info, ⌘I) and narrow the window until
   Search scrolls sideways - once Name at its least, In Your Library and the buttons no longer fit (about 530 points of
   page at Small with nothing widened; if the window won't go that narrow, first widen In Your Library by dragging the
   line between Name and it to the left): the headings and the rows scroll together, and scrolling down keeps the
