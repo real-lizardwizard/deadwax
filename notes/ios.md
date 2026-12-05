@@ -3336,6 +3336,106 @@ failed, `EQRealTimeTests.theFrameworksOwnRenderAllocatesNothing()` at EQRealTime
 - **No fix, and no loosening (App Design, 3 Dec).** If it fails a second time, that is when to look at why the
   framework's player rendered a silent last block, and whether "it plays" should look at more than the last block.
 
+### On the runner: the EQ's worst case judged on the best of three (5 Dec)
+
+GitHub's iOS run 47503839531 (ios 71e88e45, U6c-1) went red on one test: the macos job's "The EQ's render, release
+build" step, `EQRealTimeTests.theWorstCaseCostsLittleOfEachBlock()` at EQRealTimeTests.swift:390, `medianShare <= 0.15`
+failing at 0.1765. Its line: "EQ cost at 192 kHz, 84 sections x 2 channels, crossfading every block: 3.766 ms a block's
+median - 17.7% of its 21.3 ms; 4.089 ms on average (19.2%), 21.061 ms at worst (300 crossfades)".
+
+- **No audio code changed.** 2950b7b5..71e88e45 touches nothing under DeadwaxKit/Sources/DeadwaxAudio, its tests,
+  Package.swift or .github - only the Mac's lists and Requests' filter in DeadwaxCore, and their tests; no EQ file. On
+  2950b7b5, the same EQ code, the test read 11.1%.
+- **The runner's history.** Of the last 45 iOS runs, 27 printed this line in the release step; of the other 18, 17
+  never reached the step and the 18th was a cancelled run. The median block's share of its 21.3 ms, by the ios commit
+  run, oldest first:
+
+  | commit | median | commit | median | commit | median |
+  | --- | --- | --- | --- | --- | --- |
+  | 9e0971df | 12.3% | a2ca6f07 | 11.4% | 76f634d9 | 12.4% |
+  | 8696ce8a | 11.3% | 86f2ee91 | 12.6% | 72d1a87c | 14.2% |
+  | b51a90a5 | 11.0% | 8482a61a | 11.0% | 87c1ea07 | 13.9% |
+  | 62ed8b2d | 12.5% | 67d76255 | 10.8% | 68c6b7d0 | 12.5% |
+  | 90b91ae5 | 11.8% | 5dbce7ac | 12.6% | d097f8f0 | 11.6% |
+  | 9c01019e | 11.2% | f62be944 | 10.2% | aa3e5cca | 11.2% |
+  | 735589c4 | 11.4% | 30983778 | 10.2% | bda71cf4 | 12.3% |
+  | 20f6526e (a cancelled run) | 14.1% | 6f1df9dc | 11.6% | 2950b7b5 | 11.1% |
+  | d936d0d6 | 11.9% | 9d7ffdec | 11.3% | **71e88e45** | **17.7%** |
+
+  Lowest 10.2%, typical 11.6%, highest before 5 Dec 14.2%; 71e88e45's 17.7% the first over 15%. The worst block is
+  usually 2.4-5.7 ms, several at 11-17 ms, one at 39.8 ms (87c1ea07), 21.1 ms on 71e88e45: it isn't bounded, and
+  isn't judged.
+- **71e88e45's own EQ code on this M2: thirteen release runs (the coordinator's, 5 Dec)** - the measurement that pinned
+  the red to the runner. `swift test -c release --filter EQRealTimeTests/theWorstCaseCostsLittleOfEachBlock` on a
+  `git archive` copy of 71e88e45's ios/DeadwaxKit, through build-locked.sh, holding the lock for all thirteen, each
+  run's 1-minute load average noted:
+
+  | run | median share (ms) | worst block | load |
+  | --- | --- | --- | --- |
+  | the build's | 9.6% (2.042) | 2.218 ms | - |
+  | 1 | 9.6% (2.048) | 2.409 ms | 5.69 |
+  | 2 | 9.6% (2.048) | 2.193 ms | 5.40 |
+  | 3 | 9.6% (2.042) | 2.955 ms | 5.12 |
+  | 4 | 9.6% (2.044) | 2.364 ms | 5.12 |
+  | 5 | 9.5% (2.037) | 2.431 ms | 4.79 |
+  | 6 | 9.6% (2.038) | 2.310 ms | 4.79 |
+  | 7 | 9.6% (2.043) | 2.265 ms | 4.49 |
+  | 8 | 9.6% (2.039) | 2.280 ms | 4.49 |
+  | 9 | 9.6% (2.043) | 2.251 ms | 4.29 |
+  | 10 | 9.6% (2.042) | 2.217 ms | 4.29 |
+  | 11 | 9.6% (2.039) | 2.238 ms | 4.03 |
+  | 12 | 9.6% (2.040) | 2.234 ms | 3.86 |
+
+  All thirteen passed at 9.5-9.6%, the test doc's own figure for this M2, with the worst block at 2.2-3.0 ms, against
+  the runner's 17.7% and 21.1 ms on 71e88e45. What slowed the runner's two seconds isn't known.
+
+**The fix (App Design's ruling, 5 Dec; James's to overrule): the same bound, judged on the best of three attempts.**
+The bound is right; judging it on one attempt is what was fragile - a shared runner's slow two seconds was always going
+to cross it. It was the one audio cost bound left that sits close to its limit on a single attempt: the release steps'
+other bounds are allocation counts, which don't depend on timing, and VarispeedCostTests' timing bound reads
+0.15-0.53% against 15%, thirty times its room, so it stays as it is. The precedent is 9fff6173 (13 Nov), silence's cost
+judged the same way (`silenceCostsNoMoreThanNoise`), which ran no mutation.
+
+- **What it does:** up to three attempts in a release build, one in a debug build (where nothing is bounded). Each is a
+  fresh `UnitRig` - a new unit, host and render - fed the same 301 banks, made once: the first taken whole, then 300
+  blocks of 4,096 frames each with a new bank, so every block crossfades. The best attempt's median is held to the same
+  0.15, and the attempts stop at the first that passes. Every attempt made checks its 300 crossfades and each render
+  call's status.
+- **Its lines:** each attempt prints the line it always did, with its number - "EQ cost at 192 kHz (attempt 1), 84
+  sections x 2 channels, crossfading every block: ..." - so a slow attempt still shows in the log even when a later one
+  passes; then one line names the attempt judged and every attempt's median - "EQ cost at 192 kHz, judged on attempt 1
+  of 1 made (the best): its median 9.6% of the block (attempt 1 9.6%)".
+- **Unchanged:** the bound (15%), the block (4,096 frames), the worst case (84 sections x 2 channels at 192 kHz, 300
+  crossfades), and what is measured (the unit's own tick count for each block, `EQCounter.ticks`, and its median).
+- **Why the best of three is honest here.** Interference only adds time: whatever takes a runner's time from the
+  render, nothing can make the render faster than it is. A render that really got slower is slower in every attempt,
+  since each runs the same code over the same banks from a fresh start, so it still fails all three. What the best of
+  three forgives is only a slowdown that isn't there on a second look.
+
+**The mutation (run this time).** A render really twice as slow, made in the test alone (a temporary edit of
+EQRealTimeTests.swift, nothing under Sources): every counted block published a new bank and rendered, then published
+another and rendered again, so each block's ticks were two crossfading renders of 4,096 frames - 601 banks, and the
+crossfade check moved to 600 so the bound was the only thing to fail. In release, on this M2:
+
+- "EQ cost at 192 kHz (attempt 1), ...: 4.091 ms a block's median - 19.2% of its 21.3 ms; 2.051 ms on average (9.6%),
+  2.464 ms at worst (600 crossfades)" - the average and the worst are the unit's own, a render call each, so they stay
+  at one render's cost;
+- attempt 2: 4.088 ms, 19.2%; attempt 3: 4.085 ms, 19.1%;
+- "judged on attempt 3 of 3 made (the best): its median 19.1% of the block (attempt 1 19.2%, attempt 2 19.2%, attempt 3
+  19.1%)", and the test failed on `best <= 0.15` alone ("the render's median block takes 19.149804687499998% of the
+  block"), one issue: every status noErr, every attempt's 600 crossfades.
+
+All three attempts failed, each at twice the unmutated 9.6%. The file was put back from a copy and its blob's sha read
+again: b062265d before the mutation, b062265d after, the one committed.
+
+**Verified, on this M2:** `swift test -c release --filter EQRealTimeTests`, as ios.yml runs it, four times (the first
+before the judged line's words were settled, the other three on the file committed), every one passing on attempt 1 -
+9.6% (2.038 ms), 10.1% (2.164 ms), 9.6% (2.050 ms), 9.6% (2.038 ms), the worst block 2.2-3.1 ms - so attempts 2 and 3
+ran only under the mutation; DeadwaxKit's whole suite in debug (2903, 12 and 168
+tests, the 168's six known issues DamagedCopyTests' own), where this test made its one attempt, printed 439.7% and
+bounded nothing; check_project, pyflakes, the pytest files that read this file and the test, and every sim on Node 22.
+**Not verified:** the change on GitHub's runner - the next push's run is the first.
+
 ## The EQ, slice 3: the simple face (app 0.5, 2026-11-12)
 
 eq.md's slice 3 (5.3): the EQ as a listener uses it. **EQModel** (App/EQ/, `@MainActor @Observable`, made in
