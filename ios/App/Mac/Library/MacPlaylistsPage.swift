@@ -328,6 +328,8 @@ struct MacPlaylistsPage: View {
                         .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                         .accessibilityHidden(true)
                     Text(playlist.name)
+                        // (U6b, Q12) the whole words under the pointer, however narrow the column
+                        .help(playlist.name)
                 }
             case .songs:
                 Text(ArtistTotals.number(playlist.songCount))

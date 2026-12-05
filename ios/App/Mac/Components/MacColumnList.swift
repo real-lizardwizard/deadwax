@@ -133,6 +133,9 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     @State private var sortedFrom: [String]? = nil
     /// (U6a) The word typed so far - held, never drawn from: a keystroke redraws nothing but the selection it moves.
     @State private var word = MacTypedWord()
+    /// (U6b) The row the pointer is over: its own, read only by the rows' grounds (MacRowGround), so the pointer moving
+    /// redraws a ground, never a line or the list - and makes no layout.
+    @State private var pointer = MacHover()
 
     var body: some View {
         if let flow {
@@ -488,12 +491,16 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                     if striped { MacPalette.rowStripe }
                     Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1)
                 }
-            } else if striped {
-                MacPalette.rowStripe
+            } else {
+                // (U6b) the pointer's faint ground while it is over the row, in the stripe's place - never on the row
+                // selected or ticked: MacRowGround, reading the list's MacHover, so the pointer redraws no line's body
+                MacRowGround(key: row.id, striped: striped, hover: pointer)
             }
         }
         .overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }
         .contentShape(Rectangle())
+        // (U6b) the pointer over the row, told to the list's MacHover alone
+        .onHover { (inside: Bool) -> Void in pointer.over(row.id, inside) }
         .onTapGesture {
             click(MacTable.clicked(row.id, count: 1), row: row)
         }
@@ -757,13 +764,18 @@ enum ClickKeys {
         }
     }
 
-    /// The window's clicks read, once.
+    /// The window's clicks read, once - (U6b) and its scrolls noted, once (MacScrollWatch: a row lit by the pointer lets
+    /// its light go as a list scrolls under it).
     private static func watch(_ window: UIWindow?) {
         guard let window else { return }
         let reading = (window.gestureRecognizers ?? []).contains { (each: UIGestureRecognizer) -> Bool in
             each is ClickKeysReader
         }
         if !reading { window.addGestureRecognizer(ClickKeysReader()) }
+        let watching = (window.gestureRecognizers ?? []).contains { (each: UIGestureRecognizer) -> Bool in
+            each is MacScrollWatch
+        }
+        if !watching { window.addGestureRecognizer(MacScrollWatch()) }
     }
 
     /// UIKit's flags as the menus' modifiers.

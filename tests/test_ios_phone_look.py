@@ -596,6 +596,9 @@ def test_every_shared_part_the_phone_draws_otherwise_has_its_twin():
             at = int(position) - 1
             phone_layers = mac_look.layers(phone)
             mac, phone = mac_look.layers(mac)[at], phone_layers[at] if at < len(phone_layers) else "none"
+        if name in POINTER:
+            # (U6b) the Mac's alone: the phone has no pointer and draws no hover, whatever the canvas's resets say
+            continue
         if mac != phone:
             differ.append(name)
             if name in FLAT:
@@ -619,6 +622,11 @@ def test_every_shared_part_the_phone_draws_otherwise_has_its_twin():
 #? tinted chips' fills and edges - its pieces drawing no face there (test_the_phone_is_flat)
 FLAT = {"buttonEdge", "buttonFace", "buttonSheen", "buttonDrop", "buttonText", "amberEdge", "amberFill", "greenEdge",
         "greenFill", "redChipEdge", "redChipFill"}
+#? (U6b - notes/ios.md "The Mac's pointer (U6b)") the Mac's buttons under the pointer (`.btn:hover`, `.btn.pri:hover`,
+#? `.btn.red:hover`): DWPalette's, as App/Look's button draws them, but read on its Mac path alone - the phone has no
+#? pointer, so the canvas's resets for a mouse over a phone board (`.dw.ph .btn:hover`) want no twin here
+#? (tests/test_ios_mac_pointer.py holds that the phone's path names none of them)
+POINTER = {"buttonHoverEdge", "buttonHoverFace", "primaryHoverFace", "redHoverFace"}
 
 
 #? the phone's purple: the app's own (PrimaryButton, held to theme.css by test_ios_palette.py), made from it - never
@@ -1017,6 +1025,10 @@ BRANCHES = {
         "if !Platform.mac {",
         "case .normal, .on: return size == .large && !Platform.mac ? .semibold : .medium",
         "case .pri: return Platform.mac ? DWPalette.primaryText : DWPalette.phonePrimaryText",
+        "if Platform.mac {",
+        #? (U6b) the red's face: the Mac's half lifts under the pointer, the phone's as it was; and the pointer heard on
+        #? the Mac alone (DWPointerOver) - tests/test_ios_mac_pointer.py holds the phone's path unchanged
+        "if Platform.mac {",
         "if Platform.mac {"],
     #? (R1c) the Mac's chip faced, the phone's words after a dot - (R1c's review) but for a chip that keeps its face (the
     #? New mark), drawn as R1b drew a chip on the phone: its type and its height the phone's own there

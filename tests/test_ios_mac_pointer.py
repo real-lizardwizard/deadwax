@@ -1,0 +1,381 @@
+"""
+The Mac's pointer (U6b - notes/ios.md "The Mac's pointer (U6b)"; App Design's answers 9-12 of 4 Dec and its answer to the
+build's questions the same day; canvas Version 108's board "Mac · The pointer", dw.css's "The Mac's pointer (U6b, 4 Dec)").
+Read from the Swift source and dw.css, as the other ios tests read theirs:
+
+- hover: a list's rows and the sidebar's rows lit under the pointer - never the row selected, never a heading - from a
+  per-list MacHover read only by small ground views, so the pointer makes no layout and redraws no line's body (Speed B);
+  a lit row let go at a scroll (MacScrollWatch: a window recognizer that refuses every event, the Mac's alone);
+- the buttons' lift, DWButtonBody's Mac path alone - the phone's path as it was;
+- Grid's selection (the selection itself is test_ios_library_look.py's test_the_macs_grid_selects_as_its_list_does):
+  LibraryTile's `selected` the Mac page's alone, the tile's words and ground, a double-click on the words alone;
+- tooltips on the lists' name cells and the Grid tiles' names.
+
+Core's rules for them are Swift Testing's (MacGridTileTests, ArtistTotalsTests' playSaysHowToHaveSomethingToPlay).
+"""
+
+import hashlib
+import importlib.util
+import re
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+IOS = REPO / "ios"
+APP = IOS / "App"
+DW = IOS / "design" / "dw.css"
+POINTER = APP / "Mac" / "Components" / "MacPointer.swift"
+COLUMN_LIST = APP / "Mac" / "Components" / "MacColumnList.swift"
+SIDEBAR = APP / "Root" / "MacSidebarView.swift"
+BUTTON = APP / "Look" / "DWButtonStyle.swift"
+TILES = APP / "Library" / "LibraryTiles.swift"
+PLATFORM = APP / "Shared" / "Platform.swift"
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(f"_mac_pointer_{name}", Path(__file__).resolve().parent / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+mac_look = _load("test_ios_mac_look")
+phone_look = _load("test_ios_phone_look")
+
+
+def bare(path: Path) -> str:
+    """The source as code alone: its comments and its literals' contents blanked."""
+    return phone_look.bare(path.read_text(encoding="utf-8"))
+
+
+def flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def body(code: str, opening: str) -> str:
+    """What `opening`'s braces hold, the braces with it: `opening` ends at, or just before, its `{`."""
+    assert code.count(opening) == 1, f"{opening}: {code.count(opening)}"
+    start = code.index(opening)
+    brace = code.index("{", start + len(opening) - 1)
+    depth = 0
+    for end in range(brace, len(code)):
+        depth += {"{": 1, "}": -1}.get(code[end], 0)
+        if depth == 0:
+            return code[start:end + 1]
+    raise AssertionError("unbalanced braces")
+
+
+def palette_colour(name: str, mac: bool = False) -> list:
+    expression, _ = mac_look.palette(mac_look.MAC_PALETTE if mac else mac_look.PALETTE)[name]
+    return mac_look.swift_colours(expression)
+
+
+# ----------------------------------------------------------------------------- dw.css's block, as the canvas drew it
+
+def test_dw_css_holds_the_pointers_block_at_its_end():
+    text = DW.read_text(encoding="utf-8")
+    at = text.index("/* The Mac's pointer (U6b, 4 Dec")
+    block = text[at:]
+    # the block alone, last, its phone resets with it (App Design's answer 11: copied from the canvas whole)
+    assert block.rstrip().endswith(".dw.ph .btn.on:hover { border: 0; background: none; }")
+    for selector in (".row:hover", ".nav:hover", ".btn:hover", ".btn.pri:hover", ".btn.red:hover", ".btn.on:hover",
+                     ".mtile > .w::before", ".mtile.on > .w::before", ".mtile.on > .cover", ".dw.ph .row:hover"):
+        assert selector in block, selector
+    assert text.count("The Mac's pointer (U6b") == 1
+
+
+def test_one_faint_ground_for_rows_the_sidebar_and_tile_words():
+    # (App Design's answer 11) the rows', the sidebar's and a tile's words' are one colour: MacPalette's pointerGround,
+    # held to `.row:hover` by the palette test - and here to the other two rules
+    ground = palette_colour("pointerGround", mac=True)
+    assert ground == [(255, 255, 255, 0.055)]
+    for selector in (".row:hover", ".nav:hover", ".mtile > .w:hover::before"):
+        assert mac_look.colours(mac_look.rule(selector)["background"]) == ground, selector
+    # the row selected and the sidebar's row where you are keep their own look under the pointer
+    for selector in (".row.on:hover", ".nav.on:hover"):
+        assert mac_look.rule(selector)["background"] == "var(--selbg)", selector
+    # a heading never lights: its hover is its own face
+    assert mac_look.colours(mac_look.rule(".row.grp:hover")["background"]) == palette_colour("groupRowFace", mac=True)
+
+
+def test_a_buttons_lift_is_dw_css_and_an_on_button_keeps_its_look():
+    # the faces and the plain edge are their own palette lines (the palette test holds each to its rule); the purple's
+    # and the red's edges under the pointer are their own edges, so they lift their face alone
+    assert mac_look.colours(mac_look.rule(".btn.pri:hover")["border-color"]) == palette_colour("primaryEdge")
+    assert mac_look.colours(mac_look.rule(".btn.red:hover")["border-color"]) == palette_colour("redEdge")
+    on = mac_look.rule(".btn.on:hover")
+    assert on["border-color"] == "var(--selbd)" and on["background"] == "var(--selbg)"
+    # each lift a palette line of its rule
+    lines = mac_look.palette()
+    assert lines["buttonHoverEdge"][1] == "dw: .btn:hover border-color"
+    assert lines["buttonHoverFace"][1] == "dw: .btn:hover background"
+    assert lines["primaryHoverFace"][1] == "dw: .btn.pri:hover background"
+    assert lines["redHoverFace"][1] == "dw: .btn.red:hover background"
+    assert mac_look.palette(mac_look.MAC_PALETTE)["pointerGround"][1] == "dw: .row:hover background"
+
+
+# ----------------------------------------------------------------------------- the buttons: the Mac's path alone
+
+#? DWButtonStyle's phone path (test_ios_phone_look.phone_path, less MAC_ONLY's faces the phone never draws) as it was at
+#? aa3e5cca, before U6b - digested the same way
+PHONE_BUTTON_BEFORE = "0caabd3e6a28b0fb"
+#? U6b's own lines on that path, each once: the state, the modifier, the lift's rule, and the modifier's phone half -
+#? `content` alone
+PHONE_BUTTON_U6B = ["@State private var over = false", ".modifier(DWPointerOver(over: $over))",
+                    "private var lifted: Bool { over && enabled }",
+                    "private struct DWPointerOver: ViewModifier { @Binding var over: Bool func body(content: Content) "
+                    "-> some View { content } }"]
+
+
+def phone_button() -> str:
+    code = phone_look.phone_path(bare(BUTTON))
+    for start, opener in phone_look.MAC_ONLY["Look/DWButtonStyle.swift"]:
+        code = phone_look.cut(code, start, opener)
+    return flat(code)
+
+
+def test_the_phones_button_is_as_it_was():
+    code = phone_button()
+    for line in PHONE_BUTTON_U6B:
+        assert code.count(line) == 1, line
+        code = code.replace(line, "")
+    assert hashlib.sha256(flat(code).encode("utf-8")).hexdigest()[:16] == PHONE_BUTTON_BEFORE
+    # and nothing of the pointer: no hover heard, no lift drawn
+    whole = phone_button()
+    assert ".onHover" not in whole and "Hover" not in whole.replace("DWPointerOver", "")
+    assert "lifted ?" not in whole
+
+
+def test_the_phones_button_reading_finds_a_change():
+    # the reading above catches the phone's face changed, and a hover heard on the phone
+    text = BUTTON.read_text(encoding="utf-8")
+    for old, new in (("            } else {\n                DWRaised(shape: DWCorners.buttonShape, face: DWPalette.redFace,",
+                      "            } else {\n                DWRaised(shape: DWCorners.buttonShape, face: DWPalette.redHoverFace,"),
+                     ("        } else {\n            content\n        }",
+                      "        } else {\n            content.onHover { (inside: Bool) -> Void in over = inside }\n        }")):
+        assert text.count(old) == 1, old
+        code = phone_look.phone_path(phone_look.bare(text.replace(old, new)))
+        for start, opener in phone_look.MAC_ONLY["Look/DWButtonStyle.swift"]:
+            code = phone_look.cut(code, start, opener)
+        code = flat(code)
+        for line in PHONE_BUTTON_U6B:
+            code = code.replace(line, "")
+        assert hashlib.sha256(flat(code).encode("utf-8")).hexdigest()[:16] != PHONE_BUTTON_BEFORE, new
+
+
+def test_the_mac_lifts_each_kind_but_on_never_while_dimmed():
+    code = flat(bare(BUTTON))
+    face = flat(body(bare(BUTTON), "private var face: some View"))
+    assert "private var lifted: Bool { over && enabled }" in code
+    assert ("DWRaised(shape: DWCorners.buttonShape, face: lifted ? DWPalette.buttonHoverFace : DWPalette.buttonFace, "
+            "sheen: DWPalette.buttonSheen, edge: lifted ? DWPalette.buttonHoverEdge : DWPalette.buttonEdge, "
+            "drop: DWPalette.buttonDrop, pressed: pressed)") in face
+    assert "face: lifted ? DWPalette.primaryHoverFace : DWPalette.primaryFace, sheen: DWPalette.primarySheen, " \
+           "edge: DWPalette.primaryEdge," in face
+    assert "face: lifted ? DWPalette.redHoverFace : DWPalette.redFace, sheen: DWPalette.buttonSheen, " \
+           "edge: DWPalette.redEdge," in face
+    on = face[face.index("case .on:"):]
+    assert "lifted" not in on, "a button that is on keeps its look"
+    # the pointer heard on the Mac alone
+    pointer = flat(body(bare(BUTTON), "private struct DWPointerOver: ViewModifier"))
+    assert ("if Platform.mac { content.onHover { (inside: Bool) -> Void in over = inside } } else { content }") in pointer
+    # the lifts are read nowhere else: DWButtonBody's Mac path alone draws them
+    for name in ("buttonHoverEdge", "buttonHoverFace", "primaryHoverFace", "redHoverFace"):
+        users = [str(path.relative_to(APP)) for path in sorted(APP.rglob("*.swift"))
+                 if f"DWPalette.{name}" in path.read_text(encoding="utf-8")]
+        assert users == ["Look/DWButtonStyle.swift"], (name, users)
+
+
+# ----------------------------------------------------------------------------- rows and the sidebar: Speed B
+
+def test_the_pointer_makes_no_layout_and_redraws_no_line():
+    # (Speed B, as the brief states it) the pointer over a row tells the list's MacHover, read only by the row's ground:
+    # no line's body reads it, and nothing it touches makes a layout
+    columns = bare(COLUMN_LIST)
+    assert "@State private var pointer = MacHover()" in columns
+    assert columns.count("built.layouts.layout(") == 3, "the box's, a section's and a header click's, as before"
+    line = flat(body(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View"))
+    assert line.count("pointer") == 2, "told, and handed to the ground - never read"
+    assert ".onHover { (inside: Bool) -> Void in pointer.over(row.id, inside) }" in line
+    assert "MacRowGround(key: row.id, striped: striped, hover: pointer)" in line
+    assert "pointer.key" not in columns and ".key" not in line
+    # the grounds read the key; nothing else does, in any list
+    for path in sorted(APP.rglob("*.swift")):
+        code = bare(path)
+        if path != POINTER:
+            assert not re.search(r"\b(pointer|hover)\.key\b", code), path
+    grounds = bare(POINTER)
+    assert len(re.findall(r"\bhover\.key\b", grounds)) == 3, "MacRowGround's, MacNavGround's and MacTileGround's"
+    # MacHover sets its key only as it changes (onContinuousHover says every move)
+    over = flat(body(grounds, "func over(_ key: AnyHashable, _ inside: Bool)"))
+    assert "if self.key != key { self.key = key }" in over and "else if self.key == key { self.key = nil }" in over
+    for opening in ("private func line(", "@ViewBuilder private var box: some View"):
+        part = flat(body(columns, opening + ("_ row: Row, striped: Bool, fit: MacColumnFit) -> some View"
+                                             if opening.endswith("(") else "")))
+        assert "MacHover(" not in part, opening
+
+
+def test_never_the_row_selected_nor_a_heading():
+    columns = bare(COLUMN_LIST)
+    line = flat(body(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View"))
+    ground = line[line.index(".background {"):line.index(".overlay(alignment: .bottom)")]
+    # the selected (filled) and the cursor's (on) look as before; the pointer's ground only in the last branch, where
+    # the stripe was
+    assert re.fullmatch(r"\.background \{ if filled \{ .* \} else if on \{ .* \} else \{ MacRowGround\(key: row\.id, "
+                        r"striped: striped, hover: pointer\) \} \} ", ground), ground
+    assert "MacPalette.rowStripe" in ground and ground.count("MacPalette.rowStripe") == 1, "the cursor's own stripe"
+    heading = flat(body(columns, "private func heading(_ title: String) -> some View"))
+    assert "onHover" not in heading and "Ground" not in heading
+    # the ground: the pointer's in the stripe's place, else the stripe, else nothing
+    row = flat(body(bare(POINTER), "struct MacRowGround: View"))
+    assert "(lit ? MacPalette.pointerGround : striped ? MacPalette.rowStripe : Color.clear)" in row
+    # the sidebar: every row but the one where you are, and the pins - never a heading
+    sidebar = bare(SIDEBAR)
+    assert "@State private var pointer = MacHover()" in sidebar
+    row = flat(body(sidebar, "private func row(_ each: MacSidebar.Row, words: String? = nil, current: MacSidebar.Row?,"))
+    assert ".background { if lit { SelectedFill() } else { MacNavGround(key: AnyHashable(each), hover: pointer) } }" in row
+    assert ".onHover { (inside: Bool) -> Void in pointer.over(AnyHashable(each), inside) }" in row
+    pin = flat(body(sidebar, "private func pinRow(_ pin: Pin, personal: Bool) -> some View"))
+    assert ".background { MacNavGround(key: AnyHashable(pin.id), hover: pointer) }" in pin
+    for heading in ("private func foldHead(", "private func heading(_ words: String) -> some View"):
+        part = flat(body(sidebar, heading))
+        assert "onHover" not in part and "MacNavGround" not in part, heading
+    assert len(re.findall(r"\.onHover", sidebar)) == 2
+
+
+def test_a_lit_ground_lets_go_at_a_scroll_and_as_it_goes():
+    grounds = bare(POINTER)
+    lets_go = flat(body(grounds, "private struct MacScrollLetsGo: ViewModifier"))
+    # the count read only while lit: a scroll redraws a lit ground at most
+    assert (".onChange(of: lit ? MacScrolls.shared.count : nil) { (was: Int?, now: Int?) -> Void in "
+            "if was != nil, now != nil { letGo() } }") in lets_go
+    for ground in ("struct MacRowGround: View", "struct MacNavGround: View", "private struct MacTileGround: View"):
+        part = flat(body(grounds, ground))
+        assert ".modifier(MacScrollLetsGo(lit: lit) { hover.out(key) })" in part, ground
+        assert ".onDisappear { hover.out(key) }" in part, ground
+        assert ".allowsHitTesting(false)" in part, ground
+
+
+# ----------------------------------------------------------------------------- the scroll watch (condition 4)
+
+def test_the_scroll_watch_refuses_every_event_and_is_the_macs_alone():
+    grounds = bare(POINTER)
+    watch = flat(body(grounds, "final class MacScrollWatch: UIPanGestureRecognizer, UIGestureRecognizerDelegate"))
+    assert ("init() { super.init(target: nil, action: nil) allowedScrollTypesMask = .all cancelsTouchesInView = false "
+            "delaysTouchesBegan = false delaysTouchesEnded = false delegate = self }") in watch
+    # every event refused - a scroll counted first - and every touch and press: it never receives one, so it never
+    # begins, recognizes or claims anything
+    assert ("override func shouldReceive(_ event: UIEvent) -> Bool { if event.type == .scroll { "
+            "MainActor.assumeIsolated { MacScrolls.shared.scrolled() } } return false }") in watch
+    assert ("func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { false }"
+            in watch)
+    assert ("func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool { false }"
+            in watch)
+    assert ("func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: "
+            "UIGestureRecognizer) -> Bool { true }") in watch
+    # no state set, no failure required, nothing waiting on it; no swizzle, no private API, no scroll position read
+    for never in ("state =", "require(toFail", "shouldRequireFailureOf", "shouldBeRequiredToFailBy", "touchesBegan",
+                  "addTarget", "method_exchangeImplementations", "NSSelectorFromString", "perform(", "contentOffset",
+                  "translation(", "velocity(", "CADisplayLink", "setValue("):
+        assert never not in grounds, never
+    # put on a window once, beside ClickKeysReader, by ClickKeys alone - started from Platform's Mac half alone
+    columns = bare(COLUMN_LIST)
+    watched = flat(body(columns, "private static func watch(_ window: UIWindow?)"))
+    assert "if !watching { window.addGestureRecognizer(MacScrollWatch()) }" in watched
+    every = [str(path.relative_to(APP)) for path in sorted(APP.rglob("*.swift")) if "MacScrollWatch()" in bare(path)]
+    assert every == ["Mac/Components/MacColumnList.swift"], every
+    platform = PLATFORM.read_text(encoding="utf-8")
+    mac_half = platform[platform.index("#if targetEnvironment(macCatalyst)"):platform.index("\n#else\n")]
+    phone_half = platform[platform.index("\n#else\n"):]
+    assert "ClickKeys.start()" in mac_half and "ClickKeys.start()" not in phone_half
+    starts = [str(path.relative_to(APP)) for path in sorted(APP.rglob("*.swift")) if "ClickKeys.start()" in bare(path)]
+    assert starts == ["Shared/Platform.swift"], starts
+
+
+# ----------------------------------------------------------------------------- Grid's tiles
+
+def test_the_tiles_selected_look_is_the_mac_pages_alone():
+    # App Design's answer of 4 Dec, 1: LibraryTile's `selected`, after `dimmed`, false as it always was; its name and
+    # its artist line in the selection's colour while it is selected - the download mark and Downloaded's line as before
+    tiles = bare(TILES)
+    tile = tiles[tiles.index("struct LibraryTile: View {"):tiles.index("struct LibraryChevron")]
+    assert re.search(r"var dimmed = false\s+var selected = false\s+let open: \(\) -> Void", tile)
+    assert ".foregroundStyle(selected ? DWPalette.selt : DWPalette.text)" in tile
+    assert "ArtistLine(artist: album.artist ?? \"\", download: download, colour: selected ? DWPalette.selt : DWPalette.t2)" \
+        in flat(tile)
+    line = flat(body(tiles, "private struct ArtistLine: View"))
+    assert "var colour = DWPalette.t2" in line and ".foregroundStyle(colour)" in line
+    assert line.count("DWPalette.t2") == 1
+    # only MacAlbumsPage passes it: every phone caller as it was
+    callers = {}
+    for path in sorted(APP.rglob("*.swift")):
+        for call in re.findall(r"LibraryTile\(album:[^{]*\{", flat(bare(path))):
+            callers.setdefault(str(path.relative_to(APP)), []).append(call)
+    passing = {name for name, calls in callers.items() if any("selected:" in call for call in calls)}
+    assert passing == {"Mac/Library/MacAlbumsPage.swift"}, callers
+    assert "Library/AlbumsScreen.swift" in callers and len(callers["Library/AlbumsScreen.swift"]) == 2
+
+
+def test_a_tiles_words_select_and_open_and_its_cover_stays_the_viewers():
+    grounds = bare(POINTER)
+    words = flat(body(grounds, "struct MacTileWords: ViewModifier"))
+    # no click of its own: the click is the tile's button's (the page's action); only a double-click, and only on the
+    # words (Core's MacGridTile.onWords: under the cover, never before it is measured)
+    assert "onTapGesture" not in words and "TapGesture()" not in words
+    assert (".simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in "
+            "if MacGridTile.onWords(Double(tap.location.y), cover: Double(side)) { open() } })") in words
+    assert "hover.over(key, MacGridTile.onWords(Double(at.y), cover: Double(side)))" in words
+    # the look drawn takes no click and no pointer: the ground behind, the edge over the cover only while selected
+    assert ".background(alignment: .top) { MacTileGround(key: key, selected: selected, hover: hover) .padding(EdgeInsets(" \
+           "top: side + CGFloat(MacLook.tileWordsGap) - rise, leading: -reach, bottom: -rise, trailing: -reach)) }" in words
+    assert ".overlay(alignment: .top) { if selected { edge(side) } }" in words
+    edge = flat(body(grounds, "private func edge(_ side: CGFloat) -> some View"))
+    assert "DWPalette.selbd" in edge and ".allowsHitTesting(false)" in edge and ".accessibilityHidden(true)" in edge
+    ground = flat(body(grounds, "private struct MacTileGround: View"))
+    assert "let lit = !selected && hover.key == AnyHashable(key)" in ground
+    assert ("if selected { Rectangle().fill(DWPalette.selbg) Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1) } "
+            "else if lit { MacPalette.pointerGround }") in ground
+    # the cover's click is still the viewer's - laid over the tile's square inside LibraryTile, the ▶ left to play - and
+    # the artist's picture's over their circle
+    tile = flat(bare(TILES))
+    assert ".tileCoverOpens(.navidrome(album.coverArt ?? \"\"), album: album.name ?? \"\", artist: album.artist ?? \"\")" in tile
+    clicks = bare(APP / "Mac" / "Components" / "MacCoverClick.swift")
+    for opening in ("struct MacTileCover: ViewModifier", "struct MacArtistTile: ViewModifier"):
+        part = flat(body(clicks, opening))
+        assert ".onTapGesture { open() }" in part and ".allowsHitTesting(opens)" in part, opening
+    artists = flat(bare(APP / "Mac" / "Library" / "MacArtistsPage.swift"))
+    assert ".artistTileOpens(.artist(artist.coverArt ?? \"\"), artist: artist.name ?? \"\", side: CGFloat(MacFrame.tileMin))" \
+        in artists
+    # the artist's tile's words selected in the selection's colour; the words under the picture by .mtile > .w's gap
+    assert ".foregroundStyle(on ? DWPalette.selt : DWPalette.head)" in artists
+    assert ".foregroundStyle(on ? DWPalette.selt : DWPalette.t2)" in artists
+    assert "VStack(spacing: CGFloat(MacLook.tileWordsGap)) {" in artists
+
+
+# ----------------------------------------------------------------------------- tooltips (Q12)
+
+#? each list's name cells and the Grid tiles' names: the whole words, always (SwiftUI can't say a Text was cut short)
+HELP = {
+    "Mac/Library/MacAlbumsPage.swift": ["Text(album.name ?? \"\") .help(album.name ?? \"\")",
+                                        "{ open(album) }) .help(album.name ?? \"\")"],
+    "Mac/Library/MacArtistsPage.swift": ["Text(artist.name ?? \"\") .help(artist.name ?? \"\")",
+                                         ".lineLimit(1) .help(artist.name ?? \"\")"],
+    "Mac/Library/MacPlaylistsPage.swift": ["Text(playlist.name) .help(playlist.name)"],
+    "Mac/Settings/MacDownloadedPage.swift": ["Text(row.album?.name ?? PlayerWords.untitled) "
+                                            ".help(row.album?.name ?? PlayerWords.untitled)",
+                                            "Text(row.name) .help(row.name)"],
+    "Mac/Album/MacPlaylistPage.swift": ["Text(song.title ?? \"\") .help(song.title ?? \"\")",
+                                        ".foregroundStyle(DWPalette.t2) .help(artist)",
+                                        "Text(song.album ?? \"\") .foregroundStyle(DWPalette.t2) .help(song.album ?? \"\")"],
+    "Mac/Album/MacAlbumPage.swift": ["Text(song.title ?? \"\") .help(song.title ?? \"\")",
+                                     ".foregroundStyle(DWPalette.t2) .help(artist)"],
+}
+
+
+def test_every_name_has_its_tooltip():
+    for name, wanted in HELP.items():
+        # the words read whole (a literal's contents are the point here), the comments set aside
+        code = flat(re.sub(r"//[^\n]*", "", (APP / name).read_text(encoding="utf-8")))
+        for each in wanted:
+            assert each in code, (name, each)
+    # never inside LibraryTile: the Mac page lays it on the tile
+    assert ".help(" not in bare(TILES)

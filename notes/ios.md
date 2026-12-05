@@ -34421,3 +34421,170 @@ and pyflakes run again.
 **Not verified:** as before - nothing ran on the Mac. The first round's unknowns are now checks 945-948 (↓ in a field,
 the words selected, Escape over a focused list, the event log's three toolbars) and 949 (a page popped by a delete
 on Forward).
+
+## The Mac's pointer (U6b) (4 Dec)
+
+deadwax-plans/u6-build.md's U6b (items 6-8, "U6b: what to build"), with App Design's answers 9-13 of 4 Dec and its
+conditions of the same day (which win over anything earlier), built on aa3e5cca (ios with U6a merged). The drawing is
+canvas Version 108's board "Mac · The pointer" (MacPointer.dc.html); ios/design/dw.css takes the canvas's block "The
+Mac's pointer (U6b, 4 Dec)" as written, to the file's end. Grid selects as List does, rows and buttons light under the
+pointer, long names show in a tooltip. No server change, no route; the app stays 0.13 (13); nothing on a phone changes.
+The checks are docs/ios.md's "Pointing on the Mac (960-966)".
+
+### R2's finding 2 is reversed
+
+R2's review (finding 2, "The Mac's Grid acted on an unseen row", above) made a selection the list's alone: choosing
+Grid set `selected` to nil, `selectedAlbum`, `selectedArtist` and both `playable`s answered nothing outside List, and
+Play's help said "Select an album in List to play it." App Design's answer 9 reverses it: **one selection in List and
+in Grid**, kept across the switch. So:
+
+- MacAlbumsPage and MacArtistsPage no longer watch `library.layout`; `selectedAlbum`/`selectedArtist` are
+  `guard let selected else { return nil }` and `playable` is `guard let chosen, chosen.route.id == selected` - no
+  layout in any of them. Info, the status bar and Play read the one selection in both layouts.
+- It is let go when the album or artist stops being listed (Find, a side switched), in Grid as MacTable.kept does it in
+  List: `.onChange(of: selected != nil && selectedAlbum(rows) == nil)`.
+- Core's `LibraryColumnWords.playHelp(selected:artist:)` lost `list:`: "Select an album to play it." / "Select an
+  artist to play them." with nothing selected, nothing once something is.
+- Escape and a click between or under the tiles let it go: the Grid's ScrollView takes U6a's `.macLetsGo(true,
+  holding: selected != nil)`, and the grid, stretched to the ScrollView's height (`tall`, measured), U6a's
+  `MacListGround` behind it.
+- Grid has no arrow keys, no Return and no type to select in U6b (answer 9): a later part's.
+
+`test_the_macs_grid_selects_nothing` became `test_the_macs_grid_selects_as_its_list_does` (test_ios_library_look.py),
+and Core's `playSaysHowToHaveSomethingToPlay` asks the two-argument help (four answers, and none says "List").
+
+### Grid's click and double-click (answers 9, 10; condition 2)
+
+A Grid tile is the tile's own Button (the album's: the phone's LibraryTile; the artist's: MacArtistsPage's own) under a
+MacTileWords modifier (App/Mac/Components/MacPointer.swift):
+
+- **The Button's action selects** (`selected = album.id`), so a click on the words never opens, and the second click
+  of a double-click only selects again. **With VoiceOver on it opens** (`@Environment(\.accessibilityVoiceOverEnabled)`),
+  so VoiceOver's activation opens as before (condition 2 (a)); a click with the pointer while VoiceOver is on opens too.
+- **A double-click opens** through `.simultaneousGesture(SpatialTapGesture(count: 2))` on the tile, beside the Button
+  (simultaneous, so the Button's clicks go on as before) - **only when it lands on the words**: Core's
+  `MacGridTile.onWords(y, cover:)` is `cover > 0 && y >= cover`, the cover's side being the tile's width (an album's,
+  measured) or MacFrame.tileMin (an artist's picture). So a double-click opens once, and a double-click on the cover
+  opens nothing (each click there is the viewer's, U7a, whose MacTileCover and MacArtistTile still `.onTapGesture
+  { open() }` with `.allowsHitTesting(opens)`).
+- **A right-click** shows the tile's menu (albumRightClick, the artist's pin) and leaves the selection - a tap gesture is
+  the primary button's alone, as on a List row.
+- **The selected look** (answer 10, `.mtile.on`): the selection's ground (`--selbg` in a 1 pt `--selbd` edge) behind
+  the words, reaching MacLook.tileWordsReach (6) past them each side and MacLook.tileWordsRise (3) above and below, so
+  nothing moves (`.mtile > .w::before`'s inset -3px -6px); the words in `--selt` (LibraryTile's new `selected`, the
+  artist tile's own two Texts); the cover's or picture's edge in `--selbd` (a stroke only, over nothing, no hit
+  testing). MacLook.tileWordsGap (7) is `.mtile > .w`'s margin-top, where the words begin under the cover.
+
+**LibraryTile's `selected`** (condition 1): `var selected = false` after `dimmed`; it changes only the name's colour
+and ArtistLine's new `colour` (default `DWPalette.t2`, so LibraryRow's call is as before); the download mark and
+Downloaded's third line are untouched. Only MacAlbumsPage passes it (test_the_tiles_selected_look_is_the_mac_pages_alone,
+AlbumsScreen's two calls held as they were). No pin of the phone's tile needed re-pinning: test_ios_library_look.py
+and test_ios_phone_look.py pass as they were for LibraryTile.
+
+### Hover (answer 11; conditions 3, 4)
+
+- **One faint ground** (`.row:hover`, `.nav:hover`, `.mtile > .w:hover::before`: `rgba(255,255,255,.055)`) is
+  `MacPalette.pointerGround`. It lights MacColumnList's rows (in the stripe's place, the stripe back once it goes; never
+  the row selected or ticked, never a disc's or group's heading), the sidebar's rows and pins (never the row you're on,
+  never a heading or the fold heads) and a Grid tile's words when it isn't selected.
+- **Speed B**: each list, the sidebar and each Grid hold a `MacHover` (`@Observable`, a key or nil); only the small
+  grounds read its `key` (MacRowGround, MacNavGround, MacTileGround), and `over()` sets it only when it changes. The
+  pointer moving asks each ground on screen for its colour again (two change) and never a line's body or the list's
+  Layout: MacColumnList's `line()` gained a `.onHover` writing `pointer.over(row.id, inside)` and a MacRowGround in the
+  ground's last branch, no read of `key`; `built.layouts.layout(` is still three (test_the_pointer_makes_no_layout_and_redraws_no_line).
+  `line()`'s pinned digest in test_ios_artist_look.py moved for this (709c839d70535c81 to ff26b972843f21d2). Nothing was
+  profiled: what a hover costs on a long list is reasoned, not measured.
+- **Buttons** (answer 11, condition 3): DWButtonBody's Mac path lifts `.normal`, `.pri` and `.danger` under the pointer
+  (`.btn:hover`, `.btn.pri:hover`, `.btn.red:hover`: four DWPalette colours, buttonHoverEdge, buttonHoverFace,
+  primaryHoverFace, redHoverFace, read only by DWButtonBody); `.on` keeps its look, and a dimmed button never lifts.
+  DWButtonStyle.swift is phone-shared, so `over` is set only through `DWPointerOver` (`content.onHover` on the Mac,
+  `content` on the phone) and `.danger`'s phone face is the original line in an `else`. test_the_phones_button_is_as_it_was
+  digests the phone's path with the four U6b parts cut (0caabd3e6a28b0fb, the phone path at aa3e5cca), and
+  test_the_phones_button_reading_finds_a_change shows the reading catches a phone change. test_ios_mac_halves.py's pin of
+  the file and test_ios_phone_look.py's BRANCHES (two more `if Platform.mac {`) moved with it, and its palette-twin test
+  skips the four (POINTER: dw.css's phone resets give them no `dw.ph` twin, by design).
+- The player's keys, the Grid | List segment and the column headings have no hover (none drawn).
+
+**The scroll watch** (condition 4). A hover never stays on a row the pointer has left: `MacScrollWatch`, a
+UIPanGestureRecognizer with `allowedScrollTypesMask = .all`, is put on each window once by ClickKeys.watch (beside
+ClickKeysReader - the main window and each sheet's window as it becomes key; ClickKeys starts only from Platform's Mac
+half). Its `shouldReceive(_ event:)` (UIGestureRecognizerSubclass, iOS 13.4) counts a `.scroll` event in
+`MacScrolls.shared` and returns false for every event; its delegate refuses every touch and press; it cancels and delays
+nothing, recognizes simultaneously with everything and requires nothing to fail. So it never begins, recognizes or
+claims anything, and nothing waits on it. A lit ground observes the count only while lit (`MacScrollLetsGo`) and lets
+its light go when it moves. No swizzle, no private API, no scroll position read (test_the_scroll_watch_refuses_every_event_and_is_the_macs_alone).
+What it does on each kind of scroll, **as reasoned - none of it has run on a Mac**:
+
+- the wheel and the trackpad: each scroll event over any view of the window is offered to it (it is on the hit view's
+  ancestor), counted and refused; the scroll view's own pan gets the event as before;
+- momentum: if Catalyst sends the momentum as scroll events they are counted too; if UIScrollView decelerates on its own,
+  nothing is counted after the fingers lift - the lit row was let go at the scroll's first event already;
+- a wide table's sideways scroll, the sidebar, the side panel's lists, the album editor (its own window, its own watch):
+  the same - a scroll is a scroll whatever its direction or list;
+- a scroll that starts over a lit row: the first event lets it go; if UIKit then hovers the row now under the pointer, it
+  lights, and the next event lets it go again (so a row may flicker while the list moves under a still pointer - the
+  lit row is the one under it, or none);
+- if Catalyst doesn't offer scroll events to a window's recognizer at all, nothing is counted, and a lit row clears at
+  the pointer's next move (its `.onHover(false)`) or as it leaves the screen (`onDisappear`) - check 960 says which.
+
+Whether the scroll itself is untouched is the first of the checks (960), on every kind of list.
+
+### Tooltips (answer 12)
+
+`.help` always, with the whole name: MacAlbumsPage's and MacArtistsPage's name cells and both Grids' tile names;
+MacPlaylistsPage's name; MacDownloadedPage's album and song names; MacPlaylistPage's title, artist and album; MacAlbumPage's
+title and artist (test_every_name_has_its_tooltip). **Not as written**: the album tile's `.help` is on the whole tile,
+from MacAlbumsPage (LibraryTile is phone-shared, and condition 1 allows only the `selected` lines in it), so the name
+shows over the artist line too; over the cover, the cover's own help (MacCoverClick's "Show Cover Full Screen", nested
+inside) is meant to win - assumed; over an empty face that help is "" and whether the name shows there is unseen (check
+965). Whether VoiceOver reads a title twice (the tooltip as a hint) is check 966.
+
+### Left over (named, not built)
+
+- A click on an empty face (a cover still loading, or never kept while deadwax can't be reached) selects the tile, and a
+  double-click there opens nothing - it opened the album before (U7a's checks 858, 861 changed with it).
+- A dimmed tile (not on this Mac while deadwax can't be reached) can't be selected in Grid (LibraryTile's Button is
+  disabled); List selects its row.
+- A click just beside an artist's circle selects the artist; a double-click there opens nothing (not the words).
+- The Library's Downloaded Grid on the Mac (AlbumsScreen, the phone's page) and Similar Artists still open on a click.
+- Grid has no arrows, Return or type to select; switching Grid to List doesn't scroll to the selection.
+- VoiceOver isn't told a tile is selected (no `.isSelected` trait on the tile).
+- Buttons have no scroll-clear: a button under a still pointer as its list scrolls keeps its lift until the pointer moves.
+
+### Tests
+
+New: tests/test_ios_mac_pointer.py (13: the dw.css block, the one ground, the buttons' colours and the phone's path,
+Speed B, never the selected row nor a heading, the scroll clearing and the watch, the tile's look the Mac page's alone,
+the words' select and open with the cover the viewer's, the tooltips); Core's MacGridTileTests (2). Changed:
+test_the_macs_grid_selects_as_its_list_does (reversed, above); test_every_play_is_in_the_tap_with_the_songs_in_hand's
+guard line; test_mac_look_is_dw_css_size_by_size (tileWordsGap from `.mtile > .w`'s margin-top, the reach and rise from
+its `::before` inset); test_the_macs_downloaded_is_downloadmodels (a playlist row's name now followed by its `.help`);
+the pins named above; test_ios_square_mac.py's COVER_FRAMES gains the selected album tile's cover edge (MacTileWords'
+`edge`, the cover's own corner laid over the cover from outside LibraryTile), so DWCorners.coverShape still stands only
+on a cover. The artist tile's MacTileWords sits outside its right-click (ArtistPinRightClick), as the album tile's is
+outside LibraryTile's, so test_ios_cover_full_size.py's sites read as before.
+
+**Mutations**, each applied alone, run, and restored byte for byte; each was caught by the test named:
+- a single tap on MacTileWords (a click on the words opens), and MacTileCover's tap removed (the cover's click no longer
+  the viewer's): test_a_tiles_words_select_and_open_and_its_cover_stays_the_viewers;
+- Albums' layout guard back in `playable` (Play dimmed in Grid with a selection): test_the_macs_grid_selects_as_its_list_does
+  and test_every_play_is_in_the_tap_with_the_songs_in_hand;
+- an `.onChange(of: library.layout)` letting the selection go: test_the_macs_grid_selects_as_its_list_does;
+- `line()` reading `pointer.key`, and a fourth `built.layouts.layout(` in its `.onHover`: test_the_pointer_makes_no_layout_and_redraws_no_line;
+- MacRowGround in the selected row's branch: test_never_the_row_selected_nor_a_heading;
+- the phone's red face changed, and DWPointerOver hearing the pointer on the phone too: test_the_phones_button_is_as_it_was;
+- a phone caller passing LibraryTile's `selected`: test_the_tiles_selected_look_is_the_mac_pages_alone;
+- MacScrollWatch's `shouldReceive(_ event:)` returning true: test_the_scroll_watch_refuses_every_event_and_is_the_macs_alone;
+- MacRowGround without MacScrollLetsGo: test_a_lit_ground_lets_go_at_a_scroll_and_as_it_goes.
+
+**Checks run** before the commit: swift test (DeadwaxKit) 2888 tests in 286 suites (U6a's 2886 and MacGridTile's two),
+168 in 21 (6 known issues, as before) and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release
+build (arm64) succeeded, one warning each (AppIntents' metadata, as before); check_project.py ok; pyflakes clean;
+pytest 7069 passed, 1 skipped and 1 failed - test_the_covers_shape_is_only_ever_a_covers, the selected cover's edge
+not yet in COVER_FRAMES - then, with it registered, every test file that reads the app's Swift files again (642 tests in 43 files, all passed)
+and both builds again, succeeded; every sim on Node 22.23.4, 100, none failed.
+
+**Not verified:** nothing ran on a Mac or a phone - the builds compile and the tests read the source. Unseen: whether
+Catalyst offers scroll events to a window's recognizer (960), whether the scroll is untouched on every list (960),
+how the Button's clicks and the double-click land together (961, 963), the tooltips' order over the cover (965), and
+VoiceOver's state on the Mac and a tooltip read twice (966).

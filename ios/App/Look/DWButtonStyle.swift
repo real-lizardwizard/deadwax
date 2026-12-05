@@ -88,12 +88,19 @@ private struct DWFlatButtonBody: View {
 }
 
 /// The button as drawn: the style's body, where the environment can be read.
+///
+/// (U6b - notes/ios.md "The Mac's pointer (U6b)") On the Mac, the pointer over it lifts its face a step and its edge
+/// with it (`.btn:hover`, `.btn.pri:hover`, `.btn.red:hover`): never while it is dimmed, and never a button that is on
+/// (`.btn.on:hover` is its own look). The phone has no pointer: its path hears no hover and draws as before
+/// (tests/test_ios_mac_pointer.py).
 private struct DWButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let kind: DWButtonStyle.Kind
     let size: DWButtonStyle.Size
     let fills: Bool
     @Environment(\.isEnabled) private var enabled
+    /// (U6b) The pointer is over it - the Mac's alone (DWPointerOver).
+    @State private var over = false
 
     var body: some View {
         configuration.label
@@ -109,7 +116,11 @@ private struct DWButtonBody: View {
             .background { face }
             .contentShape(DWTarget(face: DWCorners.buttonShape))
             .opacity(enabled ? 1 : DWPalette.off)
+            .modifier(DWPointerOver(over: $over))
     }
+
+    /// (U6b) Its face lifted: the pointer over it while it can be used - on the Mac alone, where `over` is ever true.
+    private var lifted: Bool { over && enabled }
 
     private var role: Typeface.Look.Role {
         switch size {
@@ -167,12 +178,16 @@ private struct DWButtonBody: View {
         let pressed = configuration.isPressed && enabled
         switch kind {
         case .normal:
-            DWRaised(shape: DWCorners.buttonShape, face: DWPalette.buttonFace, sheen: DWPalette.buttonSheen,
-                     edge: DWPalette.buttonEdge, drop: DWPalette.buttonDrop, pressed: pressed)
+            // (U6b) lifted under the pointer: .btn:hover's face and edge
+            DWRaised(shape: DWCorners.buttonShape, face: lifted ? DWPalette.buttonHoverFace : DWPalette.buttonFace,
+                     sheen: DWPalette.buttonSheen, edge: lifted ? DWPalette.buttonHoverEdge : DWPalette.buttonEdge,
+                     drop: DWPalette.buttonDrop, pressed: pressed)
         case .pri:
             if Platform.mac {
-                DWRaised(shape: DWCorners.buttonShape, face: DWPalette.primaryFace, sheen: DWPalette.primarySheen,
-                         edge: DWPalette.primaryEdge, drop: DWPalette.primaryDrop, pressed: pressed)
+                // (U6b) lifted under the pointer: .btn.pri:hover's face, its edge its own
+                DWRaised(shape: DWCorners.buttonShape, face: lifted ? DWPalette.primaryHoverFace : DWPalette.primaryFace,
+                         sheen: DWPalette.primarySheen, edge: DWPalette.primaryEdge, drop: DWPalette.primaryDrop,
+                         pressed: pressed)
             } else {
                 // the phone's: the app's own purple, PrimaryButton's (`.dw.ph .btn.pri`) - and pressed, PrimaryFace's
                 // reviewed press (slice 3b): the fill and the edge darkened by PrimaryButton.pressed (brightness 0.92,
@@ -187,12 +202,32 @@ private struct DWButtonBody: View {
         case .danger:
             // .btn.red keeps .btn's sheen and drop - on the phone too (R1c: "Delete permanently" unchanged; the flat
             // block's `.dw.ph .btn { box-shadow: none }` would take them, a departure said in notes/ios.md)
-            DWRaised(shape: DWCorners.buttonShape, face: DWPalette.redFace, sheen: DWPalette.buttonSheen,
-                     edge: DWPalette.redEdge, drop: DWPalette.buttonDrop, pressed: pressed)
+            if Platform.mac {
+                // (U6b) lifted under the pointer: .btn.red:hover's face, its edge its own
+                DWRaised(shape: DWCorners.buttonShape, face: lifted ? DWPalette.redHoverFace : DWPalette.redFace,
+                         sheen: DWPalette.buttonSheen, edge: DWPalette.redEdge, drop: DWPalette.buttonDrop,
+                         pressed: pressed)
+            } else {
+                DWRaised(shape: DWCorners.buttonShape, face: DWPalette.redFace, sheen: DWPalette.buttonSheen,
+                         edge: DWPalette.redEdge, drop: DWPalette.buttonDrop, pressed: pressed)
+            }
         case .on:
             // .btn.on: the selection's fill and edge, .btn's sheen and drop
             DWRaised(shape: DWCorners.buttonShape, face: DWPalette.selbg, sheen: DWPalette.buttonSheen,
                      edge: DWPalette.selbd, drop: DWPalette.buttonDrop, pressed: pressed)
+        }
+    }
+}
+
+/// (U6b) The pointer over a button, heard on the Mac alone: the phone has no pointer, and its buttons hear nothing.
+private struct DWPointerOver: ViewModifier {
+    @Binding var over: Bool
+
+    func body(content: Content) -> some View {
+        if Platform.mac {
+            content.onHover { (inside: Bool) -> Void in over = inside }
+        } else {
+            content
         }
     }
 }

@@ -19,7 +19,11 @@ import UIKit
 ///   Z is Name and Albums Most First is Most Albums - chosen there, shared with the phone - and any other (Artist Z to
 ///   A, Albums Fewest First, Songs, Plays, Last Played) is this Mac's own, kept beside it (`macOrder`) and ticked at
 ///   the pop-up's foot under a line, its face's words; choosing any item above drops it. The Grid reads the same order.
-/// - A selection is the list's alone (R2's review): choosing Grid lets it go.
+/// - (U6b - notes/ios.md "The Mac's pointer (U6b)", reversing R2's review) One selection in List and in Grid, kept as
+///   the layout changes, while its artist is listed: a click on a tile's name or line selects them, a double-click
+///   there opens their page (MacTileWords), a click on their picture shown opens it full size (U7a-3); with VoiceOver
+///   on, a tile's action opens their page, as before. Info, the status bar and Play read it in both, and Escape or a
+///   click on the Grid's ground lets it go. Grid takes no keys.
 /// - Play plays every album of theirs once their songs are in hand: asked once the selection has rested (200 ms), as
 ///   their page asks (ArtistPageModel), Play dimmed until they are settled - the tap calls the player with them,
 ///   nothing awaited. Only while deadwax can be reached.
@@ -46,12 +50,19 @@ struct MacArtistsPage: View {
     @Environment(\.macRowSize) private var rowSize
     /// Find's words - the page's own.
     @State private var typed = ""
-    /// The row selected, by artist id - in List alone.
+    /// The artist selected, by id - (U6b) List's and Grid's, one selection.
     @State private var selected: String?
     /// (U6a) One more each time Find hands the list the keyboard (Return, ↓).
     @State private var focusAsked = 0
     /// The selected artist's albums and their songs, asked as they are selected: Play's.
     @State private var chosen: ArtistPageModel?
+    /// (U6b) The tile whose words the pointer is over: read only by the tiles' grounds (MacTileWords).
+    @State private var pointer = MacHover()
+    /// (U6b) The Grid's height: its ground at least that tall, so a click under the last tiles is the ground's.
+    @State private var tall: CGFloat = 0
+    /// (U6b, App Design's answer of 4 Dec, 2 (a)) With VoiceOver on, a tile's action opens their page, as before; with
+    /// it off, a click on the tile's words selects them.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// Each artist's totals over the scope's album index (ArtistTotals), made once per answer.
     @State private var totals: [String: ArtistTotal] = [:]
     /// (U5c) The answer `totals` were made from - what the artists in a Mac-only order are made again on.
@@ -163,9 +174,10 @@ struct MacArtistsPage: View {
             }
             await choose(selectedArtist(self.rows))
         }
-        .onChange(of: library.layout) { (_: LibraryLayout, layout: LibraryLayout) -> Void in
-            // (R2's review) Grid shows no selection: none is kept unseen for Info, the status bar or Play
-            if layout != .list { selected = nil }
+        // (U6b) the selection kept across Grid | List, and while its artist is listed (MacTable.kept, as the list keeps
+        // it): one Find's words leave out, let go in Grid too
+        .onChange(of: selected != nil && selectedArtist(rows) == nil) { (_: Bool, gone: Bool) -> Void in
+            if gone { selected = nil }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = ArtistTotals.now()
@@ -189,8 +201,7 @@ struct MacArtistsPage: View {
         }
         .buttonStyle(DWButtonStyle(kind: .pri))
         .disabled(!playable)
-        .help(playable ? "" : LibraryColumnWords.playHelp(list: library.layout == .list, selected: selected != nil,
-                                                          artist: true))
+        .help(playable ? "" : LibraryColumnWords.playHelp(selected: selected != nil, artist: true))
         Button(ShuffleWords.shuffle.titled, action: shuffle)
             .buttonStyle(DWButtonStyle())
             .disabled(!shuffleCan.starts)
@@ -311,9 +322,9 @@ struct MacArtistsPage: View {
         columns.first { (column: MacListColumn) -> Bool in column.key == key }?.title ?? ""
     }
 
-    /// The artist selected - in List alone: Grid shows none (R2's review).
+    /// The artist selected, while they are listed - (U6b) in List or in Grid.
     private func selectedArtist(_ rows: [Artist]) -> Artist? {
-        guard library.layout == .list, let selected else { return nil }
+        guard let selected else { return nil }
         return rows.first { (artist: Artist) -> Bool in artist.id == selected }
     }
 
@@ -328,6 +339,8 @@ struct MacArtistsPage: View {
                     // (U7a-3) a click on the picture shown opens it full size, and doesn't select the row
                     .coverClick(.artist(artist.coverArt ?? ""), album: "", artist: artist.name ?? "")
                 Text(artist.name ?? "")
+                    // (U6b, Q12) the whole name under the pointer, however narrow the column
+                    .help(artist.name ?? "")
             }
         case 1:
             Text(ArtistTotals.number(artist.albumCount))
@@ -348,26 +361,39 @@ struct MacArtistsPage: View {
         }
     }
 
-    /// Grid: each artist's picture and name, MacFrame.tileMin wide at least - a click opens their page; (U7a-3) a click on
-    /// their picture shown, the picture full size (MacArtistTile).
+    /// Grid: each artist's picture and name, MacFrame.tileMin wide at least - (U6b) a click on a tile's name or line
+    /// selects them and a double-click there opens their page (MacTileWords), drawn selected as dw.css's `.mtile.on`, the
+    /// picture's edge lit round it; (U7a-3) a click on their picture shown, the picture full size (MacArtistTile); a
+    /// right-click is Pin or Unpin and leaves the selection as it is (as a row's). With VoiceOver on, a tile's action
+    /// opens their page, as before. The ground between and under the tiles is a plain click's that lets the selection go
+    /// (MacListGround), as Escape does.
     private func tiles(_ rows: [Artist]) -> some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(MacFrame.tileMin)), spacing: 16, alignment: .top)],
                       alignment: .leading, spacing: 16) {
                 ForEach(rows) { (artist: Artist) in
+                    let on = selected == artist.id
                     Button {
-                        open(artist)
+                        // (U6b, answer 2 (a)) VoiceOver's activation opens, as before; a click on the words selects
+                        if voiceOver { open(artist) } else { selected = artist.id }
                     } label: {
-                        VStack(spacing: 7) {
+                        // (U6b) .mtile > .w's margin-top: the words MacLook.tileWordsGap under the picture
+                        VStack(spacing: CGFloat(MacLook.tileWordsGap)) {
                             ArtistPicture(id: artist.coverArt, side: CGFloat(MacFrame.tileMin), pixels: CoverSize.tile)
-                            Text(artist.name ?? "")
-                                .font(Typeface.Mac.text(.base).weight(.semibold))
-                                .foregroundStyle(DWPalette.head)
-                                .lineLimit(1)
-                            Text(ArtistTotals.rowLine(albums: artist.albumCount, songs: totals[artist.id]?.songs))
-                                .font(Typeface.Mac.text(.small))
-                                .foregroundStyle(DWPalette.t2)
-                                .lineLimit(1)
+                            // the name and their line 7 apart, as before
+                            VStack(spacing: 7) {
+                                Text(artist.name ?? "")
+                                    .font(Typeface.Mac.text(.base).weight(.semibold))
+                                    // (U6b) the selected tile's words in the selection's colour (.mtile.on > .w .b)
+                                    .foregroundStyle(on ? DWPalette.selt : DWPalette.head)
+                                    .lineLimit(1)
+                                    // (U6b, Q12) the whole name under the pointer
+                                    .help(artist.name ?? "")
+                                Text(ArtistTotals.rowLine(albums: artist.albumCount, songs: totals[artist.id]?.songs))
+                                    .font(Typeface.Mac.text(.small))
+                                    .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
+                                    .lineLimit(1)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
@@ -377,10 +403,23 @@ struct MacArtistsPage: View {
                     .artistTileOpens(.artist(artist.coverArt ?? ""), artist: artist.name ?? "",
                                      side: CGFloat(MacFrame.tileMin))
                     .modifier(ArtistPinRightClick(artist: artist))
+                    // (U6b) outside the right-click, as the album's tile has it
+                    .modifier(MacTileWords(key: artist.id, selected: on, hover: pointer, cover: CGFloat(MacFrame.tileMin),
+                                           round: true) { open(artist) })
                 }
             }
             .padding(16)
+            // (U6b, Q2) the ground between and under the tiles, the Grid's height at least: a plain click lets go
+            .frame(minHeight: tall, alignment: .top)
+            .background { MacListGround { selected = nil } }
         }
+        .onGeometryChange(for: CGFloat.self) { (proxy: GeometryProxy) -> CGFloat in
+            proxy.size.height
+        } action: { (now: CGFloat) -> Void in
+            tall = now
+        }
+        // (U6b, Q1) Escape lets the selection go, as List's does
+        .macLetsGo(true, holding: selected != nil) { selected = nil }
     }
 
     /// The status bar's facts: the artists listed and their albums - (R2's review) the index's albums under them, each
@@ -395,7 +434,8 @@ struct MacArtistsPage: View {
 
     // MARK: doing
 
-    /// An artist opened (a double-click, Return, a tile's click): their page.
+    /// An artist opened (a double-click, Return - (U6b) a double-click on a tile's words, VoiceOver's activation of a
+    /// tile): their page.
     private func open(_ artist: Artist) {
         navigation.open(.artist(ArtistRoute(artist)))
     }
@@ -419,10 +459,10 @@ struct MacArtistsPage: View {
                          kept: KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library))
     }
 
-    /// Play can: the selected artist's albums all asked, some with songs in hand, deadwax in reach - never in Grid,
-    /// where nothing is selected (R2's review).
+    /// Play can: the selected artist's albums all asked, some with songs in hand, deadwax in reach - (U6b) in Grid as in
+    /// List.
     private var playable: Bool {
-        guard reachability.online, library.layout == .list, let chosen, chosen.route.id == selected else { return false }
+        guard reachability.online, let chosen, chosen.route.id == selected else { return false }
         return chosen.asks.playable
     }
 

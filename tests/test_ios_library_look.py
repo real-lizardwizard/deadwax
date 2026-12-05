@@ -889,7 +889,8 @@ def test_every_play_is_in_the_tap_with_the_songs_in_hand():
     albums = bare(source("Mac/Library/MacAlbumsPage.swift"))
     # Play only once the songs are in hand: the selected album's answer, dimmed until it has songs
     assert "let songs = playable" in albums and ".disabled(songs.isEmpty)" in albums
-    assert "guard library.layout == .list, let chosen, chosen.route.id == selected else { return [] }" in albums
+    # (U6b) in Grid as in List: the selection is one (test_the_macs_grid_selects_as_its_list_does)
+    assert "guard let chosen, chosen.route.id == selected else { return [] }" in albums
     assert "player.play(songs: songs, album: album, at: nil)" in body(albums, "private func play()")
     artists = bare(source("Mac/Library/MacArtistsPage.swift"))
     assert ".disabled(!playable)" in artists and "return chosen.asks.playable" in artists
@@ -1003,21 +1004,44 @@ def test_all_is_wired_to_the_collections_albums_artists_and_shuffle():
     assert "self == .all ? .allSongs : .library" in body(switch, "public var shuffle: ShuffleOf")
 
 
-def test_the_macs_grid_selects_nothing():
-    # finding 2: a selection is the list's alone - Grid lets it go, and Play has nothing in Grid
-    for name, selection in (("Mac/Library/MacAlbumsPage.swift", "private func selectedAlbum("),
-                            ("Mac/Library/MacArtistsPage.swift", "private func selectedArtist(")):
+def test_the_macs_grid_selects_as_its_list_does():
+    # (U6b - notes/ios.md "The Mac's pointer (U6b)"; App Design's answer 9 of 4 Dec) R2's finding 2 reversed: it held
+    # that a selection was the list's alone - Grid let it go and Play had nothing there. Now one selection in List and
+    # in Grid, kept across the switch and while it is listed; Info, the status bar and Play read it in both, and Play's
+    # help never says "in List"
+    for name, selection, tile, helper in (("Mac/Library/MacAlbumsPage.swift", "private func selectedAlbum(", "album",
+                                           "selectedAlbum"),
+                                          ("Mac/Library/MacArtistsPage.swift", "private func selectedArtist(", "artist",
+                                           "selectedArtist")):
         code = bare(source(name))
-        changed = flat(body(code, ".onChange(of: library.layout)"))
-        assert re.fullmatch(r"\.onChange\(of: library\.layout\) \{ \(_: LibraryLayout, (\w+): LibraryLayout\) -> Void in "
-                            r"if \1 != \.list \{ selected = nil \} \}", changed), name
-        assert "guard library.layout == .list, let selected else { return nil }" in body(code, selection), name
-        assert "library.layout == .list," in body(code, "private var playable:"), name
+        assert ".onChange(of: library.layout)" not in code, f"{name}: choosing Grid or List lets nothing go"
+        assert "guard let selected else { return nil }" in body(code, selection), name
+        assert "layout" not in body(code, selection) and "layout" not in body(code, "private var playable:"), name
         tools = flat(body(code, "@ViewBuilder private var tools: some View"))
-        assert "LibraryColumnWords.playHelp(list: library.layout == .list, selected: selected != nil," in tools, name
+        assert f"LibraryColumnWords.playHelp(selected: selected != nil, artist: {str(tile == 'artist').lower()})" in tools
+        # kept while it is listed, in Grid as the list keeps it (MacTable.kept)
+        assert (f".onChange(of: selected != nil && {helper}(rows) == nil) {{ (_: Bool, gone: Bool) -> Void in "
+                f"if gone {{ selected = nil }} }}") in flat(code), name
+        # the Grid: a click on a tile's words selects - VoiceOver's activation opens, as before (App Design's answer of 4
+        # Dec, 2 (a)) - and a double-click there opens (MacTileWords), the tile drawn selected
+        grid = flat(body(code, "private func tiles("))
+        assert f"let on = selected == {tile}.id" in grid, name
+        assert f"if voiceOver {{ open({tile}) }} else {{ selected = {tile}.id }}" in grid, name
+        assert f".modifier(MacTileWords(key: {tile}.id, selected: on, hover: pointer" in grid, name
+        assert grid.count(f"{{ open({tile}) }})") == 1, name
+        assert "@Environment(\\.accessibilityVoiceOverEnabled) private var voiceOver" in code, name
+        # Escape, and a click between or under the tiles, let it go (U6a's MacListGround and macLetsGo)
+        assert ".frame(minHeight: tall, alignment: .top) .background { MacListGround { selected = nil } }" in grid, name
+        assert grid.rstrip().endswith(".macLetsGo(true, holding: selected != nil) { selected = nil } }"), name
         # Shuffle works in Grid as in List
         shuffle = tools[tools.index("Button(ShuffleWords.shuffle.titled, action: shuffle)"):tools.index("MacGroove()")]
         assert "layout" not in shuffle and ".disabled(!shuffleCan.starts)" in shuffle, name
+    # the album's tile is the phone's LibraryTile, its look selected passed from here alone (its click and its double-
+    # click the page's, around it); the artist's is the Mac's own button
+    albums = flat(bare(source("Mac/Library/MacAlbumsPage.swift")))
+    assert "dimmed: notHere(download), selected: on) {" in albums
+    artists = flat(body(bare(source("Mac/Library/MacArtistsPage.swift")), "private func tiles("))
+    assert "cover: CGFloat(MacFrame.tileMin), round: true) { open(artist) })" in artists
 
 
 def test_the_macs_rows_keep_their_right_click():

@@ -371,10 +371,22 @@ menus and keys, and these differences.
   does a click on the empty space under the last row (not a right-click or a ⌘-click) - Info then shows the song
   playing. In **Find**, Return (or ↓) puts you in the list: on the lit row if Find still shows it, else the first
   one; with nothing found, the cursor stays in Find. Drag the line between two column headings to size the columns, and right-click the headings to
-  hide one (see **Columns** below); click a heading to sort by it (see **Sorting from the headings** below). **Play** plays the lit album, or the lit artist's songs, once they've come - dimmed until then;
-  in Grid nothing is lit (choosing Grid lets the lit row go), so Play is dimmed there, and holding the pointer over it
-  says to select one in List. **Shuffle** shuffles your library (All's, the collection), in Grid as in List. Grid or
-  List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or albums - each counted
+  hide one (see **Columns** below); click a heading to sort by it (see **Sorting from the headings** below). **Play** plays the lit album, or the lit artist's songs, once they've come - dimmed until then,
+  and holding the pointer over it while nothing is lit says to select one. **Shuffle** shuffles your library (All's,
+  the collection), in Grid as in List. **In Grid** the tiles light as the rows do, and it's the same lit album or artist:
+  it stays lit as you switch between Grid and List, and Play, Info and the status bar read it in both. Click a tile's
+  name (or the line under it) to light it - its words in purple on the lit row's purple, its cover's edge purple - and
+  double-click there to open it; a click on the cover still shows it full size, the ▶ on the cover still plays, and a
+  right-click gives the tile's menu and leaves the lit tile as it is. Escape, or a click between or under the tiles,
+  lets it go. Grid has no arrow keys, Return or typing a name yet. A click on a cover still loading (an empty face)
+  lights the tile, and a double-click there opens nothing; a dimmed album (not on this Mac while deadwax can't be
+  reached) doesn't light in Grid, though List lights it. With VoiceOver on, a tile's action opens its album or artist,
+  as before. **Under the pointer** a list's row lights faintly - never the lit one, never a disc's or a group's
+  heading - as do the sidebar's rows and a tile's name; a button's face lifts a shade (never one that's on, like Info's
+  while its panel is open, nor a dimmed one); the player's keys, the Grid | List switch and the headings don't change. A
+  row scrolled out from under a still pointer doesn't stay lit. **Rest the pointer on a name** - an album's, an
+  artist's, a playlist's, a song's, in any list, or on a Grid tile - and its whole name shows, however narrow its
+  column. Grid or List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or albums - each counted
   once) are listed, and "1 selected", are in the status bar along the foot. **Playlists** is a list in columns too:
   **Playlist**, **Songs**, **Length**, **Whose** ("Yours", the owner's name, or "From a file"), **Changed** (Last
   played's words) and **On This Mac** (a chip once it's downloaded, else how far its download has got) - yours first,
@@ -583,8 +595,8 @@ The rest of the differences:
   the rest of its row do. It opens on black, filling the window, with ✕ at its top right: a
   double-click zooms in about that point and another goes back, a pinch on the trackpad zooms, a drag moves it while
   zoomed, and ✕ or Escape closes it - a click on the picture doesn't (Edit album's pictures used to close on one).
-  **A click on a cover no longer does what its tile or row does.** In Grid the album's name and artist, under the
-  cover, open the album; in a list a click on a thumbnail doesn't select the row - its words and other columns do, and
+  **A click on a cover no longer does what its tile or row does.** In Grid a click on the album's name and artist,
+  under the cover, lights the tile and a double-click there opens the album; in a list a click on a thumbnail doesn't select the row - its words and other columns do, and
   a double-click on them opens or plays as before. Only a cover that's showing opens: an empty face, or one still
   loading, does what the tile or row does. A dimmed album or song (not on this Mac while deadwax can't be reached) still
   opens a cover it shows - in the side panel's Queue too, where the song stays dimmed and still doesn't play. In a
@@ -604,8 +616,9 @@ The rest of the differences:
   full size" - while the picture loads and after it fails; once it shows, each is also a button, with **Show Cover Full
   Screen** among its actions. **Artists' pictures open
   too**, the same way: the Artists page's (in Grid and in List), an artist page's own, the side panel's, Search's artist
-  rows and Similar Artists'. In Grid and in Similar Artists the name under the picture opens the artist, and a click
-  just beside the circle does too. Each opens as large as deadwax has it - Navidrome's picture of them as Navidrome
+  rows and Similar Artists'. In Similar Artists the name under the picture opens the artist, and a click just beside
+  the circle does too; in the Artists Grid a click on the name lights the artist and a double-click on it opens them
+  (a click beside the circle lights them too, and a double-click there opens nothing). Each opens as large as deadwax has it - Navidrome's picture of them as Navidrome
   holds it, or the square Artist Images… saved in their folder - so its own size, with no Preview. With VoiceOver it
   is "Picture of Portishead - show full screen", and a row's action **Show Picture Full Screen**. An artist you don't
   have shows the person mark, which opens nothing, and Artist Images…'s pictures are still chosen by a click.
@@ -7436,7 +7449,8 @@ used to push them. The ••• is Shuffle, **Downloaded**, Refresh and Edit or
   first and the last; Return, or a double-click, opens the album; a right-click gives the album's menu. Play is
   dimmed until the lit album's songs have come, then plays it - and the playing album has a purple ▶ after its
   title. Hold ↓ down a long list: the lit row runs down it, and Play wakes only once it stops. Choose **Grid**:
-  nothing is lit, Play is dimmed and its tooltip says "Select an album in List to play it.", Shuffle still shuffles.
+  the lit album is still lit, and Play plays it (see 961); with nothing lit, Play is dimmed and its tooltip says
+  "Select an album to play it." Shuffle still shuffles.
 - **527 Grid and List.** **Not done yet.** On the Mac, choose Grid or List, quit the app and open it again: it is as
   you left it. The phone keeps its own choice: changing one doesn't change the other.
 - **528 Artists.** **Not done yet.** On the Mac's Artists, as a list, pick an artist: their Songs, Plays and Last played
@@ -9539,8 +9553,8 @@ library, for 840-842). Open Settings > Manage > Edit an Album and pick an album 
 
 #### Every cover on the Mac opens full size (845-860)
 
-Until now a click on an album's cover in the Grid opened the album. Now it shows the cover; click the name to open the
-album.
+Until now a click on an album's cover in the Grid opened the album. Now it shows the cover; double-click the name to
+open the album (a single click lights it, since the pointer's checks, 960-966).
 
 The usability audit's "every cover opens full size", as App Design answered it on 3 Dec (see [the Mac
 app](#the-mac-app), Every cover opens full size): a click on any album's cover on the Mac shows it in one zoomable
@@ -9548,7 +9562,8 @@ viewer, and **a click on a list's thumbnail no longer selects its row**. Any dea
 originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · Preview"); the Mac on macOS 15 or later.
 
 - **845 The Grid's covers.** **Not done yet.** In the Library's Albums, in Grid, click a cover. It fills the window
-  on black, with ✕ at the top right. Close it, then click the album's name under the cover: the album opens. Hold
+  on black, with ✕ at the top right. Close it, then double-click the album's name under the cover: the album opens (a
+  single click lights it, since 961). Hold
   the pointer over a cover, wait, then click the ▶: the album plays and no cover opens. Right-click the cover: the
   album's menu, as before.
 - **846 The viewer.** **Not done yet.** With a cover open:
@@ -9625,9 +9640,9 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
   - An album with no cover of its own isn't an empty face: it shows Navidrome's placeholder picture, and a click on
     it opens that, like any cover.
   - A cover still loading (scroll quickly through a large Library in Grid, then click a face before its cover
-    comes): in Grid the album opens, as before; in List the row is selected.
+    comes): in Grid the tile is lit (since 961 - it opened the album before); in List the row is selected.
   - With Wi-Fi off, so deadwax can't be reached, a cover this Mac has never kept stays an empty face: the same - a
-    tile opens its album, a row is selected. A cover it has kept still shows, and opens.
+    tile is lit, a row is selected. A cover it has kept still shows, and opens.
   - In Search or Requests, an album you don't have whose pressing has no front at the Cover Art Archive: an empty
     face, and a click selects the row, as before.
   - With Wi-Fi off, Downloaded's Grid: a dimmed album's cover, if it shows, opens; its name opens nothing, as before.
@@ -9651,21 +9666,22 @@ originals need 2.1.72 or later: before it their covers stay at "1200 × 1200 · 
 
 #### Artist pictures open full size too (861-868)
 
-Until now a click on an artist's picture in the Artists Grid opened the artist. Now it shows the picture; click the
-name to open the artist.
+Until now a click on an artist's picture in the Artists Grid opened the artist. Now it shows the picture;
+double-click the name to open the artist (a single click lights them, since the pointer's checks, 960-966).
 
 James's "Yes, artists too" (3 Dec): an artist's picture on the Mac opens full size in the same viewer as a cover, the
 same way - see [the Mac app](#the-mac-app), Every cover opens full size. The Mac on macOS 15 or later, any deadwax.
 
 - **861 The Artists Grid.** **Not done yet.** In the Library's Artists, in Grid, click an artist's picture. It fills
-  the window on black, with ✕ at the top right. Close it, then click the artist's name under the picture: their page
-  opens. Click just beside the circle, inside the tile: their page opens. Right-click the picture: Pin or Unpin, as
+  the window on black, with ✕ at the top right. Close it, then double-click the artist's name under the picture: their
+  page opens (a single click lights them, since 963). Click just beside the circle, inside the tile: they're lit. Right-click the picture: Pin or Unpin, as
   before. A picture opens only while it shows one; an empty circle does what a click did before:
   - an artist Navidrome has no picture for shows Navidrome's placeholder in its place, and a click opens that, like
     any picture;
-  - a picture still loading (scroll quickly, then click an empty circle): their page opens, as before;
+  - a picture still loading (scroll quickly, then click an empty circle): they're lit (since 963 - it opened their
+    page before);
   - with Wi-Fi off, so deadwax can't be reached, a picture this Mac has never kept stays an empty circle: a click
-    opens their page, as before. A picture it has kept still shows, and opens.
+    lights them. A picture it has kept still shows, and opens.
 - **862 The Artists list.** **Not done yet.** In Artists, in List, click a row's picture: it opens. **The row is not
   selected - a click on the picture no longer selects it.** Click the name: selected; double-click: their page. View >
   Row Size > Small, then Large: the picture still opens, and a click just beside it (in the row) selects.
@@ -10127,6 +10143,56 @@ macOS 15 or later (and on 14 where a check says); any account; a window 1280 wid
 - **949 Forward over a page that's gone.** **Not done yet.** Open a playlist, ⌘[, then delete that playlist from
   Playlists. ⌘]: the playlist's page opens, its playlist gone - say what it shows - and ⌘[ goes back. The same with an
   album: open it from Albums, ⌘[, delete it in Edit album, ⌘1, then ⌘].
+
+#### Pointing on the Mac (960-966)
+
+In the Library's Grid a click on a tile's name lights it as a row is lit, and a double-click opens it; a list's rows,
+the sidebar's rows and a tile's name light faintly under the pointer, and buttons lift; a name in a list or on a tile
+shows whole when the pointer rests on it (see the Library's lists in [The Mac app](#the-mac-app)). Any deadwax; the
+Mac on macOS 15 or later; any account; a window 1280 wide or more. **Not verified anywhere yet**: none of this has run
+on a Mac - the builds compile and the tests read the source, but whether Catalyst hands a scroll to the window (960's
+clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a tile are only seen on James's Mac.
+
+- **960 Scrolling, as before, and no row left lit.** **Not done yet.** Scroll every kind of list with the mouse's wheel
+  and with two fingers on the trackpad - Albums and Artists in List and in Grid, a long album, a playlist, an
+  artist's page, Search's and Requests' tables, Downloaded, the event log, the sidebar, the side panel's Queue,
+  Lyrics and Info, Edit album's folder list and its tabs, and a wide table scrolled sideways: each scrolls exactly as
+  before, momentum and all. Then rest the pointer on a row of Albums in List (it lights faintly) and scroll with the
+  wheel without moving the pointer: the row that lit doesn't stay lit as it moves away - none is lit, or the one now
+  under the pointer is. Move the pointer a little: the row under it lights. The same starting the scroll over a lit
+  row, on a trackpad, in the sidebar and on a Grid tile's name. Say if a row stays lit after it has scrolled away -
+  then the honest fallback is that it clears as the pointer next moves.
+- **961 Grid selects.** **Not done yet.** Albums in Grid. Click an album's name: it's lit as drawn - its name and
+  artist in purple on the lit row's purple, its cover's edge purple - Info shows it, the status bar says "1 selected",
+  and the toolbar's Play plays it once its songs have come. Double-click the name: the album opens, once (Back
+  returns to Albums with it still lit). Click the cover: it opens full size, as before, and the lit tile doesn't
+  change. Hover the cover and click the ▶: the album plays. Right-click a tile that isn't lit: its menu, and the lit
+  tile stays lit. Double-click a cover: it opens full size and the album doesn't open.
+- **962 One selection.** **Not done yet.** Light an album in Grid, switch to List: it's still lit. Light another in
+  List, switch to Grid: that one is lit. Press Escape: nothing is lit and Info shows the song playing. Light one again
+  and click between two tiles, then under the last row: each lets it go. Type in Find until the lit album isn't shown:
+  it's let go, and Play is dimmed with "Select an album to play it." on the pointer.
+- **963 Artists' Grid.** **Not done yet.** The same on Artists in Grid: a click on the name lights the artist (their
+  name and line in purple, the circle's edge purple) and Play plays their albums; a double-click on the name opens
+  their page; a click on the picture opens it full size; a right-click is Pin or Unpin and leaves the lit artist lit.
+- **964 Rows and buttons light.** **Not done yet.** Move the pointer down Albums in List: each row lights faintly as
+  the pointer passes, the stripes showing again behind it - never the lit row, never a disc's or a group's heading
+  (an album's discs). The same on every list, on the sidebar's rows and pins (not its Library, Pinned, Playlists and
+  Manage headings, not the row you're on) and on a Grid tile's name (not its cover). The toolbar's buttons, a dialog's
+  and a sheet's - the purple and the red too - lift a shade under the pointer; a dimmed one doesn't, and a toolbar
+  button that's on (Queue, Lyrics, Info with its panel open) keeps its look. The player's keys, Grid | List and the
+  column headings don't change. A tile still shows its ▶ as before.
+- **965 Tooltips.** **Not done yet.** Narrow Albums' Album column until a title is cut short and rest the pointer on
+  it: the whole title shows. The same on Artists, Playlists, Downloaded (both tabs), a playlist (a song's title, its
+  artist, its album), an album's songs (a title, and an artist where it differs from the album's) and the Grid tiles -
+  an album tile shows its album's name anywhere on its name and artist (and the cover's own "Show Cover Full Screen"
+  on the cover; say if the name shows there instead), an artist tile on their name.
+- **966 VoiceOver, and the phones.** **Not done yet.** With VoiceOver on (⌘F5), in Albums' Grid: a tile is read as
+  before and activating it (VO-Space) opens the album; click an album's name with the mouse - say whether it opens the
+  album or lights it (with VoiceOver on it should open, as before; if it lights it, VoiceOver's state isn't reaching
+  the Mac). The same on Artists' Grid. Move VoiceOver through a list's rows: say if a title is read twice (the
+  tooltip read as a hint). On Green Anole, then on Ethan's phone (or "not done yet"): the Library's Grid, its tiles,
+  every button and every page are as before - nothing lights, nothing selects.
 
 ## What it can't do yet
 

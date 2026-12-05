@@ -194,8 +194,12 @@ def mac_halves() -> dict[str, str]:
 #? and `.findKeys(find, focused: $focused)` - a Mac page's Find, its Return and ↓ to its list, Escape out and ⌘F to it;
 #? with nil (every phone caller, and every Mac field but the seven Finds), and on the iPhone, where Platform's `findKeys`
 #? is `self`, the field as before (its pin before, b35a4a6a9fa784b8).
+#? (4 Dec - notes/ios.md "The Mac's pointer (U6b)") DWButtonStyle re-pinned on purpose: the Mac's button lifts under the
+#? pointer (`.btn:hover`, `.btn.pri:hover`, `.btn.red:hover` - DWPointerOver's `.onHover`, `lifted` never while dimmed,
+#? `.on` unchanged), its red's face split into a Mac half that lifts and the phone's as it was; the phone's path is held
+#? unchanged by tests/test_ios_mac_pointer.py (its pin before, 05ac2b1f28675581).
 PINNED = {
-    "Look/DWButtonStyle.swift": "05ac2b1f28675581",
+    "Look/DWButtonStyle.swift": "2403c5e50ceddc1f",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
     "Look/DWChip.swift": "cf86e3708a29bfc1",
     "Look/DWCorners.swift": "83374adce74fcc79",

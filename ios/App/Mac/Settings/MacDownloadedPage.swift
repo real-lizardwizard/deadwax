@@ -377,6 +377,8 @@ struct MacDownloadedPage: View {
                     .coverClick(.navidrome(row.album?.coverArt ?? ""), album: row.album?.name ?? "",
                                 artist: row.album?.artist ?? "")
                 Text(row.album?.name ?? PlayerWords.untitled)
+                    // (U6b, Q12) the whole words under the pointer, however narrow the column
+                    .help(row.album?.name ?? PlayerWords.untitled)
             }
         case .artist:
             Text(row.album?.artist ?? "")
@@ -415,6 +417,8 @@ struct MacDownloadedPage: View {
                     .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
                 Text(row.name)
+                    // (U6b, Q12) the whole words under the pointer, however narrow the column
+                    .help(row.name)
             }
         case .artist:
             EmptyView()

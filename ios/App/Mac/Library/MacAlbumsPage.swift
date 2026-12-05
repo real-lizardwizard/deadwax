@@ -16,8 +16,11 @@ import SwiftUI
 ///   landing on an order the pop-up names (Title, Artist, Year either way) chooses it there - shared with the phone - and
 ///   any other (Title or Artist Z to A, Songs) is this Mac's own, kept beside it (`macOrder`) and ticked at the pop-up's
 ///   foot under a line, its face's words; choosing any item above drops it. The Grid reads the same order.
-/// - A selection is the list's alone (R2's review): Grid shows none, so choosing Grid lets it go - nothing unseen is
-///   Info's, the status bar's or Play's.
+/// - (U6b - notes/ios.md "The Mac's pointer (U6b)", reversing R2's review) One selection in List and in Grid, kept as
+///   the layout changes, while its album is listed: a click on a tile's words selects it, as a row's click does, and a
+///   double-click there opens it (MacTileWords); its cover's click opens the cover full size (U7a) and its ▶ plays
+///   (U3a); with VoiceOver on, a tile's action opens it, as before. Info, the status bar and Play read it in both, and
+///   Escape or a click on the Grid's ground lets it go. Grid takes no keys.
 /// - Play plays the album selected once its songs are in hand: they are asked once the selection has rested (200 ms -
 ///   ↑ and ↓ passing rows ask for none of them), as its page asks (AlbumModel), and Play is dimmed until they come - the
 ///   tap calls the player with them, nothing awaited. The album's levels wanted as they come (PlayerModel.albumShown)
@@ -43,7 +46,7 @@ struct MacAlbumsPage: View {
     @Environment(\.macRowSize) private var rowSize
     /// Find's words - the page's own.
     @State private var typed = ""
-    /// The row selected, by album id - in List alone.
+    /// The album selected, by id - (U6b) List's and Grid's, one selection.
     @State private var selected: String?
     /// (U6a) One more each time Find hands the list the keyboard (Return, ↓).
     @State private var focusAsked = 0
@@ -54,6 +57,13 @@ struct MacAlbumsPage: View {
     @AppStorage(MacListOrders.Albums.storageKey) private var macOrder = ""
     /// (U5c) The albums in the Mac-only order, made once per list, Find's words and order - never as the page is drawn.
     @State private var sorting = MacListOrders.Kept<SortedKey, [IndexAlbum]>()
+    /// (U6b) The tile whose words the pointer is over: read only by the tiles' grounds (MacTileWords).
+    @State private var pointer = MacHover()
+    /// (U6b) The Grid's height: its ground at least that tall, so a click under the last tiles is the ground's.
+    @State private var tall: CGFloat = 0
+    /// (U6b, App Design's answer of 4 Dec, 2 (a)) With VoiceOver on, a tile's action opens its album, as before; with it
+    /// off, a click on the tile's words selects it.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     /// How long the selection rests before its album is asked for: 200 ms.
     private static let rest: UInt64 = 200_000_000
@@ -134,9 +144,10 @@ struct MacAlbumsPage: View {
             }
             await choose(selectedAlbum(self.rows))
         }
-        .onChange(of: library.layout) { (_: LibraryLayout, now: LibraryLayout) -> Void in
-            // (R2's review) Grid shows no selection: none is kept unseen for Info, the status bar or Play
-            if now != .list { selected = nil }
+        // (U6b) the selection kept across Grid | List, and while its album is listed (MacTable.kept, as the list keeps
+        // it): one Find's words leave out, let go in Grid too
+        .onChange(of: selected != nil && selectedAlbum(rows) == nil) { (_: Bool, gone: Bool) -> Void in
+            if gone { selected = nil }
         }
         .onAppear {
             if reachability.online {
@@ -164,8 +175,7 @@ struct MacAlbumsPage: View {
         }
         .buttonStyle(DWButtonStyle(kind: .pri))
         .disabled(songs.isEmpty)
-        .help(songs.isEmpty ? LibraryColumnWords.playHelp(list: library.layout == .list, selected: selected != nil,
-                                                           artist: false) : "")
+        .help(songs.isEmpty ? LibraryColumnWords.playHelp(selected: selected != nil, artist: false) : "")
         Button(ShuffleWords.shuffle.titled, action: shuffle)
             .buttonStyle(DWButtonStyle())
             .disabled(!shuffleCan.starts)
@@ -276,9 +286,9 @@ struct MacAlbumsPage: View {
         columns.first { (column: MacListColumn) -> Bool in column.key == key }?.title ?? ""
     }
 
-    /// The album selected - in List alone: Grid shows none (R2's review).
+    /// The album selected, while it is listed - (U6b) in List or in Grid.
     private func selectedAlbum(_ rows: [IndexAlbum]) -> IndexAlbum? {
-        guard library.layout == .list, let selected else { return nil }
+        guard let selected else { return nil }
         return rows.first { (album: IndexAlbum) -> Bool in album.id == selected }
     }
 
@@ -302,6 +312,8 @@ struct MacAlbumsPage: View {
                         // (U7a) a click on the cover shown opens it full size, and doesn't select the row
                         .coverClick(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "")
                     Text(album.name ?? "")
+                        // (U6b, Q12) the whole title under the pointer, however narrow the column
+                        .help(album.name ?? "")
                     // (R2's review) the album playing (Albums.dc.html's a.playing): the accent's ▶, read from the
                     // player, never a play
                     if playing == album.id {
@@ -336,7 +348,11 @@ struct MacAlbumsPage: View {
         .opacity(notHere(download) ? DWPalette.off : 1)
     }
 
-    /// Grid: the albums' tiles, as the Mac drew them before R2 (MacFrame.tileMin wide at least) - a click opens one.
+    /// Grid: the albums' tiles, as the Mac drew them before R2 (MacFrame.tileMin wide at least) - (U6b) a click on a
+    /// tile's words selects it and a double-click there opens it (MacTileWords), drawn selected as dw.css's `.mtile.on`;
+    /// its cover's click opens the cover full size (U7a), its ▶ plays (U3a), a right-click is its menu and leaves the
+    /// selection as it is (as a row's). With VoiceOver on, a tile's action opens it, as before. The ground between and
+    /// under the tiles is a plain click's that lets the selection go (MacListGround), as Escape does.
     private func tiles(_ rows: [IndexAlbum]) -> some View {
         let personal = server.access.hasLibrary
         let marks = library.marks
@@ -345,12 +361,29 @@ struct MacAlbumsPage: View {
                       alignment: .leading, spacing: 16) {
                 ForEach(rows) { (album: IndexAlbum) in
                     let download = downloads.album(id: album.id)
+                    let on = selected == album.id
                     LibraryTile(album: album, isNew: personal && marks.isNew(album), download: download,
-                                dimmed: notHere(download)) { open(album) }
+                                dimmed: notHere(download), selected: on) {
+                        // (U6b, answer 2 (a)) VoiceOver's activation opens, as before; a click on the words selects
+                        if voiceOver { open(album) } else { selected = album.id }
+                    }
+                    .modifier(MacTileWords(key: album.id, selected: on, hover: pointer) { open(album) })
+                    // (U6b, Q12) the whole title under the pointer - the cover's own help over the cover
+                    .help(album.name ?? "")
                 }
             }
             .padding(16)
+            // (U6b, Q2) the ground between and under the tiles, the Grid's height at least: a plain click lets go
+            .frame(minHeight: tall, alignment: .top)
+            .background { MacListGround { selected = nil } }
         }
+        .onGeometryChange(for: CGFloat.self) { (proxy: GeometryProxy) -> CGFloat in
+            proxy.size.height
+        } action: { (now: CGFloat) -> Void in
+            tall = now
+        }
+        // (U6b, Q1) Escape lets the selection go, as List's does
+        .macLetsGo(true, holding: selected != nil) { selected = nil }
     }
 
     /// The status bar's facts: the albums listed and their songs, and the selection.
@@ -363,8 +396,8 @@ struct MacAlbumsPage: View {
 
     // MARK: doing
 
-    /// An album opened (a double-click, Return, a tile's click): its page, the New mark gone - not one with nothing on
-    /// this Mac while deadwax can't be reached.
+    /// An album opened (a double-click, Return - (U6b) a double-click on a tile's words, VoiceOver's activation of a
+    /// tile): its page, the New mark gone - not one with nothing on this Mac while deadwax can't be reached.
     private func open(_ album: IndexAlbum) {
         guard !notHere(downloads.album(id: album.id)) else { return }
         library.opened(album)
@@ -402,10 +435,9 @@ struct MacAlbumsPage: View {
         self.chosen = nil
     }
 
-    /// What Play takes: the selected album's songs, once in hand - offline, those on this Mac. Nothing in Grid, where
-    /// nothing is selected (R2's review).
+    /// What Play takes: the selected album's songs, once in hand - offline, those on this Mac - (U6b) in Grid as in List.
     private var playable: [Song] {
-        guard library.layout == .list, let chosen, chosen.route.id == selected else { return [] }
+        guard let chosen, chosen.route.id == selected else { return [] }
         guard !reachability.online || chosen.goneButHere else { return chosen.songs }
         return OfflineAlbum.playable(chosen.songs, here: downloads.isHere)
     }

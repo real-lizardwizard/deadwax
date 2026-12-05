@@ -37,6 +37,9 @@ struct LibraryTile: View {
     /// Downloaded's third line ("12 songs", "Downloading", amber "Didn't download") - nil on the other lists.
     var line: String?
     var dimmed = false
+    /// (U6b) The Mac's Grid's selected tile: its words in the selection's colour (`.mtile.on > .w .b`, `.q`) - passed by
+    /// MacAlbumsPage alone; false, the tile as it always was (every phone caller passes none).
+    var selected = false
     let open: () -> Void
 
     var body: some View {
@@ -55,8 +58,9 @@ struct LibraryTile: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(album.name ?? "")
                         .font(Typeface.subheadline.weight(.semibold))
-                        .foregroundStyle(DWPalette.text)
-                    ArtistLine(artist: album.artist ?? "", download: download)
+                        .foregroundStyle(selected ? DWPalette.selt : DWPalette.text)
+                    ArtistLine(artist: album.artist ?? "", download: download,
+                               colour: selected ? DWPalette.selt : DWPalette.t2)
                     if let line {
                         Text(line)
                             .font(Typeface.Phone.text(.small))
@@ -99,12 +103,14 @@ struct LibraryTile: View {
 private struct ArtistLine: View {
     let artist: String
     let download: AlbumDownload
+    /// (U6b) The artist's words' colour: the second colour - the selection's on the Mac's selected tile.
+    var colour = DWPalette.t2
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(artist)
                 .font(Typeface.Phone.text(.small))
-                .foregroundStyle(DWPalette.t2)
+                .foregroundStyle(colour)
                 .lineLimit(1)
             if let mark = DownloadWords.mark(download) {
                 DownloadMark(mark: mark, fraction: DownloadWords.Mark.fraction(download), font: Typeface.symbol(.caption2))

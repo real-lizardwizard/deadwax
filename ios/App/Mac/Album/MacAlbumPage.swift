@@ -637,9 +637,12 @@ struct MacAlbumPage: View {
             case 1:
                 HStack(spacing: 6) {
                     Text(song.title ?? "")
+                        // (U6b, Q12) the whole words under the pointer, however narrow the column - the title's, and the artist's
+                        .help(song.title ?? "")
                     if let artist = AlbumPageLines.artistShown(song, albumArtist: album.artist) {
                         Text(artist)
                             .foregroundStyle(DWPalette.t2)
+                            .help(artist)
                     }
                     let state = downloads.state(song.id)
                     if let mark = DownloadWords.mark(state) {

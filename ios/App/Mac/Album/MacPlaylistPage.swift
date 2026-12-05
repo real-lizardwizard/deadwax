@@ -329,9 +329,12 @@ struct MacPlaylistPage: View {
             case 1:
                 HStack(spacing: 6) {
                     Text(song.title ?? "")
+                        // (U6b, Q12) the whole words under the pointer, however narrow the column - the title's, and the artist's
+                        .help(song.title ?? "")
                     if let artist = song.artist, !artist.isEmpty {
                         Text(artist)
                             .foregroundStyle(DWPalette.t2)
+                            .help(artist)
                     }
                     let state = downloads.state(song.id)
                     if let mark = DownloadWords.mark(state) {
@@ -343,6 +346,8 @@ struct MacPlaylistPage: View {
             case 2:
                 Text(song.album ?? "")
                     .foregroundStyle(DWPalette.t2)
+                    // (U6b, Q12) the whole words under the pointer, however narrow the column
+                    .help(song.album ?? "")
             default:
                 Text(Format.trackTime(song.duration))
                     .font(Typeface.Mac.mono(.small))
