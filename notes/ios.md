@@ -34819,6 +34819,9 @@ took option (a).
   fallback :2161-2182, the sample-time branch :2021-2033), "notes" put before the notes' own line numbers, and the
   test's lines this commit moves (:576, :548).
 - **Out: the order check.** Nothing of it is in the test.
+- **What the pin can't see:** `likely` is a plain closure, so a caller could pass it as a trailing closure with no
+  `likely:` label (`runOutCalledBack(engine) { ... }`), and the pin's text search - "likely:" in the parenthesised
+  arguments - would miss that caller. None exists today.
 
 **The dropped-guard hole, measured** (the guard removed in a temporary state and restored byte for byte, the engine's
 sha-256 checked; the lag step's setting):
@@ -34832,7 +34835,8 @@ sha-256 checked; the lag step's setting):
 - 02f91766's test with the guard dropped: 10 runs, 10 passed outright, no flush; 100 more with the trace printed, 99
   passed outright with no flush and 1 was recorded as known. Whether that one's flush came just before the count (the
   race, which the guard can't stop) or just after it (the hole), nothing the engine says can tell - its flush-to-"1 to
-  go" time, 0.2604 s, lies inside the range below. At most 1 in 100, then.
+  go" time, 0.2604 s, lies inside the range below. The hole showed at most once in 110 runs here, and that one may
+  have been the race itself.
 - **No wall-clock order tells the hole from the race.** Forced - the guard dropped and a flush queued right after each
   count (one more temporary engine line) - 5 of 5 runs were recorded as known with the order check in: from the
   flush's note to "1 to go" took 0.2537, 0.2540, 0.2505, 0.2631 and 0.2594 s, every one at or over 0.25. The handling
@@ -34843,12 +34847,14 @@ sha-256 checked; the lag step's setting):
   Audio suite passed (169 tests, the 6 known issues StreamingATaggedCopy's) - this test included, whose runs with no
   flush are the same either way.
 - **Open, so it isn't lost: a small test of its own for that guard**, queued after U6c-2 - built and mutation-measured
-  with the engine untouched, not a reshaping of this test.
+  with the engine untouched, not a reshaping of this test. At the lag step's setting the race has shown 1 in 5 and 1 in
+  10 on this Mac with no known load, which is more often than the tracer's natural runs.
 
-**Counting the race on GitHub.** The step stays green: a race changes only swift-testing's last line, to "... with N
-known issues". gh-runs.sh (the coordinator's) prints, under an iOS run, "macos recorded N known issue(s)[, M of them the
-converter tail's race]", counted from the macos job's log through `gh run view <id> --job <job> --log`. By hand:
-`gh run view <id> --log | grep 'recorded a known issue'` - the race's line names
+**Counting the race on GitHub.** The step stays green; the log gains the known-issue lines and its last line ends
+"with N known issues" (StreamingATaggedCopy's 6 are in that count on every Audio run here, so a race is one more).
+gh-runs.sh (the coordinator's) counts them from the macos job's log, through `gh run view <id> --job <job> --log`, and
+prints under an iOS run "macos recorded N known issue(s)[, M of them the converter tail's race]". By hand:
+`gh run view <id> --log | grep 'recorded a known issue'` - each such line names its test, the race's
 aConverterTailAfterTheNodeRanOutIsCountedWhereItPlays.
 
 **The proof, again** - the race brought on by the engine's `callbackLag` switched on from the environment for these
@@ -34858,6 +34864,10 @@ other run passed outright:
 - 5 ms, 40 runs: 8 races, all 8 known; the other 32 passed outright;
 - no lag, 10 runs at the lag step's setting: one race of its own, known; the other 9 passed outright;
 - no lag, 10 runs plain: 10 passed, no race, no known issue.
+
+The race with no lag, 1 in 10, is the one natural race in this proof. No gate or build is known to have been running
+then (U6c-1's gate began 16 minutes later). It is one event; with the tracer's 0 failures in about 518 natural runs (154
+of them with 4 or 7 CPU hogs) and the earlier record's 1 in 5 lag-step runs, nothing is drawn from it.
 
 everyOtherWaitOnTheCallbacksSaysWhatItSaid passed.
 
