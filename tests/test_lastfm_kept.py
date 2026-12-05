@@ -385,8 +385,12 @@ def test_an_answer_that_comes_after_the_key_changed_is_answered_not_kept(store, 
 
     async def go():
         gate = asyncio.Event()
-        page = asyncio.ensure_future(keeper.kept(store, key, Asks(Answer({"listeners": 9}), gate=gate)))
-        await until(lambda: key in keeper.asking)
+        asks = Asks(Answer({"listeners": 9}), gate=gate)
+        page = asyncio.ensure_future(keeper.kept(store, key, asks))
+        #? until Last.fm has been asked, not just until the ask's task exists: the key lands in `asking` as the task is
+        #? made, a turn of the loop before _ask reads the key it asks with - and a save let in between would be read
+        #? as the key asked with, and the answer kept (seen once in the iOS gate's run, [replaced] alone)
+        await until(lambda: asks.calls == 1)
         #? the save: the key changed, and (removed) the table emptied - before Last.fm answers
         monkeypatch.setattr(Config, "LASTFM_API_KEY", now_key)
         await store.lastfm_clear()
