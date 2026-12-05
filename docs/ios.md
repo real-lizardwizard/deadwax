@@ -686,11 +686,11 @@ The rest of the differences:
   Columns - until there's room for them again. **Requests**' table is one of these lists since 5 Dec: its lines drag
   (never beside its buttons), and every column but Album and the buttons hides. Narrower than its columns, it doesn't
   squeeze them: it scrolls sideways, headings and rows together, the headings staying put as the rows scroll down -
-  so beside the side panel it scrolls, and hiding From and Speed makes it fit. While it scrolls, a drag beside Album
-  keeps Album as wide as you let it go, the table scrolling further rather than put the line back; where it fits,
-  Album takes the room the others leave, so a drag in a wide window never makes a narrower one scroll. With
-  VoiceOver on, each heading is read on its own, and a column that sizes can be widened or narrowed 10 points at a
-  time with VoiceOver's adjust (as a slider's).
+  so beside the side panel it scrolls, and hiding From and Speed makes it fit. While the table is scrolling sideways,
+  a drag of the line beside Album keeps Album as wide as you let it go. Where the table fits its page, Album takes
+  whatever room the other columns leave. A column you widen stays that wide, so a narrower window may then scroll.
+  With VoiceOver on, each heading is read on its own, and a column that sizes can be widened or narrowed 10 points at
+  a time with VoiceOver's adjust (as a slider's).
 - **Sorting from the headings.** On Albums, Artists, Playlists, Downloaded (each tab) and an artist's Albums, click
   any titled column's heading to sort the list by it; click it again for the other way, and again to go back. A
   column's first click is A to Z for words, **Most First** for Songs, Albums and Plays, **Largest First** for Size,
@@ -10307,8 +10307,8 @@ come and go, are only seen on James's Mac.
 - **979 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): Requests is as
   before - the cards, their order, their buttons, the purple Another Source on the one the board marks - nothing on
   a phone changes.
-- **980 The line beside Album stays where it's let go, and a wide window's drag never makes a narrower one
-  scroll.** **Not done yet.** At Small (**View > Row Size**), in a window 1280 wide with the side panel open (Info,
+- **980 The line beside Album stays where it's let go, and widening Album in a wide window doesn't make a narrower
+  one scroll.** **Not done yet.** At Small (**View > Row Size**), in a window 1280 wide with the side panel open (Info,
   ⌘I), so Requests scrolls sideways. Drag the line between Album and Artist about 40 to the right and let go: it stays
   where you let it go - Album wider, Artist narrower - and the table is no narrower for it (it scrolls as far, or a
   little further); it doesn't jump back. Drag it back to the left as far as it goes: Album stops at its narrowest and
@@ -10317,8 +10317,11 @@ come and go, are only seen on James's Mac.
   window as wide as the screen, the panel still closed, so Requests doesn't scroll, and drag the same line about 40
   to the right, then about 40 back to the left: each time the line stays where you let it go. Make the window 1280
   wide again: Requests fits with no sideways scroll, and with the panel open it scrolls no further than it did at
-  the start - not hundreds of points. Say if the line ever jumps back after you let go, or if a narrower window
-  scrolls further for a drag you made in a wide one.
+  the start - not hundreds of points. Last, make the window as wide as the screen again and widen Artist: drag the
+  line between Album and Artist about 40 to the left. Then narrow the window slowly until Requests scrolls sideways:
+  it starts to scroll about 40 points sooner than before, Artist's 40. That is the app doing what it should - a
+  column you widen stays that wide, so a narrower window may then scroll. Say if the line ever jumps back after you
+  let go, or if a narrower window scrolls further than the columns you widened account for.
 - **981 Dragging a line while scrolled sideways.** **Not done yet.** With the side panel open as in 980, scroll
   Requests sideways part of the way, then drag the line between Artist and From (or From and Progress) slowly
   across. Say what happens: does the line stay under the pointer as you drag? Does the table itself move sideways

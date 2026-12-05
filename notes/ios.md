@@ -34961,6 +34961,8 @@ its acceptance of judgement call 1.
   it is held at 200 and drawn there. Treated as not scrolling, the hold let go would have laid the table at 1102 and
   drawn Album at 160, the line 40 left of where it was let go.
 - A page exactly as wide as the least is not scrolling (`>`, not `>=`), so nothing is held there.
+- (Its third commit) A hold can stay for good on a Mac where the table never fits. That does no harm: it can't lay
+  the table wider than when it was made, and dragging Album to its least undoes it.
 
 **A hold made at Large staying above the least at Small now needs nothing.** At Large the name's least is 160 and the
 cover's growth. A hold made there stays at that width when the rows go back to Small, so the table there is laid that
@@ -34990,8 +34992,13 @@ in fit(), and stored in MacColumnFit; `scrollsAtLeast`'s doc's new words. The co
 only Requests' passes it, and no call passes both. That assertion adds only that `flowing` puts no sideways box
 around its lines. No more pins for the accent and the dimming.
 
-**Docs:** check 980 now asks both halves. The line beside Album stays where it's let go with the panel open, and a
-drag in a wide window doesn't make a narrower one scroll. The user guide's Requests paragraph says the same.
+**Docs:** check 980 now asks both halves. The line beside Album stays where it's let go with the panel open, and
+widening Album in a wide window doesn't make a narrower one scroll. The user guide's Requests paragraph says the same.
+(Its third commit, after be164ee3's re-review: the guide's sentence had said the table scrolls further for a drag
+beside Album - a drag moves width between Album and Artist alone, so the table stays as wide - and that a drag in a
+wide window never makes a narrower one scroll, which a wider Artist does: at 1900, Album | Artist dragged 40 to the
+left keeps Artist at 200, the least goes from 1002 to 1042, and a page 1030 wide that fitted scrolls 12. The guide
+now has App Design's words, and check 980 a last step for that case, saying it's the app doing what it should.)
 
 **Checks run** before the commit: swift test (DeadwaxKit, through build-locked.sh) 2901 tests in 287 suites, 168 in 21
 (6 known issues, as before) and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release build

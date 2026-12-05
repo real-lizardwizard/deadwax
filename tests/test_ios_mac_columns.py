@@ -126,7 +126,10 @@ def test_no_list_that_flows_in_its_page_scrolls_sideways():
     #? with no box to scroll them. Only Requests' passes it, and no call passes both. What this adds: `flowing` puts no
     #? sideways box of its own (MacListSideways) around its lines
     columns = code(COLUMN_LIST)
-    assert "scrollsAtLeast" not in member(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {")
+    flowing = member(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {")
+    assert "scrollsAtLeast" not in flowing
+    #? (its third commit) the comment's own words: no MacListSideways in `flowing`
+    assert "MacListSideways" not in flowing
 
 
 def test_every_list_is_keyed_and_the_browsing_lists_hide_their_columns():
