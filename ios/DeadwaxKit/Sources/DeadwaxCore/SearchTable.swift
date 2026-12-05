@@ -54,7 +54,10 @@ public enum SearchTable {
     /// left out first, then the year, the kind and the artist given up while the rest don't fit at their kept widths
     /// (MacColumns.leastTotal over their rules - a fixed one as kept, the name at its least, or held where a drag beside
     /// it let it go on a table scrolling) - so a column widened gives up the next sooner, and one given up comes back
-    /// once there's room. Nothing kept: the fixed columns' room and the name's least, as before U6c-2.
+    /// once there's room. Nothing kept: the fixed columns' room and the name's least, as before U6c-2. (Its fix round,
+    /// App Design's ruling of 5 Dec, after the builder's numbers) A held name counts at its held width here on purpose:
+    /// a wider window gives up a column for it rather than lay the buttons past the page's edge - until a drag beside it
+    /// on a page not scrolling, or Reset Columns, lets it go (SearchTableTests' two vectors of the hold).
     public static func columns(_ total: Double, size: MacRowSize = .standard,
                                kept: MacColumns.Kept = MacColumns.Kept()) -> [Column] {
         let all = Column.allCases

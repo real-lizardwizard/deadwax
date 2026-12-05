@@ -121,6 +121,107 @@ import Testing
         #expect(SearchTable.columns(400, kept: wide) == [.name, .place, .actions])
     }
 
+    // MARK: a name held while the table scrolls (U6c-2's fix round)
+
+    /// The table as MacColumnHeader's fit lays it for Search: the columns shown, the width it's laid over
+    /// (`scrollsAtLeast`) and their widths.
+    private struct Laid: Equatable {
+        let shown: [SearchTable.Column]
+        let laid: Double
+        let widths: [Double]
+    }
+
+    /// The table laid at a page, at Small (no cover's growth), as MacColumnHeader's fit lays it for Search.
+    private static func fit(_ page: Double, _ kept: MacColumns.Kept) -> Laid {
+        let shown = SearchTable.columns(page, size: .small, kept: kept)
+        let rules = shown.map(SearchTable.rule)
+        let laid = max(page, MacColumns.leastTotal(rules, kept: kept, grow: 0))
+        return Laid(shown: shown, laid: laid, widths: MacColumns.widths(rules, kept: kept, total: laid, grow: 0))
+    }
+
+    /// A drag of the rule after drawn column `rule`, `by` points, let go: what the table keeps, as MacColumnHeader's
+    /// `dragged` keeps it - the name held only on a table scrolling as it's let go (`holdsName: scrollsAtLeast`,
+    /// `scrolling: fit.scrolls`).
+    private static func letGo(_ page: Double, _ kept: MacColumns.Kept, rule: Int,
+                              by delta: Double) -> MacColumns.Kept {
+        let laid = fit(page, kept)
+        let rules = laid.shown.map(SearchTable.rule)
+        let now = MacColumns.dragged(laid.widths, rule: rule, by: delta, leasts: MacColumns.leasts(rules, grow: 0),
+                                     mosts: MacColumns.mosts(rules))
+        return MacColumns.keeping(now, rule: rule, of: rules, into: kept, holdsName: true,
+                                  scrolling: laid.laid > page)
+    }
+
+    /// (U6c-2's fix round - notes/ios.md "Search's columns (U6c-2)", "Its fix round"; App Design's ruling of 5 Dec,
+    /// after the builder's numbers) Case 2: a name held while the table scrolls counts at its held width in the
+    /// give-way, so a wider window gives up the year for it - chosen: the buttons never go off the page's edge for a
+    /// hold - until a drag beside it on a page not scrolling lets it go. And case 1, the review's own steps, which
+    /// don't reproduce: the 80 Name takes comes out of In your library, so the least is 884 as before.
+    @Test func aNameHeldWhileTheTableScrollsGivesUpTheYearOnAWiderWindowUntilLetGo() {
+        // case 1: from nothing kept, on a page of 500 (the table scrolling at its least, 530), Name | In your library
+        // dragged 80 to the right: Name held at 240, In your library 120 - every column still shows at 960
+        #expect(Self.fit(500, MacColumns.Kept())
+                == Laid(shown: [.name, .place, .actions], laid: 530, widths: [160, 200, 170]))
+        let review = Self.letGo(500, MacColumns.Kept(), rule: 0, by: 80)
+        #expect(review.points == ["name": 240, "place": 120])
+        #expect(Self.fit(960, review)
+                == Laid(shown: SearchTable.Column.allCases, laid: 960, widths: [316, 100, 190, 64, 120, 170]))
+        // case 2: at 880 (its page 660, not scrolling), Name | In your library dragged 80 to the left - In your library
+        // kept at 280, Name not held
+        #expect(Self.fit(660, MacColumns.Kept())
+                == Laid(shown: [.name, .place, .actions], laid: 660, widths: [290, 200, 170]))
+        let wider = Self.letGo(660, MacColumns.Kept(), rule: 0, by: -80)
+        #expect(wider.points == ["place": 280])
+        // beside the side panel at 1280 (its page 589) the table scrolls (160 + 280 + 170 = 610): the same line dragged
+        // 80 to the right holds Name at 240, In your library back at 200
+        #expect(Self.fit(589, wider) == Laid(shown: [.name, .place, .actions], laid: 610, widths: [160, 280, 170]))
+        let held = Self.letGo(589, wider, rule: 0, by: 80)
+        #expect(held.points == ["name": 240, "place": 200])
+        // the panel closed at 1180 (its page 960): 240 + 724 = 964, so the year gives way - no scroll, the buttons on
+        // the page - where nothing held gave it up only under 884; at 964 every column, the table its page's width
+        #expect(Self.fit(960, held)
+                == Laid(shown: [.name, .kind, .artist, .place, .actions], laid: 960, widths: [300, 100, 190, 200, 170]))
+        #expect(Self.fit(964, held)
+                == Laid(shown: SearchTable.Column.allCases, laid: 964, widths: [240, 100, 190, 64, 200, 170]))
+        #expect(SearchTable.handed(960, size: .small, kept: held) == [.name, .kind, .artist, .place, .actions])
+        // let go: a drag of the line beside Name on that page, which isn't scrolling, keeps no hold - the year back
+        let unheld = Self.letGo(960, held, rule: 0, by: -10)
+        #expect(unheld.points["name"] == nil && unheld.points["kind"] == 110)
+        #expect(Self.fit(960, unheld).shown == SearchTable.Column.allCases)
+        // and Reset Columns
+        #expect(Self.fit(960, MacColumns.Kept()).shown == SearchTable.Column.allCases)
+    }
+
+    /// (U6c-2's fix round, App Design's ruling of 5 Dec) Case 4 at 1280, the largest hold: In your library kept at
+    /// its most (500, dragged with Kind, Artist and Year hidden), shown again, and Name dragged as far right as it goes
+    /// beside the side panel - held at 540. With the panel closed at 1280 (its page 1060) the year and the kind give
+    /// way and the table fits its page, the buttons on it - where counting Name at its least instead (the rule ruled
+    /// and withdrawn) would show every column over 1184, the buttons 124 of their 170 past the page's edge.
+    @Test func theLargestHoldAt1280GivesUpTheYearAndTheKindAndKeepsTheButtonsOnThePage() {
+        let hidden = MacColumns.Kept(hidden: ["kind", "artist", "year"])
+        #expect(Self.fit(1060, hidden) == Laid(shown: [.name, .place, .actions], laid: 1060, widths: [690, 200, 170]))
+        var widest = Self.letGo(1060, hidden, rule: 0, by: -300)
+        #expect(widest.points == ["place": 500])
+        widest.hidden = []
+        // beside the panel (589) the three give way and the table scrolls: 160 + 500 + 170 = 830
+        #expect(Self.fit(589, widest) == Laid(shown: [.name, .place, .actions], laid: 830, widths: [160, 500, 170]))
+        let held = Self.letGo(589, widest, rule: 0, by: 380)
+        #expect(held.points == ["name": 540, "place": 120])
+        // the panel closed at 1280: 540 + 644 = 1184 is past 1060 - the year, then the kind, give way; 1020 fits
+        #expect(Self.fit(1060, held)
+                == Laid(shown: [.name, .artist, .place, .actions], laid: 1060, widths: [580, 190, 120, 170]))
+        #expect(Self.fit(1060, held).widths.reduce(0, +) == 1060, "the buttons on the page, nothing scrolling")
+        // what the withdrawn rule would have laid: every column over Name's least fits (804), laid over the hold
+        let every = SearchTable.Column.allCases.map(SearchTable.rule)
+        var atLeast = held
+        atLeast.points["name"] = nil
+        #expect(MacColumns.leastTotal(every, kept: atLeast, grow: 0) == 804)
+        #expect(MacColumns.leastTotal(every, kept: held, grow: 0) == 1184)
+        // from a page of 1184 (a window about 1404 wide) every column shows, the hold and all
+        #expect(Self.fit(1184, held).shown == SearchTable.Column.allCases)
+        #expect(Self.fit(1183, held).shown == [.name, .kind, .artist, .place, .actions])
+    }
+
     // MARK: a row's cells
 
     @Test func aRowSaysItsKindArtistYearAndPlace() {

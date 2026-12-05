@@ -7,12 +7,15 @@ import SwiftUI
 /// the right-click (each column that hides, Reset Columns, Default Order) - and the fit it is drawn from (MacColumnFit):
 /// the columns shown, at the widths this Mac keeps, a rule's live drag on top, View > Columns told as it is drawn.
 ///
-/// Not a view: the owner builds one each time it draws - MacColumnList for every list, and (U6c-2) Search's table,
-/// which keeps its own drawing of its rows (SearchContent, shared with the phone) and takes the header and its fit from
-/// here. Everything it reads that changes is the owner's own: the drag is the owner's @GestureState, handed in as its
-/// `$drag` - so the rows the owner lays from the same fit move with the rule as it drags - the rules' light
-/// (MacColumnHover) and View > Columns' reach (MacColumnsFront) the owner's @State. So the header is drawn where and as
-/// it was, and a drag or the pointer redraws only what read them: never a layout (Speed B).
+/// Not a view: the owner builds one each time it draws - MacColumnList for every list, and (U6c-2) Search's table
+/// (MacSearchTableBox), which keeps its own drawing of its rows (SearchContent, shared with the phone) and takes the
+/// header and its fit from here. Everything it reads that changes is the owner's own: the drag is the owner's
+/// @GestureState, handed in as its `$drag` - so the rows the owner lays from the same fit move with the rule as it
+/// drags - the rules' light (MacColumnHover) and View > Columns' reach (MacColumnsFront) the owner's @State. Each owner
+/// is the view that draws the header and its rows and nothing round them (MacColumnList; for Search, since U6c-2's fix
+/// round, the table's own view, not MacSearchPage): so the header is drawn where and as it was, a drag re-runs the
+/// owner's body and the rows that read the widths, the pointer only the rules - never a page round them, never a
+/// layout (Speed B).
 @MainActor
 struct MacColumnHeader {
     /// The page's columns, as MacColumnList's `columns` - every one, the hidden ones too.

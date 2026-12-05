@@ -564,8 +564,10 @@ def test_the_macs_tables_take_the_row_size():
     #? (SearchTable.handed); their widths and the table's width the shared header's fit, the request cover's growth on
     #? the name's least - with nothing kept the very widths and width SearchTable.widths and tableWidth gave
     #? (SearchTableTests' withNothingKeptTheColumnsGiveWayAndAreLaidAsBefore)
-    listed = body(page, "private func list(_ order: [String]) -> some View {")
-    for part in ("SearchTable.handed(total, size: rowSize, kept: MacColumnStore.shared.kept(Self.list))",
+    #? (U6c-2's fix round) the table - the header and the rows' container - a view of its own, MacSearchTableBox,
+    #? which holds the drag (tests/test_ios_mac_columns.py's test_a_drag_re_runs_searchs_table_never_its_page)
+    listed = body(body(page, "private struct MacSearchTableBox: View {"), "var body: some View {")
+    for part in ("SearchTable.handed(total, size: rowSize, kept: MacColumnStore.shared.kept(MacSearchPage.list))",
                  "let fit = head.fit(total)", "let widths = fit.widths.map", "let width = fit.total"):
         assert part in listed, part
     assert "coverGrowth: rowSize.requestCoverGrowth, rowSize: rowSize, scrollsAtLeast: true," in body(
@@ -682,8 +684,8 @@ def test_the_macs_table_keys_clicks_stripes_and_top():
     assert "stripedAs: SearchTable.lineID(.mbSong(song), top: false)" in screen
     lines = flat(bare(core("SearchTable.swift")))
     assert "for (line, stripe) in zip(lines, MacTable.stripes(lines))" in lines
-    # back to the top: a top anchor, and the phone's three
-    listed = body(page, "private func list(_ order: [String]) -> some View {")
+    # back to the top: a top anchor, and the phone's three - (U6c-2's fix round) in the table's own view
+    listed = body(body(page, "private struct MacSearchTableBox: View {"), "var body: some View {")
     assert "LazyVStack(alignment: .leading, spacing: 0) { Color.clear .frame(height: 0) .id(ShelfAnchor.top) SearchContent()" in listed
     #? (U6c-2) the pointer's light let go first: the table moving its own rows sends no scroll event
     #? (tests/test_ios_mac_pointer.py holds every one)

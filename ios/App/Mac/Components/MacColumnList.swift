@@ -91,9 +91,9 @@ struct MacListColumn: Equatable {
 ///     sideways scroll letting the lit row go as any scroll does. (Its fix round) The name held at the width a drag or
 ///     VoiceOver's adjust let it go, so the rule beside it draws again where it was let go - (its second fix) only on a
 ///     table already scrolling as it's let go: on one that isn't, a hold is let go and the name takes what's left.
-///     That is all the hold does: the column on the rule's other side is kept as wide as it was let go, so a column
-///     widened beside the name can still make a narrower window scroll. A list in a box of its own only: never one
-///     that flows in its page (`flow`), which has no box to scroll.
+///     The hold is the name's alone: the other column is kept as it was let go, so a column widened beside the name
+///     can still make a narrower window scroll. A list in a box of its own only: never one that flows in its page
+///     (`flow`), which has no box to scroll.
 ///   - `dimmed`, a row dimmed whole, its ground and stripe with it.
 ///   And one for every list in a box of its own (answer 10): the pointer's light lets go whenever the rows come, go or
 ///   move (`layout.ids`) - written only while a row is lit (MacHover.clear). Not a list that flows in its page (the

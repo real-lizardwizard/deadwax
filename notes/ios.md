@@ -35341,3 +35341,150 @@ files, 155; SearchTableTests and MacColumnsTests, 39), its DeadwaxKit and tests 
 drag on Catalyst exactly as it did inside MacColumnList (it compiles, and the lines are the same; only James's Mac
 shows it); how the strip's drag sits inside Search's horizontal scroll view; the rows lighting under a still pointer
 as answers come in; VoiceOver reading Search's headings - checks 982-991.
+
+### Its fix round (5 Dec, after the review)
+
+deadwax-plans/u6c-build.md's "U6c-2's fix round" and, winning over it, "U6c-2's fix round, finding 3 ruled again": one
+commit on 56e5fe74. The review found no code defect; it found that a held name moves Search's give-way (finding 3),
+that a drag re-ran the whole page (finding 4), and wording.
+
+**Finding 3: a held name in the give-way - today's rule kept, (b).** SearchTable.columns counts a name held (a drag
+beside it while the table scrolls) at its held width, so a wider window may give up a column for it. App Design first
+ruled the other way, (a): the give-way worked out with the name at its least, the hold only laying the name no narrower
+than it was let go, so the table might scroll a little sooner - a hold never hiding a column. Told to stop on a width
+where (a) read worse, the builder stopped with the cases below, and the ruling was withdrawn: under (a) a deliberate
+hold can push Search's buttons (Play, Open, Get) off the right edge of an ordinary window - 124 of their 170 at 1280
+in case 4, all of them at 1180 - and a row whose actions are out of sight is worse than a column given up. Under (b)
+the buttons always show; the cost is a column or two on a wider window after a deliberate drag on a scrolling table,
+and it mends itself: the name is visibly wide, a drag of the line beside it on a page not scrolling lets the hold go
+(MacColumns.keeping, `scrolling: false`), and Reset Columns does too. A cap, or "the buttons never scroll off", would
+be a third rule for one table - not now. No code change for it; SearchTable.columns' doc says the hold counts on
+purpose, the guide says it plainly (the Search paragraph's last sentences), and check 984 walks case 2.
+
+The cases, at Small (the name's least 160, no cover growth), a page being the window less 220 (1280's page 1060,
+1180's 960, 880's 660; 1280 beside the side panel 589). The fixed columns are Kind 100, Artist 190, Year 64, In your
+library 200 (least 120, most 500), the buttons 170 - 724 together, so 884 with the name at its least. Each was worked
+by hand through MacColumns.dragged (the neighbour rule), MacColumns.keeping (the name held only while the table
+scrolls) and MacColumns.leastTotal (a held name at max(held, least)) - not run when App Design ruled; cases 1, 2 and 4
+are Core vectors now, and run (below), case 3 is still by hand:
+
+- **Case 1, the review's own steps - which don't reproduce.** Beside the panel at a page of about 500 the table is laid
+  530 and scrolls; Name | In your library dragged 80 to the right holds Name at 240 - but the neighbour rule takes the
+  80 out of In your library, leaving it 120. At 1180 (960) the least is 240 + 100 + 190 + 64 + 120 + 170 = 884, as
+  with nothing kept: every column shows, under (a) and (b) alike. The review's 964 had In your library still at 200.
+- **Case 2, the shortest that shows it (check 984).** At 880 (660, not scrolling) Name | In your library dragged 80 to
+  the left: In your library kept at 280, Name not held. At 1280 beside the panel (589) the table is 160 + 280 + 170 =
+  610 and scrolls 21; the same line dragged 80 to the right holds Name at 240, In your library back at 200. The panel
+  closed at 1180 (960): 240 + 724 = 964 > 960. (b) gives up the year, Name laid 300, nothing scrolling; (a) would show
+  every column over 964, scrolling 4. Every column shows again from a page of 964 (a window about 1184), where with
+  Name not held it was 884 (about 1104).
+- **Case 3, In your library widened, then Name held at 370.** At 880 In your library dragged to 330 (the guide's
+  example: beside the panel at 1280 the table is 660, scrolling 71); there, the same line dragged 210 to the right
+  holds Name at 370, In your library at its least, 120. At a page of 960, 370 + 644 = 1014: (b) gives up the year, Name
+  380; at a page of 880 the year and the kind, Name 400. (a) would scroll 54 at 960 and 134 at 880.
+- **Case 4, the largest hold at 1280.** In your library dragged to its most, 500, at 1060 with Kind, Artist and Year
+  hidden, then shown again; beside the panel (589) the table is 160 + 500 + 170 = 830; Name | In your library dragged
+  380 to the right holds Name at 540, In your library at 120. The panel closed at 1280 (1060): 540 + 644 = 1184. (b)
+  gives up the year, then the kind - Name laid 580, the table 1060, the buttons on the page; (a) would lay all six over
+  1184, scrolling 124 - the buttons 124 of their 170 past the edge - and at 1180 (960) 224, all of them past it. From a
+  page of 1184 every column shows under either rule.
+- **The general form.** With In your library at its least, (a) scrolls by hold + 644 - page (by hold + 724 - page with
+  it at 200) whenever that's above 0, and by more than 170 the buttons are wholly off the page; (b) gives up the year,
+  the kind, the artist in turn while hold + the rest shown > page, and never lays the table wider than the page for a
+  hold unless the name, In your library and the buttons alone are wider.
+
+The vectors (SearchTableTests, "a name held while the table scrolls"; `fit` lays a page's columns at Small as
+MacColumnHeader's `fit` with `scrollsAtLeast` does, over max(page, leastTotal); `letGo` drags a rule and keeps it as
+MacColumnHeader does, held only on a page scrolling):
+- aNameHeldWhileTheTableScrollsGivesUpTheYearOnAWiderWindowUntilLetGo - case 1 (the hold 240 and 120; every column at
+  960, widths 316, 100, 190, 64, 120, 170) and case 2 (660 laid 290, 200, 170; In your library kept 280; 589 laid 610
+  at 160, 280, 170; the hold 240 and 200; at 960 the year given up, 300, 100, 190, 200, 170; at 964 all six, 240, 100,
+  190, 64, 200, 170; `handed` at 960 the five), then let go - a drag of 10 beside Name on the 960 page keeps no hold
+  (Kind 110) and every column shows - and Reset Columns.
+- theLargestHoldAt1280GivesUpTheYearAndTheKindAndKeepsTheButtonsOnThePage - case 4 (with three hidden, 1060 laid 690,
+  200, 170; In your library kept at 500; 589 laid 830 at 160, 500, 170; the hold 540 and 120; at 1060 Name, Artist, In
+  your library and the buttons, 580, 190, 120, 170, summing to 1060; leastTotal 804 with the name at its least and
+  1184 held; all six from 1184, the year away at 1183).
+
+**Finding 4: a drag re-runs Search's table, never its page.** At 56e5fe74 the drag's `@GestureState` was
+MacSearchPage's own, so each tick of a rule's drag re-ran the page's whole body: `order`, `striped`, `drawnRows` and the
+status bar, the toolbar's ViewThatFits, and SearchContent through a desk made afresh. Now:
+
+- Before: MacSearchPage held `drag`, `hover`, `front` and `level`; `list(_:)` was the GeometryReader (the columns
+  handed, `head`, the fit, the horizontal ScrollView with the header, the rows' ScrollViewReader and vertical
+  ScrollView round SearchContent, their four scroll `onChange`s, the frame, `\.macSearchColumns`, `scrollDisabled`),
+  then the page's `focusable`, `focused`, `focusEffectDisabled`, `listKeys`, `typeSelects`, `macLetsGo`, and
+  MacColumnsShowing last; `head(_:)` and `jump(_:)` were the page's.
+- After: `private struct MacSearchTableBox: View` in the same file holds `drag`, `hover`, `front` and `level`, takes
+  `table`, `desk`, `striped` and `groundClicked` as lets, reads SearchModel, AppNavigation and the row size, and its
+  body is that GeometryReader moved line for line (the store read keyed `MacSearchPage.list`, as `head` is) with
+  MacColumnsShowing on it; `head(_:)` and `jump(_:)` moved with it. MacSearchPage's `list(_:)` is the box, handed the
+  desk and the stripes its own body makes, then its own keyboard modifiers as before - focus, the keys, type to
+  select and the letting go stay the page's. MacColumnsShowing is only appear and disappear, so its moving inside the
+  focus modifiers changes nothing.
+- A drag tick re-runs the box's body (the columns handed, the fit, the header) and the rows that read the widths
+  (`\.macSearchColumns`); SearchContent takes no stored input and reads only the models, and the desk it's drawn with
+  is the box's let, unchanged across a drag - so it isn't made again. Reasoned from SwiftUI's diffing, not measured: check
+  989's long list asks James whether the line keeps up.
+- Speed B (no MacTable.Layout and no MacListBuilt in Search, before or after): a typed letter re-runs the page's body
+  only if it moves the selection (MacTypedWord isn't observed; `table.selected` is); an arriving answer re-runs the
+  page, the box and SearchContent. Neither makes a Layout or touches MacListBuilt.
+- Nothing phone-shared changed for it: SearchScreen.swift, SearchTableDesk and SearchTableRow have no diff.
+- MacColumnHeader's doc says what holds for both owners - MacColumnList and the box: each is the view that draws the
+  header and its rows and nothing round them, so a drag re-runs that owner and the rows reading the widths.
+- test_a_drag_re_runs_searchs_table_never_its_page pins it: the page's own struct names no drag, gesture state, rule
+  light, reach, header or MacColumnsShowing; the file has one `@GestureState`, the box's; the page's `list(_:)` is the
+  box and its keys; the box makes none of `order`, the stripes, the desk or the status.
+
+**The rest.**
+- The scroll wording (the guide's Columns and Search paragraphs, check 989, MacSearchPage's doc): the table is laid
+  over the name at its least and every other column shown at its kept width - In your library counting at its 200,
+  not its least of 120 - so with nothing kept it scrolls below a page of 530; "at their narrowest" gone. "Nothing
+  scrolls sideways" beside the panel holds only with nothing kept: In your library dragged to 330 at 880 lays the table
+  660 beside the panel at 1280 (589), scrolling 71.
+- Check 989 asks check 981's two questions as a rule is dragged on a table scrolled part way (does the line stay under
+  the pointer; does the table itself move sideways), and, on a long list, whether the line keeps up with the pointer.
+- Check 986's step that couldn't show the clear (a click on a kind takes the pointer off the row) is typing new words
+  in the sidebar with a row lit.
+- The order left-over (above, "The row ground and hover") is in the guide's pointer paragraph now, as the artist page's
+  was, and check 986 names it.
+- U6c-1's left-over is Search's too: a lit header rule doesn't let go at a sideways scroll - its light is the header's
+  own `hover`, heard by `.onHover` on the rule's strip, and a sideways scroll moves the strip from under a still pointer
+  without a word. Left as it is: it lets go as the pointer next moves.
+- The nits: MacColumnList's `scrollsAtLeast` bullet says the hold is the name's alone, the other column kept as it was
+  let go; MacColumnStore's two docs name Search's table (MacSearchTableBox) beside MacColumnList as an owner of the
+  gesture state and of MacColumnsFront.
+
+**Tests.** New: SearchTableTests' two vectors above (and their helpers `Laid`, `fit`, `letGo`);
+test_ios_mac_columns.py's test_a_drag_re_runs_searchs_table_never_its_page. Moved to the box, each the same assertion:
+test_searchs_table_takes_the_shared_header (the handed and fit line, `head`, and the four states - now once in the box
+and once in the file), test_ios_search_look.py's two `listed` reads, test_ios_mac_pointer.py's `listed`, and the store
+readers' pin (`kept(MacSearchPage.list)`). Removed lines: those reads of `private func list(...)`, `Self.list` in the
+three pins that now say `MacSearchPage.list`, and `assert state in page, state` (now a count in the box and the file).
+
+**Checks run** on the round, with this section in place before this paragraph was filled: swift test (DeadwaxKit,
+through build-locked.sh) 2909 tests in 288 suites (the two new), 168 in 21 (6 known issues, as before) and 12 in 1, all
+passed; the iPhone Debug build and the Mac Catalyst Release build (arm64), unsigned, each in derived data of its own,
+succeeded with one warning each (AppIntents' metadata, as before) - the project file and ios/Config unchanged;
+check_project.py ok; pyflakes over src and tests clean; the full pytest (TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)) 7081
+passed, 1 skipped; every sim on Node 22.23.4, 100, none failed. Then the tests that read the notes or list the
+tracked files (test_source_bytes, test_ios_settings_look) and the vocabulary sim ran again with this paragraph filled.
+
+**Mutations**, each applied alone to a copy of the tree, run, and restored byte for byte (the copy compared with the
+tree after); each caught:
+- finding 4 - the page holding a drag of its own again: test_a_drag_re_runs_searchs_table_never_its_page and
+  test_searchs_table_takes_the_shared_header (the states counted); the page reading the drag: the first; the box making
+  the desk itself, each tick: the first and test_the_macs_table_draws_search_screens_own_rows; the box working out the
+  stripes itself: the first, test_searchs_table_takes_the_shared_header and
+  test_the_macs_table_keys_clicks_stripes_and_top; the page's letting go left off the table: the first;
+- the first round's Search mutations where the lines now are - `hideable: false`, no `key`, View > Columns not reaching
+  it: test_searchs_table_takes_the_shared_header; `scrollsAtLeast: false`: that and test_the_macs_tables_take_the_row_size;
+  `jump`'s clear and the selection scroll's clear removed: test_searchs_rows_light_and_let_go_as_the_shared_lists_do;
+- finding 3, Core - the give-way counting a held name at its least (the rule ruled and withdrawn):
+  aNameHeldWhileTheTableScrollsGivesUpTheYearOnAWiderWindowUntilLetGo,
+  theLargestHoldAt1280GivesUpTheYearAndTheKindAndKeepsTheButtonsOnThePage and
+  theColumnsGiveWayAtTheirKeptWidthsAndComeBack; the give-way ignoring what's kept: the same three.
+Unmutated, the copy passed both runs (the five Mac look files, 134; SearchTableTests and MacColumnsTests, 41).
+
+**Not verified** (nothing ran on a Mac): that a drag no longer re-runs SearchContent, and that the line keeps up with
+the pointer on a long list (check 989); the hold as check 984 walks it; checks 982-991 as before.

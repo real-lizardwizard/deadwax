@@ -390,7 +390,9 @@ menus and keys, and these differences.
   kind or new words on Search), and
   the row then under the pointer lights as the pointer moves. On an artist's page, whose lists run down the page,
   a row arriving under a still pointer while the page is still loading can leave the old row lit until the pointer
-  moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a
+  moves. On Search's table the same can happen when rows are pushed along by something that isn't a row - a note
+  appearing above them (your library can't be reached, or a search went wrong), or a song's albums opening above the
+  pointer - until the pointer moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a
   song's, an album's artist in Albums and Downloaded, in any list, or on a Grid tile, and in Requests a download's
   artist and who it's from - and its whole name shows, however narrow its column. Grid or List is kept on this Mac,
   apart from the phone's. How many albums (or artists) and songs (or albums - each counted once) are listed, and "1
@@ -695,8 +697,9 @@ The rest of the differences:
   however wide the window. In a narrow window or beside the side panel the year, then the kind, then the artist still
   make room, at the widths you've left them - so a column you widened makes the next give way sooner - and come back
   once there's room; one left out for room isn't offered in the right-click or View > Columns until it's back, as on
-  Playlists. Narrower than Name, In Your Library and the buttons at their narrowest, it scrolls sideways as Requests'
-  table does. Search stays ranked: its headings don't sort, and a click on one does nothing.
+  Playlists. Once its page is narrower than Name at its least and the other columns shown at the widths they have -
+  about 530 with nothing widened, In Your Library counting at its 200 - it scrolls sideways as Requests' table does.
+  Search stays ranked: its headings don't sort, and a click on one does nothing.
   With VoiceOver on, each heading is read on its own, and a column that sizes can be widened or narrowed 10 points at
   a time with VoiceOver's adjust (as a slider's).
 - **Sorting from the headings.** On Albums, Artists, Playlists, Downloaded (each tab) and an artist's Albums, click
@@ -2276,11 +2279,15 @@ toolbar is narrow), and **Search Soulseek by Hand…** (with Get albums), which 
 toolbar's Artist field. The table's columns are **Name**, **Kind**, **Artist**, **Year** and **In Your Library**, then
 each row's buttons - **Play** (a song whose album is in), **Open** (one of yours) or **Get** (an album you don't have:
 its page, where Get the album is); Top results and each section are a heading row. In a narrow window, or beside the side panel, the year, then the kind,
-then the artist make room, so nothing scrolls sideways. The lines between the headings drag and every column but Name
-and the buttons hides, as on Albums - kept on this Mac, so a column you widen makes the next give way sooner (see
-**Columns** in [The Mac app](#the-mac-app)) - but the headings don't sort: the results stay ranked. Click a row to
-select it, double-click it (or press Return) for its first button, ↑ ↓ Home and End to move; a right-click is its
-•••. A row lights faintly under the pointer. The status bar counts what's shown, and how much of it is in your
+then the artist make room: with the columns as they come, nothing then scrolls sideways. The lines between the
+headings drag and every column but Name and the buttons hides, as on Albums - kept on this Mac, so a column you widen
+makes the next give way sooner (see **Columns** in [The Mac app](#the-mac-app)) - but the headings don't sort: the
+results stay ranked. A column you widen stays that wide, so a narrower window may then scroll sideways: In Your
+Library widened to 330 in a window 880 wide makes the table scroll a little beside the side panel at 1280. If you
+widen Name while the table is scrolling sideways, it stays that wide too. On a wider window that can leave less room,
+so the year, then the kind, then the artist may give way sooner. Drag the line beside Name again, or choose **Reset
+Columns**, to let it go. Click a row to select it, double-click it (or press Return) for its first button, ↑ ↓ Home
+and End to move; a right-click is its •••. A row lights faintly under the pointer. The status bar counts what's shown, and how much of it is in your
 library.
 
 **The list is drawn once for the words, and nothing moves under your finger.** Your library answers in a
@@ -10389,6 +10396,12 @@ the rows light, are only seen on James's Mac.
   only In Your Library is offered (and any column you hid, unticked) - not the three away for room. Then, at 1280
   with the panel closed, drag the line between Name and Kind about 80 to the left - Kind widens - and narrow the
   window slowly: the year gives way about 80 points sooner than before, as a column you widen keeps its width.
+  **Reset Columns**. Then Name held: in a window 880 wide, drag the line between Name and In Your Library about 80 to
+  the left (In Your Library widens). Widen the window to 1280 and open the side panel: the table scrolls sideways a
+  little. Drag the same line about 80 to the right and let go: Name stays that wide. Close the panel and narrow the
+  window slowly: the year gives way at a window about 1185 wide, where with Name not held it went at about 1105.
+  That's the app doing what it should - Name is kept as wide as you let it go while the table scrolled. Drag
+  the line between Name and Kind a little (or choose **Reset Columns**): Name is let go, and the year comes back.
   **Reset Columns** afterwards.
 - **985 A click on a heading does nothing.** **Not done yet.** Click **Name**, **Kind**, **Year** and **In Your
   Library**: no arrow, and the rows don't move - Top results first, then each section, as ranked. The status bar
@@ -10396,9 +10409,11 @@ the rows light, are only seen on James's Mac.
 - **986 Rows light, and let go.** **Not done yet.** Move the pointer down the table: each row lights faintly as the
   pointer passes, the stripes showing again behind it - never the selected row, never Top Results or a section's
   heading, never a "Searching…" line. Open a song's albums with its triangle: each album under it lights too. Rest the pointer on a row and scroll with the wheel without moving it: the row that lit doesn't stay
-  lit. With a row lit, choose another kind (Albums), then type other words in the sidebar's search: each time the lit
-  row lets go, and moving the pointer lights the one now under it. With a row lit, press ↓ until the table scrolls,
-  then change **View > Row Size**: it lets go each time. Say if a row stays lit after the rows moved under it.
+  lit. Click in the sidebar's search, rest the pointer on a row so it lights, and type other words without moving
+  the pointer: as the new results come in, the lit row lets go, and moving the pointer lights the one now under
+  it. With a row lit, press ↓ until the table scrolls, then change **View > Row Size**: it lets go each time. Say if a
+  row stays lit after the rows moved under it - except when a note appears above the rows or a song's albums open
+  above the pointer: the old row can stay lit then until the pointer moves, as the guide says.
 - **987 Top results, a song's albums and the buttons, as before.** **Not done yet.** Top results first, then Artists,
   Albums and Songs, each with its heading; a MusicBrainz song's triangle opens its albums under it, in by a cover's
   width. **Play** plays at once, in the click; **Open** opens your album or artist; **Get** opens the page of an album
@@ -10410,13 +10425,17 @@ the rows light, are only seen on James's Mac.
   go. In the sidebar's search, press ↓ (or Return once results are in): the first row is selected and ↑ ↓ Home End
   move from there.
 - **989 Sideways, past the narrowest.** **Not done yet.** Open the side panel (Info, ⌘I) and narrow the window until
-  Search scrolls sideways - once Name, In Your Library and the buttons no longer fit at their narrowest (about 530
-  points of page at Small; if the window won't go that narrow, first widen In Your Library by dragging the line
-  between Name and it to the left): the headings and the rows scroll together, and scrolling down keeps the headings
-  put, as before. Rest the pointer on a row so it lights, and scroll sideways without moving it: the row lets go, as
-  it does for a scroll down. Drag the line between Name and In Your Library about 40 to the right and let go: it stays
-  where you let it go and doesn't jump back. Close the panel: the table fits again. Say if the line ever jumps back
-  after you let go. **Reset Columns** afterwards.
+  Search scrolls sideways - once Name at its least, In Your Library and the buttons no longer fit (about 530 points of
+  page at Small with nothing widened; if the window won't go that narrow, first widen In Your Library by dragging the
+  line between Name and it to the left): the headings and the rows scroll together, and scrolling down keeps the
+  headings put, as before. Rest the pointer on a row so it lights, and scroll sideways without moving it: the row lets
+  go, as it does for a scroll down. Scroll part of the way sideways, then drag the line between Name and In Your
+  Library slowly about 40 to the right. Say what happens: does the line stay under the pointer as you drag? Does the
+  table itself move sideways while you drag - or does only the line move? Let go: it stays where you let it go and
+  doesn't jump back. Close the panel: the table fits again. Say if the line ever jumps back after you let go. Then,
+  with the panel closed, search for something with a long list of results (an artist with many albums and songs, on
+  All), scroll down a way, and drag a column line slowly back and forth: say whether the line keeps up with the
+  pointer, or lags behind it. **Reset Columns** afterwards.
 - **990 VoiceOver.** **Not done yet.** With VoiceOver on (⌘F5): each heading is read on its own - Name, Kind, Artist,
   Year, In Your Library - as a heading, not a button; on Kind, VoiceOver's adjust widens or narrows it 10 points at a
   time. Each row is read as before, its buttons its actions.

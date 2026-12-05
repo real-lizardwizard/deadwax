@@ -4,12 +4,13 @@ import SwiftUI
 
 /// (Columns that drag, U5a - notes/ios.md "Columns that drag (U5a)"; App Design's answer 5 of 4 Dec) Every Mac list's
 /// widths and hidden columns, as this Mac keeps them - the one place they are read and changed, as MacRowSizeStore is
-/// Row Size's: each MacColumnList reads its own list's (`kept`), a drag's end and VoiceOver's adjust keep a list's
-/// widths, and the header's right-click and View > Columns hide, show and reset. Observed, so a change by any of them
-/// redraws the list and the menu's ticks at once. Kept in UserDefaults under MacColumns.Prefs.storageKey, read as it
-/// opens - nothing kept, or a value this build can't read, reads as nothing kept (MacColumns.Prefs) - and written once
-/// for each change, never while a drag runs (MacColumnList keeps the live widths in its own gesture state). Per Mac,
-/// never per person: a sign-out clears none of it, as it clears none of Row Size. The iPhone never asks it.
+/// Row Size's: each MacColumnList - and (U6c-2) Search's table - reads its own list's (`kept`), a drag's end and
+/// VoiceOver's adjust keep a list's widths, and the header's right-click and View > Columns hide, show and reset.
+/// Observed, so a change by any of them redraws the list and the menu's ticks at once. Kept in UserDefaults under
+/// MacColumns.Prefs.storageKey, read as it opens - nothing kept, or a value this build can't read, reads as nothing
+/// kept (MacColumns.Prefs) - and written once for each change, never while a drag runs (MacColumnList, and Search's
+/// table's own view, MacSearchTableBox, each keeps the live widths in its own gesture state). Per Mac, never per
+/// person: a sign-out clears none of it, as it clears none of Row Size. The iPhone never asks it.
 @MainActor
 @Observable
 final class MacColumnStore {
@@ -50,10 +51,11 @@ final class MacColumnStore {
 }
 
 /// (U5a) A list that offers hiding, as View > Columns reaches it while it shows (MacRefresh.columnsInFront): its
-/// columns that can hide and Reset Columns, through the store - MacColumnList's own, kept in its `@State` and told its
-/// columns each time it draws. Registered on MacRefresh as a page of its own (`page`, as deep as the list is drawn)
-/// while any line of it is on screen: the list's box as it appears - or, for a list that flows in its page's lazy stack
-/// (the discography), each of its lines as it comes and goes, the list in front while one of them is.
+/// columns that can hide and Reset Columns, through the store - MacColumnList's own, or (U6c-2) Search's table's
+/// (MacSearchTableBox), kept in its `@State` and told its columns each time it draws (MacColumnHeader's `fit`).
+/// Registered on MacRefresh as a page of its own (`page`, as deep as the list is drawn) while any line of it is on
+/// screen: the list's box as it appears - or, for a list that flows in its page's lazy stack (the discography), each of
+/// its lines as it comes and goes, the list in front while one of them is.
 @MainActor
 @Observable
 final class MacColumnsFront: MacColumnsMenu {

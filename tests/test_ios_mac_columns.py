@@ -322,7 +322,7 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
                        (DOWNLOADED, "MacColumnStore.shared.kept(Self.list(tab)).hidden"),
                        (REQUESTS_PAGE, "MacColumnStore.shared.kept(Self.list).hidden"),
                        #? (U6c-2) Search's: what's kept, for its give-way (SearchTable.handed), read once
-                       (SEARCH_PAGE, "kept: MacColumnStore.shared.kept(Self.list))")):
+                       (SEARCH_PAGE, "kept: MacColumnStore.shared.kept(MacSearchPage.list))")):
         assert code(page).count("MacColumnStore") == 1 and read in code(page), page.name
 
 
@@ -908,9 +908,11 @@ def test_every_list_draws_the_shared_header_built_from_its_own_asks():
 
 def test_searchs_table_takes_the_shared_header():
     page = flat(code(SEARCH_PAGE))
-    # (answer 1 (a)) one header, the shared one, from the shared fit; Search's own strip gone
-    listed = flat(member(code(SEARCH_PAGE), "private func list(_ order: [String]) -> some View {"))
-    assert ("let handed = SearchTable.handed(total, size: rowSize, kept: MacColumnStore.shared.kept(Self.list)) "
+    # (answer 1 (a)) one header, the shared one, from the shared fit; Search's own strip gone - (U6c-2's fix round)
+    # drawn in the table's own view, MacSearchTableBox
+    box = member(code(SEARCH_PAGE), "private struct MacSearchTableBox: View {")
+    listed = flat(member(box, "    var body: some View {"))
+    assert ("let handed = SearchTable.handed(total, size: rowSize, kept: MacColumnStore.shared.kept(MacSearchPage.list)) "
             "let head = self.head(handed) let fit = head.fit(total) "
             "let columns = fit.shown.map { (index: Int) -> SearchTable.Column in handed[index] } "
             "let widths = fit.widths.map { (width: Double) -> CGFloat in CGFloat(width) } let width = fit.total") in listed
@@ -928,17 +930,17 @@ def test_searchs_table_takes_the_shared_header():
     assert [k for pair in keys for k in pair if k].count("search") == 1
     # every column but Name and the buttons hides (answer 12); no sort - "keep ranked" (Q3): no arrow, no click; the
     # request cover's growth on the name's least; never squeezed (the table scrolls sideways past its least)
-    head = flat(member(code(SEARCH_PAGE), "private func head(_ handed: [SearchTable.Column]) -> MacColumnHeader {"))
+    head = flat(member(box, "private func head(_ handed: [SearchTable.Column]) -> MacColumnHeader {"))
     assert ("MacListColumn(title: SearchTable.title(column), width: SearchTable.width(column), key: column.rawValue)"
             in head)
     assert ("return MacColumnHeader(columns: columns, controls: Set(handed.firstIndex(of: .actions).map { [$0] } ?? []), "
-            "key: Self.list, hideable: true, sort: nil, coverGrowth: rowSize.requestCoverGrowth, rowSize: rowSize, "
-            "scrollsAtLeast: true, drag: $drag, hover: hover, front: front)") in head
+            "key: MacSearchPage.list, hideable: true, sort: nil, coverGrowth: rowSize.requestCoverGrowth, "
+            "rowSize: rowSize, scrollsAtLeast: true, drag: $drag, hover: hover, front: front)") in head
     assert "MacListSort" not in page and "reordering" not in page
-    # its own drag, light and View > Columns' reach, as every list's
+    # its own drag, light and View > Columns' reach, as every list's - (U6c-2's fix round) the table's own view's
     for state in ("@GestureState private var drag: MacColumnDrag? = nil", "@State private var hover = MacColumnHover()",
                   "@State private var front = MacColumnsFront()", "@Environment(\\.macSheetLevel) private var level"):
-        assert state in page, state
+        assert flat(box).count(state) == 1 and page.count(state) == 1, state
     # (answer 7) View > Columns reaches it while it shows - it always offers hiding
     assert listed.endswith('.modifier(MacColumnsShowing(front: front, line: "table", level: level, on: true))')
     # (answer 12) the hidden columns handed on, which the header hides itself and offers back; one given up for room
@@ -951,3 +953,36 @@ def test_searchs_table_takes_the_shared_header():
     rule = flat(member(code(CORE / "SearchTable.swift"), "public static func rule(_ column: Column) -> MacColumns.Column {"))
     assert rule == ("MacColumns.Column(key: column.rawValue, title: title(column), width: width(column), control: "
                     "column == .actions)")
+
+
+#? (U6c-2's fix round - notes/ios.md "Search's columns (U6c-2)", "Its fix round"; App Design's ruling on the review's
+#? finding 4) Search's table - the shared header and the rows' container round SearchContent - is a view of its own,
+#? MacSearchTableBox, which holds the drag as MacColumnList does: a rule's drag re-runs its body and the rows that read
+#? the widths, never MacSearchPage's - its toolbar, status bar, `order`, `striped` and the desk. The page hands it the
+#? desk and the stripes, made in its own body, so SearchContent and the headings aren't drawn again for a drag, and keeps
+#? the keyboard, type to select and the letting go round it. Nothing phone-shared changes for it.
+def test_a_drag_re_runs_searchs_table_never_its_page():
+    source = code(SEARCH_PAGE)
+    page = member(source, "struct MacSearchPage: View {")
+    box = member(source, "private struct MacSearchTableBox: View {")
+    # the page's own body reads no drag, no rule light and no reach: the box's alone
+    assert not re.search(r"\bdrag\b", page), "MacSearchPage reads the drag"
+    for word in ("@GestureState", "MacColumnDrag", "MacColumnHover", "MacColumnsFront", "MacColumnHeader",
+                 "MacColumnsShowing", "macSheetLevel", "head.header("):
+        assert word not in page, word
+    assert flat(box).count("@GestureState private var drag: MacColumnDrag? = nil") == 1
+    assert source.count("@GestureState") == 1
+    assert "drag: $drag, hover: hover, front: front)" in flat(box)
+    # the page draws the box, handing it what it makes in its own body; round it the page's keys, as before (U6a)
+    listed = flat(member(page, "    private func list(_ order: [String]) -> some View {"))
+    assert listed.startswith("MacSearchTableBox(table: table, desk: desk, striped: striped) { groundClicked() } "
+                             ".focusable() .focused($focused) .focusEffectDisabled() .listKeys {"), listed
+    assert listed.endswith(".macLetsGo(true, holding: table.selected != nil) { table.selected = nil }"), listed
+    # the box makes none of the page's: no order, no stripes, no desk, no status - so a drag never works them out
+    for made in ("SearchTable.order(", "SearchTable.striped(", "SearchTableDesk(", "SearchTable.status(", "drawnRows",
+                 "ViewThatFits", "MacSearchKeys"):
+        assert made not in box, made
+    assert flat(box).count("let desk: SearchTableDesk") == 1 and flat(box).count("let striped: Set<String>") == 1
+    assert "SearchContent() .environment(\\.searchTable, desk)" in flat(box)
+    # nothing phone-shared for it: SearchContent, SearchTableDesk and SearchTableRow named only, as before
+    assert "struct SearchContent" not in source and "struct SearchTableDesk" not in source

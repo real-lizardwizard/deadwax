@@ -323,7 +323,8 @@ def test_searchs_rows_light_and_let_go_as_the_shared_lists_do():
     # view, Row Size, Search chosen again (the animated scroll to the top) and the jump to the top for a kind or new
     # words - and (as the shared list's answer 10) the rows changing under a still pointer: a new answer, a kind
     assert page.count("proxy.scrollTo(") == 4
-    listed = flat(body(page, "private func list(_ order: [String]) -> some View"))
+    #? (U6c-2's fix round) the table's three in its own view (MacSearchTableBox), which holds the drag
+    listed = flat(body(page, "private struct MacSearchTableBox: View"))
     assert listed.count("table.pointer.clear() proxy.scrollTo(") == 2
     assert "table.pointer.clear() withAnimation { proxy.scrollTo(ShelfAnchor.top, anchor: .top) }" in listed
     jump = flat(body(page, "private func jump(_ proxy: ScrollViewProxy)"))
