@@ -34664,7 +34664,7 @@ deadwax-plans/u6c-build.md, its Requests part (Search is U6c-2's), with "App Des
 everything above them, built on 0845648a (ios at U6b's review). Requests' table on the Mac moves onto MacColumnList
 under `requests`: its columns drag and hide, Album, Artist and From sort within each heading, its rows light under the
 pointer. No server change, no route; the app stays 0.13 (13); nothing on a phone changes. The checks are docs/ios.md's
-"Requests on the shared list (967-979)".
+"Requests on the shared list (967-981)".
 
 ### The table
 
@@ -34721,16 +34721,17 @@ are untouched. Speed B holds: the layout is still made by the three `built.layou
 alone - a poll (new RequestRow values, the same ids and lines), a note's words, a typed letter or the pointer makes
 none, and the row height and note are read in `line()` from the row now.
 
-### Answer 10, on every list
+### Answer 10, on every list in a box of its own
 
 The box's `.onChange(of: layout.ids)` begins with `pointer.clear()`: rows that come, go or move with no scroll - a
 download arriving or finishing, Find narrowing, a new answer - let the pointer's light go, the row then under the
 pointer lighting as it moves. MacHover.clear writes only while a row is lit (`if key != nil`), so a change under no
 lit row redraws nothing. This closes U6b's Find leftover; the Grid's reflow on a resize stays one (check 960 says so
-now). **Not on a list that flows in its page** (the artist page's three): `flowing` has no `.onChange(of: layout.ids)`
-- its lines are the page's LazyVStack's, with no view of the list's own that stays made while it scrolls - and the
-artist page's rows don't change under a resting pointer except as the whole page moves (data arriving above them),
-which no `layout.ids` would catch either. Named here, not built.
+now). **Not on a list that flows in its page** (the artist page's three) - corrected in its fix round, below: the
+discography's ids do change on their own (MacArtistPage.swift:219 hears them, keeping its selection), and the clear was
+left off only because `flowing` has no view of its own to hang it on - its lines are the page's LazyVStack's, none
+made for the list alone that stays while it scrolls. So a row arriving there under a resting pointer leaves the old
+row lit until the pointer moves, while a page is still loading. Accepted as an exception, not built.
 
 ### Sort within each heading (answers 4, 5, 6)
 
@@ -34822,4 +34823,108 @@ the tree after); each caught by the test named:
 
 **Not verified** (nothing ran on a Mac or a phone): how the horizontal ScrollView nests the rows' vertical one on
 Catalyst (momentum, a diagonal trackpad swipe), that a sideways scroll reaches MacScrollWatch, how the note's height
-settles as a row comes into the lazy stack, and VoiceOver reading a done row as a button - checks 967-979.
+settles as a row comes into the lazy stack, and VoiceOver reading a done row as a button - checks 967-981.
+
+### Its fix round (5 Dec, after the review)
+
+u6c-build.md's "U6c-1's fix round (App Design, 5 Dec, after the review)", one commit on 1ea9a114. Its seven answers:
+
+**1. The artist page's three lists: an exception, not built.** A row arriving under a resting pointer there leaves the
+old row lit until the pointer moves - while a page is still loading. The reason given above was wrong and is
+corrected there: the discography's ids do change on their own (MacArtistPage.swift:219 hears them), and the clear was
+left off only because `flowing` has no view of its own to hang it on. MacColumnList's doc says Q10 is for a list in a
+box of its own and names the exception; docs/ios.md's pointer paragraph says "a list in its own box" and names the
+artist page's lists, and check 960 asks after them.
+
+**2. The rule beside Album snapping back: fixed.** The reviewer's case: Small, beside the panel at 1280 (the page
+659), widths [160, 160, 124, 226, 92, 240] laid over 1002. Album | Artist dragged 40 drew [200, 120, ...] and
+`keeping` kept Artist = 120 - and Album, a flexible column, only as a share. The next fit's `leastTotal` counted
+Album at its least: 962, so the table was laid at 962 and Album was back at 160, the rule 40 left of where it was let
+go. Now:
+- `MacColumns.keeping(_:rule:of:into:holdsName:)` - `holdsName` false by default, so every other list keeps exactly
+  what it kept: on a list that scrolls sideways, the flexible name, when it is one of the rule's two, is kept in
+  `points` at the width it was let go, never under its least (with no cover growth, as a fixed column's least is).
+- `MacColumns.leastTotal` counts the name at `max(held, least)`. No other list's Kept holds a flexible column's points,
+  so its sum is the fixed columns and the leasts, as before - and no other list calls it.
+- MacColumnList's drag's end and VoiceOver's adjust both pass `holdsName: scrollsAtLeast` - the same path.
+- What it means for James: Album is kept as wide as it was let go. The table laid over that is wider and scrolls,
+  and the rule draws again where it was let go. A page wider than that still fills Album with what's left, as a
+  flexible column does. One behaviour to know: Album let go at 298 on a page 1100 wide stays 298 when the panel
+  opens - the table scrolls rather than squeeze it back to 160. That is the answer's "counts at the width it was let go". Reset
+  Columns, or a drag back down, gives it up.
+- Vectors: MacRequestsListTests' theRuleBesideAlbumDrawsAgainWhereItWasLetGo - the reviewer's numbers (and the old
+  962 and 160, as the bug was), a drag back to its least and past it, VoiceOver's adjust four steps (the same Kept),
+  a wide page then the panel, every row size, and a drag elsewhere keeping no album width. MacColumnsTests'
+  everyOtherListKeepsNoFlexibleWidthAndItsLeastTotalIsAsBefore: over Albums', an album's, Tags', Top Songs' and the
+  discography's columns, every rule that drags and four distances at three widths, `keeping` without `holdsName`
+  keeps no flexible column's points, `leastTotal` is the old sum, and `holdsName` adds the name's width and nothing
+  else. Checks 980 (the reviewer's drag, the drag back and VoiceOver's adjust) and 981 (below).
+
+**3. The page's wiring for answers 6 and 9: pinned.** test_ios_requests_look.py's
+test_the_accent_and_the_dimming_follow_the_rows_the_table_draws. `primary` is RequestColumns.primary of the very
+`lines` the table is handed (`drawnLines`: the filter's, in the order chosen), once, before the call. It reaches
+`nextKind` only through `cell` -> `buttons` -> `button`, and `nextKind` is `row.key == primary`; the page reads no
+board mark (`nextPeer?.primary`). And `dimmed` is the row's own `dimmed`, read nowhere else on the page. The
+page-level mutations are below.
+
+**4. `toldOrder`: it was already right; now pinned.** MacColumnStore.swift:90-93. `fit()` calls it at every draw
+(MacColumnList.swift:334). It writes the observed `defaultOffered` only when the Bool changes (:91, `if
+defaultOffered != offered`). The closure goes into `putBack`, `@ObservationIgnored` (:76), written at every draw
+(:92). So a draw never invalidates the menus that read it, and is never drawn again by them. Already pinned at
+test_ios_mac_columns.py (the body); now the two declarations are pinned too (`private(set) var defaultOffered: Bool?`,
+`@ObservationIgnored private var putBack`), with one write of each.
+
+**5. Notes and checks.**
+- 850's guard - a double-click on a done row's cover opens the cover and not the album behind it - now rests on the
+  viewer taking the second click, as Albums' does, not on an exclusive gesture. Requests' own row had a row-level
+  `.onTapGesture(count: 2)` the cover's own click beat. The shared list's double-click is a
+  `simultaneousGesture(SpatialTapGesture(count: 2))` over the row, which a double-click on the cover would reach. What
+  keeps the album from opening is the viewer, opened by the first click, taking the second. Check 977 now asks it
+  beside 850.
+- Check 978 asks what VO-Space does on a row that isn't done. It should do nothing: the shared list's row has a default
+  action, `open`, which does nothing there. It also asks whether VO-Space ever selected such a row before. The old row
+  had no default action of its own, only its actions and the click it took, so VoiceOver's press may have reached that
+  click.
+
+**6. The smaller ones.**
+- The checks' prose names what the app draws: "Needs Attention", "Clear Done" (968, 972, 977, and the Sorting
+  paragraph).
+- Check 973 says a From-sorted row moves within its heading when its source changes.
+- A lit header rule doesn't let go at a sideways scroll: its light is the header's own `hover`, heard by `.onHover`
+  on the rule's strip, and a sideways scroll moves the strip from under a still pointer without a word. Left as it is:
+  it lets go as the pointer next moves.
+- `scrollsAtLeast`'s doc says it is not for a list that flows in its page.
+  test_no_list_that_flows_in_its_page_scrolls_sideways pins it: the three flow lists (the artist page's) pass none,
+  Requests' is the one that passes it, the doc says so, and `flowing` never reads it.
+- RequestColumns.width(_:size:), widths(_:size:) and noteWidth: only tests read them now - the answer keys the shared
+  list's least, widths and note room are held to. Fine as they are.
+
+**7. Check 981, the reviewer's question (b).** With the panel open and the table scrolled sideways, drag a line
+between two columns. Does the line stay under the pointer, and does the table itself move while dragging? Say what
+happens. The drag's distance is the gesture's in the global space, and the horizontal ScrollView is beside it
+unasked - nothing here says which wins.
+
+**Checks run** before the commit: swift test (DeadwaxKit, through build-locked.sh) 2899 tests in 287 suites, 168 in 21
+(6 known issues, as before) and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release build
+succeeded, one warning each (AppIntents' metadata, as before); check_project.py ok; pyflakes over src and tests clean;
+the full pytest (TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)) 7073 passed, 1 skipped; every sim on Node 22.23.4, 100, none
+failed. These ran with this section in place, before its two placeholders were filled; then the two tests that read
+the notes or list the tracked files (test_source_bytes, test_ios_settings_look) ran again on the staged tree.
+
+**Mutations**, each applied alone to a copy of the tree, run, and restored byte for byte; each caught by the test
+named:
+- finding 2, Core: leastTotal counting the name at its least again - theRuleBesideAlbumDrawsAgainWhereItWasLetGo and
+  theLeastItIsLaidOverIsRequestsOwnAndAHiddenColumnGivesItsRoomUp; counting a held name under its least - the second;
+  keeping never holding the name - theRuleBesideAlbumDrawsAgainWhereItWasLetGo and
+  everyOtherListKeepsNoFlexibleWidthAndItsLeastTotalIsAsBefore; keeping holding it on every list - that one and
+  MacColumnsTests' whatADragKeepsDrawsItAgainWhereItLetGo, aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed,
+  aDraggedColumnKeepsTheWidthItWasLetGoAt and theReleaseBoxsWideTracksJustUnderWhereTheySqueeze;
+- finding 2, the list: a drag's end holding no name, and VoiceOver's adjust holding none -
+  test_a_drag_redraws_the_widths_and_never_builds_the_layout;
+- finding 3, the page: `primary` from lines the table doesn't draw (`filter.lines(board)`), the cell handed no
+  `primary`, and `dimmed` never - test_the_accent_and_the_dimming_follow_the_rows_the_table_draws; nextKind back on
+  the board's own mark - that test and test_requests_draws_no_value_of_its_own;
+- toldOrder: `putBack` observed, and `defaultOffered` written at every draw - test_view_columns_is_the_list_in_fronts;
+- a flow list passing `scrollsAtLeast` (the artist page's Top Songs) - test_no_list_that_flows_in_its_page_scrolls_sideways
+  and test_the_macs_top_songs_and_most_played_take_the_row_size_and_fit; `scrollsAtLeast`'s doc without its flow
+  sentence - test_no_list_that_flows_in_its_page_scrolls_sideways.

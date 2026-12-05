@@ -385,9 +385,11 @@ menus and keys, and these differences.
   heading; Search's table, the event log and Library care's tables don't light yet - as do the
   sidebar's rows and a tile's name; a button's face lifts a shade (never one that's on, like Info's while its panel is
   open, nor a dimmed one); the player's keys, the Grid | List switch and the headings don't change. A row (or a button)
-  scrolled out from under a still pointer should not stay lit - check 960 - nor should one when a list's rows change
-  under a still pointer (Find narrowing them, a download arriving or finishing in Requests), and the row then under
-  the pointer lights as the pointer moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a
+  scrolled out from under a still pointer should not stay lit - check 960 - nor should one when the rows of a list in
+  its own box change under a still pointer (Find narrowing them, a download arriving or finishing in Requests), and
+  the row then under the pointer lights as the pointer moves. On an artist's page, whose lists run down the page,
+  a row arriving under a still pointer while the page is still loading can leave the old row lit until the pointer
+  moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a
   song's, an album's artist in Albums and Downloaded, in any list, or on a Grid tile, and in Requests a download's
   artist and who it's from - and its whole name shows, however narrow its column. Grid or List is kept on this Mac,
   apart from the phone's. How many albums (or artists) and songs (or albums - each counted once) are listed, and "1
@@ -705,7 +707,7 @@ The rest of the differences:
   says it ("Songs, Most First") and has it as a last item under a line, ticked, with nothing above it ticked;
   choosing any item above it - the one chosen before too - goes back to that. **Recently Added** and **Most Played**
   have no column, so no arrow.
-  On **Requests**, **Album**, **Artist** and **From** sort within each heading: Downloading, Waiting, Needs attention
+  On **Requests**, **Album**, **Artist** and **From** sort within each heading: Downloading, Waiting, Needs Attention
   and Done keep their order and no download leaves its heading - only the rows under each are put in order. Progress
   and Speed don't sort. Requests starts in its own order (each heading's as deadwax lists it), which has no column, so
   no arrow; **Default Order**, under Reset Columns in the headings' right-click and in View > Columns, puts it back, and
@@ -10181,10 +10183,13 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
   pointer moves). Say if a row stays lit after it has scrolled away - then the honest fallback is that it clears as
   the pointer next moves. Then with a row lit, change View > Row Size, click a column heading to sort, and press ↓
   until the list scrolls: the row that lit lets go each time. Then rest the pointer on a row of Albums in List and
-  type in Find so the rows under the still pointer change: the row that lit lets go too (any change of a list's rows
-  lets it go now). One is **not** handled, and is asked here plainly: resize the window so Albums' Grid reflows under
-  a still pointer - say whether a tile's name stays lit until the pointer moves (it may: nothing tells the light the
-  tiles moved).
+  type in Find so the rows under the still pointer change: the row that lit lets go too (any change of the rows of a
+  list in its own box lets it go now). Two are **not** handled, and are asked here plainly: resize the window so
+  Albums' Grid reflows under a still pointer - say whether a tile's name stays lit until the pointer moves (it may:
+  nothing tells the light the tiles moved); and open an artist's page and rest the pointer on a row of its albums,
+  Top Songs or Most Played while the page is still loading - when a row arrives above it, the old row can stay lit
+  until the pointer moves (those lists run down the page, with no box of their own to hear their rows change). Say
+  if it does.
 - **961 Grid selects.** **Not done yet.** Albums in Grid. Click an album's name: it's lit as drawn - its name and
   artist in purple on the lit row's purple, its cover's edge purple - Info shows it, the status bar says "1 selected",
   and the toolbar's Play plays it once its songs have come. Double-click the name: the album opens, once (Back
@@ -10222,7 +10227,7 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
   tooltip read as a hint). On Green Anole, then on Ethan's phone (or "not done yet"): the Library's Grid, its tiles,
   every button and every page are as before - nothing lights, nothing selects.
 
-#### Requests on the shared list (967-979)
+#### Requests on the shared list (967-981)
 
 Requests' table on the Mac is now the list every other Mac list is: its column lines drag, its columns hide, Album,
 Artist and From sort within each heading, its rows light under the pointer, and typing, Escape and a click under the
@@ -10241,7 +10246,7 @@ come and go, are only seen on James's Mac.
   Order** under Reset Columns, dimmed. Tick Speed back from there: it returns. **Reset Columns** puts the widths back
   and shows every column. Quit and reopen: a width you dragged and a column you hid are as you left them.
 - **968 Sort within each heading.** **Not done yet.** Click **Album**: an arrow up on it, and under each heading -
-  Downloading, Waiting, Needs attention, Done - the rows are in A to Z order of the album; the headings stay in their
+  Downloading, Waiting, Needs Attention, Done - the rows are in A to Z order of the album; the headings stay in their
   order and no download moves to another heading. Click it again: Z to A, the arrow down. Again: A to Z. The same on
   **Artist** and on **From** (a row with no source yet is last both ways). Click **Progress** and **Speed**: nothing
   changes, and no arrow. Say if any row lands under a heading it isn't.
@@ -10257,14 +10262,16 @@ come and go, are only seen on James's Mac.
   phone, Requests is as it always was.
 - **972 The purple Another Source.** **Not done yet.** With two rows needing attention that offer **Another Source**,
   in Requests' own order: the first one's button is purple, the other's plain. Sort by Album so the other comes first
-  under Needs attention: now its button is the purple one - always the topmost drawn. With All | Active | Done on
+  under Needs Attention: now its button is the purple one - always the topmost drawn. With All | Active | Done on
   Done, none is purple (none is shown).
 - **973 Rows light, and let go as downloads come and go.** **Not done yet.** Move the pointer down Requests: each row
   lights faintly as the pointer passes - never the selected row, never a heading - its note under it lit with it.
   Rest the pointer on a downloading row and wait while it downloads: it stays lit while its progress and speed move,
   and nothing jumps under the pointer. When a download arrives, or one finishes and moves to Done, the lit row lets
-  go; move the pointer a little and the row now under it lights. Say if anything else moves under a still pointer
-  (in Requests' own order and sorted by Album), or if a row stays lit after the rows moved.
+  go; move the pointer a little and the row now under it lights. Sorted by From, a row whose source changes (one
+  needing attention, after **Another Source**) moves within its heading to its new place - that's expected, since its
+  source changed, never as its progress moves. Say if anything else moves under a still pointer (in Requests' own
+  order and sorted by Album), or if a row stays lit after the rows moved.
 - **974 The selection stays on its download.** **Not done yet.** Click a downloading row: it's selected and the line
   above the status bar says who and where from. Wait until it finishes and moves under Done: it's still the selected
   row, in its new place (the line above the status bar goes, as it does for a Done row). The same sorted by Album.
@@ -10283,17 +10290,33 @@ come and go, are only seen on James's Mac.
 - **977 Everything as before.** **Not done yet.** A row's buttons do what they did: Cancel (asking first with Confirm
   before cancelling on), Leave, **Another Source**, **Same Source Again** in its •••, a done row's **Play** (it plays
   at once, in the click) and **Open**. Its right-click has the same actions. Double-click a done row (away from its
-  buttons): its album opens; Return opens the selected done row; on any other row neither does anything. ↑ ↓ Home End
+  buttons): its album opens; Return opens the selected done row; on any other row neither does anything.
+  Double-click a done row's cover: the cover opens, and the album doesn't open behind it (850). ↑ ↓ Home End
   move the selection; type "ok" quickly and the first album starting so is selected; Escape lets it go, and so does a
-  click on the empty space under the last row. The toolbar (Search Soulseek, All | Active | Done, Clear done) and the
+  click on the empty space under the last row. The toolbar (Search Soulseek, All | Active | Done, Clear Done) and the
   status bar's counts and speed are as before. Rest the pointer on a cut-short artist or source: its whole words show.
 - **978 VoiceOver.** **Not done yet.** With VoiceOver on (⌘F5): each heading is read on its own (Album, Artist,
   From sorting, read as buttons), and each row is one element read as before - everything it shows, who asked and
   which try - with its actions (Cancel, Another Source, Play, Open, Show Cover Full Screen) in VoiceOver's actions.
-  A done row is read as a button and VO-Space opens it; any other row isn't a button, and VO-Space does nothing.
+  A done row is read as a button and VO-Space opens it. On a row that isn't done (downloading, waiting, needing
+  attention), VO-Space: say what it does now - it should do nothing, as the row isn't a button - and whether, before
+  this build, VO-Space on such a row ever selected it (it may have, through the click the row took then). If it did
+  and you miss it, say so.
 - **979 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): Requests is as
   before - the cards, their order, their buttons, the purple Another Source on the one the board marks - nothing on
   a phone changes.
+- **980 The line beside Album stays where it's let go.** **Not done yet.** At Small (**View > Row Size**), in a
+  window 1280 wide with the side panel open (Info, ⌘I), so Requests scrolls sideways. Drag the line between Album and
+  Artist about 40 to the right and let go: it stays where you let it go - Album wider, Artist narrower - and the table
+  is no narrower for it (it scrolls as far, or a little further); it doesn't jump back. Drag it back to the left as far
+  as it goes: Album stops at its narrowest and the line stays there. Then with VoiceOver on (⌘F5), find Album's
+  heading and adjust it wider, as **Sidebar width** adjusts (921): the line moves 10 points a step and stays.
+  Close the panel: Album is still at least as wide as you left it, and fills what's left. Say if the line ever jumps
+  back after you let go.
+- **981 Dragging a line while scrolled sideways.** **Not done yet.** With the side panel open as in 980, scroll
+  Requests sideways part of the way, then drag the line between Artist and From (or From and Progress) slowly
+  across. Say what happens: does the line stay under the pointer as you drag? Does the table itself move sideways
+  while you drag - or does only the line move? Let go: does the line stay where you let it go?
 
 ## What it can't do yet
 

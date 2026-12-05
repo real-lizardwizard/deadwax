@@ -612,6 +612,39 @@ def test_a_row_is_one_element_for_voiceover_its_actions_its_buttons():
     assert ".accessibilityElement(children: .combine)" not in cards
 
 
+def test_the_accent_and_the_dimming_follow_the_rows_the_table_draws():
+    #? (U6c-1's fix round, App Design's 3 of 5 Dec) the page's wiring for answers 6 and 9, which Core's tests can't see.
+    #? The one Another Source in the accent is RequestColumns.primary of the very lines the table draws - the filter's,
+    #? in the order chosen from the header - never the board's own mark (the phone's), never lines the table doesn't
+    #? draw; and it reaches the button through the cell alone
+    page = flat(bare(source(MAC_PAGE)))
+    table = body(page, "private func table(_ board: RequestsView) -> some View {")
+    assert table.index("let lines = drawnLines(board, rows: rows)") \
+        < table.index("let primary = RequestColumns.primary(lines, rows: rows)")
+    assert "let drawn = MacTable.rows(lines).compactMap { (key: String) -> RequestRow? in rows[key] }" in table
+    assert "MacColumnList(columns: Self.columns, rows: drawn, lines: Self.headed(lines)," in table
+    assert table.count("RequestColumns.primary(") == 1 and table.count("drawnLines(") == 1
+    assert ") { (row: RequestRow, column: Int) in cell(row, column, primary: primary) }" in table
+    drawn = body(page, "private func drawnLines(_ board: RequestsView, rows: [String: RequestRow]) -> "
+                       "[MacTable.Line<String>] {")
+    assert "let lines = filter.lines(board) guard let sorted = listOrder else { return lines }" in drawn
+    assert "MacListOrders.Requests.lines(lines, rows: rows, by: sorted)" in drawn
+    cell = body(page, "@ViewBuilder private func cell(_ row: RequestRow, _ column: Int, primary: String?) -> some View {")
+    assert "case .actions: buttons(row, primary: primary)" in cell
+    buttons = body(page, "private func buttons(_ row: RequestRow, primary: String?) -> some View {")
+    assert "button(action, row, primary: primary)" in buttons
+    button = body(page, "@ViewBuilder private func button(_ action: RequestAction, _ row: RequestRow, primary: String?) "
+                        "-> some View {")
+    assert ".buttonStyle(DWButtonStyle(kind: Self.nextKind(row, primary: primary), size: .small))" in button
+    kind = body(page, "private static func nextKind(_ row: RequestRow, primary: String?) -> DWButtonStyle.Kind {")
+    assert kind.endswith("{ guard row.nextPeer != nil, row.key == primary else { return .normal } return .pri }"), kind
+    assert "nextPeer?.primary" not in page and ".primary ?" not in page
+    #? (answer 9) the row dimmed whole while it's being cancelled - the row's own `dimmed`, as its row drew it, through
+    #? the shared list (MacRowDims); the page dims no cell of its own
+    assert "dimmed: { (row: RequestRow) -> Bool in row.dimmed }," in table
+    assert page.count("row.dimmed") == 1
+
+
 def test_what_no_route_gives_is_left_out():
     page = kept(source(MAC_PAGE))
     # Other sources on a download (James: "just leave it out"), the Files, Other sources and Log tabs, slskd's state

@@ -298,6 +298,90 @@ import Testing
         #expect(laid == [160, 300, 124, 226, 92, 240])
         // the album's least is the name's: 160 and the cover's growth
         #expect(MacColumns.leastTotal([columns[0]], kept: MacColumns.Kept(), grow: 6) == 166)
+        // (its fix round) the album held at a width kept for it, never under its least
+        #expect(MacColumns.leastTotal(columns, kept: MacColumns.Kept(points: ["album": 200]), grow: 0) == 1042)
+        #expect(MacColumns.leastTotal(columns, kept: MacColumns.Kept(points: ["album": 100]), grow: 0) == 1002)
+    }
+
+    /// MacColumnList's fit on a list that scrolls sideways (`scrollsAtLeast`): laid over the page, or over its columns'
+    /// least where that's wider - then the widths over that.
+    static func fitted(_ columns: [MacColumns.Column], kept: MacColumns.Kept, page: Double,
+                       grow: Double = 0) -> (laid: Double, widths: [Double]) {
+        let laid = max(page, MacColumns.leastTotal(columns, kept: kept, grow: grow))
+        return (laid, MacColumns.widths(columns, kept: kept, total: laid, grow: grow))
+    }
+
+    @Test func theRuleBesideAlbumDrawsAgainWhereItWasLetGo() throws {
+        // (U6c-1's fix round, App Design's 2 of 5 Dec - the reviewer's case) Small, beside the panel at 1280: the page
+        // 659 wide, the table laid over its least, 1002
+        let columns = Self.columns()
+        let leasts = MacColumns.leasts(columns, grow: 0)
+        let mosts = MacColumns.mosts(columns)
+        let before = Self.fitted(columns, kept: MacColumns.Kept(), page: 659)
+        #expect(before.laid == 1002)
+        #expect(before.widths == [160, 160, 124, 226, 92, 240])
+        // Album | Artist dragged 40 to the right: drawn as it's let go...
+        let letGo = MacColumns.dragged(before.widths, rule: 0, by: 40, leasts: leasts, mosts: mosts)
+        #expect(letGo == [200, 120, 124, 226, 92, 240])
+        // ...and the next fit draws it there: the album held at 200, the table wider and scrolling
+        let kept = MacColumns.keeping(letGo, rule: 0, of: columns, into: MacColumns.Kept(), holdsName: true)
+        #expect(kept.points == ["album": 200, "artist": 120])
+        let after = Self.fitted(columns, kept: kept, page: 659)
+        #expect(after.laid == 1002)
+        #expect(after.widths == letGo)
+        // as it was before the fix: the album counted at its least, the table laid at 962 and the album back at 160
+        let was = MacColumns.keeping(letGo, rule: 0, of: columns, into: MacColumns.Kept())
+        #expect(Self.fitted(columns, kept: was, page: 659).laid == 962)
+        #expect(Self.fitted(columns, kept: was, page: 659).widths == [160, 120, 124, 226, 92, 240])
+
+        // dragged back down to its least, and on past it: the album at 160 and no narrower, drawn again there
+        for by in [-40.0, -100] {
+            let back = MacColumns.dragged(after.widths, rule: 0, by: by, leasts: leasts, mosts: mosts)
+            #expect(back == [160, 160, 124, 226, 92, 240], "\(by)")
+            let held = MacColumns.keeping(back, rule: 0, of: columns, into: kept, holdsName: true)
+            #expect(held.points == ["album": 160, "artist": 160], "\(by)")
+            let fit = Self.fitted(columns, kept: held, page: 659)
+            #expect(fit.laid == 1002 && fit.widths == back, "\(by)")
+        }
+
+        // VoiceOver's adjust, four steps wider on Album's header: the same rule, kept and drawn the same way
+        let drags = MacColumns.drags(columns)
+        let rule = try #require(MacColumns.rule(adjusting: 0, drags: drags))
+        #expect(rule == 0)
+        let adjusted = try #require(MacColumns.adjusted(before.widths, column: 0, by: 4 * MacLook.columnStep,
+                                                        drags: drags, leasts: leasts, mosts: mosts))
+        #expect(adjusted == letGo)
+        let voiced = MacColumns.keeping(adjusted, rule: rule, of: columns, into: MacColumns.Kept(), holdsName: true)
+        #expect(voiced == kept)
+        #expect(Self.fitted(columns, kept: voiced, page: 659).widths == letGo)
+
+        // a page wider than the least: the album let go at what it was drawn, then held there as the panel narrows the
+        // page - scrolling - and filling a wider page again, as a flexible column does
+        let wide = Self.fitted(columns, kept: MacColumns.Kept(), page: 1100)
+        #expect(wide.laid == 1100 && wide.widths[0] == 258)
+        let wider = MacColumns.dragged(wide.widths, rule: 0, by: 40, leasts: leasts, mosts: mosts)
+        let keptWide = MacColumns.keeping(wider, rule: 0, of: columns, into: MacColumns.Kept(), holdsName: true)
+        #expect(Self.fitted(columns, kept: keptWide, page: 1100).widths == wider)
+        #expect(Self.fitted(columns, kept: keptWide, page: 659).laid == 1100)
+        #expect(Self.fitted(columns, kept: keptWide, page: 659).widths == wider)
+        #expect(Self.fitted(columns, kept: keptWide, page: 1500).widths[0] == 698)
+
+        // at every row size: the album's least grown with the cover, dragged 40 and drawn again there
+        for size in MacRowSize.allCases {
+            let grow = size.requestCoverGrowth
+            let sized = MacColumns.leasts(columns, grow: grow)
+            let start = Self.fitted(columns, kept: MacColumns.Kept(), page: 659, grow: grow)
+            #expect(start.widths[0] == 160 + grow, "\(size)")
+            let moved = MacColumns.dragged(start.widths, rule: 0, by: 40, leasts: sized, mosts: mosts)
+            let held = MacColumns.keeping(moved, rule: 0, of: columns, into: MacColumns.Kept(), holdsName: true)
+            #expect(Self.fitted(columns, kept: held, page: 659, grow: grow).widths == moved, "\(size)")
+        }
+
+        // a drag elsewhere keeps no album width: the album as it was
+        let other = MacColumns.dragged(before.widths, rule: 1, by: 20, leasts: leasts, mosts: mosts)
+        let elsewhere = MacColumns.keeping(other, rule: 1, of: columns, into: MacColumns.Kept(), holdsName: true)
+        #expect(elsewhere.points == ["artist": 180, "from": 104])
+        #expect(Self.fitted(columns, kept: elsewhere, page: 659).widths == other)
     }
 
     @Test func theNotesRoomIsAsBeforeWithEveryColumnShown() {

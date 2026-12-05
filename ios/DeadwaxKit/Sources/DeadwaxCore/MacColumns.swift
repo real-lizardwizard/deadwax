@@ -103,10 +103,18 @@ public enum MacColumns {
     /// columns' fixed widths as kept (`fixed`) and each flexible one's least - so a page narrower than that scrolls
     /// sideways rather than squeeze a column, and a column hidden (not among `columns`) gives its room up. With nothing
     /// kept and nothing hidden, Requests' own least as before (RequestColumns.width: its fixed columns and the album's
-    /// least at the rows' size).
+    /// least at the rows' size). (U6c-1's fix round, App Design's 2 of 5 Dec) A flexible name counts at the width it was
+    /// let go (`keeping`'s `holdsName` - only such a list's drag keeps it), never under its least: counted at its least,
+    /// a drag beside it on a scrolled table was laid straight back - the table as wide as before, the name what was
+    /// left. Every other list's Kept holds no flexible column's points, so its sum is the fixed ones and the leasts, as
+    /// before.
     public static func leastTotal(_ columns: [Column], kept: Kept, grow: Double) -> Double {
-        columns.indices.reduce(0.0) { (sum: Double, index: Int) -> Double in
-            sum + (fixed(columns[index], kept: kept) ?? least(columns, at: index, grow: grow))
+        let name = self.name(columns)
+        return columns.indices.reduce(0.0) { (sum: Double, index: Int) -> Double in
+            if let fixed = fixed(columns[index], kept: kept) { return sum + fixed }
+            let least = least(columns, at: index, grow: grow)
+            guard index == name, let held = kept.points[columns[index].key] else { return sum + least }
+            return sum + max(held, least)
         }
     }
 
@@ -359,11 +367,22 @@ public enum MacColumns {
     /// points of where it was let go - never back where the squeeze held it. (Its review) Nothing else: a column a narrow
     /// window draws narrower than it's kept, beside no rule dragged, keeps what was kept, so the window widened draws it
     /// as kept again. A hidden column's kept width, and the columns hidden, stay as they were.
-    public static func keeping(_ widths: [Double], rule: Int, of columns: [Column], into kept: Kept) -> Kept {
+    ///
+    /// (U6c-1's fix round, App Design's 2 of 5 Dec) `holdsName`, a list that scrolls sideways rather than squeeze
+    /// (MacColumnList's `scrollsAtLeast` - Requests'): its flexible name, when it is one of the rule's two, kept at the
+    /// width it was let go too (never under its least) - what `leastTotal` lays the table over, so the next fit draws the
+    /// rule where it was let go. False - every other list - keeps no flexible column's points, as before.
+    public static func keeping(_ widths: [Double], rule: Int, of columns: [Column], into kept: Kept,
+                               holdsName: Bool = false) -> Kept {
         var now = kept
         guard rule >= 0, rule + 1 < columns.count, rule + 1 < widths.count else { return now }
+        let name = self.name(columns)
         for index in [rule, rule + 1] {
             let column = columns[index]
+            if holdsName, index == name, column.width == .flexible {
+                now.points[column.key] = max(widths[index], least(columns, at: index, grow: 0))
+                continue
+            }
             guard column.sizeable, case .fixed = column.width else { continue }
             now.points[column.key] = min(max(widths[index], least(columns, at: index, grow: 0)), most(column))
         }

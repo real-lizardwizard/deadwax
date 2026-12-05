@@ -86,6 +86,44 @@ LISTS = {
 }
 
 
+def column_list_calls(text: str) -> list:
+    """Each MacColumnList(...) call in `text`, whole: from its name to its partner parenthesis."""
+    calls = []
+    for found in re.finditer(r"\bMacColumnList\(", text):
+        depth = 0
+        for index in range(found.end() - 1, len(text)):
+            if text[index] == "(":
+                depth += 1
+            elif text[index] == ")":
+                depth -= 1
+                if depth == 0:
+                    calls.append(text[found.start():index + 1])
+                    break
+    return calls
+
+
+#? (U6c-1's fix round, App Design's 6 of 5 Dec) `scrollsAtLeast` lays a list's own box in a horizontal scroll view: a list
+#? that flows in its page's stack (`flow:`, the artist page's three) has no box of its own, and none passes it - its doc
+#? says so. Requests', the one list that scrolls sideways, flows in nothing
+def test_no_list_that_flows_in_its_page_scrolls_sideways():
+    flows, scrolls = [], []
+    for name, text in mac_files().items():
+        if name == "Mac/Components/MacColumnList.swift":
+            continue
+        for call in column_list_calls(text):
+            assert not ("flow:" in call and "scrollsAtLeast" in call), name
+            flows += [name] if "flow:" in call else []
+            scrolls += [name] if "scrollsAtLeast" in call else []
+    assert flows == ["Mac/Artist/MacArtistPage.swift"] * 3
+    assert scrolls == ["Mac/Requests/MacRequestsPage.swift"]
+    said = flat(COLUMN_LIST.read_text(encoding="utf-8"))
+    assert ("/// width, as every list. Not for a list that flows in its page (`flow`): it lays its lines in the page's own "
+            "stack, /// with no box to scroll sideways. var scrollsAtLeast = false") in said
+    # and the box alone lays it: `flowing` never asks for it
+    columns = code(COLUMN_LIST)
+    assert "scrollsAtLeast" not in member(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {")
+
+
 def test_every_list_is_keyed_and_the_browsing_lists_hide_their_columns():
     found = {}
     for name, text in mac_files().items():
@@ -228,8 +266,12 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
     # (MacColumnsTests' aDragKeepsItsOwnTwoColumnsNeverOneANarrowWindowSqueezed) - and (App Design's ruling, 4 Dec)
     # as they were let go: the widths the drag left, not the kept ones moved by its distance
     # (MacColumnsTests' aDraggedColumnKeepsTheWidthItWasLetGoAt)
+    #? (U6c-1's fix round, App Design's 2 of 5 Dec) both - a drag's end and VoiceOver's adjust, the same path - holding
+    #? the name at the width it was let go on a list that scrolls sideways (Requests'), and only there: false on every
+    #? other list, whose keeping is as before (MacColumnsTests' everyOtherListKeepsNoFlexibleWidthAndItsLeastTotalIsAsBefore)
     assert flat(columns).count("MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, "
-                               "into: fit.kept), for: key)") == 2
+                               "into: fit.kept, holdsName: scrollsAtLeast), for: key)") == 2
+    assert flat(columns).count("holdsName:") == 2
     assert "guard now != fit.base else { return }" in member(columns, "private func dragged(")
     # (its review) VoiceOver's adjust keeps nothing for a step that moved nothing, as a drag's end
     assert "guard now != fit.base else { return }" in member(columns, "private func adjust(")
@@ -446,6 +488,12 @@ def test_view_columns_is_the_list_in_fronts():
     front = flat(member(code(STORE), "final class MacColumnsFront: MacColumnsMenu {"))
     assert ("func toldOrder(_ offered: Bool?, put: (() -> Void)?) { if defaultOffered != offered { defaultOffered = "
             "offered } putBack = put }") in front
+    #? (U6c-1's fix round, App Design's 4 of 5 Dec) told in `fit()` at every draw: the one observed write is the Bool,
+    #? and only when it changes; the closure, written every draw, kept out of observation - so a draw never invalidates
+    #? the menus and is drawn again by them
+    assert "private(set) var defaultOffered: Bool? " in front
+    assert "@ObservationIgnored private var putBack: (() -> Void)? " in front
+    assert front.count("defaultOffered = ") == 1 and front.count("putBack = ") == 1
     assert "var menu = MacColumns.menu(columns, words: words, kept: MacColumnStore.shared.kept(list)) menu.defaultOrder = defaultOffered return menu" in front
     assert "func defaultOrder() { putBack?() }" in front
     fit = flat(member(columns, "private func fit(_ total: Double) -> MacColumnFit {"))

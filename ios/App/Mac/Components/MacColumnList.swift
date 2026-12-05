@@ -88,12 +88,16 @@ struct MacListColumn: Equatable {
 ///     the buttons, and as tall as it is: the LazyVStack measures each row as it comes, never the layout.
 ///   - `scrollsAtLeast`, its columns never squeezed: narrower than their least (MacColumns.leastTotal, hidden columns
 ///     left out), its header and rows scroll sideways together - the header still put as the rows scroll down, and a
-///     sideways scroll letting the lit row go as any scroll does.
+///     sideways scroll letting the lit row go as any scroll does. (Its fix round) The name held at the width a drag or
+///     VoiceOver's adjust let it go, so the rule beside it draws again where it was let go. A list in a box of its own
+///     only: never one that flows in its page (`flow`), which has no box to scroll.
 ///   - `dimmed`, a row dimmed whole, its ground and stripe with it.
-///   And one for every list (answer 10): the pointer's light lets go whenever the rows come, go or move
-///   (`layout.ids`) - written only while a row is lit (MacHover.clear). `MacListSort.defaultOrder`, an order with no
-///   column (Requests'): Default Order under Reset Columns in the header's right-click and View > Columns, dimmed while
-///   it's the order.
+///   And one for every list in a box of its own (answer 10): the pointer's light lets go whenever the rows come, go or
+///   move (`layout.ids`) - written only while a row is lit (MacHover.clear). Not a list that flows in its page (the
+///   artist page's): `flowing` has no view of its own to hear its ids on, so a row arriving there under a still pointer
+///   leaves the old one lit until the pointer moves (its fix round: accepted, not built). `MacListSort.defaultOrder`,
+///   an order with no column (Requests'): Default Order under Reset Columns in the header's right-click and View >
+///   Columns, dimmed while it's the order.
 struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View where Row.ID == String {
     let columns: [MacListColumn]
     let rows: [Row]
@@ -132,7 +136,9 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     /// drawn selected - laid as wide as the columns before the buttons. nil (or nil for a row): its cells alone.
     var below: ((Row, Bool) -> AnyView?)? = nil
     /// (U6c-1, answer 8) Its columns never squeezed: a page narrower than their least scrolls its header and rows
-    /// sideways together. False: laid over the page's width, as every list.
+    /// sideways together, the name held at the width a drag let it go (its fix round). False: laid over the page's
+    /// width, as every list. Not for a list that flows in its page (`flow`): it lays its lines in the page's own stack,
+    /// with no box to scroll sideways.
     var scrollsAtLeast = false
     /// (U6c-1, answer 9) A row drawn dimmed, whole - its ground and stripe with it. nil: none.
     var dimmed: ((Row) -> Bool)? = nil
@@ -492,7 +498,10 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                                                 leasts: fit.leasts, mosts: fit.mosts) else { return }
             // (its review) a step that moved nothing - the column at its least or most - keeps nothing, as a drag's
             guard now != fit.base else { return }
-            MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, into: fit.kept), for: key)
+            // (U6c-1's fix round, App Design's 2) the same path as a drag's end: on a list that scrolls sideways, the name
+            // held at the width it was adjusted to
+            MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, into: fit.kept,
+                                                          holdsName: scrollsAtLeast), for: key)
         }
     }
 
@@ -502,7 +511,10 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         guard let key else { return }
         let now = MacColumns.dragged(fit.base, rule: rule, by: delta, leasts: fit.leasts, mosts: fit.mosts)
         guard now != fit.base else { return }
-        MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, into: fit.kept), for: key)
+        // (U6c-1's fix round, App Design's 2) on a list that scrolls sideways, the name held at the width it was let go
+        // too - laid over that, the table wider and scrolling, the rule draws again where it was let go
+        MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, into: fit.kept,
+                                                      holdsName: scrollsAtLeast), for: key)
     }
 
     // MARK: a heading (R5's review)
