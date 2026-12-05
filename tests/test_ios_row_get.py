@@ -72,6 +72,9 @@ def test_the_wish_and_a_rows_own_action_are_cores():
     assert body(wish, "public static func spent<Page: Equatable>(") == (
         "public static func spent<Page: Equatable>(_ wanted: Page?, startedOn page: Page) -> Page? { "
         "wanted == page ? nil : wanted }")
+    # (U8a's fix round) a Get on the page already in front wishes only while nothing has started there
+    assert body(wish, "public static func again<Page: Equatable>(") == (
+        "public static func again<Page: Equatable>(_ page: Page, startedOn started: Page?) -> Bool { started != page }")
     table = code("SearchTable.swift", CORE)
     assert body(table, "public static func opening(_ actions: [Action]) -> Action? {") == (
         "public static func opening(_ actions: [Action]) -> Action? { guard let first = actions.first else { return nil } "
@@ -89,30 +92,43 @@ def test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route():
     # set where SearchModel opens the page, spent as Sources starts on it (GetWish.spent), written only on a change
     assert body(routes, "func wantGet(_ page: GroupRoute) {") == "func wantGet(_ page: GroupRoute) { getWanted = page }"
     assert body(routes, "func getStarted(on page: GroupRoute) {") == (
-        "func getStarted(on page: GroupRoute) { let left = GetWish.spent(getWanted, startedOn: page) "
+        "func getStarted(on page: GroupRoute) { getStartedOn = page let left = GetWish.spent(getWanted, startedOn: page) "
         "if left != getWanted { getWanted = left } }")
-    # it lapses as the front moves - each stack, the tab, Now Playing - and at a sign-out
+    # it lapses as the front moves - each stack, the tab, Now Playing - and at a sign-out; (U8a's fix round) the page
+    # Sources last started on goes by the same rule
     assert body(routes, "private func wishMoved() {") == (
-        "private func wishMoved() { guard let wanted = getWanted, !GetWish.lasts(AppRoute.group(wanted), "
-        "front: shownStack.last, covered: nowPlayingShown) else { return } getWanted = nil }")
+        "private func wishMoved() { let front = shownStack.last if let started = getStartedOn, "
+        "!GetWish.lasts(AppRoute.group(started), front: front, covered: nowPlayingShown) { getStartedOn = nil } "
+        "guard let wanted = getWanted, !GetWish.lasts(AppRoute.group(wanted), "
+        "front: front, covered: nowPlayingShown) else { return } getWanted = nil }")
     assert flat(body(routes, "private func frontMoved() {")).startswith(
         "private func frontMoved() { editPageGone() wishMoved()")
     assert "var nowPlayingShown = false { didSet { wishMoved() } }" in routes
-    assert "getWanted = nil manualSearchWanted = false" in body(routes, "func reset() {")
+    assert "getWanted = nil getStartedOn = nil manualSearchWanted = false" in body(routes, "func reset() {")
     # only those four write it: wantGet, getStarted, wishMoved and reset
     assert len(re.findall(r"\bgetWanted = ", routes)) == 4
+    # (U8a's fix round) a Get on the page in front again - its push declined - wishes through GetWish.again alone
+    assert "@ObservationIgnored private var getStartedOn: GroupRoute?" in routes
+    assert body(routes, "func wantGetAgain(_ page: GroupRoute) {") == (
+        "func wantGetAgain(_ page: GroupRoute) { if GetWish.again(page, startedOn: getStartedOn) { wantGet(page) } }")
+    assert len(re.findall(r"\bgetStartedOn = ", routes)) == 3
 
 
 def test_search_model_wishes_only_where_it_opens_the_album_you_dont_have():
     model = code(MODEL)
     assert "func open(_ group: ReleaseGroup, get: Bool = false) {" in model
     assert "func openSongAlbum(_ song: FoundSong, _ album: SongAlbum, get: Bool = false) {" in model
+    # the push, then the wish (its page already in front); (U8a's fix round) the album's page already in front isn't
+    # pushed again, as openAlbum declines - a Get on it wished for the page in front, through wantGetAgain
     assert body(model, "private func openGroup(_ page: GroupRoute, get: Bool) {") == (
-        "private func openGroup(_ page: GroupRoute, get: Bool) { navigation.open(.group(page)) "
-        "if get { navigation.wantGet(page) } }")
+        "private func openGroup(_ page: GroupRoute, get: Bool) { "
+        "if case .group(let shown)? = navigation.shownStack.last, shown.id == page.id { "
+        "if get { navigation.wantGetAgain(shown) } return } "
+        "navigation.open(.group(page)) if get { navigation.wantGet(page) } }")
     # every opening of the album you don't have goes through it - the two of a row, the three of a song's album - and
     # nothing else wishes: your own album (the id bridge's, the library's search's) opens with no wish
     assert model.count("navigation.open(.group(") == 1 and model.count("wantGet(") == 1
+    assert model.count("wantGetAgain(") == 1
     opened = body(model, "func open(_ group: ReleaseGroup, get: Bool = false) {")
     assert opened.count("openGroup(GroupRoute(group), get: get)") == 2
     song = body(model, "func openSongAlbum(_ song: FoundSong, _ album: SongAlbum, get: Bool = false) {")
@@ -124,7 +140,10 @@ def test_search_model_wishes_only_where_it_opens_the_album_you_dont_have():
 
 def test_the_page_starts_sources_the_first_moment_it_could_get_by_hand_once_and_never_on_a_timer():
     view = code(GROUP)
-    assert (".onChange(of: wishStarts(page), initial: true) { _, starts in if starts { get(self.page) } }") in view
+    # (U8a's fix round) only while the wish is still this route's as it acts: of two views of one route, the first
+    # spends it (GetWishTests.twoViewsOfOneRouteStartSourcesOnce)
+    assert (".onChange(of: wishStarts(page), initial: true) { _, starts in "
+            "if starts, navigation.getWanted == route { get(self.page) } }") in view
     starts = body(view, "private func wishStarts(_ page: GroupPage) -> Bool {")
     assert starts == (
         "private func wishStarts(_ page: GroupPage) -> Bool { GetWish.starts(navigation.getWanted, page: route, "
@@ -156,6 +175,12 @@ def test_the_macs_get_button_carries_the_wish_and_the_rows_own_action_opens():
     assert screen.count("search.openSongAlbum(song, album, get: action == .get) })") == 2
     assert ("indented: true) { (action: SearchTable.Action) -> Void in "
             "search.openSongAlbum(song, album, get: action == .get) })") in screen
+    # (U8a's fix round) the song's own row on the Mac: its button its named album's Get, with Sources starting
+    head = body(screen, "@ViewBuilder private func head(open: Bool) -> some View {")
+    assert ("disclosure: (open, { search.toggleSong(song.key) })) { (action: SearchTable.Action) in "
+            "if let named { search.openSongAlbum(song, named, get: action == .get) } })") in head
+    # every Mac row's closure reads its action: none of the four that open an album you don't have ignores it
+    assert len(re.findall(r"openSongAlbum\([^)]*\bget: action == \.get\)", screen)) == 3
     row = body(code(MAC_SEARCH), "struct MacSearchRow<Name: View>: View {")
     # the button and VoiceOver's named actions are each action's own; the double-click, Return and VoiceOver's default
     # are the row's own action - a Get's opening the page alone
@@ -169,23 +194,31 @@ def test_the_phones_get_is_its_own_button_over_the_row_its_look_and_height_as_be
     screen = code(SCREEN)
     get = body(screen, "private func withGet<Row: View>(")
     assert get == (
-        "private func withGet<Row: View>(_ face: Row, busy: Bool, disabled: Bool, get: @escaping () -> Void) -> some View { "
-        "let gets: Bool = !busy && actions().first == .get "
+        "private func withGet<Row: View>(_ face: Row, first: SearchTable.Action?, busy: Bool, disabled: Bool, "
+        "get: @escaping () -> Void) -> some View { "
+        "let gets: Bool = !busy && first == .get "
         "return face .accessibilityActions { if gets && !disabled { "
         "Button(SearchTable.Action.get.spoken(row.title), action: get) } } "
         ".overlay(alignment: .trailing) { if gets { Button(action: get) { trailing(.get) "
         ".frame(minWidth: DWLook.here.target, minHeight: DWLook.here.target, alignment: .trailing) "
         ".contentShape(Rectangle()) } .buttonStyle(.plain) .disabled(disabled) .accessibilityHidden(true) } } }")
     # the word's place held in the row as it was drawn, so nothing moves; the word is the button's
-    face = body(screen, "private func archiveFace(_ group: String, _ line: SearchList.Line, busy: Bool) -> some View {")
-    assert ("if busy { ProgressView() .accessibilityHidden(true) } else if actions().first == .get { "
-            "trailing(.get) .hidden() } else { trailing(actions().first) }") in face
+    face = body(screen, "private func archiveFace(_ group: String, _ line: SearchList.Line, busy: Bool, "
+                        "first: SearchTable.Action?) -> some View {")
+    assert ("if busy { ProgressView() .accessibilityHidden(true) } else if first == .get { "
+            "trailing(.get) .hidden() } else { trailing(first) }") in face
     assert ".padding(.vertical, 8) .lookHeight(DWLook.here.tallRowHeight) .contentShape(Rectangle())" in face
+    # (U8a's fix round) the row's buttons worked out once for each draw, by the row, and handed to its face and its Get
+    assert "actions()" not in get and "actions()" not in face
+    for row in (body(screen, "@ViewBuilder private func groupRow("), body(screen, "@ViewBuilder private func songAlbumRow(")):
+        phone = row[row.index("} else {"):]
+        assert phone.count("actions()") == 1 and "let first: SearchTable.Action? = actions().first" in phone, phone
     # the row's tap opens the page alone; only Get carries the wish - the album row's and Top results' song album's
     for opens, gets in (("search.open(group)", "search.open(group, get: true)"),
                         ("search.openSongAlbum(song, album)", "search.openSongAlbum(song, album, get: true)")):
         assert f"let opens = Button {{ {opens} }} label: {{" in screen, opens
-        assert f"withGet(opens, busy: busy, disabled: busy || !reachability.online) {{ {gets} }}" in screen, gets
+        assert (f"withGet(opens, first: first, busy: busy, disabled: busy || !reachability.online) {{ {gets} }}"
+                in screen), gets
     assert screen.count("withGet(opens,") == 2 and screen.count("get: true") == 2
     # a song's albums under its triangle draw no Get word on the phone: their tap opens the page alone
     song = body(screen, "private struct SongAlbumRow: View {")

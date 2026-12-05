@@ -375,6 +375,10 @@ final class AppNavigation {
     /// starts it, and nothing waits on a timer. A one-shot of its own, never a field of GroupRoute: the route is the
     /// page's identity (the dock's Get, the stacks), so the same album stays one page. Both devices'.
     private(set) var getWanted: GroupRoute?
+    /// (U8a's fix round) The page Sources last started on (`getStarted`), while it is still in front - lapsing as a wish
+    /// does (`wishMoved`): a Get on that page in front again, its push declined, wishes nothing (`wantGetAgain`). Nothing
+    /// is drawn from it.
+    @ObservationIgnored private var getStartedOn: GroupRoute?
     /// (The Mac app, slice 2) The Library switch's page as the Mac's window last showed it: a window closed and opened
     /// again from the Dock comes back on it, as the tab and its pages do (they are all the app's, not the window's).
     /// Only the Mac's window writes it (LibraryView) - and (slice 3) the sidebar's rows, which the Library's page follows.
@@ -582,18 +586,32 @@ final class AppNavigation {
         getWanted = page
     }
 
+    /// (U8a's fix round) A row's Get on the album's page already in front - a quick second tap, its push declined
+    /// (SearchModel's `openGroup`): wished as a Get's push would be, unless Sources has started on that page since it
+    /// came to the front (GetWish.again) - so a double tap on Get starts it once, and the row's tap then its Get starts it.
+    func wantGetAgain(_ page: GroupRoute) {
+        if GetWish.again(page, startedOn: getStartedOn) { wantGet(page) }
+    }
+
     /// (U8a) Sources started on `page` - by the wish, or by Get the Album by hand: the wish spent, if it was that page's
-    /// (GetWish.spent). Written only when it changes, so no page is drawn again for nothing.
+    /// (GetWish.spent). Written only when it changes, so no page is drawn again for nothing. (U8a's fix round) And the
+    /// page it started on kept while it is in front (`getStartedOn`).
     func getStarted(on page: GroupRoute) {
+        getStartedOn = page
         let left = GetWish.spent(getWanted, startedOn: page)
         if left != getWanted { getWanted = left }
     }
 
     /// (U8a) The front moved, or Now Playing opened or closed: a row's Get not yet started lapses unless its page is still
-    /// the one in front, uncovered (GetWish.lasts).
+    /// the one in front, uncovered (GetWish.lasts) - (U8a's fix round) and the page Sources last started on is let go
+    /// by the same rule.
     private func wishMoved() {
+        let front = shownStack.last
+        if let started = getStartedOn, !GetWish.lasts(AppRoute.group(started), front: front, covered: nowPlayingShown) {
+            getStartedOn = nil
+        }
         guard let wanted = getWanted,
-              !GetWish.lasts(AppRoute.group(wanted), front: shownStack.last, covered: nowPlayingShown) else { return }
+              !GetWish.lasts(AppRoute.group(wanted), front: front, covered: nowPlayingShown) else { return }
         getWanted = nil
     }
 
@@ -1141,6 +1159,7 @@ final class AppNavigation {
         findWanted = false
         // (U8a) a row's Get not yet started: never started for the next person
         getWanted = nil
+        getStartedOn = nil
         manualSearchWanted = false
         macLibraryPage = nil
         // (R7) the dock's Get over before the panel is put away: its search let go, nothing picked for the next person

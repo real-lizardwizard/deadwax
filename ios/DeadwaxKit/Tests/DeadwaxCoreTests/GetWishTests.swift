@@ -66,6 +66,39 @@ import Testing
         #expect(pending == nil && !can.starts(pending), "come back to, it doesn't start")
     }
 
+    /// (U8a's fix round) Two views of one route - the same page pushed twice, or drawn twice in one pass: both see the
+    /// wish start in the same draw, and each acts only while the wish is still its own (GroupView's `if starts,
+    /// navigation.getWanted == route`) - the first spends it, so the second does nothing.
+    @Test func twoViewsOfOneRouteStartSourcesOnce() {
+        let route = "group:dummy"
+        var wanted: String? = route
+        let seen = [Can().starts(wanted, page: route), Can().starts(wanted, page: route)]
+        #expect(seen == [true, true], "both views see it start in the same draw")
+        var started = 0
+        for starts in seen where starts && wanted == route {
+            started += 1
+            wanted = GetWish.spent(wanted, startedOn: route)
+        }
+        #expect(started == 1 && wanted == nil)
+    }
+
+    /// (U8a's fix round) A Get on the page already in front - a quick second tap, its push declined (`openGroup`): wished
+    /// only while no Sources has started on that page since it came to the front. One page, one Sources.
+    @Test func aGetOnThePageInFrontStartsSourcesOnce() {
+        #expect(!GetWish.again("group:dummy", startedOn: "group:dummy"), "a double tap on Get, the first's started")
+        #expect(GetWish.again("group:dummy", startedOn: nil), "the row's tap, then its Get: nothing started yet")
+        #expect(GetWish.again("group:dummy", startedOn: "group:third"), "Sources last started on another page")
+        // a double tap on Get with the pressings still loading: the second wishes the same page again - one wish
+        var wanted: String? = "group:dummy"
+        var started: String?
+        if GetWish.again("group:dummy", startedOn: started) { wanted = "group:dummy" }
+        #expect(wanted == "group:dummy")
+        // the pressings land: it starts once, spent; a later tap on the same page in front wishes nothing
+        wanted = GetWish.spent(wanted, startedOn: "group:dummy")
+        started = "group:dummy"
+        #expect(wanted == nil && !GetWish.again("group:dummy", startedOn: started))
+    }
+
     /// (Q2) A row's own action opens the page alone: its double-click, Return and VoiceOver's default never Get. Every
     /// other row's is its main button's, as before.
     @Test func aRowsOwnActionOpensAGetRowsPageAlone() {

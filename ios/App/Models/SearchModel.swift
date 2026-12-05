@@ -411,8 +411,15 @@ final class SearchModel {
 
     /// (U8a - notes/ios.md "A row's Get starts Sources (U8a) (5 Dec)") The album you don't have's page opened - and, from
     /// a row's Get (`get`), Sources asked to start on it once it can (AppNavigation.wantGet): only here, where that page
-    /// opens, never where the id bridge opens your own album.
+    /// opens, never where the id bridge opens your own album. The push, then the wish: the push's front moved lets any
+    /// older wish go, and this one is made with its page already in front. (U8a's fix round) The album's page already in
+    /// front isn't pushed again - a quick double tap - as `openAlbum` declines; a Get on it is still wished, for the page
+    /// in front to start, unless Sources has already started there (AppNavigation.wantGetAgain).
     private func openGroup(_ page: GroupRoute, get: Bool) {
+        if case .group(let shown)? = navigation.shownStack.last, shown.id == page.id {
+            if get { navigation.wantGetAgain(shown) }
+            return
+        }
         navigation.open(.group(page))
         if get { navigation.wantGet(page) }
     }

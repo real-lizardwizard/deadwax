@@ -2364,7 +2364,8 @@ go.
   Tap an album: its page opens with a pressing that has the song chosen, the song's track tinted, and
   brought into view if it's further down (only if you haven't scrolled the page yourself). One of yours
   opens your album's page. On the phone these albums say no **Get**, so a tap opens the page alone; on the Mac an
-  album's **Get** button opens it with Sources starting, as an album's row does. In Top results a song you don't have
+  album's **Get** button opens it with Sources starting, as an album's row does - and so does the song's own row's
+  **Get** button, for the album its line names. In Top results a song you don't have
   opens the album its line names, and says **Get** at its end as an album's row does: **Get** opens the page with Choose
   a Source starting, the rest of the row the page alone.
 - **An artist you don't have** opens their page: their name, who they are ("Group · Bristol · since
@@ -2420,8 +2421,10 @@ the row's **Get** button on the Mac - opens the album's page and starts Choose a
 the page chooses, as if you had tapped Get the Album: the sheet comes up over the page on the phone, and the side panel
 opens on **Sources** on the Mac. It starts as soon as the page could get it - its pressings in, with Get albums and
 deadwax in reach - and only once: close it and you're on the page, and coming back to the page (from another tab, Now
-Playing or the background) never starts it again; **Get** on the row again does. If the pressings can't load as the
-page opens, nothing starts until **Try Again** brings them. **Pick the Best Source for Me** picks as it does from Get
+Playing or the background) never starts it again; **Get** on the row again does. If you leave the app before it has
+started, it starts when you come back, as long as that page is still in front; going to another tab or opening Now
+Playing first lets it go. A quick second tap on **Get** opens no second page and starts nothing twice. If the
+pressings can't load as the page opens, nothing starts until **Try Again** brings them. **Pick the Best Source for Me** picks as it does from Get
 the Album. It starts even when deadwax already has that pressing or someone is downloading it: Choose a Source says
 so, with Join or Add. The rest of the row - on the Mac, a double-click or Return - opens the page alone, to read its
 tracklist or choose a pressing, and nothing is searched. An artist's page's albums, and every other way to an album's
@@ -10480,17 +10483,24 @@ takes a finger, are only seen on the devices.
 
 - **992 Get, and the rest of the row, on a phone.** (Needs a phone.) **Not done yet.** Tap **Get** at the end of an
   album row: the album's page opens and Choose a Source comes up over it at once, searching, its subtitle naming the
-  album and the pressing the page chose. Say if the sheet ever doesn't come up, or comes up only after a pause. Cancel:
-  you're on the album's page, the pressing as chosen; **Get the Album** there searches again. Back: Search's results as
-  you left them. Now tap the same row away from **Get** - its cover or its title: the page opens alone, and nothing is
-  searched. The same two taps on Top Results' song album (it says **Get** too). The rows look as before - as tall, the
-  word where it was, in purple - and a tap just to the left of the word, a fingertip away, still counts as **Get**.
+  album and the pressing the page chose. Say if the sheet ever doesn't come up, or comes up only after a pause - most
+  likely on an album opened before (Back, then **Get** on its row again), whose pressings are in at once. If no sheet
+  comes up: tap **Get the Album** and say whether it comes up then, and whether the page's line of what deadwax already
+  has ("Already in your library", "Already downloading" - on an album deadwax has some of) shows. On Green Anole, then
+  on Ethan's phone. Cancel: you're on the album's page, the pressing as chosen; **Get the Album** there searches again.
+  Back: Search's results as you left them. Now tap the same row away from **Get** - its cover or its title: the page
+  opens alone, and nothing is searched. The same two taps on Top Results' song album (it says **Get** too). The rows
+  look as before - as tall, the word where it was, in purple - and a tap just to the left of the word, a fingertip
+  away, still counts as **Get**. Double-tap **Get**, quickly: one page opens, and one Choose a Source; Cancel, then
+  Back: straight to Search. Double-tap the rest of a row: one page, nothing searched.
 - **993 Get, and the rest of the row, on the Mac.** (Mac only.) **Not done yet.** Click **Get** on an album row: the
   album's page opens, and the side panel opens on Sources, searching for the chosen pressing. Back, then double-click
   the same row away from its button: the page opens alone, with no Sources. Back, select the row and press Return: the
-  page alone again. The same three on Top Results' song album, and on a song's album under its triangle that says
-  **Get**. A row that says **Open** opens your album from its button, a double-click or Return, as before, with no
-  Sources.
+  page alone again. The same three on Top Results' song album, on a song's album under its triangle that says
+  **Get**, and on a song's own row whose button is **Get** (the album its line names): its **Get** opens that album with
+  Sources, a double-click or Return the page alone. Double-click **Get** itself: one page opens, and one Sources, its
+  search not begun twice; Back goes straight to Search. A row that says **Open** opens your album from its button, a
+  double-click or Return, as before, with no Sources.
 - **994 Only a Get starts it.** (Needs a phone, then the Mac.) **Not done yet.** Open the same album's page any other
   way - the rest of its row, an artist's page's albums, Back to it, another tab and back, or the app sent away and back:
   nothing is searched. On a phone, a song's album under its triangle (it says no **Get**) opens the page alone.
@@ -10498,7 +10508,8 @@ takes a finger, are only seen on the devices.
   on a phone, Escape on the Mac). Open Now Playing and close it (a phone), or switch tabs and come back: it doesn't
   start again. Back to the results and **Get** on the same row again: it does, a new search. If you can be quick, tap a
   row's **Get** and switch tabs before the page's pressings are in, then come back: nothing starts, and **Get the
-  Album** is there to tap.
+  Album** is there to tap. Tap a row's **Get** and leave the app (a phone: go to the Home Screen) before they're in,
+  then come back with the page still in front: it starts then.
 - **996 When it can't yet.** (Needs a phone, then the Mac.) **Not done yet.** Signed in as someone without **Get
   albums**: a row's **Get** opens the page, which says "Getting albums is off for you - ask an admin.", and nothing
   starts. If the page can't load its pressings as it opens (deadwax or MusicBrainz away for a moment - it says why, with
@@ -10508,7 +10519,7 @@ takes a finger, are only seen on the devices.
   set **When I tap Get** to **Pick the Best Source for Me**. Tap a row's **Get**: the page opens, the search runs, the
   best source is asked for as it lands, and Requests shows its new row. Tap the rest of another row: the page alone,
   nothing searched or got. Set it back to **Show Me the Sources**: a row's **Get** shows the sources and picks nothing.
-- **998 VoiceOver, and the phones.** (Needs a phone.) **Not done yet.** With VoiceOver on, an album row you don't have
+- **998 VoiceOver, and the phones.** (Needs a phone, then the Mac.) **Not done yet.** With VoiceOver on, an album row you don't have
   is read as before, as one - its title and its line. Double-tap: the page opens alone. Swipe up or down on the row:
   "Get" and the album's name is one of its actions; double-tap it: the page opens and Choose a Source comes up, with
   VoiceOver in it. On the Mac (⌘F5), a row's own action (VO-Space) opens the page alone, and its actions (VO-⌘-Space)

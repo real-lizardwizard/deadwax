@@ -188,9 +188,10 @@ struct GroupView<Desk: View>: View {
             navigation.pressingChosen(chosen, on: route)
         }
         // (U8a) a Search row's Get: Sources started the first moment this page could Get by hand - once, as `get` spends
-        // the wish - and never on a timer
+        // the wish - and never on a timer. (U8a's fix round) Only while the wish is still this route's as it acts: two
+        // views of one route both see it start, and the first spends it
         .onChange(of: wishStarts(page), initial: true) { _, starts in
-            if starts { get(self.page) }
+            if starts, navigation.getWanted == route { get(self.page) }
         }
         // the quality floor's word, for somebody else's download in the line (useGetSettings(shown))
         .onChange(of: storeShown, initial: true) { _, shown in

@@ -31,4 +31,12 @@ public enum GetWish {
     public static func spent<Page: Equatable>(_ wanted: Page?, startedOn page: Page) -> Page? {
         wanted == page ? nil : wanted
     }
+
+    /// (U8a's fix round) Whether a Get on the page already in front - a quick second tap, its push declined
+    /// (SearchModel's `openGroup`) - wishes for it: only while no Sources has started on it since it came to the front
+    /// (`started`, which lapses as a wish does - `lasts`). So a double tap on Get starts Sources once, and a tap on the
+    /// row then on its Get starts it.
+    public static func again<Page: Equatable>(_ page: Page, startedOn started: Page?) -> Bool {
+        started != page
+    }
 }

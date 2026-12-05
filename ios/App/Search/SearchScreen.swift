@@ -1028,17 +1028,19 @@ struct SearchRowView: View {
                 search.open(group, get: action == .get)
             })
         } else {
+            // (U8a's fix round) the row's buttons worked out once for the draw: its word's place and its Get's
+            let first: SearchTable.Action? = actions().first
             let opens = Button {
                 search.open(group)
             } label: {
-                archiveFace(group.id, line, busy: busy)
+                archiveFace(group.id, line, busy: busy, first: first)
             }
             .buttonStyle(.plain)
             .disabled(busy || !reachability.online)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(spoken(line))
             .accessibilityValue(busy ? SearchWords.loading : "")
-            withGet(opens, busy: busy, disabled: busy || !reachability.online) {
+            withGet(opens, first: first, busy: busy, disabled: busy || !reachability.online) {
                 search.open(group, get: true)
             }
         }
@@ -1074,17 +1076,19 @@ struct SearchRowView: View {
                 search.openSongAlbum(song, album, get: action == .get)
             })
         } else {
+            // (U8a's fix round) worked out once for the draw, as `groupRow`'s
+            let first: SearchTable.Action? = actions().first
             let opens = Button {
                 search.openSongAlbum(song, album)
             } label: {
-                archiveFace(album.id, line, busy: busy)
+                archiveFace(album.id, line, busy: busy, first: first)
             }
             .buttonStyle(.plain)
             .disabled(busy || !reachability.online)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(spoken(line))
             .accessibilityValue(busy ? SearchWords.loading : "")
-            withGet(opens, busy: busy, disabled: busy || !reachability.online) {
+            withGet(opens, first: first, busy: busy, disabled: busy || !reachability.online) {
                 search.openSongAlbum(song, album, get: true)
             }
         }
@@ -1095,9 +1099,11 @@ struct SearchRowView: View {
     /// the row where the word was drawn (`archiveFace` keeps its place), so the row's look and height are as they were -
     /// opening the page with Sources starting (`get`). VoiceOver reads the row as one element, as before, its own action
     /// opening the page, Get one of its named actions in the Mac's words ("Get Dummy"); the button itself is hidden from
-    /// it. Busy, there's no Get (the row shows it's working); offline, the button is off with the row.
-    private func withGet<Row: View>(_ face: Row, busy: Bool, disabled: Bool, get: @escaping () -> Void) -> some View {
-        let gets: Bool = !busy && actions().first == .get
+    /// it. Busy, there's no Get (the row shows it's working); offline, the button is off with the row. `first` is the
+    /// row's first button (`actions()`), worked out once for the draw by the row.
+    private func withGet<Row: View>(_ face: Row, first: SearchTable.Action?, busy: Bool, disabled: Bool,
+                                    get: @escaping () -> Void) -> some View {
+        let gets: Bool = !busy && first == .get
         return face
             .accessibilityActions {
                 if gets && !disabled {
@@ -1118,7 +1124,8 @@ struct SearchRowView: View {
             }
     }
 
-    private func archiveFace(_ group: String, _ line: SearchList.Line, busy: Bool) -> some View {
+    private func archiveFace(_ group: String, _ line: SearchList.Line, busy: Bool,
+                             first: SearchTable.Action?) -> some View {
         let large: Bool = typeSize.isAccessibilitySize
         return HStack(spacing: SearchLook.coverGap) {
             ArchiveCover(addresses: ArchiveCoverID.addresses(release: nil, group: group), size: ArchiveCoverSize.row)
@@ -1135,12 +1142,12 @@ struct SearchRowView: View {
             if busy {
                 ProgressView()
                     .accessibilityHidden(true)
-            } else if actions().first == .get {
+            } else if first == .get {
                 // (U8a) Get's place, held as it was: the word is drawn by its own button, over the row (`withGet`)
                 trailing(.get)
                     .hidden()
             } else {
-                trailing(actions().first)
+                trailing(first)
             }
         }
         .padding(.vertical, 8)
@@ -1405,7 +1412,7 @@ struct SearchLineText: View {
 /// opens ("2 live albums and 1 compilation"), or, with nothing else to list, the fold's words as its caption and its
 /// albums at once. Each album opens yours when you hold the song on it, else the album you don't have, the song marked.
 /// (R7) On the Mac a row of the table (SearchTableDesk's): its triangle opens it onto its albums, its button its named
-/// album's Get (or Open).
+/// album's Get (or Open) - (U8a's fix round) a Get with Sources starting, as every Get row's.
 private struct SongDisclosure: View {
     let song: FoundSong
     let line: SearchList.Line
@@ -1444,8 +1451,10 @@ private struct SongDisclosure: View {
                                      spoken: said + ", " + SongSearch.disclosureHint(open: open),
                                      picture: .archive(named?.id ?? ""),
                                      disabled: !reachability.online,
-                                     disclosure: (open, { search.toggleSong(song.key) })) { (_: SearchTable.Action) in
-                if let named { search.openSongAlbum(song, named) }
+                                     disclosure: (open, { search.toggleSong(song.key) })) { (action: SearchTable.Action) in
+                // (U8a's fix round) its Get button, as any row's: its named album with Sources starting - its
+                // double-click and Return the page alone (MacSearchRow's `main()`, SearchTable.opening)
+                if let named { search.openSongAlbum(song, named, get: action == .get) }
             })
         } else {
             Button {
