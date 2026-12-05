@@ -7,7 +7,7 @@ import { MusicBrainzUnavailable } from '../api/http'
 import { getReleaseGroup } from '../api/musicbrainz'
 import type { ReleaseGroup, ReleaseGroupResponse, StoreStateResponse } from '../api/types'
 import { storeNotes } from '../lib/candidates'
-import { joinDownload } from '../lib/downloadRequests'
+import { joinDownload, onDownloadAsked, onDownloadsChanged } from '../lib/downloadRequests'
 import { isAbort, latestOnly } from '../lib/latest'
 import { GET_OFF, albumEdit, gets } from '../lib/permissions'
 import { announceAddedToLibrary, onAddedToLibrary, onAlbumsFiled } from '../lib/libraryEvents'
@@ -169,8 +169,9 @@ function DeskTracklist({
  * What is already here sits UNDER Get, not between the pressing and it (review): its answer lands
  * after Get is drawn, and is a few lines tall, so above Get it moved the button under a finger
  * reaching for it. It is asked for the pressing chosen, again as another is chosen, as an album is
- * filed, and as the page comes back into view (`shown`: its tab current, the Sources sheet closed,
- * the app in front - so after a Get, or a download cancelled in Requests, it says so). Asked again
+ * filed, as the page comes back into view (`shown`: its tab current, the Sources sheet closed,
+ * the app in front - so after a download cancelled in Requests it says so), and (2.1.75) once deadwax
+ * has answered a Get or a Join made from Sources - the page stays in front after one now. Asked again
  * for the SAME pressing, the last answer stays until the new one lands; another pressing's never
  * stands for this one.
  *
@@ -406,6 +407,10 @@ export function ReleaseGroupPage({
   //? (2.0.0-player.51) added to your library - from this page's line, or the Sources panel's beside it: the
   //? store asked again, so the line says "Already in your library"
   useEffect(() => onAddedToLibrary(() => setFiled((n) => n + 1)), [])
+  //? (2.1.75) a download asked for or joined from Sources: the page stays in front now (it used to hand over to
+  //? Requests), so the store is asked again once deadwax has answered - the line then says the download is yours
+  useEffect(() => onDownloadAsked(() => setFiled((n) => n + 1)), [])
+  useEffect(() => onDownloadsChanged(() => setFiled((n) => n + 1)), [])
   useEffect(() => {
     if (!download || !chosen) {
       stateRequests.supersede()

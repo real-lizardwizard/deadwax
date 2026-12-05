@@ -836,6 +836,10 @@ console.log('\nthe badge on the Requests tab')
 {
   check('its number: none at zero, "99+" past 99', [V.badgeText(0), V.badgeText(3), V.badgeText(99), V.badgeText(150), V.badgeText(-1)], ['', '3', '99', '99+', ''])
   check('what VoiceOver hears', [V.badgeLabel('Requests', 2), V.badgeLabel('Requests', 0)], ['Requests, 2 arriving', 'Requests'])
+  //? (2.1.75) the app's notice once a download was asked for from Sources: the page behind stays in front now
+  check('what the notice says after a Get: the album on its way, and where to look - with no title, without one',
+    [V.gotWords('Third'), V.gotWords('  Dummy '), V.gotWords(''), V.gotWords('   ')],
+    ["Third is on its way - it's in Requests", "Dummy is on its way - it's in Requests", "It's on its way - it's in Requests", "It's on its way - it's in Requests"])
   const bar = (arriving) => deep(H.root(TabBar)({ current: 'home', onSelect() {}, arriving }))
   const requestsTab = (tree) => all(tree, (n) => n.type === 'button' && text(byClass(n, 'app-tab-label')) === 'Requests')[0]
   const lit = requestsTab(bar(2))
@@ -1252,6 +1256,38 @@ console.log('\njoining a download tells every downloads list in the page to ask 
     await R.joinDownload(9).catch((caught) => { refused = caught.message })
     check('...a refusal is deadwax\'s words, and nobody is told to ask again', [refused, heard.length],
       ['that download has been cancelled since - get it again to see where it stands', 3])
+  })
+}
+
+console.log('\na download asked for tells the album page once deadwax has answered (2.1.75: the page stays in front after a Get)')
+{
+  const R = require(path.join(OUT, 'lib/downloadRequests.js'))
+  await_(async () => {
+    //? listened for in here, as the block runs: the joins above run before this and tell every list then listening
+    const heard = []
+    const lists = []
+    const stopLists = R.onDownloadsChanged(() => lists.push('list'))
+    const stop = R.onDownloadAsked(() => heard.push('page'))
+    const stopOther = R.onDownloadAsked(() => heard.push('other'))
+    let answer = null
+    const unhandle = R.handleDownloadRequests(() => new Promise((resolve, reject) => { answer = { resolve, reject } }))
+    const queued = R.requestDownload({ any: 'body' })
+    await Promise.resolve()
+    check('nobody is told while deadwax hasn\'t answered', heard, [])
+    answer.resolve({ status: 'ok', job_id: 3 })
+    const got = await queued
+    check('queued: the caller has deadwax\'s answer, and every listener is told once', [got, heard], [{ status: 'ok', job_id: 3 }, ['page', 'other']])
+    stop()
+    const refusedAsk = R.requestDownload({ any: 'body' })
+    answer.reject(new Error('already downloading from bob'))
+    let refused = null
+    await refusedAsk.catch((caught) => { refused = caught.message })
+    check('refused: the caller still has deadwax\'s words, the page is told too (its line may have changed), and one that stopped listening isn\'t',
+      [refused, heard], ['already downloading from bob', ['page', 'other', 'other']])
+    check('...and no downloads list is told to ask again: the pending row is the hook\'s own', lists, [])
+    stopLists()
+    stopOther()
+    unhandle()
   })
 }
 

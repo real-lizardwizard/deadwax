@@ -237,7 +237,7 @@ With VoiceOver, each outcome is read out as it comes - "4 sources.", "Nothing fo
 **When I tap Get** (Settings → Getting albums) can be **Pick the best source for me** instead of the
 default, **Show me the sources**. Then a Get takes the top card itself - in best-match order,
 through the chips (your quality floor, unless you change them while it searches), and only when it
-scores 75 or more - queues it, and switches to Requests. When nothing qualifies it shows the cards,
+scores 75 or more - queues it and closes the sheet, leaving you on the page you were on (a line at the top says it's on its way; it is in Requests). When nothing qualifies it shows the cards,
 with a line saying why: "No close match that passes your filters - choose a source yourself." (none
 scores 75% or more and passes the chips) - or, when no source was found at all, only the empty list's own line. It never picks for a pressing you already have, whole or in part, or that is already
 downloading, whole or in part: held or downloading whole shows its box, as above, and a part held or
@@ -498,8 +498,8 @@ rather than joined.
   coming from, its format and quality as their folder showed it when it was picked, as a source
   card's Quality says it ("FLAC 24/96", "MP3 320k"; just the format, read off its files' names, when
   deadwax wasn't told more) and how far it has got - and **Join this download**. Joining puts it in
-  your Requests too: one download, everyone who asked waiting for it. In the sheet it then switches
-  to Requests, as a Get does; on the album's page the line says it's yours. If the copy is below your
+  your Requests too: one download, everyone who asked waiting for it. In the sheet it then closes,
+  as after a Get, leaving you on the page you were on; on the album's page the line says it's yours. If the copy is below your
   quality floor (Settings → Getting albums), or its folder doesn't say whether it meets it, the box says
   so ("Its quality isn't known, so it may be below your quality floor …") - getting a copy of your
   own instead isn't offered yet. A Get that reaches deadwax just as

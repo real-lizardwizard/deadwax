@@ -272,7 +272,10 @@ address (`http://your-server:8080/`) opens the app too: that address sends the b
   **Format**, **Availability**), each with what it measures beside it, and the edition words in the
   folder's name. **Lossless**, **24-bit**, **Starts now**, **Complete albums only** and the sort narrow the list,
   and **Search again** under it opens the query to edit. The search is scored by Settings' **Format**.
-  A card's **Get** queues it and switches to Requests, where it already shows. With **Pick the best
+  A card's **Get** queues it and closes the sheet, and you stay where you were - the album's page, or
+  Search's results - so the next album is one tap away. A line at the top says **Third is on its way - it's in
+  Requests**, the Requests tab's count goes up at once, and the album's page says the download is yours
+  (until 2.1.75 a Get switched to Requests). With **Pick the best
   source for me** in Settings, Get queues the best match itself when one scores 75 or more under your
   quality floor (never for the album as a whole, with no tracklist to judge by).
   [Downloading](downloading.md#choosing-a-source) has every state of the sheet.
@@ -1155,7 +1158,7 @@ still shows them, since turned upright it's a phone.)
   **choose another pressing and the sources are searched again for it**, keeping the filters you set
   and never picking one for you (even with **Pick the best source for me**) - and go back and open
   the same album again with the panel still open, and they're searched for the pressing it shows. A
-  card's **Get** queues it and shows Requests, as on a phone. The close button, or Escape while
+  card's **Get** queues it and closes the panel, the page staying as it is, as on a phone. The close button, or Escape while
   you're in the panel, closes it.
 - **Where the panel goes**: from 1280 pixels wide it's a third column and the page makes room for
   it; between 1024 and 1279 it lies over the right of the page, which there isn't room to share. One

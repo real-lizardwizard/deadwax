@@ -15,7 +15,7 @@ import { announceAlbumsFiled } from '../lib/libraryEvents'
 import { latestOnly } from '../lib/latest'
 import { albumEdit, asksQueueSummary as summaryAsked, careParts, gets as getsAlbums, managing as managingOf } from '../lib/permissions'
 import { navidromeChecks } from '../lib/navidromeCheck'
-import { arrivingCards, asksAgain, requestsView, stallsOn, watchingOf, type RequestRow } from '../lib/requestsView'
+import { arrivingCards, asksAgain, gotWords, requestsView, stallsOn, watchingOf, type RequestRow } from '../lib/requestsView'
 import { MB_PREFIX, artistPageId } from '../lib/artistPage'
 import { pinOf, type AlbumPinTarget } from '../lib/pins'
 import { newShelf } from '../lib/myLibrary'
@@ -179,10 +179,12 @@ function usePageShown(): boolean {
  * a page over it, Now Playing, the sheet) and calls the lookup off, and openSources refuses while
  * Now Playing is open, the backstop (review). A source's Get - or a pick made for you - asks for the
  * download in the tap through the one downloads hook here (its pending row is up from that call),
- * and `gotten` closes the sheet with no focus given back and shows Requests at its root. The album
- * page is told whether it is what shows (its tab current, the sheet closed, the app in front), so
- * what it says is already here of a pressing is asked again as you come back to it - after a Get,
- * or a download cancelled in Requests.
+ * and `gotten` closes the sheet with focus given back to the Get, leaving what was behind it in front
+ * (2.1.75 - until then it showed Requests at its root): the app's notice says it is on its way, and
+ * the Requests badge counts it. The album page is told whether it is what shows (its tab current, the
+ * sheet closed, the app in front), so what it says is already here of a pressing is asked again as you
+ * come back to it - a download cancelled in Requests - and (2.1.75) once deadwax has answered a Get or
+ * a Join made beside it (lib/downloadRequests.ts onDownloadAsked, onDownloadsChanged).
  *
  * Artists (2.0.0-player.17): an artist's page (openArtist) is pushed on the tab showing, from Search's
  * artist rows and top result, Library > Artists, the artist on both album pages, and Info's artist
@@ -688,11 +690,15 @@ export function App() {
     setArtistOpen(false)
   }, [])
   const closeSources = useCallback(() => setSourcesOpen(false), [])
-  //? a download asked for from the sheet: it goes - focus going nowhere it would land - and Requests shows
+  //? a download asked for from the sheet: it goes, and what was behind it stays in front - the album's page, or
+  //? Search's results under a row's Get chip - with focus back on the Get that opened it, as a close gives it.
+  //? (2.1.75; James, 5 Dec 2026: "Stay on the page" - until then Requests showed at its root.) The app's notice
+  //? says what happened, since the sheet has gone; the Requests tab's badge counts it from the tap
+  const gettingNow = useRef<GetRequest | null>(null)
+  gettingNow.current = getting
   const gotten = useCallback(() => {
-    sourcesOpener.current = null
     setSourcesOpen(false)
-    router.root('requests')
+    sayPins(gotWords(gettingNow.current?.release.album ?? ''))
   }, [])
 
   //? What each sheet gives focus back to as it closes, taken in the tap that opened it: the button
