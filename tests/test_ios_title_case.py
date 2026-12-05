@@ -56,8 +56,9 @@ TITLE_ONCE = [
     ("EQ/EQPagePieces.swift", "struct EQCheckedGroup", "Text(legend.titled)"),
     ("EQ/EQScreen.swift", "struct EQButtonWords", "Text(words.titled)"),
     ("Mac/Components/MacColumnList.swift", "struct MacColumnList", "Text(columns[index].title.titled)"),
-    # the column headings drawn by hand, outside MacColumnList: Requests', Search's and the Event log's
-    ("Mac/Requests/MacRequestsPage.swift", "private func header(", "Text(RequestColumns.title(column).titled)"),
+    # the column headings drawn by hand, outside MacColumnList: Search's and the Event log's
+    #? (U6c-1) Requests' no more: its table is on the shared list, its headings MacColumnList's (above), handed
+    #? RequestColumns.title through MacListColumn - a titled site still (tests/fixtures/ios_titled_sites.txt)
     ("Mac/Search/MacSearchPage.swift", "private func header(", "Text(SearchTable.title(column).titled)"),
     ("Mac/Manage/MacEventLogPage.swift", "private struct MacLogHeader", "Text(EventLog.columns[index].titled)"),
     ("Mac/Components/MacFolderTabs.swift", "struct MacFolderTabs", "Text(words(tab).titled)"),
@@ -568,7 +569,8 @@ HELPERS = {
     "Root/MacSidebarView.swift": [("heading", None), ("foldHead", "words")],
     "EQ/EQPresetsScreen.swift": [("group", None)],
     "Mac/Manage/MacNeedsALook.swift": [("popUp", "words")],
-    "Mac/Requests/MacRequestsPage.swift": [("groupLine", None)],
+    #? (U6c-1) Requests' groupLine gone with its own table: its headings titled once as its lines are made
+    #? (MacRequestsPage.headed, a `.titled` site), MacColumnList drawing them as given
     "Artist/ArtistImagesSheet.swift": [("AnotherPictureLink", "words")],
 }
 

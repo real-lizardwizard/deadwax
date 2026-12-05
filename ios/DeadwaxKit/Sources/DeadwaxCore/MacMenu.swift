@@ -201,10 +201,15 @@ public enum MacMenu {
         public var choices: [Choice]
         /// A width or a hidden column kept: Reset Columns has something to put back.
         public var kept: Bool
+        /// (U6c-1, App Design's answer 5 of 5 Dec) Default Order, under Reset Columns: nil on a list whose default order
+        /// has a column, or that has no order (no item - every list but Requests); else whether another order is the
+        /// order now, so Default Order has something to put back (false: dimmed, the default the order).
+        public var defaultOrder: Bool?
 
-        public init(choices: [Choice], kept: Bool) {
+        public init(choices: [Choice], kept: Bool, defaultOrder: Bool? = nil) {
             self.choices = choices
             self.kept = kept
+            self.defaultOrder = defaultOrder
         }
     }
 
@@ -293,6 +298,8 @@ public enum MacMenu {
         case previousAlbum, nextAlbum
         // (U5a) View > Columns' last item, under its columns' ticks
         case resetColumns
+        // (U6c-1) and under it, on a list whose default order has no column (Requests'), Default Order
+        case defaultOrder
         // (U6a) what ⌘1-⌘4 and ⌘[ ⌘] do outside the album editor (`doing`): the app's four sections in the tabs' order,
         // then Back and Forward - none a key of its own: each is drawn as the item whose key it rides
         case librarySection, searchSection, requestsSection, settingsSection
@@ -461,6 +468,9 @@ public enum MacMenu {
         /// (U5a) View's submenu of the list in front's columns, and its last item - the header's right-click's too.
         public static let columns = "Columns"
         public static let resetColumns = "Reset Columns"
+        /// (U6c-1) Under it on a list whose default order has no column: the default put back - the header's right-click's
+        /// too.
+        public static let defaultOrder = "Default Order"
         /// (U6a) View's ⌘[ and ⌘] outside the album editor, as Finder and Safari word them: within the section showing.
         public static let goBack = "Back"
         public static let goForward = "Forward"
@@ -502,7 +512,7 @@ public enum MacMenu {
         case .nextAlbum: return Shortcut(.character("]"), .command)
         case .shuffle, .repeatOff, .repeatAll, .repeatOne, .autoplay: return nil
         case .smallRows, .mediumRows, .largeRows: return nil
-        case .resetColumns: return nil
+        case .resetColumns, .defaultOrder: return nil
         //? (U6a) none of their own: each is drawn as the item it rides (`doing`), with that item's key - ⌘1-⌘4 the
         //? editor's tabs' and ⌘[ ⌘] its steps', so no key is ever two items'
         case .librarySection, .searchSection, .requestsSection, .settingsSection, .goBack, .goForward: return nil
@@ -593,6 +603,13 @@ public enum MacMenu {
         return (items, item(.resetColumns, state))
     }
 
+    /// (U6c-1, App Design's answer 5 of 5 Dec) View > Columns' Default Order, under Reset Columns: only while the list in
+    /// front's default order has no column (Requests') - dimmed while that default is its order - else none.
+    public static func defaultOrder(_ state: State) -> Item? {
+        guard state.columns?.defaultOrder != nil else { return nil }
+        return item(.defaultOrder, state)
+    }
+
     /// (U5a) View > Columns can be used: a list that offers hiding in front, the tabs drawn and Now Playing not over
     /// them.
     public static func columnsOpen(_ state: State) -> Bool {
@@ -660,6 +677,7 @@ public enum MacMenu {
         case .biggerRows: return Words.biggerRows
         case .smallerRows: return Words.smallerRows
         case .resetColumns: return Words.resetColumns
+        case .defaultOrder: return Words.defaultOrder
         //? (U6a) the tabs' own words, as the tab bar and the sidebar name them
         case .librarySection: return MacSidebar.Words.library
         case .searchSection: return SearchWords.title
@@ -732,6 +750,8 @@ public enum MacMenu {
         case .biggerRows, .smallerRows: return rowSize(after: command, from: state.rowSize) != nil
         //? (U5a) the list in front's, while it has anything kept to put back
         case .resetColumns: return columnsOpen(state) && state.columns?.kept == true
+        //? (U6c-1) the list in front's, while another order is its order
+        case .defaultOrder: return columnsOpen(state) && state.columns?.defaultOrder == true
         //? (U6a) never while the editor's page holds their keys, its album come or not (H1) - a menu drawn a moment before
         //? it came does nothing - and, as
         //? Settings… and Find, with the tabs drawn and no sheet over them; the section showing too (it switches to

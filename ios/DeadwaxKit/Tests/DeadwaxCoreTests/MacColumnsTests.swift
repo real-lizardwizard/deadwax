@@ -299,6 +299,46 @@ import Testing
                                     mosts: MacColumns.mosts(Self.album)) == [46, 400, 60, 76, 44])
     }
 
+    @Test func everyOtherListKeepsNoFlexibleWidthAndItsLeastTotalIsAsBefore() {
+        // (U6c-1's fix round, App Design's 2 of 5 Dec) only a list that scrolls sideways (`holdsName`, Requests') keeps
+        // its flexible name's width as it was let go. Every other list's drags and adjusts keep no flexible column's
+        // points - so its least is its fixed columns as kept and its leasts, the sum as it was before the fix - and
+        // `holdsName` adds the name's width alone, nothing else, (its second fix) only while `scrolling`: not scrolling,
+        // it keeps what every other list keeps
+        for columns in [Self.albums, Self.album, Self.tags, Self.top, Self.discography] {
+            let drags = MacColumns.drags(columns)
+            let leasts = MacColumns.leasts(columns, grow: 0)
+            let mosts = MacColumns.mosts(columns)
+            let name = MacColumns.name(columns)
+            for total in [300.0, 700, 1400] {
+                let base = MacColumns.widths(columns, kept: MacColumns.Kept(), total: total, grow: 0)
+                for rule in drags.indices where drags[rule] {
+                    for by in [-300.0, -40, 40, 300] {
+                        let moved = MacColumns.dragged(base, rule: rule, by: by, leasts: leasts, mosts: mosts)
+                        let kept = MacColumns.keeping(moved, rule: rule, of: columns, into: MacColumns.Kept())
+                        let flexible = Set(columns.filter { $0.width == .flexible }.map(\.key))
+                        #expect(flexible.isDisjoint(with: kept.points.keys), "\(columns.map(\.key)) \(rule) \(by)")
+                        let before = columns.indices.reduce(0.0) { (sum: Double, index: Int) -> Double in
+                            sum + (MacColumns.fixed(columns[index], kept: kept)
+                                   ?? MacColumns.least(columns, at: index, grow: 0))
+                        }
+                        #expect(MacColumns.leastTotal(columns, kept: kept, grow: 0) == before,
+                                "\(columns.map(\.key)) \(rule) \(by)")
+                        var held = MacColumns.keeping(moved, rule: rule, of: columns, into: MacColumns.Kept(),
+                                                      holdsName: true, scrolling: true)
+                        if let name, [rule, rule + 1].contains(name), columns[name].width == .flexible {
+                            #expect(held.points[columns[name].key] == max(moved[name], leasts[name]))
+                            held.points[columns[name].key] = nil
+                        }
+                        #expect(held == kept, "\(columns.map(\.key)) \(rule) \(by)")
+                        #expect(MacColumns.keeping(moved, rule: rule, of: columns, into: MacColumns.Kept(),
+                                                   holdsName: true) == kept, "\(columns.map(\.key)) \(rule) \(by)")
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: answer 4 - the fit
 
     @Test func withNothingKeptTheFitIsMacTablesAsBefore() {

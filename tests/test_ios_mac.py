@@ -451,6 +451,8 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  "case .autoplay:\n            player.setAutoplay(!player.autoplay)",
                  # (U5a) View > Columns' Reset Columns: the list in front's own store
                  "case .resetColumns:\n            MacRefresh.shared.columnsInFront?.reset()",
+                 #? (U6c-1, App Design's answer 5) and Default Order under it, the list in front's own - Requests'
+                 "case .defaultOrder:\n            MacRefresh.shared.columnsInFront?.defaultOrder()",
                  # (U6a) Find to the page's own Find, else the sidebar's search, as before
                  "case .find:\n            if let find = MacRefresh.shared.findInFront {\n                find()\n"
                  "            } else {\n                navigation.find()\n            }",
@@ -484,6 +486,9 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                      "releaseTab", "tagsTab", "artworkTab", "lyricsTab", "deleteTab", "previousAlbum", "nextAlbum",
                      #? (U5a, answer 7) View > Columns' last item, under its divider
                      "resetColumns",
+                     #? (U6c-1, App Design's answer 5) and under it, on a list whose default order has no column
+                     #? (Requests'), Default Order
+                     "defaultOrder",
                      #? (U6a, answers 6 and 7) the sections on ⌘1-⌘4, and Back and Forward on ⌘[ ⌘] - the editor's
                      #? items' keys, drawn in their place with no editor in front (MacMenu.doing)
                      "librarySection", "searchSection", "requestsSection", "settingsSection", "goBack", "goForward"]

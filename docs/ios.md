@@ -382,15 +382,18 @@ menus and keys, and these differences.
   lights the tile, and a double-click there opens nothing; a dimmed album (not on this Mac while deadwax can't be
   reached) doesn't light in Grid, though List lights it. With VoiceOver on, a tile's action opens its album or artist,
   as before. **Under the pointer** a list's row lights faintly - never the lit one, never a disc's or a group's
-  heading; Search's and Requests' tables, the event log and Library care's tables don't light yet - as do the
+  heading; Search's table, the event log and Library care's tables don't light yet - as do the
   sidebar's rows and a tile's name; a button's face lifts a shade (never one that's on, like Info's while its panel is
   open, nor a dimmed one); the player's keys, the Grid | List switch and the headings don't change. A row (or a button)
-  scrolled out from under a still pointer should not stay lit - check 960 - and the row then under the pointer lights
-  as the pointer moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a song's, an album's
-  artist in Albums and Downloaded, in any list, or on a Grid tile - and its whole name shows, however narrow its
-  column. Grid or List is kept on this Mac, apart from the phone's. How many albums (or artists) and songs (or
-  albums - each counted
-  once) are listed, and "1 selected", are in the status bar along the foot. **Playlists** is a list in columns too:
+  scrolled out from under a still pointer should not stay lit - check 960 - nor should one when the rows of a list in
+  its own box change under a still pointer (Find narrowing them, a download arriving or finishing in Requests), and
+  the row then under the pointer lights as the pointer moves. On an artist's page, whose lists run down the page,
+  a row arriving under a still pointer while the page is still loading can leave the old row lit until the pointer
+  moves. **Rest the pointer on a name** - an album's, an artist's, a playlist's, a
+  song's, an album's artist in Albums and Downloaded, in any list, or on a Grid tile, and in Requests a download's
+  artist and who it's from - and its whole name shows, however narrow its column. Grid or List is kept on this Mac,
+  apart from the phone's. How many albums (or artists) and songs (or albums - each counted once) are listed, and "1
+  selected", are in the status bar along the foot. **Playlists** is a list in columns too:
   **Playlist**, **Songs**, **Length**, **Whose** ("Yours", the owner's name, or "From a file"), **Changed** (Last
   played's words) and **On This Mac** (a chip once it's downloaded, else how far its download has got) - yours first,
   then those shared with you, then those from files, until you click a heading. On a page too narrow for them all, Whose and Changed are left
@@ -538,7 +541,7 @@ and adds deadwax's:
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
 | **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front - and in Edit album, its foot's own button, named as it is: **Apply** on Release, **Apply to 3 Tracks** on Tags (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
 | **Edit** | **Find** ⌘F: the cursor in the page's own Find, its words selected, on a page that has one - Albums, Artists, Playlists, Downloaded, the Event log, Library care's Narrow to, and Edit album's Find folders; on any other page (Requests too), the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
-| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line: dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there, or another Library page from the sidebar; each section keeps its own, nothing is kept after you quit, sign out or someone else signs in, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front - its album shown or still coming - the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
+| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line - and on Requests **Default Order** under that (see Sorting from the headings below): dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there, or another Library page from the sidebar; each section keeps its own, nothing is kept after you quit, sign out or someone else signs in, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front - its album shown or still coming - the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
 Format has nothing of deadwax's in it (there's nothing to format), and there's no deadwax Help (no Mac help book:
@@ -672,16 +675,22 @@ The rest of the differences:
   columns beside its line, each at the width it had when you let go - so even in a squeezed list the line stays within
   a few points of where you let it go - and a column the window squeezed that you didn't drag is never kept at its
   squeezed width. **Hiding a column**:
-  on Albums, Artists, Playlists, Downloaded, an album's songs, a playlist's songs and an artist's Albums, right-click
-  the headings for every titled column but the name, each ticked while it shows - untick one to hide it, the others
-  taking its room - then **Reset Columns** under a line. **View > Columns** has the same for the list on the page in
+  on Albums, Artists, Playlists, Downloaded, an album's songs, a playlist's songs, an artist's Albums and Requests,
+  right-click the headings for every titled column but the name, each ticked while it shows - untick one to hide it,
+  the others taking its room - then **Reset Columns** under a line. **View > Columns** has the same for the list on
+  the page in
   front. **Reset Columns** puts that list's widths back and shows every column it hid - only that list's, and never
   its order; it's dimmed while there's nothing to put back. The other lists - Edit album's Tags and Release, the
   folder lists, Needs a look, Get's tracklist, People - size their columns too, and their right-click has Reset
   Columns alone. On Playlists, Whose and Changed left out for room aren't offered - in the right-click or View >
-  Columns - until there's room for them again. With VoiceOver on, each heading is read
-  on its own, and a column that sizes can be widened or narrowed 10 points at a time with VoiceOver's adjust (as a
-  slider's).
+  Columns - until there's room for them again. **Requests**' table is one of these lists since 5 Dec: its lines drag
+  (never beside its buttons), and every column but Album and the buttons hides. Narrower than its columns, it doesn't
+  squeeze them: it scrolls sideways, headings and rows together, the headings staying put as the rows scroll down -
+  so beside the side panel it scrolls, and hiding From and Speed makes it fit. While the table is scrolling sideways,
+  a drag of the line beside Album keeps Album as wide as you let it go. Where the table fits its page, Album takes
+  whatever room the other columns leave. A column you widen stays that wide, so a narrower window may then scroll.
+  With VoiceOver on, each heading is read on its own, and a column that sizes can be widened or narrowed 10 points at
+  a time with VoiceOver's adjust (as a slider's).
 - **Sorting from the headings.** On Albums, Artists, Playlists, Downloaded (each tab) and an artist's Albums, click
   any titled column's heading to sort the list by it; click it again for the other way, and again to go back. A
   column's first click is A to Z for words, **Most First** for Songs, Albums and Plays, **Largest First** for Size,
@@ -700,13 +709,20 @@ The rest of the differences:
   says it ("Songs, Most First") and has it as a last item under a line, ticked, with nothing above it ticked;
   choosing any item above it - the one chosen before too - goes back to that. **Recently Added** and **Most Played**
   have no column, so no arrow.
+  On **Requests**, **Album**, **Artist** and **From** sort within each heading: Downloading, Waiting, Needs Attention
+  and Done keep their order and no download leaves its heading - only the rows under each are put in order. Progress
+  and Speed don't sort. Requests starts in its own order (each heading's as deadwax lists it), which has no column, so
+  no arrow; **Default Order**, under Reset Columns in the headings' right-click and in View > Columns, puts it back, and
+  is dimmed while it's the order. A download moves in an order only when its words do (its source, when it moves to
+  another) - never as its progress or speed changes - and one arriving under a heading lands in its place there. The
+  purple **Another Source** is the first one drawn, whatever the order.
   Downloaded starts on On This Mac, Coming First, and Playlists on Whose, Yours First - the orders they always had.
   Every order is kept on this Mac, after you quit and whoever signs in. The rest of the page follows the list: the
   Grid's tiles are in the same order, ↑ and ↓ move through it, and the lit row stays lit and is brought into view -
   except on an artist's page, which stays where it is. A column hidden, or left out for room, keeps its order without
   its arrow. While its column is hidden, an order no Sort pop-up on the page says - this Mac's own on an artist's
-  Albums with no Sort showing, any but the one they start with on Downloaded and Playlists - is named at the end of the
-  status bar: "Sorted by Size, largest first". The other lists - an album's or a playlist's songs, Top Songs,
+  Albums with no Sort showing, any but the one they start with on Downloaded, Playlists and Requests - is named at the
+  end of the status bar: "Sorted by Size, largest first". The other lists - an album's or a playlist's songs, Top Songs,
   Your Most Played, Edit album's lists, Get, Needs a look and People - don't sort from their headings. With VoiceOver
   on, a heading that sorts is read as a heading and a button, the sorted one with its order ("sorted, newest first").
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
@@ -2601,15 +2617,15 @@ reads as it did before). On a card still downloading, waiting or needing attenti
 
 VoiceOver hears all of it with the card, in the order it's drawn.
 
-**On the Mac**, the table keeps its columns. A download's **Progress** has its time left after its files ("3 of 11
-· 6 min left" - cut short first where the column is narrow, whole when you hold the pointer over it). Under a row's
-cells, as part of the row - one selection, one stripe - a note, from the album's name to the end of the Speed column,
-wrapped whole: deadwax's message in grey, and on a row needing attention the next source ("Next: sofaking · MP3 320 ·
-91% - A weaker match: …"). A message that is why it stopped, or begins with it, is the note, in red, and Progress
-says nothing for that row. A row with neither is as tall as before. Select a downloading, waiting or refused row and a
-line above the status bar reads "Dummy · Portishead · from glassbeads · FLAC 16/44.1 · 318 MB · 2nd try · Earlier:
-blueberry_jam" - nothing with no row selected, or a Done one. Each row's quality and size are in its help (hold the
-pointer over the album) and in what VoiceOver hears of it.
+**On the Mac**, the table keeps its columns. A download's **Progress** has its time left after its files ("3 of 11 ·
+6 min left" - cut short first where the column is narrow, whole when you hold the pointer over it). Under a row's
+cells, as part of the row - one selection, one stripe - a note, from the album's name to the end of the Speed column
+(or of the last column before the buttons, with Speed hidden), wrapped whole: deadwax's message in grey, and on a row
+needing attention the next source ("Next: sofaking · MP3 320 · 91% - A weaker match: …"). A message that is why it
+stopped, or begins with it, is the note, in red, and Progress says nothing for that row. A row with neither is as tall
+as before. Select a downloading, waiting or refused row and a line above the status bar reads "Dummy · Portishead ·
+from glassbeads · FLAC 16/44.1 · 318 MB · 2nd try · Earlier: blueberry_jam" - nothing with no row selected, or a Done
+one. Each row's quality and size are in its help (hold the pointer over the album) and in what VoiceOver hears of it.
 
 With logins on, a row says who else is waiting for it: "Someone else asked for it too" - and, for an admin, who
 ("Asked by you and ethan", or "Nobody is waiting for this any more").
@@ -9952,7 +9968,8 @@ and an artist's Albums hide their columns too - from a right-click on the headin
 - **905 Hide a column.** **Not done yet.** Right-click Albums' headings: **Artist**, **Year** and **Songs**, each
   ticked, then a line and **Reset Columns**. Untick Year: it goes, and Album takes the room. Open **View > Columns**:
   the same ticks, Year unticked. Tick Year back from there: it returns at its width. On a page with no such list -
-  Requests or Search - View > Columns is dimmed. On Playlists, hide Songs: it goes, and comes back from View > Columns.
+  Search (Requests had none either until its table moved onto the shared list: 967) - View > Columns is dimmed. On
+  Playlists, hide Songs: it goes, and comes back from View > Columns.
   On an artist's page View > Columns has its Albums' columns. Click **Get** on an album nobody holds: on Get's page
   View > Columns is dimmed - the artist's Albums under it aren't reached - and Back brings their columns back. On an
   album's page, rest the pointer on the Plays | Length line, right-click and untick Length: no line in the headings is
@@ -10191,10 +10208,14 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
   Grid tile's name, and over a lifted button on a page that scrolls (it lets its lift go, and lifts again as the
   pointer moves). Say if a row stays lit after it has scrolled away - then the honest fallback is that it clears as
   the pointer next moves. Then with a row lit, change View > Row Size, click a column heading to sort, and press ↓
-  until the list scrolls: the row that lit lets go each time. Two are **not** handled, and are asked here plainly:
-  type in Find so the rows under a still pointer change, and resize the window so Albums' Grid reflows under a still
-  pointer - say whether a row or a tile's name stays lit until the pointer moves (it may: nothing tells the light the
-  rows moved).
+  until the list scrolls: the row that lit lets go each time. Then rest the pointer on a row of Albums in List and
+  type in Find so the rows under the still pointer change: the row that lit lets go too (any change of the rows of a
+  list in its own box lets it go now). Two are **not** handled, and are asked here plainly: resize the window so
+  Albums' Grid reflows under a still pointer - say whether a tile's name stays lit until the pointer moves (it may:
+  nothing tells the light the tiles moved); and open an artist's page and rest the pointer on a row of its albums,
+  Top Songs or Most Played while the page is still loading - when a row arrives above it, the old row can stay lit
+  until the pointer moves (those lists run down the page, with no box of their own to hear their rows change). Say
+  if it does.
 - **961 Grid selects.** **Not done yet.** Albums in Grid. Click an album's name: it's lit as drawn - its name and
   artist in purple on the lit row's purple, its cover's edge purple - Info shows it, the status bar says "1 selected",
   and the toolbar's Play plays it once its songs have come. Double-click the name: the album opens, once (Back
@@ -10211,12 +10232,13 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
 - **964 Rows and buttons light.** **Not done yet.** Move the pointer down Albums in List: each row lights faintly as
   the pointer passes, the stripes showing again behind it - never the lit row, never a disc's or a group's heading (an
   album's discs). The same on Artists, Playlists, Downloaded, an album's songs, a playlist, an artist's lists, Get's
-  tracklist, Edit album's folders, Release and Tags, Needs a look and People, on the sidebar's rows and pins (not its
-  Library, Pinned, Playlists and Manage headings, not the row you're on) and on a Grid tile's name (not its cover).
-  **Not yet lit**, and as before: Search's table, Requests' table, the event log and Library care's tables, and the
-  side panel's Queue - say if any of them lights. The toolbar's buttons, a dialog's and a sheet's - the purple and the
-  red too - lift a shade under the pointer; a dimmed one doesn't, and a toolbar button that's on (Queue, Lyrics, Info
-  with its panel open) keeps its look. The player's keys, Grid | List and the column headings don't change. A tile
+  tracklist, Edit album's folders, Release and Tags, Needs a look and People, Requests' table (since its table moved
+  onto the shared list: 967), on the sidebar's rows and pins (not its Library, Pinned, Playlists and Manage headings,
+  not the row you're on) and on a Grid tile's name (not its cover). **Not yet lit**, and as before: Search's table,
+  the event log and Library care's tables, and the side panel's Queue - say if any of them lights. The toolbar's
+  buttons, a dialog's and a sheet's - the purple and the red too - lift a shade under the pointer; a dimmed one
+  doesn't, and a toolbar button that's on (Queue, Lyrics, Info with its panel open) keeps its look. The player's keys,
+  Grid | List and the column headings don't change. A tile
   still shows its ▶ as before.
 - **965 Tooltips.** **Not done yet.** Narrow Albums' Album column until a title is cut short and rest the pointer on
   it: the whole title shows. The same on its Artist column, Artists, Playlists, Downloaded (both tabs, and the Albums
@@ -10230,6 +10252,104 @@ clearing), how a tooltip and VoiceOver meet, and how a double-click lands on a t
   the Mac). The same on Artists' Grid. Move VoiceOver through a list's rows: say if a title is read twice (the
   tooltip read as a hint). On Green Anole, then on Ethan's phone (or "not done yet"): the Library's Grid, its tiles,
   every button and every page are as before - nothing lights, nothing selects.
+
+#### Requests on the shared list (967-981)
+
+Requests' table on the Mac is now the list every other Mac list is: its column lines drag, its columns hide, Album,
+Artist and From sort within each heading, its rows light under the pointer, and typing, Escape and a click under the
+rows work as they do on Albums (see **Columns** and **Sorting from the headings** in [The Mac app](#the-mac-app), and
+**On the Mac** in [Requests](#requests)). Any deadwax; the Mac on macOS 15 or later; an account with Get albums; a
+window 1280 wide or more. Before starting, get a few albums so there's something under each heading: two or three
+downloading or waiting (from different people, so From differs), one needing attention with **Another Source** on it
+(two if you can), and two or three done. **Not verified anywhere yet**: none of this has run on a Mac - the builds
+compile and the tests read the source, but how the table scrolls sideways, and how its rows light while downloads
+come and go, are only seen on James's Mac.
+
+- **967 Drag and hide.** **Not done yet.** On Requests, drag the line between Artist and From: both change width as
+  you drag, and stay where you let go; no line drags beside the buttons. Right-click the headings: **Artist**,
+  **From**, **Progress** and **Speed**, each ticked, then a line, **Reset Columns** and **Default Order** (dimmed).
+  Untick Speed: it goes and Album takes the room. Open **View > Columns**: the same, Speed unticked, and **Default
+  Order** under Reset Columns, dimmed. Tick Speed back from there: it returns. **Reset Columns** puts the widths back
+  and shows every column. Quit and reopen: a width you dragged and a column you hid are as you left them.
+- **968 Sort within each heading.** **Not done yet.** Click **Album**: an arrow up on it, and under each heading -
+  Downloading, Waiting, Needs Attention, Done - the rows are in A to Z order of the album; the headings stay in their
+  order and no download moves to another heading. Click it again: Z to A, the arrow down. Again: A to Z. The same on
+  **Artist** and on **From** (a row with no source yet is last both ways). Click **Progress** and **Speed**: nothing
+  changes, and no arrow. Say if any row lands under a heading it isn't.
+- **969 Default Order.** **Not done yet.** Sorted by Album, right-click the headings: **Default Order** is no longer
+  dimmed. Choose it: the arrow goes and the rows are back in Requests' own order. It's dimmed again. Sort by Artist,
+  then choose **View > Columns > Default Order**: the same. On any other page (Albums, a playlist, Downloaded) the
+  headings' right-click and View > Columns have no Default Order.
+- **970 The status bar names a hidden order.** **Not done yet.** Sort by From, then hide From: the status bar ends
+  with "Sorted by From, A to Z" after the counts. Show From again: it's gone (the arrow says it). Choose Default
+  Order with From hidden: nothing is named.
+- **971 The order lasts.** **Not done yet.** Sort by Artist, Z to A. Quit deadwax and open it again: Requests is
+  still by Artist, Z to A, the arrow on Artist. Sign out and in as someone else: the same (it's this Mac's). On the
+  phone, Requests is as it always was.
+- **972 The purple Another Source.** **Not done yet.** With two rows needing attention that offer **Another Source**,
+  in Requests' own order: the first one's button is purple, the other's plain. Sort by Album so the other comes first
+  under Needs Attention: now its button is the purple one - always the topmost drawn. With All | Active | Done on
+  Done, none is purple (none is shown).
+- **973 Rows light, and let go as downloads come and go.** **Not done yet.** Move the pointer down Requests: each row
+  lights faintly as the pointer passes - never the selected row, never a heading - its note under it lit with it.
+  Rest the pointer on a downloading row and wait while it downloads: it stays lit while its progress and speed move,
+  and nothing jumps under the pointer. When a download arrives, or one finishes and moves to Done, the lit row lets
+  go; move the pointer a little and the row now under it lights. Sorted by From, a row whose source changes (one
+  needing attention, after **Another Source**) moves within its heading to its new place - that's expected, since its
+  source changed, never as its progress moves. Say if anything else moves under a still pointer (in Requests' own
+  order and sorted by Album), or if a row stays lit after the rows moved.
+- **974 The selection stays on its download.** **Not done yet.** Click a downloading row: it's selected and the line
+  above the status bar says who and where from. Wait until it finishes and moves under Done: it's still the selected
+  row, in its new place (the line above the status bar goes, as it does for a Done row). The same sorted by Album.
+  Choose Active while a Done row is selected: it's let go.
+- **975 The note under its row.** **Not done yet.** On a row needing attention with a note ("Next: …", or why it
+  stopped in red): the note is under the row's cells, inside the row - on its stripe, in the selection's purple when
+  it's selected, lit with it under the pointer, dimmed with it while it's being cancelled. It runs from the album's
+  name to the end of the Speed column, wrapped whole; hide Speed and it runs to the end of Progress. A row with no
+  note is as tall as the others. Change **View > Row Size**: the rows grow (Small 34 with a 22 cover, as before),
+  the note still under its cells.
+- **976 Sideways beside the panel.** **Not done yet.** In a window 1280 wide, open the side panel (Info, ⌘I):
+  Requests doesn't squeeze its columns - it scrolls sideways, the headings and the rows together, and scrolling down
+  keeps the headings put. Scroll sideways over a lit row: it lets go. Hide From and Speed, and widen the window (to
+  about 1410) or hide the sidebar (⌃⌘S): it fits, with nothing to scroll. Close the panel: it fits in 1280 with every
+  column shown, as before.
+- **977 Everything as before.** **Not done yet.** A row's buttons do what they did: Cancel (asking first with Confirm
+  before cancelling on), Leave, **Another Source**, **Same Source Again** in its •••, a done row's **Play** (it plays
+  at once, in the click) and **Open**. Its right-click has the same actions. Double-click a done row (away from its
+  buttons): its album opens; Return opens the selected done row; on any other row neither does anything.
+  Double-click a done row's cover: the cover opens, and the album doesn't open behind it (850). ↑ ↓ Home End
+  move the selection; type "ok" quickly and the first album starting so is selected; Escape lets it go, and so does a
+  click on the empty space under the last row. The toolbar (Search Soulseek, All | Active | Done, Clear Done) and the
+  status bar's counts and speed are as before. Rest the pointer on a cut-short artist or source: its whole words show.
+- **978 VoiceOver.** **Not done yet.** With VoiceOver on (⌘F5): each heading is read on its own (Album, Artist,
+  From sorting, read as buttons), and each row is one element read as before - everything it shows, who asked and
+  which try - with its actions (Cancel, Another Source, Play, Open, Show Cover Full Screen) in VoiceOver's actions.
+  A done row is read as a button and VO-Space opens it. On a row that isn't done (downloading, waiting, needing
+  attention), VO-Space: say what it does now - it should do nothing, as the row isn't a button - and whether, before
+  this build, VO-Space on such a row ever selected it (it may have, through the click the row took then). If it did
+  and you miss it, say so.
+- **979 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): Requests is as
+  before - the cards, their order, their buttons, the purple Another Source on the one the board marks - nothing on
+  a phone changes.
+- **980 The line beside Album stays where it's let go, and widening Album in a wide window doesn't make a narrower
+  one scroll.** **Not done yet.** At Small (**View > Row Size**), in a window 1280 wide with the side panel open (Info,
+  ⌘I), so Requests scrolls sideways. Drag the line between Album and Artist about 40 to the right and let go: it stays
+  where you let it go - Album wider, Artist narrower - and the table is no narrower for it (it scrolls as far, or a
+  little further); it doesn't jump back. Drag it back to the left as far as it goes: Album stops at its narrowest and
+  the line stays there. Then with VoiceOver on (⌘F5), find Album's heading and adjust it wider, as **Sidebar width**
+  adjusts (921): the line moves 10 points a step and stays. Close the panel: Album fills what's left. Now make the
+  window as wide as the screen, the panel still closed, so Requests doesn't scroll, and drag the same line about 40
+  to the right, then about 40 back to the left: each time the line stays where you let it go. Make the window 1280
+  wide again: Requests fits with no sideways scroll, and with the panel open it scrolls no further than it did at
+  the start - not hundreds of points. Last, make the window as wide as the screen again and widen Artist: drag the
+  line between Album and Artist about 40 to the left. Then narrow the window slowly until Requests scrolls sideways:
+  it starts to scroll about 40 points sooner than before, Artist's 40. That is the app doing what it should - a
+  column you widen stays that wide, so a narrower window may then scroll. Say if the line ever jumps back after you
+  let go, or if a narrower window scrolls further than the columns you widened account for.
+- **981 Dragging a line while scrolled sideways.** **Not done yet.** With the side panel open as in 980, scroll
+  Requests sideways part of the way, then drag the line between Artist and From (or From and Progress) slowly
+  across. Say what happens: does the line stay under the pointer as you drag? Does the table itself move sideways
+  while you drag - or does only the line move? Let go: does the line stay where you let it go?
 
 ## What it can't do yet
 

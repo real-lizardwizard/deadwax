@@ -252,6 +252,7 @@ struct TitleCaseTableTests {
         ("MacDownloaded.title", Device.allCases.flatMap { (d: Device) in MacDownloaded.Tab.allCases.flatMap { (t: MacDownloaded.Tab) in MacDownloaded.Column.allCases.map { MacDownloaded.title($0, tab: t, device: d) } } }),
         ("MacMenu.Words.columns", [MacMenu.Words.columns]),
         ("MacMenu.Words.controls", [MacMenu.Words.controls]),
+        ("MacMenu.Words.defaultOrder", [MacMenu.Words.defaultOrder]),
         ("MacMenu.Words.repeatMenu", [MacMenu.Words.repeatMenu]),
         ("MacMenu.Words.resetColumns", [MacMenu.Words.resetColumns]),
         ("MacMenu.Words.rowSize", [MacMenu.Words.rowSize]),

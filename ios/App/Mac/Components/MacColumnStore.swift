@@ -68,6 +68,12 @@ final class MacColumnsFront: MacColumnsMenu {
     let page = MacRefresh.Page()
     /// Its lines on screen now - a list in a box of its own has one, the box.
     @ObservationIgnored private var lines: Set<String> = []
+    /// (U6c-1, App Design's answer 5) Its Default Order, under Reset Columns: nil on a list whose default order has a
+    /// column, or no order (every list but Requests); else whether another order is the order now - observed, so View >
+    /// Columns' item dims as the default comes back.
+    private(set) var defaultOffered: Bool?
+    /// What Default Order does: the list's own, its header's right-click's - told with it each time the list draws.
+    @ObservationIgnored private var putBack: (() -> Void)?
 
     nonisolated init() {}
 
@@ -79,8 +85,21 @@ final class MacColumnsFront: MacColumnsMenu {
         if self.words != words { self.words = words }
     }
 
+    /// (U6c-1) Its Default Order as it's drawn now: whether it's offered and to be put back (nil: none), and what puts it
+    /// back - changed only when it did, as `told`.
+    func toldOrder(_ offered: Bool?, put: (() -> Void)?) {
+        if defaultOffered != offered { defaultOffered = offered }
+        putBack = put
+    }
+
     var menu: MacMenu.Columns {
-        MacColumns.menu(columns, words: words, kept: MacColumnStore.shared.kept(list))
+        var menu = MacColumns.menu(columns, words: words, kept: MacColumnStore.shared.kept(list))
+        menu.defaultOrder = defaultOffered
+        return menu
+    }
+
+    func defaultOrder() {
+        putBack?()
     }
 
     func toggle(_ key: String) {

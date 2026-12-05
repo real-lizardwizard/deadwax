@@ -155,8 +155,9 @@ def test_every_mac_list_reads_the_size_chosen():
     for name in (COLUMN_LIST, ALBUMS, ARTISTS, PLAYLISTS, ALBUM, REQUESTS):
         assert READER in bare(source(name)), name
     # MacColumnList's rows - Albums', Artists', an album's songs, Playlists', a playlist's songs
+    #? (U6c-1, App Design's answer 2) - and Requests', at its own height where it asks one (`rowHeight`)
     columns = flat(bare(source(COLUMN_LIST)))
-    assert ".frame(height: CGFloat(rowSize.rowHeight))" in columns
+    assert ".frame(height: CGFloat(rowHeight ?? rowSize.rowHeight))" in columns
     heading = flat(body(bare(source(COLUMN_LIST)), "private func heading("))
     assert "MacLook.groupRowHeight" in heading and "rowSize" not in heading, "a heading's row keeps its 26"
     for name in (ALBUMS, ARTISTS, PLAYLISTS, ALBUM, PLAYLIST):
@@ -177,11 +178,14 @@ def test_every_mac_list_reads_the_size_chosen():
     assert "let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))" in album
     assert "let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))" in album
     # Requests' table: its row, its cover, and the album's least at the size
+    #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") on the shared list: its row's height and its
+    #? cover's growth handed to it (`rowHeight`, `coverGrowth`), which lays the columns out with the album's least grown
+    #? by that cover's growth, as RequestColumns.width(total, size:) grew it (MacRequestsListTests'
+    #? theLeastItIsLaidOverIsRequestsOwnAndAHiddenColumnGivesItsRoomUp)
     requests = flat(bare(source(REQUESTS)))
-    assert ".frame(height: CGFloat(rowSize.requestRowHeight))" in requests
+    assert "rowHeight: rowSize.requestRowHeight, coverGrowth: rowSize.requestCoverGrowth," in requests
     assert ".frame(width: CGFloat(rowSize.requestCover), height: CGFloat(rowSize.requestCover))" in requests
-    assert "RequestColumns.widths(total, size: rowSize)" in requests
-    assert requests.count("RequestColumns.width(total, size: rowSize)") == 2
+    assert "let grow = coverGrowth ?? rowSize.coverGrowth" in flat(bare(source(COLUMN_LIST)))
     assert "RequestColumns.width(total)" not in requests and "RequestColumns.widths(total)" not in requests
     # the meter keeps its height and its words: legible at every size
     assert "rowSize" not in flat(body(bare(source(REQUESTS)), "private func progressCell("))
@@ -236,13 +240,17 @@ REQUEST_CELLS = {
 def test_a_row_is_one_height_the_size_chosen():
     # A row's height is one frame, the size chosen's: a second after it - Small's, a number - would win, whatever the
     # first says. MacColumnList's row (every list but Requests) and Requests' own.
+    #? (U6c-1, answer 2) MacColumnList's row is Requests' too now: Row Size's, or the list's own where it asks one -
+    #? still one frame; the note under the cells (`below`) is under that frame, never inside it
     line = bare(body(bare(source(COLUMN_LIST)), "private func line("))
-    assert heights(line) == ["height: CGFloat(rowSize.rowHeight)"], heights(line)
-    row = bare(body(bare(source(REQUESTS)), "private func rowLine("))
-    assert heights(row) == ["height: CGFloat(rowSize.requestRowHeight)"], heights(row)
+    assert heights(line) == ["height: CGFloat(rowHeight ?? rowSize.rowHeight)"], heights(line)
+    assert "rowHeight: rowSize.requestRowHeight," in flat(bare(source(REQUESTS)))
+    below = body(bare(source(COLUMN_LIST)), "private struct MacRowBelow")
+    assert heights(below) == [], heights(below)
     # and nothing in a cell sets one: a cell as tall as it likes would stretch the row, or sit off its middle
-    cell = body(bare(source(REQUESTS)), "private func cell<")
-    assert calls(cell, ".frame") == ["width: width, alignment: alignment"], calls(cell, ".frame")
+    #? (U6c-1) Requests' cells through the shared list's, its own cell() only choosing what each column draws
+    cell = body(bare(source(REQUESTS)), "@ViewBuilder private func cell(")
+    assert calls(cell, ".frame") == ["maxWidth: .infinity, alignment: .trailing"], calls(cell, ".frame")
     for name, covers in CELLS.items():
         drawn = body(bare(source(name)), "private func cell(")
         assert heights(drawn) == covers, (name, heights(drawn))
@@ -295,12 +303,9 @@ def test_the_header_and_a_headings_row_keep_their_heights_at_every_size():
     assert "rowSize" not in header
     heading = body(columns, "private func heading(")
     assert heights(heading) == ["height: CGFloat(MacLook.groupRowHeight)"] and "rowSize" not in heading
+    #? (U6c-1) Requests' header and headings are the shared list's now: it draws none of its own
     requests = bare(source(REQUESTS))
-    header = body(requests, "private func header(")
-    assert heights(header) == ["maxHeight: .infinity", "height: CGFloat(MacLook.headerHeight)"], heights(header)
-    assert "rowSize" not in header
-    group = body(requests, "private func groupLine(")
-    assert heights(group) == ["height: CGFloat(DWLook.here.groupRowHeight)"] and "rowSize" not in group
+    assert "private func header(" not in requests and "private func groupLine(" not in requests
     assert number(core("MacLook.swift"), "headerHeight") == 24
 
 
@@ -317,22 +322,21 @@ def test_a_rows_words_sit_in_its_middle():
     # the foot (tests/test_ios_readout_rows.py holds every readout beside words to the baseline)
     assert calls(line, "HStack") == ["alignment: .firstTextBaseline, spacing: 0"], calls(line, "HStack")
     # - (U5a) each cell as wide as its column is drawn (MacColumnFit)
+    #? (U6c-1, answer 2) the height the list's own where it asks one (Requests')
     assert calls(line, ".frame") == ["width: CGFloat(fit.width(index)), alignment: .leading",
-                                     "height: CGFloat(rowSize.rowHeight)",
+                                     "height: CGFloat(rowHeight ?? rowSize.rowHeight)",
                                      "maxWidth: .infinity, alignment: .leading"], calls(line, ".frame")
     for name in CELLS:
         drawn = body(bare(source(name)), "private func cell(")
         assert off_centre(drawn) == [], (name, off_centre(drawn))
         assert "maxHeight" not in drawn and "minHeight" not in drawn, name
+    #? (U6c-1) Requests' row is MacColumnList's line now (above); its cell() chooses what each column draws, every one
+    #? leading across but the buttons', trailing, and centred up and down - and the note under the cells leads
     requests = bare(source(REQUESTS))
-    row = body(requests, "private func rowLine(")
-    assert off_centre(row) == [] and calls(row, "HStack") == ["alignment: .firstTextBaseline, spacing: 0"], off_centre(row)
-    # every column's cell through cell(), leading or trailing across and centred up and down
-    placed = calls(row, "cell")
-    assert len(placed) == 6 and all(not OFF_CENTRE.search(args) for args in placed), placed
-    assert sorted({args.split("alignment: ")[1] for args in placed if "alignment: " in args}) == [".trailing"], placed
-    cell = body(requests, "private func cell<")
-    assert "alignment: Alignment = .leading" in flat(cell) and off_centre(cell) == [], off_centre(cell)
+    cell = body(requests, "@ViewBuilder private func cell(")
+    assert off_centre(cell) == [] and calls(cell, ".frame") == ["maxWidth: .infinity, alignment: .trailing"], cell
+    below = body(bare(source(COLUMN_LIST)), "private struct MacRowBelow")
+    assert off_centre(below) == [] and calls(below, "VStack") == ["alignment: .leading, spacing: 0"], below
     for opening in REQUEST_CELLS:
         drawn = body(requests, opening)
         assert off_centre(drawn) == [], (opening, off_centre(drawn))
@@ -359,8 +363,9 @@ def test_a_downloads_meter_sits_in_the_rows_middle():
     assert "alignment" not in downloading.replace("HStack(alignment: .firstTextBaseline, spacing: 8)", "HStack(spacing: 8)")
     assert flat(downloading).count("DWMeter(fraction: row.progress / 100)") == 1
     # the cell it sits in is centred too (test_a_rows_words_sit_in_its_middle), and so is the row
-    row = flat(body(bare(source(REQUESTS)), "private func rowLine("))
-    assert "cell(widths[3]) { progressCell(row) }" in row
+    #? (U6c-1) the shared list's cell, its column's
+    cell = flat(body(bare(source(REQUESTS)), "@ViewBuilder private func cell("))
+    assert "case .progress: progressCell(row)" in cell
 
 
 def test_a_short_window_keeps_properties_on_the_page():
@@ -419,12 +424,11 @@ def test_the_row_selected_stays_in_view_as_the_size_changes():
     assert (".onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in guard let selected else { return } "
             "pointer.clear() proxy.scrollTo(selected) }") in columns
     assert ".id(row.id)" in columns
+    #? (U6c-1) Requests' the shared list's now - the page keeps no scroll view of its own
     requests = flat(bare(source(REQUESTS)))
-    assert (".onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in if let selected { "
-            "proxy.scrollTo(MacTable.Line<String>.row(selected)) } }") in requests
+    assert ".onChange(of: rowSize)" not in requests and "ScrollViewReader" not in requests
     # inside each list's ScrollViewReader, beside its own selection's
-    for code, opening in ((bare(source(COLUMN_LIST)), "ScrollViewReader {"),
-                          (bare(source(REQUESTS)), "ScrollViewReader {")):
+    for code, opening in ((bare(source(COLUMN_LIST)), "ScrollViewReader {"),):
         reader_ = flat(body(code, opening))
         assert reader_.count(".onChange(of: rowSize)") == 1 and ".onChange(of: selected)" in reader_
 

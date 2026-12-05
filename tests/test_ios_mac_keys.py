@@ -62,13 +62,15 @@ def mac_files() -> dict:
 
 #? App Design's answer 1: a selection picked to act on or to read about lets go - Albums, Artists, Playlists, Downloaded
 #? (both tabs), an album's songs, a playlist's - and the artist page's three lists and Search's and Requests' tables, each
-#? through its own page (below). Never a list whose selection is what the page beside it shows or edits: Edit an album's
+#? through its own page (below) - (U6c-1) Requests' since through the shared list, as the others. Never a list whose selection is what the page beside it shows or edits: Edit an album's
 #? folders, Needs a look, People - and the builder's own finds of that kind, said in the notes: Get's tracklist (the album
 #? you don't have: its selection the song the page was opened from), Release's tracks (Edit album's Release tab, which
 #? selects nothing) and Tags' (ticks, untouched).
 LETS_GO = {"Mac/Library/MacAlbumsPage.swift": 1, "Mac/Library/MacArtistsPage.swift": 1,
            "Mac/Library/MacPlaylistsPage.swift": 1, "Mac/Settings/MacDownloadedPage.swift": 2,
-           "Mac/Album/MacPlaylistPage.swift": 1, "Mac/Album/MacAlbumPage.swift": 1}
+           "Mac/Album/MacPlaylistPage.swift": 1, "Mac/Album/MacAlbumPage.swift": 1,
+           #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") Requests' table, on the shared list now
+           "Mac/Requests/MacRequestsPage.swift": 1}
 NEVER = ("Mac/Edit/MacFolderList.swift", "Mac/Manage/MacNeedsALook.swift", "Mac/Manage/MacPeoplePage.swift",
          "Mac/Edit/MacReleaseTab.swift", "Mac/Edit/MacTagsTab.swift", "Mac/Search/MacGetPage.swift")
 #? answer 3: every list with a words column names its rows - the "never" lists too, Get's among them, where it moves the
@@ -83,7 +85,9 @@ NAMED = {"Mac/Library/MacAlbumsPage.swift": ["(album: IndexAlbum) -> String in a
          "Mac/Edit/MacFolderList.swift": ["(album: ScanAlbum) -> String in album.album.isEmpty ? album.path : album.album"],
          "Mac/Manage/MacNeedsALook.swift": ["(row: NeedsLook.DrawnRow) -> String in NeedsLook.title(row.album)"],
          "Mac/Manage/MacPeoplePage.swift": ["(person: PeoplePerson) -> String in person.name"],
-         "Mac/Search/MacGetPage.swift": ["(line: Line) -> String in line.title"]}
+         "Mac/Search/MacGetPage.swift": ["(line: Line) -> String in line.title"],
+         #? (U6c-1) Requests' on the album's title, as its own type to select read it
+         "Mac/Requests/MacRequestsPage.swift": ["(row: RequestRow) -> String in row.title"]}
 
 
 def test_only_a_selection_picked_to_act_on_lets_go():
@@ -104,15 +108,15 @@ def test_only_a_selection_picked_to_act_on_lets_go():
         assert all("letsGo:" not in call for call in calls(APP / name)), name
         assert ".macLetsGo(" not in code(APP / name), name
     # the lists on a page that draws them itself: the artist page's three (one hold for the three, as its keys are one
-    # page's), Search's and Requests' tables - each always
+    # page's) and Search's table - each always
+    #? (U6c-1) Requests' table no more: the shared list's own, through `letsGo: true` (LETS_GO)
     artist = flat(code(APP / "Mac/Artist/MacArtistPage.swift"))
     assert (".macLetsGo(true, holding: selected != nil || selectedTop != nil || selectedMost != nil) { letGo() }"
             in artist)
     assert "private func letGo() { selected = nil selectedTop = nil selectedMost = nil }" in artist
     assert ".macLetsGo(true, holding: table.selected != nil) { table.selected = nil }" in flat(
         code(APP / "Mac/Search/MacSearchPage.swift"))
-    assert ".macLetsGo(true, holding: selected != nil) { selected = nil }" in flat(
-        code(APP / "Mac/Requests/MacRequestsPage.swift"))
+    assert ".macLetsGo(" not in code(APP / "Mac/Requests/MacRequestsPage.swift")
     # every MacColumnList but those: as before, its selection never Escape's
     columns = flat(code(COLUMN_LIST))
     assert ".macLetsGo(letsGo, holding: selected != nil) { selected = nil }" in columns
@@ -200,9 +204,9 @@ def test_a_plain_click_on_the_ground_lets_go_and_gives_the_list_the_keyboard():
     search = flat(code(APP / "Mac/Search/MacSearchPage.swift"))
     assert ".background { MacListGround { groundClicked() } }" in search
     assert "private func groundClicked() { focused = true table.selected = nil }" in search
+    #? (U6c-1) Requests' ground the shared list's now, through `letsGo: true` - the page draws none of its own
     requests = flat(code(APP / "Mac/Requests/MacRequestsPage.swift"))
-    assert ".background { MacListGround { groundClicked() } }" in requests
-    assert "private func groundClicked() { tableFocused = true selected = nil }" in requests
+    assert "MacListGround" not in requests and "groundClicked" not in requests
     artist = flat(code(APP / "Mac/Artist/MacArtistPage.swift"))
     assert (".frame(minHeight: CGFloat(tall), alignment: .top) .background { MacListGround { groundClicked() } }"
             in artist)
@@ -242,9 +246,12 @@ def test_type_to_select_moves_the_selection_as_the_arrows_do():
             and "private func typed(_ characters: String, held: MacMenu.Modifiers, in order: [String]) -> "
                 "KeyPress.Result {" in search)
     assert "SearchTable.names($0, online: reachability.online)" in search
+    #? (U6c-1) Requests' type to select the shared list's now, on the album's title (`named`, NAMED) - the page
+    #? keeps no word or key handler of its own
     requests = flat(code(APP / "Mac/Requests/MacRequestsPage.swift"))
-    assert "let names = keys.map { (key: String) -> String in rows[key]?.title ?? \"\" }" in requests
-    assert "if case .moved(let now) = MacListKeys.typed(typed, in: keys, names: names) { selected = now }" in requests
+    assert "named: { (row: RequestRow) -> String in row.title }," in requests
+    for gone in ("MacListKeys.typed(", ".typeSelects", "MacTypedWord"):
+        assert gone not in requests, gone
     artist = flat(code(APP / "Mac/Artist/MacArtistPage.swift"))
     assert ("guard let table = keysFor, let typed = word.typed(characters, held: held) else { return .ignored } "
             "if case .moved(let now) = MacListKeys.typed(typed, in: ids(table), names: names(table)) "

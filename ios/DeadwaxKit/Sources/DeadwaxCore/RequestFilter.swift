@@ -261,8 +261,13 @@ public enum RequestColumns {
     /// the end of the Speed column, a cell's 10 short of it - every column but the buttons'.
     public static func noteWidth(_ widths: [Double], size: MacRowSize) -> Double {
         let before = widths.prefix(Column.allCases.count - 1).reduce(0, +)
-        return max(0, before - noteLeading(size) - 10)
+        return max(0, before - noteLeading(size) - noteTrailing)
     }
+
+    /// (U6c-1) The note's room after its words: a cell's 10, short of the buttons - on the shared list (MacColumnList's
+    /// `below`, laid as wide as the columns shown before the buttons: a column hidden gives its room up), `noteLeading`
+    /// before the words and this after them make `noteWidth` with every column shown.
+    public static let noteTrailing: Double = 10
 
     /// (U2c) Under the note, before the row's rule.
     public static let noteBelow: Double = 9         // drawn: Requests .note padding-bottom
@@ -272,6 +277,19 @@ public enum RequestColumns {
     public static let selectedSide: Double = 10     // drawn: Requests selected line padding 10px
 
     // MARK: the row's buttons
+
+    /// (U6c-1 - App Design's answer 6 of 5 Dec) The one Another source in the accent on the Mac: the first row under
+    /// Needs attention offering it as the table DRAWS its lines - in the order chosen from the header, within its heading
+    /// - so the solid button is always the topmost one. In the board's own order the very row the board marks
+    /// (`RequestRow.NextPeer.primary`, the phone's, untouched). nil where none is drawn (a filter without Needs attention,
+    /// no row offering it).
+    public static func primary(_ lines: [MacTable.Line<String>], rows: [String: RequestRow]) -> String? {
+        for line in lines {
+            guard case .row(let key) = line, let row = rows[key] else { continue }
+            if row.section == .attention, row.nextPeer != nil { return key }
+        }
+        return nil
+    }
 
     /// A download's Cancel - Leave where it only withdraws your request (VoiceOver: RequestWords.cancelLabel).
     public static func cancel(_ row: RequestRow) -> String { row.cancelWords.leaves ? "Leave" : "Cancel" }

@@ -174,6 +174,33 @@ public enum MacListOrders {
         }
     }
 
+    /// (U6c-1) A list under headings in a Mac-only order within each heading (Requests'): every heading where it was,
+    /// and each run of rows under one put in `direction`'s order of their facts (`facts`, asked once a run, for its rows
+    /// in the order they have now) - ties, and missing values last, as `order` keeps them. No row ever moves to another
+    /// heading.
+    public static func withinHeadings<ID: Hashable & Sendable>(_ lines: [MacTable.Line<ID>], direction: Direction,
+                                                               facts: ([ID]) -> [Fact]) -> [MacTable.Line<ID>] {
+        var sorted: [MacTable.Line<ID>] = []
+        var run: [ID] = []
+        func close() {
+            guard !run.isEmpty else { return }
+            let held = run
+            sorted += order(facts(held), direction).map { (at: Int) -> MacTable.Line<ID> in .row(held[at]) }
+            run = []
+        }
+        for line in lines {
+            switch line {
+            case .group:
+                close()
+                sorted.append(line)
+            case .row(let id):
+                run.append(id)
+            }
+        }
+        close()
+        return sorted
+    }
+
     /// A Mac-only order's rows kept between a page's draws (its `@State`): made again only when what they were made
     /// from or the order changes (`Key` - the answer, what's typed, the order) - never as the page is drawn. `sorts`
     /// counts the times they were made, for the tests.
@@ -487,6 +514,57 @@ public enum MacListOrders {
                     return .number(ms)
                 case MacAlbumFacts.PlaylistColumn.onDevice.rawValue: return .group(onDevice(playlist.id))
                 default: return .group(0)
+                }
+            }
+        }
+    }
+
+    // MARK: Requests (U6c-1)
+
+    /// (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)"; u6c-build.md, App Design's answers 4-6 of 5 Dec)
+    /// Requests (MacRequestsPage): Album, Artist and From sort within each heading - the headings keep the board's order
+    /// (Downloading, Waiting, Needs attention, Done) and no row leaves its own - and Progress and Speed never sort. The
+    /// default is the board's own order, which has no column: nothing kept, no arrow, and Default Order (the header's
+    /// right-click, View > Columns) dimmed. No third-click rule: a click on a sorted column is its reverse, as on every
+    /// list. A poll moves nothing: an album's words and its artist never change under its row, and its source only as
+    /// it moves to another (a retry, or the server moving a damaged copy on) - never with its progress or speed.
+    public enum Requests {
+        public static let kinds: [String: Kind] = [RequestColumns.Column.album.rawValue: .text,
+                                                   RequestColumns.Column.artist.rawValue: .text,
+                                                   RequestColumns.Column.from.rawValue: .text]
+        /// Where the order is kept on this Mac - "" for the default.
+        public static let storageKey = "deadwax-mac-requests-order"
+
+        /// The order kept: nil - the board's own - for nothing kept, or anything unreadable (Progress, Speed, a value
+        /// mistyped).
+        public static func order(_ saved: String) -> Sorted? {
+            read(saved, kinds: kinds)
+        }
+
+        /// The rows' facts in a column, as the cells draw them: the album's words (its title, with its edition), the
+        /// artist, the source - missing for a request no source has taken yet, last whichever way the order runs.
+        public static func facts(_ rows: [RequestRow], key: String) -> [Fact] {
+            rows.map { (row: RequestRow) -> Fact in fact(row, key: key) }
+        }
+
+        /// One row's fact in a column.
+        public static func fact(_ row: RequestRow, key: String) -> Fact {
+            switch key {
+            case RequestColumns.Column.album.rawValue: return .words(row.title)
+            case RequestColumns.Column.artist.rawValue: return .words(row.artist)
+            case RequestColumns.Column.from.rawValue: return .words(row.from)
+            default: return .group(0)
+            }
+        }
+
+        /// The table's lines (RequestFilter.lines) in `sorted`'s order within each heading - as they are for nil, the
+        /// board's own. `rows`: every row by its key (a key with no row has nothing to say, last).
+        public static func lines(_ lines: [MacTable.Line<String>], rows: [String: RequestRow],
+                                 by sorted: Sorted?) -> [MacTable.Line<String>] {
+            guard let sorted else { return lines }
+            return withinHeadings(lines, direction: sorted.direction) { (keys: [String]) -> [Fact] in
+                keys.map { (key: String) -> Fact in
+                    rows[key].map { (row: RequestRow) -> Fact in fact(row, key: sorted.key) } ?? .words(nil)
                 }
             }
         }

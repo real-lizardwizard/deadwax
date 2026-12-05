@@ -589,10 +589,19 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? 4 Dec) The box re-pinned on purpose: `pointer.clear()` before each of its three `proxy.scrollTo` (a selection brought
 #? into view, Row Size, a header's sort) - rows the list moves itself send no scroll event, so the pointer's light lets go
 #? there; nothing else in the box changed (its pin before, 9980d2d35046ae04; test_ios_mac_pointer.py's
-#? test_a_row_the_list_moves_itself_lets_go holds the three).
+#? test_a_row_the_list_moves_itself_lets_go holds the three). (Requests on the shared list, U6c-1, 5 Dec) The box and
+#? the row's drawing re-pinned on purpose, the header and a heading untouched. The box: `pointer.clear()` first in its
+#? `.onChange(of: layout.ids)` - every list's, App Design's answer 10: rows that come, go or move with no scroll (Find
+#? narrowing, a new answer) let the pointer's light go, MacHover writing only while a row is lit - and
+#? `.modifier(MacListSideways(laid: scrollsAtLeast ? fit.total : nil, ...))`, the content itself on every list that
+#? asks no `scrollsAtLeast` (its pin before, 97b6518024ce93e1). The row's drawing: its height `rowHeight ??
+#? rowSize.rowHeight`, then `.modifier(MacRowBelow(asked: below != nil, ...))` and `.modifier(MacRowDims(dims:
+#? dimmed?(row)))` - each the content itself, and View > Row Size's height, on every list that asks no `rowHeight`,
+#? `below` or `dimmed` (its pin before, ff26b972843f21d2). Only Requests asks any of them (the loop below), and each
+#? hook's default was mutated in turn and caught (the commit says by which test).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
-COLUMN_LIST_PARTS = {"box": "97b6518024ce93e1", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
-                     "line": "ff26b972843f21d2"}
+COLUMN_LIST_PARTS = {"box": "1ce8671c1435fd79", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
+                     "line": "866679aa6ceb25ea"}
 
 
 def column_list_parts(text: str) -> dict:
@@ -628,6 +637,18 @@ def test_every_other_list_draws_as_before():
     # never Escape's or its ground's, and no Find hands it anything
     assert ("var named: ((Row) -> String)? = nil " in columns and "var letsGo = false " in columns
             and "var focusAsked = 0 " in columns)
+    #? (U6c-1) and five more, each nothing unless a page asks it - Requests' alone: no height of its own is Row
+    #? Size's, no growth of its own every list's, nothing below a row's cells, no sideways scroll, nothing dimmed
+    assert ("var rowHeight: Double? = nil " in columns and "var coverGrowth: Double? = nil " in columns
+            and "var below: ((Row, Bool) -> AnyView?)? = nil " in columns and "var scrollsAtLeast = false " in columns
+            and "var dimmed: ((Row) -> Bool)? = nil " in columns)
+    for modifier, nothing in (("MacListSideways", "if let laid {"), ("MacRowBelow", "if asked {"),
+                              ("MacRowDims", "if let dims {")):
+        part = body(columns, "private struct " + modifier + ": ViewModifier {")
+        assert part.endswith("} else { content } } }"), modifier
+        assert nothing in part, modifier
+    #? (U6c-1, answer 15) and a voice is a button unless it says it isn't - every list's that asks one but Requests'
+    assert "var button = true " in body(columns, "struct MacRowVoice {")
     assert "let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on " in columns
     for path in sorted((APP / "Mac").rglob("*.swift")):
         name = str(path.relative_to(APP))
@@ -648,8 +669,20 @@ def test_every_other_list_draws_as_before():
             if name == "Mac/Manage/MacNeedsALook.swift":
                 assert "voice:" in call and "controls:" not in call and "flow:" not in call, name
                 continue
+            #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") Requests' table asks two of the first
+            #? four: its row read as one (RequestSpoken.row, its actions its buttons' - a button only where it opens) and
+            #? its buttons' column a control, so a double-click there is theirs - and the U6c-1 hooks, the only list that
+            #? asks any of them
+            if name == "Mac/Requests/MacRequestsPage.swift":
+                assert "voice:" in call and "controls: [Self.buttonsColumn]," in call, name
+                assert "flow:" not in call and "ticks:" not in call, name
+                for hook in ("rowHeight:", "coverGrowth:", "below:", "scrollsAtLeast: true,", "dimmed:"):
+                    assert hook in call, hook
+                continue
             assert "voice:" not in call and "flow:" not in call and "ticks:" not in call, name
             assert "controls:" not in call or name == "Mac/Album/MacAlbumPage.swift", name
+            for hook in ("rowHeight:", "coverGrowth:", "below:", "scrollsAtLeast:", "dimmed:"):
+                assert hook not in call, (name, hook)
 
 
 def test_the_macs_lists_are_lazy_rows_of_the_pages_own_scroll_view():
