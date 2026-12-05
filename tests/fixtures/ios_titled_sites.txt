@@ -411,11 +411,11 @@ Mac/Artist/MacArtistPage.swift | current) { ArtistManageWords.moveItem($0) } | t
 Mac/Artist/MacArtistPage.swift | words | table: MacListOrders.foot
 Mac/Artist/MacArtistPage.swift | words | component
 Mac/Artist/MacArtistPage.swift | words | helper
-Mac/Components/MacColumnList.swift | MacMenu.Words.defaultOrder | table: MacMenu.Words.defaultOrder
-Mac/Components/MacColumnList.swift | MacMenu.Words.resetColumns | table: MacMenu.Words.resetColumns
-Mac/Components/MacColumnList.swift | columns[index].title | component
-Mac/Components/MacColumnList.swift | columns[index].title | component
-Mac/Components/MacColumnList.swift | columns[index].title | component
+Mac/Components/MacColumnHeader.swift | MacMenu.Words.defaultOrder | table: MacMenu.Words.defaultOrder
+Mac/Components/MacColumnHeader.swift | MacMenu.Words.resetColumns | table: MacMenu.Words.resetColumns
+Mac/Components/MacColumnHeader.swift | columns[index].title | component
+Mac/Components/MacColumnHeader.swift | columns[index].title | component
+Mac/Components/MacColumnHeader.swift | columns[index].title | component
 Mac/Components/MacFolderTabs.swift | words(tab) | component
 Mac/Components/MacGroupBox.swift | legend | component
 Mac/Edit/MacAlbumEditor.swift | AlbumInfoWords.done | table: AlbumInfoWords.done

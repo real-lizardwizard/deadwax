@@ -18,6 +18,8 @@ APP = IOS / "App"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
+HEADER = "Mac/Components/MacColumnHeader.swift"
+SEARCH = "Mac/Search/MacSearchPage.swift"
 ALBUMS = "Mac/Library/MacAlbumsPage.swift"
 ARTISTS = "Mac/Library/MacArtistsPage.swift"
 PLAYLISTS = "Mac/Library/MacPlaylistsPage.swift"
@@ -185,7 +187,8 @@ def test_every_mac_list_reads_the_size_chosen():
     requests = flat(bare(source(REQUESTS)))
     assert "rowHeight: rowSize.requestRowHeight, coverGrowth: rowSize.requestCoverGrowth," in requests
     assert ".frame(width: CGFloat(rowSize.requestCover), height: CGFloat(rowSize.requestCover))" in requests
-    assert "let grow = coverGrowth ?? rowSize.coverGrowth" in flat(bare(source(COLUMN_LIST)))
+    #? (U6c-2) in the shared header's fit, where the list's fit moved line for line
+    assert "let grow = coverGrowth ?? rowSize.coverGrowth" in flat(bare(source(HEADER)))
     assert "RequestColumns.width(total)" not in requests and "RequestColumns.widths(total)" not in requests
     # the meter keeps its height and its words: legible at every size
     assert "rowSize" not in flat(body(bare(source(REQUESTS)), "private func progressCell("))
@@ -298,7 +301,8 @@ def test_each_lists_cover_is_one_size_the_size_chosen():
 def test_the_header_and_a_headings_row_keep_their_heights_at_every_size():
     # The header strip is 24 and a heading's row 26 at every size (MacLook's): the rows grow, never the strip over them
     columns = bare(source(COLUMN_LIST))
-    header = body(columns, "private func header(")
+    #? (U6c-2) the header the shared one's (MacColumnHeader), moved there line for line - Search's table's too
+    header = body(bare(source(HEADER)), "    func header(")
     assert heights(header) == ["maxHeight: .infinity", "height: CGFloat(MacLook.headerHeight)"], heights(header)
     assert "rowSize" not in header
     heading = body(columns, "private func heading(")
@@ -306,6 +310,10 @@ def test_the_header_and_a_headings_row_keep_their_heights_at_every_size():
     #? (U6c-1) Requests' header and headings are the shared list's now: it draws none of its own
     requests = bare(source(REQUESTS))
     assert "private func header(" not in requests and "private func groupLine(" not in requests
+    #? (U6c-2) Search's strip is the shared header too: it draws none of its own (its headings, MacSearchGroupLine,
+    #? its own drawing's, as they were)
+    search = bare(source(SEARCH))
+    assert "private func header(" not in search and search.count("head.header(fit)") == 1
     assert number(core("MacLook.swift"), "headerHeight") == 24
 
 

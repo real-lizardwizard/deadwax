@@ -25,6 +25,7 @@ APP = IOS / "App"
 DW = IOS / "design" / "dw.css"
 POINTER = APP / "Mac" / "Components" / "MacPointer.swift"
 COLUMN_LIST = APP / "Mac" / "Components" / "MacColumnList.swift"
+SEARCH_PAGE = APP / "Mac" / "Search" / "MacSearchPage.swift"
 SIDEBAR = APP / "Root" / "MacSidebarView.swift"
 BUTTON = APP / "Look" / "DWButtonStyle.swift"
 TILES = APP / "Library" / "LibraryTiles.swift"
@@ -295,6 +296,41 @@ def test_a_row_the_list_moves_itself_lets_go():
     # written only while a row is lit: a change of rows under no lit row writes nothing, so redraws nothing
     clear = flat(body(bare(POINTER), "func clear()"))
     assert clear == "func clear() { if key != nil { key = nil } }"
+
+
+#? (U6c-2 - notes/ios.md "Search's columns (U6c-2)"; App Design's answer 1 (a) of 5 Dec) Search's table keeps its own
+#? drawing of its rows (SearchContent, the phone's) and takes the shared list's row ground: its own MacHover (the
+#? table's, MacSearchTable.pointer), told by each row and read only by MacRowGround - never the row selected, never a
+#? heading - and let go wherever the table moves its rows itself, as the shared list's is
+def test_searchs_rows_light_and_let_go_as_the_shared_lists_do():
+    page = bare(SEARCH_PAGE)
+    table = flat(body(page, "@MainActor @Observable final class MacSearchTable"))
+    assert "let pointer = MacHover()" in table
+    row = flat(body(page, "struct MacSearchRow<Name: View>: View"))
+    ground = row[row.index(".background {"):row.index(".overlay(alignment: .bottom)")]
+    # the selected look as before; the pointer's ground in the stripe's place - the stripe kept for a row drawn
+    # outside the table (none on the Mac today: every MacSearchRow is the table's)
+    assert ground == (".background { if on { Rectangle() .fill(DWPalette.selbg) .overlay(Rectangle().strokeBorder("
+                      "DWPalette.selbd, lineWidth: 1)) } else if let table { MacRowGround(key: id, striped: striped, "
+                      "hover: table.pointer) } else if striped { MacPalette.rowStripe } } "), ground
+    # told at every move, MacHover writing only a change - and only told: no row's body reads it
+    assert (".contentShape(Rectangle()) .onContinuousHover { (phase: HoverPhase) -> Void in table?.pointer.over(id, "
+            "phase) } .onTapGesture { clicked(count: 1) }") in row
+    assert row.count("pointer") == 2 and ".onHover" not in row and "MacHover(" not in row
+    heading = flat(body(page, "struct MacSearchGroupLine: View"))
+    assert "Hover" not in heading and "Ground" not in heading
+    # the table moving its rows itself: each of its four scrolls lets the light go first - a selection brought into
+    # view, Row Size, Search chosen again (the animated scroll to the top) and the jump to the top for a kind or new
+    # words - and (as the shared list's answer 10) the rows changing under a still pointer: a new answer, a kind
+    assert page.count("proxy.scrollTo(") == 4
+    listed = flat(body(page, "private func list(_ order: [String]) -> some View"))
+    assert listed.count("table.pointer.clear() proxy.scrollTo(") == 2
+    assert "table.pointer.clear() withAnimation { proxy.scrollTo(ShelfAnchor.top, anchor: .top) }" in listed
+    jump = flat(body(page, "private func jump(_ proxy: ScrollViewProxy)"))
+    assert jump.startswith("private func jump(_ proxy: ScrollViewProxy) { table.pointer.clear() var instant")
+    assert (".onChange(of: order) { (_: [String], now: [String]) -> Void in table.pointer.clear() table.selected = "
+            "MacTable.kept(table.selected, in: now) }") in flat(page)
+    assert page.count("pointer.clear()") == 5
 
 
 # ----------------------------------------------------------------------------- the scroll watch (condition 4)

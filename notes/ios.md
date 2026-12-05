@@ -35150,3 +35150,194 @@ named:
 - the list: fit saying `scrolls: true`, scrolling at the least too (`>=`), the drag's end passing `scrolling: true`,
   and VoiceOver's adjust passing no `scrolling` - each test_a_drag_redraws_the_widths_and_never_builds_the_layout.
 The copy unmutated passed both runs (MacRequestsListTests and MacColumnsTests, 34; the three Mac look files, 66).
+
+## Search's columns (U6c-2) (5 Dec)
+
+deadwax-plans/u6c-build.md, its Search part, with "App Design's answers (5 Dec)" winning over everything above them,
+built on 71e88e45 (ios at U6c-1's merge). Search's table on the Mac takes the shared list's header and its row ground
+with hover (answer 1 (a)): it keeps SearchContent - the phone's list, drawn through `\.searchTable` - as its one
+drawing of its rows, and the header, its fit and the row ground are the shared list's. Its columns drag and hide, their
+widths are kept on this Mac under `search`, its rows light under the pointer; it has no sort (Q3, James: "No, keep
+ranked"). No server change, no route; the app stays as it was; nothing on a phone changes - SearchScreen.swift,
+SearchTableDesk and SearchTableRow have no diff. The checks are docs/ios.md's "Search's columns (982-991)".
+
+### The header, shared out of MacColumnList
+
+MacColumnHeader.swift (ios/App/Mac/Components) holds the header and its fit, moved out of MacColumnList line for line:
+`rules`, `offersHiding`, `words`, `fit`, `header`, `handles`, `columnsMenu`, `said`, `sorts`, `putsDefault`,
+`adjust` and `dragged`, and the types MacColumnDrag, MacColumnFit, MacColumnHover, MacHeaderRule, MacHeaderVoice,
+MacHeaderSorts, MacHeaderAdjusts and MacColumnsShowing. Every moved body is byte for byte the one it was (compared
+member by member against 71e88e45); the only changes are `private` dropped from `offersHiding`, `fit`, `header`,
+MacColumnDrag, MacColumnFit, MacColumnHover and MacColumnsShowing (each now read from another file), a doc comment on
+`header`, and MacColumnDrag's doc naming its two owners.
+
+It is not a view. `@MainActor struct MacColumnHeader` holds what the moved lines read - `columns`, `controls`, `key`,
+`hideable`, `sort`, `coverGrowth`, `rowSize`, `scrollsAtLeast`, the rule light (`hover`), View > Columns' reach
+(`front`) and `reordering` - and the drag as `@GestureState var drag`, set in its init from the owner's own `$drag`
+(`_drag = drag`). So the moved lines read `drag` and pass `$drag` to `.updating` exactly as they did, and every write
+lands in the owner's GestureState: the owner lays its rows from the same fit, and they move with the rule as it drags.
+The owner builds one each time it is asked - MacColumnList for every list, Search's table for its own - so nothing of
+it is kept between draws, and the header is drawn where and as it was. `reordering` defaults to the choice itself (a
+page with no `sort` chooses nothing); MacColumnList passes its own, which notes the rows' ids first, as before.
+
+MacColumnList keeps the box, the section, a heading, the row's drawing, `reordering` and its state (the drag, the
+light, the reach, the sheet level, `sortedFrom`), and reaches the header through `head` and three one-line forwarders:
+`private var offersHiding: Bool { head.offersHiding }`, `private func fit(_ total: Double) -> MacColumnFit {
+head.fit(total) }` and `private func header(_ fit: MacColumnFit) -> some View { head.header(fit) }` - so the box's and
+the section's lines are as they were, and their digests unchanged. Every changed line in MacColumnList.swift:
+
+- its type doc: `handles` now MacColumnHeader's; the U6c-1 `scrollsAtLeast` bullet's hold sentence reworded (carried
+  from U6c-1's review) to say only what the hold does - held while the table scrolls, let go otherwise, the name then
+  taking what's left; the column on the rule's other side kept as wide as it was let go, so a column widened beside
+  the name can still make a narrower window scroll; and a U6c-2 bullet naming MacColumnHeader and `head`. The
+  `dragged` comment ("so a narrower page never scrolls for it", now in MacColumnHeader.swift) and MacColumns.swift
+  `keeping`'s doc are as they were, as asked;
+- `// MARK: the columns (U5a)` -> `// MARK: the columns (U5a), and the header`;
+- the moved members out, `head` and the three forwarders in (above); `reordering` stays, unchanged;
+- the moved types out.
+
+Why a list that asks nothing is drawn as before: the header's body is the one it was (its digest, 7554cabcb295eae1,
+read from MacColumnHeader.swift now), `fit` is the one it was, and `head` hands each ask under its own name - `key`,
+`hideable`, `sort`, `coverGrowth`, `scrollsAtLeast`, `controls`, the list's own drag, light, reach and `reordering` -
+so every value the moved lines read is the value they read before. The box, a heading and the row's drawing are
+untouched (their digests unchanged); only the header's pins moved, to where its lines moved.
+
+### Search's table
+
+MacSearchPage (ios/App/Mac/Search/MacSearchPage.swift):
+
+- `static let list = "search"` - its own key, no other list's (test_searchs_table_takes_the_shared_header).
+- Its own `@GestureState private var drag`, `@State private var hover = MacColumnHover()`, `@State private var front =
+  MacColumnsFront()` and `@Environment(\.macSheetLevel) private var level`, as every list has.
+- In `list(_:)`: `SearchTable.handed(total, size: rowSize, kept: MacColumnStore.shared.kept(Self.list))`, then `head(_:)`
+  builds the header - each column a MacListColumn of SearchTable's title, width and raw value, the buttons a control,
+  `key: Self.list, hideable: true, sort: nil, coverGrowth: rowSize.requestCoverGrowth, scrollsAtLeast: true`, its drag,
+  light and reach - and `head.fit(total)` lays the columns out. The rows (MacSearchColumns) take the fit's shown
+  columns and widths, a rule's live drag on top; the table is `fit.total` wide and scrolls sideways only past it.
+  `head.header(fit)` draws the strip; Search's own `header(_:_:)` is gone.
+- `.modifier(MacColumnsShowing(front: front, line: "table", level: level, on: true))` on the table: View > Columns
+  reaches it while it shows.
+
+With nothing kept, the fit is the table as it was: `scrollsAtLeast` lays it over `max(page, leastTotal)`, and
+leastTotal over SearchTable's rules with nothing kept is the fixed columns and the name's 160 grown by the request
+cover - SearchTable.tableWidth's sum - and MacColumns.widths with nothing kept is MacTable.widths, SearchTable.widths'.
+SearchTableTests' withNothingKeptTheColumnsGiveWayAndAreLaidAsBefore holds both equal at every page from 300 to 1400
+and every row size. Search's strip draws as the shared one: the same height, ground, rules and 10-point inset (its
+own `MacSearchLook.cellSide` was SearchLook.macSide, 10); what's new is the rules lighting and dragging, the
+right-click, and each column VoiceOver's own element (Search's strip was hidden from VoiceOver).
+
+### The give-way at kept widths (answer 12, Core)
+
+SearchTable (DeadwaxCore) - `columns(_:size:kept:)` leaves the hidden columns out first (MacColumns.shown over
+`rule`s), then gives up the year, the kind and the artist while `MacColumns.leastTotal` of the rest, at their kept
+widths, is wider than the page. `handed(_:size:kept:)` is the columns that fit and those hidden - Playlists' rule
+(MacPlaylistsPage.handed) - so the header hides the hidden ones itself and offers them back, and one given up for
+room is never handed, so never named in the right-click or View > Columns while it's away; it comes back on its own
+once it fits. `rule(_:)` is a column as the shared rules see it: keyed by its raw value, titled, its width, the
+buttons a control - so Name is the list's name (never hidden), Kind, Artist, Year and In your library sizeable and
+hideable, and the rule before the buttons never drags. `tableWidth`, `widths` and `fixed` stay, now the answer key the
+tests hold the shared fit to.
+
+A name held (a drag beside it on a table scrolling, U6c-1's fix round) counts in the give-way at its held width, as it
+counts in the table's least: a column gives way for it rather than the table scrolling.
+
+### The row ground and hover (answers 1 (a), 10)
+
+MacSearchTable holds `let pointer = MacHover()`. MacSearchRow, a row neither selected nor outside the table, draws
+`MacRowGround(key: id, striped: striped, hover: table.pointer)` where it drew the stripe, and tells the pointer at every
+move (`.onContinuousHover { ... table?.pointer.over(id, phase) }`, after `.contentShape`, before its tap) - the
+shared list's pair, so a row's body never reads the key and the pointer makes no layout. A row drawn with no table
+(none on the Mac today) keeps the stripe as before. Headings (MacSearchGroupLine), the asking lines and the Mores
+draw no ground. The light lets go at a scroll, down or sideways (MacRowGround's own: the window's MacScrollWatch
+counts every scroll - answer 8's "a sideways scroll is a scroll" - check 989), and wherever the table moves its rows
+itself:
+before each of its four `proxy.scrollTo` (a selection brought into view, Row Size, Search chosen again - its
+`searchScrollToTop` - and `jump`, the kind or the words changing; the brief named three, `jump` is the fourth) and,
+as answer 10 for the shared list, first in the page's `.onChange(of: order)` - a new answer, a kind's narrowing.
+That last is this build's reading of answer 10 for a table that isn't MacColumnList (its own `order` is its
+`layout.ids`): said here, and in the report.
+
+Left over: rows that move with no change of `order` - a note line appearing, a song's albums opening above the
+pointer - leave the old row lit until the pointer moves, as the artist page's lists do (U6c-1's left-over). The event
+log and Library care's tables stay unlit; the Queue stays out.
+
+### What Search does now, and no longer does
+
+Now: its column lines drag (never beside the buttons), each width kept on this Mac; Kind, Artist, Year and In your
+library hide from the strip's right-click and View > Columns, Reset Columns putting the widths back and every column
+shown; the give-way on kept widths, a given-up column coming back and never offered while away; each heading
+VoiceOver's own element, adjustable 10 points a step; rows that light, and let go at a scroll and as the table moves
+its rows; past its least the name held where a drag let it go while the table scrolls, as Requests'.
+
+No longer: the strip hidden from VoiceOver (each heading is read now, as on every list); nothing else. Type to
+select, Escape, the ground's click, the sidebar's Return and ↓ (U6a), Top results, a song's albums, the buttons, the
+double-click and the right-click are untouched lines. A click on a heading does nothing (no `sort`), as before.
+
+### Tests
+
+- test_ios_artist_look.py: COLUMN_LIST_PARTS' header digested from MacColumnHeader.swift (`column_list_parts` takes
+  it); unchanged, 7554cabcb295eae1. The every-other-list loop skips MacColumnHeader.swift as it skips MacColumnList.
+- test_ios_mac_columns.py: every pin on a moved part reads MacColumnHeader.swift (HEADER), each as it was - `fit`,
+  `handles`, the keeping calls and their counts, MacColumnFit, `dragged`, `adjust`, MacColumnHover, MacHeaderRule,
+  `header`, MacHeaderVoice/Sorts/Adjusts, `sorts`, `columnsMenu`, `putsDefault`, `offersHiding` (and the list's
+  forwarder), MacColumnsShowing, `words`; the store's readers name MacColumnHeader.swift and MacSearchPage.swift, and
+  Search's one read; ENUM_KEYS gains Search's (SearchTable.Column by raw value). New:
+  test_every_list_draws_the_shared_header_built_from_its_own_asks and test_searchs_table_takes_the_shared_header.
+- test_ios_mac_pointer.py: new test_searchs_rows_light_and_let_go_as_the_shared_lists_do (the ground, the hover, a
+  heading unlit, the five clears).
+- test_ios_search_look.py: the table's widths pin reads the handed columns and the shared fit; the scroll-to-top pin
+  gains the clear.
+- test_ios_mac_rows.py, test_ios_mac.py, test_ios_title_case.py, test_ios_requests_look.py, test_ios_requests_said.py,
+  test_ios_library_look.py: the pins on the header, its fit or its right-click read MacColumnHeader.swift (alone, or
+  with MacColumnList.swift where the pin was "the shared list"); test_ios_mac_rows.py adds that Search draws no strip of
+  its own; TITLE_ONCE names MacColumnHeader for the column headings and drops Search's own header (its titles reach the
+  shared one through MacListColumn - a titled site still). tests/fixtures/ios_titled_sites.txt: the five MacColumnList
+  sites renamed MacColumnHeader, nothing else.
+- SearchTableTests: theColumnsAsTheSharedRulesSeeThem, withNothingKeptTheColumnsGiveWayAndAreLaidAsBefore,
+  aHiddenColumnStaysHiddenAndIsHandedOn, theColumnsGiveWayAtTheirKeptWidthsAndComeBack.
+
+No line was removed from an existing test but the pins moved above (each the same assertion, read where the line now
+is) and test_ios_search_look.py's three SearchTable.columns/widths/tableWidth call pins, replaced by the handed and fit
+lines (the old functions' equality with the fit is SearchTableTests').
+
+### Checks run, and the mutations
+
+**Checks run** on the commit, with this section in place before these two paragraphs were filled: swift test
+(DeadwaxKit, through build-locked.sh) 2907 tests in 288 suites, 168 in 21 (6 known issues, as before) and 12 in 1, all
+passed; the iPhone Debug build and the Mac Catalyst Release build (arm64), unsigned, succeeded - the iPhone's with one
+warning (AppIntents' metadata, as before), the Mac's with none (built over this slice's first build); check_project.py
+ok; pyflakes over src and tests clean; the full pytest (TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)) 7080 passed, 1
+skipped; every sim on Node 22.23.4, 100, none failed. Then the two tests that read the notes or list the tracked files
+(test_source_bytes, test_ios_settings_look) ran again with these paragraphs filled.
+
+**Mutations**, each applied alone to a copy of the tree, run, and restored byte for byte (the copy compared with the
+tree after); each caught by the test named:
+- the defaults that keep every other list as it was - the header's `reordering` default noting something, and
+  MacColumnList's `head` handing `scrollsAtLeast: true`, `hideable: true` or `coverGrowth: nil`:
+  test_every_list_draws_the_shared_header_built_from_its_own_asks; the `offersHiding` forwarder `true`: that test and
+  test_view_columns_is_the_list_in_fronts; the header's body changed (its inset 11): test_every_other_list_draws_as_before
+  (the header's digest);
+- Search's asks - `hideable: false`, no `key`, View > Columns not reaching it: test_searchs_table_takes_the_shared_header;
+  `scrollsAtLeast: false`: that test and test_the_macs_tables_take_the_row_size;
+- Search's ground - a row drawn outside the table losing its stripe, the rows on the stripe with no pointer ground,
+  `jump`'s clear removed, the clear on a change of `order` removed, the selection's scroll without its clear:
+  test_searchs_rows_light_and_let_go_as_the_shared_lists_do;
+- Core - the give-way ignoring what's kept: theColumnsGiveWayAtTheirKeptWidthsAndComeBack; the hidden not left out first,
+  and `handed` dropping the hidden: aHiddenColumnStaysHiddenAndIsHandedOn; the cover's growth left off the name's least:
+  withNothingKeptTheColumnsGiveWayAndAreLaidAsBefore and theNamesLeastGrowsWithTheRowsCover; `handed` handing every
+  column: theColumnsGiveWayAtTheirKeptWidthsAndComeBack and withNothingKeptTheColumnsGiveWayAndAreLaidAsBefore; a rule
+  keyed by its title: theColumnsAsTheSharedRulesSeeThem, aHiddenColumnStaysHiddenAndIsHandedOn and
+  theColumnsGiveWayAtTheirKeptWidthsAndComeBack; the artist given up before the kind:
+  theColumnsGiveWayAtTheirKeptWidthsAndComeBack and theYearThenTheKindThenTheArtistGiveWay.
+
+One went through the Swift tests: `rule` giving the buttons `control: false`. It changes nothing there -
+MacColumns.Column keeps only the key, the width and `sizeable`, and the buttons' empty title makes them unsizeable
+either way - so no vector can tell it apart. The line is held by test_searchs_table_takes_the_shared_header's pin on
+`rule`, which caught it; and the mutation that does change something, every titled column a control (`!=`), is caught
+by six Swift tests, theColumnsAsTheSharedRulesSeeThem among them. Unmutated, the copy passed both runs (the six Mac look
+files, 155; SearchTableTests and MacColumnsTests, 39), its DeadwaxKit and tests the tree's.
+
+**Not verified** (nothing ran on a Mac or a phone): that the owner's GestureState, held by MacColumnHeader, drives a
+drag on Catalyst exactly as it did inside MacColumnList (it compiles, and the lines are the same; only James's Mac
+shows it); how the strip's drag sits inside Search's horizontal scroll view; the rows lighting under a still pointer
+as answers come in; VoiceOver reading Search's headings - checks 982-991.

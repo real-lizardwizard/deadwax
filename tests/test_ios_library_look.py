@@ -929,7 +929,8 @@ def test_the_macs_albums_and_artists_are_its_own_column_lists():
         assert subject in body(code, ".macSelects(")
         assert "ArtistTotals.oneSelected" in code
     # the list: Core's MacTable for its widths, stripes, keys, clicks and the selection kept; Platform's keys
-    columns = bare(source("Mac/Components/MacColumnList.swift"))
+    #? (U6c-2) and its header's fit, shared (MacColumnHeader), where the list's fit moved line for line
+    columns = bare(source("Mac/Components/MacColumnList.swift")) + bare(source("Mac/Components/MacColumnHeader.swift"))
     # - (U5a) its widths through Core's MacColumns, MacTable's own while nothing of the list is kept
     for rule in ("MacColumns.widths(", "MacTable.moved(", "MacTable.kept(", "MacTable.returned(",
                  "MacTable.clicked(row.id, count: 1)", "MacTable.clicked(row.id, count: 2)", ".listKeys {"):

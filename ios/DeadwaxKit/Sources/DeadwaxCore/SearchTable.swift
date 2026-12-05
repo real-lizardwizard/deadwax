@@ -49,13 +49,39 @@ public enum SearchTable {
     /// side panel at 1280 (589), the name, the place and the buttons.
     public static let givenUp: [Column] = [.year, .kind, .artist]
 
-    /// The columns shown in a page `total` wide, at the rows' size.
-    public static func columns(_ total: Double, size: MacRowSize = .standard) -> [Column] {
-        var shown = Column.allCases
-        for column in givenUp where fixed(shown) + nameLeast(size) > total {
+    /// The columns shown in a page `total` wide, at the rows' size - (U6c-2 - notes/ios.md "Search's columns (U6c-2)";
+    /// App Design's answer 12 of 5 Dec) as this Mac keeps them (`kept`, MacColumnStore's "search"): the columns hidden
+    /// left out first, then the year, the kind and the artist given up while the rest don't fit at their kept widths
+    /// (MacColumns.leastTotal over their rules - a fixed one as kept, the name at its least, or held where a drag beside
+    /// it let it go on a table scrolling) - so a column widened gives up the next sooner, and one given up comes back
+    /// once there's room. Nothing kept: the fixed columns' room and the name's least, as before U6c-2.
+    public static func columns(_ total: Double, size: MacRowSize = .standard,
+                               kept: MacColumns.Kept = MacColumns.Kept()) -> [Column] {
+        let all = Column.allCases
+        var shown = MacColumns.shown(all.map(rule), hidden: kept.hidden).map { (index: Int) -> Column in all[index] }
+        for column in givenUp
+        where MacColumns.leastTotal(shown.map(rule), kept: kept, grow: size.requestCoverGrowth) > total {
             shown.removeAll { $0 == column }
         }
         return shown
+    }
+
+    /// (U6c-2) The columns the Mac's table hands its header: those that fit as kept (`columns`) and those hidden, which
+    /// the header hides itself and offers back from its right-click and View > Columns - never one given up for room,
+    /// which comes back on its own once it fits (Playlists' rule, MacPlaylistsPage.handed).
+    public static func handed(_ total: Double, size: MacRowSize = .standard,
+                              kept: MacColumns.Kept = MacColumns.Kept()) -> [Column] {
+        let fits = columns(total, size: size, kept: kept)
+        return Column.allCases.filter { (column: Column) -> Bool in
+            fits.contains(column) || kept.hidden.contains(column.rawValue)
+        }
+    }
+
+    /// (U6c-2) A column as the shared list's rules see it (MacColumns.Column) - what the header the Mac's table takes
+    /// makes of it (MacColumnHeader's `rules`): keyed by its case's name, which never changes; the buttons a control, so
+    /// every column but the name and the buttons is sizeable and hides, and the name is never hidden.
+    public static func rule(_ column: Column) -> MacColumns.Column {
+        MacColumns.Column(key: column.rawValue, title: title(column), width: width(column), control: column == .actions)
     }
 
     /// The fixed columns' room.
@@ -67,12 +93,14 @@ public enum SearchTable {
     }
 
     /// The table's width in a page `total` wide: the page's, or the least its columns take where the page is narrower
-    /// still - there, and only there, it scrolls sideways.
+    /// still - there, and only there, it scrolls sideways. (U6c-2) The Mac's table lays its columns through the shared
+    /// header's fit now (MacColumnHeader, `scrollsAtLeast`); with nothing kept this is what that fit lays them over, and
+    /// SearchTableTests hold the two equal.
     public static func tableWidth(_ columns: [Column], _ total: Double, size: MacRowSize = .standard) -> Double {
         max(total, fixed(columns) + nameLeast(size))
     }
 
-    /// The columns' widths in a page `total` wide, in `columns`' order.
+    /// The columns' widths in a page `total` wide, in `columns`' order - (U6c-2) the shared fit's with nothing kept.
     public static func widths(_ columns: [Column], _ total: Double, size: MacRowSize = .standard) -> [Double] {
         MacTable.widths(columns.map(width), total: tableWidth(columns, total, size: size))
     }

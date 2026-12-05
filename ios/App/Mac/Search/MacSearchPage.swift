@@ -18,6 +18,16 @@ import SwiftUI
 ///   as on the phone. The year, then the kind, then the artist give way where the page is narrow (SearchTable.columns):
 ///   880's page, and 1280's beside the side panel, keep the name, the place and the buttons, and nothing scrolls
 ///   sideways. Rows at View > Row Size's height (Requests' 34 at Small).
+/// - (U6c-2 - notes/ios.md "Search's columns (U6c-2)"; App Design's answers of 5 Dec) The columns' strip is the shared
+///   list's (MacColumnHeader, every list's header): its rules drag, each column's width kept on this Mac under
+///   "search"; every column but Name and the buttons hides, from the strip's right-click and View > Columns, and stays
+///   hidden; each column VoiceOver's own element, adjustable. The give-way above on the widths as kept - a column hidden
+///   gives up its room, one widened gives up the next sooner, one given up comes back once it fits, and is never named
+///   in View > Columns while it's away (only a hidden one is). No sort (James: "keep ranked"): no arrow, and a click on
+///   a heading does nothing. Past the name, the place and the buttons at their least, the table scrolls sideways, the
+///   strip with it - the name held where a drag let it go while it does, as Requests'.
+/// - (U6c-2) A row lights under the pointer (MacRowGround, the shared list's ground: the pointer's faint ground in the
+///   stripe's place, never on the row selected) and lets go at a scroll, and as the table moves its rows itself.
 /// - A click selects a row, a double-click (or Return) does its first button's - (R7's review) a double-click on one of
 ///   its buttons being that button's alone (MacTable.opens, as MacColumnList's rows); ↑ ↓ Home End move through the rows
 ///   (MacListKeys, a song's albums, opened under it, are clicked); a right-click is the row's ••• (a song's, an
@@ -37,6 +47,18 @@ struct MacSearchPage: View {
     @FocusState private var focused: Bool
     /// (U6a) The word typed so far on the table - held, never drawn from.
     @State private var word = MacTypedWord()
+    /// (U6c-2) The rule being dragged and how far, while it is: the header's and the rows' widths drawn from it - kept
+    /// once, as it ends (MacColumnHeader).
+    @GestureState private var drag: MacColumnDrag? = nil
+    /// (U6c-2) The rule the pointer is over: its own, so only the rules redraw as the pointer moves.
+    @State private var hover = MacColumnHover()
+    /// (U6c-2) The table as View > Columns reaches it while it shows.
+    @State private var front = MacColumnsFront()
+    /// (U6c-2) How many sheets deep the table is drawn: View > Columns' while it's the deepest.
+    @Environment(\.macSheetLevel) private var level
+
+    /// (U6c-2) The table in what this Mac keeps: its widths and the columns it hides.
+    static let list = "search"
 
     /// The toolbar as drawn, or folded.
     private enum Fit {
@@ -68,6 +90,9 @@ struct MacSearchPage: View {
         .environment(table)
         .onChange(of: table.clicks) { (_: Int, _: Int) -> Void in focused = true }
         .onChange(of: order) { (_: [String], now: [String]) -> Void in
+            // (U6c-2, as App Design's answer 10 for the shared list) rows came, went or moved with no scroll to say so -
+            // a new answer, a kind's narrowing: the pointer's light lets go, the row now under it lighting as it moves
+            table.pointer.clear()
             // the selection follows the rows: kept while its row is drawn, else none - never another in its place
             table.selected = MacTable.kept(table.selected, in: now)
         }
@@ -133,13 +158,19 @@ struct MacSearchPage: View {
     private func list(_ order: [String]) -> some View {
         GeometryReader { (page: GeometryProxy) in
             let total = Double(page.size.width)
-            let columns = SearchTable.columns(total, size: rowSize)
-            let widths = SearchTable.widths(columns, total, size: rowSize).map { CGFloat($0) }
-            let width = SearchTable.tableWidth(columns, total, size: rowSize)
+            // (U6c-2) the columns that fit as this Mac keeps them, and those hidden, handed to the shared header - which
+            // hides those, lays the rest at their kept widths (a rule's live drag on top) and, past their least, over
+            // their least: the table as wide as the strip
+            let handed = SearchTable.handed(total, size: rowSize, kept: MacColumnStore.shared.kept(Self.list))
+            let head = self.head(handed)
+            let fit = head.fit(total)
+            let columns = fit.shown.map { (index: Int) -> SearchTable.Column in handed[index] }
+            let widths = fit.widths.map { (width: Double) -> CGFloat in CGFloat(width) }
+            let width = fit.total
             let state = search.state
             ScrollView(.horizontal) {
                 VStack(spacing: 0) {
-                    header(columns, widths)
+                    head.header(fit)
                     ScrollViewReader { (proxy: ScrollViewProxy) in
                         ScrollView(.vertical) {
                             LazyVStack(alignment: .leading, spacing: 0) {
@@ -160,14 +191,22 @@ struct MacSearchPage: View {
                             .background { MacListGround { groundClicked() } }
                         }
                         .onChange(of: table.selected) { (_: String?, now: String?) -> Void in
-                            // a row the keys moved to, brought into view
-                            if let now { proxy.scrollTo(now) }
+                            // a row the keys moved to, brought into view - (U6c-2) rows the table moves itself send no
+                            // scroll event, so the pointer's light lets go first, as the shared list's does
+                            if let now {
+                                table.pointer.clear()
+                                proxy.scrollTo(now)
+                            }
                         }
                         .onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in
-                            if let selected = table.selected { proxy.scrollTo(selected) }
+                            if let selected = table.selected {
+                                table.pointer.clear()
+                                proxy.scrollTo(selected)
+                            }
                         }
                         // (R7's review) the phone's three: Search chosen again at its root, the kind, the words
                         .onChange(of: navigation.searchScrollToTop) { (_: Int, _: Int) -> Void in
+                            table.pointer.clear()
                             withAnimation { proxy.scrollTo(ShelfAnchor.top, anchor: .top) }
                         }
                         .onChange(of: state.view) { (_: SearchView, _: SearchView) -> Void in jump(proxy) }
@@ -190,6 +229,20 @@ struct MacSearchPage: View {
             typed(characters, held: held, in: order)
         }
         .macLetsGo(true, holding: table.selected != nil) { table.selected = nil }
+        // (U6c-2) View > Columns reaches the table while it shows
+        .modifier(MacColumnsShowing(front: front, line: "table", level: level, on: true))
+    }
+
+    /// (U6c-2) The shared header (MacColumnHeader), as the table asks it: the columns handed, keyed - each column's key
+    /// its case's name - the buttons a control, every other column but Name hiding; no sort; the request cover's growth
+    /// on the name's least; never squeezed, so the table scrolls sideways past its least as it did.
+    private func head(_ handed: [SearchTable.Column]) -> MacColumnHeader {
+        let columns = handed.map { (column: SearchTable.Column) -> MacListColumn in
+            MacListColumn(title: SearchTable.title(column), width: SearchTable.width(column), key: column.rawValue)
+        }
+        return MacColumnHeader(columns: columns, controls: Set(handed.firstIndex(of: .actions).map { [$0] } ?? []),
+                               key: Self.list, hideable: true, sort: nil, coverGrowth: rowSize.requestCoverGrowth,
+                               rowSize: rowSize, scrollsAtLeast: true, drag: $drag, hover: hover, front: front)
     }
 
     /// (U6a) A press on the table: the word it makes selects the first row so named, as ↑ and ↓ move - none, and the
@@ -216,8 +269,9 @@ struct MacSearchPage: View {
         return state.drawn.map { SearchTable.names($0, online: reachability.online) } ?? []
     }
 
-    /// (R7's review) To the list's top at once, as the phone's list jumps.
+    /// (R7's review) To the list's top at once, as the phone's list jumps - (U6c-2) the pointer's light let go first.
     private func jump(_ proxy: ScrollViewProxy) {
+        table.pointer.clear()
         var instant = Transaction()
         instant.disablesAnimations = true
         withTransaction(instant) { proxy.scrollTo(ShelfAnchor.top, anchor: .top) }
@@ -229,30 +283,6 @@ struct MacSearchPage: View {
         SearchTableDesk(row: { (row: SearchTableRow) -> AnyView in AnyView(MacSearchTableRow(row: row)) },
                         heading: { (title: String) -> AnyView in AnyView(MacSearchGroupLine(title: title)) },
                         rowHeight: rowSize.requestRowHeight, indent: MacSearchLook.indent)
-    }
-
-    /// The columns' strip (.cols): its gradient, the frame's rule under it, each heading 10 in with a rule after it.
-    private func header(_ columns: [SearchTable.Column], _ widths: [CGFloat]) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Array(columns.enumerated()), id: \.element) { (index: Int, column: SearchTable.Column) in
-                Text(SearchTable.title(column).titled)
-                    .font(Typeface.Mac.text(.label).weight(.semibold))
-                    .foregroundStyle(DWPalette.label)
-                    .lineLimit(1)
-                    .padding(.horizontal, MacSearchLook.cellSide)
-                    .frame(width: widths[index], alignment: .leading)
-                    .frame(maxHeight: .infinity)
-                    .overlay(alignment: .trailing) {
-                        if index < widths.count - 1 {
-                            DWRule(colour: MacPalette.columnsRule, vertical: true)
-                        }
-                    }
-            }
-        }
-        .frame(height: CGFloat(MacLook.headerHeight))
-        .background(MacPalette.columnsFace)
-        .overlay(alignment: .bottom) { DWRule(colour: DWPalette.frame) }
-        .accessibilityHidden(true)
     }
 
     /// The rows as drawn, for the status bar's counts: the All view's or the kind's, MusicBrainz's left out offline.
@@ -334,6 +364,9 @@ enum MacSearchLook {
     private(set) var clicks = 0
     /// The row Return asked to do its first button's, one more for each ask.
     private(set) var opened: (id: String, ask: Int)?
+    /// (U6c-2) The row the pointer is over: its own, read only by the rows' grounds (MacRowGround), so the pointer moving
+    /// redraws a ground, never a row's body or the table.
+    let pointer = MacHover()
 
     func clicked(_ id: String) {
         selected = id
@@ -537,6 +570,11 @@ struct MacSearchRow<Name: View>: View {
                 Rectangle()
                     .fill(DWPalette.selbg)
                     .overlay(Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1))
+            } else if let table {
+                // (U6c-2) the pointer's faint ground while it is over the row, in the stripe's place - never on the row
+                // selected: MacRowGround, the shared list's, reading the table's MacHover, so the pointer redraws no
+                // row's body
+                MacRowGround(key: id, striped: striped, hover: table.pointer)
             } else if striped {
                 MacPalette.rowStripe
             }
@@ -544,6 +582,9 @@ struct MacSearchRow<Name: View>: View {
         .overlay(alignment: .bottom) { DWRule(colour: DWPalette.rowline) }
         .opacity(dimmed ? DWPalette.off : 1)
         .contentShape(Rectangle())
+        // (U6c-2) the pointer over the row, told to the table's MacHover alone - at every move, so a row a scroll let go
+        // lights again as the pointer moves inside it; MacHover writes only a change
+        .onContinuousHover { (phase: HoverPhase) -> Void in table?.pointer.over(id, phase) }
         .onTapGesture { clicked(count: 1) }
         // (R7's review) a double-click on a button is the button's: the row does its first button's from its other cells
         .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in

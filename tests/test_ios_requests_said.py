@@ -287,7 +287,8 @@ def test_the_row_note_is_part_of_the_row_and_a_row_without_one_is_as_tall_as_bef
     table = body(page, "private func table(_ board: RequestsView) -> some View {")
     assert ("below: { (row: RequestRow, on: Bool) -> AnyView? in RequestNote.of(row, gets: gets).map "
             "{ (note: RequestNote) -> AnyView in AnyView(rowNote(note, on: on)) } },") in table
-    shared = flat(bare(source("Mac/Components/MacColumnList.swift")))
+    #? (U6c-2) the shared list and its header (MacColumnFit moved there with the header, line for line)
+    shared = flat(bare(source("Mac/Components/MacColumnList.swift") + source("Mac/Components/MacColumnHeader.swift")))
     row = body(shared, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {")
     # the cells' line as it was, at the row's height; the note under it only with something in it
     assert ".frame(height: CGFloat(rowHeight ?? rowSize.rowHeight)) .modifier(MacRowBelow(asked: below != nil, " \

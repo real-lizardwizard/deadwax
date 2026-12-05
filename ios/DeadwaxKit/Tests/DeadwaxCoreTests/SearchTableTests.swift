@@ -47,6 +47,80 @@ import Testing
         #expect(SearchTable.columns(884, size: .large) != SearchTable.Column.allCases)
     }
 
+    // MARK: the columns as this Mac keeps them (U6c-2)
+
+    /// (U6c-2 - notes/ios.md "Search's columns (U6c-2)") The columns as the shared list's rules see them: keyed by their
+    /// case's name, every one but the buttons sizeable, the name the list's name - never hidden - and each rule between
+    /// two of the five dragging, the one before the buttons not.
+    @Test func theColumnsAsTheSharedRulesSeeThem() {
+        let rules = SearchTable.Column.allCases.map(SearchTable.rule)
+        #expect(rules.map(\.key) == ["name", "kind", "artist", "year", "place", "actions"])
+        #expect(rules.map(\.sizeable) == [true, true, true, true, true, false])
+        #expect(MacColumns.name(rules) == 0)
+        #expect(MacColumns.hideable(rules) == [1, 2, 3, 4], "Kind, Artist, Year and In your library hide - never Name")
+        #expect(MacColumns.drags(rules) == [true, true, true, true, false])
+        #expect(rules.map(\.width) == SearchTable.Column.allCases.map(SearchTable.width))
+    }
+
+    /// (U6c-2) Nothing kept: the year, the kind and the artist give way exactly where they did - at every page width
+    /// and every row size - and the shared fit lays them over the very width and widths the table drew before it.
+    @Test func withNothingKeptTheColumnsGiveWayAndAreLaidAsBefore() {
+        let nothing = MacColumns.Kept()
+        for size in MacRowSize.allCases {
+            for page in stride(from: 300.0, through: 1400, by: 1) {
+                var before = SearchTable.Column.allCases
+                for column in SearchTable.givenUp
+                where SearchTable.fixed(before) + SearchTable.nameLeast(size) > page {
+                    before.removeAll { $0 == column }
+                }
+                let shown = SearchTable.columns(page, size: size)
+                #expect(shown == before)
+                #expect(SearchTable.handed(page, size: size, kept: nothing) == before)
+                // MacColumnHeader's fit, as the table asks it: `scrollsAtLeast`, the request cover's growth
+                let rules = shown.map(SearchTable.rule)
+                let grow = size.requestCoverGrowth
+                let laid = max(page, MacColumns.leastTotal(rules, kept: nothing, grow: grow))
+                #expect(laid == SearchTable.tableWidth(shown, page, size: size))
+                #expect(MacColumns.widths(rules, kept: nothing, total: laid, grow: grow)
+                        == SearchTable.widths(shown, page, size: size))
+            }
+        }
+    }
+
+    /// (U6c-2, App Design's answer 12) A column hidden stays hidden however wide the page - handed to the header still,
+    /// which hides it and offers it back - and the name and the buttons never hide, whatever was kept.
+    @Test func aHiddenColumnStaysHiddenAndIsHandedOn() {
+        let hidden = MacColumns.Kept(hidden: ["kind", "place"])
+        #expect(SearchTable.columns(2000, kept: hidden) == [.name, .artist, .year, .actions])
+        #expect(SearchTable.handed(2000, kept: hidden) == SearchTable.Column.allCases)
+        // its room given up: the year stays at a page that gave it up with Kind shown (883)
+        #expect(SearchTable.columns(883, kept: MacColumns.Kept(hidden: ["kind"]))
+                == [.name, .artist, .year, .place, .actions])
+        let never = MacColumns.Kept(hidden: ["name", "actions"])
+        #expect(SearchTable.columns(2000, kept: never) == SearchTable.Column.allCases)
+    }
+
+    /// (U6c-2, answer 12) The give-way on kept widths: a column widened gives up the next sooner, one narrowed later -
+    /// and one given up for room comes back once there's room, never handed on while it's away (not hidden: View >
+    /// Columns doesn't name it).
+    @Test func theColumnsGiveWayAtTheirKeptWidthsAndComeBack() {
+        let wide = MacColumns.Kept(points: ["artist": 300])
+        // 100 + 300 + 64 + 200 + 170 and the name's 160: 994
+        #expect(SearchTable.columns(994, kept: wide) == SearchTable.Column.allCases)
+        #expect(SearchTable.columns(993, kept: wide) == [.name, .kind, .artist, .place, .actions])
+        #expect(SearchTable.columns(884, kept: wide) == [.name, .artist, .place, .actions])
+        #expect(SearchTable.handed(884, kept: wide) == [.name, .artist, .place, .actions])
+        // narrowed to its least (190 x 0.6): everything still at 883, where nothing kept gave up the year
+        let narrow = MacColumns.Kept(points: ["artist": 114])
+        #expect(SearchTable.columns(883, kept: narrow) == SearchTable.Column.allCases)
+        // a name held where a drag let it go on a table scrolling counts at that width: the year gives way for it
+        let held = MacColumns.Kept(points: ["name": 400])
+        #expect(SearchTable.columns(1124, kept: held) == SearchTable.Column.allCases)
+        #expect(SearchTable.columns(1060, kept: held) == [.name, .kind, .artist, .place, .actions])
+        // past the three: the name, the place and the buttons at their kept widths, the table scrolling sideways
+        #expect(SearchTable.columns(400, kept: wide) == [.name, .place, .actions])
+    }
+
     // MARK: a row's cells
 
     @Test func aRowSaysItsKindArtistYearAndPlace() {
