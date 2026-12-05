@@ -407,10 +407,10 @@ extension EngineRenderTests {
     // The lane is begun again with those frames instead, when the callback is handled ("ran dry with its converter
     // holding"). No retry can be timed to come after the count, so B's stream holds the engine's queue itself: a read
     // made once a render has passed A's end waits there until AVAudioEngine has called back every buffer on the node,
-    // then says nothing has come - so nothing reaches flushBeforeRunningOut between the render and the count (the race
-    // the converter tail's test is known for). The render passes two buffers' ends, and their handlings run in the
-    // order they were called back, so a pump reads B before the last is handled - the first one's, if no retry comes
-    // sooner: the guard is asked with the count in, every run.
+    // and a moment more (`countLands`), then says nothing has come - so nothing reaches flushBeforeRunningOut between
+    // the render and the count (the race the converter tail's test is known for). The render passes two buffers' ends,
+    // and their handlings run in the order they were called back, so a pump reads B before the last is handled - the
+    // first one's, if no retry comes sooner: the guard is asked with the count in, every run.
     @Test func aConverterTailNeverGoesOntoANodeWhoseLastCallbackIsCounted() throws {
         let songRate = 44_100.0
         let a = signal(frames: 44_100, channels: 2, seed: 0.98)
@@ -438,7 +438,12 @@ extension EngineRenderTests {
                      "B read after the render, every callback in, the last not yet handled: \(b.answered)\n\(said)")
         let flushes = said.components(separatedBy: "\n").filter { $0.contains("about to play out all on it") }
         #expect(flushes.isEmpty, Comment(rawValue: "the converter's tail kept off a node whose last callback is "
-                + "counted (flushBeforeRunningOut's `!ranOut` guard), flushed onto it: \(flushes)\n\(said)"))
+                + "counted (flushBeforeRunningOut's `!ranOut` guard), flushed onto it: \(flushes). One cause short "
+                + "of the guard, rare and never a pass: the last completion counted as arrived (enqueue's "
+                + "`arrivals.add()`) but not yet as called (`calls.add(epoch)`, the count ranOut reads) after B's "
+                + "\(Int(CountedFirst.countLands * 1000)) ms hold - notes/ios.md \"The engine guard's own test "
+                + "(guard-test) (5 Dec)\", \"The one false failure it allows\". Otherwise the guard is dropped "
+                + "or weakened.\n\(said)"))
         #expect(said.contains("lane 44100 Hz ran dry with its converter holding"),
                 "the lane begun again with the converter's last frames, its last callback handled\n\(said)")
     }
@@ -446,9 +451,16 @@ extension EngineRenderTests {
     /// B's stream for the guard's test: its bytes never come, nothing (`.waiting`) at every read. Once
     /// `hold(after:until:)` is set, the first read made after a render - the EQ unit's blocks rendered past `blocks` -
     /// waits there, on the engine's queue, until AVAudioEngine has called back `callbacks` buffers in all (at most
-    /// 5 s), and says how it was answered (`answered`, and a line in the trace).
+    /// 5 s) and then `countLands` more, and says how it was answered (`answered`, and a line in the trace).
     private final class CountedFirst: PCMSource {
         static let everyCallbackIn = "nothing yet, with every callback in and the last not yet handled"
+        /// The read's hold once every callback has arrived, before it answers. The engine's completion counts a
+        /// callback as arrived (`arrivals.add()`, PlaybackEngine.swift:1689) a moment before it counts it as called
+        /// (`calls.add(epoch)`, :1690), under two locks, and `ranOut` reads `calls`: this gives the second count time
+        /// to land. A bound, not an order - a preemption longer than this between those two lines still lets the
+        /// guard be asked with `calls` one short, and the flush then is the engine's right one: a false failure,
+        /// never a false pass (notes/ios.md "The engine guard's own test (guard-test) (5 Dec)").
+        static let countLands: TimeInterval = 0.020
         let format: AVAudioFormat?
         private let rendered: () -> Int
         private let arrived: () -> Int
@@ -479,13 +491,16 @@ extension EngineRenderTests {
             let callbacks = asked.callbacks
             let until = Date().addingTimeInterval(5)
             while arrived() < callbacks, Date() < until { Thread.sleep(forTimeInterval: 0.001) }
-            let came = arrived(), handled = Self.handled(trace)
+            let came = arrived()
+            if came >= callbacks { Thread.sleep(forTimeInterval: Self.countLands) }
+            let handled = Self.handled(trace)
             let said = came < callbacks ? "nothing yet, \(came) of \(callbacks) callbacks in after 5 s"
                 : handled >= callbacks ? "nothing yet, every callback in but the last already handled (\(handled))"
                 : Self.everyCallbackIn
             lock.withLock { answer = said }
+            let lands = came < callbacks ? "" : ", then held \(Int(Self.countLands * 1000)) ms"
             trace.add("B's stream, read after the render: \(said) (\(came) of \(callbacks) called back, "
-                      + "\(handled) handled)")
+                      + "\(handled) handled\(lands))")
             return .waiting
         }
 

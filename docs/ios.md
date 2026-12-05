@@ -9856,7 +9856,7 @@ touch as they did before the menu came. Any deadwax, with enough albums to scrol
 
 #### A held finger stays on its page (931)
 
-**Not done yet.** Touch and hold an album and the app asks for its songs while you hold, so **Play** and **Shuffle**
+**Done** (5 Dec, d097f8f0, iOS 27.2.1: "All good" on Green Anole at 00:31Z and on Ethan's phone at 00:37Z). Touch and hold an album and the app asks for its songs while you hold, so **Play** and **Shuffle**
 are ready as the menu comes up. Until now it asked too when your finger was held on something drawn over a cover - a
 sheet, the player bar - for the album underneath, though nothing showed. Now only a finger on the cover's own page
 asks. Nothing you see should change: a scroll, a tap and the menu are as 882 to 889 have them. The phone alone; the
