@@ -154,6 +154,15 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   GitHub). It now waits until three have run, ten seconds at most, so a sweep that stops at its failure still fails
   the test. Not widened, and never failed: the relay's two older thumbnail tests (`test_the_whole_fetch_has_a_deadline…`
   with a 0.2 s deadline over 0.08 s hops, `test_an_ask_waits_less…` under 1 s) - the next ones to look at if one does.
+  **(2.1.74) And a wait for the wrong moment.**
+  `test_an_answer_that_comes_after_the_key_changed_is_answered_not_kept[replaced]` waited until the key was in
+  `keeper.asking`, then changed LASTFM_API_KEY. The key lands there as `_asked()` makes the task, one turn of the loop
+  before `_ask()` reads the key it asks with (src/lastfm_kept.py); when the test's 2 ms poll woke in that turn, the
+  save went in first, `_ask` read the NEW key as the one asked with, and the answer was kept (5 Dec, once, in the iOS
+  gate's full run on James's Mac; never on GitHub). Only [replaced] can: with the key removed nothing is kept
+  whatever was read. The code is right - the key is read where the client reads it, nothing awaited between. The test
+  now waits until Last.fm has been asked (`asks.calls == 1`), which is after that read. A wait in a test names the
+  step the next line depends on, not the first sign that something began.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license
