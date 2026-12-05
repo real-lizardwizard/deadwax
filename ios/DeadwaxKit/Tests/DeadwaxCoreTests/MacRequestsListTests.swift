@@ -311,6 +311,13 @@ import Testing
         return (laid, MacColumns.widths(columns, kept: kept, total: laid, grow: grow))
     }
 
+    /// (U6c-1's second fix) What MacColumnList's drag's end - and VoiceOver's adjust - keeps on Requests: the name held
+    /// only while the table it was let go on (`on`, `fitted` over `page`) is laid wider than its page - scrolling.
+    static func letGo(_ widths: [Double], rule: Int, of columns: [MacColumns.Column], into kept: MacColumns.Kept,
+                      on fit: (laid: Double, widths: [Double]), page: Double) -> MacColumns.Kept {
+        MacColumns.keeping(widths, rule: rule, of: columns, into: kept, holdsName: true, scrolling: fit.laid > page)
+    }
+
     @Test func theRuleBesideAlbumDrawsAgainWhereItWasLetGo() throws {
         // (U6c-1's fix round, App Design's 2 of 5 Dec - the reviewer's case) Small, beside the panel at 1280: the page
         // 659 wide, the table laid over its least, 1002
@@ -323,8 +330,9 @@ import Testing
         // Album | Artist dragged 40 to the right: drawn as it's let go...
         let letGo = MacColumns.dragged(before.widths, rule: 0, by: 40, leasts: leasts, mosts: mosts)
         #expect(letGo == [200, 120, 124, 226, 92, 240])
-        // ...and the next fit draws it there: the album held at 200, the table wider and scrolling
-        let kept = MacColumns.keeping(letGo, rule: 0, of: columns, into: MacColumns.Kept(), holdsName: true)
+        // ...and the next fit draws it there: let go on a table scrolling sideways, the album held at 200, the table
+        // wider and scrolling
+        let kept = Self.letGo(letGo, rule: 0, of: columns, into: MacColumns.Kept(), on: before, page: 659)
         #expect(kept.points == ["album": 200, "artist": 120])
         let after = Self.fitted(columns, kept: kept, page: 659)
         #expect(after.laid == 1002)
@@ -338,7 +346,7 @@ import Testing
         for by in [-40.0, -100] {
             let back = MacColumns.dragged(after.widths, rule: 0, by: by, leasts: leasts, mosts: mosts)
             #expect(back == [160, 160, 124, 226, 92, 240], "\(by)")
-            let held = MacColumns.keeping(back, rule: 0, of: columns, into: kept, holdsName: true)
+            let held = Self.letGo(back, rule: 0, of: columns, into: kept, on: after, page: 659)
             #expect(held.points == ["album": 160, "artist": 160], "\(by)")
             let fit = Self.fitted(columns, kept: held, page: 659)
             #expect(fit.laid == 1002 && fit.widths == back, "\(by)")
@@ -351,19 +359,21 @@ import Testing
         let adjusted = try #require(MacColumns.adjusted(before.widths, column: 0, by: 4 * MacLook.columnStep,
                                                         drags: drags, leasts: leasts, mosts: mosts))
         #expect(adjusted == letGo)
-        let voiced = MacColumns.keeping(adjusted, rule: rule, of: columns, into: MacColumns.Kept(), holdsName: true)
+        let voiced = Self.letGo(adjusted, rule: rule, of: columns, into: MacColumns.Kept(), on: before, page: 659)
         #expect(voiced == kept)
         #expect(Self.fitted(columns, kept: voiced, page: 659).widths == letGo)
 
-        // a page wider than the least: the album let go at what it was drawn, then held there as the panel narrows the
-        // page - scrolling - and filling a wider page again, as a flexible column does
+        // (its second fix) a page wider than the least, not scrolling: the album let go at what it was drawn takes the
+        // room left over, so it draws there - held at nothing. The panel narrowing the page lays the table at its least
+        // with the artist as kept, the album at its own least, and a wider page is filled, as a flexible column is
         let wide = Self.fitted(columns, kept: MacColumns.Kept(), page: 1100)
         #expect(wide.laid == 1100 && wide.widths[0] == 258)
         let wider = MacColumns.dragged(wide.widths, rule: 0, by: 40, leasts: leasts, mosts: mosts)
-        let keptWide = MacColumns.keeping(wider, rule: 0, of: columns, into: MacColumns.Kept(), holdsName: true)
+        let keptWide = Self.letGo(wider, rule: 0, of: columns, into: MacColumns.Kept(), on: wide, page: 1100)
+        #expect(keptWide.points == ["artist": 120])
         #expect(Self.fitted(columns, kept: keptWide, page: 1100).widths == wider)
-        #expect(Self.fitted(columns, kept: keptWide, page: 659).laid == 1100)
-        #expect(Self.fitted(columns, kept: keptWide, page: 659).widths == wider)
+        #expect(Self.fitted(columns, kept: keptWide, page: 659).laid == 962)
+        #expect(Self.fitted(columns, kept: keptWide, page: 659).widths == [160, 120, 124, 226, 92, 240])
         #expect(Self.fitted(columns, kept: keptWide, page: 1500).widths[0] == 698)
 
         // at every row size: the album's least grown with the cover, dragged 40 and drawn again there
@@ -373,15 +383,105 @@ import Testing
             let start = Self.fitted(columns, kept: MacColumns.Kept(), page: 659, grow: grow)
             #expect(start.widths[0] == 160 + grow, "\(size)")
             let moved = MacColumns.dragged(start.widths, rule: 0, by: 40, leasts: sized, mosts: mosts)
-            let held = MacColumns.keeping(moved, rule: 0, of: columns, into: MacColumns.Kept(), holdsName: true)
+            let held = Self.letGo(moved, rule: 0, of: columns, into: MacColumns.Kept(), on: start, page: 659)
             #expect(Self.fitted(columns, kept: held, page: 659, grow: grow).widths == moved, "\(size)")
         }
 
         // a drag elsewhere keeps no album width: the album as it was
         let other = MacColumns.dragged(before.widths, rule: 1, by: 20, leasts: leasts, mosts: mosts)
-        let elsewhere = MacColumns.keeping(other, rule: 1, of: columns, into: MacColumns.Kept(), holdsName: true)
+        let elsewhere = Self.letGo(other, rule: 1, of: columns, into: MacColumns.Kept(), on: before, page: 659)
         #expect(elsewhere.points == ["artist": 180, "from": 104])
         #expect(Self.fitted(columns, kept: elsewhere, page: 659).widths == other)
+    }
+
+    @Test func aDragOnAPageThatIsntScrollingNeverMakesANarrowerOneScroll() throws {
+        // (U6c-1's second fix, App Design's of 5 Dec - the re-review's case) a page 1900 wide, laid over itself - not
+        // scrolling - and Album drawn at 1058
+        let columns = Self.columns()
+        let leasts = MacColumns.leasts(columns, grow: 0)
+        let mosts = MacColumns.mosts(columns)
+        let broad = Self.fitted(columns, kept: MacColumns.Kept(), page: 1900)
+        #expect(broad.laid == 1900)
+        #expect(broad.widths == [1058, 160, 124, 226, 92, 240])
+        // Album | Artist dragged 40 to the left: drawn as it's let go, the album holding nothing - it takes what's left
+        let narrowed = MacColumns.dragged(broad.widths, rule: 0, by: -40, leasts: leasts, mosts: mosts)
+        #expect(narrowed == [1018, 200, 124, 226, 92, 240])
+        let kept = Self.letGo(narrowed, rule: 0, of: columns, into: MacColumns.Kept(), on: broad, page: 1900)
+        #expect(kept.points == ["artist": 200])
+        #expect(Self.fitted(columns, kept: kept, page: 1900).widths == narrowed)
+        // a page 1100 wide is laid at 1100, not scrolling: the album what's left, 218
+        let after = Self.fitted(columns, kept: kept, page: 1100)
+        #expect(after.laid == 1100)
+        #expect(after.widths == [218, 200, 124, 226, 92, 240])
+        // as the fix round had it, the album held at 1018: that page laid 1900 wide, scrolling 800
+        let was = MacColumns.keeping(narrowed, rule: 0, of: columns, into: MacColumns.Kept(), holdsName: true,
+                                     scrolling: true)
+        #expect(was.points == ["album": 1018, "artist": 200])
+        #expect(Self.fitted(columns, kept: was, page: 1100).laid == 1900)
+
+        // VoiceOver's adjust, four steps narrower on Album's header: the same path, the same Kept
+        let drags = MacColumns.drags(columns)
+        let adjusted = try #require(MacColumns.adjusted(broad.widths, column: 0, by: -4 * MacLook.columnStep,
+                                                        drags: drags, leasts: leasts, mosts: mosts))
+        #expect(adjusted == narrowed)
+        #expect(Self.letGo(adjusted, rule: 0, of: columns, into: MacColumns.Kept(), on: broad, page: 1900) == kept)
+
+        // a page exactly as wide as the least isn't scrolling either: nothing held
+        let least = Self.fitted(columns, kept: MacColumns.Kept(), page: 1002)
+        #expect(least.laid == 1002)
+        let atLeast = MacColumns.dragged(least.widths, rule: 0, by: 40, leasts: leasts, mosts: mosts)
+        let keptAtLeast = Self.letGo(atLeast, rule: 0, of: columns, into: MacColumns.Kept(), on: least, page: 1002)
+        #expect(keptAtLeast.points == ["artist": 120])
+        #expect(Self.fitted(columns, kept: keptAtLeast, page: 1002).widths == atLeast)
+    }
+
+    @Test func aHoldMadeWhileScrollingIsLetGoByADragOfItsRuleOnAPageThatIsnt() throws {
+        // (U6c-1's second fix) the album held at 200, let go 40 wider on a page 659 wide - scrolling
+        let columns = Self.columns()
+        let leasts = MacColumns.leasts(columns, grow: 0)
+        let mosts = MacColumns.mosts(columns)
+        let narrow = Self.fitted(columns, kept: MacColumns.Kept(), page: 659)
+        let moved = MacColumns.dragged(narrow.widths, rule: 0, by: 40, leasts: leasts, mosts: mosts)
+        let held = Self.letGo(moved, rule: 0, of: columns, into: MacColumns.Kept(), on: narrow, page: 659)
+        #expect(held.points == ["album": 200, "artist": 120])
+        #expect(Self.fitted(columns, kept: held, page: 659).widths == [200, 120, 124, 226, 92, 240])
+
+        // the window widened to 1900: not scrolling, the album fills what's left - and the hold stays
+        let wide = Self.fitted(columns, kept: held, page: 1900)
+        #expect(wide.laid == 1900)
+        #expect(wide.widths == [1098, 120, 124, 226, 92, 240])
+        // a drag of another rule there keeps it: only a rule beside the album lets it go
+        let other = MacColumns.dragged(wide.widths, rule: 1, by: 20, leasts: leasts, mosts: mosts)
+        let elsewhere = Self.letGo(other, rule: 1, of: columns, into: held, on: wide, page: 1900)
+        #expect(elsewhere.points == ["album": 200, "artist": 140, "from": 104])
+        #expect(Self.fitted(columns, kept: elsewhere, page: 659).laid == 1002)
+
+        // Album | Artist dragged 40 to the left there: drawn as it's let go, and the hold let go...
+        let back = MacColumns.dragged(wide.widths, rule: 0, by: -40, leasts: leasts, mosts: mosts)
+        #expect(back == [1058, 160, 124, 226, 92, 240])
+        let freed = Self.letGo(back, rule: 0, of: columns, into: held, on: wide, page: 1900)
+        #expect(freed.points == ["artist": 160])
+        #expect(Self.fitted(columns, kept: freed, page: 1900).widths == back)
+        // ...so the panel narrowing the page again lays the table at its least, the album at its own
+        let again = Self.fitted(columns, kept: freed, page: 659)
+        #expect(again.laid == 1002)
+        #expect(again.widths == [160, 160, 124, 226, 92, 240])
+        // VoiceOver's adjust there lets it go the same way
+        let adjusted = try #require(MacColumns.adjusted(wide.widths, column: 0, by: -4 * MacLook.columnStep,
+                                                        drags: MacColumns.drags(columns), leasts: leasts,
+                                                        mosts: mosts))
+        #expect(Self.letGo(adjusted, rule: 0, of: columns, into: held, on: wide, page: 1900) == freed)
+
+        // a page the hold itself makes scroll is scrolling: the album held at 300 lays a page 1100 wide at 1142, and a
+        // drag beside it there holds it again where it's let go - the rule drawn there, never back at what's left
+        let wider = MacColumns.Kept(points: ["album": 300])
+        let scrolled = Self.fitted(columns, kept: wider, page: 1100)
+        #expect(scrolled.laid == 1142)
+        let narrowed = MacColumns.dragged(scrolled.widths, rule: 0, by: -100, leasts: leasts, mosts: mosts)
+        #expect(narrowed == [200, 260, 124, 226, 92, 240])
+        let rehold = Self.letGo(narrowed, rule: 0, of: columns, into: wider, on: scrolled, page: 1100)
+        #expect(rehold.points == ["album": 200, "artist": 260])
+        #expect(Self.fitted(columns, kept: rehold, page: 1100).widths == narrowed)
     }
 
     @Test func theNotesRoomIsAsBeforeWithEveryColumnShown() {

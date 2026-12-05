@@ -34849,9 +34849,10 @@ go. Now:
 - MacColumnList's drag's end and VoiceOver's adjust both pass `holdsName: scrollsAtLeast` - the same path.
 - What it means for James: Album is kept as wide as it was let go. The table laid over that is wider and scrolls,
   and the rule draws again where it was let go. A page wider than that still fills Album with what's left, as a
-  flexible column does. One behaviour to know: Album let go at 298 on a page 1100 wide stays 298 when the panel
-  opens - the table scrolls rather than squeeze it back to 160. That is the answer's "counts at the width it was let go". Reset
-  Columns, or a drag back down, gives it up.
+  flexible column does. One behaviour it had, withdrawn by the second fix (below): Album let go at 298 on a page
+  1100 wide stayed 298 when the panel opened - the table scrolled rather than squeeze it back to 160. Since the
+  second fix a drag on a page that isn't scrolling holds nothing, so the panel lays the table at its least. Reset
+  Columns, or a drag back down, gives a hold up.
 - Vectors: MacRequestsListTests' theRuleBesideAlbumDrawsAgainWhereItWasLetGo - the reviewer's numbers (and the old
   962 and 160, as the bug was), a drag back to its least and past it, VoiceOver's adjust four steps (the same Kept),
   a wide page then the panel, every row size, and a drag elsewhere keeping no album width. MacColumnsTests'
@@ -34895,7 +34896,8 @@ test_ios_mac_columns.py (the body); now the two declarations are pinned too (`pr
   it lets go as the pointer next moves.
 - `scrollsAtLeast`'s doc says it is not for a list that flows in its page.
   test_no_list_that_flows_in_its_page_scrolls_sideways pins it: the three flow lists (the artist page's) pass none,
-  Requests' is the one that passes it, the doc says so, and `flowing` never reads it.
+  Requests' is the one that passes it, and the doc says so. (Corrected in the second fix: `flowing` never names it,
+  but it lays its lines with fit(), which reads it. The call scan is the guard.)
 - RequestColumns.width(_:size:), widths(_:size:) and noteWidth: only tests read them now - the answer keys the shared
   list's least, widths and note room are held to. Fine as they are.
 
@@ -34928,3 +34930,84 @@ named:
 - a flow list passing `scrollsAtLeast` (the artist page's Top Songs) - test_no_list_that_flows_in_its_page_scrolls_sideways
   and test_the_macs_top_songs_and_most_played_take_the_row_size_and_fit; `scrollsAtLeast`'s doc without its flow
   sentence - test_no_list_that_flows_in_its_page_scrolls_sideways.
+
+### Its second fix (5 Dec, after the re-review)
+
+u6c-build.md's "U6c-1's second fix (App Design, 5 Dec, after the re-review)", one commit on 716d60b7.
+
+**What the re-review found.** The fix round held Album's width after any drag of its rule, and on a wide page that is
+a trap. A page 1900 wide draws Album at 1058. Album | Artist dragged 40 to the left held Album at 1018, and a page
+1100 wide then laid the table 1900 wide and scrolled 800 sideways. Only Reset Columns undid it. App Design withdrew
+its acceptance of judgement call 1.
+
+**The rule** (App Design's, James's to overrule):
+- The name is held only when the table is already scrolling sideways as it's let go - laid wider than its page. That
+  is the case the hold is for.
+- On a page that isn't scrolling, a drag or an adjust of a rule beside the name lets any hold on it go. The name takes
+  the room left over, so the line already draws where it was let go, and a narrower page lays the table as it would
+  have.
+- A hold made while scrolling stays until such a drag or adjust, or Reset Columns. A drag of another rule leaves it.
+- VoiceOver's adjust takes the same path as the drag's end.
+
+**How:**
+- `MacColumns.keeping` gains `scrolling` (false by default). With `holdsName`, the name beside the rule is held at
+  `max(let go, least)` while scrolling, and its points are removed while not. Without `holdsName` (every other list)
+  nothing changes.
+- MacColumnFit carries `scrolls`: `laid > total`, said once, in fit(). Only a list that scrolls sideways is ever laid
+  wider than its page (`laid` is `total` on every other), so it is false there. The drag's end and VoiceOver's adjust
+  both pass `holdsName: scrollsAtLeast, scrolling: fit.scrolls`.
+- Scrolling counts a hold's own width. A page the hold itself makes scroll is scrolling, and a drag beside the name
+  there holds it again where it's let go. Album held at 300 lays a page 1100 wide at 1142; dragged 100 to the left,
+  it is held at 200 and drawn there. Treated as not scrolling, the hold let go would have laid the table at 1102 and
+  drawn Album at 160, the line 40 left of where it was let go.
+- A page exactly as wide as the least is not scrolling (`>`, not `>=`), so nothing is held there.
+
+**A hold made at Large staying above the least at Small now needs nothing.** At Large the name's least is 160 and the
+cover's growth. A hold made there stays at that width when the rows go back to Small, so the table there is laid that
+much wider than Small's own least. That only happens to a table that was already scrolling when the hold was made,
+since a hold is only made on a scrolled table, and a drag beside Album on a page that isn't scrolling lets it go.
+
+**Vectors** (MacRequestsListTests):
+- `letGo`, the list's drag's end as a helper: `keeping(holdsName: true, scrolling: fit.laid > page)`.
+- aDragOnAPageThatIsntScrollingNeverMakesANarrowerOneScroll, the re-review's case. At 1900 Album is 1058; dragged 40
+  to the left it is [1018, 200, ...], with only Artist's 200 kept. A page 1100 wide is then laid at 1100, Album 218,
+  with no sideways scroll; as the fix round had it, that page was laid at 1900. VoiceOver's adjust four steps narrower
+  gives the same Kept, and a page exactly at the least (1002) holds nothing.
+- aHoldMadeWhileScrollingIsLetGoByADragOfItsRuleOnAPageThatIsnt. The hold is made at 659 (Album 200). Widened to 1900,
+  Album fills what's left and the hold stays; a drag of Artist | From there keeps it. Album | Artist dragged 40 to the
+  left lets it go, keeping only Artist's 160, and the 659 page is laid at 1002 with Album at its least. VoiceOver's
+  adjust lets it go the same way. Last, the page the hold itself makes scroll.
+- theRuleBesideAlbumDrawsAgainWhereItWasLetGo: the reviewer's 659 case as before (Album at 200 at the next fit), its
+  calls now through `letGo`. Its wide-page block (lines 358-366 at 716d60b7) now says the new rule: Album let go at
+  298 on a page 1100 wide holds nothing (only Artist's 120 is kept), the panel lays the table at 962 with Album at 160,
+  and 1500 fills Album to 698.
+- MacColumnsTests' everyOtherListKeepsNoFlexibleWidthAndItsLeastTotalIsAsBefore checks the hold with
+  `scrolling: true`, and `holdsName` while not scrolling keeping what every other list keeps.
+
+**Pins** (test_ios_mac_columns.py): both calls pass `scrolling: fit.scrolls`; `scrolls: laid > total` is said once,
+in fit(), and stored in MacColumnFit; `scrollsAtLeast`'s doc's new words. The comment on `flowing` is corrected:
+`flowing` never names `scrollsAtLeast`, but it lays its lines with fit(), which reads it. The guard is the call scan:
+only Requests' passes it, and no call passes both. That assertion adds only that `flowing` puts no sideways box
+around its lines. No more pins for the accent and the dimming.
+
+**Docs:** check 980 now asks both halves. The line beside Album stays where it's let go with the panel open, and a
+drag in a wide window doesn't make a narrower one scroll. The user guide's Requests paragraph says the same.
+
+**Checks run** before the commit: swift test (DeadwaxKit, through build-locked.sh) 2901 tests in 287 suites, 168 in 21
+(6 known issues, as before) and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release build
+succeeded, one warning each (AppIntents' metadata, as before); check_project.py ok; pyflakes over src and tests clean;
+the full pytest (TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)) 7073 passed, 1 skipped; every sim on Node 22.23.4, 100, none
+failed. These ran with this section in place, before its two placeholders were filled; then the two tests that read
+the notes or list the tracked files (test_source_bytes, test_ios_settings_look) ran again on the staged tree.
+
+**Mutations**, each applied alone to a copy of the tree, run, and restored byte for byte; each caught by the test
+named:
+- Core, `keeping` holding the name when not scrolling - aDragOnAPageThatIsntScrollingNeverMakesANarrowerOneScroll,
+  aHoldMadeWhileScrollingIsLetGoByADragOfItsRuleOnAPageThatIsnt, theRuleBesideAlbumDrawsAgainWhereItWasLetGo and
+  everyOtherListKeepsNoFlexibleWidthAndItsLeastTotalIsAsBefore;
+- Core, a hold left as it was when not scrolling (no clear) -
+  aHoldMadeWhileScrollingIsLetGoByADragOfItsRuleOnAPageThatIsnt;
+- Core, never holding the name - the same four as the first;
+- the list: fit saying `scrolls: true`, scrolling at the least too (`>=`), the drag's end passing `scrolling: true`,
+  and VoiceOver's adjust passing no `scrolling` - each test_a_drag_redraws_the_widths_and_never_builds_the_layout.
+The copy unmutated passed both runs (MacRequestsListTests and MacColumnsTests, 34; the three Mac look files, 66).

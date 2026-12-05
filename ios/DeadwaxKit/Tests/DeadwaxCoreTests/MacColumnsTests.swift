@@ -303,7 +303,8 @@ import Testing
         // (U6c-1's fix round, App Design's 2 of 5 Dec) only a list that scrolls sideways (`holdsName`, Requests') keeps
         // its flexible name's width as it was let go. Every other list's drags and adjusts keep no flexible column's
         // points - so its least is its fixed columns as kept and its leasts, the sum as it was before the fix - and
-        // `holdsName` adds the name's width alone, nothing else
+        // `holdsName` adds the name's width alone, nothing else, (its second fix) only while `scrolling`: not scrolling,
+        // it keeps what every other list keeps
         for columns in [Self.albums, Self.album, Self.tags, Self.top, Self.discography] {
             let drags = MacColumns.drags(columns)
             let leasts = MacColumns.leasts(columns, grow: 0)
@@ -324,12 +325,14 @@ import Testing
                         #expect(MacColumns.leastTotal(columns, kept: kept, grow: 0) == before,
                                 "\(columns.map(\.key)) \(rule) \(by)")
                         var held = MacColumns.keeping(moved, rule: rule, of: columns, into: MacColumns.Kept(),
-                                                      holdsName: true)
+                                                      holdsName: true, scrolling: true)
                         if let name, [rule, rule + 1].contains(name), columns[name].width == .flexible {
                             #expect(held.points[columns[name].key] == max(moved[name], leasts[name]))
                             held.points[columns[name].key] = nil
                         }
                         #expect(held == kept, "\(columns.map(\.key)) \(rule) \(by)")
+                        #expect(MacColumns.keeping(moved, rule: rule, of: columns, into: MacColumns.Kept(),
+                                                   holdsName: true) == kept, "\(columns.map(\.key)) \(rule) \(by)")
                     }
                 }
             }

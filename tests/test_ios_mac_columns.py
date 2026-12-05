@@ -117,9 +117,14 @@ def test_no_list_that_flows_in_its_page_scrolls_sideways():
     assert flows == ["Mac/Artist/MacArtistPage.swift"] * 3
     assert scrolls == ["Mac/Requests/MacRequestsPage.swift"]
     said = flat(COLUMN_LIST.read_text(encoding="utf-8"))
-    assert ("/// width, as every list. Not for a list that flows in its page (`flow`): it lays its lines in the page's own "
-            "stack, /// with no box to scroll sideways. var scrollsAtLeast = false") in said
-    # and the box alone lays it: `flowing` never asks for it
+    #? (U6c-1's second fix) its doc names the second fix too; the sentence about flowing lists as it was
+    assert ("/// second). False: laid over the page's width, as every list. Not for a list that flows in its page "
+            "(`flow`): it /// lays its lines in the page's own stack, with no box to scroll sideways. "
+            "var scrollsAtLeast = false") in said
+    #? (its second fix: the comment corrected) the scan above is the guard: `flowing` names it nowhere, but lays its
+    #? lines with fit(), which reads it - so a flow list that passed it would have its columns laid wider than its page,
+    #? with no box to scroll them. Only Requests' passes it, and no call passes both. What this adds: `flowing` puts no
+    #? sideways box of its own (MacListSideways) around its lines
     columns = code(COLUMN_LIST)
     assert "scrollsAtLeast" not in member(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {")
 
@@ -269,9 +274,19 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
     #? (U6c-1's fix round, App Design's 2 of 5 Dec) both - a drag's end and VoiceOver's adjust, the same path - holding
     #? the name at the width it was let go on a list that scrolls sideways (Requests'), and only there: false on every
     #? other list, whose keeping is as before (MacColumnsTests' everyOtherListKeepsNoFlexibleWidthAndItsLeastTotalIsAsBefore)
+    #? (its second fix, App Design's of 5 Dec) and only while the table scrolls as it's let go - `fit.scrolls`, laid
+    #? wider than the page - a hold let go while it doesn't (MacRequestsListTests'
+    #? aDragOnAPageThatIsntScrollingNeverMakesANarrowerOneScroll and
+    #? aHoldMadeWhileScrollingIsLetGoByADragOfItsRuleOnAPageThatIsnt)
     assert flat(columns).count("MacColumnStore.shared.keep(MacColumns.keeping(now, rule: rule, of: fit.drawn, "
-                               "into: fit.kept, holdsName: scrollsAtLeast), for: key)") == 2
+                               "into: fit.kept, holdsName: scrollsAtLeast, scrolling: fit.scrolls), for: key)") == 2
     assert flat(columns).count("holdsName:") == 2
+    assert flat(columns).count("scrolling:") == 2
+    # scrolling: the laid width past the page's, said in one place - false wherever `laid` is `total`
+    assert flat(columns).count("scrolls: laid > total)") == 1
+    assert "controls: controls, total: laid, scrolls: laid > total)" in flat(
+        member(columns, "private func fit(_ total: Double) -> MacColumnFit {"))
+    assert "self.scrolls = scrolls" in flat(member(columns, "private struct MacColumnFit {"))
     assert "guard now != fit.base else { return }" in member(columns, "private func dragged(")
     # (its review) VoiceOver's adjust keeps nothing for a step that moved nothing, as a drag's end
     assert "guard now != fit.base else { return }" in member(columns, "private func adjust(")
