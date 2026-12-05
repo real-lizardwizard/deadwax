@@ -163,8 +163,9 @@ def test_the_macs_page_is_never_left_mid_apply_nor_with_typed_work():
     # never reading holdsWork (test_a_keystroke_never_runs_the_pages_body)
     # (R12) Needs a look's page wears it too: a page drawing no editor says nothing, never "no work" over the other's
     holding = flat(body(window, "struct MacEditHolding: ViewModifier {"))
+    # (U6a) and View > Back (⌘[) dimmed and refused while it holds (MacBackHold)
     assert ("let holds = model?.holdsWork == true content .keepsWindowOpen(holds) .navigationBarBackButtonHidden(holds) "
-            ".onChange(of: holds, initial: true) { (_: Bool, now: Bool) -> Void in guard model != nil else { return } "
+            ".modifier(MacHoldsBack(held: holds)) .onChange(of: holds, initial: true) { (_: Bool, now: Bool) -> Void in guard model != nil else { return } "
             "navigation.macEditHolding(now) }") in holding
     assert window.count(".modifier(MacEditHolding(model: model))") == 1
     # a folder picked: never while an apply runs, nor (R10's review) until the folder has been read again after it
@@ -593,7 +594,9 @@ def test_the_macs_words_fit_and_say_themselves_whole():
     # the words it replaced, which didn't fit, are still its name to VoiceOver and its help
     assert fonts.words("Folder, artist or album", 13) + 2 * 8 > room
     listing = flat(bare(source(LIST)))
-    assert ("DWField(prompt: EditAlbumPage.Words.findFolders, text: $typed, spoken: EditWords.folderPrompt) "
+    # (U6a) the page's Find: ⌘F's, its Return and ↓ handing the folders the keyboard (FindHooks)
+    assert ("DWField(prompt: EditAlbumPage.Words.findFolders, text: $typed, spoken: EditWords.folderPrompt, "
+            "find: FindHooks { guard scan.loaded, !rows.isEmpty else { return false } focusAsked += 1 return true }) "
             ".help(EditWords.folderPrompt)") in listing
     # a cell cut to its column says itself whole on the pointer
     assert ".foregroundStyle(DWPalette.t2) .lineLimit(1) .help(album.artist)" in listing

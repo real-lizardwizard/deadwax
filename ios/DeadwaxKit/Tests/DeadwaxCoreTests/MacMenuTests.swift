@@ -509,9 +509,13 @@ import Testing
         let deleteOnly = MacMenu.State(editor: Self.editor(shown: .delete, tabs: [.delete]))
         #expect(MacMenu.editor(deleteOnly)[0].map(\.enabled) == [false, false, false, false, true])
         #expect(MacMenu.editor(deleteOnly)[0].map(\.ticked) == [false, false, false, false, true])
-        // no editor in front: all five there, dimmed, none ticked
+        // no editor in front: (U6a) the same five keys the app's four sections and Delete - Delete dimmed, never ticked;
+        // the sections' own test is theSectionsOnCommandOneToFourInTheTabsOrder
         for state in [MacMenu.State(), Self.playing] {
-            #expect(MacMenu.editor(state).flatMap { $0 }.allSatisfy { !$0.enabled && !$0.ticked })
+            let items = MacMenu.editor(state)[0]
+            #expect(items.map(\.command) == MacMenu.Command.sections + [.deleteTab])
+            #expect(items.map { $0.shortcut?.said ?? "" } == (1...5).map { "\u{2318}\($0)" })
+            #expect(!items[4].enabled && !items[4].ticked && items[4].words == "Delete")
         }
         // under "Discard changes?", Now Playing or the sign-in: dimmed, the one shown still ticked
         for dim in [MacMenu.State(editor: Self.editor(shown: .tags, asking: true)),
@@ -546,13 +550,16 @@ import Testing
         // Settings' Edit an album, outside queue mode: dimmed - its folder list's ↑ ↓ step folders there
         let settings = MacMenu.State(editor: Self.editor(steps: nil))
         #expect(!MacMenu.item(.previousAlbum, settings).enabled && !MacMenu.item(.nextAlbum, settings).enabled)
-        // under "Discard changes?" (a step already asked about), Now Playing, the sign-in, or no editor: dimmed
+        // under "Discard changes?" (a step already asked about), Now Playing or the sign-in: dimmed
         for dim in [MacMenu.State(editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true), asking: true)),
                     MacMenu.State(nowPlaying: true, editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true))),
-                    MacMenu.State(tabs: false, editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true))),
-                    MacMenu.State()] {
+                    MacMenu.State(tabs: false, editor: Self.editor(steps: MacMenu.Steps(back: true, forward: true)))] {
             #expect(!MacMenu.item(.previousAlbum, dim).enabled && !MacMenu.item(.nextAlbum, dim).enabled)
         }
+        // (U6a) no editor: the same keys are Back and Forward - theBackAndForwardKeysStepWithinTheSection
+        #expect(MacMenu.item(.previousAlbum, MacMenu.State()).command == .goBack)
+        #expect(MacMenu.item(.nextAlbum, MacMenu.State()).command == .goForward)
+        #expect(!MacMenu.item(.previousAlbum, MacMenu.State()).enabled && !MacMenu.item(.nextAlbum, MacMenu.State()).enabled)
         // what the rest of the menus do is as it was with the editor in front
         for command in [MacMenu.Command.settings, .find, .importEQFile, .refresh, .playPause, .goToCurrentSong] {
             #expect(MacMenu.item(command, steps).enabled == MacMenu.item(command, MacMenu.State()).enabled, "\(command)")
@@ -595,5 +602,137 @@ import Testing
         #expect(MacMenu.tab(tags, from: "album", back: true) == "tracknumber")
         #expect(MacMenu.tab(tags, from: "originaldate", back: false) == "genre")
         #expect(MacMenu.tab(tags, from: "composer", back: false) == nil && MacMenu.tab(tags, from: "title", back: true) == nil)
+    }
+
+    // MARK: (U6a) the sections on ⌘1-⌘4, Back and Forward on ⌘[ ⌘]
+
+    @Test func theSectionsOnCommandOneToFourInTheTabsOrder() {
+        // anywhere but the album editor: ⌘1-⌘4 the app's four sections in the tabs' order, the tabs' own words; ⌘5
+        // Delete, dimmed, as before
+        let state = MacMenu.State(section: .library)
+        let items = MacMenu.editor(state)[0]
+        #expect(items.map(\.command) == [.librarySection, .searchSection, .requestsSection, .settingsSection, .deleteTab])
+        #expect(items.map(\.words) == ["Library", "Search", "Requests", "Settings", "Delete"])
+        #expect(items.prefix(4).map(\.words) == [MacSidebar.Words.library, SearchWords.title, RequestWords.tab, YouWords.title])
+        #expect(items.map { $0.shortcut?.said ?? "" } == (1...5).map { "\u{2318}\($0)" })
+        #expect(items.map(\.enabled) == [true, true, true, true, false])
+        #expect(MacMenu.Command.sections.compactMap(\.section) == [.library, .search, .requests, .settings])
+        #expect(MacMenu.Command.allCases.filter { $0.section != nil } == MacMenu.Command.sections)
+        // the section showing ticked, and only it - none while none is known
+        for (at, tab) in [MacSidebar.Tab.library, .search, .requests, .settings].enumerated() {
+            let shown = MacMenu.editor(MacMenu.State(section: tab))[0]
+            #expect(shown.map(\.ticked) == (0..<5).map { $0 == at }, "\(tab)")
+        }
+        #expect(MacMenu.editor(MacMenu.State())[0].allSatisfy { !$0.ticked })
+        // dimmed under a sheet and the sign-in, as Settings… and Find are; kept while typing (⌘1 types nothing) and
+        // with Now Playing over the pages
+        for dim in [MacMenu.State(sheet: true, section: .library), MacMenu.State(tabs: false, section: .library)] {
+            #expect(MacMenu.editor(dim)[0].allSatisfy { !$0.enabled })
+            #expect(MacMenu.item(.releaseTab, dim).ticked, "the section showing still ticked")
+        }
+        for kept in [MacMenu.State(typing: true, section: .search), MacMenu.State(nowPlaying: true, section: .search)] {
+            #expect(MacMenu.editor(kept)[0].prefix(4).allSatisfy { $0.enabled && $0.shortcut != nil })
+        }
+        // with the album editor in front the same keys are its tabs, exactly as U4b built them - and a section asked by
+        // its own command (a menu drawn a moment before the editor came) does nothing
+        let editing = MacMenu.State(editor: Self.editor(shown: .tags), section: .settings)
+        #expect(MacMenu.editor(editing)[0].map(\.command) == MacMenu.Command.tabs)
+        #expect(MacMenu.editor(editing)[0].map(\.words) == ["Release", "Tags", "Artwork", "Lyrics", "Delete"])
+        #expect(MacMenu.editor(editing)[0].map(\.ticked) == [false, true, false, false, false])
+        for command in MacMenu.Command.sections {
+            #expect(!MacMenu.item(command, editing).enabled && !MacMenu.item(command, editing).ticked, "\(command)")
+        }
+    }
+
+    @Test func theBackAndForwardKeysStepWithinTheSection() {
+        // anywhere but the album editor: ⌘[ Back, ⌘] Forward - as Finder and Safari word them
+        let back = MacMenu.item(.previousAlbum, MacMenu.State(pushed: true))
+        #expect(back.command == .goBack && back.words == "Back" && back.shortcut?.said == "\u{2318}[" && back.enabled)
+        let forward = MacMenu.item(.nextAlbum, MacMenu.State(forward: true))
+        #expect(forward.command == .goForward && forward.words == "Forward" && forward.shortcut?.said == "\u{2318}]"
+                && forward.enabled)
+        #expect(!back.ticked && !forward.ticked)
+        // Back with a page over the section's root, Forward with a page to push again - each alone
+        #expect(!MacMenu.item(.previousAlbum, MacMenu.State(forward: true)).enabled)
+        #expect(!MacMenu.item(.nextAlbum, MacMenu.State(pushed: true)).enabled)
+        // both dimmed under a sheet, the sign-in or Now Playing - and while the page in front holds its way back
+        for dim in [MacMenu.State(sheet: true, pushed: true, forward: true),
+                    MacMenu.State(tabs: false, pushed: true, forward: true),
+                    MacMenu.State(nowPlaying: true, pushed: true, forward: true),
+                    MacMenu.State(pushed: true, holdsBack: true, forward: true)] {
+            #expect(!MacMenu.item(.previousAlbum, dim).enabled && !MacMenu.item(.nextAlbum, dim).enabled)
+            #expect(!MacMenu.item(.goBack, dim).enabled && !MacMenu.item(.goForward, dim).enabled)
+        }
+        // kept while typing: ⌘[ types nothing
+        #expect(MacMenu.item(.previousAlbum, MacMenu.State(typing: true, pushed: true)).enabled)
+        // with the editor in front: queue mode's steps, as U4b built them - Back and Forward asked by their own command
+        // do nothing, so a page holding its editor's work is never popped by a menu drawn a moment before
+        let editing = MacMenu.State(editor: Self.editor(steps: MacMenu.Steps(back: true, forward: false)), pushed: true,
+                                    forward: true)
+        #expect(MacMenu.item(.previousAlbum, editing).command == .previousAlbum
+                && MacMenu.item(.previousAlbum, editing).words == "Previous album")
+        #expect(MacMenu.item(.previousAlbum, editing).enabled && !MacMenu.item(.nextAlbum, editing).enabled)
+        #expect(!MacMenu.item(.goBack, editing).enabled && !MacMenu.item(.goForward, editing).enabled)
+        // never the skips' ⌥⌘← and ⌥⌘→
+        #expect(MacMenu.key(.back) != back.shortcut && MacMenu.key(.forward) != forward.shortcut)
+        // what each does now, item by item: the editor's own with it in front, the frame's without
+        for command in MacMenu.Command.allCases {
+            #expect(MacMenu.doing(command, editing) == command, "\(command)")
+        }
+        let frame = [MacMenu.Command.releaseTab, .tagsTab, .artworkTab, .lyricsTab, .previousAlbum, .nextAlbum]
+        #expect(frame.map { MacMenu.doing($0, MacMenu.State()) }
+                == [.librarySection, .searchSection, .requestsSection, .settingsSection, .goBack, .goForward])
+        for command in MacMenu.Command.allCases where !frame.contains(command) {
+            #expect(MacMenu.doing(command, MacMenu.State()) == command, "\(command)")
+        }
+    }
+
+    @Test func theEditorsPageKeepsItsKeysWhileItsAlbumLoads() {
+        // (U6a's review, H1) the editor's page in front with no album yet - Edit an album before one is chosen, or Needs
+        // a look's queue between one album and the next: its keys stay its own, exactly U4b's dimmed items, so a second
+        // ⌘[ landing in the gap never pops Needs a look (ending the queue), nor ⌘2 switches to Search
+        let loading = MacMenu.State(editorShown: true, section: .settings, pushed: true, forward: true)
+        #expect(loading.editor == nil && loading.editorShown)
+        let drawn = MacMenu.editor(loading)
+        #expect(drawn.map { $0.map(\.command) } == [MacMenu.Command.tabs, [.previousAlbum, .nextAlbum]])
+        #expect(drawn.flatMap { $0 }.map(\.words)
+                == ["Release", "Tags", "Artwork", "Lyrics", "Delete", "Previous album", "Next album"])
+        #expect(drawn.flatMap { $0 }.map { $0.shortcut?.said ?? "" }
+                == (1...5).map { "\u{2318}\($0)" } + ["\u{2318}[", "\u{2318}]"])
+        #expect(drawn.flatMap { $0 }.allSatisfy { !$0.enabled && !$0.ticked }, "all dimmed, none ticked, as U4b drew them")
+        // nothing does anything else: the sections and Back and Forward asked by their own command are dimmed too
+        for command in MacMenu.Command.allCases {
+            #expect(MacMenu.doing(command, loading) == command, "\(command)")
+        }
+        for command in MacMenu.Command.sections + [.goBack, .goForward] {
+            #expect(!MacMenu.item(command, loading).enabled && !MacMenu.item(command, loading).ticked, "\(command)")
+        }
+        // the album come: U4b's own as before; the page gone (editorShown false): the frame's
+        #expect(MacMenu.State(editor: Self.editor()).editorShown, "an editor in hand is its page's")
+        #expect(MacMenu.item(.previousAlbum, MacMenu.State(pushed: true)).command == .goBack)
+        #expect(MacMenu.item(.previousAlbum, MacMenu.State(editorShown: false, pushed: true)).enabled)
+    }
+
+    @Test func everyKeyDrawnIsOneItemsWhateverIsInFront() {
+        // (U6a, App Design's answer 6) one item per key: the sections and Back and Forward ride the editor's items, so
+        // whatever is in front no key is ever drawn on two items, and no item twice
+        let steps = MacMenu.Steps(back: true, forward: true)
+        let states = [MacMenu.State(), Self.playing, MacMenu.State(section: .search, pushed: true, forward: true),
+                      MacMenu.State(typing: true, section: .library), MacMenu.State(sheet: true),
+                      MacMenu.State(editor: Self.editor()), MacMenu.State(editor: Self.editor(steps: steps)),
+                      MacMenu.State(editor: Self.editor(steps: steps), section: .settings, pushed: true),
+                      // (U6a's review, H1) the editor's page while its album loads
+                      MacMenu.State(editorShown: true, section: .settings, pushed: true, forward: true)]
+        let alone: [MacMenu.Command] = [.settings, .importEQFile, .saveChanges, .find, .refresh]
+        for state in states {
+            let drawn = (MacMenu.controls(state) + MacMenu.rowSize(state) + MacMenu.editor(state) + MacMenu.view(state))
+                .flatMap { $0 } + alone.map { MacMenu.item($0, state) }
+            let commands = drawn.map(\.command)
+            #expect(Set(commands).count == commands.count, "an item twice: \(commands)")
+            let keys = drawn.compactMap(\.shortcut)
+            for (i, key) in keys.enumerated() {
+                #expect(!keys[(i + 1)...].contains(key), "\(key.said) twice")
+            }
+        }
     }
 }

@@ -321,7 +321,9 @@ struct MacGetPage: View {
         let headings = drawn.count - rows.count
         let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))
         let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))
-        return MacColumnList(columns: Self.columns, rows: rows, lines: drawn, key: "get", selected: $selected,
+        // (U6a) its tracks named for type to select; its selection the song it was opened from, never let go by Escape
+        return MacColumnList(columns: Self.columns, rows: rows, lines: drawn, key: "get",
+                             named: { (line: Line) -> String in line.title }, selected: $selected,
                              open: { (_: Line) -> Void in },
                              menu: { (_: Line) -> EmptyModifier in EmptyModifier() }) { (line: Line, column: Int) in
             cell(line, column)

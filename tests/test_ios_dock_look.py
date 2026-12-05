@@ -143,8 +143,13 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
     assert "@State private var holds = DockEscapeHolds()" in panel
     key = flat(member(panels, "struct DockEscapeKey: View"))
     assert "Button(action: { navigation.closePanel() }) { DWPalette.panel }" in key
-    assert (".escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, panel: navigation.macPanel) == "
-            ".panel) .focusable(false) .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true)") in key
+    #? (U6a) the one owner reads the selection the page in front lets go, before the panel's
+    assert (".escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, selected: "
+            "MacDeselect.shared.holding, panel: navigation.macPanel) == .panel) .focusable(false) "
+            ".frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true)") in key
+    #? (U6a) and a page in the dock holding Escape keeps it from the selection's key too (DesktopFrame's DeselectKey)
+    assert (".onChange(of: holds.any, initial: true) { (_: Bool, now: Bool) -> Void in "
+            "MacDeselect.shared.dockHolds = now } .onDisappear { MacDeselect.shared.dockHolds = false }") in panel
     #? a page holds Escape through the environment - never a preference a NavigationStack may not pass up - and lets go
     #? as it goes
     holds = flat(member(panels, "struct DockHoldsEscape: ViewModifier"))
@@ -166,7 +171,9 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
     assert "case .sources: MacSourcesTab() }" in page and "MacSourcesTab() .dockHoldsEscape" not in page
     assert ".dockHoldsEscape(get.request.search.edited)" in flat(code(source("Mac/Search/MacSourcesTab.swift")))
     #? MacFrame.escape is the one owner still, and Routes.swift's is untouched
-    assert "MacDock.escape(typing: typing, shown: panel)" in flat((CORE / "MacDock.swift").read_text(encoding="utf-8"))
+    #? - (U6a) reading the selection the page in front lets go too
+    assert "MacDock.escape(typing: typing, selected: selected, shown: panel)" in flat(
+        (CORE / "MacDock.swift").read_text(encoding="utf-8"))
 
 
 # ----------------------------------------------------------------------------- the two pieces

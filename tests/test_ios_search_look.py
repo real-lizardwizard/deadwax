@@ -560,7 +560,7 @@ def test_the_macs_tables_take_the_row_size():
     assert ".frame(height: CGFloat(rowSize.requestRowHeight))" in row
     assert "@Environment(\\.macRowSize) private var rowSize" in source(MAC_SEARCH)
     # the columns, their widths and the table's width are Core's, by the row size (its cover's growth)
-    listed = body(page, "private var list: some View {")
+    listed = body(page, "private func list(_ order: [String]) -> some View {")
     for part in ("SearchTable.columns(total, size: rowSize)", "SearchTable.widths(columns, total, size: rowSize)",
                  "SearchTable.tableWidth(columns, total, size: rowSize)"):
         assert part in listed, part
@@ -576,7 +576,9 @@ def test_the_macs_tables_take_the_row_size():
     # Get's tracklist is MacColumnList (the row size its own), its box added up from it
     get = flat(bare(source(MAC_GET)))
     #? (U5a) its rules drag, kept on this Mac (tests/test_ios_mac_columns.py) - nothing of it hides
-    assert "MacColumnList(columns: Self.columns, rows: rows, lines: drawn, key: \" \", selected: $selected," in get
+    #? (U6a) its tracks named for type to select - its selection, the song it was opened from, never let go by Escape
+    assert ("MacColumnList(columns: Self.columns, rows: rows, lines: drawn, key: \" \", named: { (line: Line) -> String "
+            "in line.title }, selected: $selected,") in get
     assert "@Environment(\\.macRowSize) private var rowSize" in source(MAC_GET)
     assert "let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))" in get
     assert "let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))" in get
@@ -675,7 +677,7 @@ def test_the_macs_table_keys_clicks_stripes_and_top():
     lines = flat(bare(core("SearchTable.swift")))
     assert "for (line, stripe) in zip(lines, MacTable.stripes(lines))" in lines
     # back to the top: a top anchor, and the phone's three
-    listed = body(page, "private var list: some View {")
+    listed = body(page, "private func list(_ order: [String]) -> some View {")
     assert "LazyVStack(alignment: .leading, spacing: 0) { Color.clear .frame(height: 0) .id(ShelfAnchor.top) SearchContent()" in listed
     for change in (".onChange(of: navigation.searchScrollToTop) { (_: Int, _: Int) -> Void in withAnimation "
                    "{ proxy.scrollTo(ShelfAnchor.top, anchor: .top) } }",

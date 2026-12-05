@@ -575,8 +575,11 @@ struct MacAlbumPage: View {
         let least = CGFloat(rowSize.boxLeast(rows: rows.count, headings: headings, room: boxRoom))
         // (R6's review) a double-click on a song's ••• is the menu's, never the song played as well (MacTable.opens)
         // (U5a) its rules drag and its columns hide, kept on this Mac - every album one list
+        // (U6a) its songs named for type to select, its selection one Escape lets go
         return MacColumnList(columns: Self.columns, rows: rows, lines: drawn, controls: [Self.columns.count - 1],
-                             key: "album", hideable: true, selected: $selected,
+                             key: "album", hideable: true,
+                             named: { (line: Line) -> String in line.song.title ?? "" }, letsGo: true,
+                             selected: $selected,
                              open: { (line: Line) -> Void in open(line) },
                              menu: { (line: Line) -> SongRightClick in SongRightClick(menu: row(line, album)) }
         ) { (line: Line, column: Int) in

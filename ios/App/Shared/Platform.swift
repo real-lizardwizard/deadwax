@@ -669,11 +669,76 @@ extension View {
                                        text: @escaping (Set<ID>) -> String?) -> some View {
         modifier(SelectionCopying(selection: selection, ids: ids, text: text))
     }
+
+    /// (U6a - notes/ios.md "The Mac's keys and selection (U6a)") Type to select on a list the Mac draws for itself while it
+    /// has the keyboard's focus: each press handed to `typed` with what it types and the keys held (Core's MacTypeSelect
+    /// says which presses type a word: never Space, nor a press with ⌘, ⌃ or ⌥), which says whether it took it. A press
+    /// that isn't taken goes on as before - ↑ ↓ Home End and Return to `listKeys`, Space to Play/Pause, a ⌘ key to its menu.
+    func typeSelects(_ typed: @escaping (String, MacMenu.Modifiers) -> KeyPress.Result) -> some View {
+        onKeyPress(phases: .down) { (press: KeyPress) -> KeyPress.Result in
+            var held: MacMenu.Modifiers = []
+            if press.modifiers.contains(.command) { held.insert(.command) }
+            if press.modifiers.contains(.shift) { held.insert(.shift) }
+            if press.modifiers.contains(.option) { held.insert(.option) }
+            if press.modifiers.contains(.control) { held.insert(.control) }
+            return typed(press.characters, held)
+        }
+    }
+
+    /// (U6a) A page's Find (DWField's `find`): Return, and ↓ where SwiftUI hands it over, give the page's list the keyboard
+    /// (FindHooks); Escape lets the cursor go; Edit > Find (⌘F) puts the cursor here, its words selected, while it is the
+    /// page in front's (FindKeys, MacRefresh.findInFront). nil: the field as before.
+    @ViewBuilder func findKeys(_ find: FindHooks?, focused: FocusState<Bool>.Binding) -> some View {
+        if let find {
+            modifier(FindKeys(find: find, focused: focused))
+        } else {
+            self
+        }
+    }
+
+    /// (U6a) A page that has put its way back away while `held` (AppBack's `appBackHidden`): View > Back dimmed, and
+    /// refused, meanwhile (MacBackHold).
+    func holdsMacBack(_ held: Bool) -> some View {
+        modifier(MacHoldsBack(held: held))
+    }
+
+    /// (U6a, App Design's answer 4) ↓ in a Find - a page's (FindKeys) or the sidebar's search - with nothing held: handed
+    /// to `down`, which says whether a list took the keyboard from it. SwiftUI's own key handling alone, where the field
+    /// hands the press over (nothing swizzled, no UIKeyCommand); a press not taken is the field's, as before.
+    func findDown(_ down: @escaping @MainActor () -> Bool) -> some View {
+        onKeyPress(keys: [.downArrow]) { (press: KeyPress) -> KeyPress.Result in
+            guard press.modifiers.isDisjoint(with: [.command, .shift, .option, .control]), down() else { return .ignored }
+            return .handled
+        }
+    }
 }
 
 extension Platform {
     /// (Slice 7) Shift-Tab, as a Mac's keyboard may send it: the back-tab character, U+0019.
     static let backTab = KeyEquivalent(Character(Unicode.Scalar(UInt8(0x19))))
+
+    /// (U6a) The page in front has a row selected that Escape lets go (MacDeselect): MacFrame.escape's `selected`, for an
+    /// owner of Escape the iPhone draws too (a playlist's Edit Cancel).
+    @MainActor static var selectionLetsGo: Bool { MacDeselect.shared.holding }
+
+    /// (U6a) The words of the field just given the cursor selected, as a Mac's Find selects them (⌘F, ⌘2): asked of the
+    /// field with the cursor once it has it (TextEditing) - looked for every MacLook.selectAllWait, MacLook.selectAllAsks
+    /// times at most - and never sent while no field has the cursor, so a list's own Select All is never what answers.
+    /// (U6a's review, L2) Sent once a field has begun editing since the ask (TextEditing's `begun`), so the field the
+    /// cursor is leaving - the sidebar's search, as ⌘F moves it to a page's Find - never has its words selected instead;
+    /// or, at the last look, to the field with the cursor when none began: the cursor was in the field asked for already.
+    @MainActor static func selectAllSoon() {
+        let before = TextEditing.shared.begun
+        Task { @MainActor in
+            for ask in 1...MacLook.selectAllAsks {
+                try? await Task.sleep(for: .seconds(MacLook.selectAllWait))
+                let began = TextEditing.shared.begun != before
+                guard TextEditing.shared.typing, began || ask == MacLook.selectAllAsks else { continue }
+                UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+                return
+            }
+        }
+    }
 }
 
 /// (Slice 7) A list whose rows are selected as a Mac list's are - a click, ⌘-click and ⇧-click, with no Edit button -
@@ -1059,6 +1124,34 @@ extension View {
                                        text: @escaping (Set<ID>) -> String?) -> some View {
         self
     }
+
+    /// (U6a) The Mac's alone: the iPhone draws none of the Mac's lists.
+    func typeSelects(_ typed: @escaping (String, MacMenu.Modifiers) -> KeyPress.Result) -> some View {
+        self
+    }
+
+    /// (U6a) The Mac's alone: a field's Return and keys as before (Library care's Narrow to, the phone's one DWField).
+    func findKeys(_ find: FindHooks?, focused: FocusState<Bool>.Binding) -> some View {
+        self
+    }
+
+    /// (U6a) The Mac's alone: the phone has no menus - its back hidden is all, as before.
+    func holdsMacBack(_ held: Bool) -> some View {
+        self
+    }
+
+    /// (U6a) The Mac's alone: a field's ↓ as before.
+    func findDown(_ down: @escaping @MainActor () -> Bool) -> some View {
+        self
+    }
+}
+
+extension Platform {
+    /// (U6a) The Mac's alone: the iPhone selects nothing Escape lets go - a playlist's Edit Cancel's rule as before.
+    static let selectionLetsGo = false
+
+    /// (U6a) The Mac's alone: the iPhone has no Edit > Find.
+    @MainActor static func selectAllSoon() {}
 }
 
 /// The iPhone's list exactly as before: no selection, `selection` never read.

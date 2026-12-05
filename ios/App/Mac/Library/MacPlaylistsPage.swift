@@ -44,6 +44,8 @@ struct MacPlaylistsPage: View {
     @State private var typed = ""
     /// The row selected, by playlist id.
     @State private var selected: String?
+    /// (U6a) One more each time Find hands the list the keyboard (Return, ↓).
+    @State private var focusAsked = 0
     /// The selected playlist's songs, asked once the selection rests: Play's and Shuffle's.
     @State private var chosen: PlaylistPageModel?
     /// New playlist's sheet, while it is up.
@@ -171,7 +173,13 @@ struct MacPlaylistsPage: View {
             .buttonStyle(DWButtonStyle())
             .disabled(songs.isEmpty)
         Spacer(minLength: 0)
-        DWField(prompt: LibrarySwitchWords.findPlaylists, text: $typed)
+        // (U6a) the page's Find: ⌘F's here, and Return and ↓ hand the list its keyboard - nothing found, and the field
+        // keeps the cursor
+        DWField(prompt: LibrarySwitchWords.findPlaylists, text: $typed, find: FindHooks {
+            guard !rows.isEmpty else { return false }
+            focusAsked += 1
+            return true
+        })
             .frame(width: 230)
     }
 
@@ -266,9 +274,11 @@ struct MacPlaylistsPage: View {
                 GeometryReader { (room: GeometryProxy) in
                     let shown = Self.handed(width: Double(room.size.width), size: rowSize,
                                             kept: MacColumnStore.shared.kept(Self.list))
-                    // (U5c) and its order from the header, every titled column
+                    // (U5c) and its order from the header, every titled column - (U6a) its rows named for type to
+                    // select, its selection one Escape lets go, Find's Return its keyboard
                     MacColumnList(columns: Self.columns(shown), rows: rows, key: Self.list, hideable: true,
-                                  sort: listSort, selected: $selected,
+                                  sort: listSort, named: { (playlist: Playlist) -> String in playlist.name },
+                                  letsGo: true, focusAsked: focusAsked, selected: $selected,
                                   open: { (playlist: Playlist) -> Void in open(playlist) },
                                   menu: { (playlist: Playlist) -> PlaylistRightClick in
                                       PlaylistRightClick(route: PlaylistRoute(playlist))

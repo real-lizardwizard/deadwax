@@ -58,8 +58,36 @@ struct MacCommands: Commands {
                              // (U4b) the album editor in front - on Settings, the one tab it is drawn on
                              editor: navigation.tab == .you
                                  ? MacRefresh.shared.editorInFront?.menu(server.access.permissions) : nil,
+                             // (U6a's review, H1) and its page, whether or not its album has come: the keys its own
+                             editorShown: navigation.tab == .you && MacRefresh.shared.editorInFront != nil,
                              // (U5a) the list in front that offers hiding: its columns, as View > Columns draws them
-                             columns: MacRefresh.shared.columnsInFront?.menu)
+                             columns: MacRefresh.shared.columnsInFront?.menu,
+                             // (U6a) the section showing, whether Back can pop it, its page holding its way back, and
+                             // Forward's next page - the section's own, the person's
+                             section: Self.section(navigation.tab), pushed: !navigation.shownStack.isEmpty,
+                             holdsBack: MacBackHold.shared.held,
+                             forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session,
+                                                                  root: navigation.macLibraryPage) != nil)
+    }
+
+    /// (U6a) The app's tab as the sidebar and ⌘1-⌘4 name it: Settings is the tab AppTab calls `you`.
+    static func section(_ tab: AppTab) -> MacSidebar.Tab {
+        switch tab {
+        case .library: return .library
+        case .search: return .search
+        case .requests: return .requests
+        case .you: return .settings
+        }
+    }
+
+    /// (U6a) ⌘1-⌘4's section as the app's tab.
+    static func tab(_ section: MacSidebar.Tab) -> AppTab {
+        switch section {
+        case .library: return .library
+        case .search: return .search
+        case .requests: return .requests
+        case .settings: return .you
+        }
     }
 
     var body: some Commands {
@@ -152,10 +180,11 @@ struct MacCommands: Commands {
     }
 
     /// (U4b) One section of View's album editor: each tab a tick, the one shown ticked; Previous Album and Next Album
-    /// buttons.
+    /// buttons - (U6a) and with no editor in front, on the same keys, each section a tick, the one showing ticked; Back
+    /// and Forward buttons.
     @ViewBuilder private func editorItems(_ section: [MacMenu.Item]) -> some View {
         ForEach(section, id: \.command) { (each: MacMenu.Item) in
-            if each.command.tab != nil {
+            if each.command.tab != nil || each.command.section != nil {
                 tick(each)
             } else {
                 button(each)
@@ -217,12 +246,20 @@ struct MacCommands: Commands {
     /// The click, as the player's own button does it - read again now, not as the menu was drawn.
     private func perform(_ command: MacMenu.Command) {
         let now = MacMenu.item(command, state)
-        guard now.enabled else { return }
+        // (U6a's review, M1) and still this item's command: an item drawn a moment before its keys changed hands (the
+        // editor came or went) does nothing - never what its key does now
+        guard now.enabled, now.command == command else { return }
         switch command {
         case .settings:
             navigation.showSettings()
+        // (U6a, App Design's answer 5) the page in front's own Find, its words selected - else the sidebar's search, as
+        // before (Requests' too: its Artist and Album are a search by hand, not a Find)
         case .find:
-            navigation.find()
+            if let find = MacRefresh.shared.findInFront {
+                find()
+            } else {
+                navigation.find()
+            }
         case .refresh:
             MacRefresh.shared.run()
         case .playPause:
@@ -273,6 +310,19 @@ struct MacCommands: Commands {
         // (U5a) the list in front's widths back and every column it hid shown, through its own store
         case .resetColumns:
             MacRefresh.shared.columnsInFront?.reset()
+        // (U6a, App Design's answer 6) a section as it was left - its pages kept, never popped (the tab chosen again
+        // would pop them: not here) - and Search with the cursor in the sidebar's search, its words selected
+        case .librarySection, .searchSection, .requestsSection, .settingsSection:
+            guard let section = command.section else { return }
+            let tab = Self.tab(section)
+            if navigation.tab != tab { navigation.select(tab) }
+            if command == .searchSection { navigation.find() }
+        // (U6a, answer 7) within the section showing: its top page popped, or Back's last page pushed again - read again
+        // above as it lands, so a page holding its way back is never popped by a menu drawn before it held it
+        case .goBack:
+            MacHistoryStore.shared.back(navigation)
+        case .goForward:
+            MacHistoryStore.shared.forward(navigation)
         }
     }
 
@@ -308,6 +358,9 @@ final class TextEditing {
 
     /// A field has the cursor now.
     private(set) var typing = false
+    /// (U6a's review, L2) How many times a field has begun editing - read by Platform.selectAllSoon, to wait for the
+    /// field it asks for rather than the one the cursor is leaving. Nothing draws from it.
+    @ObservationIgnored private(set) var begun = 0
 
     @ObservationIgnored private let editing = NSHashTable<AnyObject>.weakObjects()
     @ObservationIgnored private var started = false
@@ -335,6 +388,7 @@ final class TextEditing {
         if let field {
             if began { editing.add(field) } else { editing.remove(field) }
         }
+        if began { begun &+= 1 }
         // a field gone without ending (its page closed) is let go by the table itself
         let now = editing.allObjects.contains { (each: AnyObject) -> Bool in (each as? UIResponder)?.isFirstResponder == true }
         if typing != now { typing = now }
@@ -374,6 +428,9 @@ final class MacRefresh {
         /// ⌘S's - its columns held weakly, the list holding this page.
         var list = false
         weak var columns: (any MacColumnsMenu)?
+        /// (U6a) A page's Find (FindKeys), not a page with a Refresh: ⌘F's, never ⌘R's or ⌘S's - the cursor put in it,
+        /// its words selected.
+        var find: (@MainActor () -> Void)?
         /// Among the pages showing: let go here if its view goes without saying so.
         var listed = false
 
@@ -409,11 +466,11 @@ final class MacRefresh {
 
     /// The page shown: the latest page as deep as the deepest - none while a sheet with no Refresh is over the pages.
     /// (Slice 7) Server settings' pages aren't among them: ⌘R is as it was on them - (U4b) nor the album editor's, so
-    /// Needs a look's ⌘R is its own beside the editor.
+    /// Needs a look's ⌘R is its own beside the editor - (U6a) nor a page's Find.
     private var front: Page? {
         let deepest = self.deepest
         return pages.last { (page: Page) -> Bool in
-            !page.sheet && !page.settings && page.editor == nil && !page.list && page.level == deepest
+            !page.sheet && !page.settings && page.editor == nil && !page.list && page.find == nil && page.level == deepest
         }
     }
 
@@ -431,7 +488,18 @@ final class MacRefresh {
     /// other sheet over it, or another page shown since, it isn't.
     var settingsInFront: Bool {
         let deepest = self.deepest
-        return pages.last { (page: Page) -> Bool in !page.sheet && !page.list && page.level == deepest }?.settings == true
+        return pages.last { (page: Page) -> Bool in
+            !page.sheet && !page.list && page.find == nil && page.level == deepest
+        }?.settings == true
+    }
+
+    /// (U6a, App Design's answer 5) The page in front's Find - Albums', Artists', Playlists', Downloaded's, the event
+    /// log's, Library care's, Edit an album's folders' - as deep as the deepest thing showing: none under a sheet, and none
+    /// once its page is gone (a page pushed over it, another tab). Only a Find registers, so a page in front with none
+    /// leaves none - Edit > Find then goes to the sidebar's search, as before.
+    var findInFront: (@MainActor () -> Void)? {
+        let deepest = self.deepest
+        return pages.last { (page: Page) -> Bool in !page.sheet && page.find != nil && page.level == deepest }?.find
     }
 
     /// (U5a) The list that offers hiding showing, as deep as the deepest thing showing - the latest of them: none under
@@ -664,6 +732,8 @@ struct FindFocus: ViewModifier {
                 guard !Task.isCancelled else { return }
                 focused.wrappedValue = true
                 navigation.findTaken()
+                // (U6a) its words selected, as a Mac's Find selects them (⌘F, ⌘2)
+                Platform.selectAllSoon()
             }
     }
 }

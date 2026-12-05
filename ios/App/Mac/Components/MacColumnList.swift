@@ -98,6 +98,15 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     var hideable = false
     /// (U5a) Its order as the header shows it. nil: no arrow, and a header's click does nothing.
     var sort: MacListSort? = nil
+    /// (U6a) Each row's name - its first words column: an album's, an artist's, a playlist's or a song's name, a
+    /// person's, a folder's - for type to select (MacTypeSelect). nil: nothing typed selects (a list with no such column).
+    var named: ((Row) -> String)? = nil
+    /// (U6a) Its selection is one Escape and a click on its ground let go (App Design's answer 1: picked to act on or to
+    /// read about). False: never - a list whose selection is what the page beside it shows or edits.
+    var letsGo = false
+    /// (U6a) One more each time the page's Find hands it the keyboard (Return, ↓): focused, on its selection while it is
+    /// listed, else on its first row (MacTable.entering).
+    var focusAsked = 0
     @Binding var selected: String?
     /// A row opened - Return, a double-click, VoiceOver's action.
     let open: (Row) -> Void
@@ -122,6 +131,8 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     /// (U5a, the scroll after a sort) The rows' ids as a sortable header was clicked: the selection brought into view
     /// once they're reordered.
     @State private var sortedFrom: [String]? = nil
+    /// (U6a) The word typed so far - held, never drawn from: a keystroke redraws nothing but the selection it moves.
+    @State private var word = MacTypedWord()
 
     var body: some View {
         if let flow {
@@ -156,6 +167,13 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
                                     }
                                 }
                             }
+                        }
+                        // (U6a, App Design's answer 2) the ground under the last row, the box's height at least: a
+                        // plain click there lets the selection go - a row's own click in front of it
+                        .frame(minHeight: letsGo ? max(0, room.size.height - CGFloat(MacLook.headerHeight)) : nil,
+                               alignment: .top)
+                        .background {
+                            if letsGo { MacListGround { groundClicked() } }
                         }
                     }
                     .onChange(of: selected) { (_: String?, now: String?) -> Void in
@@ -192,6 +210,14 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
             let kept = MacTable.kept(selected, in: now)
             if kept != selected { selected = kept }
         }
+        // (U6a, answer 3) type to select, through the selection as ↑ and ↓ move it - the layout as kept, never made
+        .typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in
+            typed(characters, held: held, in: layout)
+        }
+        // (U6a, answer 4) the page's Find hands it the keyboard
+        .onChange(of: focusAsked) { (_: Int, _: Int) -> Void in entered(layout.ids) }
+        // (U6a, answer 1) Escape lets its selection go while it is the list in front's
+        .macLetsGo(letsGo, holding: selected != nil) { selected = nil }
         .modifier(MacColumnsShowing(front: front, line: "box", level: level, on: offersHiding))
     }
 
@@ -527,6 +553,46 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
             return .ignored
         }
     }
+
+    // MARK: the keys (U6a)
+
+    /// (U6a - notes/ios.md "The Mac's keys and selection (U6a)"; App Design's answer 3) A press on the focused list: the
+    /// word it makes (MacTypeSelect) selects the first row so named, in the order drawn, through the very path ↑ and ↓
+    /// take - the selection set, and brought into view by its own onChange - and a word naming none leaves it where it
+    /// was. A list with no name (`named` nil) types nothing, and every press goes on as before. Each row's name read from
+    /// the rows as the layout places them now: no layout made.
+    private func typed(_ characters: String, held: MacMenu.Modifiers, in layout: MacTable.Layout) -> KeyPress.Result {
+        guard let named, let typed = word.typed(characters, held: held) else { return .ignored }
+        let names = layout.ids.map { (id: String) -> String in layout.row(id, in: rows).map(named) ?? "" }
+        if case .moved(let now) = MacListKeys.typed(typed, in: layout.ids, names: names) { selected = now }
+        return .handled
+    }
+
+    /// (U6a, answer 4) The page's Find handed the list the keyboard: focused, on its selection while it is among the
+    /// rows, else on its first (MacTable.entering) - brought into view as a key's move is.
+    private func entered(_ ids: [String]) {
+        focused = true
+        let now = MacTable.entering(selected, in: ids)
+        if now != selected { selected = now }
+    }
+
+    /// (U6a, answer 2) A plain click on the ground under the last row: the selection let go, and the keyboard the list's
+    /// - nothing selected.
+    private func groundClicked() {
+        focused = true
+        selected = nil
+    }
+}
+
+/// (U6a) A list's word typed so far (Core's MacTypeSelect), timed by the system's uptime - a class held in the list's
+/// @State and never drawn from, so a keystroke redraws nothing but the selection it moves.
+final class MacTypedWord {
+    private var select = MacTypeSelect()
+
+    /// A press: the word it makes, or nil when it types nothing.
+    func typed(_ characters: String, held: MacMenu.Modifiers) -> String? {
+        select.typed(characters, held: held, at: ProcessInfo.processInfo.systemUptime)
+    }
 }
 
 /// (R6's review) A list's keys, wherever they are heard - MacColumnList's own, and a page's that flows its lists into its
@@ -551,6 +617,13 @@ enum MacListKeys {
             return .open(id)
         }
         return .moved(MacTable.moved(selected, move, in: ids))
+    }
+
+    /// (U6a) A word typed on a list: the first row of `ids` whose name in `names` (the same order) it starts, moved to as
+    /// ↑ and ↓ move - ignored with none, the selection where it was (MacTypeSelect.match).
+    static func typed(_ word: String, in ids: [String], names: [String]) -> Answer {
+        guard let at = MacTypeSelect.match(word, in: names), ids.indices.contains(at) else { return .ignored }
+        return .moved(ids[at])
     }
 }
 

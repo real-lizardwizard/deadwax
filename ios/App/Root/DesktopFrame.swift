@@ -147,6 +147,10 @@ struct DesktopFrame: View {
         // which the menus read too) - and Make Bigger's second key, ⌘= (MacCommands' menu draws ⌘+)
         .environment(\.macRowSize, rowSize)
         .modifier(RowSizeAlternateKey())
+        // (U6a) Escape lets go the selection of the list in front, while it is the selection's; and Forward's pages
+        // kept for each section, from its stack
+        .background { DeselectKey() }
+        .macHistory()
         .onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in
             Double(frame.size.width)
         } action: { (now: Double) -> Void in
@@ -317,6 +321,30 @@ struct DesktopFrame: View {
     /// One pixel, in points.
     private var hairline: CGFloat {
         1 / max(displayScale, 1)
+    }
+}
+
+/// (U6a - notes/ios.md "The Mac's keys and selection (U6a)"; App Design's answers 1 and 2 of 4 Dec) Escape letting go
+/// the selection of the list in front (MacDeselect): a button the window holds but never shows (none of its own words,
+/// nothing to see, nothing VoiceOver reads, never a Tab stop - RowSizeAlternateKey's and DockEscapeKey's way), pressed by
+/// Escape whenever MacFrame.escape says Escape is the selection's - after a field with the cursor, before the side panel
+/// and a playlist's Edit Cancel - and stood aside while a page in the dock holds Escape itself, or a sheet is up (whose
+/// own Close has it). On the main window, so it answers while that window is the key one; one owner at a time, as each
+/// owner reads the same rule. Lets the row go, Info back on the song playing; the next Escape is the panel's.
+private struct DeselectKey: View {
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        Button(action: { MacDeselect.shared.letGo() }) {
+            Color.clear
+        }
+        .escapeCloses(!MacDeselect.shared.dockHolds && !MacRefresh.shared.sheetUp
+                      && MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding,
+                                         panel: navigation.macPanel) == .selection)
+        .focusable(false)
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 }
 

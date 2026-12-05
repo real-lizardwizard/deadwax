@@ -434,9 +434,10 @@ def test_the_pages_that_hid_the_back_still_hide_it():
     assert code(source("You/ChangePasswordScreen.swift")).count(".appBackHidden(flow.changing)") == 1
     back = code(source(BACK))
     hidden = flat(body(back, "func appBackHidden(_ hidden: Bool) -> some View {"))
+    # (U6a) where iOS's own back is hidden - an older iOS, and the Mac - the Mac's View > Back held too: `self` on a phone
     assert hidden == ("func appBackHidden(_ hidden: Bool) -> some View { if AppBack.draws { "
-                      "preference(key: AppBackHidden.self, value: hidden) } else { navigationBarBackButtonHidden(hidden) } }"
-                      ), hidden
+                      "preference(key: AppBackHidden.self, value: hidden) } else { navigationBarBackButtonHidden(hidden) "
+                      ".holdsMacBack(hidden) } }"), hidden
     assert ".onPreferenceChange(AppBackHidden.self) { (now: Bool) -> Void in hidden = now }" in flat(back)
     # read by the swipe too: the hook carries it to the gate
     assert "hook.hidden = hidden" in back and "BackSwipe(root: false, hidden: hidden)" in back

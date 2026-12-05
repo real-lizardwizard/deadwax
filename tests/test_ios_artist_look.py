@@ -577,9 +577,13 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? header each column's own VoiceOver element with its rules lit and dragged (answers 16 and 19): re-pinned at that
 #? change, said in its commit as a change to every list (tests/test_ios_mac_columns.py holds the new parts). (U5a's
 #? review, 4 Dec) The box letting go of a sort's click whose order left the rows as they were, and the header's rules lit
-#? only where they drag: re-pinned at that change (tests/test_ios_mac_columns.py holds both).
+#? only where they drag: re-pinned at that change (tests/test_ios_mac_columns.py holds both). (The Mac's keys, U6a,
+#? 4 Dec) The box's ground under its last row on a list that lets go (a plain click there deselects), its type to select,
+#? its Find's hand-over and its selection known to Escape: the box alone re-pinned, the header, a heading and the row's
+#? drawing untouched - and nothing on a list that passes none of the three (tests/test_ios_mac_keys.py holds the new
+#? lines, and test_ios_speed_b.py that none of them makes a layout).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
-COLUMN_LIST_PARTS = {"box": "09b6e4394258eab5", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
+COLUMN_LIST_PARTS = {"box": "9980d2d35046ae04", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
                      "line": "709c839d70535c81"}
 
 
@@ -612,6 +616,10 @@ def test_every_other_list_draws_as_before():
     # (U5a) and three more, each nothing unless a page asks it: no key keeps nothing, drags nothing and hides nothing
     assert ("var key: String? = nil " in columns and "var hideable = false " in columns
             and "var sort: MacListSort? = nil " in columns)
+    # (U6a) and three more, each nothing unless a page asks it: no name types nothing, a list that doesn't let go is
+    # never Escape's or its ground's, and no Find hands it anything
+    assert ("var named: ((Row) -> String)? = nil " in columns and "var letsGo = false " in columns
+            and "var focusAsked = 0 " in columns)
     assert "let filled = ticks.map { (page: MacListTicks<Row>) -> Bool in page.ticked(row) } ?? on " in columns
     for path in sorted((APP / "Mac").rglob("*.swift")):
         name = str(path.relative_to(APP))

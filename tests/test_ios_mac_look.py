@@ -398,16 +398,22 @@ LOOK_FROM_ANSWERS = LOOK_FROM_ANSWERS | {"sidebarLeast": 200, "sidebarMost": 280
 #? VoiceOver's adjust 10 points a step, the sort's caret 6 after its word
 LOOK_FROM_U5A = {"columnHandle": 8, "columnLeastShare": 0.6, "columnLeast": 40, "columnMostTimes": 2.5,
                  "flexibleColumnLeast": 120, "nameColumnLeast": 160, "columnStep": 10, "columnCaretGap": 6}
+#? (U6a) App Design's answer 3 of 4 Dec: type to select's pause, 1 s; and its own numbers for a Find's words selected
+#? (answers 5 and 6) - the select-all looked for every 0.04 s, six times at most. selectAllAsks is a count (an Int),
+#? read on its own below
+LOOK_FROM_U6A = {"typeSelectPause": 1, "selectAllWait": 0.04}
 
 
 def test_mac_look_is_dw_css_size_by_size():
-    found = dict(re.findall(r"public static let (\w+): Double = ([0-9.]+)\n", LOOK.read_text(encoding="utf-8")))
-    every = set(LOOK_FROM_CSS) | set(LOOK_FROM_DRAWINGS) | set(LOOK_FROM_ANSWERS) | set(LOOK_FROM_U5A)
+    text = LOOK.read_text(encoding="utf-8")
+    found = dict(re.findall(r"public static let (\w+): Double = ([0-9.]+)\n", text))
+    every = set(LOOK_FROM_CSS) | set(LOOK_FROM_DRAWINGS) | set(LOOK_FROM_ANSWERS) | set(LOOK_FROM_U5A) | set(LOOK_FROM_U6A)
     assert set(found) == every, set(found) ^ every
     for name, (selector, prop) in LOOK_FROM_CSS.items():
         assert float(found[name]) == px(rule(selector)[prop]), f"MacLook.{name} is not {selector}'s {prop}"
-    for name, size in (LOOK_FROM_DRAWINGS | LOOK_FROM_ANSWERS | LOOK_FROM_U5A).items():
+    for name, size in (LOOK_FROM_DRAWINGS | LOOK_FROM_ANSWERS | LOOK_FROM_U5A | LOOK_FROM_U6A).items():
         assert float(found[name]) == size, name
+    assert re.findall(r"public static let (\w+) = (\d+)\n", text) == [("selectAllAsks", "6")]
     # the plan's sizes (the build plan's section 2): sidebar 220, panel 400, bar 66, title 28, toolbar 40, header 24,
     # row 30, group row 26, status 24, tab strip 35, folder list 398, button 26 (small 22), field 24, label 84, keys 34/46
     assert [float(found[n]) for n in ("sidebarWidth", "panelWidth", "barHeight", "titleHeight", "toolbarHeight",

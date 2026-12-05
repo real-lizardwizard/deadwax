@@ -190,24 +190,48 @@ public enum SearchTable {
     /// MusicBrainz's left out while deadwax can't be reached, as the list leaves them out. A song's albums, opened under
     /// it, are clicked, never moved through.
     public static func order(_ drawn: SearchList.Drawn, online: Bool) -> [String] {
-        func shown(_ rows: [SearchRow]) -> [SearchRow] {
-            SearchList.drawable(online ? rows : rows.filter { !$0.isMusicBrainz })
-        }
-        let top = shown(drawn.top).map { lineID($0, top: true) }
-        let sections = (drawn.sections ?? []).flatMap { shown($0.rows).map { lineID($0, top: false) } }
-        return top + sections
+        ordered(drawn, online: online).map { lineID($0.row, top: $0.top) }
     }
 
     /// A kind view's lines in the order drawn: the library's, then (deadwax in reach) what's saved, MusicBrainz's and
     /// what landed below them.
     public static func order(_ kind: KindView, online: Bool) -> [String] {
+        ordered(kind, online: online).map { lineID($0, top: false) }
+    }
+
+    /// (U6a - notes/ios.md "The Mac's keys and selection (U6a)") The rows' names in the very order of `order`, for type
+    /// to select: each row's title, the Name column's words.
+    public static func names(_ drawn: SearchList.Drawn, online: Bool) -> [String] {
+        ordered(drawn, online: online).map(\.row.title)
+    }
+
+    /// (U6a) A kind view's, in the order of its `order`.
+    public static func names(_ kind: KindView, online: Bool) -> [String] {
+        ordered(kind, online: online).map(\.title)
+    }
+
+    /// The All view's rows in the order drawn - Top results' (`top`), then each section's - MusicBrainz's left out while
+    /// deadwax can't be reached.
+    private static func ordered(_ drawn: SearchList.Drawn, online: Bool) -> [(row: SearchRow, top: Bool)] {
+        func shown(_ rows: [SearchRow]) -> [SearchRow] {
+            SearchList.drawable(online ? rows : rows.filter { !$0.isMusicBrainz })
+        }
+        let top = shown(drawn.top).map { (row: SearchRow) -> (row: SearchRow, top: Bool) in (row, true) }
+        let sections = (drawn.sections ?? []).flatMap { (section: SearchList.Drawn.Section) -> [(row: SearchRow, top: Bool)] in
+            shown(section.rows).map { (row: SearchRow) -> (row: SearchRow, top: Bool) in (row, false) }
+        }
+        return top + sections
+    }
+
+    /// A kind view's rows in the order drawn.
+    private static func ordered(_ kind: KindView, online: Bool) -> [SearchRow] {
         var rows = kind.libraryRows
         if online {
             rows += kind.savedRows
             if case .rows(let found)? = kind.foot { rows += found }
             rows += kind.below
         }
-        return SearchList.drawable(rows).map { lineID($0, top: false) }
+        return SearchList.drawable(rows)
     }
 
     /// (R7's review) The All view's rows striped on the table, by their lines (`lineID`): every other row through Top

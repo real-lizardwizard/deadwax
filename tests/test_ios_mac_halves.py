@@ -190,12 +190,16 @@ def mac_halves() -> dict[str, str]:
 #? else: DWSegmented's option `Text(words(option).titled)` (before, a804e4bbec16c8f3), RefreshProblemNote's Try Again
 #? (b1701810fad9be68), LastfmCredit's From Last.fm link (af492e61b5a3bda3), ArtistTheirFoot's Try Again
 #? (f19dafdb6bb6738c) and the empty library's See All Music (856096846aa8fcf2).
+#? (4 Dec - notes/ios.md "The Mac's keys and selection (U6a)") DWField re-pinned on purpose: `var find: FindHooks? = nil`
+#? and `.findKeys(find, focused: $focused)` - a Mac page's Find, its Return and ↓ to its list, Escape out and ⌘F to it;
+#? with nil (every phone caller, and every Mac field but the seven Finds), and on the iPhone, where Platform's `findKeys`
+#? is `self`, the field as before (its pin before, b35a4a6a9fa784b8).
 PINNED = {
     "Look/DWButtonStyle.swift": "05ac2b1f28675581",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
     "Look/DWChip.swift": "cf86e3708a29bfc1",
     "Look/DWCorners.swift": "83374adce74fcc79",
-    "Look/DWField.swift": "b35a4a6a9fa784b8",
+    "Look/DWField.swift": "432eaad28dbd79ab",
     "Look/DWMeter.swift": "12f478f7c6fea571",
     "Look/DWPopUp.swift": "cbc9e3a3694aa415",
     "Look/DWRaised.swift": "77fc96aaa37dfee4",

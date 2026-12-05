@@ -135,17 +135,25 @@ public enum MacFrame {
     /// Who Escape is for in the Mac's window - one at a time (slice 3's review: a panel's Done and a playlist's Edit
     /// Cancel both had it, and Escape went to either).
     public enum Escape: String, Sendable, CaseIterable {
-        /// A text field with the cursor: the sidebar's search field empties itself; any other keeps Escape for itself.
+        /// A text field with the cursor: the sidebar's search field empties itself, (U6a) a page's Find lets the cursor
+        /// go; any other keeps Escape for itself.
         case field
+        /// (U6a - notes/ios.md "The Mac's keys and selection (U6a)") A list on the page in front with a row selected
+        /// that Escape lets go (App Design's answer 1 of 4 Dec: a selection picked to act on or read about - Albums,
+        /// Artists, Playlists, Downloaded, an album's songs, a playlist's, an artist page's three lists, Search's and
+        /// Requests' tables): the row let go, Info back on the song playing.
+        case selection
         /// The side panel showing: its Done.
         case panel
         /// The page: a playlist's Edit, its Cancel.
         case page
     }
 
-    /// Escape's one owner, in this order: typing first, then the side panel, then the page.
-    public static func escape(typing: Bool, panel: Panel) -> Escape {
+    /// Escape's one owner, in this order: typing first, then (U6a) a selection the page in front lets go, then the side
+    /// panel, then the page. A sheet or a full-size cover owns Escape before any of them, in its own window.
+    public static func escape(typing: Bool, selected: Bool, panel: Panel) -> Escape {
         if typing { return .field }
+        if selected { return .selection }
         return panel == .none ? .page : .panel
     }
 

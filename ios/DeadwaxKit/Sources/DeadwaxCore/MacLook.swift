@@ -122,4 +122,20 @@ public enum MacLook {
     public static let coverPlayInset: Double = 6
     public static let coverPlayGlyph: Double = 12
     public static let coverPlayGround: Double = 0.85
+
+    // MARK: type to select (U6a)
+
+    /// (U6a - App Design's answer 3 of 4 Dec; notes/ios.md "The Mac's keys and selection (U6a)") How long a list waits,
+    /// in seconds, for the next character typed to go on the same word (MacTypeSelect): typed within it, the word grows;
+    /// typed after it, a new word begins. No dw.css rule or drawing has it: the answer's own number.
+    public static let typeSelectPause: Double = 1
+
+    // MARK: a Find's words selected (U6a)
+
+    /// (U6a, App Design's answers 5 and 6) Edit > Find (⌘F) and ⌘2 put the cursor in a Find with its words selected: the
+    /// field takes the cursor a moment after it is asked (UIKit's), so the select-all waits for it - looked for every
+    /// `selectAllWait` seconds, `selectAllAsks` times at most (a quarter of a second in all), and never sent to anything
+    /// but a field with the cursor. Own numbers: nothing drawn has them.
+    public static let selectAllWait: Double = 0.04
+    public static let selectAllAsks = 6
 }

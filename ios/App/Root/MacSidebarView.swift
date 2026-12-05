@@ -372,8 +372,19 @@ private struct SidebarSearchField: View {
             .submitLabel(.search)
             .onSubmit {
                 guard !search.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+                // (U6a, App Design's answer 4) results already in for these words: Search's table takes the keyboard
+                // on its first row - the ask still made as before; else the field keeps the cursor for the next Return
+                let inAlready = search.state.askedForQuery
                 navigation.showSearch()
                 search.submitted()
+                focused = !(inAlready && MacSearchKeys.shared.ask())
+            }
+            // (U6a, answer 4) ↓ hands Search's table the keyboard on its first row, while it shows rows - SwiftUI's own
+            // key handling, where the field hands it over
+            .findDown { () -> Bool in
+                guard MacSearchKeys.shared.ask() else { return false }
+                focused = false
+                return true
             }
             .accessibilityLabel(MacSidebar.Words.searchLabel)
             .focusEffectDisabled()
