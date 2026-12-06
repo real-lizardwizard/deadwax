@@ -9,7 +9,8 @@ review of fe9db434" and "U8e's second fix round, as ruled after the review of 31
 - (The fix round) A card's Get or a pick is said by the app's notice - PlayerModel.say, the capsule and its one
   announcement - in Core's RequestWords.gotten, the web's words since 2.1.75 (lib/requestsView.ts `gotWords`): the
   phone's once the sheet has gone, the Mac's as the dock's Get ends. The Mac's Join says nothing after its box's
-  "Joined - it's in your Requests."; (the second fix round) the phone's says those words again once the sheet has gone.
+  "Joined - it's in your Requests."; (the second fix round) the phone's notice says those words once the sheet has
+  gone - (the third commit) its box silent then, reading the hold.
 - (The fix round) A Get deadwax refuses, or that fails (a 409, a 502), says RequestWords.didntStart the same way, from
   the one path where its row turns "didn't start" - wherever the person is, but Requests' root, and never for a manual
   search's (RequestWords.refusalSaid). An unanswered Get says nothing more.
@@ -219,7 +220,8 @@ def test_the_macs_dock_get_ends_and_the_page_stays_in_front():
 
 def test_a_join_from_choose_a_source_says_no_on_its_way():
     """(The fix round, finding 3) Its box's "Joined - it's in your Requests." is the confirmation - (the second fix
-    round) on the phone said again by the notice once the sheet has gone; on the Mac, its box's alone."""
+    round) on the phone said by the notice once the sheet has gone ((the third commit) the box silent then); on the
+    Mac, its box's alone."""
     page = code(SHEET)
     join = body(page, "private func join(_ jobId: Int, release: GetRelease) async throws {")
     assert join.endswith("(onJoined ?? onQueued)() }")
@@ -239,10 +241,40 @@ def test_a_join_from_choose_a_source_says_no_on_its_way():
     tab = code(MAC_TAB)
     joined = after(tab, "kept: get.choices, onJoined: {")
     assert joined == "{ navigation.sourcesQueued(get.request.id) }"
-    # the box's own words as they were: said as the Join lands, on both (not skipped as the phone's sheet goes - that
-    # needs the hand-over known in the box's button, StoreActionButton, whose act returns nothing)
+
+
+def test_the_box_says_its_done_words_unless_the_phones_sheet_is_handing_a_join_over():
+    """(The third commit) StoreActionButton reads the hold in the turn its `act` returns: a Join the phone's sheet has
+    just held (holdJoin, inside `act`) is the notice's once the sheet has gone, so the box says nothing; a Join answering
+    after a swipe (nothing held), the Mac's (its dock never holds), the album line's own and every Add are the box's.
+    Core's GetTests.theBoxSaysItsDoneWordsUnlessTheSheetIsHandingAJoinOver holds the rule over each case."""
     box = code("Get/StoreLineView.swift")
-    assert "try await act() phase = .done Notice.announce(words.done)" in box
+    button = body(box, "private struct StoreActionButton: View {")
+    assert "@Environment(RequestsModel.self) private var requests" in button
+    # the one change to the button: the done words' post, everything else in its tap as it was
+    assert body(button, "private func tap() {") == (
+        "private func tap() { guard phase == .idle, live else { return } phase = .busy refused = nil unanswered = false "
+        "Task { do { try await act() phase = .done if requests.held.handed != .joined { Notice.announce(words.done) } } "
+        "catch { phase = .idle guard !APIFailure.isCancellation(error) else { return } "
+        "if RequestOverlays.unanswered(error) { unanswered = true Notice.announce(words.unanswered) } "
+        "else { refused = error Notice.announce(ErrorWords.of(error, admin: server.access.seesDetail).said) } } } }")
+    assert button.count("requests") == 2
+    # held in `act`, in the same turn: SourcesPage's join hands over with nothing awaited after deadwax's answer, and
+    # GroupView's onJoined holds only while its sheet still shows the Get - a Join answering after a swipe holds nothing
+    join = body(code(SHEET), "private func join(_ jobId: Int, release: GetRelease) async throws {")
+    assert join.endswith("} (onJoined ?? onQueued)() }") and join.count("await") == 2
+    assert after(code(GROUP), "SourcesSheet(request: request, onJoined: {") == (
+        "{ guard getting?.id == request.id else { return } requests.holdJoin() getting = nil }")
+    # nothing else holds a Join: not the Mac's dock, not the album line's Join, not an Add
+    assert using("holdJoin()") == sorted([GROUP, MODEL]) and code(GROUP).count("holdJoin()") == 1
+    assert "hold" not in code(MAC_TAB)
+    # RequestsModel is in the environment wherever the box is drawn: its two hosts read it themselves, and the album
+    # line is drawn inside GroupView's own tree on both devices (the phone's page, MacGetPage through `desk`)
+    assert using("StoreLineView(") == sorted([SHEET, GROUP])
+    for host in (SHEET, GROUP):
+        assert "@Environment(RequestsModel.self) private var requests" in code(host), host
+    assert "case line(StoreLineView)" in code(GROUP)
+    assert "case .line(let line): line" in code("Mac/Search/MacGetPage.swift")
 
 
 def test_nothing_shows_requests_after_a_get_anywhere():

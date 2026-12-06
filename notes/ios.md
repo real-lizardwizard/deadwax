@@ -36270,7 +36270,8 @@ fix round's five points"), but for 1021's Komodo step. The rulings:
   clears it (`held = SheetHold()`, the ruling's "`queued` cleared on reset()"): a held row can't match a new row's key
   once pendingKeys restarts.
 - **The phone's Join** (2): `onDismiss` says "Joined - it's in your Requests." (StoreWords.joined, through the same
-  hold and `player.say`) once the sheet has gone; still no `gotten`. **The box's own announcement is left as it is**:
+  hold and `player.say`) once the sheet has gone; still no `gotten`. **The box's own announcement is left as it is**
+  (undone by the third commit, below - the box reads the hold):
   StoreActionButton (StoreLineView.swift) posts `words.done` right after `act()` returns, and the hand-over happens
   inside `act()` (SourcesPage.join -> `onJoined` -> GroupView's guard), so skipping it only when the sheet hands over
   needs the button to learn of the hand-over - `act` returning it (a signature StoreLineView's `onJoin` shares with the
@@ -36341,3 +36342,67 @@ fix round's five points"), but for 1021's Komodo step. The rulings:
 - Not seen on a device: VoiceOver's order with the hold (the one line after the sheet, then the line's at low
   priority), the phone's Join heard twice (the box's start, then the notice), the capsule after the sheet. Checks
   1020-1022 are what the phones and the Mac answer.
+
+### The third commit (6 Dec)
+
+deadwax-plans/u8-build.md "U8e's third commit, as ruled after the review of 5327229d" (App Design's; it wins over the
+above), one commit on 5327229d. The review found no code bug; it found the box's skip in two lines:
+
+- **The phone's Join said once** (finding 1). StoreActionButton (StoreLineView.swift) reads the hold:
+  `@Environment(RequestsModel.self) private var requests`, and its done words' post is
+  `if requests.held.handed != .joined { Notice.announce(words.done) }` - nothing else in it changed. A Join the phone's
+  sheet hands over is held by GroupView's `onJoined` (`holdJoin()`) inside `act` - SourcesPage.join calls it with
+  nothing awaited after deadwax's answer - so in the turn `act` returns, the hold is `.joined` and the box says
+  nothing; the album page's notice says "Joined - it's in your Requests." once the sheet has gone. A Join answering
+  after the sheet was swiped away isn't held (`onJoined`'s guard returns first), the Mac's dock never holds, the album
+  line's own Join and every Add never hold `.joined`: the box says each of those, as before. RequestsModel is in the
+  environment wherever the box is drawn: its two hosts, SourcesPage and GroupView, read it themselves, and the album
+  line is drawn inside GroupView's own tree on both devices (the phone's page; MacGetPage through `desk`).
+- **Why the second fix round missed this way.** It looked for a way to tell the box's button that the sheet had handed
+  over - `act` returning it, or an environment flag set by the opener - and found both too big. Neither was needed:
+  the hold itself is readable in that turn, set by the hand-over the button's own `act` ran, and the box can simply
+  ask it.
+- **Finding 2 (notes only): a hold left set if `onDismiss` never fires.** The hold is let go by `sheetGone()` in the
+  sheet's `onDismiss`, and by `reset()` (a person or server change). Left set, a held Get would hold back its own row's
+  refusal (already settled - nothing more to hold back), a held Join would keep the box's done words quiet, and either
+  would be said at the next Sources sheet's dismissal (any `onDismiss` lets the hold go). It needs the album page torn
+  down during the modal slide without a person change - the sheet covers the tab bar and the page under it, so nothing
+  a person can reach removes the page then. No reachable path was found; nothing is built for it.
+- **Check 1022**: the phone's Join is the notice's words once, the "cut short as the sheet goes" line gone; the phone's
+  refusal after the sheet has gone is "on its way" then (or cut short by) "didn't start" - a slow 502 follows rather
+  than cuts. The guide's In the sheet says the Join's words are said once - by the box on the Mac, by the notice on
+  the phone.
+
+#### Tests
+
+- Swift, GetTests.theBoxSaysItsDoneWordsUnlessTheSheetIsHandingAJoinOver: the rule over each case - a Join handed over
+  (`.joined`: the box silent, `gone` the Join's words for the notice), the hold let go (the next box speaks), nothing
+  held (a Join after a swipe, the Mac's, the album line's own), a Get held (an Add's box speaks).
+- tests/test_ios_stay_after_get.py, test_the_box_says_its_done_words_unless_the_phones_sheet_is_handing_a_join_over:
+  the button's `tap()` exact (the one change, the post), RequestsModel read from the environment; SourcesPage.join
+  handing over with nothing awaited after the answer; GroupView's `onJoined` holding only after its guard; `holdJoin()`
+  called only there; the Mac's tab holding nothing; StoreLineView drawn only by SourcesPage and GroupView, both reading
+  RequestsModel, the album line inside GroupView's tree on both devices.
+
+#### Checks run, and the mutations
+
+- PlayerModel.swift: blob e0fbf9812e28, unchanged. No diff in the manual search's files, MacSourcesTab.swift,
+  Routes.swift, RequestsModel.swift, GroupView.swift or Core's sources: StoreLineView.swift is the one app file
+  changed.
+- Swift, all of DeadwaxKit (under build-locked.sh): "12 tests in 1 suite passed", "2925 tests in 289 suites passed",
+  "169 tests in 21 suites passed ... with 6 known issues" (DamagedCopyTests' own, as before), exit 0.
+- The two unsigned builds: "** BUILD SUCCEEDED **" each, one warning each (AppIntents' "Metadata extraction
+  skipped"); 15 GiB free before the first, 14 GiB before the second; the project file unchanged.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts
+  check out". pyflakes: exit 0, nothing said.
+- pytest, all of it (TMPDIR the user's own temp folder): "7099 passed, 3 skipped" - two of the three the web pins.
+- Every sim on Node 22.23.4: "100 run, 0 failed" (ui/node_modules linked for them, the link removed with rm).
+- Mutations, Python - 7/7 caught, each file put back and its sha checked: a Join handed over - the box speaking anyway;
+  the box reading no hold. A Join after a swipe - the Join held before the sheet is known to show it; every Join's box
+  silent. The skip turned round (only a handed-over Join's box speaking). The Mac's Join - the dock holding it. Add -
+  the album line's Add holding a Join.
+- Mutations, Swift (Core's SheetHold, under the lock) - 3/3 caught, the file put back byte for byte: a Join handed
+  over not held (the box would speak); a Join's hold never let go (the next box silent); anything held taken for a
+  Join (an Add's or a Get's box silent).
+- Not seen on a device: VoiceOver on a phone hearing a Join's words once, after the sheet. Check 1022 is what the
+  phones answer.

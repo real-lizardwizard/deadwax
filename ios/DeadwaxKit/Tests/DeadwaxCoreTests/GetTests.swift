@@ -349,6 +349,27 @@ import Testing
         #expect(hold.gone(refused: { (_: String) -> Bool in true }) == nil)
     }
 
+    /// (U8e's third commit) The store box's own "Joined…"/"Added…" is said unless the hold is a Join being handed over
+    /// (StoreLineView's StoreActionButton: `requests.held.handed != .joined`, read in the turn its `act` held it) - the
+    /// rule the app's line follows, over each case.
+    @Test func theBoxSaysItsDoneWordsUnlessTheSheetIsHandingAJoinOver() {
+        func boxSpeaks(_ hold: SheetHold) -> Bool { hold.handed != .joined }
+        // a Join the phone's sheet hands over: held in `act`, so the box is silent - and the notice speaks once it has gone
+        var handedOver = SheetHold()
+        handedOver.hold(.joined)
+        #expect(!boxSpeaks(handedOver))
+        #expect(handedOver.gone(refused: { (_: String) -> Bool in false }) == StoreWords.joined)
+        // gone, nothing held: the next Join's box speaks
+        #expect(boxSpeaks(handedOver))
+        // a Join answering after the sheet was swiped away (GroupView's onJoined returns before holding), the Mac's
+        // (its dock never holds) and the album line's own: nothing held, the box speaks
+        #expect(boxSpeaks(SheetHold()))
+        // an Add never holds; nor does a Get, held or not
+        var get = SheetHold()
+        get.hold(.get(row: "pending-1", album: "Third"))
+        #expect(boxSpeaks(get))
+    }
+
     @Test func aGetWhoseAnswerNeverCameStaysStartingAndIsLookedFor() {
         let waiting = RequestOverlays.none.withPending(Self.asked).stoppedWaiting("pending-1")
         #expect(waiting.pending.first?.unanswered == true && waiting.pending.first?.error == nil)

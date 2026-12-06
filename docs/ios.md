@@ -2539,12 +2539,11 @@ sources show, with "deadwax went out of reach as the sources came in - choose a 
 and nothing is picked later by itself.
 
 **In the sheet**, the line's **Join This Download** joins and closes the sheet, leaving you on the album's page as a
-Get does, the download in your Requests. The box says "Joined - it's in your Requests." - on the phone the notice says
-it again once the sheet has gone, over the mini player; never "on its way". **Add to My Library** adds the pressing,
-and the box says "Already in your
-library" with "Added to your library." under it. If deadwax doesn't answer either in time, the sheet asks deadwax
-whether it went through: a join that did closes the sheet, and an add that did says it's in your library, as if the
-answer had come.
+Get does, the download in your Requests. "Joined - it's in your Requests." is said once: on the Mac by the box, on
+the phone by the notice once the sheet has gone, over the mini player; never "on its way". **Add to My Library**
+adds the pressing, and the box says "Already in your library" with "Added to your library." under it. If deadwax
+doesn't answer either in time, the sheet asks deadwax whether it went through: a join that did closes the sheet,
+and an add that did says it's in your library, as if the answer had come.
 
 **A card's Get** closes the sheet and leaves you on the album's page: Back is one tap to where you came from - Search's
 results, say, for the next album. Nothing else moves: the tab stays as it was. On the Mac the Sources tab closes (the
@@ -10587,13 +10586,12 @@ none of this has run on a phone or a Mac.
     as the tab closes), then the line's "Already downloading" a few seconds later - said quietly after the rest, so
     say if it's lost;
   - a **Join**: on the Mac the box's "Joined - it's in your Requests.", then the line's "Already downloading" (say if
-    it's lost); on the phone the box starts the same words as the sheet goes - cut short then by the sheet going is
-    as designed - and the notice says them in full once it has gone, then the line's words (say if they're lost).
-    Never "on its way";
+    it's lost); on the phone the notice's "Joined - it's in your Requests." once the sheet has gone - once, not from
+    the box as well - then the line's words (say if they're lost). Never "on its way";
   - a refusal (1021's): on the Mac "… is on its way - it's in Requests" cut short by "… didn't start - see Requests" -
     as designed (the web does the same); on the phone "… didn't start - see Requests" alone, once the sheet has gone -
-    or, when deadwax answered after the sheet had gone, "on its way" cut short by "didn't start"; then the line's new
-    words (say if they're lost).
+    or, when deadwax answered after the sheet had gone, "on its way" then (or cut short by) "didn't start"; then the
+    line's new words (say if they're lost).
   On Green Anole, then on Ethan's phone (or "not done yet"): 1020 and 1021.
 
 ## What it can't do yet
