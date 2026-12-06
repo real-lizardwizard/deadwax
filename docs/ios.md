@@ -10491,8 +10491,11 @@ the builds compile and the tests read the source, but where the keyboard goes is
 - **1004 The album's keys.** **Not done yet.** On that album, before any click, ↑ ↓ move nothing and typing goes
   nowhere - the box's words don't change. Click a song: ↑ ↓ move the selection, and typing a song's first letters
   quickly selects it - as on an album opened from Albums.
-- **1005 Back.** **Not done yet.** Go back to the results (⌘[ or the bar's Back): the cursor isn't in the search box,
-  and typing goes nowhere until you click the box or press ⌘F. Then typing changes the search, as before.
+- **1005 Back, and Forward.** **Not done yet.** Go back to the results (⌘[ or the bar's Back): the cursor isn't in
+  the search box, and typing goes nowhere until you click the box or press ⌘F. Click the box, then press ⌘]
+  (Forward): the album opens again, and the cursor leaves the box, as it did for **Get**. Go back, click the box and,
+  with a song playing, choose **Go to Album** in the player bar's •••: its album opens, and the cursor leaves the box
+  the same way. Go back, click the box and type: the search changes, as before.
 - **1006 The box on purpose.** **Not done yet.** With an album open from Search, click into the search box: it takes
   the cursor. Escape there empties the words (the box's own Escape, as before), and the album stays until you type.
 

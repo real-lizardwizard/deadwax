@@ -606,9 +606,9 @@ def test_the_sidebars_field_lets_go_of_the_cursor_when_a_page_is_pushed_onto_sea
     # the stack read nowhere else in the field, and the field's writes to its cursor only these three: Return's, ↓'s and
     # the let-go - nothing in it ever takes the cursor but Find and a click (no `focused = true`, no `.focused(` here)
     assert field.count("navigation.search") == 1 and field.count("navigation.") == 3
-    writes = re.findall(r"\bfocused = [^\n]*", field)
+    writes = [write.rstrip() for write in re.findall(r"\bfocused = [^\n}]*", field)]
     assert writes == ["focused = !(inAlready && MacSearchKeys.shared.ask())", "focused = false",
-                      "focused = false }"], writes
+                      "focused = false"], writes
     assert ".focused(" not in field and "focused = true" not in field
     # the rule: a push - the stack grown - while the field has the cursor, nothing else
     core = bare((CORE / "MacSidebar.swift").read_text(encoding="utf-8"))

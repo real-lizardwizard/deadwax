@@ -36046,12 +36046,29 @@ differed (A).
   the `.accessibilityAction(.escape)` in AppBack is VoiceOver's scrub, and the phone's alone). docs/ios.md's 1003 says
   what the code does - the words kept, the album staying, the panel closing when open - and asks James to say if Escape
   takes him back instead. Making Escape go back would be a change to DesktopFrame and every page, outside this slice.
-- **Every push, as ruled:** with the cursor in the box, a page pushed by any way - a row's button, Forward (⌘]), Go to
-  the album from the player while Search shows - lets go. Return or ↓ into the table already took the cursor from the
-  box (U6a), so a push after them finds nothing to let go of.
+- **Every push, as ruled:** with the cursor in the box, a page pushed by any way - a row's button, Forward (⌘],
+  MacHistoryStore.forward through `open`; its key stays on while typing, since MacMenu.yieldsToTyping holds only play,
+  next and previous), Go to Album from the player bar while Search shows (`openAlbum` through `open`) - lets go. Check
+  1005 names Forward and Go to Album (App Design, after fadaae32), so James meets that let-go knowingly. Return or ↓
+  into the table already took the cursor from the box (U6a), so a push after them finds nothing to let go of.
 - **Where B's step differs:** the probe let go in the push's own step; here the watch lets go as SwiftUI reports the
   stack's change, after the push. Read as the same - the field holds the cursor through a push (A), so it still has it
   when the watch runs - not seen in deadwax.
+
+### Known, as ruled (App Design, after fadaae32)
+
+1. **Other stacks keep the old behaviour - a leftover that may later be widened to every stack.** On Albums, with
+   words in the box, click into it without typing (sidebar-pop: Albums stays in front), then open an album tile onto
+   the Library's stack - a double-click on its name in Grid, which takes no keyboard (in List a row's click takes the
+   keyboard from the box first): the box keeps the cursor, and Escape empties the words. Accepted for this slice
+   (ruling 3: Search's stack only).
+2. **A narrow race.** A click into the box doesn't cancel a pending id-bridge open (SearchModel's held releases asked
+   for by Navidrome id, `askingHeld`): the ask's landing is guarded by `navigation.search == pages`, and the focus
+   write's unchanged words return early in SearchModel.type (`guard let effect = state.typed(clamped) else { return }`)
+   before `askingHeld?.cancel()`. So a slow ask that lands after a deliberate click into the box pushes the page and
+   takes the cursor back out. Accepted under "every push"; closing it would mean changing SearchModel.
+3. **IME marked text** being committed as the box resigns the cursor: not ruled out without a Mac - no code path
+   checked can show it.
 
 ### Tests
 
@@ -36095,6 +36112,6 @@ suites).
 
 **Not verified** (nothing ran on a Mac or a phone, and deadwax was never driven): that deadwax's field lets go as the
 probe's did when the watch runs after the push; that the album's keys are then its own and the words stay (1003-1004);
-that nothing takes the cursor back on the way back (1005); that a click in the box with an album open still takes it
-and its Escape empties the words, the album staying (1006); and what Escape does on an album with nothing holding the
-keyboard (932-944 and 1003).
+that nothing takes the cursor back on the way back, and that Forward and Go to Album let go too (1005); that a click in
+the box with an album open still takes it and its Escape empties the words, the album staying (1006); and what Escape
+does on an album with nothing holding the keyboard (932-944 and 1003).
