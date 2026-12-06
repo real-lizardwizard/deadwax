@@ -345,4 +345,23 @@ import Testing
         state.typed("radiohead")
         #expect(state.typed("radiohead") == nil && state.query == "radiohead")
     }
+
+    @Test func theSearchFieldLetsGoOfTheCursorOnlyWhenAPageIsPushed() {
+        // (the sidebar's let-go, 5 Dec) a page pushed onto Search's stack while the field has the cursor - the album a
+        // row's Get opens, a page pushed from that album, two at once - lets go
+        #expect(MacSidebar.letsGoOnPush(was: 0, now: 1, holding: true))
+        #expect(MacSidebar.letsGoOnPush(was: 1, now: 2, holding: true))
+        #expect(MacSidebar.letsGoOnPush(was: 0, now: 2, holding: true))
+        // the field without the cursor: nothing to let go of, and nothing is taken
+        #expect(!MacSidebar.letsGoOnPush(was: 0, now: 1, holding: false))
+        #expect(!MacSidebar.letsGoOnPush(was: 1, now: 2, holding: false))
+        // never on a pop - Back, Search back to its root (new words typed, Return), the person changing - held or not
+        #expect(!MacSidebar.letsGoOnPush(was: 1, now: 0, holding: true))
+        #expect(!MacSidebar.letsGoOnPush(was: 2, now: 1, holding: true))
+        #expect(!MacSidebar.letsGoOnPush(was: 3, now: 0, holding: true))
+        #expect(!MacSidebar.letsGoOnPush(was: 1, now: 0, holding: false))
+        // nor on a page replaced (an album an apply gave a new id: the same count), nor with nothing moved
+        #expect(!MacSidebar.letsGoOnPush(was: 1, now: 1, holding: true))
+        #expect(!MacSidebar.letsGoOnPush(was: 0, now: 0, holding: true))
+    }
 }

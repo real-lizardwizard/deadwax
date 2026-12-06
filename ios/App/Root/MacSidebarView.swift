@@ -363,7 +363,8 @@ private struct SelectedFill: View {
 /// (SearchModel), "Search" in it while empty and Search's name to VoiceOver - 28 tall in its well, the accent's edge
 /// while it has the cursor. Typing words - or Return - shows Search's results in the page (AppNavigation.showSearch);
 /// Return asks now, as the keyboard's Search does. A clear button while it has words - Escape presses it while the field
-/// has the cursor, as Escape empties the web's search field. Edit > Find puts the cursor here (`findField`).
+/// has the cursor, as Escape empties the web's search field. Edit > Find puts the cursor here (`findField`); a page
+/// pushed onto Search's stack while it has the cursor takes it away, and nothing gives it back on the way Back.
 private struct SidebarSearchField: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(SearchModel.self) private var search
@@ -410,6 +411,13 @@ private struct SidebarSearchField: View {
             .focusEffectDisabled()
             // (the Mac app, slices 2 and 3) Edit > Find (⌘F) puts the cursor here
             .findField($focused)
+            // (the sidebar's let-go, 5 Dec) a page pushed onto Search's stack while the field has the cursor - the album
+            // a row's Get opens - takes the cursor out of it, so the page's keys are its own: Escape is the frame's
+            // (MacFrame.escape) rather than the clear button's, and ↑ ↓ and type to select aren't typing. Nothing takes
+            // the keyboard in its place, and a pop gives it back to nobody (MacSidebar.letsGoOnPush)
+            .onChange(of: navigation.search.count) { (was: Int, now: Int) -> Void in
+                if MacSidebar.letsGoOnPush(was: was, now: now, holding: focused) { focused = false }
+            }
             if !search.text.isEmpty {
                 Button {
                     search.type("")
