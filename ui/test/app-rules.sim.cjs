@@ -1307,6 +1307,11 @@ console.log('\nGet: the Sources sheet, a download from the tap, and Requests')
     [/const gotten = useCallback\(\(\) => \{\s*setSourcesOpen\(false\)\s*sayPins\(gotWords\(gettingNow\.current\?\.release\.album \?\? ''\)\)\s*\}, \[\]\)/.test(app),
       /const gettingNow = useRef<GetRequest \| null>\(null\)\s*gettingNow\.current = getting\s*const gotten/.test(app)],
     [true, true])
+  //? (2.1.77) a refused Get must not look like one that went through
+  check('...a Get that didn\'t start is said in the notice once deadwax has answered - never one that started, and not while Requests\' root is what shows',
+    [/onDownloadAsked\(\(\{ started, album \}\) => \{\s*if \(!started && !requestsActiveNow\.current\) sayPins\(notStartedWords\(album\)\)\s*\}\)/.test(app),
+      /const requestsActiveNow = useRef\(false\)\s*requestsActiveNow\.current = requestsActive\b/.test(app)],
+    [true, true])
   check('...and the album page behind it asks the store again once deadwax has answered a Get or a Join made from Sources',
     [/useEffect\(\(\) => onDownloadAsked\(\(\) => setFiled\(\(n\) => n \+ 1\)\), \[\]\)/.test(page), /useEffect\(\(\) => onDownloadsChanged\(\(\) => setFiled\(\(n\) => n \+ 1\)\), \[\]\)/.test(page)],
     [true, true])

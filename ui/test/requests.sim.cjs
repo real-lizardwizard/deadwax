@@ -840,6 +840,10 @@ console.log('\nthe badge on the Requests tab')
   check('what the notice says after a Get: the album on its way, and where to look - with no title, without one',
     [V.gotWords('Third'), V.gotWords('  Dummy '), V.gotWords(''), V.gotWords('   ')],
     ["Third is on its way - it's in Requests", "Dummy is on its way - it's in Requests", "It's on its way - it's in Requests", "It's on its way - it's in Requests"])
+  //? (2.1.77) ...and once deadwax answers that it didn't start
+  check('what the notice says when the download didn\'t start: the album, and where its row says why',
+    [V.notStartedWords('Third'), V.notStartedWords(' Dummy  '), V.notStartedWords('')],
+    ["Third didn't start - see Requests", "Dummy didn't start - see Requests", "It didn't start - see Requests"])
   const bar = (arriving) => deep(H.root(TabBar)({ current: 'home', onSelect() {}, arriving }))
   const requestsTab = (tree) => all(tree, (n) => n.type === 'button' && text(byClass(n, 'app-tab-label')) === 'Requests')[0]
   const lit = requestsTab(bar(2))
@@ -1267,23 +1271,29 @@ console.log('\na download asked for tells the album page once deadwax has answer
     const heard = []
     const lists = []
     const stopLists = R.onDownloadsChanged(() => lists.push('list'))
-    const stop = R.onDownloadAsked(() => heard.push('page'))
+    const told = []
+    const stop = R.onDownloadAsked((outcome) => { heard.push('page'); told.push(outcome) })
     const stopOther = R.onDownloadAsked(() => heard.push('other'))
     let answer = null
     const unhandle = R.handleDownloadRequests(() => new Promise((resolve, reject) => { answer = { resolve, reject } }))
-    const queued = R.requestDownload({ any: 'body' })
+    const queued = R.requestDownload({ release: { album: 'Third' } })
     await Promise.resolve()
     check('nobody is told while deadwax hasn\'t answered', heard, [])
     answer.resolve({ status: 'ok', job_id: 3 })
     const got = await queued
     check('queued: the caller has deadwax\'s answer, and every listener is told once', [got, heard], [{ status: 'ok', job_id: 3 }, ['page', 'other']])
+    //? (2.1.77) and told how it ended, and for which album - so a Get that didn't start can be said
+    check('...told it started, and for which album', told, [{ started: true, album: 'Third' }])
     stop()
+    const stopTold = R.onDownloadAsked((outcome) => told.push(outcome))
     const refusedAsk = R.requestDownload({ any: 'body' })
     answer.reject(new Error('already downloading from bob'))
     let refused = null
     await refusedAsk.catch((caught) => { refused = caught.message })
     check('refused: the caller still has deadwax\'s words, the page is told too (its line may have changed), and one that stopped listening isn\'t',
       [refused, heard], ['already downloading from bob', ['page', 'other', 'other']])
+    check('...a refusal is told as not started - with no album named, none', told[told.length - 1], { started: false, album: '' })
+    stopTold()
     check('...and no downloads list is told to ask again: the pending row is the hook\'s own', lists, [])
     stopLists()
     stopOther()

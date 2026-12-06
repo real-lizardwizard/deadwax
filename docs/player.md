@@ -275,7 +275,9 @@ address (`http://your-server:8080/`) opens the app too: that address sends the b
   A card's **Get** queues it and closes the sheet, and you stay where you were - the album's page, or
   Search's results - so the next album is one tap away. A line at the top says **Third is on its way - it's in
   Requests**, the Requests tab's count goes up at once, and the album's page says the download is yours
-  (until 2.1.75 a Get switched to Requests). With **Pick the best
+  (until 2.1.75 a Get switched to Requests). If deadwax then answers that it didn't start - it's already
+  downloading or in your library, or the source has gone offline - the line changes to **Third didn't start - see
+  Requests**, where its row says why. With **Pick the best
   source for me** in Settings, Get queues the best match itself when one scores 75 or more under your
   quality floor (never for the album as a whole, with no tracklist to judge by).
   [Downloading](downloading.md#choosing-a-source) has every state of the sheet.
