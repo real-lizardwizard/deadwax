@@ -8,14 +8,14 @@ import { me } from '../api/me'
 import { closesOnCrossing, libraryTitle, liesOver, makesRoom, overLibraryView, shownPick, sideOf, sidebarCurrent, sidebarMove, type LibraryPick, type ManagingKind, type SidebarId } from '../lib/appFrame'
 import { createRouter, type Router, type StorageLike } from '../lib/appHistory'
 import { CARE_PAGE, LOG_PAGE, PEOPLE_PAGE, PLAYLISTS_PAGE, QUEUE_ID, QUEUE_PAGE, SETTINGS_PAGE, TAB_LABELS, TABS, backLabel, currentRoute, playlistsMove, samePage, scrollKey, type Nav, type Page, type PageKind, type Tab } from '../lib/appRoutes'
-import { handleDownloadRequests } from '../lib/downloadRequests'
+import { handleDownloadRequests, onDownloadAsked } from '../lib/downloadRequests'
 import { seesFolders } from '../lib/aboutRows'
 import { movedTo, noteMove, type EditAlbum } from '../lib/albumEdit'
 import { announceAlbumsFiled } from '../lib/libraryEvents'
 import { latestOnly } from '../lib/latest'
 import { albumEdit, asksQueueSummary as summaryAsked, careParts, gets as getsAlbums, managing as managingOf } from '../lib/permissions'
 import { navidromeChecks } from '../lib/navidromeCheck'
-import { arrivingCards, asksAgain, gotWords, requestsView, stallsOn, watchingOf, type RequestRow } from '../lib/requestsView'
+import { arrivingCards, asksAgain, gotWords, notStartedWords, requestsView, stallsOn, watchingOf, type RequestRow } from '../lib/requestsView'
 import { MB_PREFIX, artistPageId } from '../lib/artistPage'
 import { pinOf, type AlbumPinTarget } from '../lib/pins'
 import { newShelf } from '../lib/myLibrary'
@@ -1337,6 +1337,18 @@ export function App() {
   //? Requests' root is what shows, with nothing over it: its Done rows' albums are looked for only
   //? then, and a tap's look still out when it stops being so opens nothing
   const requestsActive = watching === 'requests' && !sourcesOver
+  //? (2.1.77) a Get that didn't start - refused, or slskd wouldn't queue it - said in the app's notice once deadwax
+  //? has answered: you stay on the page after a Get now (2.1.75), so nothing in front would say it, and the notice
+  //? had just said it was on its way. Not while Requests' root is what shows: its row says it there, with why
+  const requestsActiveNow = useRef(false)
+  requestsActiveNow.current = requestsActive
+  useEffect(
+    () =>
+      onDownloadAsked(({ started, album }) => {
+        if (!started && !requestsActiveNow.current) sayPins(notStartedWords(album))
+      }),
+    [],
+  )
   //? why Navidrome can't be asked for an album just now, for a Done row that can't open: unknown
   //? (null) until its status is in
   const navidromeProblem = !status ? null

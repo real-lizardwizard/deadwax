@@ -27,11 +27,12 @@ export function requestDownload(body: EnqueueRequest): Promise<EnqueueResponse> 
   const answer = handler ? handler(body) : api.enqueue(body)
   //? (2.1.75) told once deadwax has answered, queued or refused: the album page behind the Sources sheet stays in
   //? front after a Get now, and asks the store again then - asked as the sheet closes it would ask before the
-  //? download exists
-  const tell = () => {
-    for (const listener of [...asked]) listener()
+  //? download exists. (2.1.77) Told which it was, and for which album, so a Get that didn't start can be said
+  const album = String(body.release?.album ?? '')
+  const tell = (started: boolean) => {
+    for (const listener of [...asked]) listener({ started, album })
   }
-  answer.then(tell, tell)
+  answer.then(() => tell(true), () => tell(false))
   return answer
 }
 
@@ -42,10 +43,17 @@ export function requestDownload(body: EnqueueRequest): Promise<EnqueueResponse> 
  * pending row is the downloads hook's own, laid in the tap.
  */
 
-const asked = new Set<() => void>()
+/** How a download asked for ended, once deadwax has answered: started (queued), or not (refused, or it failed). */
+export interface DownloadAsked {
+  started: boolean
+  /** the album asked for, as the request named it ('' when it named none) */
+  album: string
+}
 
-/** Hear when an enqueue has been answered. Returns the unsubscribe, for an effect. */
-export function onDownloadAsked(listener: () => void): () => void {
+const asked = new Set<(outcome: DownloadAsked) => void>()
+
+/** Hear when an enqueue has been answered, and how. Returns the unsubscribe, for an effect. */
+export function onDownloadAsked(listener: (outcome: DownloadAsked) => void): () => void {
   asked.add(listener)
   return () => {
     asked.delete(listener)

@@ -273,6 +273,17 @@ export function gotWords(album: string): string {
   return title ? `${title} is on its way - it's in Requests` : "It's on its way - it's in Requests"
 }
 
+/**
+ * (2.1.77) ...and what it says when deadwax then answers that the download didn't start - refused (already
+ * downloading, already in your library), or slskd wouldn't queue it (the source offline, usually): "Third didn't
+ * start - see Requests", where its row says why. Said only where that row isn't what is in front: you stay on the
+ * page after a Get now, so without this a refused Get looked like one that went through.
+ */
+export function notStartedWords(album: string): string {
+  const title = album.trim()
+  return title ? `${title} didn't start - see Requests` : "It didn't start - see Requests"
+}
+
 /** What VoiceOver hears for the Requests tab with its badge: "Requests, 2 arriving". */
 export function badgeLabel(tab: string, count: number): string {
   return count > 0 ? `${tab}, ${count} arriving` : tab

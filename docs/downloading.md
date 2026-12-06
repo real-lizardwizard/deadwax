@@ -237,7 +237,7 @@ With VoiceOver, each outcome is read out as it comes - "4 sources.", "Nothing fo
 **When I tap Get** (Settings → Getting albums) can be **Pick the best source for me** instead of the
 default, **Show me the sources**. Then a Get takes the top card itself - in best-match order,
 through the chips (your quality floor, unless you change them while it searches), and only when it
-scores 75 or more - queues it and closes the sheet, leaving you on the page you were on (a line at the top says it's on its way; it is in Requests). When nothing qualifies it shows the cards,
+scores 75 or more - queues it and closes the sheet, leaving you on the page you were on (a line at the top says it's on its way; it is in Requests - or, if it didn't start, says so and points you there). When nothing qualifies it shows the cards,
 with a line saying why: "No close match that passes your filters - choose a source yourself." (none
 scores 75% or more and passes the chips) - or, when no source was found at all, only the empty list's own line. It never picks for a pressing you already have, whole or in part, or that is already
 downloading, whole or in part: held or downloading whole shows its box, as above, and a part held or

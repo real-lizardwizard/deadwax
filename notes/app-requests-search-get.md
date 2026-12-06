@@ -2009,3 +2009,13 @@ results (back to Search, then back from the page). The apps' half is the iOS bra
 - **Not seen in a browser.** It is held by the two sims, the typecheck and the build; nobody has watched the sheet
   close onto the page, the notice show, focus land back on Get, or the line turn to "yours" in a real page, on a
   phone's frame or a desktop's. Those four are the first things to look at if it misbehaves. Nor against a real slskd.
+- **(2.1.77) A Get that didn't start is said.** Found by the iOS branch's review of the apps' half (U8e): staying on
+  the page, a refused Get looked like one that went through - the notice had just said "on its way", and when slskd
+  wouldn't queue it (a 502, the source offline) the page's line found no job and read exactly as before; only the row
+  in Requests said so. `requestDownload` now tells `onDownloadAsked`'s listeners how it ended and for which album
+  (`DownloadAsked { started, album }`), and App says `notStartedWords(album)` - "Third didn't start - see Requests" -
+  in the same notice, unless Requests' root is what shows (`requestsActiveNow`), where the row says it with why. A
+  409 says it too: the Get didn't start, and the page's line then says what is true (already downloading, already in
+  your library). An enqueue that is never answered says nothing more, as before. The apps say the same words.
+  Pinned by requests.sim.cjs (the outcome told, both ways; the words) and app-rules.sim.cjs (the listener's exact
+  body). Not seen in a browser, like the rest of this section.
