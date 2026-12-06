@@ -35974,3 +35974,127 @@ Unmutated, MacSidebarTests and SearchTests passed after (40 tests in 3 suites).
 the probe's did; that the album now stays through Pressing, the cover, Add to a playlist, another text box and the
 sidebar's own field, after typing and after Return - checks 999-1002; the window losing key; and that off Search a
 click into the box with words in it now leaves the page in front (1002's last step).
+
+## The sidebar's search lets go on a push (sidebar-letgo) (5 Dec)
+
+deadwax-plans/sidebar-letgo-build.md (App Design's rulings of 5 Dec, James's to overrule), built on 25bb32b2 (ios with
+sidebar-pop's fix merged): the slice queued in "The sidebar's search no longer pops Search's pages (sidebar-pop)",
+built only once that fix was in - without it, the field's own write of the same words as it lets go would pop the very
+page it lets go for. One rule in Core and one watch on the sidebar's field, nothing else: MacSidebarView.swift is drawn
+by the desktop frame alone, so nothing on a phone changes; SearchScreen.swift, SearchModel.swift, Routes.swift,
+DesktopFrame.swift and every page's list have no diff. The checks are docs/ios.md's "The search box lets go when a page
+opens (1003-1006)".
+
+### Why
+
+On James's path - type in the sidebar's search box, no Return, click a result's **Get** - the box kept the cursor after
+the album opened: a click on a row's button never takes the keyboard (normal on a Mac, and it stays). So the album's
+keys went to the box: Escape pressed the box's clear button (`.escapeCloses(focused)`) and emptied Search's words
+instead of acting on the page, and ↑ ↓ and type to select on the album's songs went into the box as typing. U6a's keys
+checks (932-944) would have met it.
+
+### What has the keyboard (the brief's, not measured again)
+
+A second throwaway probe (Catalyst, macOS 27.2; ~/Library/Caches/deadwax-build/sidebar-probe2-main.swift, its log
+sidebar-probe2-run.log beside it): a sidebar TextField outside a NavigationStack, a focusable view at the stack's root,
+one on the pushed page.
+- **A, as it was:** the field holds the cursor through a push and through the pop back; nothing on the pushed page
+  takes it.
+- **B, the let-go** (`focused = false` in the push's step): the field lets go - writing its same words twice, as the
+  first probe showed, harmless since sidebar-pop's setter - the pushed page appears with nothing holding the keyboard,
+  and after the pop nothing regains it.
+- **C, a list holding the keyboard at the root:** it loses the keyboard on the push and doesn't regain it on the pop.
+
+Read at b9ebb00d: no Mac page's list takes the keyboard as it appears - only on a click (a row, or the ground under the
+rows) or a hand-over (MacColumnList, MacArtistPage's `keysHere`, Search's table on a row's click or the box's ↓ and
+Return). So every page pushed on the Mac appears with nothing holding the keyboard (C), an album opened from Albums as
+much as one from Search's table; the album opened from Search with the box holding the cursor was the one that
+differed (A).
+
+### App Design's rulings (5 Dec)
+
+1. **After the let-go, nothing takes the keyboard**: the album from Search appears as every other pushed page on the
+   Mac does. Pages taking the keyboard as they appear is its own idea, not built.
+2. **After Back to the results, nothing takes the cursor back**: typing goes nowhere until a click in the box or ⌘F,
+   as after every other pop.
+3. **Let go on every push onto Search's stack, and only a push**: never on a pop, a tab change or a page replaced.
+
+### The let-go
+
+- **Core: `MacSidebar.letsGoOnPush(was:now:holding:)`** (MacSidebar.swift, "the search field", beside
+  typingShowsSearch): `holding && now > was` - Search's stack grew while the field had the cursor.
+- **SidebarSearchField**, on the field after `.findField($focused)`:
+  `.onChange(of: navigation.search.count) { (was: Int, now: Int) -> Void in if MacSidebar.letsGoOnPush(was: was, now:
+  now, holding: focused) { focused = false } }` - the field's own FocusState, the one `.findField` binds (FindFocus's
+  `.focused(focused)`). Nothing else in the field changes: the setter (sidebar-pop's), Return (U6a's), ↓, the clear
+  button's Escape and ⌘F are as they were.
+- **Why the count is a push and nothing else** (Routes.swift as it stands, unchanged): AppNavigation.search grows only
+  by an append - `open(_:)` and `openAlbum(_:)` on the tab shown, a NavigationLink's value on Search's MacTabStack,
+  Forward (MacHistoryStore.forward, through `open`); it shrinks by a pop (the bar's Back, ⌘[), `backToRoot`
+  (showSearch: new words typed, or Return - Find and the tab again only on the iPhone), leaveAlbum, leavePerson,
+  leavePlaylist, backToEQPage and reset; and `albumMoved` replaces a page in place, the count the same. A tab change
+  moves no stack. So the rule's "grew" is ruling 3's "a push", and a page replaced, a pop or a tab change never lets
+  go.
+- **What the field's letting go writes:** Catalyst writes the same words as the field loses the cursor (the first
+  probe, twice); typingShowsSearch says no for them, so nothing pops.
+- **What then answers Escape on the album:** nothing typing (the field has ended editing, so TextEditing's `typing` is
+  false and `.escapeCloses(focused)` is off), so MacFrame.escape's order - a lit row, then the side panel, then a
+  playlist's Edit. With nothing lit and the panel closed, nothing on an album takes Escape: it does nothing there, as on
+  an album opened from Albums. **The brief's check 1003 says "Escape goes Back to the results"; nothing in the app makes
+  Escape go back a page of a section** (the ESCAPES table in test_ios_mac.py lists every owner: each closes a sheet, a
+  cover, the side panel or a part's page inside its own sheet, lets a field or a row go, or cancels a playlist's Edit;
+  the `.accessibilityAction(.escape)` in AppBack is VoiceOver's scrub, and the phone's alone). docs/ios.md's 1003 says
+  what the code does - the words kept, the album staying, the panel closing when open - and asks James to say if Escape
+  takes him back instead. Making Escape go back would be a change to DesktopFrame and every page, outside this slice.
+- **Every push, as ruled:** with the cursor in the box, a page pushed by any way - a row's button, Forward (⌘]), Go to
+  the album from the player while Search shows - lets go. Return or ↓ into the table already took the cursor from the
+  box (U6a), so a push after them finds nothing to let go of.
+- **Where B's step differs:** the probe let go in the push's own step; here the watch lets go as SwiftUI reports the
+  stack's change, after the push. Read as the same - the field holds the cursor through a push (A), so it still has it
+  when the watch runs - not seen in deadwax.
+
+### Tests
+
+- MacSidebarTests.theSearchFieldLetsGoOfTheCursorOnlyWhenAPageIsPushed: a push while holding (0 to 1, 1 to 2, two at
+  once) - true; the same pushes not holding - false; pops held or not (1 to 0, 2 to 1, 3 to 0 - Back, Search's root, the
+  person changing) - false; the same count (a page replaced) and nothing moved - false.
+- test_ios_mac.py: test_the_sidebars_field_lets_go_of_the_cursor_when_a_page_is_pushed_onto_search - one `.onChange` in
+  the field, on `navigation.search.count`, its body the rule and `focused = false` alone; on the field after
+  `.findField($focused)`; the stack read nowhere else in the field; the field's writes to its cursor exactly Return's,
+  ↓'s and the let-go's (no `focused = true`, no `.focused(` of its own); the rule's body; MacSidebarView drawn by the
+  desktop frame alone. test_the_sidebars_field_shows_search_only_for_new_words,
+  test_find_puts_the_cursor_in_the_sidebars_field, test_ios_mac_keys.py's Return and ↓ pin and the ESCAPES table pass
+  unchanged.
+
+### Checks run, and the mutations
+
+**Checks run** on the change, with this section in place before any of them ran: swift test (DeadwaxKit, debug,
+through build-locked.sh, a scratch of its own) 2911 tests in 288 suites (the one new), 169 in 21 (6 known issues, as
+before) and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release build (arm64), unsigned, each in
+derived data of its own, succeeded with one warning each (AppIntents' metadata, as before) - the project file and
+ios/Config unchanged; check_project.py ok; pyflakes over src and tests clean; the full pytest
+(TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)) 7083 passed, 1 skipped; every sim on Node 22.23.4, 100, none failed. Nothing
+was launched: no app ran, on the Mac or in a Simulator. docs/ios.md's 1003 and the guide's sentence were reworded while
+the full pytest ran, and a comment in MacSidebarTests and this paragraph filled after it: the pytest files that read
+the notes, the guide or the touched sources, test_source_bytes.py, the vocabulary sim and the Swift suites below ran
+again on the final tree.
+
+**Mutations**, each applied alone in the tree, run, and put back byte for byte (the file's sha-256 checked after); each
+caught:
+- the let-go removed (the `.onChange` taken out):
+  test_the_sidebars_field_lets_go_of_the_cursor_when_a_page_is_pushed_onto_search (`assert 0 == 1`, the field's one
+  watch) - no Swift test reads the app;
+- the let-go on a pop as well, in the view (`|| (focused && now < was)` beside the rule): the same pin (the watch's
+  body);
+- the let-go on a pop as well, in the rule (`holding && now != was`):
+  MacSidebarTests.theSearchFieldLetsGoOfTheCursorOnlyWhenAPageIsPushed (the three held pops: 1 to 0, 2 to 1, 3 to 0)
+  and the pin (the rule's body);
+- the let-go setting the focus true (`focused = true`): the pin (the watch's body).
+Unmutated, the Swift suites matching MacSidebarTests, MacFrameTests and SearchTests passed after (58 tests in 4
+suites).
+
+**Not verified** (nothing ran on a Mac or a phone, and deadwax was never driven): that deadwax's field lets go as the
+probe's did when the watch runs after the push; that the album's keys are then its own and the words stay (1003-1004);
+that nothing takes the cursor back on the way back (1005); that a click in the box with an album open still takes it
+and its Escape empties the words, the album staying (1006); and what Escape does on an album with nothing holding the
+keyboard (932-944 and 1003).

@@ -328,7 +328,10 @@ menus and keys, and these differences.
     Search does, and the cursor stays in the field; once the results are in, Return again - or ↓ - puts you in
     Search's results on the first one, where ↑ and ↓ move and Return does its row's button. Escape empties it while
     the cursor's in it. Putting the cursor in it - a click, or ⌘F - leaves the page as it is until you type, so a page
-    opened from the results stays in front while you choose a pressing on it or open anything else over it.
+    opened from the results stays in front while you choose a pressing on it or open anything else over it. Opening a
+    page from the results - **Get** on an album, say - takes the cursor out of the field, so the page's keys are its
+    own, as on any page you open: Escape there leaves your words alone, and after a click ↑ ↓ and typing a name move
+    in its list. Going back doesn't put the cursor in the field again: click it, or press ⌘F, to type a new search.
     **View > Search** ⌘2 shows the sidebar and puts the cursor here, its words selected - and so does **Edit > Find** ⌘F
     on a page with no Find of its own (see the menu bar below).
   - **Requests**, with the count of downloads on their way, as the phone's tab has it.
@@ -10469,6 +10472,29 @@ tests read the source, but when the box gives up the cursor is only seen on Jame
   box, or press ⌘F: the album stays until you type. Type a letter: Search's results for the new words show, as before.
   On Albums, with words in the box, click into it: Albums stays in front until you type (before this build Search's
   results showed).
+
+#### The search box lets go when a page opens (1003-1006)
+
+On the Mac, a page opened from Search's results takes the cursor out of the sidebar's search box, so its keys are the
+page's own: before this build, after typing in the box and clicking **Get**, the box kept the cursor - Escape emptied
+your search words, and the arrows and typing went into the box. Nothing takes the keyboard in the box's place: the
+album is as an album opened from Albums is, its list waiting for a click. Going back doesn't put the cursor in the box
+again (see **The sidebar** in [The Mac app](#the-mac-app)). Mac only: nothing on a phone changes. Any deadwax; the
+Mac on macOS 15 or later; an account with Get albums. **Not verified anywhere yet**: none of this has run on a Mac -
+the builds compile and the tests read the source, but where the keyboard goes is only seen on James's Mac.
+
+- **1003 Escape on an album from Search.** **Not done yet.** Type in the sidebar's search box - don't press Return.
+  Click **Get** on an album you don't have: its page opens, and the box no longer shows the cursor. With the side
+  panel closed, press Escape: nothing happens - your search words are still in the box and the album stays in
+  front, as on an album opened from Albums (going back is ⌘[ or the bar's Back). Say if Escape takes you back to the
+  results instead. With the side panel open, Escape closes the panel, as on any page.
+- **1004 The album's keys.** **Not done yet.** On that album, before any click, ↑ ↓ move nothing and typing goes
+  nowhere - the box's words don't change. Click a song: ↑ ↓ move the selection, and typing a song's first letters
+  quickly selects it - as on an album opened from Albums.
+- **1005 Back.** **Not done yet.** Go back to the results (⌘[ or the bar's Back): the cursor isn't in the search box,
+  and typing goes nowhere until you click the box or press ⌘F. Then typing changes the search, as before.
+- **1006 The box on purpose.** **Not done yet.** With an album open from Search, click into the search box: it takes
+  the cursor. Escape there empties the words (the box's own Escape, as before), and the album stays until you type.
 
 ## What it can't do yet
 

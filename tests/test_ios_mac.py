@@ -581,6 +581,45 @@ def test_the_sidebars_field_shows_search_only_for_new_words():
     assert rule.split("{", 1)[1].split() == "!WebText.same(typed, was) && !JSText.trim(typed).isEmpty".split()
 
 
+def test_the_sidebars_field_lets_go_of_the_cursor_when_a_page_is_pushed_onto_search():
+    """(The sidebar's let-go, 5 Dec; notes/ios.md "The sidebar's search lets go on a push (sidebar-letgo)") A row's
+    button (Get) never takes the keyboard, so the field kept the cursor on the album it opened - Escape emptied Search's
+    words (the clear button's `.escapeCloses(focused)`) and ↑ ↓ and type to select went into the field. Now a page
+    pushed onto Search's stack while the field has the cursor takes it away: the field's own FocusState set false, on
+    the stack growing alone - Core's MacSidebar.letsGoOnPush (MacSidebarTests), never a pop, a page replaced or a tab
+    changed - and nothing takes the keyboard in its place. Nothing else in the field changes: its setter, Return, ↓,
+    the clear button's Escape and Find are pinned as before (test_the_sidebars_field_shows_search_only_for_new_words,
+    test_find_puts_the_cursor_in_the_sidebars_field, test_ios_mac_keys.py)."""
+    app = app_sources()
+    field = bare(app["Root/MacSidebarView.swift"])
+    field = field[field.index("private struct SidebarSearchField"):]
+    # one watch, on Search's stack's count, through the rule, its one write the field's own focus let go
+    assert field.count(".onChange(") == 1
+    watch = field[field.index(".onChange(of: navigation.search.count) { (was: Int, now: Int) -> Void in"):]
+    watch = watch[:watch.index("\n            if !search.text.isEmpty {")]
+    assert watch.split() == (".onChange(of: navigation.search.count) { (was: Int, now: Int) -> Void in "
+                             "if MacSidebar.letsGoOnPush(was: was, now: now, holding: focused) { focused = false } "
+                             "}").split(), watch
+    # on the field itself, after Find's focus is bound to it
+    assert field.index(".findField($focused)") < field.index(".onChange(of: navigation.search.count)") \
+        < field.index("if !search.text.isEmpty {")
+    # the stack read nowhere else in the field, and the field's writes to its cursor only these three: Return's, ↓'s and
+    # the let-go - nothing in it ever takes the cursor but Find and a click (no `focused = true`, no `.focused(` here)
+    assert field.count("navigation.search") == 1 and field.count("navigation.") == 3
+    writes = re.findall(r"\bfocused = [^\n]*", field)
+    assert writes == ["focused = !(inAlready && MacSearchKeys.shared.ask())", "focused = false",
+                      "focused = false }"], writes
+    assert ".focused(" not in field and "focused = true" not in field
+    # the rule: a push - the stack grown - while the field has the cursor, nothing else
+    core = bare((CORE / "MacSidebar.swift").read_text(encoding="utf-8"))
+    rule = core[core.index("public static func letsGoOnPush(was: Int, now: Int, holding: Bool) -> Bool {"):]
+    rule = rule[:rule.index("\n    }\n")]
+    assert rule.split("{", 1)[1].split() == "holding && now > was".split()
+    # the Mac's alone: the sidebar is drawn only by the desktop frame
+    assert sum(text.count("MacSidebarView()") for text in app.values()) == 1
+    assert "MacSidebarView()" in app["Root/DesktopFrame.swift"]
+
+
 def test_the_window_comes_back_on_the_page_it_showed():
     library = bare(app_sources()["Library/LibraryView.swift"])
     # (3 Dec) each in the part of the body's chain that holds it (test_ios_library_look.py's

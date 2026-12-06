@@ -364,6 +364,15 @@ public enum MacSidebar {
         !WebText.same(typed, was) && !JSText.trim(typed).isEmpty
     }
 
+    /// (The sidebar's let-go, 5 Dec) Whether the search field lets go of the cursor as Search's stack moves from `was`
+    /// pages to `now`: only when a page was pushed (the stack grew) while the field had it (`holding`) - an album opened
+    /// from the results by its button, which never takes the keyboard. Its keys are then the page's, as on every other
+    /// page pushed on the Mac, and nothing takes the cursor in the field's place. Never on a pop, Search back to its
+    /// root, a page replaced (the same count) or the field without the cursor - so going Back gives it back to nobody.
+    public static func letsGoOnPush(was: Int, now: Int, holding: Bool) -> Bool {
+        holding && now > was
+    }
+
     // MARK: kept on the device - the web's keys and values (state/persisted.ts)
 
     /// The switch's side last shown: "all", or anything else (nothing kept) Yours.
