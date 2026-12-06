@@ -15,9 +15,12 @@ import SwiftUI
 ///   with the dock's Get open runs Sources again for it in place (AppNavigation.pressingChosen). Get the album opens
 ///   Choose a source in the side panel's Sources tab, beside the page (AppNavigation.getSources); the tab closes when
 ///   this page leaves the front. Should it not fit (a long pressing beside the side panel), it folds: Get the album,
-///   the pressing's pop-up and Open artist. The drawing's ‹ Search is the window's own back. (Pins, 27 Nov) **Pin**
-///   last, as the album's: the pressing shown, keyed on its release until the album is in the library - "Pinned" and
-///   lit once pinned (MacPinButton).
+///   the pressing's pop-up and Open artist. (U8b's fix round) Should that not fit either, the pressing's words are
+///   cut short at `Drawn.pressingMost` (DWPopUp's `most`) - only then, so a page with room shows them whole - and the
+///   pull-down's help tag says the whole label over its facts (Pressings.pullDownHelp), cut or not; nothing in the row
+///   shrank before, so a long label pushed Get the album off the page. The drawing's ‹ Search is the window's own back.
+///   (Pins, 27 Nov) **Pin** last, as the album's: the pressing shown, keyed on its release until the album is in the
+///   library - "Pinned" and lit once pinned (MacPinButton).
 /// - The hero: the cover (132), the title (.h1), the credit in the accent - a link to its page - the meta line (the
 ///   maybe dashed), the chosen pressing's facts in the readout face, the maybe in words, GET_OFF without Get albums, and
 ///   the store line (Join and Add in its box) - or why there is no Get while deadwax can't be reached.
@@ -55,6 +58,7 @@ struct MacGetPage: View {
         static let boxAbove: CGFloat = 18       // drawn: Get .box margin-top
         static let bottom: CGFloat = 16         // own: the page's foot, as an album's
         static let storeWidth: CGFloat = 520    // own: the store line's box, a readable width
+        static let pressingMost: CGFloat = 240  // own: the pressing's words at most, in the toolbar's last fit
     }
 
     /// One line of the tracklist: a track of the pressing, or one it leaves out.
@@ -68,9 +72,10 @@ struct MacGetPage: View {
         let left: Bool
     }
 
-    /// The toolbar as drawn, or folded.
+    /// The toolbar as drawn, or folded - and (U8b's fix round) the last resort, folded with the pressing's words cut
+    /// short (`cut`): the one fit that holds the row on the narrowest page whatever the pressing is called.
     private enum Fit {
-        case full, folded
+        case full, folded, cut
     }
 
     private var boxRoom: Double? {
@@ -83,6 +88,7 @@ struct MacGetPage: View {
             ViewThatFits(in: .horizontal) {
                 tools(.full)
                 tools(.folded)
+                tools(.cut)
             }
         } content: {
             VStack(alignment: .leading, spacing: 0) {
@@ -130,7 +136,7 @@ struct MacGetPage: View {
                         .fixedSize()
                         .accessibilityHidden(true)
                 }
-                pressingMenu(view)
+                pressingMenu(view, most: fit == .cut ? Drawn.pressingMost : nil)
                 if fit == .full, desk.pressings > 1 {
                     DWChip(words: GetPageWords.pressings(desk.pressings))
                         .fixedSize()
@@ -151,8 +157,9 @@ struct MacGetPage: View {
     /// chosen one ticked; those with the usual tracklist folded under their own submenu; a line; All Pressings…, the
     /// picker's sheet (Q8). Each item one line, the label then its note or held mark (Pressings.menuItem) - a menu
     /// item's second line may not draw on Catalyst. A choice is the sheet's (GroupDesk.choose, GroupView's `choose`).
-    private func pressingMenu(_ view: PressingsView) -> some View {
-        DWPopUp(words: view.chosen?.label ?? "") {
+    /// (U8b's fix round) `most` cuts the words short in the last fit alone; the help tag holds the whole label always.
+    private func pressingMenu(_ view: PressingsView, most: CGFloat?) -> some View {
+        DWPopUp(words: view.chosen?.label ?? "", most: most) {
             Picker(Pressings.picker, selection: Binding(get: { view.chosenId ?? "" },
                                                         set: { (id: String) -> Void in desk.choose(id) })) {
                 ForEach(view.shown) { (row: PressingChoice) in
@@ -170,7 +177,7 @@ struct MacGetPage: View {
             Divider()
             Button(Pressings.allPressings.titled, action: desk.pick)
         }
-        .help(view.chosen?.facts ?? "")
+        .help(Pressings.pullDownHelp(view.chosen))
         .accessibilityLabel(Pressings.picker)
         .accessibilityValue(view.chosen?.label ?? "")
         .accessibilityHint(view.chosen?.facts ?? "")

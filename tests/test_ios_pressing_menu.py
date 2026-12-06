@@ -41,6 +41,7 @@ def _load(name: str):
 
 
 reader = _load("test_ios_no_web_app")
+fonts = _load("ios_fonts")
 
 GROUP = "Search/GroupView.swift"
 ROUTES = "Shared/Routes.swift"
@@ -88,9 +89,11 @@ TIMERS = ("Task", "sleep", "Timer", "asyncAfter", "DispatchQueue")
 
 def test_the_pressing_pull_down_is_a_menu_of_the_shown_pressings_the_more_and_all_pressings():
     page = code(MAC_GET)
-    menu = body(page, "private func pressingMenu(_ view: PressingsView) -> some View {")
+    menu = body(page, "private func pressingMenu(_ view: PressingsView, most: CGFloat?) -> some View {")
     assert menu == (
-        'private func pressingMenu(_ view: PressingsView) -> some View { DWPopUp(words: view.chosen?.label ?? "") { '
+        # (U8b's fix round) the words cut short at `most` - the toolbar's last fit's alone (below)
+        'private func pressingMenu(_ view: PressingsView, most: CGFloat?) -> some View { '
+        'DWPopUp(words: view.chosen?.label ?? "", most: most) { '
         # the shown pressings, the chosen one ticked: the picker's selection is the page's chosen pressing
         'Picker(Pressings.picker, selection: Binding(get: { view.chosenId ?? "" }, '
         'set: { (id: String) -> Void in desk.choose(id) })) { ForEach(view.shown) { (row: PressingChoice) in '
@@ -100,11 +103,16 @@ def test_the_pressing_pull_down_is_a_menu_of_the_shown_pressings_the_more_and_al
         '(row: PressingChoice) in Button(Pressings.menuItem(row)) { desk.choose(row.id) } } } } '
         # a line, and the picker's sheet
         'Divider() Button(Pressings.allPressings.titled, action: desk.pick) } '
-        '.help(view.chosen?.facts ?? "") .accessibilityLabel(Pressings.picker) '
+        # (U8b's fix round) the help tag the whole label over its facts, cut or not (Core's Pressings.pullDownHelp)
+        '.help(Pressings.pullDownHelp(view.chosen)) .accessibilityLabel(Pressings.picker) '
         '.accessibilityValue(view.chosen?.label ?? "") .accessibilityHint(view.chosen?.facts ?? "") }')
-    # in the toolbar's place of the old button, both fits
+    help = worded("Pressings.swift", CORE)
+    assert body(help, "public static func pullDownHelp(_ chosen: PressingChoice?) -> String {") == (
+        "public static func pullDownHelp(_ chosen: PressingChoice?) -> String { guard let chosen else { return \"\" } "
+        'return chosen.facts.isEmpty ? chosen.label : "\\(chosen.label)\\n\\(chosen.facts)" }')
+    # in the toolbar's place of the old button, every fit
     tools = body(page, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
-    assert tools.count("pressingMenu(view)") == 1
+    assert tools.count("pressingMenu(view") == 1
     assert "Button(action: desk.pick)" not in page and "DWCaret(" not in page
     # a menu, never a sheet of its own: the only sheet is GroupView's picker, behind All Pressings…
     assert "sheet" not in page.lower().replace("macsheet", "")
@@ -113,12 +121,160 @@ def test_the_pressing_pull_down_is_a_menu_of_the_shown_pressings_the_more_and_al
     assert "#available" not in page
 
 
-def test_dwpopup_is_as_it_was_a_menu_with_the_looks_button():
+def test_dwpopup_is_as_it_was_a_menu_with_the_looks_button_but_for_a_most_width_none_by_default():
+    """(Phone-shared) DWPopUp as it was, a menu with the look's button - and (U8b's fix round) `most`, none unless a
+    caller passes it: with none, the words are `Text(words)` as before, so every other pop-up draws as it did."""
     popup = code(POPUP)
-    assert body(body(popup, "struct DWPopUp<Items: View>: View {"), "var body: some View {") == (
-        "var body: some View { Menu { items } label: { HStack(spacing: 6) { Text(words) "
+    struct = body(popup, "struct DWPopUp<Items: View>: View {")
+    assert struct.startswith("struct DWPopUp<Items: View>: View { let words: String "
+                             "var size: DWButtonStyle.Size = .standard var most: CGFloat? = nil "
+                             "@ViewBuilder let items: Items var body: some View {")
+    assert body(struct, "var body: some View {") == (
+        "var body: some View { Menu { items } label: { HStack(spacing: 6) { "
+        # held to `most` and cut at their end, the caret after it - else the words whole, as before
+        "if let most { Text(words) .truncationMode(.tail) .frame(width: most, alignment: .leading) } "
+        "else { Text(words) } "
         "DWCaret(colour: Platform.mac ? DWPalette.buttonText : DWPalette.acc) } } .menuStyle(.button) "
         ".menuIndicator(.hidden) .buttonStyle(DWButtonStyle(kind: .normal, size: size)) .fixedSize() }")
+    # no Platform branch of its own: the same on either device, and `most` never read but there
+    assert struct.count("most") == 3, struct
+
+
+def popups() -> dict[str, list[str]]:
+    """Every DWPopUp the app draws, by file: each call's own arguments, to the parenthesis' close."""
+    found: dict[str, list[str]] = {}
+    for path in sorted(APP.rglob("*.swift")):
+        name = path.relative_to(APP).as_posix()
+        text = code(name)
+        for at in [match.start() for match in re.finditer(r"\bDWPopUp\(", text)]:
+            found.setdefault(name, []).append(text[at:reader.closing(text, text.index("(", at)) + 1])
+    return found
+
+
+def test_no_other_pop_up_passes_a_most_width():
+    # (U8b's fix round) Sort, Sample Rate, Edit's Folder, the outputs pop-up and every other: their words whole, as
+    # before - the album you don't have's Pressing ▾ the one pop-up given a `most`, and given it only as `most`
+    found = popups()
+    given = {name: [call for call in calls if "most:" in call] for name, calls in found.items()}
+    given = {name: calls for name, calls in given.items() if calls}
+    assert given == {MAC_GET: ['DWPopUp(words: view.chosen?.label ?? "", most: most)']}, given
+    # the ones the ruling names, among those left alone
+    for name, start in (("Get/SourcesSheet.swift", "DWPopUp(words: sort.label.titled, size: .small)"),
+                        ("Get/SourcesSheet.swift", "DWPopUp(words: SourcesLook.sampleRate(minSampleRate).chip.titled, "
+                                                   "size: .small)"),
+                        ("Mac/Edit/MacEditHeader.swift", "DWPopUp(words: album.path, size: .small)"),
+                        ("Mac/Settings/MacSettingsRoot.swift", "DWPopUp(words: over.name.titled)")):
+        assert start in found[name], (name, start)
+    assert sum(len(calls) for calls in found.values()) >= 20, "every pop-up read"
+
+
+# The four pressings the ruling measured (u8-build.md "U8b's fix round"), the last the longest.
+LABELS = ("CD · 1997 · GB · Parlophone", '2×12" Vinyl · 2017 · GB · XL Recordings',
+          "Digital · 2016 · Europe · 2016 remaster, 24-bit/96 kHz",
+          "CD · 2009 · JP · Japanese SHM-CD, remastered, with bonus tracks")
+
+
+def number(pattern: str, text: str) -> float:
+    found = re.findall(pattern, text)
+    assert len(found) == 1, (pattern, found)
+    return float(found[0])
+
+
+def test_the_toolbars_last_fit_holds_the_longest_pressing_on_the_narrowest_page():
+    """(U8b's fix round) The album you don't have's toolbar worked out as the reviewer did, from the bundled face: the
+    folded row is 352.8 before the pressing's words; the last fit holds those words to `Drawn.pressingMost`, so it is
+    no wider than the narrowest page whatever the pressing is called, panel shut or beside a column, and Get the
+    Album starts inside the page. Every fit before it draws the words whole."""
+    raw = (APP / MAC_GET).read_text(encoding="utf-8")
+    page = code(MAC_GET)
+    most = number(r"static let pressingMost: CGFloat = (\d+)", raw)
+    assert most == 240
+    # the fits, in the order ViewThatFits tries them: the words whole in the first two, cut in the last alone
+    assert "private enum Fit { case full, folded, cut }" in page
+    assert "ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) tools(.cut) }" in page
+    tools = body(page, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
+    assert "pressingMenu(view, most: fit == .cut ? Drawn.pressingMost : nil)" in tools
+    assert tools.count(".cut") == 1 and tools.count("most:") == 1
+    # the pages: the narrowest a window draws, the smallest window less the widest sidebar, the panel shut (a drawer
+    # lies over the page); and the narrowest beside a column - the column comes at 1280 with the sidebar and panel at
+    # their defaults, later by as much as either is dragged wider (MacFrameSizes.panelStyle), so 1280 - 220 - 400 - 1
+    look = (CORE / "MacLook.swift").read_text(encoding="utf-8")
+    frame = (CORE / "MacFrame.swift").read_text(encoding="utf-8")
+    sidebar = number(r"public static let sidebarWidth: Double = (\d+)", look)
+    widest = number(r"public static let sidebarMost: Double = (\d+)", look)
+    panel = number(r"public static let panelWidth: Double = (\d+)", look)
+    smallest = number(r"public static let smallestWidth: Double = (\d+)", frame)
+    column = number(r"public static let columnMin: Double = (\d+)", frame)
+    narrowest, beside = smallest - widest, column - sidebar - panel - 1
+    assert (narrowest, beside) == (600, 659)
+    assert ("MacFrame.panelStyle(width: width - (sidebar - MacLook.sidebarWidth) - (panel - MacLook.panelWidth))"
+            in flat((CORE / "MacFrameSizes.swift").read_text(encoding="utf-8")))
+    # what each draws: the look's button at the Mac's 12.5 (.btn, 500; the primary 600), 11 either side; the pop-up's
+    # words and its caret 6 after them (8 wide); the groove 1 + 1 and 5 either side; Pressing at 12; the count's chip at
+    # 11.5 semibold, 7 either side; the row 6 apart and 12 in either side (MacToolbar). Pin at its widest, Pinned
+    dwlook = (CORE / "DWLook.swift").read_text(encoding="utf-8")
+    side = number(r"\bbuttonPadding: (\d+),\s+// dw: \.btn padding-left", dwlook)
+    typeface = (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8")
+    control = number(r"case control = ([\d.]+)", typeface)
+    assert (side, control) == (11, 12.5)
+    assert "case .button: return .control" in typeface
+    sources = (CORE / "Sources.swift").read_text(encoding="utf-8")
+    table = (CORE / "SearchTable.swift").read_text(encoding="utf-8")
+    pins = (CORE / "Pins.swift").read_text(encoding="utf-8")
+    # each as the toolbar titles it: Core's words, a capital where Title Case puts one
+    words = {"Get the Album": re.search(r'static let getTheAlbum = "([^"]+)"', sources).group(1),
+             "Open Artist": re.search(r'static let openArtist = "([^"]+)"', table).group(1),
+             "Pinned": re.search(r'static let pinned = "([^"]+)"', pins).group(1)}
+    assert all(drawn.lower() == core.lower() for drawn, core in words.items()), words
+    assert re.search(r'static let picker = "Pressing"', (CORE / "Pressings.swift").read_text(encoding="utf-8"))
+    get = fonts.words("Get the Album", control, "semibold") + 2 * side
+    artist = fonts.words("Open Artist", control, "medium") + 2 * side
+    pinned = fonts.words("Pinned", control, "medium") + 2 * side
+    caret = 6 + 8
+    groove = 2 + 2 * 5
+    picker = fonts.words("Pressing", 12, "regular")
+    chip = fonts.words("99 pressings", 11.5, "semibold") + 2 * 7
+
+    def row(parts: list[float]) -> float:
+        return sum(parts) + 6 * (len(parts) - 1) + 2 * 12
+
+    def fit(name: str, label: float) -> float:
+        popup = (min(label, most) if name == "cut" else label) + caret + 2 * side
+        if name == "full":
+            return row([get, groove, picker, popup, chip, 0, artist, pinned])
+        return row([get, popup, 0, artist, pinned])
+
+    def starts(width: float, page: float) -> float:
+        """Where Get the Album starts: 12 in - or, a row wider than its page laid out from its middle (ViewThatFits
+        with nothing that fits), half the overflow further left. A row no wider than the page starts 12 in however
+        an overflow would be placed."""
+        return 12 + min(0.0, (page - width) / 2)
+
+    # the reviewer's: the folded row before the words is 352.8 - the pop-up's caret and its sides among it
+    assert round(fit("folded", 0), 1) == 352.8
+    widths = {label: fonts.words(label, control, "medium") for label in LABELS}
+    assert not any(fonts.lacks(label, fonts.WORDS["medium"]) for label in LABELS)
+    longest = max(widths.values())
+    assert longest == widths[LABELS[-1]] and round(longest) == 400
+    for page_width in (narrowest, beside):
+        # the last fit: no wider than the page with the longest, and Get the Album, Open Artist and Pin all on it
+        assert fit("cut", longest) <= page_width, (page_width, fit("cut", longest))
+        assert starts(fit("cut", longest), page_width) == 12
+        # the folded row before this round: the longest pushed Get the Album off the page's left
+        assert fit("folded", longest) > page_width
+    assert starts(fit("folded", longest), narrowest) < 0
+    # every fit before the last draws the words whole: a page with room shows a pressing's name in full - the first
+    # two labels folded whole even on the narrowest page; the third whole on a page of 700 (a window of 920 at the
+    # sidebar's 220), the middle fit's; and all four drawn full in a window as it opens (1280 less the sidebar)
+    def drawn(label: float, page_width: float) -> str:
+        return next((name for name in ("full", "folded") if fit(name, label) <= page_width), "cut")
+
+    assert [drawn(widths[label], narrowest) for label in LABELS] == ["folded", "folded", "cut", "cut"]
+    assert [drawn(widths[label], beside) for label in LABELS] == ["folded", "folded", "cut", "cut"]
+    assert drawn(widths[LABELS[2]], 700) == "folded" and fit("cut", widths[LABELS[2]]) < fit("folded", widths[LABELS[2]])
+    assert [drawn(widths[label], column - sidebar) for label in LABELS] == ["full"] * 4
+    # a label short enough to be whole on the narrowest page is never cut: what the last fit cuts is wider than `most`
+    assert fit("folded", most) <= narrowest
 
 
 def test_a_pressing_is_one_line_its_label_then_its_note_or_its_held_mark():
@@ -209,17 +365,44 @@ def test_the_rerun_is_the_macs_and_never_a_get():
     # a re-run is not a Get (U8a, U8e): no wish spent or set, nothing said, nothing asked of Requests, nothing shown
     for word in ("getStarted", "wantGet", "getWanted", "requests.", "say(", "getSources", "showPanel", "getting ="):
         assert word not in rerun, word
-    # built as a Get is - the same release, title and subtitle - so the two can't drift
-    get = body(group, "private func get(_ page: GroupPage) {")
-    built = ("let title = Pressings.header(model.answer?.releases ?? [], chosen: pressing, preview: route.preview).title "
-             "{}GetRequest(id: GetRequest.numbered(), release: release, "
-             "subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)), search: SourcesSearch()")
-    assert built.format("let request = ") in get
-    assert built.format("return ") in rerun
     # the page's pressing change hands the dock the re-run, and only the dock asks for it
     assert (".onChange(of: page.chosenId) { _, chosen in navigation.pressingChosen(chosen, on: route) { "
             "rerun(self.page) } }") in group
     assert group.count("rerun(") == 2
+
+
+def test_the_rerun_is_built_as_a_get_is_so_the_two_cannot_drift():
+    """(U8b's fix round, F4) The re-run's request is the Get's, but for its kind: each GetRequest(...) whole, compared
+    with `, kind: .rerun` taken out of the re-run's; and the guard's condition and the title's line the same in both -
+    so a field, a guard or a title changed in one build and not the other fails here, whichever build it is."""
+    group = code(GROUP)
+    get = body(group, "private func get(_ page: GroupPage) {")
+    rerun = body(group, "private func rerun(_ page: GroupPage) -> GetRequest? {")
+
+    def request(text: str) -> str:
+        assert text.count("GetRequest(") == 1, text
+        return call(text, "GetRequest(")
+
+    def guard(text: str) -> str:
+        found = re.findall(r"guard (.*?) else \{ return(?: nil)? \}", text)
+        assert len(found) == 1, found
+        return found[0]
+
+    def title(text: str) -> str:
+        found = re.findall(r"let title = .*?\.title (?=let request = |return )", text)
+        assert len(found) == 1, found
+        return found[0]
+
+    built, again = request(get), request(rerun)
+    assert again.count(", kind: .rerun)") == 1 and again.endswith(", kind: .rerun)")
+    assert "kind:" not in built
+    assert again.replace(", kind: .rerun", "") == built, (again, built)
+    assert guard(rerun) == guard(get) == "let release = download(page), let pressing = chosen(page)"
+    assert title(rerun) == title(get)
+    assert title(get).startswith("let title = Pressings.header(")
+    # and each in its place: the guard, the title, then the request - the Get's kept, the re-run's returned
+    assert get.index("guard ") < get.index("let title = ") < get.index("let request = GetRequest(")
+    assert rerun.index("guard ") < rerun.index("let title = ") < rerun.index("return GetRequest(")
 
 
 def test_get_is_as_it_was_so_the_phones_get_is_untouched():
@@ -294,7 +477,7 @@ def test_no_timer_no_sleep_in_u8bs_lines():
     pieces = [body(group, "private func rerun(_ page: GroupPage) -> GetRequest? {"),
               body(group, "private func choose(_ id: String, in view: PressingsView) {"),
               body(code(ROUTES), "func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) {"),
-              body(code(MAC_GET), "private func pressingMenu(_ view: PressingsView) -> some View {")]
+              body(code(MAC_GET), "private func pressingMenu(_ view: PressingsView, most: CGFloat?) -> some View {")]
     for piece in pieces:
         for word in TIMERS:
             assert word not in piece, (word, piece[:60])

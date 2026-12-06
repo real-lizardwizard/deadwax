@@ -35,6 +35,17 @@ struct PressingMenuTests {
         #expect(view.shown.allSatisfy { !Pressings.menuItem($0).contains("\n") })
     }
 
+    /// (U8b's fix round) The pull-down's help tag: the whole label - the toolbar's last fit cuts it short - over the
+    /// facts it held before; the label alone with no facts, and nothing with no pressing chosen.
+    @Test func theHelpTagHoldsTheWholeLabelOverItsFacts() {
+        let long = "CD · 2009 · JP · Japanese SHM-CD, remastered, with bonus tracks"
+        #expect(Pressings.pullDownHelp(row(label: long)) == "\(long)\nOfficial · 1997-05-21")
+        let bare = PressingChoice(id: "re-2", label: long, facts: "", note: "", kind: .none, isDefault: false,
+                                  held: false, inStore: false)
+        #expect(Pressings.pullDownHelp(bare) == long)
+        #expect(Pressings.pullDownHelp(nil) == "")
+    }
+
     /// All Pressings…, the sheet behind the menu: as Core holds it, and titled as a menu item where it is drawn.
     @Test func allPressingsIsTheSheetsItem() {
         #expect(Pressings.allPressings == "All pressings\u{2026}")

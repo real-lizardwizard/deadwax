@@ -722,7 +722,8 @@ def test_get_pages_toolbar_is_the_drawings():
     assert "Button(SourcesWords.getTheAlbum.titled, action: desk.get) .buttonStyle(DWButtonStyle(kind: .pri))" in page
     assert "desk.pick" in page
     assert "GetPageWords.pressings(" in page
-    assert "DWPopUp(words: view.chosen?.label ?? \"\")" in flat(kept(source(MAC_GET)))
+    #? (U8b's fix round) the words cut short in the toolbar's last fit alone (tests/test_ios_pressing_menu.py)
+    assert "DWPopUp(words: view.chosen?.label ?? \"\", most: most)" in flat(kept(source(MAC_GET)))
     # the facts in the status bar, the drawing's
     assert ".macStatus(" in page and "GetPageWords.status(page.tracks, pressing:" in page
 

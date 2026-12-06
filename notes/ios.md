@@ -37137,9 +37137,11 @@ be clicked again. No server change, no route. The checks are docs/ios.md's "Choo
 ### What it looks like, and what differs
 
 - DWPopUp's caret is `DWPalette.buttonText` on the Mac (dw.css's caret in currentColor); the old button's was `t2`.
-- DWPopUp is `.fixedSize()`: the pressing's words are never cut short now, where the old button's could be at the
-  folded toolbar's end. A long name (a disambiguation) could push the folded toolbar past the page beside the side
-  panel at 1280; check 1023 asks.
+- (Corrected in the fix round, below) DWPopUp is `.fixedSize()`, and so was the old button (DWButtonStyle's
+  `.fixedSize(horizontal: !fills, ...)`): neither ever cut the pressing's words short, and in neither could anything
+  in the row shrink - so a long name (a disambiguation) pushed the folded toolbar past the page, Get the album off its
+  left, before U8b as after it. What is new since the fix round is that it no longer can: the toolbar's last fit
+  cuts the words short at 240.
 - Menu items aren't titled: a pressing's label is data and its note and held mark are marks (capitalization.md); the
   submenu's title and All Pressings… are menu items and are (`.titled`; Core's `Pressings.allPressings` is "All
   pressings…", titled where it's drawn, in the titlecase table and ios_titled_sites.txt).
@@ -37215,3 +37217,74 @@ phones: 1029.
 - Mutations, Swift (Core, under the lock) - 4/4 caught, each file put back byte for byte: afterPressing following with
   none chosen, and ending for another pressing; menuItem without the held mark in the note's place, and with a dash
   left hanging.
+
+### The fix round (6 Dec)
+
+deadwax-plans/u8-build.md, "U8b's fix round, as ruled after the review of 82083eb6 (App Design, 6 Dec)" - one commit on
+82083eb6.
+
+- **F1, the toolbar - fixed here, though inherited.** The reviewer measured the folded row at 352.8 before the
+  pressing's words (Get the Album, the pop-up's caret and sides, Open Artist, Pinned, 6 apart, 12 in either side), so
+  247 was left for the words on the narrowest page (600: the smallest window, 880, less the widest sidebar, 280, the
+  panel shut - a drawer lies over the page) and 306 beside a column (659: 1280 - 220 - 400 - 1; a wider sidebar or
+  panel moves the column's start out by as much, MacFrameSizes.panelStyle). `Pressings.label` has no limit, and
+  nothing in the row could shrink: DWButtonStyle's `.fixedSize(horizontal: !fills, ...)`, DWPopUp's `.fixedSize()`
+  and MacToolbar's plain HStack. So:
+  - DWPopUp takes `most: CGFloat? = nil`. With one, the words are `Text(words).truncationMode(.tail).frame(width:
+    most, alignment: .leading)` - a fixed frame, so the Text is offered exactly `most` whatever the two fixed sizes
+    outside it propose (a flexible `maxWidth` frame under a nil proposal may report the Text's whole width), and cuts
+    itself short; with none, `Text(words)` as before, in an `if let`'s else, so every other pop-up (Sort, Sample Rate,
+    Edit's Folder, the outputs pop-up and the 18 others) draws as it did. DWPopUp's Mac-half digest re-pinned
+    with the reason (cbc9e3a3694aa415 before).
+  - MacGetPage's ViewThatFits tries three fits: `full` and `folded` as before, the words whole in both, then `cut`,
+    folded with the words held to `Drawn.pressingMost` (240) - the only fit that passes a `most`. The middle fit is
+    the old `folded` kept: a third case and a third `tools(...)` line, nothing else, so it was cheap and it stays -
+    without it a name that fits whole folded (a 300 pt name on a page of 660 or 700) would be cut.
+  - The pull-down's help tag is Core's `Pressings.pullDownHelp(view.chosen)`: the whole label, then the facts on a
+    line of their own (the label alone without facts, nothing with none chosen) - cut or not.
+  - Worked out as the reviewer did (tests/test_ios_pressing_menu.py, M PLUS 1 at 12.5 through tests/ios_fonts.py),
+    with the four labels the ruling names, 166.7, 238.9, 328.5 and 399.8 at Medium:
+    full 682.6 / 754.9 / 844.4 / 915.7; folded 519.4 / 591.7 / 681.2 / 752.6; cut 519.4 / 591.7 / 592.8 / 592.8 (with
+    a "99 pressings" chip in the full fit). On 600 and on 659 the first two draw folded and whole, the last two cut -
+    the cut fit 592.8, inside both, Get the Album 12 in. Before, the folded row with the longest was 752.6: on 600 its
+    middle-placed overflow put Get the Album 64 pt off the page's left. Every label draws full in a window as it
+    opens (1060).
+  - **Not seen**: whether the Text really cuts under the two fixed sizes, whether Catalyst's Menu label honours the
+    frame, and whether a help tag draws its second line - check 1023 asks James at a narrow window and with the panel
+    open.
+- **F2.** In a menu item the held mark replaces the note (App Design's ruling stands); the guide's Pressing paragraph
+  now says so, and that the sheet says both.
+- **F3.** The pressing items stay untitled, as data; All Pressings… and the more-pressings line are titled.
+  capitalization.md records it beside the 2 Dec ruling on marks: a menu item that is a record's own words (a
+  pressing's label, its note, its held mark) is drawn as the record has it.
+- **F4.** The get/re-run pin is its own test now: each `GetRequest(...)` taken whole, the re-run's equal to the Get's
+  once `, kind: .rerun` is taken out; the guard's condition and the title's line equal in both, each in its place.
+- **F5.** Check 565 says "since 1025".
+- **F6.** The Choose a Source paragraph: with the panel put away from Sources the Get ends and only the page changes;
+  put away from another tab (Speed B - MacSourcesTab's onDisappear ends it only while its tab is shown), the Get is
+  kept and follows the pressing chosen, there when Sources is clicked again. Check 1027 gains that case.
+- **F7, F8**: no change, as ruled.
+
+Phone-shared lines: DWPopUp alone (above); GroupView, Routes and SourcesSheet untouched. Core: `pullDownHelp`, new.
+
+Tests: tests/test_ios_pressing_menu.py - the widths worked out as the reviewer did (the toolbar's last fit test: the
+352.8 reproduced, the pages read from MacLook and MacFrame, the fits' order and the cap's one place in `tools`), no
+other pop-up passing a `most`, DWPopUp exactly with `most`, the menu's body with `most` and the help, Core's
+`pullDownHelp` exactly, and F4's test_the_rerun_is_built_as_a_get_is_so_the_two_cannot_drift; Swift,
+PressingMenuTests.theHelpTagHoldsTheWholeLabelOverItsFacts. Pins moved: DWPopUp's Mac-half digest
+(tests/test_ios_mac_halves.py, the reason beside it), the phone's fixed frames (tests/test_ios_phone_look.py: DWPopUp's
+`width: most, alignment: .leading` allowed, a width only the Mac's MacGetPage passes), and test_ios_search_look.py's
+`DWPopUp(words: ..., most: most)`.
+
+Checks run: Swift, all of DeadwaxKit under the lock - "12 tests in 1 suite passed", "2932 tests in 290 suites passed",
+"170 tests in 21 suites passed ... with 6 known issues" (StreamingATaggedCopyTests', as before), exit 0. The iPhone
+Debug and Mac Catalyst Release (arm64) builds, unsigned: "** BUILD SUCCEEDED **" each, one warning each (AppIntents'
+metadata); 13 and 12 GiB free before them. check_project ok; pyflakes over src and tests silent. pytest, all of it
+(TMPDIR the user's temp folder): "7119 passed, 1 skipped". Every sim on Node 22.23.4: "100 run, 0 failed". Mutations,
+Python, 17/17 caught, each named test among the failures and each file put back (sha checked): the cap in every fit; no
+cap; the last fit gone; the cut fit tried before the whole folded one; the cap at 300; Sort ▾ and Edit's Folder ▾ given
+a cap; DWPopUp's `most` defaulting to 240, the uncapped words framed, the cut at the head; the help the facts alone, as
+before, and Core's help without the label; and F4's drift - a field added to the Get's build only, a field added to the
+re-run's only, the re-run's guard changed, its title line changed, its subtitle drifting - each failing
+test_the_rerun_is_built_as_a_get_is_so_the_two_cannot_drift. Swift, 2/2: `pullDownHelp` the facts alone, and the two on
+one line.

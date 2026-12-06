@@ -526,6 +526,14 @@ public enum Pressings {
         return after.isEmpty ? row.label : "\(row.label) - \(after)"
     }
 
+    /// (U8b's fix round) The Mac's Pressing ▾'s help tag: the chosen pressing's label whole - the pull-down cuts it
+    /// short in its toolbar's last fit - then its facts on a line of their own; the label alone when it has none, and
+    /// nothing with no pressing chosen. Said whether the label is cut or not.
+    public static func pullDownHelp(_ chosen: PressingChoice?) -> String {
+        guard let chosen else { return "" }
+        return chosen.facts.isEmpty ? chosen.label : "\(chosen.label)\n\(chosen.facts)"
+    }
+
     /// "shared by 9 of 10 pressings", "shared by all 4 pressings" (`sharedBy`).
     public static func sharedBy(_ base: TracklistBase) -> String {
         base.count == base.total ? "shared by all \(base.total) pressings" : "shared by \(base.count) of \(base.total) pressings"

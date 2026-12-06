@@ -2366,7 +2366,10 @@ go.
   page lists, the chosen one ticked, each on one line with what it says after a dash ("CD · 1997 · GB · Parlophone -
   +1 bonus track: Polyethylene", or "- In your library"); then **4 More Pressings with the Usual Tracklist**, opening
   to those, when there are any; then a line and **All Pressings…**, which opens the sheet above, its filter and each
-  pressing's facts in full.
+  pressing's facts in full. For a pressing you have, the menu says "In your library" (or "In the collection") in place
+  of how its tracklist compares; the sheet says both. On a narrow page, with no room for a long pressing's name beside
+  **Get the Album**, **Open Artist** and **Pin**, the pop-up cuts the name short with "…"; hold the pointer over it for
+  the whole name and the pressing's facts.
 - **A song you don't have** opens under itself the albums it's on, the studio album first, each with its
   kind and year ("Live album · Bootleg · 2008") and "in your library" for one you have it on; compilations,
   live albums and soundtracks are folded behind **On 4 Compilations and Live Albums** - tap it to show them.
@@ -2490,7 +2493,9 @@ while Sources is there and it follows: the old sources go at once (none of them 
 pressing at the panel's top name the new one, and it searches again - with the chips, Sort and Sample Rate as you
 left them, words changed in Search Again dropped, and nothing picked for you even with **Pick the Best Source for
 Me** (choosing a pressing isn't tapping Get). Under another tab, Sources follows too and shows the new pressing's
-search when you click back to it; with the panel put away there's no Get to follow, and only the page changes. The
+search when you click back to it. The same if you put the panel away from another tab: the Get is kept, out of sight,
+and follows the pressing you choose, there when you open the panel and click **Sources**. Put the panel away from
+**Sources** itself and the Get ends, so there's nothing to follow and only the page changes. The
 tab has no bar: the album and pressing are at the panel's top left, **Search Again** at its right (lit while its
 words are open), and there's no Close - Escape, or a click on the open **Sources** tab, puts the panel away, which
 stops the search and ends the Get as Close did (with the cursor in the words, Escape is the field's and the panel
@@ -7848,7 +7853,7 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   found", or "3 of 14" while the filters hide some. Under the cards, "Speeds are each peer's own average." (or, where a
   card shows what you got from that peer before, that it's that, else their own average). Switch to the Queue and
   back: the chips, Sort and Sample rate are as you left them. Choose another pressing: Sources stays and searches again
-  for the one chosen, the chips, Sort and Sample rate kept (since 1023; until then the Sources tab went, and Get the
+  for the one chosen, the chips, Sort and Sample rate kept (since 1025; until then the Sources tab went, and Get the
   album searched for the one chosen). Go back to Search, or to another page or sidebar row: the Sources tab is gone, and
   Get the album again searches afresh. A card's Get closes the tab and leaves the page in front, the download in
   Requests (since 1020; it used to show Requests). With VoiceOver, a Search row reads as one, its buttons as its
@@ -10680,8 +10685,13 @@ only seen on James's Mac.
   have. Then **4 More Pressings with the Usual Tracklist** (on an album with any - the number is how many), opening to
   those. Then a line and **All Pressings…**. Choose another: the menu closes, and the page's tracklist, its facts, the
   status bar and the line under **Get the Album** follow. Say if the "More Pressings" item is missing or doesn't open
-  to its list, or if any item's words are cut short or on two lines. With the side panel open at 1280 wide the
-  toolbar folds as before; say if a long pressing's name pushes anything off the page.
+  to its list, or if any item's words are cut short or on two lines. Then choose the longest pressing the album has
+  (a Japanese CD's name is often long) and make the window as narrow as it goes: the toolbar folds, and once even
+  that has no room the pressing's name in it is cut short with "…" - hold the pointer over it and the tag says the
+  whole name with its facts under it. Open the side panel at 1280 wide and look again. Say if **Get the Album**,
+  **Open Artist** or **Pin** is ever off the page or out of reach, if the name runs over them rather than being cut,
+  or if a name that fits is cut anyway. Nobody has yet seen whether the name really is cut short in the toolbar: the
+  tests only add up the widths.
 - **1024 All Pressings….** (Mac only.) **Not done yet.** **All Pressings…** opens the sheet as before: every
   pressing, each with its facts, and on an album with more than 30 pressings its filter. Choose one: the sheet closes
   and the page follows. Close it without choosing: nothing changes.
@@ -10701,7 +10711,8 @@ only seen on James's Mac.
 - **1027 Hidden, or closed.** (Mac only.) **Not done yet.** With Sources searching, click the side panel's **Queue**
   tab, choose another pressing, then click **Sources**: it's the new pressing's search. Put the panel away (Escape) -
   the Get ends - then choose another pressing: only the page changes, and Sources doesn't open. On an album where you
-  haven't clicked **Get the Album**, the same.
+  haven't clicked **Get the Album**, the same. Then **Get the Album** again, click **Queue**, and put the panel away
+  from there (Escape): choose another pressing, open the panel and click **Sources** - it's the new pressing's search.
 - **1028 Keys and VoiceOver.** (Mac only.) **Not done yet.** With an album open from Search, click into the sidebar's
   search box, then open the Pressing menu and choose a pressing: the album stays in front (Search's results don't
   show) and the box's words are as they were. Say whether, once the menu has closed, the cursor is back in the box.
