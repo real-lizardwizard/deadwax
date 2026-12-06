@@ -35974,3 +35974,196 @@ Unmutated, MacSidebarTests and SearchTests passed after (40 tests in 3 suites).
 the probe's did; that the album now stays through Pressing, the cover, Add to a playlist, another text box and the
 sidebar's own field, after typing and after Return - checks 999-1002; the window losing key; and that off Search a
 click into the box with words in it now leaves the page in front (1002's last step).
+
+## The deck's recording tests hold the window they post (deck-window-test) (6 Dec)
+
+deadwax-plans/deck-window-test-fix-build.md (App Design's ruling of 5 Dec, James's to overrule), built on 25bb32b2 (ios
+at the sidebar-pop merge). A test-only slice: GitHub's iOS run 47602907715 on 25bb32b2 died in the macos job's lag step
+("The engine's offline renders, its buffers taken late") with SIGSEGV in the deck's voice, and the cause was two lines
+of DeckRecordingTests.swift, now one window each. Nothing under ios/DeadwaxKit/Sources changes; the app's deck engine is
+as it was.
+
+### What the runner showed
+
+- swiftpm-testing-helper died about 61 s into the step: EXC_BAD_ACCESS, KERN_INVALID_ADDRESS at 0x0000000d1f8293d4. The
+  faulting thread was in `DeckVoice.renderVoice` at DeckVoice.swift:564, `sum += Double(data[first + j]) * tap` - the
+  read of the voice's window samples - under DeckRender.render, DeckVoiceHost.render, DeckEngine.start()'s source-node
+  block and AVAudioEngine's offline render, from DeckRecordingTests.aRestAcrossItsEndEndsIt (its `render` at :171,
+  called at :185).
+- Another thread was in renderVoice at the same moment: DeckEngineRenderTests.theSourceNodeIsCoresVoiceBitForBit, on an
+  engine of its own (DeckCases.offlineDeck; its windows kept by its cases' messages, posted `keeping: m.window`,
+  DeckSupport.swift:206). Swift Testing runs suites side by side - `.serialized` orders only within one - and two deck
+  engines share nothing: each has its own host state, voice, rings and live table, and DeckEngine's one static is the
+  warm-up, made once on an engine of its own.
+- None of the seven failed lag steps before it had a segfault, or anything in the deck (the coordinator's count).
+
+### The cause
+
+- At 25bb32b2, DeckRecordingTests.swift:166 (aRestAcrossItsEndEndsIt) and :133 (itBeginsAtAStartAndEndsAtItsSeconds)
+  each read `deck.post(.window(Self.window().voiceWindow(start: 0, rate: Self.rate)), keeping: Self.window())`.
+  `Self.window()` makes a new 8 s stereo DeckPCM each call (384,000 frames a channel, 3,072,000 bytes in one block): the
+  voice is handed raw pointers into the first, which is freed as the line ends, while `keeping:` holds the second.
+- :166's test sounds the voice (`sound()`, a take, :177), so renderVoice reads the freed block. :133's never posts a
+  take, a hand or a drive: the voice's gain stays 0, so `shape` stays 0 (DeckVoice.swift:518) and :564 is never reached -
+  the same mistake, never read.
+- Both lines came in with 2094b1c5 (13 Nov, "iOS turntable: Debug's recorder ends by the clock, and records again after
+  a save"), and have been in every run since.
+- **The runner's address is the sanitizer's offset.** In the crash report, thread 3's x0 (and x8) is 0xd1f800000,
+  channel 0's base, which is the DeckPCM's base, and x9 is 42229, the index. The fault, 0xd1f8293d4, is
+  0xd1f800000 + 4 x 42229 = the base + 168,916 bytes, the offset the address sanitizer names below ("168916 bytes
+  inside of 3072000-byte region"). The report's map has the region before it ending exactly at 0xd1f800000, then a
+  4 MB gap mapped to nothing, then a 3 MB MALLOC_LARGE region at 0xd1fc00000 (the kept DeckPCM, likely - not shown).
+- **A freed pointer, not an index past the end.** The index is the voice's first sample of a sound: the take at 1 s,
+  the hand's 0.12 s delay behind it, puts `pos` at 0.88; one sample's step (:514) before the read makes the index
+  42,241, and the kernel's reach of 12 makes `first` 42,229, read at j = 0. That is inside the window's 384,000 frames,
+  and :558-559 keep `first + j` inside it. The tap count is 98 (2 x 12 x 4 + 2), about 25 of them used.
+- **Why it was never seen before (inferred, not proven):** the read faults only when the allocator has handed the freed
+  3 MB block back to the system before the render reads it. Mostly it hasn't - libmalloc keeps freed large blocks for
+  reuse, or gives the same block to the next allocation of its size (the second `Self.window()`) - and the read gets
+  stale or identical samples, which this test never checks. With suites running side by side, other tests' large
+  blocks come and go, and once in a while the block was gone.
+- **The lag step was only the step running.** DEADWAX_TEST_SCHEDULE_LAG is read once (RenderHelpers.swift:38) and
+  reaches only PlaybackEngine's `scheduleLag` (RenderHelpers.swift, EQHelpers.swift, DamagedCopyTests, EQEngineTests,
+  BufferTakeMeasuredTests, EngineRenderTests, VarispeedMeasuredTests); nothing of the deck reads it. The step before
+  it, "DeadwaxKit, with the engine's offline renders", runs the same test and the same read.
+
+### The deck's window in the app: every writer, and why a render can't hold a freed one
+
+The trace as it stands at 25bb32b2 - no file of it changes here.
+
+- **One thread posts, one renders.** Every DeckEngine call in the app is the main thread's: DeckController is
+  `@MainActor`; the Core rules and the press reach it through DeckWorld's `on`, which is `MainActor.assumeIsolated` and
+  traps off the main thread; Debug's DeckTrial posts from a main-queue timer. The render is the source node's block, on
+  the output's IO thread.
+- **Where a window lives.** Its samples are a DeckPCM (DeckRules.swift), freed in its deinit when its last reference
+  goes. The engine holds it in `live[id]` from the post until the voice gives it back, or in `pending` while stopped;
+  the voice holds only pointers - in the ring's slot, then in VoiceState.window.
+- **post** (DeckEngine.swift:528, the main thread): the message's VoiceWindow is made from the PCM it keeps (:536 while
+  stopped, :541-542 running); the inner post stores `live[id] = pcm` (:572) before the slot is committed (:576).
+- **keepAside and pending** (:491, :127, the main thread): while stopped the newest window waits aside, and the one it
+  replaces never reached the ring or the voice, so it is freed on the window queue. A start posts `pending` (:276-279)
+  through the same post, before `prepare` and `start`.
+- **The render's messages** (DeckVoiceHost.swift:163-176, the IO thread): a window or no-window slot (`replacesWindow`,
+  those two tags only) sets the voice's id (:168), gives the old id back through the return ring (:169, `giveBack`
+  :274-285) and is applied (:171) - voiceCommand puts the new window in the voice (DeckVoice.swift:338-340).
+  renderVoice reads the window once a block (:409), after every message of the block is applied, so an id in the return
+  ring is a window the voice no longer points at. A full return ring keeps the window (counted, until a reset) rather
+  than free it.
+- **collect** (:581, the main thread, on every post, status, reports and stop): frees, on the window queue, only the ids
+  the render handed back (:585-589).
+- **stop** (:303, the main thread): the engine stopped first (:306); then the windows still in the ring - never seen by
+  the voice - go aside or are freed (:351-356), and the voice is made again round the window it has, which stays in
+  `live` (:365-369).
+- **reset** (:502, its precondition the engine stopped), **the start at a new rate** (:240, after `stop()` at :221) and
+  **routeChanged** (:325, after `stop()` at :319): the voice made again with no window and its id 0 (:513-516) before
+  `live` and `pending` are let go.
+- **deinit** (:181): `engine.stop()` first (:182); `live`'s PCMs go after it.
+- So the main side frees only what the render gave back, what the voice never saw, or anything while the engine is
+  stopped. **The one assumption no header states:** that AVAudioEngine.stop() doesn't return while the IO render is
+  still running - AVAudioEngine.h's `stop` and AudioOutputUnit.h say nothing either way, and every Core Audio app leans
+  on it. Nothing in this crash bears on it.
+- Every post in Sources keeps the PCM it posts: DeckEngine.swift:536, :542, :717 (the warm-up) and DeckTrial.swift:61.
+  Only the two test lines didn't.
+
+### The fix
+
+DeckRecordingTests.swift's two lines (now :133-134 and :167-168) each make one window - `let pcm = Self.window()`, then
+`deck.post(.window(pcm.voiceWindow(start: 0, rate: Self.rate)), keeping: pcm)`, as :315 (now :317) is written.
+
+**Every window posted in the tests, grepped** (`post(.window(` and `voiceWindow(` under ios/DeadwaxKit/Tests, at
+25bb32b2's line numbers):
+- The mistake: DeckRecordingTests :133 and :166 only - fixed here.
+- Fine, the same PCM in the message and in `keeping:`: DeckRecordingTests :275, :315; DeckRealTimeTests :71, :77, :80,
+  :135; HandoverTimingTests :88; DeckEngineRenderTests :101, :169, :171, :195, :197, :243; DeckSupport :74 (a case's
+  message makes its window from the PCM it holds, and is posted `keeping: m.window`, :206).
+- Fine, nothing to keep: `.window(nil)` at DeckRealTimeTests :84 and DeckEngineRenderTests :202.
+- Fine, through the public post, which makes the window from the DeckWindow's own PCM and keeps that
+  (DeckEngine.swift:541-542): DeckRecordingTests :46, :60; DeckEngineRenderTests :280, :286; DeckReviewTests :97, :139,
+  :184.
+- Fine, no engine: DeckWindowTests :267 hands Core's voice a window of the test's local `pcm`, alive to the test's end.
+
+### The proof, under the address sanitizer
+
+Every run through build-locked.sh, `swift test --sanitize=address` (debug), a scratch of its own.
+
+- **Before** (25bb32b2, `--filter DeckRecordingTests`) - the use-after-free, as the sanitizer wrote it (the frames in
+  between - AVFAudio's, Core Audio's, the Swift runtime's and the test runner's - left out; each line keeps its number):
+  ```
+  ==97986==ERROR: AddressSanitizer: heap-use-after-free on address 0x00011a1f9bd4 at pc 0x00010e754d70 bp 0x00016d388d10 sp 0x00016d388d08
+  READ of size 4 at 0x00011a1f9bd4 thread T1
+      #0 0x00010e754d6c in static DeckVoice.renderVoice<A>(_:_:_:_:_:_:) DeckVoice.swift:564
+      #1 0x00010e6888ac in static DeckRender.render(_:_:frames:rate:now:) DeckRender.swift:23
+      #2 0x00010f80d9e4 in static DeckVoiceHost.render(_:_:_:_:) DeckVoiceHost.swift:180
+      #3 0x00010f7e3194 in closure #1 in DeckEngine.start() DeckEngine.swift:253
+      #38 0x00010f7f1d1c in DeckEngine.renderOffline(_:) DeckEngine.swift:625
+      #39 0x00010dd29d54 in render #1 (_:) in DeckRecordingTests.aRestAcrossItsEndEndsIt() DeckRecordingTests.swift:171
+      #40 0x00010dd2396c in DeckRecordingTests.aRestAcrossItsEndEndsIt() DeckRecordingTests.swift:185
+  0x00011a1f9bd4 is located 168916 bytes inside of 3072000-byte region [0x00011a1d0800,0x00011a4be800)
+  freed by thread T1 here:
+      #0 0x000103625368 in free+0x7c (libclang_rt.asan_osx_dynamic.dylib:arm64e+0x41368)
+      #1 0x00010e6be06c in DeckPCM.deinit DeckRules.swift:82
+      #5 0x00010dd23334 in DeckRecordingTests.aRestAcrossItsEndEndsIt() DeckRecordingTests.swift:166
+  previously allocated by thread T1 here:
+      #0 0x0001036257e4 in posix_memalign+0x88 (libclang_rt.asan_osx_dynamic.dylib:arm64e+0x417e4)
+      #3 0x00010e6bde90 in DeckPCM.init(channelCount:capacity:) DeckRules.swift:78
+      #6 0x00010dcff09c in static DeckRecordingTests.window(seconds:rate:) DeckRecordingTests.swift:21
+      #7 0x00010dd231d8 in DeckRecordingTests.aRestAcrossItsEndEndsIt() DeckRecordingTests.swift:166
+  SUMMARY: AddressSanitizer: heap-use-after-free DeckVoice.swift:564 in static DeckVoice.renderVoice<A>(_:_:_:_:_:_:)
+  ```
+  Five runs before the fix, five times the same read at the same offset: this filter three times (one of which, the
+  first here, wrote its first stack as `<empty stack>` and stopped on its own `CHECK failed: asan_descriptions.cpp:176`,
+  the offset the same), and `--filter 'Deck|HandoverTiming'` twice, plain and with DEADWAX_TEST_SCHEDULE_LAG=0.010.
+- **After** (`--filter DeckRecordingTests`): "✔ Suite DeckRecordingTests passed" - aRestAcrossItsEndEndsIt and
+  itBeginsAtAStartAndEndsAtItsSeconds included. The filter also matches two DeckRealTimeTests tests kept in
+  DeckRecordingTests.swift, and both fail at their allocation canary (below).
+- **The whole DeadwaxAudioTests, after:** 169 tests in 21 suites, 7 failing - "✘ Test run with 169 tests in 21 suites
+  failed after 433.874 seconds with 26 issues (including 6 known issues)", the 6 known StreamingATaggedCopy's as on
+  every Audio run. The seven are the allocation-hook tests, and each fails first at its allocation canary, because the
+  sanitizer's own malloc never calls the hook they count with (CAllocHook's malloc_logger, and its byte count):
+  EQRealTimeTests.theRenderAllocatesNothing and EQRealTimeTests.theFrameworksOwnRenderAllocatesNothing;
+  DeckRealTimeTests.theRenderAllocatesNothing, theFrameworksOwnRenderAllocatesNothing, theRecordingRenderAllocatesNothing
+  and theFrameworksRenderWhileRecordingAllocatesNothing; and DeckWindowTests.aLongWindowIsMadeInPieces. Each records
+  "the allocation hook didn't see its canary" (EQRealTimeTests.swift:155) - aLongWindowIsMadeInPieces "the byte count
+  saw its canary" unmet - and every other issue they record follows from it: `allocations` returns nil without running
+  its body, so their renders' counts read 0 or 50. Every other test passed.
+- **No memory error:** the sanitizer reported no memory error in that run. It printed no error and no summary, and the
+  run reached its end, which a memory error would have stopped.
+
+### The costs, measured here
+
+On this Mac, through build-locked.sh, each from a scratch of its own: the build from nothing, debug, 115 s plain and
+175 s under the address sanitizer; DeadwaxAudioTests, 147 s plain (and 147 s with the lag step's setting; the ten lag
+steps at 25bb32b2 took 152-194 s) and 434 s under the sanitizer - about three times as long.
+
+### Not made: a thread-sanitizer run
+
+The cause is a use-after-free of the test's own making, which the address sanitizer names; nothing raced. And the
+tests' offline renders run on the test's own thread (`renderOffline` calls the source node synchronously), so a thread
+sanitizer could say nothing about the one pair the app has - its main thread against its IO thread.
+
+### Open, not started: the address sanitizer in ios.yml
+
+Running DeadwaxAudioTests under the address sanitizer in ios.yml would have caught this on 13 Nov: it named the read in
+every run here, where the plain lag step at 25bb32b2 didn't, in 10 runs. App Design decides whether it becomes a slice.
+What it would take:
+- a step of its own, `swift test --sanitize=address --package-path ios/DeadwaxKit --filter DeadwaxAudioTests`, with
+  its own build (its flags share nothing with the debug build's);
+- all seven allocation-hook tests skipped under it - the three suites' seven above - since the sanitizer's malloc never
+  calls the hook they count with;
+- its time: here, its build 1.5 times the plain one's and its run about 3 times. The macos job on its last two passing
+  runs took 29.5 min (47525305275, b9ebb00d) and 65.4 min (47519435256, aee4a584), 46.8 min for 25bb32b2's first
+  attempt; its plain step (the build and every test) took 4:46-12:21 and the lag step 2:13-3:34. If the runner scaled
+  as this Mac does (not measured there), the step would add its own build and about three lag steps' time: some
+  10-15 minutes a run.
+
+### Checks run
+
+On the commit's two files - the Swift checks on the fixed test file before this section was written (nothing Swift
+reads it), the pytest files again after its last edit; the Swift ones from scratches of their own, through
+build-locked.sh: swift test (DeadwaxKit, debug) 2910 tests in 288 suites, 169 in 21 (6 known issues, as before) and 12 in 1, all
+passed; the lag step as ios.yml runs it (DeadwaxAudioTests, DEADWAX_TEST_SCHEDULE_LAG=0.010) 169 tests in 21 suites
+passed (6 known issues); the three address-sanitizer results above; pyflakes over src and tests clean;
+the pytest files that read the touched files and test_source_bytes.py (tests/test_ios_settings_look.py, the one that
+reads notes/ios.md, and tests/test_source_bytes.py, which reads every tracked text file;
+TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)) 23 passed; every sim on Node 22.23.4, 100 run, none failed. No app file
+changed, so no app build and no check_project.
