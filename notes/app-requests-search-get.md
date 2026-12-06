@@ -629,7 +629,8 @@ and the sources are for; "Get the album" is the screen's ONE solid purple button
     nothing awaited before it, so the downloads hook (App's one, which registers
     `handleDownloadRequests`) lays the pending row down in that call - then `onQueued`: App's
     `gotten` closes the sheet with its opener cleared (focus has nowhere to land) and
-    `router.root('requests')`. Requests' root showing makes the hook poll fast (`watching`), so
+    `router.root('requests')` - **until 2.1.75: see "Stay on the page after a Get (2.1.75)"**.
+    Requests' root showing makes the hook poll fast (`watching`), so
     `useDownloadJobs(watching === 'requests' || stalled)` needed no change for Sources.
 - **"When I tap Get" and the quality floor** (You > Getting albums, FIRST, as the board has it;
   `GettingChoices.tsx`: two radio groups like LookChoice - the board's disclosure rows made the list
@@ -1975,3 +1976,36 @@ branch (notes/ios.md "Every missing track (2 Dec)"). The app can't do it alone: 
 - **Tests**: `tests/test_candidate_missing_tracks.py` pins all eight of a folder missing eight (was five), and a new
   case sends a whole second disc of seven, each with its disc and running position, an untitled one with its title
   empty. candidates.sim.cjs adds the eight-name answer to the web's line, the same line as the five-name one.
+
+### Stay on the page after a Get (2.1.75)
+
+James, 5 Dec 2026, asked where a Get should leave him in the apps: "Stay on the page" - and, asked whether the web
+should do the same: "Yes, match the app". Until now every Get threw you to Requests' root, a rule the iPhone and Mac
+apps had carried over from here; the usability audit counted the taps it cost to get a second album from the same
+results (back to Search, then back from the page). The apps' half is the iOS branch's U8e.
+
+- **`gotten` (App.tsx)** now only closes the Sources sheet and says the app's notice. It no longer clears the opener
+  and no longer calls `router.root('requests')`: what was behind the sheet stays in front - the album-you-don't-have
+  page, or Search's results under a row's Get chip - and focus goes back to the Get that opened it, as a close gives
+  it (useSheet). It reads the Get it was for from a ref (`gettingNow`), since the callback is made once.
+- **The notice** is the app's one (PinNotice, `sayPins`): `gotWords(album)` in lib/requestsView.ts, "Third is on its
+  way - it's in Requests" (with no title, "It's on its way - it's in Requests"). One sentence for a card's Get, a pick
+  made for you and a join: `onQueued` doesn't say which, and the sentence is true of all three. The Requests tab's
+  badge already counts the pending row from the tap (the downloads hook lays it in `requestDownload`'s call).
+- **The album page's line.** The page asked the store again only as it came back into view (`shown`), which a Get
+  used to cause by leaving and returning. Staying, it would never ask on a desktop (the Sources panel doesn't cover
+  the page, so `shown` never changes) and would ask too soon on a phone (as the sheet closes, before deadwax has the
+  download). So `requestDownload` now tells `onDownloadAsked`'s listeners once deadwax has ANSWERED the enqueue,
+  queued or refused, and ReleaseGroupPage bumps `filed` on it - and on `onDownloadsChanged`, which a Join made from
+  Sources already announces. The line then reads that the download is yours. A refusal tells it too: the store's
+  answer may have changed (somebody else got there first).
+- **Nothing else moved.** Sources' own hand-over (`state.download(...)` then `onQueued()`, in the tap) is as it was;
+  `searchActive` and `requestsActive` are unchanged; Arriving's "See all" still goes to Requests' root (`seeRequests`).
+  A row's Get chip on Search still says Get afterwards: a second tap opens Sources, whose box says it is already
+  downloading.
+- **Pinned by** app-rules.sim.cjs (gotten's exact body - no tab or page change, the opener kept - and the page's two
+  listeners) and requests.sim.cjs (gotWords; onDownloadAsked told only once deadwax has answered, on a refusal too,
+  never a list told to ask again).
+- **Not seen in a browser.** It is held by the two sims, the typecheck and the build; nobody has watched the sheet
+  close onto the page, the notice show, focus land back on Get, or the line turn to "yours" in a real page, on a
+  phone's frame or a desktop's. Those four are the first things to look at if it misbehaves. Nor against a real slskd.

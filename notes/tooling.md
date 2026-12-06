@@ -169,6 +169,19 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   whatever was read. The code is right - the key is read where the client reads it, nothing awaited between. The test
   now waits until Last.fm has been asked (`asks.calls == 1`), which is after that read. A wait in a test names the
   step the next line depends on, not the first sign that something began.
+  **(2.1.76) The relays' deadline tests, which 2.1.73 named as the next to look at, and one did fail.**
+  `test_the_whole_fetch_has_a_deadline_and_a_slow_archive_is_a_504` set a 0.2 s deadline over three 0.08 s hops,
+  leaving 40 ms before the third hop had to have been asked. On GitHub's python 3.12 job (ios 25bb32b2's Tests run,
+  6 Dec; a job that took 27 minutes against 3.14's 16) the first hop alone took over 0.2 s and only one host was
+  asked. Reproduced here by holding the fake's first answer 0.13 s longer: the same assertion. The relay is right -
+  `asyncio.timeout(deadline)` wraps the whole fetch. Six tests of that kind now have a second or so to spare: the
+  cover relay's whole-fetch deadline and the artist pictures' twin (3.4 s over 1.2 s hops), the ask that answers
+  before its fetch (0.5 s over a 3 s fetch, expected inside 2.5 s - the old "under 1 s" over a 0.3 s fetch would have
+  passed an ask that waited for the fetch too), the queue that isn't the deadline (0.6 s fetches under 1.7 s), a
+  turn waited for inside the deadline (1.2 s under 2.3 s), and the pending count (1.5 s, the held one 4 s). With the
+  first hop held 0.6 s longer the widened ones pass; with every deadline tripled in the two endpoints (then put
+  back) four of them fail. About 14 s more in the suite. Still short, and not failed: the original-size relay's 1 s
+  deadlines against 4 s hops, and test_navidrome_listing.py's 0.2 s waits read `approx(0.2, abs=0.15)`.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license

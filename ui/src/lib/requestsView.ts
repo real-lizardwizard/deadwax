@@ -263,6 +263,16 @@ export function badgeText(count: number): string {
   return count > 99 ? '99+' : String(count)
 }
 
+/**
+ * (2.1.75) What the app's notice says once a download has been asked for from Sources - a card's Get, a pick made
+ * for you, or a download joined - now that the page behind stays in front and Requests no longer shows itself:
+ * "Third is on its way - it's in Requests". An album with no title says so without one.
+ */
+export function gotWords(album: string): string {
+  const title = album.trim()
+  return title ? `${title} is on its way - it's in Requests` : "It's on its way - it's in Requests"
+}
+
 /** What VoiceOver hears for the Requests tab with its badge: "Requests, 2 arriving". */
 export function badgeLabel(tab: string, count: number): string {
   return count > 0 ? `${tab}, ${count} arriving` : tab

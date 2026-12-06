@@ -1302,8 +1302,14 @@ console.log('\nGet: the Sources sheet, a download from the tap, and Requests')
       /const openSources = useCallback\(\(request: Omit<GetRequest, 'key'>, opener: HTMLElement \| null\) => \{\s*if \(nowPlayingOpen\.current\) return\s*if \(!getsAlbums\(accessNow\(\)\.permissions\)\) return\s*sourcesOpener\.current = opener/.test(app),
       /onGet\(\{[\s\S]*?\}, takeOpener\(event\)\)/.test(page), /const opener = takeOpener\(event\)\s*const request = getRequests\.begin\(\)/.test(search)],
     [true, true, true, true, true])
-  check('a download asked for: the sheet goes, focus with nowhere to land, and Requests shows at its root',
-    /const gotten = useCallback\(\(\) => \{\s*sourcesOpener\.current = null\s*setSourcesOpen\(false\)\s*router\.root\('requests'\)/.test(app), true)
+  //? (2.1.75; James, 5 Dec 2026: "Stay on the page") it used to clear the opener and show Requests at its root
+  check('a download asked for: the sheet goes and nothing else moves - no tab, no page, the opener kept for focus - and the notice says it is on its way',
+    [/const gotten = useCallback\(\(\) => \{\s*setSourcesOpen\(false\)\s*sayPins\(gotWords\(gettingNow\.current\?\.release\.album \?\? ''\)\)\s*\}, \[\]\)/.test(app),
+      /const gettingNow = useRef<GetRequest \| null>\(null\)\s*gettingNow\.current = getting\s*const gotten/.test(app)],
+    [true, true])
+  check('...and the album page behind it asks the store again once deadwax has answered a Get or a Join made from Sources',
+    [/useEffect\(\(\) => onDownloadAsked\(\(\) => setFiled\(\(n\) => n \+ 1\)\), \[\]\)/.test(page), /useEffect\(\(\) => onDownloadsChanged\(\(\) => setFiled\(\(n\) => n \+ 1\)\), \[\]\)/.test(page)],
+    [true, true])
   check('...the Sources element handed that, its opener, its own open and how it is drawn (2.0.0-player.19), and the visualizer over it (.20)',
     /<Sources open=\{sourcesOpen\} request=\{getting\} opener=\{sourcesOpener\} onClose=\{closeSources\} onQueued=\{gotten\} panel=\{panel\} covered=\{panelsCovered\} \/>/.test(app), true)
   check('a card\'s Get asks for the download, then hands over - in the tap, nothing awaited',

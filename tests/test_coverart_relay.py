@@ -443,15 +443,18 @@ def test_a_body_at_the_cap_is_passed_on(env, monkeypatch):
 # ----------------------------------------------------------------- slow, down, missing
 
 def test_the_whole_fetch_has_a_deadline_and_a_slow_archive_is_a_504(env, monkeypatch):
-    monkeypatch.setattr(E, "FRONT_DEADLINE_SECONDS", 0.2)
-    env.archive.delay = 0.08   # each hop is quick enough; the three together aren't
+    #? (2.1.76) room for a slow runner (notes/tooling.md): two hops end at 2.4 s, a second before the deadline, and the
+    #? third would end at 3.6 s, after it. It was 0.2 s over 0.08 s hops - 40 ms of room - and GitHub's python 3.12
+    #? job once took over 0.2 s on the first hop alone (ios 25bb32b2's run, 6 Dec), so only one host was asked
+    monkeypatch.setattr(E, "FRONT_DEADLINE_SECONDS", 3.4)
+    env.archive.delay = 1.2   # each hop is quick enough; the three together aren't
 
     began = time.monotonic()
     answer = cover(env)
 
     assert answer.status_code == 504
     assert answer.json()["detail"] == route.WORDS[504]
-    assert time.monotonic() - began < 2
+    assert time.monotonic() - began < 6
     assert answer.headers["cache-control"] == "no-store"
     #? the third hop was asked and cut off before it answered: nothing kept
     assert env.archive.hosts() == ["coverartarchive.org", "archive.org", SERVER]
@@ -460,12 +463,15 @@ def test_the_whole_fetch_has_a_deadline_and_a_slow_archive_is_a_504(env, monkeyp
 
 def test_an_ask_waits_less_than_the_phone_does_and_the_fetch_carries_on_for_the_next(env, monkeypatch):
     """ANSWER_SECONDS: the ask is a 504 in time for the phone, the fetch shielded - its cover kept for the next ask."""
-    monkeypatch.setattr(C, "ANSWER_SECONDS", 0.1)
-    env.archive.delay = 0.1
+    #? (2.1.76) room for a slow runner, and a bound that means something: the fetch takes 3 s (three hops of 1 s), the
+    #? ask answers at 0.5 s, and "inside 2.5 s" is two seconds clear of both. It was 0.1 s over a 0.3 s fetch and
+    #? "under 1 s", which a fetch waited for in full would have passed too
+    monkeypatch.setattr(C, "ANSWER_SECONDS", 0.5)
+    env.archive.delay = 1.0
 
     began = time.monotonic()
     assert cover(env).status_code == 504
-    assert time.monotonic() - began < 1
+    assert time.monotonic() - began < 2.5
     settle(env)
     asked = len(env.archive.requests)
     assert asked == 3
@@ -645,11 +651,12 @@ def test_at_most_six_fronts_are_asked_of_the_archive_at_once(tmp_path):
 
 
 def test_the_wait_for_a_turn_isnt_part_of_the_fetchs_deadline(env, monkeypatch):
-    """Two turns and six covers through the real client, each fetch 0.15 s (three hops) under a 0.3 s deadline: the
-    last two wait 0.3 s for a turn and still come back - the deadline is the Archive's, never the queue's."""
+    """Two turns and six covers through the real client, each fetch 0.6 s (three hops) under a 1.7 s deadline: the
+    last two wait 1.2 s for a turn, 1.8 s in all, and still come back - the deadline is the Archive's, never the
+    queue's. (2.1.76) Each fetch has 1.1 s to spare on a slow runner; it was 0.15 s under 0.3 s."""
     monkeypatch.setattr(C, "FETCHING_AT_ONCE", 2)
-    monkeypatch.setattr(E, "FRONT_DEADLINE_SECONDS", 0.3)
-    env.archive.delay = 0.05
+    monkeypatch.setattr(E, "FRONT_DEADLINE_SECONDS", 1.7)
+    env.archive.delay = 0.2
     covers = [mbid_of(n) for n in range(6)]
     for mbid in covers:
         env.archive.releases[mbid] = 1
@@ -662,8 +669,8 @@ def test_the_wait_for_a_turn_isnt_part_of_the_fetchs_deadline(env, monkeypatch):
     answers = env.client.portal.call(six)
 
     assert [answer.status for answer in answers] == [200] * 6
-    #? three rounds of two: the queue alone was longer than the deadline
-    assert time.monotonic() - began >= 0.45
+    #? three rounds of two, 1.8 s: the last pair's wait and fetch together were longer than the deadline
+    assert time.monotonic() - began >= 1.75
     assert len(env.archive.requests) == 18
 
 

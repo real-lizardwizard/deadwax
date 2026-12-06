@@ -676,8 +676,10 @@ def test_a_host_that_times_out_is_a_504(env, error):
 
 
 def test_the_whole_fetch_has_a_deadline_and_a_slow_host_is_a_504(env, monkeypatch):
-    monkeypatch.setattr(E, "PICTURE_DEADLINE_SECONDS", 0.2)
-    env.hosts.delay = 0.08   # each hop is quick enough; Commons' three together aren't
+    #? (2.1.76) room for a slow runner, as the cover relay's twin of this test has (notes/tooling.md): two hops end a
+    #? second before the deadline, the third after it. It was 0.2 s over 0.08 s hops
+    monkeypatch.setattr(E, "PICTURE_DEADLINE_SECONDS", 3.4)
+    env.hosts.delay = 1.2   # each hop is quick enough; Commons' three together aren't
 
     began = time.monotonic()
     answer = picture(env, commons_file_url(PHOTO, PREVIEW_WIDTH))
@@ -685,7 +687,7 @@ def test_the_whole_fetch_has_a_deadline_and_a_slow_host_is_a_504(env, monkeypatc
     assert answer.status_code == 504
     assert answer.json()["detail"] == route.PICTURE_WORDS[504]
     assert answer.headers["cache-control"] == "no-store"
-    assert time.monotonic() - began < 2
+    assert time.monotonic() - began < 6
     #? the third hop was asked and cut off before it answered
     assert env.hosts.hosts() == ["commons.wikimedia.org", "commons.wikimedia.org", "thumb.wikimedia.org"]
 
@@ -737,9 +739,11 @@ def test_at_most_six_pictures_are_asked_at_once():
 def test_waiting_for_a_turn_is_inside_the_deadline(monkeypatch):
     """Nothing carries on past the ask, so a picture queued past the deadline is a 504 - not a wait the phone gives up
     on first."""
+    #? (2.1.76) room for a slow runner: the first answers at 1.2 s, over a second inside the deadline; the second gets
+    #? its turn then and would answer at 2.4 s, past it. It was 0.1 s under 0.15 s
     monkeypatch.setattr(E, "PICTURES_AT_ONCE", 1)
-    monkeypatch.setattr(E, "PICTURE_DEADLINE_SECONDS", 0.15)
-    host = Counting(0.1)
+    monkeypatch.setattr(E, "PICTURE_DEADLINE_SECONDS", 2.3)
+    host = Counting(1.2)
     pictures = ArtistPictures()
     pictures._client = httpx.AsyncClient(transport=httpx.MockTransport(host.handle), follow_redirects=False)
 
@@ -787,7 +791,9 @@ def test_past_the_pending_cap_an_ask_is_refused_at_once_and_asked_once_they_drai
 
 
 def test_the_pending_count_comes_back_down_whatever_happens(monkeypatch):
-    monkeypatch.setattr(E, "PICTURE_DEADLINE_SECONDS", 0.05)
+    #? (2.1.76) room for a slow runner: the four that answer at once have 1.5 s to do it in, and the fifth is held 4 s.
+    #? It was 0.05 s, which one slow turn of the loop would have spent for all of them
+    monkeypatch.setattr(E, "PICTURE_DEADLINE_SECONDS", 1.5)
     outcomes = {"/0.jpg": httpx.Response(200, headers={"content-type": "image/jpeg"}, content=jpeg("a")),
                 "/1.jpg": httpx.Response(503),
                 "/2.jpg": httpx.Response(200, headers={"content-type": "text/html"}, text="no"),
@@ -797,7 +803,7 @@ def test_the_pending_count_comes_back_down_whatever_happens(monkeypatch):
     async def handle(request):
         answer = outcomes[request.url.path]
         if answer is None:
-            await asyncio.sleep(1)
+            await asyncio.sleep(4)
         return answer
 
     pictures = ArtistPictures()
