@@ -353,6 +353,17 @@ public enum MacSidebar {
         }
     }
 
+    // MARK: the search field
+
+    /// (The sidebar's pop, 5 Dec) Whether a write of the search field shows Search's results (AppNavigation.showSearch,
+    /// which pops Search's pages): only when its words changed - `typed`, what Search will hold (clamped as it clamps
+    /// them), against `was`, what it holds - and aren't blank, trimmed as Search trims them. Catalyst's field writes the
+    /// words unchanged each time it gains or loses the cursor (a sheet opening over an album takes it), so such a write
+    /// never shows Search; a keystroke still does, one of white space alone included (Search asks nothing new for it).
+    public static func typingShowsSearch(typed: String, was: String) -> Bool {
+        !WebText.same(typed, was) && !JSText.trim(typed).isEmpty
+    }
+
     // MARK: kept on the device - the web's keys and values (state/persisted.ts)
 
     /// The switch's side last shown: "all", or anything else (nothing kept) Yours.

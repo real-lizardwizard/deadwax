@@ -312,4 +312,37 @@ import Testing
         #expect(MacSidebar.playlists([shared, file, yours[0]]).map(\.id) == ["y0", "s"])
         #expect(MacSidebar.playlists(yours + [shared]).count == MacSidebar.playlistsMax)
     }
+
+    // MARK: the search field
+
+    @Test func onlyNewWordsInTheSearchFieldShowSearch() {
+        // (the sidebar's pop, 5 Dec) the words written back unchanged - Catalyst's write as the field gains or loses the
+        // cursor - never show Search: with an album open from the results, a sheet opening over it would pop it
+        #expect(!MacSidebar.typingShowsSearch(typed: "radiohead", was: "radiohead"))
+        #expect(!MacSidebar.typingShowsSearch(typed: " radiohead ", was: " radiohead "))
+        #expect(!MacSidebar.typingShowsSearch(typed: "", was: ""))
+        // a keystroke shows Search's results, as before: a letter typed, one taken away, the first one
+        #expect(MacSidebar.typingShowsSearch(typed: "radioheads", was: "radiohead"))
+        #expect(MacSidebar.typingShowsSearch(typed: "radiohea", was: "radiohead"))
+        #expect(MacSidebar.typingShowsSearch(typed: "r", was: ""))
+        // a change of white space alone is a keystroke too (Search itself asks nothing new for it)
+        #expect(MacSidebar.typingShowsSearch(typed: "radiohead ", was: "radiohead"))
+        #expect(MacSidebar.typingShowsSearch(typed: "radiohead", was: " radiohead"))
+        // blank never shows it: the field emptied, or nothing in it but white space
+        #expect(!MacSidebar.typingShowsSearch(typed: "", was: "radiohead"))
+        #expect(!MacSidebar.typingShowsSearch(typed: " ", was: ""))
+        #expect(!MacSidebar.typingShowsSearch(typed: "  ", was: " "))
+        // blank as Search's trim (JavaScript's) has it: a tab, a no-break space and U+FEFF are white space, U+0085 isn't
+        func scalars(_ values: UInt32...) -> String {
+            String(String.UnicodeScalarView(values.compactMap { Unicode.Scalar($0) }))
+        }
+        #expect(!MacSidebar.typingShowsSearch(typed: scalars(0x09, 0xA0, 0xFEFF), was: ""))
+        #expect(MacSidebar.typingShowsSearch(typed: scalars(0x85), was: ""))
+        // the same words as JavaScript's equality has them: another spelling of an accented letter is new words
+        #expect(MacSidebar.typingShowsSearch(typed: scalars(0x65, 0x301), was: scalars(0xE9)))
+        // and Search asks nothing new for the same words written again (SearchTests holds the same with other spaces)
+        var state = SearchState()
+        state.typed("radiohead")
+        #expect(state.typed("radiohead") == nil && state.query == "radiohead")
+    }
 }

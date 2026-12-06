@@ -327,8 +327,10 @@ menus and keys, and these differences.
     which has no field of its own on the Mac. Return searches at once (MusicBrainz too), as the phone keyboard's
     Search does, and the cursor stays in the field; once the results are in, Return again - or ↓ - puts you in
     Search's results on the first one, where ↑ and ↓ move and Return does its row's button. Escape empties it while
-    the cursor's in it. **View > Search** ⌘2 shows the sidebar and puts the cursor here, its words selected - and so
-    does **Edit > Find** ⌘F on a page with no Find of its own (see the menu bar below).
+    the cursor's in it. Putting the cursor in it - a click, or ⌘F - leaves the page as it is until you type, so a page
+    opened from the results stays in front while you choose a pressing on it or open anything else over it.
+    **View > Search** ⌘2 shows the sidebar and puts the cursor here, its words selected - and so does **Edit > Find** ⌘F
+    on a page with no Find of its own (see the menu bar below).
   - **Requests**, with the count of downloads on their way, as the phone's tab has it.
   - **Library.** With a library of your own, a switch beside the heading - **Yours** and **All**: Yours lists the
     Library's pages in the order you keep for its switch (Albums, Artists, ... - Playlists is its own group below),
@@ -10441,6 +10443,32 @@ the rows light, are only seen on James's Mac.
   time. Each row is read as before, its buttons its actions.
 - **991 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"): Search is as
   before - the chips, the list, its rows and what a tap on each does - nothing on a phone changes.
+
+#### Choosing a pressing after typing in the sidebar (999-1002)
+
+On the Mac, an album opened from Search's results stays in front when something opens over it or the cursor moves:
+before this build, typing in the sidebar's search box and then choosing a pressing on the album sent you back to the
+results. Typing - or Return - still shows Search's results, as before (see **The sidebar** in
+[The Mac app](#the-mac-app)). Mac only: nothing on a phone changes. Any deadwax; the Mac on macOS 15 or later; an
+account with Get albums. **Not verified anywhere yet**: none of this has run on a Mac - the builds compile and the
+tests read the source, but when the box gives up the cursor is only seen on James's Mac.
+
+- **999 Choosing a pressing after typing.** **Not done yet.** Type in the sidebar's search box - don't press Return.
+  As the results show, click **Get** on an album you don't have: its page opens. Click **Pressing** and pick one: the
+  album stays in front with that pressing chosen. If the album still vanishes, say at which moment - as Pressing
+  opens, as you pick, or as it closes.
+- **1000 After Return.** **Not done yet.** The same after typing and pressing Return at once, before the results show
+  (the cursor stays in the box): **Get**, **Pressing**, pick one - the album stays. And again after pressing Return
+  once the results show (the first result is lit): the album stays.
+- **1001 Other windows over the album.** **Not done yet.** Typing as in 999, open an album from the results - one you
+  don't have with **Get**, and one of yours with **Open**. On each, open the cover full size and close it: the album
+  stays. On yours, **Add to a Playlist…** in its toolbar, then close what it opens: it stays. Click into another
+  text box - the search words of the side panel's **Sources** (from **Get the Album**), or a box of **Edit an Album**
+  under Manage, coming back to Search with ⌘2: the album is still there.
+- **1002 The search box itself.** **Not done yet.** With an album open from Search, click into the sidebar's search
+  box, or press ⌘F: the album stays until you type. Type a letter: Search's results for the new words show, as before.
+  On Albums, with words in the box, click into it: Albums stays in front until you type (before this build Search's
+  results showed).
 
 ## What it can't do yet
 

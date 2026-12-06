@@ -378,8 +378,11 @@ private struct SidebarSearchField: View {
                 .foregroundStyle(DWPalette.t3)
                 .accessibilityHidden(true)
             TextField(MacSidebar.Words.searchPlaceholder, text: Binding(get: { search.text }, set: { (typed: String) -> Void in
+                // (the sidebar's pop, 5 Dec) Catalyst writes the words unchanged as the field gains or loses the
+                // cursor: only new words show Search - worked out before `type` takes them (MacSidebar.typingShowsSearch)
+                let changed = MacSidebar.typingShowsSearch(typed: SearchModel.clamped(typed), was: search.text)
                 search.type(typed)
-                if !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { navigation.showSearch() }
+                if changed { navigation.showSearch() }
             }), prompt: Text(MacSidebar.Words.searchPlaceholder).foregroundStyle(DWPalette.t3))
             .font(Typeface.Mac.text(.control))
             .foregroundStyle(DWPalette.fieldText)
