@@ -131,8 +131,9 @@ def test_dwpopup_is_as_it_was_a_menu_with_the_looks_button_but_for_a_most_width_
                              "@ViewBuilder let items: Items var body: some View {")
     assert body(struct, "var body: some View {") == (
         "var body: some View { Menu { items } label: { HStack(spacing: 6) { "
-        # held to `most` and cut at their end, the caret after it - else the words whole, as before
-        "if let most { Text(words) .truncationMode(.tail) .frame(width: most, alignment: .leading) } "
+        # held to `most` and cut at their end, the caret after it - (U8b's second fix commit) on one line of their
+        # own, not only by DWButtonStyle's body (a menu's label may not get it) - else the words whole, as before
+        "if let most { Text(words) .lineLimit(1) .truncationMode(.tail) .frame(width: most, alignment: .leading) } "
         "else { Text(words) } "
         "DWCaret(colour: Platform.mac ? DWPalette.buttonText : DWPalette.acc) } } .menuStyle(.button) "
         ".menuIndicator(.hidden) .buttonStyle(DWButtonStyle(kind: .normal, size: size)) .fixedSize() }")
@@ -172,6 +173,90 @@ def test_no_other_pop_up_passes_a_most_width():
 LABELS = ("CD · 1997 · GB · Parlophone", '2×12" Vinyl · 2017 · GB · XL Recordings',
           "Digital · 2016 · Europe · 2016 remaster, 24-bit/96 kHz",
           "CD · 2009 · JP · Japanese SHM-CD, remastered, with bonus tracks")
+
+
+FITS = ("full", "folded", "cut")
+# (U8b's second fix commit) what the toolbar draws in each fit, in order, at its widest (every `if` but a fit's taken as
+# true: Get the Album for one who may get, the artist's button, more than one pressing) - read from `tools`, never typed
+# into the widths: a control added to the row is a key the widths test has no width for
+TOOLBAR = {
+    "full": ["Button(SourcesWords.getTheAlbum.titled)", "MacGroove", "Text(Pressings.picker)", "pressingMenu", "DWChip",
+             "Spacer", "Button(GetPageWords.openArtist.titled)", "MacPinButton"],
+    "folded": ["Button(SourcesWords.getTheAlbum.titled)", "pressingMenu", "Spacer",
+               "Button(GetPageWords.openArtist.titled)", "MacPinButton"],
+    "cut": ["Button(SourcesWords.getTheAlbum.titled)", "pressingMenu", "Spacer", "Button(GetPageWords.openArtist.titled)",
+            "MacPinButton"],
+}
+# each as drawn, its modifiers with it - the face, the weight and the sides the widths take
+TOOLBAR_CALLS = {
+    "Button(SourcesWords.getTheAlbum.titled)":
+        "Button(SourcesWords.getTheAlbum.titled, action: desk.get) .buttonStyle(DWButtonStyle(kind: .pri))",
+    "MacGroove": "MacGroove()",
+    "Text(Pressings.picker)": "Text(Pressings.picker) .font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t2) "
+                              ".lineLimit(1) .fixedSize() .accessibilityHidden(true)",
+    "pressingMenu": "pressingMenu(view, most: fit == .cut ? Drawn.pressingMost : nil)",
+    "DWChip": "DWChip(words: GetPageWords.pressings(desk.pressings)) .fixedSize()",
+    "Spacer": "Spacer(minLength: 0)",
+    "Button(GetPageWords.openArtist.titled)":
+        "Button(GetPageWords.openArtist.titled, action: artist) .buttonStyle(DWButtonStyle()) .fixedSize()",
+    "MacPinButton": "MacPinButton(target: PinTarget.release(page.chosenId, title: page.title, artist: page.artist))",
+}
+
+
+def drawn_controls(block: str, conditions: tuple[str, ...] = ()) -> list[tuple[tuple[str, ...], str, str]]:
+    """The controls a ViewBuilder block draws, in order: the `if`s round each, its key (its name - a Button's or a Text's
+    with its first argument, so another of either is a control of its own) and its call with its modifiers. Anything
+    else - an else, a ForEach, a trailing closure - is refused, so whatever arrives is read here before it is drawn."""
+    found: list[tuple[tuple[str, ...], str, str]] = []
+    at = 0
+    while True:
+        while at < len(block) and block[at] == " ":
+            at += 1
+        if at >= len(block):
+            return found
+        if block.startswith("if ", at):
+            opened = block.index("{", at)
+            closed = reader.closing(block, opened)
+            condition = block[at + 3:opened].strip()
+            assert "||" not in condition and "!" not in condition.replace("!=", ""), condition
+            found += drawn_controls(block[opened + 1:closed], conditions + (condition,))
+            at = closed + 1
+            assert not re.match(r"\s*else\b", block[at:]), "an else: read it here"
+            continue
+        named = re.match(r"([A-Za-z_]\w*)\(", block[at:])
+        assert named, f"not a control: {block[at:at + 60]}"
+        start = at
+        at = reader.closing(block, at + named.end() - 1) + 1
+        while modifier := re.match(r"\s*\.(\w+)", block[at:]):
+            at += modifier.end()
+            if block[at:at + 1] == "(":
+                at = reader.closing(block, at) + 1
+        assert not re.match(r"\s*\{", block[at:]), f"a trailing closure: {block[start:at + 20]}"
+        call = block[start:at].strip()
+        name = named.group(1)
+        key = f"{name}({re.split(r'[,)]', call[len(name) + 1:])[0]})" if name in ("Button", "Text") else name
+        found.append((conditions, key, call))
+
+
+def toolbar_controls(tools: str) -> dict[str, list[tuple[str, str]]]:
+    """`tools(_:)`'s one HStack, read: each fit's controls, in order, as (key, call) - shown where every `if` but a fit's
+    holds, and a fit's `fit == .x` / `fit != .x` as it reads."""
+    head = "@ViewBuilder private func tools(_ fit: Fit) -> some View { let page = desk.page HStack(spacing: 6) {"
+    assert tools.startswith(head), tools[:120]
+    opened = tools.index("{", len(head) - 2)
+    closed = reader.closing(tools, opened)
+    assert tools[closed + 1:].strip() == "}", "the HStack is all `tools` draws"
+    controls = drawn_controls(tools[opened + 1:closed])
+
+    def shown(conditions: tuple[str, ...], fit: str) -> bool:
+        for condition in conditions:
+            for said, case in re.findall(r"\bfit (==|!=) \.(\w+)", condition):
+                assert case in FITS, case
+                if (said == "==") != (case == fit):
+                    return False
+        return True
+
+    return {fit: [(key, call) for conditions, key, call in controls if shown(conditions, fit)] for fit in FITS}
 
 
 def number(pattern: str, text: str) -> float:
@@ -227,6 +312,12 @@ def test_the_toolbars_last_fit_holds_the_longest_pressing_on_the_narrowest_page(
              "Pinned": re.search(r'static let pinned = "([^"]+)"', pins).group(1)}
     assert all(drawn.lower() == core.lower() for drawn, core in words.items()), words
     assert re.search(r'static let picker = "Pressing"', (CORE / "Pressings.swift").read_text(encoding="utf-8"))
+    # (U8b's second fix commit) the row is what `tools` draws, read from it - so a control added to it has no width here
+    # and fails this test until it is given one, and added up
+    controls = toolbar_controls(tools)
+    assert {name: [key for key, _ in controls[name]] for name in FITS} == TOOLBAR, controls
+    calls = {key: call for name in FITS for key, call in controls[name]}
+    assert calls == TOOLBAR_CALLS, calls
     get = fonts.words("Get the Album", control, "semibold") + 2 * side
     artist = fonts.words("Open Artist", control, "medium") + 2 * side
     pinned = fonts.words("Pinned", control, "medium") + 2 * side
@@ -239,10 +330,12 @@ def test_the_toolbars_last_fit_holds_the_longest_pressing_on_the_narrowest_page(
         return sum(parts) + 6 * (len(parts) - 1) + 2 * 12
 
     def fit(name: str, label: float) -> float:
-        popup = (min(label, most) if name == "cut" else label) + caret + 2 * side
-        if name == "full":
-            return row([get, groove, picker, popup, chip, 0, artist, pinned])
-        return row([get, popup, 0, artist, pinned])
+        # the cut fit's words exactly `most` wide, as DWPopUp's `.frame(width: most)` draws them, however long
+        popup = (most if name == "cut" else label) + caret + 2 * side
+        width = {"Button(SourcesWords.getTheAlbum.titled)": get, "MacGroove": groove, "Text(Pressings.picker)": picker,
+                 "pressingMenu": popup, "DWChip": chip, "Spacer": 0.0, "Button(GetPageWords.openArtist.titled)": artist,
+                 "MacPinButton": pinned}
+        return row([width[key] for key, _ in controls[name]])
 
     def starts(width: float, page: float) -> float:
         """Where Get the Album starts: 12 in - or, a row wider than its page laid out from its middle (ViewThatFits

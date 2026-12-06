@@ -2366,8 +2366,9 @@ go.
   page lists, the chosen one ticked, each on one line with what it says after a dash ("CD · 1997 · GB · Parlophone -
   +1 bonus track: Polyethylene", or "- In your library"); then **4 More Pressings with the Usual Tracklist**, opening
   to those, when there are any; then a line and **All Pressings…**, which opens the sheet above, its filter and each
-  pressing's facts in full. For a pressing you have, the menu says "In your library" (or "In the collection") in place
-  of how its tracklist compares; the sheet says both. On a narrow page, with no room for a long pressing's name beside
+  pressing's facts in full. For a pressing deadwax holds, the menu says "In your library" - or "In the collection",
+  for one the collection holds that isn't in your library (someone else got it) - in place of how its tracklist
+  compares; the sheet says both. On a narrow page, with no room for a long pressing's name beside
   **Get the Album**, **Open Artist** and **Pin**, the pop-up cuts the name short with "…"; hold the pointer over it for
   the whole name and the pressing's facts.
 - **A song you don't have** opens under itself the albums it's on, the studio album first, each with its
@@ -10686,12 +10687,15 @@ only seen on James's Mac.
   those. Then a line and **All Pressings…**. Choose another: the menu closes, and the page's tracklist, its facts, the
   status bar and the line under **Get the Album** follow. Say if the "More Pressings" item is missing or doesn't open
   to its list, or if any item's words are cut short or on two lines. Then choose the longest pressing the album has
-  (a Japanese CD's name is often long) and make the window as narrow as it goes: the toolbar folds, and once even
-  that has no room the pressing's name in it is cut short with "…" - hold the pointer over it and the tag says the
-  whole name with its facts under it. Open the side panel at 1280 wide and look again. Say if **Get the Album**,
-  **Open Artist** or **Pin** is ever off the page or out of reach, if the name runs over them rather than being cut,
-  or if a name that fits is cut anyway. Nobody has yet seen whether the name really is cut short in the toolbar: the
-  tests only add up the widths.
+  (a Japanese CD's name is often long) and make the page as narrow as it goes: the window at its smallest, the
+  sidebar's edge dragged out to its widest, the side panel closed. The toolbar folds, and once even that has no room
+  the pressing's name in it is cut short with "…" - hold the pointer over it and the tag says the whole name with
+  its facts under it. Then, separately, make the window 1280 wide, drag the sidebar back to where it was, and open
+  the side panel - a column beside the page there - and look again (in a narrower window the panel is a drawer over
+  the page's right end, and covers Open Artist and Pin; that's as meant). Say if **Get the Album**, **Open Artist**
+  or **Pin** is ever off the page or out of reach, if the name runs over them rather than being cut, or if a name
+  that fits is cut anyway. Nobody has yet seen whether the name really is cut short in the toolbar: the tests only
+  add up the widths.
 - **1024 All Pressings….** (Mac only.) **Not done yet.** **All Pressings…** opens the sheet as before: every
   pressing, each with its facts, and on an album with more than 30 pressings its filter. Choose one: the sheet closes
   and the page follows. Close it without choosing: nothing changes.
@@ -10718,7 +10722,9 @@ only seen on James's Mac.
   show) and the box's words are as they were. Say whether, once the menu has closed, the cursor is back in the box.
   With the menu open, Escape closes the menu, not the panel, and ↑ ↓ and Return choose in it. With VoiceOver on, the
   pop-up reads "Pressing" with the chosen pressing, its facts as the hint; in the menu the chosen one is read as
-  selected.
+  selected. Say what the hint reads - the facts alone, or the pressing's whole name and then its facts (the pop-up
+  also has a pointer tag with both, and macOS may read that as the hint) - and whether you hear the pressing's name
+  twice.
 - **1029 The phones, as before.** (Needs a phone.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not
   done yet"): an album you don't have's **Pressing** row opens the sheet as before. Choosing one changes the page, and
   **Get the Album** opens Choose a Source as before - its chips your quality floor, and with **Pick the Best Source

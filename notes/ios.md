@@ -37249,6 +37249,12 @@ deadwax-plans/u8-build.md, "U8b's fix round, as ruled after the review of 82083e
     the cut fit 592.8, inside both, Get the Album 12 in. Before, the folded row with the longest was 752.6: on 600 its
     middle-placed overflow put Get the Album 64 pt off the page's left. Every label draws full in a window as it
     opens (1060).
+  - **The margin is 7.2 pt** (600 - 592.8, the cut fit on the narrowest page), and small things spend it: any new
+    control in the row (one more button is 40 pt or more), a wider font or a wider inset (a button's 11 either side,
+    the toolbar's 12), a narrower smallest window, or a wider most sidebar. (U8b's second fix commit) What holds it
+    is the widths test's pin on the row: `tools(_:)` is read for the controls each fit draws, in order, each with
+    its call (TOOLBAR, TOOLBAR_CALLS), and the widths are added up from that list - so a control that arrives
+    without a width fails the test, and the 600 page with it.
   - **Not seen**: whether the Text really cuts under the two fixed sizes, whether Catalyst's Menu label honours the
     frame, and whether a help tag draws its second line - check 1023 asks James at a narrow window and with the panel
     open.
@@ -37288,3 +37294,38 @@ before, and Core's help without the label; and F4's drift - a field added to the
 re-run's only, the re-run's guard changed, its title line changed, its subtitle drifting - each failing
 test_the_rerun_is_built_as_a_get_is_so_the_two_cannot_drift. Swift, 2/2: `pullDownHelp` the facts alone, and the two on
 one line.
+
+### The second fix commit (6 Dec)
+
+deadwax-plans/u8-build.md, "U8b's second fix commit, as ruled after the review of aef26bac (App Design, 6 Dec)" - one
+small commit on aef26bac. The reviewer found no bug; four findings were ruled.
+
+- **Finding 1, the row pinned.** The widths test had typed the row as a literal list, so a fourth button after
+  MacPinButton passed every test while its 40 pt or more spent the 7.2 pt margin. Now `toolbar_controls()` reads
+  `tools(_:)`'s one HStack for the controls each fit draws, in order - every `if` but a fit's taken as true, the
+  widest - and refuses anything it can't read (an else, a trailing closure, a ForEach); TOOLBAR pins each fit's list
+  and TOOLBAR_CALLS each control's call with its modifiers (its face, weight and sides); the widths are added up from
+  that list, a key with no width failing. The model draws exactly `most` for the cut fit's words, as DWPopUp's
+  `.frame(width: most)` does - not `min(label, most)` - so the two agree for a name under 240.
+- **Finding 2.** `.lineLimit(1)` on the words in DWPopUp's `most` branch alone: the cut name kept to one line by
+  DWPopUp itself, not only by DWButtonStyle's body, which a menu's label on Catalyst may not get - a Text 240 wide
+  inside `.fixedSize()` would wrap rather than cut without it. The else, `Text(words)`, is unchanged, so the other 22
+  pop-ups draw as before; DWPopUp's digest moved (9be4e5e3c9536772 before), the reason beside it.
+- **Finding 3.** Check 1028 asks what VoiceOver's hint reads - the facts alone, or the name and facts the help tag
+  holds (Apple documents `.help` as setting the hint too, and the pop-up sets both) - and whether the name is heard
+  twice. Neither the hint nor the help changed; App Design rules from James's answer.
+- **Finding 4.** Check 1023 says how to get the 600 page (the window at its smallest, the sidebar dragged to its
+  widest, the panel closed), and the panel's look as a separate step at 1280, the drawer over the page's right end
+  noted as meant. The guide's Pressing paragraph says "In the collection" marks a pressing the collection holds that
+  isn't in your library.
+- **Finding 5**: noted, no change.
+
+Checks run: Swift, all of DeadwaxKit under the lock - "12 tests in 1 suite passed", "2932 tests in 290 suites passed",
+"170 tests in 21 suites passed ... with 6 known issues" (StreamingATaggedCopyTests', as before), exit 0. The unsigned
+iPhone Debug and Mac Catalyst Release (arm64) builds: "** BUILD SUCCEEDED **" each, one warning each (AppIntents'
+metadata); 15 and 14 GiB free before them. check_project ok; pyflakes over src and tests silent. pytest, all of it
+(TMPDIR the user's temp folder): "7119 passed, 1 skipped". Every sim on Node 22.23.4: "100 run, 0 failed". Mutations,
+8/8 caught, each named test among the failures and each file put back (sha checked): a button added after
+MacPinButton, a control of a name never seen after it, a second chip in the full fit, Pin moved before Open Artist,
+Open Artist made the primary button, the groove drawn in every fit - each failing the widths test; and
+`.lineLimit(1)` taken out of the cut branch, and added to the else - each failing DWPopUp's pin and its digest.

@@ -24,7 +24,10 @@ struct DWPopUp<Items: View>: View {
         } label: {
             HStack(spacing: 6) {
                 if let most {
+                    // one line of its own: held to `most`, the words cut rather than wrapped, whether or not the
+                    // button style's body reaches a menu's label
                     Text(words)
+                        .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(width: most, alignment: .leading)
                 } else {
