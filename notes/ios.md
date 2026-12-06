@@ -35822,3 +35822,155 @@ Unmutated, the copy passed both runs (the five Mac look files, 134; SearchTableT
 
 **Not verified** (nothing ran on a Mac): that a drag no longer re-runs SearchContent, and that the line keeps up with
 the pointer on a long list (check 989); the hold as check 984 walks it; checks 982-991 as before.
+
+## The sidebar's search no longer pops Search's pages (sidebar-pop) (5 Dec)
+
+deadwax-plans/sidebar-pop-fix-build.md (App Design's ruling of 5 Dec, James's to overrule), built on b9ebb00d (ios at
+U6c-2's merge, the build James has installed): a regression he hit, fixed alone, ahead of everything in flight - the
+guard test, U8a and U8e merge after it. One rule in Core and the sidebar field's setter, nothing else:
+MacSidebarView.swift is the Mac's alone and the rule is new, so nothing on a phone changes; SearchScreen.swift,
+SearchModel.swift and Routes.swift have no diff. The checks are docs/ios.md's "Choosing a pressing after typing in the
+sidebar (999-1002)".
+
+### What James saw
+
+"so when I try to select a pressing, it sends me back to the search screen" - on the Mac, after typing in the sidebar's
+search box (no Return) and opening the album from the results.
+
+### The cause, traced and proven
+
+- The sidebar's search field (MacSidebarView.swift's SidebarSearchField) has a Binding of its own whose setter ran
+  `search.type(typed)` and then, whenever the words weren't blank, `navigation.showSearch()` - which pops Search's pages
+  (`backToRoot(&search)`, Routes.swift's showSearch). `type` itself does nothing for the same words (Core's
+  SearchState.typed returns nil when `WebText.same(next, query)`, and SearchModel.type returns at once on nil); the pop
+  did something every time.
+- **Catalyst's SwiftUI TextField writes its binding with the words unchanged, twice, every time the field gains or loses
+  the cursor.** Proven on this Mac (macOS 27.2, Swift 6.4.2) by a throwaway self-driving Catalyst probe - its own bundle
+  id, built and run from scratch, never installed: a TextField whose setter logs and pops as deadwax's did, `.focused`
+  on it as `.findField` puts it, beside a NavigationStack with an album page that has two sheets (one with a text field
+  of its own). Its source is ~/Library/Caches/deadwax-build/sidebar-probe-main.swift, its log sidebar-probe-run1.log
+  beside it. The lines that matter, as logged:
+  ```
+   0.021 [focus field] SETTER typed="radiohead" same=true pages=0
+   0.021 [focus field] SETTER typed="radiohead" same=true pages=0
+   0.089 [focus field] focus -> true
+   1.013 [push album] pages -> [1]
+   2.036 [open sheet] SETTER typed="radiohead" same=true pages=1
+   2.036 [open sheet]   -> popped (showSearch)
+   2.036 [open sheet] SETTER typed="radiohead" same=true pages=0
+   2.050 [open sheet] pages -> []
+   2.053 [open sheet] focus -> false
+   7.151 [open sheet with a field] SETTER typed="radiohead" same=true pages=1
+   7.151 [open sheet with a field]   -> popped (showSearch)
+  10.757 [field unfocused, push, sheet] SETTER typed="radiohead" same=true pages=1
+  10.757 [field unfocused, push, sheet]   -> popped (showSearch)
+  11.787 [open sheet unfocused] == open sheet unfocused
+  13.325 [close sheet unfocused] == close sheet unfocused
+  ```
+  The cursor coming into the field writes twice (0.021); a page pushed moves no cursor and writes nothing (1.013); a
+  sheet opening takes the cursor, and its write pops the page under it (2.036) - with a text field in the sheet the same
+  (7.151); the cursor taken away in code, the same (10.757, `focused = false` and a push in one step, the write landing
+  after the push); with no cursor in the field a sheet opens and closes with nothing written (11.787-13.325).
+- **So the album went as the sheet opened** - Pressing's picker went with its page.
+- **What the probe could not test:** the window losing key (it drives itself, and can't take the key window away from
+  itself); and deadwax itself - driving it needs James at the computer. It is SwiftUI's own TextField in a plain
+  WindowGroup, not deadwax's frame; the field and its focus binding are the same kind.
+
+### Why James's path holds the cursor (three tips compared)
+
+- **A click on a row's ground** calls `table.clicked`, and MacSearchPage's
+  `.onChange(of: table.clicks) { ... focused = true }` hands the table the keyboard while the results are still in
+  front: the field's write as it lets go comes before any album is pushed, and pops nothing. Safe.
+- **A click on a row's button** (Get, Open, Play) runs only `act(action)` and never moves the keyboard: the field keeps
+  the cursor while the album is pushed, and gives it up only as the sheet opens - which writes, which popped. A row's
+  button not taking the keyboard is normal on a Mac and stays as it is.
+- **Unchanged since slice 3, so the cause is old, not from 4-5 Dec's merges.** At 8a74c542 (before U6a), aee4a584
+  (before U6c-2) and b9ebb00d the setter is slice 3's line for line (675243e2, 17 Nov), and the ground's
+  `focused = true` and each button's `act(action)` are the same. U6a added a second way in: Return before the results
+  are in keeps the cursor in the box (`focused = !(inAlready && MacSearchKeys.shared.ask())`).
+- **Every move of the cursor out of (or into) the field popped the same way** while a page was on Search's stack: every
+  sheet from the album (Pressing, GroupView.swift's `$picking`; Add to a playlist; the cover full size where it is a
+  sheet - the Get sheet is the phone's alone, the Mac's Get is the side panel's Sources), a click into any other text
+  field (Sources' search, Edit album's), and a click in the sidebar's field or ⌘F with an album open. And off Search,
+  the cursor coming into the field with words in it - a click, or ⌘F on a page with no Find of its own - showed Search's
+  results, the page left behind.
+
+### The fix
+
+- **Core: `MacSidebar.typingShowsSearch(typed:was:)`** (MacSidebar.swift, "the search field"): true only when the words
+  changed - JavaScript's equality, WebText.same, as Search compares words - and aren't blank once trimmed as Search
+  trims them (JSText.trim, SearchState.typed's).
+- **The setter** works out `changed` before `type`:
+  `let changed = MacSidebar.typingShowsSearch(typed: SearchModel.clamped(typed), was: search.text)`, then
+  `search.type(typed)`, then `if changed { navigation.showSearch() }`. After `type`, `search.text` would already be the
+  new words and nothing would ever show Search. What Search will hold is the clamp `type` takes the words through, so a
+  text past 200 characters written back clamped is no change.
+- **Nothing else in the field changes**: Return (onSubmit, U6a's) shows Search and asks as before; ↓, the clear button,
+  Escape and ⌘F are as they were.
+- **A keystroke does what it did** - new words not blank show Search's results; a change of white space alone still
+  shows them (Search asks nothing new for it); the box emptied doesn't - but for blank, which is now Search's trim where
+  the setter used Foundation's: the two differ in U+0085 (Foundation's, not JavaScript's) and U+FEFF (the other way). A
+  box holding nothing but U+0085 now shows Search, which asks for those words as it did; one holding nothing but U+FEFF
+  no longer does, and Search, whose words are empty then, lets everything go as it did. No key types either.
+- **What else now stays, as the rule means it to:** off Search (Albums, Requests, Settings), a click into the box or ⌘F
+  with words in it leaves the page in front until you type - before, the cursor coming wrote the words and showed
+  Search's results (read from the probe and the code, not seen in deadwax). ⌘2 still shows Search, the cursor in the
+  box. The guide's sidebar paragraph says so, and check 1002
+  asks it. The words selected and pasted over with the same words is no change either.
+
+### Queued, not built here
+
+**"The sidebar field lets go of the cursor when a page is pushed onto Search"** - its own small slice, straight after
+this fix lands, ahead of the guard test and U8a (App Design, 5 Dec). Its reason: while the field keeps the cursor on an
+album page, Escape empties Search's words (`.escapeCloses(focused)`, MacSidebarView.swift:424 since this commit, :421
+before) instead of acting on the page, and type to select and ↑↓ on the album's songs go to the field. This fix stops
+the pop; it leaves the cursor where it was.
+
+### Tests
+
+- MacSidebarTests.onlyNewWordsInTheSearchFieldShowSearch: the same words written back - plain, with spaces round them,
+  empty - false; a letter typed, one taken away, the first one - true; a change of white space alone (a space added, one
+  taken off the front) - true; blank - the box emptied, a space alone, two over one - false; blank as JavaScript's trim
+  has it (a tab, a no-break space and U+FEFF false, U+0085 true), built from scalars so the source holds no raw
+  character; the same words by JavaScript's equality (e and a combining acute against é: new words, true); and
+  SearchState.typed of the same words written again returning nil, its words kept. The clamp isn't the rule's - the
+  setter hands it the clamped words - so its case is the source pin's.
+- The Core pin that SearchState.typed of the same words asks nothing new was there already:
+  SearchTests.theListIsDrawnOnceTheLibrarySettlesAndThenFrozen ("the same words with other spaces are the same words: no
+  new run" - `typed("portishead  ")` after "  portishead " is nil, and nothing is drawn). The new test adds the words
+  written again verbatim.
+- test_ios_mac.py: test_the_sidebars_field_shows_search_only_for_new_words - the setter's three lines in order (the rule
+  worked out from `SearchModel.clamped(typed)` and `search.text`, then `type`, then the pop only through the rule);
+  `navigation.showSearch()` twice in the field, the setter's and Return's; SearchModel.type taking the words through the
+  same clamp before Search reads them; the rule's body. test_find_puts_the_cursor_in_the_sidebars_field,
+  test_ios_mac_keys.py's Return pin and test_ios_search_look.py's sidebar pin pass unchanged.
+
+### Checks run, and the mutations
+
+**Checks run** on the commit, with this whole section in place before any of them ran: swift test (DeadwaxKit, debug,
+through build-locked.sh, a scratch of its own) 2910 tests in 288 suites (the one new), 169 in 21 (6 known issues, as
+before) and 12 in 1, all passed; the iPhone Debug build and the Mac Catalyst Release build (arm64), unsigned, each in
+derived data of its own, succeeded with one warning each (AppIntents' metadata, as before) - the project file and
+ios/Config unchanged; check_project.py ok; pyflakes over src and tests clean; the full pytest
+(TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)) 7082 passed, 1 skipped; every sim on Node 22.23.4, 100, none failed. Nothing
+was launched: no app ran, on the Mac or in a Simulator.
+
+**Mutations**, each applied alone in the tree, run, and put back byte for byte (the file's sha-256 checked after); each
+caught:
+- the rule true for the same words (its change test dropped): onlyNewWordsInTheSearchFieldShowSearch (the same words,
+  plain and with spaces round them) and test_the_sidebars_field_shows_search_only_for_new_words (the rule's body);
+- the setter working out `changed` after `type` (typing would then never show Search):
+  test_the_sidebars_field_shows_search_only_for_new_words (the setter's lines in order) - no Swift test reads the app;
+- the setter popping by the old trim beside the rule, and the rule handed the words unclamped: the same pin;
+- the rule's blank by Foundation's trim: onlyNewWordsInTheSearchFieldShowSearch (U+FEFF and U+0085) and the rule's pin;
+- the rule ignoring blank: onlyNewWordsInTheSearchFieldShowSearch (four lines) and the rule's pin;
+- the rule comparing with Swift's `!=` (canonical equivalence): onlyNewWordsInTheSearchFieldShowSearch (the accented
+  letter) and the rule's pin;
+- SearchState.typed's same-words guard dropped: onlyNewWordsInTheSearchFieldShowSearch and
+  SearchTests.theListIsDrawnOnceTheLibrarySettlesAndThenFrozen.
+Unmutated, MacSidebarTests and SearchTests passed after (40 tests in 3 suites).
+
+**Not verified** (nothing ran on a Mac or a phone, and deadwax was never driven): that deadwax's own field writes as
+the probe's did; that the album now stays through Pressing, the cover, Add to a playlist, another text box and the
+sidebar's own field, after typing and after Return - checks 999-1002; the window losing key; and that off Search a
+click into the box with words in it now leaves the page in front (1002's last step).

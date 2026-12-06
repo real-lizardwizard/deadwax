@@ -550,6 +550,37 @@ def test_find_puts_the_cursor_in_the_sidebars_field():
     assert "navigation.findTaken()" in focus
 
 
+def test_the_sidebars_field_shows_search_only_for_new_words():
+    """(The sidebar's pop, 5 Dec; notes/ios.md "The sidebar's search no longer pops Search's pages (sidebar-pop)")
+    Catalyst's field writes its binding with the words unchanged each time it gains or loses the cursor - a sheet
+    opening over an album opened from Search's results takes it - and the setter showed Search on every write that
+    wasn't blank, popping the album. Now the setter works out whether the words changed - Core's
+    MacSidebar.typingShowsSearch (MacSidebarTests), what Search will hold against what it holds - before `type` takes
+    them (after it they'd always be the same, and typing would never show Search), and shows Search only through it.
+    Return is U6a's, as before (test_ios_mac_keys.py)."""
+    app = app_sources()
+    field = bare(app["Root/MacSidebarView.swift"])
+    field = field[field.index("private struct SidebarSearchField"):]
+    setter = field[field.index("set: { (typed: String) -> Void in"):field.index("}), prompt: Text(")]
+    lines = [line.strip() for line in setter.splitlines()[1:] if line.strip()]
+    assert lines == ["let changed = MacSidebar.typingShowsSearch(typed: SearchModel.clamped(typed), was: search.text)",
+                     "search.type(typed)",
+                     "if changed { navigation.showSearch() }"], lines
+    # the field shows Search through the rule and through Return, nowhere else
+    assert field.count("navigation.showSearch()") == 2
+    assert "navigation.showSearch()" in field[field.index(".onSubmit {"):field.index(".findDown {")]
+    # what Search will hold is SearchModel's clamp, the one `type` takes the words through
+    model = bare(app["Models/SearchModel.swift"])
+    typing = model[model.index("func type(_ typed: String) {"):]
+    assert typing.index("let clamped = Self.clamped(typed)") < typing.index("text = clamped") \
+        < typing.index("guard let effect = state.typed(clamped) else { return }")
+    # the rule: new words, not blank as Search trims them
+    core = bare((CORE / "MacSidebar.swift").read_text(encoding="utf-8"))
+    rule = core[core.index("public static func typingShowsSearch(typed: String, was: String) -> Bool {"):]
+    rule = rule[:rule.index("\n    }\n")]
+    assert rule.split("{", 1)[1].split() == "!WebText.same(typed, was) && !JSText.trim(typed).isEmpty".split()
+
+
 def test_the_window_comes_back_on_the_page_it_showed():
     library = bare(app_sources()["Library/LibraryView.swift"])
     # (3 Dec) each in the part of the body's chain that holds it (test_ios_library_look.py's
