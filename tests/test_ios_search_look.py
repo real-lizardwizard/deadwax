@@ -152,11 +152,13 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     get = body(view, "private func get(_ page: GroupPage) {")
     assert get.endswith("if Platform.mac { navigation.getSources(request, from: route) } else { getting = request } }")
     # the sheet stays the phone's: Choose a source over the page, its search let go with it
-    assert "if next == nil { getting?.search.close() }" in view and "SourcesSheet(request: request) {" in view
+    # ((U8e's fix round) a Join's hand-over its own: tests/test_ios_stay_after_get.py)
+    assert "if next == nil { getting?.search.close() }" in view and "SourcesSheet(request: request, onJoined: {" in view
     # the dock's Sources tab is the Get's - SourcesPage, its chips and sort kept with the Get
     tab = flat(bare(source(MAC_TAB)))
     assert "if let get = navigation.macSources {" in tab
-    assert "SourcesPage(request: get.request, pushed: false, kept: get.choices) { navigation.sourcesQueued(get.request.id) }" in tab
+    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
+            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id)") in tab
     assert ".id(get.request.id)" in tab
     assert "case .sources: MacSourcesTab()" in flat(bare(source("Player/MacPanels.swift")))
     # (R7's review) a number no Get has had in this run: never a page's own count, which starts again on every page
@@ -206,11 +208,11 @@ def test_the_tab_goes_when_its_get_page_is_left():
             "else { return } endSources()") in moved
     lasts = flat(bare(core("MacDock.swift")))
     assert "public static func getLasts<Page: Equatable>(_ page: Page, front: Page?) -> Bool { front == page }" in lasts
-    # a download asked for from it ends the Get, as the sheet's closes - (U8e) the page staying in front, VoiceOver told
-    # (tests/test_ios_stay_after_get.py; until U8e it showed Requests' root); the dock's Close ends the Get
-    queued = body(routes, "func sourcesQueued(_ id: Int) {")
-    assert ("guard let get = macSources, get.request.id == id else { return } endSources() "
-            "Notice.announce(RequestWords.gotten(get.request.release.album))") in queued
+    # a download asked for from it ends the Get, as the sheet's closes - (U8e) the page staying in front, (the fix round)
+    # the notice said by MacSourcesTab once it has (tests/test_ios_stay_after_get.py; until U8e it showed Requests'
+    # root); the dock's Close ends the Get
+    queued = body(routes, "func sourcesQueued(_ id: Int) -> Bool {")
+    assert "guard macSources?.request.id == id else { return false } endSources() return true" in queued
     sheet = flat(bare(source(SHEET)))
     # (the panel review's R19) the dock's page has no Close of its own: the panel put away is the Get over, as its
     # Close's endSources() and closePanel() were (tests/test_ios_get_look.py)

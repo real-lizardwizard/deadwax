@@ -555,14 +555,16 @@ final class AppNavigation {
     /// (R7) A download asked for from the dock's Sources - a card's Get, a pick or a Join - only while the dock still shows
     /// that Get: the Get over, its search let go and Sources gone with it (the panel put away if Sources was showing, any
     /// other tab left as it was - MacDock.kept). (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)"; James,
-    /// 5 Dec: "Stay on the page") The album's page stays in front and nothing else moves - no tab, no stack, not Now
-    /// Playing: VoiceOver is told it's on its way and in Requests (RequestWords.gotten), as the phone's sheet tells it,
-    /// and the page's line asks the store again once deadwax has answered (RequestsModel.downloadsAsked). Until U8e it
-    /// showed Requests at its root.
-    func sourcesQueued(_ id: Int) {
-        guard let get = macSources, get.request.id == id else { return }
+    /// 5 Dec: "Stay on the page") The album's page stays in front and nothing else moves - no tab, no stack - and the
+    /// page's line asks the store again once deadwax has answered (RequestsModel.downloadsAsked). Until U8e it showed
+    /// Requests at its root. (U8e's fix round) True when it ended the Get: MacSourcesTab then has the app's notice say a
+    /// card's Get or a pick (RequestWords.gotten, PlayerModel.say), as the phone's sheet does once it has gone; a Join
+    /// says nothing more than its box.
+    @discardableResult
+    func sourcesQueued(_ id: Int) -> Bool {
+        guard macSources?.request.id == id else { return false }
         endSources()
-        Notice.announce(RequestWords.gotten(get.request.release.album))
+        return true
     }
 
     /// (R7's review) Another pressing chosen on a Get page: the dock's Get for that page ends unless it is for the pressing

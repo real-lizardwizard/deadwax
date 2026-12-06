@@ -26,7 +26,9 @@ import Observation
 ///   (slice 2's review, finding 2): the row stays "starting…", the poll goes on looking for its job (`claimed`), and only
 ///   RequestOverlays.unansweredSeconds after the tap does it say the download may have started.
 /// - (U8e) Once deadwax has answered a Get or a Join - however it ended - it is counted (`downloadsAsked`), so the album
-///   you don't have, which stays in front after one now, asks the store again (the web's onDownloadAsked, 2.1.75).
+///   you don't have, which stays in front after one now, asks the store again (the web's onDownloadAsked, 2.1.75); and
+///   (U8e's fix round) once a look finds the job of a Get whose answer never came. A Get deadwax refused, or that
+///   failed, is said by the app's notice (`notice`) wherever the person is, but Requests' root (RequestWords.refusalSaid).
 /// - The Done rows' albums are looked for only while Requests' root shows; leaving it, or deadwax going out of reach,
 ///   lets every look go - each out of flight at once, so the next look asks again (DoneLooks.InFlight). A tapped row's
 ///   album opens only while the root is still what shows when the answer comes; its songs are asked on their own, and
@@ -57,8 +59,15 @@ final class RequestsModel {
     /// a Join asked for here - queued or refused, or the phone given up waiting (the web's onDownloadAsked since 2.1.75):
     /// the album you don't have, which stays in front after one now, asks the store again then, so its line says the
     /// download is yours. Never at the tap: deadwax records a download only once slskd has taken it, so the store asked
-    /// then wouldn't know of it.
+    /// then wouldn't know of it. (U8e's fix round, finding 4) And once a look finds the job of a Get whose answer never
+    /// came (RequestOverlays.claimed), counted at the give-up before that job may have existed.
     private(set) var downloadsAsked = 0
+    /// (U8e's fix round) The app's notice - PlayerModel.say, the capsule and its one announcement, set by DeadwaxApp: a
+    /// Get deadwax refused, or that failed, said where its row isn't in view (RequestWords.refusalSaid).
+    @ObservationIgnored var notice: ((String) -> Void)?
+    /// (U8e's fix round) The last Get's row (`enqueue`'s key), read by the phone's album page in the same tap, so the sheet
+    /// going later says no "on its way" for a Get already refused (`refused`).
+    @ObservationIgnored private(set) var lastAsked: String?
 
     private let server: ServerModel
     private let reachability: Reachability
@@ -125,6 +134,9 @@ final class RequestsModel {
 
     /// The badge's count: none while deadwax can't be reached (3.1).
     var badgeCount: Int { reachability.online ? board.arriving.count : 0 }
+
+    /// (U8e's fix round) deadwax refused the Get whose row is `key` (`lastAsked`), or it failed: the row "didn't start".
+    func refused(_ key: String) -> Bool { overlays.refused(key) }
 
     /// The poll is open: Requests' root shows, or the last look failed with something on its way (`stallsOn`).
     private var open: Bool {
@@ -195,6 +207,7 @@ final class RequestsModel {
         retryingSame = []
         retryProblems = [:]
         pendingKeys = 0
+        lastAsked = nil
         samples = SpeedSamples()
         speeds = [:]
         statuses = nil
@@ -314,7 +327,11 @@ final class RequestsModel {
             search.refreshOwned()
             self.filed += 1
         }
-        overlays = overlays.claimed(jobs).reconcile(jobs)
+        let claimed = overlays.claimed(jobs)
+        //? (U8e's fix round, finding 4) a Get whose answer never came, its job found at last (`claimed` changes nothing
+        //? else): the album you don't have asks the store again, so its line says the download is yours
+        if claimed != overlays { downloadsAsked += 1 }
+        overlays = claimed.reconcile(jobs)
         // (Speed A, fix 6) set only when they change: an observed property set to what it holds still redraws
         if trackingEnabled != answer.trackingEnabled { trackingEnabled = answer.trackingEnabled }
         if failure != nil { failure = nil }
@@ -444,6 +461,7 @@ final class RequestsModel {
         guard let client = server.client else { return false }
         pendingKeys += 1
         let key = "pending-\(pendingKeys)"
+        lastAsked = key
         let asked = Monotonic.seconds()
         //? (manual search) its row marked "manual search" from the tap, as its job's will be
         overlays = overlays.withPending(PendingDownload(key: key, artist: body.release.artist, album: body.release.album,
@@ -481,6 +499,11 @@ final class RequestsModel {
                 let words = ErrorWords.of(error, admin: true, service: .downloads, failed: RequestWords.enqueueBroke)
                 self.overlays = self.overlays.settlePending(key, .refused(error: words.text, detail: words.detail))
                 self.redraw()
+                //? (U8e's fix round) and said by the app's notice, wherever the person is by then - but Requests' root,
+                //? whose row says it, and a manual search's, as it was
+                let said = RequestWords.refusalSaid(body.release.album, manual: body.release.manual,
+                                                    watching: self.watching)
+                if let said { self.notice?(said) }
             }
         }
         return true

@@ -76,6 +76,8 @@ struct DeadwaxApp: App {
         let requests = RequestsModel(server: server, reachability: reachability, navigation: navigation, library: library,
                                      search: search)
         reachability.whenChanged { [weak requests] in requests?.reachChanged() }
+        // (U8e's fix round) a Get deadwax refused, said by the app's notice where its row isn't in view
+        requests.notice = { [weak player] (words: String) -> Void in player?.say(words) }
         // Phase 6, slice 2: You > Getting albums as kept on deadwax - the Format a search is scored by, the floor
         let getSettings = GetSettingsModel(server: server)
         // Phase 8, slice 6: Needs a look's count, Settings > Manage's value

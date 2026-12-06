@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 /// (Phase 6, slice 3's review, finding 4) Says when the sheet it sits in starts going for good - a swipe down let go
-/// past the point of no return, Cancel, a hand-over to Requests - rather than once its slide off the screen has ended,
-/// which is when SwiftUI's onDisappear comes: the Sources sheet lets its search go then, so a pick landing during the
-/// slide asks for nothing.
+/// past the point of no return, Cancel, a download asked for ((U8e) the page that opened it staying in front) - rather
+/// than once its slide off the screen has ended, which is when SwiftUI's onDisappear comes: the Sources sheet lets its
+/// search go then, so a pick landing during the slide asks for nothing.
 ///
 /// UIKit tells a view controller it will disappear as the dismissal's transition begins. For a swipe that is as the
 /// finger starts it, and whether it will finish is known only once the finger lifts (`notifyWhenInteractionChanges`):

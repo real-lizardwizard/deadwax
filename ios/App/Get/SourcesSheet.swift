@@ -65,7 +65,8 @@ struct GetRequest: Identifiable {
 ///   outcome. A search again by hand never picks.
 /// - (Slice 3) JOIN AND ADD, in the store's box: a download somebody else asked for, judged against your floor, is
 ///   yours to join (Join this download - with Get albums, which the sheet needs to open at all), and joining closes the
-///   sheet as a Get does, only while the sheet still shows the Get that joined; a pressing the store holds that
+///   sheet as a Get does, only while the sheet still shows the Get that joined - (U8e's fix round) through `onJoined`
+///   where the opener gives one, so it says nothing after the box's own words; a pressing the store holds that
 ///   isn't yours is added from the box (Add to my library), which then says it's yours (StoreLine.addedStatus) and
 ///   tells your library and Search's marks.
 ///
@@ -111,8 +112,11 @@ struct SourcesPage: View {
     /// (R7) The Mac's dock's Get's own chips and sort (MacSourcesGet): drawn in the dock, the page begins its search once
     /// and never lets it go itself. nil: a sheet's page, its chips its own.
     var kept: SourcesChoices? = nil
-    /// A download asked for: the sheet goes - (U8e) the page that opened it staying in front, or Requests, a manual
-    /// search's, already showing.
+    /// (U8e's fix round) A Join from the box: the sheet goes as after a Get, the box having said "Joined - it's in your
+    /// Requests." - nil (a manual search's): `onQueued`, as it always was.
+    var onJoined: (() -> Void)? = nil
+    /// A download asked for - a card's Get or a pick: the sheet goes - (U8e) the page that opened it staying in front, or
+    /// Requests, a manual search's, already showing. A Join too, where the opener gives no `onJoined`.
     let onQueued: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -582,7 +586,7 @@ struct SourcesPage: View {
     /// (Slice 3) Join this download, from the box: once deadwax has it, the sheet goes - as a Get - but only while it
     /// still shows the Get that joined (GroupView's hand-over checks it is still up). (Slice 3's review) One deadwax
     /// didn't answer in time is looked for in the store: landed, it is a Join done; else it throws, for the box to say
-    /// it may have joined.
+    /// it may have joined. (U8e's fix round) Through `onJoined` where the opener gives one: a Join says no "on its way".
     private func join(_ jobId: Int, release: GetRelease) async throws {
         do {
             try await requests.join(jobId)
@@ -591,7 +595,7 @@ struct SourcesPage: View {
                   await landed(release, { (answer: StoreStateAnswer) in StoreLine.joinLanded(jobId, in: answer) })
             else { throw error }
         }
-        onQueued()
+        (onJoined ?? onQueued)()
     }
 
     /// (Slice 3) Add to my library, from the box: the pressing this search is for, as a Get would download it. Once
@@ -750,12 +754,14 @@ struct SourcesPage: View {
 /// Soulseek (manual search, slice A1).
 struct SourcesSheet: View {
     let request: GetRequest
+    /// (U8e's fix round) A Join from the box (SourcesPage's `onJoined`): nil, `onQueued`.
+    var onJoined: (() -> Void)? = nil
     /// A download asked for: the sheet goes, (U8e) the album's page staying in front.
     let onQueued: () -> Void
 
     var body: some View {
         NavigationStack {
-            SourcesPage(request: request, pushed: false, onQueued: onQueued)
+            SourcesPage(request: request, pushed: false, onJoined: onJoined, onQueued: onQueued)
         }
     }
 }

@@ -11,7 +11,8 @@ import SwiftUI
 /// (Slice 3) In the box, under its words:
 /// - **Join this download**, under a download somebody else asked for (`joinJobId`), when the page gives `onJoin` -
 ///   without one, the box says nothing of joining (StoreLine.withoutJoin, as the web's StoreState). What a join leads to
-///   is the page's: the Sources sheet hands over to Requests, the album page asks the store again.
+///   is the page's: the Sources sheet goes - (U8e) the album's page staying in front, the box's words the only ones said
+///   - and the album page asks the store again.
 /// - **Add to my library**, under a pressing the store holds that isn't yours (`add`), when the page gives `onAdd`.
 ///
 /// Each asks deadwax in the tap; while it is out the button waits ("Joining…", faded, a second tap nothing), then gives

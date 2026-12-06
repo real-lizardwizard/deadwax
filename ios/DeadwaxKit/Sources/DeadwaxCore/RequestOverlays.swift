@@ -208,6 +208,14 @@ extension RequestOverlays {
         return next
     }
 
+    /// (U8e's fix round - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") deadwax refused the Get whose row is
+    /// `key`, or it failed - its row "didn't start" until Clear done; never one given up on (`mayHaveStarted`), which may
+    /// have started. A refusal that lands before the phone's sheet has gone has had its notice: "on its way" isn't said
+    /// after it.
+    public func refused(_ key: String) -> Bool {
+        pending.contains { $0.key == key && $0.error != nil && !$0.mayHaveStarted }
+    }
+
     /// A request whose answer never came is still being looked for: the poll goes on for it, though nothing else is
     /// active.
     public var looksForAJob: Bool {

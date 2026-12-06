@@ -262,6 +262,23 @@ import Testing
         #expect(Routes.timeouts[Routes.enqueue] == Routes.timeouts[Routes.findCandidates])
     }
 
+    /// (U8e's fix round) A Get's row refused - a 409, a 502 - is `refused`, so the phone's sheet going after it says no
+    /// "on its way"; one still asking, settled with its job, given up on (it may have started), another's row, or one
+    /// Clear done took away, isn't.
+    @Test func aRefusedGetsRowIsKnownByItsKey() {
+        let asking = RequestOverlays.none.withPending(Self.asked)
+        #expect(!asking.refused("pending-1"))
+        let refused = asking.settlePending("pending-1", .refused(error: "It's already downloading.", detail: nil))
+        #expect(refused.refused("pending-1"))
+        #expect(!refused.refused("pending-2"))
+        #expect(!refused.withoutRefused().refused("pending-1"))
+        #expect(!asking.settlePending("pending-1", .job(9)).refused("pending-1"))
+        let given = asking.stoppedWaiting("pending-1").gaveUp("pending-1")
+        #expect(given.pending.first?.mayHaveStarted == true)
+        #expect(!given.refused("pending-1"))
+        #expect(!asking.stoppedWaiting("pending-1").refused("pending-1"))
+    }
+
     @Test func aGetWhoseAnswerNeverCameStaysStartingAndIsLookedFor() {
         let waiting = RequestOverlays.none.withPending(Self.asked).stoppedWaiting("pending-1")
         #expect(waiting.pending.first?.unanswered == true && waiting.pending.first?.error == nil)
