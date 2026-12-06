@@ -36480,3 +36480,190 @@ everyOtherWaitOnTheCallbacksSaysWhatItSaid passed in both. check_project.py ok; 
 pytest files that read notes/ios.md, docs/ios.md or the Audio tests, with test_source_bytes, 1412 passed, 1 skipped;
 every sim on Node 22.23.4, 100, none failed. No app build. Then the same pytest files and every sim ran again with this
 paragraph filled.
+
+## A row's Get starts Sources (U8a) (5 Dec)
+
+deadwax-plans/u8-build.md, item 1, with "App Design's answers (5 Dec)" winning over everything above them, built on
+b9ebb00d (ios at U6c-2's merge). A Search row's **Get** opens the album you don't have's page with Sources already
+starting, as Get the Album would; the rest of the row opens the page alone (Q2, App Design's one departure from the
+draft: looking at an album must never start a Soulseek search, nor, with Pick the Best Source for Me on, a download).
+No server change, no route, no new word. The checks are docs/ios.md's "A row's Get starts Sources (992-998)".
+
+### What it does
+
+- **The phone.** The rows that draw **Get** - a MusicBrainz album's (`groupRow`) and Top results' song album
+  (`songAlbumRow`), both through `archiveFace` - keep the row's one Button, whose tap opens the page as before
+  (`search.open(group)`, `search.openSongAlbum(song, album)`, no wish). The Get word is a Button of its own, laid over
+  the row's trailing edge (`withGet`, an `.overlay(alignment: .trailing)` outside the row's label), its label the very
+  word `trailing(.get)` draws, in a frame of at least `DWLook.here.target` (44) each way, aligned trailing - the word
+  where it was, a fingertip's target to its left. The row's own word stays in `archiveFace` as `.hidden()`, so its place
+  holds and the layout is the same: the overlay changes no size (an overlay is laid in its host's frame), and 44 is under
+  the row's 60 (`tallRowHeight`), so neither the look nor the height moves. Busy (the id bridge asking) there is no Get,
+  the ProgressView in its place as before; offline the Get button is disabled with the row. A song's albums under its
+  triangle (`SongAlbumRow`'s `phoneFace`) draw no Get word, so their tap opens the page only, as before (Q1).
+- **VoiceOver on the phone - the way built:** the row stays one element (`.accessibilityElement(children: .combine)`,
+  its label and value as before) whose own action opens the page; **Get** is one of its named actions
+  (`.accessibilityActions`, "Get <title>", SearchTable.Action.get.spoken - the Mac's words), offered only while it can be
+  done. The Get button itself is hidden from VoiceOver, so the row isn't read twice.
+- **The Mac.** The row's **Get** button carries the wish: the three act closures (groupRow, songAlbumRow, SongAlbumRow)
+  read their action, `get: action == .get`. Its double-click, Return and VoiceOver's default action are MacSearchRow's
+  `main()`, which now acts on `SearchTable.opening(actions)` - the first button's, save that a Get's is `.open` - so they
+  open the page alone. VoiceOver's named actions are each button's own, as before, so **Get** is one. A row that says
+  **Open** is unchanged ([.open] stays .open); a song's is unchanged ([.play, .open] stays .play).
+- **Where the wish goes.** SearchModel's `open(_:get:)` and `openSongAlbum(_:_:get:)` (`get` defaulting to false) hand it
+  to one private `openGroup(_:get:)`, the only place either opens `.group` - two in `open`, three in `openSongAlbum` -
+  which pushes the page and, from a Get, calls `navigation.wantGet(page)`. The order is the push, then `wantGet`
+  (SearchModel.swift's `openGroup`, its last two lines): the push's `frontMoved()` lets any older wish go first, and the
+  new one is made with its page already in front, so `wishMoved()` never sees it on a page not yet pushed - safe as
+  traced in the review. (Corrected in the fix round: nothing here says the wish comes first.) Where the id bridge, or
+  the library's own search, opens your album, nothing is wished.
+- **What starts it.** GroupView's `wishStarts(page)` - GetWish.starts with the wish, the page's route, Get the Album's own
+  three (a pressing chosen: `download(page) != nil`; Get albums; deadwax in reach - the phone's button's condition and
+  the Mac's desk's `canGet && allowed && online`), `isShown` and the app active - watched by `.onChange(of:
+  wishStarts(page), initial: true)`, which calls the page's own `get(page)`. So the sheet on the phone and the dock's
+  Sources on the Mac come up exactly as Get the Album's tap brings them, Pick the Best Source for Me picking as it lands
+  (Q5), the store's line never waited for (Q6). Every part is watched, so the pressings landing, Try Again's, deadwax
+  coming back (the page already reloads then) or the app coming to the front starts it then. No timer, no sleep, no
+  Task: a pin holds `wishStarts`, `get` and the onChange free of them.
+- **Spent and lapsed.** `get(page)` calls `navigation.getStarted(on: route)` once it has a Get to start (after its
+  guard): any Sources started on the page - the wish's, or Get the Album by hand - spends a wish for that page
+  (GetWish.spent), written only on a change. AppNavigation's `wishMoved()` lapses it unless its page is still in front,
+  uncovered (GetWish.lasts): from `frontMoved()` (every tab and stack move, right after `editPageGone()`) and from
+  `nowPlayingShown`'s new didSet - Now Playing over the page counts as leaving it, so a wish not yet spent never starts
+  when Now Playing closes. `reset()` clears it. Coming back to the page therefore never starts it (Q3).
+
+### The wish (Q4)
+
+`AppNavigation.getWanted: GroupRoute?`, `private(set)`, beside `manualSearchWanted`; never a field of GroupRoute, which
+is the page's identity (the dock's `getLasts`, `pressingChosen`'s `get.page == page`, the stacks' equality). Its rule
+is Core's GetWish (GetWish.swift): `lasts(_:front:covered:)`, `starts(_:page:chosen:allowed:online:shown:active:)` and
+`spent(_:startedOn:)`, generic over the page as MacDock.getLasts is. The Mac's row's own action is SearchTable.opening.
+Both have Swift tests (GetWishTests).
+
+### What I couldn't settle
+
+- **The phone's sheet during the push.** When the pressings are kept already (GroupPageModel.isKept - a song's album
+  whose pressings the bridge asked, or an album opened before in the run), `wishStarts` is true as the page first
+  appears, and `onChange(initial: true)` sets `getting` as the NavigationStack push runs. Whether SwiftUI presents a
+  sheet asked for then, or drops it, couldn't be seen here (no Simulator); a timer would be a hard stop, so there is
+  none. Check 992 asks for it, on both phones. (Corrected in the fix round.) If SwiftUI drops it, the wish is spent all
+  the same, so nothing starts by itself later and never twice - but `getting` stays set with no sheet up, and while it
+  is, the store line isn't asked (`storeShown` wants `getting == nil`), so the page shows no "Already in your library"
+  or "Already downloading". Whether Get the Album's tap then brings the sheet up (it sets `getting` to a new Get) is
+  unverified too. All of this is unverified until a phone answers 992.
+- **The Get word's press.** The word dims under the finger as its own button; a press on the rest of the row dims the
+  row's label, which no longer holds the visible word. At rest the row is as before.
+
+### Phone-shared
+
+Every change in SearchScreen.swift, SearchModel.swift, GroupView.swift and Routes.swift is on a path the phone takes,
+and the report on the commit lists each line with what the phone now does. In short: the phone's album rows' Get is
+a button (992); Top results' song album's too; a song's albums under its triangle are as before; the page starts the
+sheet once from a Get (992, 994-997); Now Playing opening, any tab or stack move, and a sign-out clear a wish not yet
+spent; Get the Album by hand is as before (it spends nothing when nothing is wished). (The fix round) And a quick
+double tap on a row - its Get or the rest of it - no longer stacks the same album's page twice: the second tap finds
+the page in front and pushes nothing (never wanted); Back then goes straight to Search.
+
+### Tests
+
+- New: tests/test_ios_row_get.py (Core's rule and SearchTable.opening, the one-shot on AppNavigation and every write of
+  it, SearchModel's one `openGroup`, the page's trigger and its spending free of any timer, the Mac's act closures and
+  `main()`, the phone's Get button over the row with its place held); Swift GetWishTests (five tests).
+- Moved, each the same assertion where the line now is: test_ios_search_look.py's `main()` pin (now
+  SearchTable.opening), and test_the_macs_table_draws_search_screens_own_rows' act-call pins - `search.open(group) })`,
+  `search.openSongAlbum(song, album) })` and the indented song album's act - now the `get: action == .get` calls (the
+  phone's tap calls are pinned in test_ios_row_get.py).
+- No line was removed from an existing test but those three pins' old texts. The brief's other expected movers
+  (test_ios_search_look.py's frontMoved, reset and getSources pins, test_ios_mac_reach.py:444, test_ios_get_look.py) held
+  unchanged: frontMoved still starts `editPageGone()`, its guard is the same text, and `getWanted = nil` sits before
+  `manualSearchWanted = false` in `reset()`, outside the pinned run.
+
+### Checks run, and the mutations
+
+- `swift test` for all of DeadwaxKit: 2914 tests in 289 suites passed (GetWishTests' five among them), the audio
+  engine's 169 in 21 (6 known issues, as before) and the 12 in 1.
+- Both unsigned builds, as coord-gate.sh runs them, each into its own derived data: iPhone Debug and Mac Catalyst
+  Release, BUILD SUCCEEDED, the one warning each the AppIntents metadata line as always.
+- check_project.py ok; pyflakes over src and tests clean; the full pytest, 7087 passed and 1 skipped; all 100 sims
+  on Node 22 with a writable TMPDIR, none failed.
+- Sixteen mutations, each made in place and restored byte for byte (its sha checked), each caught:
+  - Core (Swift): `lasts` ignoring Now Playing (theWishLastsOnlyWhileItsPageIsInFrontWithNowPlayingNotOverIt);
+    `starts` ignoring `shown` (itStartsTheFirstMomentThePageCouldGetByHand); `spent` never spending
+    (itIsSpentTheFirstTimeSourcesStarts, onceAndNeverOnComingBack); `opening` returning the first button's as it is
+    (aRowsOwnActionOpensAGetRowsPageAlone).
+  - The app (Python): `frontMoved()` forgetting `wishMoved()`; Now Playing's didSet gone; `reset()` keeping the wish
+    (each test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route); `get(page)` not spending it; a
+    `Task.sleep` before the start; the start not waiting for `isShown` (each
+    test_the_page_starts_sources_the_first_moment_it_could_get_by_hand_once_and_never_on_a_timer); the phone's row tap
+    carrying the wish; the Get word drawn twice (its `.hidden()` gone); the Get button read by VoiceOver (each
+    test_the_phones_get_is_its_own_button_over_the_row_its_look_and_height_as_before); the Mac's double-click Getting
+    (test_the_macs_get_button_carries_the_wish_and_the_rows_own_action_opens and
+    test_a_row_is_one_element_for_voiceover_its_buttons_its_actions); the Mac's Get button opening alone (the same, and
+    test_the_macs_table_draws_search_screens_own_rows); the id bridge's own album wished
+    (test_search_model_wishes_only_where_it_opens_the_album_you_dont_have).
+- Not run, by the brief: no Simulator, nothing installed. So nothing here has been seen on a phone or a Mac: the
+  sheet during the push, the Get word under a finger, VoiceOver's actions and the Mac's double-click are 992-998's.
+
+### The fix round (5 Dec)
+
+deadwax-plans/u8-build.md's "U8a's fix round, as ruled after the review of 99bf9175", eight items, on 99bf9175.
+
+1. **The song's own row on the Mac.** SongDisclosure's head (SearchScreen.swift) ignored its action, so its **Get**
+   only opened. It reads it now - `search.openSongAlbum(song, named, get: action == .get)` - so its Get opens the album
+   its line names with Sources starting, and its double-click and Return (MacSearchRow's `main()`, SearchTable.opening)
+   the page alone. Pinned; check 993 has the line.
+2. **The same page pushed twice.** Two parts.
+   - GroupView's start acts only while the wish is still its route's as it acts: `if starts, navigation.getWanted ==
+     route { get(self.page) }`. Two views of one route both see `wishStarts` turn true in the same draw; the first's
+     `get` spends the wish (`getStarted`), so the second does nothing (GetWishTests.twoViewsOfOneRouteStartSourcesOnce).
+   - SearchModel's `openGroup` doesn't push the album's page when a page of that album (by id, as `openAlbum`
+     declines) is already in front of the tab shown. Without a wish this changes one thing, on the phone and the Mac
+     alike: a quick double tap on a row no longer stacks the same page twice (never wanted), and Back goes straight to
+     Search. With one - the second tap being the Get - the wish is set on the page in front (`wantGetAgain(shown)`),
+     which starts it.
+   - **Beyond the ruling's letter, so that check 992's "one page, one Sources" holds:** a double tap on **Get** whose
+     first tap's Sources has already started by the second (the pressings kept, so the page starts as it appears) would
+     have wished the page again and started a second Sources - on the phone a new `getting` over the first sheet, its
+     search never closed; on the Mac `getSources` again, its search begun afresh. So AppNavigation keeps the page Sources
+     last started on (`getStartedOn`, `@ObservationIgnored`, set by `getStarted`, let go by `wishMoved()` by the same
+     `GetWish.lasts` rule as the wish, and by `reset()`), and `wantGetAgain` wishes only while Core's `GetWish.again`
+     says nothing has started there since it came to the front (GetWishTests.aGetOnThePageInFrontStartsSourcesOnce). The
+     row's tap then its Get still starts it.
+   - Checks 992 (double-tap Get, and the rest of a row) and 993 (double-click Get) have the lines.
+3. **The background.** As ruled, the guide changed, not the code: the wish doesn't lapse as the app goes to the
+   background (only the front moving, Now Playing and a sign-out let it go; `active` only holds the start back), so a
+   Get whose Sources hadn't started yet starts when the app comes back, the page still in front. docs/ios.md's "From
+   Search" says so, and 995 has a line for it.
+4. **The fallback line** in "What I couldn't settle" corrected in place: if SwiftUI drops the sheet asked for during
+   the push, `getting` stays set and the store line isn't asked - unverified until a phone answers 992, which now asks
+   for it on both phones (item 7).
+5. **Check 998** is "(Needs a phone, then the Mac.)".
+6. **`actions()` once per row draw.** The phone's `groupRow` and `songAlbumRow` work out `let first = actions().first`
+   once and hand it to `archiveFace(_:_:busy:first:)` and `withGet(_:first:busy:disabled:get:)`, which no longer call
+   `actions()` (three or four times a draw before). The row's look and height are the same text as before.
+7. **Check 992 and the dropped sheet**, on Green Anole and Ethan's phone: if no sheet comes up, tap Get the Album and
+   say whether it comes up then and whether the store line shows.
+8. **The tap's order** is the push, then `wantGet` - safe as traced. "Where the wish goes" says so now, in so many words.
+
+What a phone does differently in the fix round: a quick double tap on an album row - its Get or the rest of it - opens
+one page, not two; a Get on the page already in front starts Sources once at most. Item 1 and the song's row are the
+Mac's alone; item 6 draws the same row.
+
+Tests: test_ios_row_get.py's pins moved with the code (the onChange's guard, `openGroup`'s decline, `wantGetAgain`,
+`getStarted` and `wishMoved` with `getStartedOn`, `reset()`, `withGet` and `archiveFace` taking `first`, the rows
+working `actions()` out once, the song row's Get, Core's `again`); GetWishTests' two new tests. No test line removed but
+the moved pins' old texts.
+
+Checks run in the fix round: `swift test` for all of DeadwaxKit (2916 tests in 289 suites - the two new among them -
+the audio engine's 169 in 21 with its 6 known issues, the 12 in 1); the iPhone Debug and Mac Catalyst Release unsigned
+builds, BUILD SUCCEEDED with the one AppIntents warning each; check_project.py ok; pyflakes over src and tests clean;
+the 99 test files that read the touched files, test_source_bytes among them (1900 passed, 1 skipped); every sim on
+Node 22 with a writable TMPDIR. Twelve mutations, each made in place and restored byte for byte, each caught: Core's
+`again` always true (aGetOnThePageInFrontStartsSourcesOnce); the start unguarded, two views both starting
+(test_the_page_starts_sources_the_first_moment_it_could_get_by_hand_once_and_never_on_a_timer); `openGroup` pushing
+the page in front again, the declined Get re-wishing unconditionally, and the declined Get swallowed (each
+test_search_model_wishes_only_where_it_opens_the_album_you_dont_have); `wantGetAgain` ignoring Core's rule,
+`getStarted` keeping no started page, `wishMoved` never letting it go, and a sign-out keeping it (each
+test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route); the Mac's song row ignoring its action
+(test_the_macs_get_button_carries_the_wish_and_the_rows_own_action_opens); `archiveFace` and `withGet` each working
+`actions()` out again (test_the_phones_get_is_its_own_button_over_the_row_its_look_and_height_as_before).

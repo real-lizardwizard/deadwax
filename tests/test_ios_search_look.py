@@ -602,9 +602,10 @@ def test_a_row_is_one_element_for_voiceover_its_buttons_its_actions():
             ".accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton) .accessibilityAction { main() } "
             ".accessibilityActions {") in row
     assert "ForEach(actions" in row[row.index(".accessibilityActions {"):]
-    # (R7's review) its own action its first button's, as MacColumnList's rows open on theirs
+    # (R7's review) its own action its first button's, as MacColumnList's rows open on theirs - (U8a) a Get's opening
+    # the page alone (SearchTable.opening; tests/test_ios_row_get.py)
     assert ".accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton) .accessibilityAction { main() }" in row
-    assert "private func main() { guard !disabled, let first = actions.first else { return } act(first) }" in row
+    assert "private func main() { guard !disabled, let own = SearchTable.opening(actions) else { return } act(own) }" in row
     # a cut name shows whole under the pointer
     assert ".help(" in row
     # a MusicBrainz song's disclosure is its row's action too, as the triangle is the click's
@@ -642,12 +643,14 @@ def test_the_macs_table_draws_search_screens_own_rows():
     # every row of the list on the Mac is the desk's: a library row, MusicBrainz's three, a song's disclosure and its albums
     assert screen.count("table.row(") == 7
     assert "if let table, Platform.mac { table.heading(title) } else {" in screen
-    # what each does is the phone's tap's own call
-    for call in ("search.open(group) })", "search.openArtist(match) })", "search.openSongAlbum(song, album) })",
-                 "navigation.open(route) })"):
+    # what each does is the phone's tap's own call - (U8a) an album you don't have's Get its Get's, with the wish
+    # (tests/test_ios_row_get.py)
+    for call in ("search.open(group, get: action == .get) })", "search.openArtist(match) })",
+                 "search.openSongAlbum(song, album, get: action == .get) })", "navigation.open(route) })"):
         assert call in screen, call
     assert "disclosure: (open, { search.toggleSong(song.key) })" in screen
-    assert "indented: true) { (_: SearchTable.Action) -> Void in search.openSongAlbum(song, album) })" in screen
+    assert ("indented: true) { (action: SearchTable.Action) -> Void in "
+            "search.openSongAlbum(song, album, get: action == .get) })") in screen
 
 
 def test_the_macs_table_keys_clicks_stripes_and_top():

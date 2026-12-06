@@ -379,13 +379,14 @@ final class SearchModel {
     /// a release of it you hold, asked of the id bridge in turn (the row busy meanwhile) - else, or Navidrome not having
     /// it, or not answering, the album you don't have, which says it is held. The answer opens only on the list it was
     /// tapped on: the Search tab still shown, its pages as they were, Now Playing not over it - anything else (another
-    /// row opened, another tab, Now Playing) drops it (the web's standDown, which lets its heldRequests go).
-    func open(_ group: ReleaseGroup) {
+    /// row opened, another tab, Now Playing) drops it (the web's standDown, which lets its heldRequests go). (U8a) From
+    /// the row's Get (`get`), the album you don't have's page starts Sources once it can - yours never does.
+    func open(_ group: ReleaseGroup, get: Bool = false) {
         askingHeld?.cancel()
         let releases = SearchAlbums.heldReleases(ownedIndex, group.id)
         guard !releases.isEmpty, reachability.online, let client = server.client else {
             opening = nil
-            navigation.open(.group(GroupRoute(group)))
+            openGroup(GroupRoute(group), get: get)
             return
         }
         opening = group.id
@@ -403,9 +404,24 @@ final class SearchModel {
                 let artist = Credits.name(group.artistCredit)
                 self.navigation.open(.album(AlbumRoute(id: id, name: group.title, artist: artist.isEmpty ? nil : artist)))
             } else {
-                self.navigation.open(.group(GroupRoute(group)))
+                self.openGroup(GroupRoute(group), get: get)
             }
         }
+    }
+
+    /// (U8a - notes/ios.md "A row's Get starts Sources (U8a) (5 Dec)") The album you don't have's page opened - and, from
+    /// a row's Get (`get`), Sources asked to start on it once it can (AppNavigation.wantGet): only here, where that page
+    /// opens, never where the id bridge opens your own album. The push, then the wish: the push's front moved lets any
+    /// older wish go, and this one is made with its page already in front. (U8a's fix round) The album's page already in
+    /// front isn't pushed again - a quick double tap - as `openAlbum` declines; a Get on it is still wished, for the page
+    /// in front to start, unless Sources has already started there (AppNavigation.wantGetAgain).
+    private func openGroup(_ page: GroupRoute, get: Bool) {
+        if case .group(let shown)? = navigation.shownStack.last, shown.id == page.id {
+            if get { navigation.wantGetAgain(shown) }
+            return
+        }
+        navigation.open(.group(page))
+        if get { navigation.wantGet(page) }
     }
 
     /// An album a MusicBrainz song is on (Search.tsx `openSongAlbum`): the album you have when you hold the song on it,
@@ -415,8 +431,8 @@ final class SearchModel {
     ///  - only a pressing nothing vouches for, its pressings not kept: they are asked first (the row busy) and kept for
     ///    the page - a held pressing with the song opens yours through the bridge; none, the album you don't have.
     /// Navidrome not having it, the bridge or MusicBrainz failing: the album you don't have. As `open(_:)`, an answer
-    /// opens only on the list it was tapped on - `standDown()` lets it go.
-    func openSongAlbum(_ song: FoundSong, _ album: SongAlbum) {
+    /// opens only on the list it was tapped on - `standDown()` lets it go. (U8a) From the row's Get (`get`), as `open(_:)`.
+    func openSongAlbum(_ song: FoundSong, _ album: SongAlbum, get: Bool = false) {
         askingHeld?.cancel()
         let key = Self.songAlbumKey(song, album)
         let index = ownedIndex
@@ -428,7 +444,7 @@ final class SearchModel {
         let holding = SongSearch.holding(index, album, song, evidence)
         guard reachability.online, let client = server.client else {
             opening = nil
-            navigation.open(.group(GroupRoute(album)))
+            openGroup(GroupRoute(album), get: get)
             return
         }
         if releases.isEmpty, let first = holding.albums.first {
@@ -440,7 +456,7 @@ final class SearchModel {
         if releases.isEmpty && (holding.other.isEmpty || GroupPageModel.isKept(album.id)) {
             // nothing held - or the pressings kept already, and none you hold has the song
             opening = nil
-            navigation.open(.group(GroupRoute(album)))
+            openGroup(GroupRoute(album), get: get)
             return
         }
         opening = key
@@ -466,7 +482,7 @@ final class SearchModel {
             if let id {
                 navigation.open(yours(id))
             } else {
-                navigation.open(.group(GroupRoute(album)))
+                self.openGroup(GroupRoute(album), get: get)
             }
         }
     }
