@@ -1,19 +1,21 @@
 """
 After a Get, the page stays (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)"; deadwax-plans/u8-build.md
-"Q20 answered: James chose B1", the spec - James, 5 Dec: "Stay on the page" - and "U8e's fix round, as ruled after the
-review of fe9db434"):
+"Q20 answered: James chose B1", the spec - James, 5 Dec: "Stay on the page" - "U8e's fix round, as ruled after the
+review of fe9db434" and "U8e's second fix round, as ruled after the review of 319faa30"):
 
 - A card's Get, a pick made for you or a Join closes Sources - the phone's sheet goes, the Mac's dock Get ends - and
   the album's page stays in front. Nothing moves: no tab, no stack (B1; never B2, the page is never popped or
   replaced). Until U8e both devices showed Requests' root (`showRequestsRoot`), which nothing calls now.
 - (The fix round) A card's Get or a pick is said by the app's notice - PlayerModel.say, the capsule and its one
   announcement - in Core's RequestWords.gotten, the web's words since 2.1.75 (lib/requestsView.ts `gotWords`): the
-  phone's once the sheet has gone, the Mac's as the dock's Get ends. A Join says none: its box has said "Joined - it's
-  in your Requests.".
+  phone's once the sheet has gone, the Mac's as the dock's Get ends. The Mac's Join says nothing after its box's
+  "Joined - it's in your Requests."; (the second fix round) the phone's says those words again once the sheet has gone.
 - (The fix round) A Get deadwax refuses, or that fails (a 409, a 502), says RequestWords.didntStart the same way, from
   the one path where its row turns "didn't start" - wherever the person is, but Requests' root, and never for a manual
-  search's (RequestWords.refusalSaid). On the phone, a refusal landing before the sheet has gone means no "on its way"
-  after it. An unanswered Get says nothing more.
+  search's (RequestWords.refusalSaid). An unanswered Get says nothing more.
+- (The second fix round) What the phone's sheet hands over is held by RequestsModel (Core's SheetHold) until the sheet
+  has gone, and its one line said then: a Get refused during the slide "didn't start" (the notice holding back), else
+  "on its way" - a refusal after that the notice's, as on the Mac. Cleared on reset.
 - The page's line of what deadwax already has is asked again once deadwax has ANSWERED the Get or the Join
   (RequestsModel.downloadsAsked, beside `filed`) - and (the fix round) once a look finds the job of a Get whose answer
   never came - so it says the download is yours; its change is said at low priority, after the notice, never over it.
@@ -102,15 +104,14 @@ def test_the_notice_says_the_webs_words_from_core():
     assert body(words, "public static func refusalSaid(_ album: String, manual: Bool, watching: Watching) -> String? {") == (
         "public static func refusalSaid(_ album: String, manual: Bool, watching: Watching) -> String? { "
         "manual || watching == .requests ? nil : didntStart(album) }")
-    # the same sentence as the web's notice, once main's 2.1.75 is on this branch (lib/requestsView.ts gotWords) - until
-    # then RequestsTests.aGetSaysTheAlbumIsOnItsWayAndInRequests holds the words as main has them at dc2b1638
-    web = (REPO / "ui" / "src" / "lib" / "requestsView.ts").read_text(encoding="utf-8")
-    if "export function gotWords(" in web:
-        assert "is on its way - it's in Requests`" in web and "\"It's on its way - it's in Requests\"" in web
-    # both devices say "on its way" with Core's word, a refusal only RequestsModel says, and nothing else says either
-    assert using("RequestWords.gotten(") == sorted([GROUP, MAC_TAB])
+    # the Mac says "on its way" with Core's word, a refusal only RequestsModel says, and nothing else in the app says
+    # either - (the second fix round) the phone's sheet's line is Core's SheetHold.gone, which says both
+    assert using("RequestWords.gotten(") == [MAC_TAB]
     assert using("RequestWords.refusalSaid(") == [MODEL]
     assert using("RequestWords.didntStart(") == []
+    hold = worded("RequestOverlays.swift", CORE)
+    assert ("case .get(let row, let album): return refused(row) ? RequestWords.didntStart(album) : "
+            "RequestWords.gotten(album) case .joined: return StoreWords.joined") in hold
 
 
 def web_function(text: str, name: str) -> str:
@@ -119,17 +120,47 @@ def web_function(text: str, name: str) -> str:
     return text[start:text.index("\n}\n", start) + 2]
 
 
-def test_the_refusal_words_are_the_webs_character_for_character():
-    """main's 2.1.77 (e1d6de44) says the same line on the web (lib/requestsView.ts `notStartedWords`): held to it here
-    once it is on this branch - until then this skips, and RequestsTests.aRefusedGetSaysItDidntStartAndWhereToLook holds
-    the words as main has them."""
+def branch_version() -> tuple[int, int, int]:
+    """This branch's version (src/__init__.py `__version__`): main's, as last merged here."""
+    found = re.search(r'^__version__ = "(\d+)\.(\d+)\.(\d+)', (REPO / "src" / "__init__.py").read_text(encoding="utf-8"),
+                      re.M)
+    assert found, "src/__init__.py's __version__"
+    return (int(found[1]), int(found[2]), int(found[3]))
+
+
+def web_words(name: str, since: tuple[int, int, int]) -> str:
+    """(The second fix round) The web's `name` (lib/requestsView.ts) once main's `since` is merged into this branch -
+    keyed on the version, not on finding it, so a rename on main fails here and never skips. Before `since`: a skip,
+    the words held by Core's own tests."""
+    if branch_version() < since:
+        pytest.skip(f"main's {'.'.join(map(str, since))} ({name}) isn't merged into this branch yet")
     web = (REPO / "ui" / "src" / "lib" / "requestsView.ts").read_text(encoding="utf-8")
-    if "export function notStartedWords(" not in web:
-        pytest.skip("main's 2.1.77 (notStartedWords) isn't merged into this branch yet")
-    said = web_function(web, "notStartedWords")
+    assert f"export function {name}(" in web, f"main's {name} is gone from lib/requestsView.ts - follow it, don't skip"
+    return web_function(web, name)
+
+
+def assert_got_words(said: str) -> None:
+    # the title trimmed, then the same two sentences as Core's gotten
+    assert "const title = album.trim()" in said
+    assert "return title ? `${title} is on its way - it's in Requests` : \"It's on its way - it's in Requests\"" in said
+
+
+def assert_not_started_words(said: str) -> None:
     # the title trimmed, then the same two sentences as Core's didntStart
     assert "const title = album.trim()" in said
     assert "return title ? `${title} didn't start - see Requests` : \"It didn't start - see Requests\"" in said
+
+
+def test_the_on_its_way_words_are_the_webs_character_for_character():
+    """main's 2.1.75 says "on its way" on the web (lib/requestsView.ts `gotWords`): held to it here once merged - until
+    then RequestsTests.aGetSaysTheAlbumIsOnItsWayAndInRequests holds the words as main has them."""
+    assert_got_words(web_words("gotWords", (2, 1, 75)))
+
+
+def test_the_refusal_words_are_the_webs_character_for_character():
+    """main's 2.1.77 (e1d6de44) says the same line on the web (lib/requestsView.ts `notStartedWords`): held to it here
+    once merged - until then RequestsTests.aRefusedGetSaysItDidntStartAndWhereToLook holds the words as main has them."""
+    assert_not_started_words(web_words("notStartedWords", (2, 1, 77)))
 
 
 def test_the_notice_is_the_players_own_say_and_the_player_is_as_it_was():
@@ -139,7 +170,7 @@ def test_the_notice_is_the_players_own_say_and_the_player_is_as_it_was():
     assert body(player, "func say(_ words: String) {") == (
         "func say(_ words: String) { noticeShown += 1 let shown = noticeShown notice = words Notice.announce(words) "
         "Task { try? await Task.sleep(for: .seconds(Notice.seconds)) if shown == noticeShown { notice = nil } } }")
-    # the phone's after the sheet, the Mac's as the dock's Get ends, a refusal's through RequestsModel's hook
+    # the phone's once the sheet has gone, the Mac's as the dock's Get ends, a refusal's through RequestsModel's hook
     assert code(GROUP).count("player.say(") == 1 and code(MAC_TAB).count("player.say(") == 1
     assert "requests.notice = { [weak player] (words: String) -> Void in player?.say(words) }" in code(APP_ROOT)
     model = code(MODEL)
@@ -155,18 +186,18 @@ def test_the_notice_is_the_players_own_say_and_the_player_is_as_it_was():
 
 def test_the_phones_sheet_goes_and_the_page_stays_in_front():
     view = code(GROUP)
-    # the Sources sheet's hand-overs: only while it still shows this Get - a Join's closes it and says nothing; a card's
-    # Get's or a pick's keeps the words, and the Get's row, for once it has gone
-    assert ("SourcesSheet(request: request, onJoined: { guard getting?.id == request.id else { return } getting = nil }) "
-            "{ guard getting?.id == request.id else { return } "
-            "queued = Gotten(words: RequestWords.gotten(request.release.album), row: requests.lastAsked) "
+    # the Sources sheet's hand-overs: only while it still shows this Get - (the second fix round) a Join, or a card's
+    # Get's or a pick's row with its album, held by RequestsModel until the sheet has gone
+    assert ("SourcesSheet(request: request, onJoined: { guard getting?.id == request.id else { return } "
+            "requests.holdJoin() getting = nil }) "
+            "{ guard getting?.id == request.id else { return } requests.holdGet(request.release.album) "
             "getting = nil }") in view
-    assert "@State private var queued: Gotten?" in view
-    assert "private struct Gotten { let words: String let row: String? }" in view
-    # once it has gone: the notice, unless the Get was refused meanwhile - and nothing moved: no tab, no stack
+    # nothing of it kept on the page, where a reset couldn't clear it
+    for kept in ("queued", "Gotten", "lastAsked", "requests.refused("):
+        assert kept not in view, kept
+    # once it has gone: its one line, by the notice - and nothing moved: no tab, no stack
     dismissed = after(view, "}), onDismiss: {")
-    assert dismissed == ("{ guard let gotten = queued else { return } queued = nil "
-                         "if let row = gotten.row, requests.refused(row) { return } player.say(gotten.words) }")
+    assert dismissed == "{ if let line = requests.sheetGone() { player.say(line) } }"
     assert "navigation" not in dismissed
     assert "showRequestsRoot" not in view
 
@@ -187,7 +218,8 @@ def test_the_macs_dock_get_ends_and_the_page_stays_in_front():
 
 
 def test_a_join_from_choose_a_source_says_no_on_its_way():
-    """(The fix round, finding 3) Its box's "Joined - it's in your Requests." is the confirmation."""
+    """(The fix round, finding 3) Its box's "Joined - it's in your Requests." is the confirmation - (the second fix
+    round) on the phone said again by the notice once the sheet has gone; on the Mac, its box's alone."""
     page = code(SHEET)
     join = body(page, "private func join(_ jobId: Int, release: GetRelease) async throws {")
     assert join.endswith("(onJoined ?? onQueued)() }")
@@ -197,13 +229,20 @@ def test_a_join_from_choose_a_source_says_no_on_its_way():
     assert "onQueued()" in get and "onJoined" not in get
     assert "var onJoined: (() -> Void)? = nil" in page and page.count("var onJoined: (() -> Void)? = nil") == 2
     assert "SourcesPage(request: request, pushed: false, onJoined: onJoined, onQueued: onQueued)" in page
-    # the openers' Joins: no words kept, no notice
+    # the phone's Join held, its line its box's words (Core's SheetHold.gone) - never "on its way" - once the sheet has
+    # gone; the Mac's says nothing after its box
     view = code(GROUP)
     joined = after(view, "SourcesSheet(request: request, onJoined: {")
-    assert "queued" not in joined and "RequestWords" not in joined and "say" not in joined
+    assert joined == "{ guard getting?.id == request.id else { return } requests.holdJoin() getting = nil }"
+    assert "func holdJoin() { held.hold(.joined) }" in code(MODEL)
+    assert 'public static let joined = "Joined - it\'s in your Requests."' in worded("StoreLine.swift", CORE)
     tab = code(MAC_TAB)
     joined = after(tab, "kept: get.choices, onJoined: {")
     assert joined == "{ navigation.sourcesQueued(get.request.id) }"
+    # the box's own words as they were: said as the Join lands, on both (not skipped as the phone's sheet goes - that
+    # needs the hand-over known in the box's button, StoreActionButton, whose act returns nothing)
+    box = code("Get/StoreLineView.swift")
+    assert "try await act() phase = .done Notice.announce(words.done)" in box
 
 
 def test_nothing_shows_requests_after_a_get_anywhere():
@@ -239,27 +278,50 @@ def test_a_refusal_is_said_once_where_its_row_turns_didnt_start_and_a_success_ne
         " let words = ErrorWords.of(error, admin: true, service: .downloads, failed: RequestWords.enqueueBroke) "
         "self.overlays = self.overlays.settlePending(key, .refused(error: words.text, detail: words.detail)) "
         "self.redraw() let said = RequestWords.refusalSaid(body.release.album, manual: body.release.manual, "
-        "watching: self.watching) if let said { self.notice?(said) } }")
+        "watching: self.watching) if let said, self.held.saysRefusalNow(key) { self.notice?(said) } }")
     # said once: the one call in the model, and "on its way" never from it
     assert model.count("notice?(") == 1 and "RequestWords.gotten" not in model
 
 
-def test_the_phone_never_says_on_its_way_after_a_refusal_already_said():
-    """A 409 can land before the phone's sheet has gone: its notice said, the sheet's going then says nothing."""
+def test_the_phones_sheet_holds_its_get_until_it_has_gone():
+    """(The second fix round) A 409 usually lands inside the phone's sheet's slide, where VoiceOver's focus moving
+    would cut a line off: the Get the sheet handed over is held (RequestsModel.held, Core's SheetHold), the refusal's
+    notice holds back for its row, and once the sheet has gone its one line is said - "didn't start" if refused by
+    then, else "on its way". The orders themselves are GetTests' (linesOfOneGet)."""
     model = code(MODEL)
     enqueue = body(model, "func enqueue(_ body: EnqueueBody) -> Bool {")
     assert ('pendingKeys += 1 let key = "' in enqueue
             and enqueue.index("let key =") < enqueue.index("lastAsked = key") < enqueue.index("withPending("))
     assert "@ObservationIgnored private(set) var lastAsked: String?" in model
-    assert "func refused(_ key: String) -> Bool { overlays.refused(key) }" in model
-    assert "pendingKeys = 0 lastAsked = nil" in body(model, "func reset() {")
+    assert "@ObservationIgnored private(set) var held = SheetHold()" in model
+    assert body(model, "func holdGet(_ album: String) {") == (
+        "func holdGet(_ album: String) { guard let lastAsked else { return } "
+        "held.hold(.get(row: lastAsked, album: album)) }")
+    assert body(model, "func sheetGone() -> String? {") == (
+        "func sheetGone() -> String? { held.gone(refused: { (key: String) -> Bool in self.overlays.refused(key) }) }")
+    # cleared on reset: a held Get's row can't match a new row's key once pendingKeys restarts
+    assert "pendingKeys = 0 lastAsked = nil held = SheetHold()" in body(model, "func reset() {")
+    # held, let go and read nowhere else
+    assert model.count("held.hold(") == 2 and model.count("held.gone(") == 1 and model.count("held = SheetHold()") == 2
+    assert model.count("held.saysRefusalNow(") == 1
+    assert "func refused(" not in model
+    for name in ("holdGet(", "holdJoin()", "sheetGone()"):
+        assert using(name) == sorted([GROUP, MODEL]), name
     core = code("RequestOverlays.swift", CORE)
     assert body(core, "public func refused(_ key: String) -> Bool {") == (
         "public func refused(_ key: String) -> Bool { "
         "pending.contains { $0.key == key && $0.error != nil && !$0.mayHaveStarted } }")
+    assert body(core, "public func saysRefusalNow(_ key: String) -> Bool {") == (
+        "public func saysRefusalNow(_ key: String) -> Bool { if case .get(let row, _) = handed { return row != key } "
+        "return true }")
+    assert body(core, "public mutating func gone(refused: (String) -> Bool) -> String? {").startswith(
+        "public mutating func gone(refused: (String) -> Bool) -> String? { guard let handed else { return nil } "
+        "self.handed = nil switch handed {")
     # the Get's row is the one its own tap laid down: onQueued comes in the same tap, nothing awaited between
     get = body(code(SHEET), "private func get(_ candidate: Candidate, release: GetRelease, shown: [Candidate]) -> Bool {")
     assert "await" not in get and get.index("requests.enqueue(") < get.index("onQueued()")
+    # the Mac's dock has no slide, and holds nothing
+    assert "hold" not in code(MAC_TAB) and "hold" not in body(code(ROUTES), "func sourcesQueued(_ id: Int) -> Bool {")
 
 
 # ----------------------------------------------------------------------------- the line says it's yours
@@ -325,5 +387,5 @@ def test_a_manual_search_is_as_it_was():
     assert "SourcesSheet(request: request) { guard getting?.id == request.id else { return } getting = nil }" in mac
     for text in (screen, form, mac):
         for new in ("RequestWords.gotten", "didntStart", "refusalSaid", "downloadsAsked", "Notice.announce", "onJoined",
-                    "player.say", "lastAsked"):
+                    "player.say", "lastAsked", "holdGet", "holdJoin", "sheetGone", "SheetHold"):
             assert new not in text, new

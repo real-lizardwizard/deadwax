@@ -37,9 +37,11 @@ import SwiftUI
 /// tap, and the line is asked again once deadwax has answered (RequestsModel.downloadsAsked), so it says the download
 /// is yours. Until U8e it showed Requests' root. (U8e's fix round) A card's Get or a pick is said by the app's notice
 /// once the sheet has gone - "Dummy is on its way - it's in Requests" (RequestWords.gotten, PlayerModel.say: the capsule
-/// and its one announcement); a Join says nothing more than its box's "Joined - it's in your Requests."; and the line's
-/// change is said at low priority, after the notice, never cutting it off. A Get deadwax refuses says so the same way,
-/// from RequestsModel (RequestWords.didntStart).
+/// and its one announcement) - and the line's change is said at low priority, after the notice, never cutting it off.
+/// (U8e's second fix round) What the sheet handed over is held by RequestsModel until it has gone (`held`), and its one
+/// line said then (`sheetGone`): a Get deadwax refused during the slide "Dummy didn't start - see Requests"
+/// (RequestWords.didntStart) and no "on its way"; a Join its box's "Joined - it's in your Requests.". A Get refused
+/// after the sheet has gone is said by RequestsModel's notice, after "on its way", as on the Mac.
 ///
 /// (Phase 6, slice 3 - 2.11) In the line's box: **Join this download** under a download somebody else asked for -
 /// only with Get albums, as the web's page gives `onJoin` only then (without it, the box says nothing of joining) -
@@ -74,7 +76,7 @@ struct GroupView<Desk: View>: View {
     @Environment(RequestsModel.self) private var requests
     @Environment(GetSettingsModel.self) private var getSettings
     @Environment(LibraryModel.self) private var library
-    /// (U8e's fix round) The app's notice (`say`), for a card's Get or a pick once the sheet has gone.
+    /// (U8e's fix round) The app's notice (`say`), for what the sheet handed over once it has gone.
     @Environment(PlayerModel.self) private var player
     @Environment(\.scenePhase) private var scenePhase
     /// (R7's review) The facts line's lines: two held, and as many as it takes at the accessibility sizes.
@@ -89,9 +91,6 @@ struct GroupView<Desk: View>: View {
     @State private var store: StoreSaid?
     /// The Get whose Sources sheet is up (the phone's).
     @State private var getting: GetRequest?
-    /// (U8e) A download was asked for from the sheet - (U8e's fix round) a card's Get or a pick, never a Join: what the
-    /// notice says once it has gone (RequestWords.gotten), the page staying in front.
-    @State private var queued: Gotten?
     /// (Slice 3) One more for every Join or Add answered from the line: the store asked again.
     @State private var changed = 0
 
@@ -173,24 +172,23 @@ struct GroupView<Desk: View>: View {
             getting = next
         }), onDismiss: {
             // (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)"; James: "Stay on the page") a download
-            // asked for: the page stays in front and nothing moves - (U8e's fix round) the notice says it's on its way and
-            // in Requests once the sheet has gone (App.tsx `gotten` since 2.1.75); the line asks the store again once
-            // deadwax has answered. A Get refused before the sheet had gone has had its own notice: never "on its way"
-            // after it
-            guard let gotten = queued else { return }
-            queued = nil
-            if let row = gotten.row, requests.refused(row) { return }
-            player.say(gotten.words)
+            // asked for: the page stays in front and nothing moves - (U8e's fix round) the notice says it once the sheet
+            // has gone (App.tsx `gotten` since 2.1.75); the line asks the store again once deadwax has answered. (U8e's
+            // second fix round) What the sheet handed over, held until now: its one line - "didn't start" for a Get
+            // refused during the slide, else "on its way"; a Join's own words
+            if let line = requests.sheetGone() { player.say(line) }
         }) { (request: GetRequest) in
             SourcesSheet(request: request, onJoined: {
-                // (U8e's fix round) a Join: the sheet goes as after a Get, saying nothing more - its box has said
-                // "Joined - it's in your Requests." - and only while it still shows this Get
+                // (U8e's second fix round) a Join: the sheet goes as after a Get, its box's words held until it has
+                // gone - only while it still shows this Get
                 guard getting?.id == request.id else { return }
+                requests.holdJoin()
                 getting = nil
             }) {
-                // a card's Get or a pick - only while the sheet still shows this Get; its row is the one just laid down
+                // a card's Get or a pick - only while the sheet still shows this Get: the row just laid down held until
+                // the sheet has gone
                 guard getting?.id == request.id else { return }
-                queued = Gotten(words: RequestWords.gotten(request.release.album), row: requests.lastAsked)
+                requests.holdGet(request.release.album)
                 getting = nil
             }
             .macSheet()
@@ -257,13 +255,6 @@ struct GroupView<Desk: View>: View {
     /// (Phase 6) The store line may be asked: the page shown, the Sources sheet closed, the app in front.
     private var storeShown: Bool {
         isShown && getting == nil && scenePhase == .active
-    }
-
-    /// (U8e's fix round) A card's Get or a pick from the sheet: what the notice says once it has gone, and the Get's row in
-    /// Requests (RequestsModel.lastAsked) - refused by then, nothing.
-    private struct Gotten {
-        let words: String
-        let row: String?
     }
 
     /// What the store line is asked again on.

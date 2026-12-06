@@ -279,6 +279,76 @@ import Testing
         #expect(!asking.stoppedWaiting("pending-1").refused("pending-1"))
     }
 
+    /// (U8e's second fix round) One card's Get on the phone, its sheet handing it over: every line said of it, in order -
+    /// the refusal landing before the sheet has gone (`before`), after it, or never - as RequestsModel says them: the
+    /// refusal's notice when the hold lets it (`saysRefusalNow`), the sheet's one line once it has gone (`gone`).
+    private static func linesOfOneGet(refused before: Bool?) -> [String] {
+        let asking = RequestOverlays.none.withPending(Self.asked)
+        var overlays = asking
+        var hold = SheetHold()
+        var said: [String] = []
+        hold.hold(.get(row: "pending-1", album: "Third"))
+        func refusal() {
+            overlays = asking.settlePending("pending-1", .refused(error: "It's already downloading.", detail: nil))
+            if hold.saysRefusalNow("pending-1") { said.append(RequestWords.didntStart("Third")) }
+        }
+        if before == true { refusal() }
+        if let line = hold.gone(refused: { (key: String) -> Bool in overlays.refused(key) }) { said.append(line) }
+        if before == false { refusal() }
+        return said
+    }
+
+    /// (U8e's second fix round) Refused before the sheet has gone - the usual way, a 409 landing inside its slide: the
+    /// notice holds back, and the sheet's one line, once it has gone, is "didn't start" - never "on its way".
+    @Test func aGetRefusedBeforeTheSheetHasGoneIsSaidOnceItHas() {
+        #expect(Self.linesOfOneGet(refused: true) == ["Third didn't start - see Requests"])
+    }
+
+    /// (U8e's second fix round) Refused after the sheet has gone: "on its way" was its line, and the notice says the
+    /// refusal after it, as on the Mac and the web. Never refused: "on its way" alone.
+    @Test func aGetRefusedAfterTheSheetHasGoneIsTheNoticesAfterOnItsWay() {
+        #expect(Self.linesOfOneGet(refused: false)
+                == ["Third is on its way - it's in Requests", "Third didn't start - see Requests"])
+        #expect(Self.linesOfOneGet(refused: nil) == ["Third is on its way - it's in Requests"])
+    }
+
+    /// (U8e's second fix round) For one Get on the phone, whichever comes first: the refusal is said once, never by both
+    /// the notice and the sheet's line; the sheet says one line, once; and "on its way" never follows "didn't start".
+    @Test func oneGetOnThePhoneNeverHearsBothFromTheSheetOrTheRefusalTwice() {
+        for before in [true, false] {
+            let said = Self.linesOfOneGet(refused: before)
+            #expect(said.filter { $0 == RequestWords.didntStart("Third") }.count == 1)
+            #expect(said.filter { $0 == RequestWords.gotten("Third") }.count == (before ? 0 : 1))
+            #expect(said.last == RequestWords.didntStart("Third"))
+        }
+        // the sheet's line is said once: gone again, nothing
+        var hold = SheetHold()
+        hold.hold(.get(row: "pending-1", album: "Third"))
+        #expect(hold.gone(refused: { (_: String) -> Bool in true }) == "Third didn't start - see Requests")
+        #expect(hold.gone(refused: { (_: String) -> Bool in true }) == nil)
+        #expect(hold == SheetHold())
+        // another Get's refusal is said now; an unanswered Get, not refused, goes on its way
+        hold.hold(.get(row: "pending-1", album: "Third"))
+        #expect(hold.saysRefusalNow("pending-2"))
+        let waiting = RequestOverlays.none.withPending(Self.asked).stoppedWaiting("pending-1")
+        #expect(hold.gone(refused: { (key: String) -> Bool in waiting.refused(key) })
+                == "Third is on its way - it's in Requests")
+        // nothing held - the Mac, a sheet closed with nothing asked, or a reset since - says nothing and holds nothing back
+        var none = SheetHold()
+        #expect(none.saysRefusalNow("pending-1"))
+        #expect(none.gone(refused: { (_: String) -> Bool in true }) == nil)
+    }
+
+    /// (U8e's second fix round) A Join from Choose a Source on the phone: its box's own words once the sheet has gone -
+    /// never "on its way" - and it holds back no refusal.
+    @Test func aJoinFromTheSheetIsSaidInItsBoxsWordsOnceItHasGone() {
+        var hold = SheetHold()
+        hold.hold(.joined)
+        #expect(hold.saysRefusalNow("pending-1"))
+        #expect(hold.gone(refused: { (_: String) -> Bool in true }) == "Joined - it's in your Requests.")
+        #expect(hold.gone(refused: { (_: String) -> Bool in true }) == nil)
+    }
+
     @Test func aGetWhoseAnswerNeverCameStaysStartingAndIsLookedFor() {
         let waiting = RequestOverlays.none.withPending(Self.asked).stoppedWaiting("pending-1")
         #expect(waiting.pending.first?.unanswered == true && waiting.pending.first?.error == nil)

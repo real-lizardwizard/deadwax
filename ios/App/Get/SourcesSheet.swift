@@ -66,7 +66,8 @@ struct GetRequest: Identifiable {
 /// - (Slice 3) JOIN AND ADD, in the store's box: a download somebody else asked for, judged against your floor, is
 ///   yours to join (Join this download - with Get albums, which the sheet needs to open at all), and joining closes the
 ///   sheet as a Get does, only while the sheet still shows the Get that joined - (U8e's fix round) through `onJoined`
-///   where the opener gives one, so it says nothing after the box's own words; a pressing the store holds that
+///   where the opener gives one, so no "on its way" follows the box's own words ((U8e's second fix round) the phone's
+///   album page says those words again once the sheet has gone); a pressing the store holds that
 ///   isn't yours is added from the box (Add to my library), which then says it's yours (StoreLine.addedStatus) and
 ///   tells your library and Search's marks.
 ///
@@ -113,7 +114,8 @@ struct SourcesPage: View {
     /// and never lets it go itself. nil: a sheet's page, its chips its own.
     var kept: SourcesChoices? = nil
     /// (U8e's fix round) A Join from the box: the sheet goes as after a Get, the box having said "Joined - it's in your
-    /// Requests." - nil (a manual search's): `onQueued`, as it always was.
+    /// Requests." ((U8e's second fix round) and the phone's album page saying it again once the sheet has gone) - nil (a
+    /// manual search's): `onQueued`, as it always was.
     var onJoined: (() -> Void)? = nil
     /// A download asked for - a card's Get or a pick: the sheet goes - (U8e) the page that opened it staying in front, or
     /// Requests, a manual search's, already showing. A Join too, where the opener gives no `onJoined`.
