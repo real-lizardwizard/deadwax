@@ -136,6 +136,24 @@ import Testing
         #expect(!MacDock.getStands(asked: nil, chosen: nil) && !MacDock.getStands(asked: nil, chosen: "re-1997"))
     }
 
+    /// (U8b) Another pressing chosen on its page: the dock's Get follows it, run again in place; with none chosen it
+    /// ends, as before; for the pressing it was asked for it stands. A Get asked for no pressing never follows one.
+    @Test func theDocksGetFollowsAnotherPressingAndEndsWithNone() {
+        #expect(MacDock.afterPressing(asked: "re-1997", chosen: "re-1997") == .stands)
+        #expect(MacDock.afterPressing(asked: "re-1997", chosen: "re-2008") == .follows, "another pressing chosen")
+        #expect(MacDock.afterPressing(asked: "re-2008", chosen: "re-1997") == .follows, "and back again")
+        #expect(MacDock.afterPressing(asked: "re-1997", chosen: nil) == .ends, "none chosen: the pressings asked again")
+        #expect(MacDock.afterPressing(asked: nil, chosen: "re-1997") == .ends, "a Get for no pressing follows none")
+        #expect(MacDock.afterPressing(asked: nil, chosen: nil) == .ends)
+        // it stands exactly where getStands does, so a Get that follows is never the old pressing's
+        for asked in ["re-1997", nil] as [String?] {
+            for chosen in ["re-1997", "re-2008", nil] as [String?] {
+                #expect((MacDock.afterPressing(asked: asked, chosen: chosen) == .stands)
+                        == MacDock.getStands(asked: asked, chosen: chosen))
+            }
+        }
+    }
+
     @Test func escapeClosesThePanelAfterAFieldAndASelectionAndBeforeThePage() {
         for shown in Self.every {
             for selected in [false, true] {

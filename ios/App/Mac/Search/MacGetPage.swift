@@ -6,13 +6,18 @@ import SwiftUI
 /// model and every load, store ask, pick and announcement, and hands this its actions (GroupDesk) - so the Mac draws and
 /// does nothing the phone's page doesn't.
 ///
-/// - The toolbar (.bar): **Get the album** (the accent's), the groove, Pressing and the chosen pressing's pop-up
-///   (today's picker, as on the phone), how many pressings there are, then **Open artist** at its end when the credit
-///   leads anywhere. Get the album opens Choose a source in the side panel's Sources tab, beside the page
-///   (AppNavigation.getSources); the tab closes when this page leaves the front. Should it not fit (a long pressing
-///   beside the side panel), it folds: Get the album, the pressing's pop-up and Open artist. The drawing's ‹ Search is
-///   the window's own back. (Pins, 27 Nov) **Pin** last, as the album's: the pressing shown, keyed on its release until
-///   the album is in the library - "Pinned" and lit once pinned (MacPinButton).
+/// - The toolbar (.bar): **Get the album** (the accent's), the groove, Pressing and the chosen pressing's pop-up, how
+///   many pressings there are, then **Open artist** at its end when the credit leads anywhere. (U8b - notes/ios.md
+///   "The Mac's pressing pull-down, and Sources run again in place (U8b)") The pop-up is a pull-down, a menu where it
+///   was the picker's sheet (`pressingMenu`): the pressings the page shows, the chosen one ticked, each on one line
+///   with its note or held mark after " - "; "N More Pressings with the Usual Tracklist", opening to those; a line;
+///   and **All Pressings…**, the picker's sheet as before (the phone's Pressing row still opens it). A pressing chosen
+///   with the dock's Get open runs Sources again for it in place (AppNavigation.pressingChosen). Get the album opens
+///   Choose a source in the side panel's Sources tab, beside the page (AppNavigation.getSources); the tab closes when
+///   this page leaves the front. Should it not fit (a long pressing beside the side panel), it folds: Get the album,
+///   the pressing's pop-up and Open artist. The drawing's ‹ Search is the window's own back. (Pins, 27 Nov) **Pin**
+///   last, as the album's: the pressing shown, keyed on its release until the album is in the library - "Pinned" and
+///   lit once pinned (MacPinButton).
 /// - The hero: the cover (132), the title (.h1), the credit in the accent - a link to its page - the meta line (the
 ///   maybe dashed), the chosen pressing's facts in the readout face, the maybe in words, GET_OFF without Get albums, and
 ///   the store line (Join and Add in its box) - or why there is no Get while deadwax can't be reached.
@@ -125,17 +130,7 @@ struct MacGetPage: View {
                         .fixedSize()
                         .accessibilityHidden(true)
                 }
-                Button(action: desk.pick) {
-                    HStack(spacing: 6) {
-                        Text(view.chosen?.label ?? "")
-                            .lineLimit(1)
-                        DWCaret(colour: DWPalette.t2)
-                    }
-                }
-                .buttonStyle(DWButtonStyle())
-                .help(view.chosen?.facts ?? "")
-                .accessibilityLabel("\(Pressings.picker), \(view.chosen?.label ?? "")")
-                .accessibilityHint(view.chosen?.facts ?? "")
+                pressingMenu(view)
                 if fit == .full, desk.pressings > 1 {
                     DWChip(words: GetPageWords.pressings(desk.pressings))
                         .fixedSize()
@@ -150,6 +145,35 @@ struct MacGetPage: View {
             // (Pins) Pin, or Pinned lit - the phone's Get pins the same (GroupView's bar)
             MacPinButton(target: PinTarget.release(page.chosenId, title: page.title, artist: page.artist))
         }
+    }
+
+    /// (U8b) Pressing ▾, a pull-down (DWPopUp - a menu, never a sheet): the pressings the page shows as a picker, the
+    /// chosen one ticked; those with the usual tracklist folded under their own submenu; a line; All Pressings…, the
+    /// picker's sheet (Q8). Each item one line, the label then its note or held mark (Pressings.menuItem) - a menu
+    /// item's second line may not draw on Catalyst. A choice is the sheet's (GroupDesk.choose, GroupView's `choose`).
+    private func pressingMenu(_ view: PressingsView) -> some View {
+        DWPopUp(words: view.chosen?.label ?? "") {
+            Picker(Pressings.picker, selection: Binding(get: { view.chosenId ?? "" },
+                                                        set: { (id: String) -> Void in desk.choose(id) })) {
+                ForEach(view.shown) { (row: PressingChoice) in
+                    Text(Pressings.menuItem(row)).tag(row.id)
+                }
+            }
+            .pickerStyle(.inline)
+            if !view.more.isEmpty {
+                Menu(Pressings.moreWords(view.more.count).titled) {
+                    ForEach(view.more) { (row: PressingChoice) in
+                        Button(Pressings.menuItem(row)) { desk.choose(row.id) }
+                    }
+                }
+            }
+            Divider()
+            Button(Pressings.allPressings.titled, action: desk.pick)
+        }
+        .help(view.chosen?.facts ?? "")
+        .accessibilityLabel(Pressings.picker)
+        .accessibilityValue(view.chosen?.label ?? "")
+        .accessibilityHint(view.chosen?.facts ?? "")
     }
 
     // MARK: the hero

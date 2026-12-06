@@ -37064,3 +37064,154 @@ above), one commit on 5327229d. The review found no code bug; it found the box's
   Join (an Add's or a Get's box silent).
 - Not seen on a device: VoiceOver on a phone hearing a Join's words once, after the sheet. Check 1022 is what the
   phones answer.
+
+## The Mac's pressing pull-down, and Sources run again in place (U8b) (6 Dec)
+
+deadwax-plans/u8-build.md, "U8b's start, as ruled after U8e's green (App Design, 6 Dec)" - the spec, winning over
+everything above it - with Item 2 and App Design's answers Q7 to Q11, built on 79624d41 (U8e merged into ios). The
+audit's "+2 in a modal sheet, and +1 because changing pressing ends the open search": on the Mac the Pressing ▾ opened
+the picker's sheet, and a pressing chosen with the dock's Get open ended that Get (R7's review), so Get the Album had to
+be clicked again. No server change, no route. The checks are docs/ios.md's "Choosing a pressing on the Mac
+(1023-1029)".
+
+### What it does
+
+- **The pull-down (Q7).** MacGetPage's toolbar draws `pressingMenu(view)` where the Button that opened the sheet was,
+  in both fits: a DWPopUp (SwiftUI's Menu with the look's button for its face, as every other pop-up on the Mac) whose
+  items are an inline Picker over `view.shown` - its selection the page's `chosenId`, so the chosen one is ticked -
+  then, when `view.more` isn't empty, a Menu titled `Pressings.moreWords(view.more.count).titled` ("4 More Pressings
+  with the Usual Tracklist") with a Button for each of those, then a Divider and **All Pressings…**. Each item is one
+  line, Core's `Pressings.menuItem`: the label, then " - " and the note ("+1 bonus track: Polyethylene", "Same
+  tracklist as the usual one") or, for one held, its held mark ("In your library", "In the collection") in the note's
+  place - Q7's "its note or held mark" read as one or the other, so the item stays one short line (the sheet's row
+  draws both, the note and under it the mark, and still does behind All Pressings…); nothing after it, the label
+  alone. A menu item's second line may not draw on Catalyst, hence one line. The chosen pressing is never in `more`
+  (PressingsView), so the submenu needs no tick. VoiceOver: label "Pressing", value the chosen label, hint its facts
+  (the old button said both in its label); `.help` the facts, as before.
+- **All Pressings… (Q8)** is GroupDesk's `pick` - `picking = true`, GroupView's own `.appSheet(isPresented: $picking)`
+  with PressingPickerSheet, untouched. The phone's Pressing row opens it as before.
+- **One pick rule.** The sheet's closure kept a pick as
+  `model.picked = route.song.isEmpty && id == view.defaultId ? nil : id`; that is now GroupView's `choose(_:in:)`,
+  the sheet's closure calling it and GroupDesk's new `choose` handing it to the menu (built in the Mac's branch, with
+  the `page.view` the toolbar drew). Nowhere else sets `model.picked`.
+- **Core's rule (Q9-Q11).** `MacDock.afterPressing(asked:chosen:)` beside `getStands`: `.stands` while the pressing
+  asked is still chosen, `.follows` for another pressing, `.ends` with none chosen or a Get asked for no pressing.
+- **Sources run again in place (Q9).** GroupView's `.onChange(of: page.chosenId)` calls
+  `navigation.pressingChosen(chosen, on: route) { rerun(self.page) }`. AppNavigation.pressingChosen: no dock Get for
+  this page - nothing (the pull-down changes the page only, Q11). `.stands`: nothing. `.ends`: `endSources()`, as
+  before. `.follows`: the closure's request, only if it is a re-run for exactly the pressing chosen (else the Get ends); then
+  the old Get's search is CLOSED FIRST - `SourcesSearch.download()` refuses once closed, so an old card's Get can never
+  enqueue, and its `onQueued`'s `sourcesQueued(id)` no longer matches the dock's Get's id either - and then
+  `macSources = MacSourcesGet(page:request:choices: get.choices)`. MacSourcesGet gained an init taking `choices`
+  (defaulting to a new SourcesChoices, so `getSources` is as it was). The chips, whether one was tapped (`touched`),
+  the sort and Sample Rate's floor are SourcesChoices' and so carried over; words edited in Search Again are the old
+  SourcesSearch's and its page's `again` state, both gone with them. MacSourcesTab is keyed `.id(get.request.id)`, so
+  Sources showing draws a page afresh, whose onAppear finds `model.search == nil` and begins.
+- **A re-run (Q10).** `GetRequest.kind` (`.get` or `.rerun`, a `var` defaulting to `.get`, so the memberwise init's
+  every existing caller - both GroupView's Get, the manual searches' - is as before). SourcesPage's onAppear makes the
+  chips the floor only `if request.kind == .get`; `begin` passes a Picking only for a Get (`request.kind != .get ? nil :
+  SourcesSearch.Picking(...)`), so a re-run never picks - nor does its Try again, nor its search run again as deadwax
+  comes back (`rerunOnReturn` starts with the Picking it was given). The floor's word landing late still re-makes
+  untouched chips, as it did, and `touched` came over with them. GroupView's `rerun(_:)` builds the request as `get`
+  does - a new number, the release, the subtitle naming the pressing, a SourcesSearch of its own - with `kind:
+  .rerun`, and does nothing else: no `getStarted` (U8a's wish is neither spent nor set), nothing said, nothing asked
+  of Requests (`downloadsAsked` moves only for an answered Get or Join - U8e), no `getSources`/`showPanel`. Its body is
+  inside `if Platform.mac { … }`; on the phone it is `return nil`. `get` itself is untouched.
+- **Hidden, or closed (Q11).** pressingChosen never shows the panel. Under another tab, Sources' layer is kept
+  (Speed B) only while MacDock.About.sources is what it was - and that includes the Get's id - so the swap lets the
+  hidden layer go; it is made afresh as Sources is clicked, and its search begins then. The brief's "What I couldn't
+  settle" allowed either moment "if it searches once for the new pressing by the time it shows"; it does, and nothing
+  hidden runs or announces meanwhile. The panel put away with Sources showing ends the Get (MacSourcesTab's
+  onDisappear, as before), so there's then no dock Get and the pull-down changes the page only. The tab swapped for
+  the new Get's page as it shows is no end: its onDisappear runs with `macPanel` still `.sources`.
+- **U8a and U8e hold.** A re-run isn't a Get (above). A card's Get after a pressing change is the dock's as U8e built
+  it: MacSourcesTab's `onQueued` checks `sourcesQueued(get.request.id)` - the new Get's - then `player.say(RequestWords
+  .gotten(...))`, and the page stays.
+- **The sidebar's two fixes.** The pull-down is a menu: nothing is pushed, so `letsGoOnPush` has nothing to do; and
+  whether or not Catalyst's menu takes the cursor from the sidebar's search box as it opens - not measured: no Mac run
+  here, check 1028 asks - the box's write of unchanged words never shows Search (`typingShowsSearch`), so it can't pop
+  the album whatever the box holds. All Pressings…' sheet is the case sidebar-pop was built for.
+- **Speed B.** Opening the menu builds the system's menu, not a SwiftUI layout; choosing a pressing redraws the page as
+  the sheet's choice did. MacListBuilt untouched; no Layout added.
+
+### What it looks like, and what differs
+
+- DWPopUp's caret is `DWPalette.buttonText` on the Mac (dw.css's caret in currentColor); the old button's was `t2`.
+- DWPopUp is `.fixedSize()`: the pressing's words are never cut short now, where the old button's could be at the
+  folded toolbar's end. A long name (a disambiguation) could push the folded toolbar past the page beside the side
+  panel at 1280; check 1023 asks.
+- Menu items aren't titled: a pressing's label is data and its note and held mark are marks (capitalization.md); the
+  submenu's title and All Pressings… are menu items and are (`.titled`; Core's `Pressings.allPressings` is "All
+  pressings…", titled where it's drawn, in the titlecase table and ios_titled_sites.txt).
+
+### Phone-shared lines
+
+GroupView.swift, Routes.swift and SourcesSheet.swift (PressingPickerSheet.swift untouched):
+
+- GroupView: the sheet's closure calls `choose(id, in: view)` - the same assignment, moved; GroupDesk's `choose` is
+  built in the Mac's branch only; the onChange's call gains the `{ rerun(self.page) }` closure, which on the phone is
+  never called (no dock Get: `macSources` is always nil there) and would return nil (`if Platform.mac`).
+- Routes: MacSourcesGet's init (Mac only - built by getSources and pressingChosen); pressingChosen returns at its first
+  guard on the phone, as before.
+- SourcesSheet: `kind` defaults to `.get`, and every phone path builds a Get, so the onAppear's `if` and `begin`'s
+  ternary take the old path on the phone.
+
+### Not verified
+
+No Mac run, no Simulator. Whether Catalyst draws the submenu inside DWPopUp, how the menu looks, whether opening it
+moves the cursor, and the hidden tab's search starting as it shows are seen only on James's Mac: checks 1023-1028. The
+phones: 1029.
+
+### Tests
+
+- Swift, MacDockTests.theDocksGetFollowsAnotherPressingAndEndsWithNone: stands for the same pressing, follows another
+  both ways, ends with none chosen and for a Get asked for no pressing, and stands exactly where `getStands` does.
+- Swift, PressingMenuTests (new): a pressing is its label then its note, or its held mark in the note's place ("In
+  your library", "In the collection"), the label alone with nothing after it, data never re-capitalized; each shown
+  pressing one line, in order; All Pressings… as Core holds it and titled, and the submenu's words titled.
+- Swift, TitleCaseTableTests: `Pressings.allPressings` in the was -> now table (and its fixture row); the submenu's
+  `moreWords` was there already (the sheet's).
+- tests/test_ios_pressing_menu.py (new): the menu exactly (the picker over `view.shown` bound to `chosenId`, the
+  submenu only with `more`, the line, All Pressings… as `desk.pick`), in the toolbar's place of the old button in both
+  fits, no sheet of its own and no `#available`; DWPopUp as it was; `menuItem` exactly; the phone's Pressing row still
+  `picking = true`; one pick rule, `model.picked =` set only in `choose`, the desk's `choose` built from it; Core's rule
+  exactly; pressingChosen exactly - the close before the swap, no showPanel, nothing said, no wish - and sourcesQueued
+  as U8e left it; `rerun` exactly (the Mac's alone, `kind: .rerun`, no wish, nothing said or asked) and built as `get`
+  builds; `get` byte for byte as before; `kind` defaulting to a Get, `kind: .rerun` only in GroupView, four GetRequest
+  builds in all; the onAppear and `begin` reading it, `rerunOnReturn` keeping the Picking it was given, the late floor
+  only while untouched; MacSourcesGet's init and getSources as before; SourcesChoices holding the four kept things;
+  MacSourcesTab keyed on the Get's id and its onQueued as U8e built it; no Task, sleep or timer in U8b's lines.
+- Pins moved (tests/test_ios_search_look.py): MacSourcesGet's struct (the init now taking the chips); the test that a
+  pressing change ENDS the dock's Get (`test_another_pressing_chosen_ends_the_docks_get`) is now
+  `test_another_pressing_chosen_never_leaves_the_docks_get_for_the_old_one` - its onChange pin gains the closure, and
+  pressingChosen's exact old body (getStands, then endSources) is now its new head, the rest in the new file; the
+  onAppear pin reads `kind`; `"DWCaret(" in page` (the old button's caret) became the DWPopUp pin, the caret being
+  DWPopUp's own now; the module's docstring line on pressingChosen. tests/fixtures/ios_titled_sites.txt gains
+  MacGetPage's two titled sites.
+
+### Checks run, and the mutations
+
+- The player: no diff in PlayerModel*.swift (PlayerModel.swift blob e0fbf9812e28, as U8e left it), the engine or
+  DeadwaxAudio; no diff in src/, the project file, ios/Config, MacColumnList or UpNextScreen.swift. No Task, timer or
+  sleep in U8b's lines (pinned).
+- The first iPhone build failed: MacSourcesGet's init took `choices: SourcesChoices = SourcesChoices()`, and a default
+  argument isn't evaluated on the main actor (SourcesChoices' init is). It takes `SourcesChoices? = nil` now, made
+  inside the init.
+- Swift, all of DeadwaxKit (under build-locked.sh): "12 tests in 1 suite passed", "2931 tests in 290 suites passed",
+  "170 tests in 21 suites passed ... with 6 known issues" (StreamingATaggedCopyTests' own, as before), exit 0.
+- The two unsigned builds (iPhone Debug, Mac Catalyst Release arm64): "** BUILD SUCCEEDED **" each, one warning each
+  (AppIntents' "Metadata extraction skipped"); 12 GiB free before the iPhone's, 13 GiB before the Mac's. The Mac's
+  compiles the submenu inside DWPopUp; whether Catalyst draws it is check 1023's.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts
+  check out". pyflakes over src and tests: exit 0, nothing said.
+- pytest, all of it (TMPDIR the user's own temp folder): "7116 passed, 1 skipped".
+- Every sim on Node 22.23.4: "100 run, 0 failed" (ui/node_modules linked for them, the link removed with rm).
+- Mutations, Python - 16/16 caught, each file put back and its sha checked: Core's rule following with none chosen,
+  and ending for another pressing as before U8b; the new Get swapped in before the old search closed, the old search
+  never closed, the chips not handed over, the re-run showing Sources; a re-run picking, resetting the chips to the
+  floor, and `kind` defaulting to a re-run; the re-run spending the wish, built as a Get, not the Mac's alone; the
+  phone's Get touched (built as a re-run); the sheet's pick rule changed; All Pressings… gone; the chosen pressing not
+  ticked.
+- Mutations, Swift (Core, under the lock) - 4/4 caught, each file put back byte for byte: afterPressing following with
+  none chosen, and ending for another pressing; menuItem without the held mark in the note's place, and with a dash
+  left hanging.

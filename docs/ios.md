@@ -2362,7 +2362,11 @@ go.
   once it's in the collection the pin opens it. On the Mac the page has a toolbar - **Get the Album**, **Pressing**
   and its pop-up, "7 pressings", **Open Artist**, **Pin** - the cover and facts beside each other, and the tracklist
   a table: **#**, **Title**, **Against the Usual Tracklist** ("the same", or what's different) and **Length**; the status bar says
-  "11 songs · 49 min" and the pressing.
+  "11 songs · 49 min" and the pressing. The Mac's Pressing pop-up opens a menu rather than a sheet: the pressings the
+  page lists, the chosen one ticked, each on one line with what it says after a dash ("CD · 1997 · GB · Parlophone -
+  +1 bonus track: Polyethylene", or "- In your library"); then **4 More Pressings with the Usual Tracklist**, opening
+  to those, when there are any; then a line and **All Pressings…**, which opens the sheet above, its filter and each
+  pressing's facts in full.
 - **A song you don't have** opens under itself the albums it's on, the studio album first, each with its
   kind and year ("Live album · Bootleg · 2008") and "in your library" for one you have it on; compilations,
   live albums and soundtracks are folded behind **On 4 Compilations and Live Albums** - tap it to show them.
@@ -2481,13 +2485,18 @@ may have been added anyway. If it isn't in your library soon, add it again." Add
 ("Dummy · CD · 1994 · GB · Go! Beat"), **Close** at its left. On the Mac it opens in the side panel instead, as its
 **Sources** tab, beside the album's page: the page stays where it is while you choose, the chips and sort as you left
 them if you look at another tab and back, and the tab goes - its search stopped - when you leave the album's page
-(back, another page or another sidebar row), as the sheet does when it closes. The tab has no bar: the album and
-pressing are at the panel's top left, **Search Again** at its right (lit while its words are open), and there's no
-Close - Escape, or a click on the open **Sources** tab, puts the panel away, which stops the search and ends the Get as
-Close did (with the cursor in the words, Escape is the field's and the panel stays; with words changed and not yet
-searched, neither does anything, so they aren't thrown away). deadwax searches Soulseek for that pressing - "Looking for “Dummy” by
-Portishead…" and "This takes a few seconds." while it does - and each folder found is a card, as in the web app's
-sheet (see [Downloading](downloading.md#choosing-a-source)):
+(back, another page or another sidebar row), as the sheet does when it closes. Choose another pressing on the page
+while Sources is there and it follows: the old sources go at once (none of them can be got any more), the album and
+pressing at the panel's top name the new one, and it searches again - with the chips, Sort and Sample Rate as you
+left them, words changed in Search Again dropped, and nothing picked for you even with **Pick the Best Source for
+Me** (choosing a pressing isn't tapping Get). Under another tab, Sources follows too and shows the new pressing's
+search when you click back to it; with the panel put away there's no Get to follow, and only the page changes. The
+tab has no bar: the album and pressing are at the panel's top left, **Search Again** at its right (lit while its
+words are open), and there's no Close - Escape, or a click on the open **Sources** tab, puts the panel away, which
+stops the search and ends the Get as Close did (with the cursor in the words, Escape is the field's and the panel
+stays; with words changed and not yet searched, neither does anything, so they aren't thrown away). deadwax searches
+Soulseek for that pressing - "Looking for “Dummy” by Portishead…" and "This takes a few seconds." while it does -
+and each folder found is a card, as in the web app's sheet (see [Downloading](downloading.md#choosing-a-source)):
 
 - **The score** ("92%" - green from 75, amber under it), the folder's name and who it's from, and **Get**. The best
   match through the chips has the one purple Get (on the Mac its card is edged in purple too), wherever the sort puts
@@ -7838,8 +7847,9 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   a folder whose worst file is under it, or that says no rate, is hidden), and at the right how many were found - "14
   found", or "3 of 14" while the filters hide some. Under the cards, "Speeds are each peer's own average." (or, where a
   card shows what you got from that peer before, that it's that, else their own average). Switch to the Queue and
-  back: the chips, Sort and Sample rate are as you left them. Choose another pressing: the Sources tab goes, and Get the
-  album searches for the one chosen. Go back to Search, or to another page or sidebar row: the Sources tab is gone, and
+  back: the chips, Sort and Sample rate are as you left them. Choose another pressing: Sources stays and searches again
+  for the one chosen, the chips, Sort and Sample rate kept (since 1023; until then the Sources tab went, and Get the
+  album searched for the one chosen). Go back to Search, or to another page or sidebar row: the Sources tab is gone, and
   Get the album again searches afresh. A card's Get closes the tab and leaves the page in front, the download in
   Requests (since 1020; it used to show Requests). With VoiceOver, a Search row reads as one, its buttons as its
   actions, and its own action is its first button's - a Get row's opening the page alone (since 998).)
@@ -10563,7 +10573,8 @@ tests read the source, but when the box gives up the cursor is only seen on Jame
 - **999 Choosing a pressing after typing.** **Not done yet.** Type in the sidebar's search box - don't press Return.
   As the results show, click **Get** on an album you don't have: its page opens. Click **Pressing** and pick one: the
   album stays in front with that pressing chosen. If the album still vanishes, say at which moment - as Pressing
-  opens, as you pick, or as it closes.
+  opens, as you pick, or as it closes. (Since 1023 Pressing opens a menu: pick from it, then again from its **All
+  Pressings…**, the sheet - the album stays both ways.)
 - **1000 After Return.** **Not done yet.** The same after typing and pressing Return at once, before the results show
   (the cursor stays in the box): **Get**, **Pressing**, pick one - the album stays. And again after pressing Return
   once the results show (the first result is lit): the album stays.
@@ -10650,6 +10661,57 @@ none of this has run on a phone or a Mac.
     or, when deadwax answered after the sheet had gone, "on its way" then (or cut short by) "didn't start"; then the
     line's new words (say if they're lost).
   On Green Anole, then on Ethan's phone (or "not done yet"): 1020 and 1021.
+
+#### Choosing a pressing on the Mac (1023-1029)
+
+On the Mac, an album you don't have's **Pressing** pop-up opens a menu, where it opened the sheet - the sheet is still
+there, behind the menu's last item, **All Pressings…** - and choosing another pressing while the side panel's
+**Sources** is open runs it again in place for the one chosen, where until now the Sources tab went and **Get the
+Album** had to be clicked again. See the album you don't have in [Search](#search), and **Choose a Source** in
+[Getting an album](#getting-an-album). Mac only, but for 1029: the phones are as before. Any deadwax; the Mac on macOS
+15 or later, a window 1280 wide or more; an account with Get albums; an album you don't have with several pressings (a
+well-known album, such as "OK Computer"). **Not verified anywhere yet**: the builds compile and the tests read the
+source, but none of this has run on a Mac - whether Catalyst draws the menu's second list, and how the menu looks, are
+only seen on James's Mac.
+
+- **1023 The pull-down.** (Mac only.) **Not done yet.** Click the pressing beside **Pressing** in the toolbar: a menu
+  opens, not a sheet. It lists the pressings the page shows, the chosen one ticked, each on one line with what it says
+  after a dash - how it compares with the usual tracklist ("+1 bonus track: …"), or "In your library" for one you
+  have. Then **4 More Pressings with the Usual Tracklist** (on an album with any - the number is how many), opening to
+  those. Then a line and **All Pressings…**. Choose another: the menu closes, and the page's tracklist, its facts, the
+  status bar and the line under **Get the Album** follow. Say if the "More Pressings" item is missing or doesn't open
+  to its list, or if any item's words are cut short or on two lines. With the side panel open at 1280 wide the
+  toolbar folds as before; say if a long pressing's name pushes anything off the page.
+- **1024 All Pressings….** (Mac only.) **Not done yet.** **All Pressings…** opens the sheet as before: every
+  pressing, each with its facts, and on an album with more than 30 pressings its filter. Choose one: the sheet closes
+  and the page follows. Close it without choosing: nothing changes.
+- **1025 Sources follows the pressing.** (Mac only.) **Not done yet.** **Get the Album**. Once sources are in, tick a
+  chip (**Lossless**), change **Sort** and **Sample Rate**, then choose another pressing from the menu. Sources stays
+  open, the album and pressing at its top name the new one, and it searches again. The old sources are gone at once,
+  and the chip, Sort and Sample Rate are as you left them. Do it again while a search is still running, and again
+  from **All Pressings…**: the same. Choosing the ticked pressing again does nothing. Then get a source: Sources
+  closes, the page stays, and the notice says "… is on its way - it's in Requests"; Requests' new row is the pressing
+  now chosen.
+- **1026 Nothing picked, nothing old got.** (Mac only.) **Not done yet.** In Settings > Getting Albums set **When I
+  tap Get** to **Pick the Best Source for Me**. **Get the Album**, and before its sources come in, choose another
+  pressing: it searches for the new one and nothing is picked - you choose - and nothing is got for the old one either.
+  Set it back to **Show Me the Sources**. Click **Search Again** in Sources and change the words without searching,
+  then choose another pressing: the words close, and **Search Again** opens on the new pressing's own words. Requests'
+  count doesn't move as you choose pressings - only a Get moves it.
+- **1027 Hidden, or closed.** (Mac only.) **Not done yet.** With Sources searching, click the side panel's **Queue**
+  tab, choose another pressing, then click **Sources**: it's the new pressing's search. Put the panel away (Escape) -
+  the Get ends - then choose another pressing: only the page changes, and Sources doesn't open. On an album where you
+  haven't clicked **Get the Album**, the same.
+- **1028 Keys and VoiceOver.** (Mac only.) **Not done yet.** With an album open from Search, click into the sidebar's
+  search box, then open the Pressing menu and choose a pressing: the album stays in front (Search's results don't
+  show) and the box's words are as they were. Say whether, once the menu has closed, the cursor is back in the box.
+  With the menu open, Escape closes the menu, not the panel, and ↑ ↓ and Return choose in it. With VoiceOver on, the
+  pop-up reads "Pressing" with the chosen pressing, its facts as the hint; in the menu the chosen one is read as
+  selected.
+- **1029 The phones, as before.** (Needs a phone.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not
+  done yet"): an album you don't have's **Pressing** row opens the sheet as before. Choosing one changes the page, and
+  **Get the Album** opens Choose a Source as before - its chips your quality floor, and with **Pick the Best Source
+  for Me** on, a source picked.
 
 ## What it can't do yet
 

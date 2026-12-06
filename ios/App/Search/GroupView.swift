@@ -130,7 +130,9 @@ struct GroupView<Desk: View>: View {
                 desk(GroupDesk(model: model, page: page, route: route, pressings: model.answer?.releases.count ?? 0,
                                canGet: download(page) != nil, allowed: server.access.can(.request),
                                online: reachability.online, compared: page.view?.base != nil,
-                               get: { get(page) }, pick: { picking = true }, artist: artistOpen(page),
+                               get: { get(page) }, pick: { picking = true },
+                               choose: { (id: String) -> Void in if let view = page.view { choose(id, in: view) } },
+                               artist: artistOpen(page),
                                getOff: getOff(page), storeLine: storeLine(page), reload: { reload() }))
             } else {
                 phone(page)
@@ -158,9 +160,7 @@ struct GroupView<Desk: View>: View {
         .appSheet(isPresented: $picking) {
             if let view = page.view {
                 PressingPickerSheet(view: view) { (id: String) -> Void in
-                    // the default chosen again is the default: nothing kept of it - but on a page opened from a song a
-                    // pick is always kept, so the song's own choice never comes back over it
-                    model.picked = route.song.isEmpty && id == view.defaultId ? nil : id
+                    choose(id, in: view)
                 }
                 .macSheet()
             }
@@ -203,10 +203,11 @@ struct GroupView<Desk: View>: View {
                            changed: changed, shown: storeShown, online: reachability.online, person: server.person)) {
             await askStore(page)
         }
-        // (R7's review) another pressing chosen while the Mac's dock has this page's Get: that Get ends (its cards were
-        // for the pressing it asked), never left to download one the page no longer shows
+        // (R7's review) another pressing chosen while the Mac's dock has this page's Get: that Get is never left to
+        // download one the page no longer shows - (U8b) it is run again in place for the one chosen (`rerun`), or ends
+        // with none chosen. On the phone there is no dock Get: nothing
         .onChange(of: page.chosenId) { _, chosen in
-            navigation.pressingChosen(chosen, on: route)
+            navigation.pressingChosen(chosen, on: route) { rerun(self.page) }
         }
         // (U8a) a Search row's Get: Sources started the first moment this page could Get by hand - once, as `get` spends
         // the wish - and never on a timer. (U8a's fix round) Only while the wish is still this route's as it acts: two
@@ -295,6 +296,29 @@ struct GroupView<Desk: View>: View {
         } else {
             getting = request
         }
+    }
+
+    /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") The Mac's dock's Get
+    /// run again for the pressing now chosen (AppNavigation.pressingChosen): built as `get` builds a Get - a new
+    /// number, the release, the subtitle naming the pressing, a search of its own - but a re-run: never a pick, the
+    /// chips kept (GetRequest.kind), and no wish spent or set (U8a's is a tap's). Nil on the phone, and before a
+    /// pressing is in.
+    private func rerun(_ page: GroupPage) -> GetRequest? {
+        if Platform.mac {
+            guard let release = download(page), let pressing = chosen(page) else { return nil }
+            let title = Pressings.header(model.answer?.releases ?? [], chosen: pressing, preview: route.preview).title
+            return GetRequest(id: GetRequest.numbered(), release: release,
+                              subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)),
+                              search: SourcesSearch(), kind: .rerun)
+        }
+        return nil
+    }
+
+    /// (U8b) A pressing chosen - from the sheet, on either device, or from the Mac's Pressing pull-down - kept on the
+    /// page: the default chosen again is the default, nothing kept of it - but on a page opened from a song a pick is
+    /// always kept, so the song's own choice never comes back over it.
+    private func choose(_ id: String, in view: PressingsView) {
+        model.picked = route.song.isEmpty && id == view.defaultId ? nil : id
     }
 
     /// The song brought into view as its tracks are first drawn - once for the page, counted only once the page is the
@@ -701,9 +725,12 @@ struct GroupDesk {
     let online: Bool
     /// There is a usual tracklist to say each track against.
     let compared: Bool
-    /// Get the album - the side panel's Sources tab; Pressing ▾ - today's picker.
+    /// Get the album - the side panel's Sources tab; (U8b) All Pressings… - the picker's sheet, the Pressing
+    /// pull-down's last item.
     let get: () -> Void
     let pick: () -> Void
+    /// (U8b) A pressing chosen from the Pressing pull-down: kept as the sheet's choice is (GroupView's `choose`).
+    let choose: (String) -> Void
     /// The credit's page - nil for words alone.
     let artist: (() -> Void)?
     /// Without Get albums: GET_OFF in Get's place.

@@ -338,6 +338,7 @@ struct TitleCaseTableTests {
         ("PlaylistWords.songsHeading", [PlaylistWords.songsHeading]),
         ("PlaylistWords.tryAgain", [PlaylistWords.tryAgain]),
         ("PlaylistWords.yours", [PlaylistWords.yours]),
+        ("Pressings.allPressings", [Pressings.allPressings]),
         ("Pressings.done", [Pressings.done]),
         ("Pressings.moreWords", [1, 3].map(Pressings.moreWords)),
         ("Pressings.notOnThisPressing", [Pressings.notOnThisPressing]),
