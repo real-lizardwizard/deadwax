@@ -130,7 +130,8 @@ import Testing
     @Test func itBeginsAtAStartAndEndsAtItsSeconds() throws {
         let deck = try DeckCases.offlineDeck(rate: Self.rate)
         try deck.start()
-        deck.post(.window(Self.window().voiceWindow(start: 0, rate: Self.rate)), keeping: Self.window())
+        let pcm = Self.window()
+        deck.post(.window(pcm.voiceWindow(start: 0, rate: Self.rate)), keeping: pcm)
         var done = 0
         func render(_ count: Int) throws {
             for _ in 0..<count {
@@ -163,7 +164,8 @@ import Testing
         let deck = try DeckCases.offlineDeck(rate: Self.rate)
         #expect(deck.host.pointee.tapControl == nil && deck.host.pointee.tapAudio == nil,
                 "no tap rings until a recording asks for them")
-        deck.post(.window(Self.window().voiceWindow(start: 0, rate: Self.rate)), keeping: Self.window())
+        let pcm = Self.window()
+        deck.post(.window(pcm.voiceWindow(start: 0, rate: Self.rate)), keeping: pcm)
         var done = 0
         func render(_ count: Int) throws {
             for i in 0..<count {
