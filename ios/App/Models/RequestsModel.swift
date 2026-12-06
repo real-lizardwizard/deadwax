@@ -25,6 +25,12 @@ import Observation
 ///   listener's words until Clear done (useDownloadJobs.ts `enqueue`). An answer that never comes isn't a refusal
 ///   (slice 2's review, finding 2): the row stays "starting…", the poll goes on looking for its job (`claimed`), and only
 ///   RequestOverlays.unansweredSeconds after the tap does it say the download may have started.
+/// - (U8e) Once deadwax has answered a Get or a Join - however it ended - it is counted (`downloadsAsked`), so the album
+///   you don't have, which stays in front after one now, asks the store again (the web's onDownloadAsked, 2.1.75); and
+///   (U8e's fix round) once a look finds the job of a Get whose answer never came. A Get deadwax refused, or that
+///   failed, is said by the app's notice (`notice`) wherever the person is, but Requests' root (RequestWords.refusalSaid)
+///   - and (U8e's second fix round) but a Get the phone's Sources sheet still holds (`held`), said once it has gone
+///   (`sheetGone`).
 /// - The Done rows' albums are looked for only while Requests' root shows; leaving it, or deadwax going out of reach,
 ///   lets every look go - each out of flight at once, so the next look asks again (DoneLooks.InFlight). A tapped row's
 ///   album opens only while the root is still what shows when the answer comes; its songs are asked on their own, and
@@ -51,6 +57,24 @@ final class RequestsModel {
     private(set) var watching: Watching = .hidden
     /// (Slice 2) One more each time a look sees an album newly filed: the album you don't have asks the store again.
     private(set) var filed = 0
+    /// (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") One more each time deadwax has answered a Get or
+    /// a Join asked for here - queued or refused, or the phone given up waiting (the web's onDownloadAsked since 2.1.75):
+    /// the album you don't have, which stays in front after one now, asks the store again then, so its line says the
+    /// download is yours. Never at the tap: deadwax records a download only once slskd has taken it, so the store asked
+    /// then wouldn't know of it. (U8e's fix round, finding 4) And once a look finds the job of a Get whose answer never
+    /// came (RequestOverlays.claimed), counted at the give-up before that job may have existed.
+    private(set) var downloadsAsked = 0
+    /// (U8e's fix round) The app's notice - PlayerModel.say, the capsule and its one announcement, set by DeadwaxApp: a
+    /// Get deadwax refused, or that failed, said where its row isn't in view (RequestWords.refusalSaid).
+    @ObservationIgnored var notice: ((String) -> Void)?
+    /// (U8e's fix round) The last Get's row (`enqueue`'s key), held by the phone's Sources sheet in the same tap
+    /// (`holdGet`).
+    @ObservationIgnored private(set) var lastAsked: String?
+    /// (U8e's second fix round) What the phone's Sources sheet handed over - a card's Get or a pick, or a Join - held until
+    /// it has gone (`sheetGone`), its one line said then: a Get's refusal landing during the sheet's slide waits for it
+    /// rather than being said by the notice (and likely cut off as VoiceOver's focus moves). Cleared by `reset()`, so a
+    /// held Get's row can't match a new row's key once pendingKeys restarts.
+    @ObservationIgnored private(set) var held = SheetHold()
 
     private let server: ServerModel
     private let reachability: Reachability
@@ -117,6 +141,23 @@ final class RequestsModel {
 
     /// The badge's count: none while deadwax can't be reached (3.1).
     var badgeCount: Int { reachability.online ? board.arriving.count : 0 }
+
+    /// (U8e's second fix round) The phone's Sources sheet handed over a card's Get or a pick - the row `enqueue` laid
+    /// down in this same tap - and is going: held until it has gone.
+    func holdGet(_ album: String) {
+        guard let lastAsked else { return }
+        held.hold(.get(row: lastAsked, album: album))
+    }
+
+    /// (U8e's second fix round) The phone's Sources sheet handed over a Join and is going: held until it has gone.
+    func holdJoin() { held.hold(.joined) }
+
+    /// (U8e's second fix round) The phone's Sources sheet has gone: the one line of what it handed over - a Get's "didn't
+    /// start" if deadwax has refused it by now, else "on its way"; a Join's box's words - and the hold let go. nil:
+    /// nothing held (nothing handed over, or a reset since).
+    func sheetGone() -> String? {
+        held.gone(refused: { (key: String) -> Bool in self.overlays.refused(key) })
+    }
 
     /// The poll is open: Requests' root shows, or the last look failed with something on its way (`stallsOn`).
     private var open: Bool {
@@ -187,6 +228,8 @@ final class RequestsModel {
         retryingSame = []
         retryProblems = [:]
         pendingKeys = 0
+        lastAsked = nil
+        held = SheetHold()
         samples = SpeedSamples()
         speeds = [:]
         statuses = nil
@@ -220,7 +263,13 @@ final class RequestsModel {
     func join(_ jobId: Int) async throws -> JoinAnswer {
         guard let client = server.client else { throw URLError(.notConnectedToInternet) }
         let epoch = self.epoch
-        defer { if epoch == self.epoch { kick() } }
+        //? (U8e) and the album you don't have asks the store again, however it ended
+        defer {
+            if epoch == self.epoch {
+                downloadsAsked += 1
+                kick()
+            }
+        }
         return try await client.joinJob(jobId)
     }
 
@@ -300,7 +349,11 @@ final class RequestsModel {
             search.refreshOwned()
             self.filed += 1
         }
-        overlays = overlays.claimed(jobs).reconcile(jobs)
+        let claimed = overlays.claimed(jobs)
+        //? (U8e's fix round, finding 4) a Get whose answer never came, its job found at last (`claimed` changes nothing
+        //? else): the album you don't have asks the store again, so its line says the download is yours
+        if claimed != overlays { downloadsAsked += 1 }
+        overlays = claimed.reconcile(jobs)
         // (Speed A, fix 6) set only when they change: an observed property set to what it holds still redraws
         if trackingEnabled != answer.trackingEnabled { trackingEnabled = answer.trackingEnabled }
         if failure != nil { failure = nil }
@@ -430,6 +483,7 @@ final class RequestsModel {
         guard let client = server.client else { return false }
         pendingKeys += 1
         let key = "pending-\(pendingKeys)"
+        lastAsked = key
         let asked = Monotonic.seconds()
         //? (manual search) its row marked "manual search" from the tap, as its job's will be
         overlays = overlays.withPending(PendingDownload(key: key, artist: body.release.artist, album: body.release.album,
@@ -447,10 +501,14 @@ final class RequestsModel {
                 } else {
                     self.overlays.pending.removeAll { $0.key == key }
                 }
+                //? (U8e) deadwax has it: the album you don't have asks the store again
+                self.downloadsAsked += 1
                 self.redraw()
                 self.kick()
             } catch {
                 guard let self, epoch == self.epoch, !APIFailure.isCancellation(error) else { return }
+                //? (U8e) refused, or no answer in time: the store may say something new all the same
+                self.downloadsAsked += 1
                 if RequestOverlays.unanswered(error) {
                     //? no answer is no refusal: deadwax may still be waiting on slskd, so the poll looks for its job
                     self.overlays = self.overlays.stoppedWaiting(key)
@@ -463,6 +521,12 @@ final class RequestsModel {
                 let words = ErrorWords.of(error, admin: true, service: .downloads, failed: RequestWords.enqueueBroke)
                 self.overlays = self.overlays.settlePending(key, .refused(error: words.text, detail: words.detail))
                 self.redraw()
+                //? (U8e's fix round) and said by the app's notice, wherever the person is by then - but Requests' root,
+                //? whose row says it, and a manual search's, as it was. (U8e's second fix round) A Get the phone's sheet
+                //? still holds is said once the sheet has gone (`sheetGone`), not now
+                let said = RequestWords.refusalSaid(body.release.album, manual: body.release.manual,
+                                                    watching: self.watching)
+                if let said, self.held.saysRefusalNow(key) { self.notice?(said) }
             }
         }
         return true

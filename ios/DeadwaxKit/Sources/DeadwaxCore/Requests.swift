@@ -1024,6 +1024,32 @@ public enum RequestWords {
         count > 0 ? "\(tab), \(count) arriving" : tab
     }
 
+    /// (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") What the app's notice says once a download has
+    /// been asked for from Choose a source - a card's Get or a pick made for you (U8e's fix round: never a Join, whose box
+    /// has said "Joined - it's in your Requests.") - now that the album's page stays in front rather than Requests showing
+    /// (James, 5 Dec: "Stay on the page"): "Dummy is on its way - it's in Requests". The web's words since 2.1.75,
+    /// character for character (lib/requestsView.ts `gotWords`), an album with no title said without one.
+    public static func gotten(_ album: String) -> String {
+        let title = album.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? "It's on its way - it's in Requests" : "\(title) is on its way - it's in Requests"
+    }
+
+    /// (U8e's fix round - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") What the app's notice says once
+    /// deadwax has refused a Get, or it failed (a 409, slskd's 502) - its row turned "didn't start": "Dummy didn't start -
+    /// see Requests", the words App Design gives the web too. The album's title trimmed and never re-capitalized, as
+    /// `gotten`'s; an album with no title said without one.
+    public static func didntStart(_ album: String) -> String {
+        let title = album.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? "It didn't start - see Requests" : "\(title) didn't start - see Requests"
+    }
+
+    /// (U8e's fix round) Whether a Get's refusal is said by the notice, and in what words: `didntStart`, wherever the
+    /// person is by then - but nil while Requests' root is in front (`watching` .requests), whose row says it already, and
+    /// for a manual search's Get, which says no more than its row, as it always has.
+    public static func refusalSaid(_ album: String, manual: Bool, watching: Watching) -> String? {
+        manual || watching == .requests ? nil : didntStart(album)
+    }
+
     /// "2nd", "3rd", "11th", "21st".
     public static func ordinal(_ count: Int) -> String {
         let tens = count % 100

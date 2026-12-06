@@ -343,4 +343,42 @@ import Testing
         #expect(DoneLooks.kept(since, listed: []).isEmpty)
         #expect(RequestRow.key(job: 7) == "job-7")
     }
+
+    // MARK: (U8e) after a Get, the page stays
+
+    /// (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") What the notice says after a card's Get or a
+    /// pick, the album's page staying in front: the web's words since 2.1.75 (lib/requestsView.ts `gotWords`), held here
+    /// character for character - the album's title trimmed, and an album with no title said without one.
+    @Test func aGetSaysTheAlbumIsOnItsWayAndInRequests() {
+        #expect(RequestWords.gotten("Dummy") == "Dummy is on its way - it's in Requests")
+        #expect(RequestWords.gotten("  Third \n") == "Third is on its way - it's in Requests")
+        #expect(RequestWords.gotten("") == "It's on its way - it's in Requests")
+        #expect(RequestWords.gotten(" \n ") == "It's on its way - it's in Requests")
+        // a name is data, never re-capitalized
+        #expect(RequestWords.gotten("in rainbows") == "in rainbows is on its way - it's in Requests")
+    }
+
+    /// (U8e's fix round) What the notice says once deadwax has refused a Get or it failed (a 409, a 502), with `gotten`'s
+    /// edges: the title trimmed, an album with no title said without one, a name never re-capitalized.
+    @Test func aRefusedGetSaysItDidntStartAndWhereToLook() {
+        #expect(RequestWords.didntStart("Dummy") == "Dummy didn't start - see Requests")
+        #expect(RequestWords.didntStart("  Third \n") == "Third didn't start - see Requests")
+        #expect(RequestWords.didntStart("") == "It didn't start - see Requests")
+        #expect(RequestWords.didntStart(" \n ") == "It didn't start - see Requests")
+        #expect(RequestWords.didntStart("in rainbows") == "in rainbows didn't start - see Requests")
+        // never the other outcome's words
+        #expect(RequestWords.didntStart("Dummy") != RequestWords.gotten("Dummy"))
+    }
+
+    /// (U8e's fix round) A refusal is said wherever the person is by then - but not on Requests' root, whose row says it,
+    /// and never for a manual search's Get, on Requests' root or anywhere else.
+    @Test func aRefusalIsSaidAnywhereButRequestsRootAndNeverForAManualSearch() {
+        for watching in [Watching.home, .other, .hidden] {
+            #expect(RequestWords.refusalSaid("Dummy", manual: false, watching: watching) == "Dummy didn't start - see Requests")
+            #expect(RequestWords.refusalSaid("Dummy", manual: true, watching: watching) == nil)
+        }
+        #expect(RequestWords.refusalSaid("Dummy", manual: false, watching: .requests) == nil)
+        #expect(RequestWords.refusalSaid("Dummy", manual: true, watching: .requests) == nil)
+        #expect(RequestWords.refusalSaid(" ", manual: false, watching: .other) == "It didn't start - see Requests")
+    }
 }

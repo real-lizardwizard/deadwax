@@ -5,7 +5,9 @@ import SwiftUI
 /// Sources (2026-11-25)"; Get.dc.html's panel): Choose a source for the Get the album you don't have asked for
 /// (AppNavigation.macSources), beside its page rather than over it as the phone's sheet is. It is SourcesPage, the
 /// sheet's very page, given the Get's own chips and sort (`kept`) so a tab switched away from and back finds it as it
-/// was; a download asked for from it hands over to Requests as the sheet does (AppNavigation.sourcesQueued). Its page
+/// was; a download asked for from it ends the Get as the sheet closes (AppNavigation.sourcesQueued) - (U8e) the album's
+/// page staying in front, where until U8e Requests showed; (U8e's fix round) a card's Get or a pick said by the app's
+/// notice once the Get has ended (RequestWords.gotten, PlayerModel.say), a Join saying nothing more than its box. Its page
 /// leaving the front ends the Get, and the tab goes with it.
 ///
 /// (The panel review's R19 - notes/ios.md "The panel review, R19: Get, and old type left in redrawn pages
@@ -23,14 +25,21 @@ import SwiftUI
 /// showing ends it.
 struct MacSourcesTab: View {
     @Environment(AppNavigation.self) private var navigation
+    /// (U8e's fix round) The app's notice (`say`), for a card's Get or a pick.
+    @Environment(PlayerModel.self) private var player
     /// (Speed B) Its tab is the one showing - false while the panel keeps it hidden under another.
     @Environment(\.dockTabShown) private var shown
 
     var body: some View {
         if let get = navigation.macSources {
             NavigationStack {
-                SourcesPage(request: get.request, pushed: false, kept: get.choices) {
+                SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: {
+                    // (U8e's fix round) a Join: the Get over, nothing said after its box's own words
                     navigation.sourcesQueued(get.request.id)
+                }) {
+                    // a card's Get or a pick: the Get over, and the notice says so - only while the dock still showed it
+                    guard navigation.sourcesQueued(get.request.id) else { return }
+                    player.say(RequestWords.gotten(get.request.release.album))
                 }
             }
             // one Get's page at a time: another Get is a page afresh

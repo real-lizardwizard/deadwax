@@ -11,7 +11,10 @@ import SwiftUI
 /// (Slice 3) In the box, under its words:
 /// - **Join this download**, under a download somebody else asked for (`joinJobId`), when the page gives `onJoin` -
 ///   without one, the box says nothing of joining (StoreLine.withoutJoin, as the web's StoreState). What a join leads to
-///   is the page's: the Sources sheet hands over to Requests, the album page asks the store again.
+///   is the page's: the Sources sheet goes - (U8e) the album's page staying in front - and the album page asks the store
+///   again. (U8e's third commit) On the phone the sheet holds the Join (RequestsModel.held) and the album page's notice
+///   says "Joined - it's in your Requests." once it has gone, so the box doesn't say it as well; a Join answering after
+///   the sheet was swiped away, the Mac's, the album line's own and every Add are said by the box.
 /// - **Add to my library**, under a pressing the store holds that isn't yours (`add`), when the page gives `onAdd`.
 ///
 /// Each asks deadwax in the tap; while it is out the button waits ("Joining…", faded, a second tap nothing), then gives
@@ -129,6 +132,9 @@ private struct StoreActionButton: View {
     let act: () async throws -> Void
 
     @Environment(ServerModel.self) private var server
+    /// (U8e's third commit) Its hold (RequestsModel.held): a Join the phone's Sources sheet is handing over is said once
+    /// the sheet has gone, by the album page's notice - not by the box as well.
+    @Environment(RequestsModel.self) private var requests
     @State private var phase = Phase.idle
     @State private var refused: (any Error)?
     /// (Slice 3's review) The last try got no answer in time: it may have gone through.
@@ -174,7 +180,9 @@ private struct StoreActionButton: View {
             do {
                 try await act()
                 phase = .done
-                Notice.announce(words.done)
+                // (U8e's third commit) a Join the phone's sheet has just held - in `act`, this same turn - is the
+                // notice's once the sheet has gone; any other done is said here
+                if requests.held.handed != .joined { Notice.announce(words.done) }
             } catch {
                 phase = .idle
                 guard !APIFailure.isCancellation(error) else { return }

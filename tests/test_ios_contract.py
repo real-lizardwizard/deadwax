@@ -1959,7 +1959,8 @@ def test_an_add_is_given_time_for_its_stars_and_said_as_maybe_when_none_came():
     assert view.count("if RequestOverlays.unanswered(error) {") == 2
     requests = _code((app / "Models" / "RequestsModel.swift").read_text(encoding="utf-8"))
     join = _block(requests, requests.index("{", requests.index("func join(_ jobId: Int)")))
-    assert "defer { if epoch == self.epoch { kick() } }" in join
+    # (U8e) and the album you don't have's line asked again, however it ended (tests/test_ios_stay_after_get.py)
+    assert "defer { if epoch == self.epoch { downloadsAsked += 1 kick() } }" in " ".join(join.split())
 
 
 def test_the_sources_sheet_runs_the_very_search_again_offline_and_lets_it_go_as_it_goes():

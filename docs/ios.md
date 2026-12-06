@@ -2425,8 +2425,8 @@ the start of its toolbar). To get another pressing, choose it first. Without **G
 the row's **Get** button on the Mac - opens the album's page and starts Choose a Source on it at once, for the pressing
 the page chooses, as if you had tapped Get the Album: the sheet comes up over the page on the phone, and the side panel
 opens on **Sources** on the Mac. It starts as soon as the page could get it - its pressings in, with Get albums and
-deadwax in reach - and only once: close it and you're on the page, and coming back to the page (from another tab, Now
-Playing or the background) never starts it again; **Get** on the row again does. If you leave the app before it has
+deadwax in reach - and only once: close it, or get a source, and you're on the page, and coming back to the page (from
+another tab or Now Playing) never starts it again; **Get** on the row again does. If you leave the app before it has
 started, it starts when you come back, as long as that page is still in front; going to another tab or opening Now
 Playing first lets it go. A quick second tap on **Get** opens no second page and starts nothing twice. If the
 pressings can't load as the page opens, nothing starts until **Try Again** brings them. **Pick the Best Source for Me** picks as it does from Get
@@ -2440,10 +2440,12 @@ For an album MusicBrainz doesn't have, or one you'd rather find by name, **Searc
 
 **The line under it** says what deadwax already has of that pressing before you tap anything, in the web app's
 words (see [Downloading](downloading.md#when-you-already-have-it)). deadwax looks without searching Soulseek: as the
-pressing is chosen, as a download is filed, and each time the page comes back into view - from another tab, from the
-background, or as the sheet below closes - so a Get or a cancel in Requests shows on it when you come back. While it
-looks again, the line keeps what it said until the new answer comes, and another pressing's answer never stands for
-the one chosen.
+pressing is chosen, as a download is filed, each time the page comes back into view - from another tab, from the
+background, or as the sheet below closes - so a cancel in Requests shows on it when you come back, and once deadwax
+has answered a Get or a Join made from Choose a Source (or Requests finds the download of a Get whose answer never
+came), so after one the line says the download is yours ("Already downloading") while you're still on the page. While
+it looks again, the line keeps what it said until the new answer
+comes, and another pressing's answer never stands for the one chosen.
 
 - **"Already in your library"**, its folder, and "10 of 10 tracks · FLAC".
 - **"Already downloading"**: "From mellotron · 3 of 11 files", and "To get it from another source, cancel it in
@@ -2532,23 +2534,37 @@ Under the cards, what was searched: 'Searched for “Portishead Dummy” · 41 s
 
 **Pick the Best Source for Me** (Settings > Getting Albums' When I tap Get): Get the album - or a Search row's **Get** -
 opens the sheet and searches as ever, and as the answer comes, the best match through the chips as they are then (your quality floor's, unless
-you've tapped one) at 75% or more is got for you, as a card's Get would be: the sheet closes onto Requests, the
-download there. Never for a pressing you have or that's on its way, nor one deadwax can't judge (a pressing
-MusicBrainz lists no tracks for: there's nothing to check the sources against). When nothing qualifies, the sources
+you've tapped one) at 75% or more is got for you, as a card's Get would be: the sheet closes and you stay on the
+album's page, the download in Requests. Never for a pressing you have or that's on its way, nor one deadwax can't
+judge (a pressing MusicBrainz lists no tracks for: there's nothing to check the sources against). When nothing qualifies, the sources
 show, with why above them: "No close match that passes your filters - choose a source yourself.", or "You already
 have part of it - choose a source yourself." (VoiceOver says it with the outcome). **Try Again** picks too;
 **Search** never does. If deadwax goes out of reach just as the sources come in, nothing is got for you: the
 sources show, with "deadwax went out of reach as the sources came in - choose a source yourself once it's back.",
 and nothing is picked later by itself.
 
-**In the sheet**, the line's **Join This Download** joins and closes the sheet onto Requests, as a Get does. **Add
-to My Library** adds the pressing, and the box says "Already in your library" with "Added to your library." under
-it. If deadwax doesn't answer either in time, the sheet asks deadwax whether it went through: a join that did
-closes the sheet onto Requests, and an add that did says it's in your library, as if the answer had come.
+**In the sheet**, the line's **Join This Download** joins and closes the sheet, leaving you on the album's page as a
+Get does, the download in your Requests. "Joined - it's in your Requests." is said once: on the Mac by the box, on
+the phone by the notice once the sheet has gone, over the mini player; never "on its way". **Add to My Library**
+adds the pressing, and the box says "Already in your library" with "Added to your library." under it. If deadwax
+doesn't answer either in time, the sheet asks deadwax whether it went through: a join that did closes the sheet,
+and an add that did says it's in your library, as if the answer had come.
 
-**A card's Get** closes the sheet and shows Requests, the download already there from your tap, under Waiting,
-"starting…", until deadwax and slskd take it. If deadwax refuses it (someone got it meanwhile, say), it moves to
-Needs attention, "didn't start", with why ("It's already downloading.", "It's already in your library."). The Get
+**A card's Get** closes the sheet and leaves you on the album's page: Back is one tap to where you came from - Search's
+results, say, for the next album. Nothing else moves: the tab stays as it was. On the Mac the Sources tab closes (the
+side panel with it, if Sources was showing; another tab showing stays). The notice says "Dummy is on its way - it's in
+Requests" for five seconds - over the mini player on the phone, once the sheet has gone - and VoiceOver reads it. The
+download is in Requests from your tap - the count on Requests' tab goes up at once - under Waiting, "starting…", until
+deadwax and slskd take it, and once deadwax has answered, the line under Get the Album says it's yours: "Already
+downloading" (VoiceOver says the line after the notice, never over it). A pick made for you leaves you on the page
+the same way, with the same notice; a Join does too, with its own words (above). If deadwax refuses it (someone got it
+meanwhile, say) or slskd can't start it (the person sharing it has gone offline), the notice says "Dummy didn't start -
+see Requests" wherever you are by then - unless you're looking at Requests itself, where the row says it. The row
+moves to Needs attention, "didn't start", with why ("It's already downloading.", "It's already in your library."), and
+the line under Get the Album, asked again, says what deadwax has now; nothing takes you back to the sources. On the
+phone the notice waits for the sheet to go and then says one thing: "didn't start" if deadwax has refused it by then
+(it usually answers that fast), else "on its way" - and "didn't start" after it if the refusal comes later, as on the
+Mac, where "on its way" comes first. A Get that deadwax doesn't answer in time says nothing more (below). The Get
 also hands deadwax the next sources in the list as you had it, for **Another Source** if this one fails. **Close**,
 or the sheet swiped down, stops the search, in slskd too, as soon as you let go of the swipe: a pick whose sources
 come in while the sheet slides away isn't got. A swipe pulled back leaves the search running. Get the album again
@@ -2563,7 +2579,7 @@ this may have started anyway. If it doesn't appear here soon, get it again." **C
 **Offline**, there's no Get the album, and "Getting albums works once deadwax is back." stands in the line's place
 (with Get albums). In a sheet already open, the same words stand at its top (VoiceOver says them as it happens).
 What it found stays, dimmed, and its **Get**, **Join This Download**, **Add to My Library**, **Try Again** and
-**Search** are off until deadwax is back - a Get then would close onto a Requests that can't show it. Once deadwax is
+**Search** are off until deadwax is back - deadwax couldn't be asked for a Get then. Once deadwax is
 back they're on again, and Search again is at the top and under the cards if you want a fresh search. A search still under way when
 deadwax went out of reach carries on waiting for its answer. If the phone gives up on it first, the sheet says why,
 then runs the same search again by itself once deadwax is back: after a Search with your own words, those words
@@ -5769,10 +5785,11 @@ same words. Check 187 wants logins on; the rest work either way. Use an album yo
 
 - **180 Get an album, end to end.** In Search, find an album you don't have and open it. Under the pressing's facts:
   **Get the Album**. Tap it: **Choose a Source** slides up, the album and pressing under its title, "Looking for …"
-  and "This takes a few seconds.", then the cards. Tap the best match's **Get** (the solid one): the sheet closes and
-  Requests shows at its top, the album already there under Waiting, "starting…", before deadwax has answered. Let it
-  download and be filed, then tap its **▶** under Done: it plays. Go back to Search: you're on the album's page as you
-  left it, and the line under Get the album now says "Already in your library".
+  and "This takes a few seconds.", then the cards. Tap the best match's **Get** (the solid one): the sheet closes onto
+  the album's page (since 1020; it used to show Requests), and in Requests the album is already there under Waiting,
+  "starting…", before deadwax has answered. Let it download and be filed, then tap its **▶** under Done: it plays. Go
+  back to Search: you're on the album's page as you left it, and the line under Get the album now says "Already in
+  your library".
 - **181 The pressing chosen.** On an album of several pressings, choose one that isn't the usual: the sheet's line
   under its title names that pressing, and the search is for it. Before the pressings have loaded there's no Get the
   album. On an album deadwax has nothing of, there's no line under the button.
@@ -5793,9 +5810,9 @@ same words. Check 187 wants logins on; the rest work either way. Use an album yo
   your words. Words that find nothing: "Nothing found for “…”." with the field there to try again. Tap **Cancel**
   while it searches: the sheet goes, and Get the album searches afresh.
 - **186 A refusal.** Open the sheet on the phone and wait for the cards. Then, in the web app, Get the same pressing.
-  Back on the phone, tap a card's Get: Requests shows the row "starting…", then under Needs attention "didn't start"
-  with "It's already downloading." (if it was filed meanwhile, "It's already in your library." - "…in the
-  collection." with logins on). Clear done takes it away.
+  Back on the phone, tap a card's Get: the sheet closes onto the album's page (since 1020), and in Requests the row
+  is "starting…", then under Needs attention "didn't start" with "It's already downloading." (if it was filed
+  meanwhile, "It's already in your library." - "…in the collection." with logins on). Clear done takes it away.
 - **187 Get albums, and someone else's download.** As an admin, take **Get albums** from a user in the web app's
   People. On their phone, open Settings (it asks deadwax again), then an album they don't have: no Get the album, and
   "Getting albums is off for you - ask an admin." in its place, the line under it still saying what's here. Give it
@@ -5840,8 +5857,9 @@ two accounts (one can be an admin); the rest work either way.
   Getting albums on the phone (or pull down): Any is ticked. Get an album: the sheet's chips start at the floor you
   chose.
 - **195 Pick the best source for me.** Choose it, then Get an album that's well shared ("Dummy" on CD): the sheet
-  says it's looking, then closes onto Requests, the download under Waiting or Downloading, its source the one the
-  web app would mark as the best match. Then Get an obscure album, or one whose sources are all MP3 with the floor
+  says it's looking, then closes onto the album's page (since 1020), the download in Requests under Waiting or
+  Downloading, its source the one the web app would mark as the best match. Then Get an obscure album, or one whose
+  sources are all MP3 with the floor
   at Lossless: the sources show, and above them "No close match that passes your filters - choose a source
   yourself." With VoiceOver, it's said after how many sources there are. Tap **Search Again** and **Search**:
   nothing is picked. Choose Show me the sources again afterwards.
@@ -5858,8 +5876,9 @@ two accounts (one can be an admin); the rest work either way.
   in that person's library too.
 - **198 Join and Add in the sheet.** With **Pick the Best Source for Me** on, Get a pressing that's downloading
   for someone else: nothing is picked - the sheet shows the line, with **Join This Download**; tap it: the sheet
-  closes onto Requests, the download there. Get one that's in the collection but not yours: **Add to My Library**
-  in the sheet's box; tap it: the box says "Already in your library", with "Added to your library." under it.
+  closes onto the album's page (since 1020), the download in Requests. Get one that's in the collection but not
+  yours: **Add to My Library** in the sheet's box; tap it: the box says "Already in your library", with "Added to
+  your library." under it.
 - **199 A Join refused.** Open a page with Join on the phone, then in the web app (as whoever asked for it)
   cancel the download and Clear done. Tap Join on the phone: under the button, which stays, why it can't be
   joined now ("That download has been cleared from the list since - get it again.", or that it has been
@@ -7821,9 +7840,9 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   card shows what you got from that peer before, that it's that, else their own average). Switch to the Queue and
   back: the chips, Sort and Sample rate are as you left them. Choose another pressing: the Sources tab goes, and Get the
   album searches for the one chosen. Go back to Search, or to another page or sidebar row: the Sources tab is gone, and
-  Get the album again searches afresh. A card's Get closes the tab and shows Requests with the download in it. With
-  VoiceOver, a Search row reads as one, its buttons as its actions, and its own action is its first button's - a Get
-  row's opening the page alone (since 998).)
+  Get the album again searches afresh. A card's Get closes the tab and leaves the page in front, the download in
+  Requests (since 1020; it used to show Requests). With VoiceOver, a Search row reads as one, its buttons as its
+  actions, and its own action is its first button's - a Get row's opening the page alone (since 998).)
 - **566 By hand.** **Not done yet.** On the Mac, Search's **Search Soulseek by Hand…** opens Requests with the cursor
   in its toolbar's Artist field; type an artist and album and Search: Choose a source opens as it does from Requests.
   (Without Get albums, the button isn't there.)
@@ -10522,8 +10541,9 @@ takes a finger, are only seen on the devices.
   you never see this one - it only happens when something is away.
 - **997 Pick the Best Source for Me.** (Needs a phone, then the Mac.) **Not done yet.** In Settings > Getting Albums,
   set **When I tap Get** to **Pick the Best Source for Me**. Tap a row's **Get**: the page opens, the search runs, the
-  best source is asked for as it lands, and Requests shows its new row. Tap the rest of another row: the page alone,
-  nothing searched or got. Set it back to **Show Me the Sources**: a row's **Get** shows the sources and picks nothing.
+  best source is asked for as it lands, and Sources closes onto the album's page, its new row in Requests (since
+  1020). Tap the rest of another row: the page alone, nothing searched or got. Set it back to **Show Me the
+  Sources**: a row's **Get** shows the sources and picks nothing.
 - **998 VoiceOver, and the phones.** (Needs a phone, then the Mac.) **Not done yet.** With VoiceOver on, an album row you don't have
   is read as before, as one - its title and its line. Double-tap: the page opens alone. Swipe up or down on the row:
   "Get" and the album's name is one of its actions; double-tap it: the page opens and Choose a Source comes up, with
@@ -10582,6 +10602,54 @@ the builds compile and the tests read the source, but where the keyboard goes is
   the same way. Go back, click the box and type: the search changes, as before.
 - **1006 The box on purpose.** **Not done yet.** With an album open from Search, click into the search box: it takes
   the cursor. Escape there empties the words (the box's own Escape, as before), and the album stays until you type.
+
+#### After a Get, the page stays (1020-1022)
+
+A source got from Choose a Source - a card's **Get**, a pick made for you or a Join - closes it and leaves you on the
+album's page, where until now it showed Requests (James's call, 5 Dec: "Stay on the page"). See **A card's Get** in
+[Getting an album](#getting-an-album). Any deadwax; the Mac on macOS 15 or later, a window 1280 wide or more; the
+phones; an album you don't have, and one being downloaded for someone else (logins on) for the Join. Use albums you're
+happy to have in your library. **Not verified anywhere yet**: the builds compile and the tests read the source, but
+none of this has run on a phone or a Mac.
+
+- **1020 Staying.** (Needs a phone, then the Mac.) **Not done yet.** From a Search row's **Get**, get a source: Choose a
+  Source closes (on the Mac the Sources tab closes, the side panel with it), and you're still on the album's page, the
+  tab as it was. The notice says "… is on its way - it's in Requests" with the album's name for five seconds (on the
+  phone over the mini player, once the sheet has gone). Requests' count goes up at once (with deadwax in reach). Within
+  a few seconds the line under **Get the Album** says "Already downloading", the download yours. Back: Search's results
+  as you left them - **Get** another album from there. Open Requests: both are there.
+- **1021 Join, the pick and a refusal.** (Needs a phone, then the Mac.) **Not done yet.** Logins on: as one person, get
+  an album and leave it downloading; as the other, Get it and tap **Join This Download** in Choose a Source: the box
+  says "Joined - it's in your Requests.", it closes, and you're on the page, its line saying "Already downloading" - on
+  the phone the notice says "Joined - it's in your Requests." once the sheet has gone, on the Mac no notice; never "on
+  its way". In Settings > Getting Albums set **When I tap Get** to **Pick the Best Source for Me** and Get a
+  well-shared album: the search runs, the best source is got, and it closes onto the page the same way, with the
+  "on its way" notice. On the Mac, Get another album with the pick on and, while Sources is still searching, click the
+  side panel's **Queue** tab: when the source is got, the Queue still shows, the album's page stays, and the Sources
+  tab is gone. Set it back to **Show Me the Sources**. A refusal, as the same person throughout (as someone else, the
+  device's Get would be joined instead): open Choose a Source on the device and wait for the cards; in the web app, get
+  the same pressing; then on the device tap a card's **Get**. The page stays; the notice says "… didn't start - see
+  Requests" (on the Mac after "… is on its way …"; on the phone once the sheet has gone, usually alone, as deadwax
+  answers before it has - else after "on its way" - never "on its way" after it); Requests' row says "didn't start"
+  with "It's already downloading."; the line says "Already downloading"; nothing reopens the sources. (With Requests
+  itself in front as deadwax refuses one, the row alone says so - that moment is hard to reach, so the tests hold it.)
+  A source going offline between the search and your Get gives the same "didn't start" line, should you ever meet it,
+  with slskd's why under the row. A manual search is as it was: on Requests, and staying there, its refusals said by
+  their rows alone.
+- **1022 VoiceOver, and the phones.** (Needs a phone, then the Mac.) **Not done yet.** With VoiceOver on, what should
+  be heard, in order. Where this says a line is cut short by the next, that's as designed, not a fault; say if any
+  other line is cut short, or one comes out of order:
+  - a card's **Get** or a pick: "… is on its way - it's in Requests" (on the phone once the sheet has gone; on the Mac
+    as the tab closes), then the line's "Already downloading" a few seconds later - said quietly after the rest, so
+    say if it's lost;
+  - a **Join**: on the Mac the box's "Joined - it's in your Requests.", then the line's "Already downloading" (say if
+    it's lost); on the phone the notice's "Joined - it's in your Requests." once the sheet has gone - once, not from
+    the box as well - then the line's words (say if they're lost). Never "on its way";
+  - a refusal (1021's): on the Mac "… is on its way - it's in Requests" cut short by "… didn't start - see Requests" -
+    as designed (the web does the same); on the phone "… didn't start - see Requests" alone, once the sheet has gone -
+    or, when deadwax answered after the sheet had gone, "on its way" then (or cut short by) "didn't start"; then the
+    line's new words (say if they're lost).
+  On Green Anole, then on Ethan's phone (or "not done yet"): 1020 and 1021.
 
 ## What it can't do yet
 
@@ -10651,9 +10719,9 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | Choose a source, with **Pick the Best Source for Me** on: **"No close match that passes your filters - choose a source yourself."** (or **"You already have part of it - …"**, **"Part of it is already downloading - …"**) | Nothing through the chips scored 75% or more, or the pressing is partly here or on its way, so nothing was picked: choose one yourself. Clearing a chip, or a lower quality floor in Settings > Getting Albums, lets more through. [The troubleshooting page](troubleshooting.md#get-shows-downloads-arent-working-right-now-or-nothing-to-choose-from) has the rest. |
 | **Join This Download** says **"That download has been cleared from the list since - get it again."** (or that it has finished, failed or been cancelled) | The download moved on after the line was drawn. Get the album again: the line then says what's true now. [The troubleshooting page](troubleshooting.md#join-this-download-says-the-download-has-finished-failed-or-been-cancelled) has the rest. |
 | **Join This Download** says **"deadwax didn't answer in time, so you may have joined it anyway. …"** (or **Add to My Library**, **"… it may have been added anyway. …"**) | The phone waited a minute with no answer - a join waits for any other Get of the album to reach its source, and an add stars the album in Navidrome before it answers, so a slow slskd or Navidrome (or the connection dropping) does this. It may well have gone through: look in Requests (or Your albums) in a moment, and if it isn't there, tap it again - a second Join or Add does no harm. |
-| Choose a source, with **Pick the Best Source for Me** on: **"deadwax went out of reach as the sources came in - choose a source yourself once it's back."** | The phone lost deadwax just as the answer came, so nothing was got for you - a Get then would close onto a Requests that can't show it - and nothing is got later by itself. Once deadwax is back, tap a source's **Get**. |
+| Choose a source, with **Pick the Best Source for Me** on: **"deadwax went out of reach as the sources came in - choose a source yourself once it's back."** | The phone lost deadwax just as the answer came, so nothing was got for you - deadwax couldn't be asked for it then - and nothing is got later by itself. Once deadwax is back, tap a source's **Get**. |
 | Settings > Getting Albums: **"deadwax can't keep these: its database isn't writable."**, or a choice going back with **"Not saved. …"** | deadwax keeps the three in its database. Whoever runs deadwax checks `DB_PATH`, and that its folder can be written as `PUID`/`PGID`, then restarts the deadwax container - the choices in hand still apply to a Get meanwhile. |
-| A Get's row under Needs attention says **"didn't start"** and **"It's already downloading."** (or **"…already in your library."**) | It was got - by you elsewhere, or by someone else - after the sheet searched. It's already in Requests, or already yours; **Clear Done** takes the refused row away. |
+| A Get's row under Needs attention says **"didn't start"** and **"It's already downloading."** (or **"…already in your library."**) - and, wherever you were but Requests itself (on the phone, once Choose a Source had gone), the notice said **"… didn't start - see Requests"** | It was got - by you elsewhere, or by someone else - after the sheet searched. It's already in Requests, or already yours; **Clear Done** takes the refused row away. If the row's why is slskd's instead, the person sharing it has likely gone offline: get it again from another source. |
 | A Get's row under Needs attention says **"no answer"** and **"deadwax didn't answer in time, so this may have started anyway."** | The person sharing it took more than ten minutes to be reached, or deadwax was stuck. Look under Waiting and Downloading - it may be there - and if it isn't, get it again. **Clear Done** takes the row away. |
 | An album you don't have says **"Getting albums is off for you - ask an admin."** where Get the album goes | With logins on, an admin gives **Get albums** in [People](#people) (on their phone, or the web app's). Open Settings afterwards, so the phone asks deadwax again. |
 | An album stays on **"Waiting for Wi-Fi"** (on the Mac, **"Waiting for Wi-Fi or Ethernet"**) | Download over is Wi-Fi only (Settings > Downloads): join a Wi-Fi network that isn't a phone's hotspot, with Low Data Mode off - or choose Wi-Fi and cellular. On the Mac it's **Wi-Fi or Ethernet Only**: join a Wi-Fi network or plug in a cable, not a phone's hotspot - or choose **Any Connection**. |

@@ -56,8 +56,9 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     app = _app()
     sheet = app["Get/SourcesSheet.swift"]
     wrapper = _body(sheet, "struct SourcesSheet: View {")
-    assert re.search(r"NavigationStack \{\s*SourcesPage\(request: request, pushed: false, onQueued: onQueued\)\s*\}",
-                     wrapper), wrapper
+    #? (U8e's fix round) a Join handed over through `onJoined` where the opener gives one (nil: `onQueued`, as before)
+    assert re.search(r"NavigationStack \{\s*SourcesPage\(request: request, pushed: false, onJoined: onJoined, "
+                     r"onQueued: onQueued\)\s*\}", wrapper), wrapper
     page = _body(sheet, "struct SourcesPage: View {")
     assert "NavigationStack" not in page, "the page is pushed by the manual search: no stack of its own"
     assert "let pushed: Bool" in page
@@ -73,8 +74,10 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     assert builds == {"Get/SourcesSheet.swift": (0, 1), "Search/GroupView.swift": (1, 0),
                       "Get/ManualSearchSheet.swift": (0, 1), "Mac/Requests/MacRequestsPage.swift": (1, 0),
                       "Mac/Search/MacSourcesTab.swift": (0, 1)}, builds
-    assert "SourcesPage(request: get.request, pushed: false, kept: get.choices) {" in app["Mac/Search/MacSourcesTab.swift"]
-    assert "SourcesSheet(request: request) {" in app["Search/GroupView.swift"]
+    #? (U8e's fix round) the album's Gets hand a Join over on its own (onJoined); the manual search's pages don't
+    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: {"
+            in app["Mac/Search/MacSourcesTab.swift"])
+    assert "SourcesSheet(request: request, onJoined: {" in app["Search/GroupView.swift"]
     assert "SourcesPage(request: results, pushed: true) {" in app["Get/ManualSearchSheet.swift"]
 
 

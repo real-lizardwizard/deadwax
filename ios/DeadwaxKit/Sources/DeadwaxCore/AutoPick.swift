@@ -1,8 +1,9 @@
 import Foundation
 
 // "Pick the best source for me" (Phase 6, slice 3 - phase6-get-requests.md 2.11): You > Getting albums' When I tap Get
-// set to pick, a Get asks for the best match itself and Requests shows - unless nothing scores well enough through the
-// chips, or the pressing is held or on its way, when the sources show with a line saying why. The web's rules -
+// set to pick, a Get asks for the best match itself and the sources go, the album's page staying in front (U8e; until
+// then Requests showed) - unless nothing scores well enough through the chips, or the pressing is held or on its way,
+// when the sources show with a line saying why. The web's rules -
 // candidates.ts AUTO_GRAB_MIN_SCORE, autoGrabPick and autoPickBlocked, getSettings.ts PICK_SORT and notPickedLine - held
 // to them by Fixtures/get/get-vectors.json; and hooks/useCandidateSearch.ts's decision on an answer landing (`autoPick`),
 // which lives in a hook the exporter can't compile, held by hand (GetTests).

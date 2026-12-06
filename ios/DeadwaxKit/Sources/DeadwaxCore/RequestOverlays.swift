@@ -208,6 +208,14 @@ extension RequestOverlays {
         return next
     }
 
+    /// (U8e's fix round - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") deadwax refused the Get whose row is
+    /// `key`, or it failed - its row "didn't start" until Clear done; never one given up on (`mayHaveStarted`), which may
+    /// have started. (U8e's second fix round) What the phone's sheet, once it has gone, says of a Get it held
+    /// (SheetHold.gone): "didn't start" if this, else "on its way".
+    public func refused(_ key: String) -> Bool {
+        pending.contains { $0.key == key && $0.error != nil && !$0.mayHaveStarted }
+    }
+
     /// A request whose answer never came is still being looked for: the poll goes on for it, though nothing else is
     /// active.
     public var looksForAJob: Bool {
@@ -241,6 +249,48 @@ extension RequestOverlays {
             return found
         }
         return next
+    }
+}
+
+/// (U8e's second fix round - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") What the phone's Sources sheet
+/// handed over, held (RequestsModel.held) until the sheet has gone, so its one line is said then: a line said during the
+/// sheet's slide is likely cut off as VoiceOver's focus moves with it. The Mac's dock has no slide, and holds nothing.
+public struct SheetHold: Sendable, Equatable {
+    public enum Handed: Sendable, Equatable {
+        /// A card's Get or a pick: the row it laid down in Requests (PendingDownload.key) and its album.
+        case get(row: String, album: String)
+        /// A Join from the store's box.
+        case joined
+    }
+
+    public private(set) var handed: Handed?
+
+    public init() {}
+
+    /// The sheet handed this over and is going: held until it has gone.
+    public mutating func hold(_ handed: Handed) {
+        self.handed = handed
+    }
+
+    /// A refusal of the Get whose row is `key` has landed: whether the notice says it now - not while the sheet holds
+    /// that row, whose line says it once the sheet has gone.
+    public func saysRefusalNow(_ key: String) -> Bool {
+        if case .get(let row, _) = handed { return row != key }
+        return true
+    }
+
+    /// The sheet has gone: its one line, and the hold let go - a Get's "didn't start" if deadwax has refused it by now
+    /// (`refused`, RequestOverlays.refused), else "on its way" (a refusal after this the notice's, after it, as on the
+    /// Mac); a Join's, its box's words. nil: nothing held.
+    public mutating func gone(refused: (String) -> Bool) -> String? {
+        guard let handed else { return nil }
+        self.handed = nil
+        switch handed {
+        case .get(let row, let album):
+            return refused(row) ? RequestWords.didntStart(album) : RequestWords.gotten(album)
+        case .joined:
+            return StoreWords.joined
+        }
     }
 }
 

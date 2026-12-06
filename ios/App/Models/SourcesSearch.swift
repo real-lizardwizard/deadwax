@@ -50,7 +50,7 @@ final class SourcesSearch {
 
     /// What became of a pick (slice 3's review, finding 2).
     enum Sent {
-        /// Asked for: the sheet hands over to Requests.
+        /// Asked for: the sheet goes as after a card's Get ((U8e) the album's page staying in front).
         case asked
         /// deadwax out of reach as it landed: not asked, and said so here.
         case offline
@@ -118,8 +118,8 @@ final class SourcesSearch {
         task = nil
     }
 
-    /// (Slice 3's review, finding 4) The sheet is going - Cancel, a swipe let go, a hand-over to Requests: the search let
-    /// go, and nothing more from this one. A new Get is a new search.
+    /// (Slice 3's review, finding 4) The sheet is going - Cancel, a swipe let go, a download asked for: the search let go,
+    /// and nothing more from this one. A new Get is a new search.
     func close() {
         closed = true
         stop()

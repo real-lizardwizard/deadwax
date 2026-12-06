@@ -28,7 +28,9 @@ struct GetRequest: Identifiable {
 /// phone's sheet):
 /// the sheet Get the album opens. Soulseek is searched for the pressing the Get was for (SourcesSearch), and each folder
 /// found is a card (SourceCardView); a card's Get asks for the download in the tap - its row up in Requests from that
-/// moment - and the sheet goes, Requests showing at its root.
+/// moment - and the sheet goes. (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") The page that opened
+/// it stays in front (`onQueued` is its own: GroupView's, AppNavigation.sourcesQueued); until U8e Requests showed at its
+/// root.
 ///
 /// - THE CHIPS: Lossless, 24-bit, Starts now, Complete albums only (and 320 kbps, only with that floor or pressed), and
 ///   the sort - in a row that scrolls sideways. They start as your quality floor (You > Getting albums, on deadwax),
@@ -52,18 +54,20 @@ struct GetRequest: Identifiable {
 ///   end.
 /// - OUT OF REACH (slice 2's review, finding 1): while deadwax can't be reached, "Getting albums works once deadwax is
 ///   back." over whatever the sheet shows, the cards found before dimmed and every Get, Try again and Search off - a Get
-///   would close onto a Requests that can't show it. Back, they are live again; a search that failed for want of deadwax
-///   searches again by itself, and Search again is still in the bar and under the cards. A Get that couldn't be asked
-///   at all keeps the sheet up, with why (`getFailure`).
+///   couldn't be asked of deadwax. Back, they are live again; a search that failed for want of deadwax searches again
+///   by itself, and Search again is still in the bar and under the cards. A Get that couldn't be asked at all keeps the
+///   sheet up, with why (`getFailure`).
 ///
 /// - (Slice 3) PICK THE BEST SOURCE FOR ME (You > Getting albums' When I tap Get): on a fresh Get - or Try again - the
 ///   best match through the chips as they are when the answer lands, at 75 or more, is downloaded as a card's Get is,
-///   and the sheet hands over to Requests; never for a pressing held or on its way, nor one that can't be judged. When
+///   and the sheet goes as after that Get; never for a pressing held or on its way, nor one that can't be judged. When
 ///   nothing qualifies, why is said above the sources ("… - choose a source yourself."), and to VoiceOver with the
 ///   outcome. A search again by hand never picks.
 /// - (Slice 3) JOIN AND ADD, in the store's box: a download somebody else asked for, judged against your floor, is
-///   yours to join (Join this download - with Get albums, which the sheet needs to open at all), and joining hands over
-///   to Requests as a Get does, only while the sheet still shows the Get that joined; a pressing the store holds that
+///   yours to join (Join this download - with Get albums, which the sheet needs to open at all), and joining closes the
+///   sheet as a Get does, only while the sheet still shows the Get that joined - (U8e's fix round) through `onJoined`
+///   where the opener gives one, so no "on its way" follows the box's own words ((U8e's second fix round) the phone's
+///   album page says those words again once the sheet has gone); a pressing the store holds that
 ///   isn't yours is added from the box (Add to my library), which then says it's yours (StoreLine.addedStatus) and
 ///   tells your library and Search's marks.
 ///
@@ -73,8 +77,9 @@ struct GetRequest: Identifiable {
 ///   very search it was (SourcesSearch.rerunOnReturn): a search again by hand stays one, with your words and chips,
 ///   and never picks.
 /// - (Slice 3's review) A JOIN OR AN ADD DEADWAX DIDN'T ANSWER IN TIME may have gone through: the store is asked
-///   again, and one that landed is taken as done (Requests for a Join, yours for an Add); otherwise the box says it may
-///   have (StoreWords.joinUnanswered, addUnanswered), never that it was refused, and Requests is asked again either way.
+///   again, and one that landed is taken as done (the sheet going for a Join, yours for an Add); otherwise the box says
+///   it may have (StoreWords.joinUnanswered, addUnanswered), never that it was refused, and Requests is asked again
+///   either way.
 ///
 /// Cancel - or the sheet swiped away - lets the search go (its request cancelled, which stops it in slskd too): as the
 /// sheet starts going for good (SheetGoing, and GroupView's binding), not once it has slid away, so nothing is picked
@@ -108,7 +113,12 @@ struct SourcesPage: View {
     /// (R7) The Mac's dock's Get's own chips and sort (MacSourcesGet): drawn in the dock, the page begins its search once
     /// and never lets it go itself. nil: a sheet's page, its chips its own.
     var kept: SourcesChoices? = nil
-    /// A download asked for: the sheet goes, and Requests shows.
+    /// (U8e's fix round) A Join from the box: the sheet goes as after a Get, the box having said "Joined - it's in your
+    /// Requests." ((U8e's second fix round) and the phone's album page saying it again once the sheet has gone) - nil (a
+    /// manual search's): `onQueued`, as it always was.
+    var onJoined: (() -> Void)? = nil
+    /// A download asked for - a card's Get or a pick: the sheet goes - (U8e) the page that opened it staying in front, or
+    /// Requests, a manual search's, already showing. A Join too, where the opener gives no `onJoined`.
     let onQueued: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -559,7 +569,7 @@ struct SourcesPage: View {
 
     /// A card's Get, in the tap - or a pick, as its answer lands: the download asked for as the release this search was
     /// for, with the list as shown (a pick's, the list it tops) for the next peers - once per search - and the sheet
-    /// handing over to Requests only once the request is out. Refused while deadwax is out of reach; one that couldn't
+    /// going (`onQueued`) only once the request is out. Refused while deadwax is out of reach; one that couldn't
     /// be asked keeps the sheet, saying why. True once it is asked for.
     /// (Manual search) Never one a server too old to file it by its own tags would file by the typed words.
     @discardableResult
@@ -575,10 +585,10 @@ struct SourcesPage: View {
         return true
     }
 
-    /// (Slice 3) Join this download, from the box: once deadwax has it, Requests - as a Get - but only while the sheet
+    /// (Slice 3) Join this download, from the box: once deadwax has it, the sheet goes - as a Get - but only while it
     /// still shows the Get that joined (GroupView's hand-over checks it is still up). (Slice 3's review) One deadwax
     /// didn't answer in time is looked for in the store: landed, it is a Join done; else it throws, for the box to say
-    /// it may have joined.
+    /// it may have joined. (U8e's fix round) Through `onJoined` where the opener gives one: a Join says no "on its way".
     private func join(_ jobId: Int, release: GetRelease) async throws {
         do {
             try await requests.join(jobId)
@@ -587,7 +597,7 @@ struct SourcesPage: View {
                   await landed(release, { (answer: StoreStateAnswer) in StoreLine.joinLanded(jobId, in: answer) })
             else { throw error }
         }
-        onQueued()
+        (onJoined ?? onQueued)()
     }
 
     /// (Slice 3) Add to my library, from the box: the pressing this search is for, as a Get would download it. Once
@@ -746,12 +756,14 @@ struct SourcesPage: View {
 /// Soulseek (manual search, slice A1).
 struct SourcesSheet: View {
     let request: GetRequest
-    /// A download asked for: the sheet goes, and Requests shows.
+    /// (U8e's fix round) A Join from the box (SourcesPage's `onJoined`): nil, `onQueued`.
+    var onJoined: (() -> Void)? = nil
+    /// A download asked for: the sheet goes, (U8e) the album's page staying in front.
     let onQueued: () -> Void
 
     var body: some View {
         NavigationStack {
-            SourcesPage(request: request, pushed: false, onQueued: onQueued)
+            SourcesPage(request: request, pushed: false, onJoined: onJoined, onQueued: onQueued)
         }
     }
 }

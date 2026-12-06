@@ -36667,3 +36667,400 @@ test_search_model_wishes_only_where_it_opens_the_album_you_dont_have); `wantGetA
 test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route); the Mac's song row ignoring its action
 (test_the_macs_get_button_carries_the_wish_and_the_rows_own_action_opens); `archiveFace` and `withGet` each working
 `actions()` out again (test_the_phones_get_is_its_own_button_over_the_row_its_look_and_height_as_before).
+
+## Stay on the page after a Get (U8e) (5 Dec)
+
+deadwax-plans/u8-build.md, James's open call (Q20), with "Q20 answered: James chose B1", "U8a final, and U8e's start"
+and "The web's words after a Get, for U8e" winning over everything above them, built on 4969d648 (U8a's final tip,
+not yet merged into ios). James, 5 Dec, asked "After you Get an album, stay on its page or go to Requests as today?":
+"Stay on the page". Version B1 - never B2: the page is never popped or replaced. main's 2.1.75 (dc2b1638) made the
+web do the same ("Yes, match the app"); that is main's, and this slice doesn't depend on it. No server change, no
+route. The checks are docs/ios.md's "After a Get, the page stays (1020-1022)".
+
+### What it does
+
+- **The phone.** A card's Get, a pick made for you or a Join from Choose a Source (SourcesPage's `onQueued`) still
+  closes the sheet (GroupView's closure: only while the sheet still shows that Get, `getting = nil`). Its `onDismiss`
+  no longer calls `navigation.showRequestsRoot()`: the album's page stays in front - the tab, the stack and Now Playing
+  untouched - and VoiceOver is told once the sheet has gone (`Notice.announce`, the words kept in `queued`, now the
+  words themselves rather than a Bool - the fix round: the app's notice instead, and never for a Join; see "The fix
+  round" below). Back is one tap to where the page was opened from, Search's results for a row's Get.
+- **The Mac.** `AppNavigation.sourcesQueued(_:)` - MacSourcesTab's `onQueued`, still only for the dock's Get it shows -
+  ends the Get as before (`endSources()`: its search let go, `macSources` nil, Sources gone through MacDock.kept - the
+  panel put away if Sources was showing, any other tab left as it was, so the panel never jumps to another tab) and no
+  longer calls `showRequestsRoot()`. It tells VoiceOver with the same word (the fix round: MacSourcesTab has the app's
+  notice say it). The brief's advance answer - a Get made while Now Playing covers the page leaves the page under it -
+  had nothing to apply to (the review's finding 1): on the phone Choose a Source is a modal sheet over the mini player,
+  so Now Playing can't be opened while it is up; and the Mac has no Now Playing at all (DesktopFrame.swift's
+  MacFrame.opensNowPlaying, the guide's "No Now Playing", check 432). This round said the Mac's Now Playing stays open;
+  the fix round took that out, and check 1021's Now Playing step with it.
+- **The words** - Core's `RequestWords.gotten(_:)`, beside `badgeLabel` (Requests.swift, requestsView.ts' port):
+  "Dummy is on its way - it's in Requests", and "It's on its way - it's in Requests" for an album with no title. They
+  are the web's words since 2.1.75 (lib/requestsView.ts `gotWords`), character for character, as the brief allowed
+  unless capitalization.md or the app's vocabulary said otherwise - and neither does: it is a spoken sentence, so
+  sentence case (capitalization.md's "Anything that is a sentence"; spoken labels keep sentence case), the album's
+  name is data and never re-capitalized, "Requests" is the tab's name as the app's own StoreWords.joined says it
+  ("Joined - it's in your Requests."), and " - " is the app's dash. One sentence for all three ways a download is asked
+  for, as on the web: `onQueued` doesn't say which, and it is true of each (the fix round: a Join says none, its box
+  having spoken). The album is the Get's own (`GetRequest.release.album`, what the web reads too). VoiceOver only: the
+  brief asks for an announcement, not the notice capsule, and the page's line shows it on screen (the fix round: the
+  capsule and its announcement, `PlayerModel.say`, as the web shows).
+- **The line says it's yours.** The spec says the store line is "asked again as `requests.filed` moves" - but
+  `RequestsModel.filed` moves only when a poll sees an album newly FILED, minutes later. Asked as the phone's sheet
+  closes (`storeShown` turning true) it would ask before deadwax knows of the download (deadwax records the job only
+  once slskd has taken it - src/routes/download.py `enqueue`), and on the Mac nothing asks it at all (the dock never
+  covers the page, so `storeShown` never moves). So RequestsModel counts, beside `filed`, each time deadwax has
+  ANSWERED a Get or a Join asked for here - `downloadsAsked`: a Get answered (with its job or without), a Get refused
+  or given up waiting for (`RequestOverlays.unanswered`), and a Join however it ended (its `defer`, beside the `kick()`
+  that was there) - never at the tap, and never for a Get or a Join begun before a reset (the epoch). A Get's answer
+  that is a cancellation counts nothing (its catch's guard); a Join's `defer` checks the epoch alone, but nothing ever
+  cancels a Join's task (StoreActionButton's unstructured Task), so a cancelled Join can't arise (the review's finding
+  6, reworded in the fix round; the fix round adds a fourth write, below). GroupView's StoreAsk takes it (`asked:`),
+  so the line is asked again then, and says "Already downloading" (yours); after a refusal it says what deadwax has
+  now. This is the web's own fix in 2.1.75 (`onDownloadAsked`, told once deadwax has answered, queued or refused, and
+  the page bumping its `filed`). It is a counter of its own rather than `filed` moved for it, because `filed` means an
+  album newly filed and keeps meaning that. The page's own Join (the line's box) already asked through `changed`; its
+  Join now moves both, one after the other on the main actor - seen together they ask once, and seen apart the first
+  ask is let go as the second begins (`.task(id:)`), so at worst one ask more, harmless.
+- **A Get that fails after Sources closed** says so where it does today: Requests' row ("didn't start") and, asked
+  again, the page's line. Nothing takes you back to the sources. (The fix round: the notice says so too.)
+- **The Requests badge** counts the new row from the tap (enqueue lays the pending row before the request goes out),
+  while deadwax is reachable - as traced in the brief; nothing here changes it. A Join lays nothing over the board, so
+  its row and its count come with the look `join` kicks once deadwax answers.
+- **Manual search** is unchanged: it is on Requests already. ManualSearchSheet's and MacRequestsPage's hand-overs are
+  as they were (pinned), say nothing new, and read nothing new. Its enqueue bumps `downloadsAsked` too - read only by
+  the album you don't have's page, so on Requests it asks nothing.
+- **`showRequestsRoot()`** has no caller now (pinned: nothing calls it). It stays, its doc saying so, for U10, which
+  takes the dead code out last (the brief's rule for `pushed`).
+- **The guide**: Getting an album ("From Search", the line, Pick the Best Source for Me, In the sheet's Join, A card's
+  Get), the offline paragraph and a troubleshooting row whose reason ("a Get then would close onto a Requests that
+  can't show it") no longer held, and the reviewer's tidy at "From Search" ("or the background" dropped from the "never
+  starts it again" sentence - the next sentence explains the waiting case). Older checks corrected in place where they
+  said a Get shows Requests: 180, 186, 195, 198, 565 and U8a's 997 (each "since 1020"). New checks 1020-1022 (Staying;
+  Join and the pick stay too; VoiceOver, and the phones). Requests' own section and its manual search are unchanged.
+  The README never said where a Get lands, so it is unchanged.
+
+### Phone-shared
+
+Every changed line is on a path the phone takes, and each changes what the phone does as U8e means it to, covered by
+1020-1022:
+- GroupView.swift: `queued` holds the words (was a Bool); the sheet's closure sets them (was `true`); `onDismiss`
+  announces them instead of `navigation.showRequestsRoot()` - the phone stays on the page (1020, 1022); StoreAsk's
+  `asked:` - the line asked again once deadwax has answered (1020, 1021).
+- RequestsModel.swift: `downloadsAsked` and its three writes - nothing drawn changes by them but the page's line (1020,
+  1021); the poll, the board and the badge are as they were.
+- Routes.swift: `sourcesQueued` is the Mac's alone (MacSourcesTab); `showRequestsRoot`'s doc only.
+- SourcesSheet.swift and MacSourcesTab.swift: doc comments only (where they said Requests shows).
+
+### Tests
+
+- New: tests/test_ios_stay_after_get.py - Core's word (exact) and the web's sentence once main's 2.1.75 is on this
+  branch; both devices say it with Core's word and nothing else does; the phone's sheet closure and `onDismiss` (exact,
+  no `navigation`); the Mac's `sourcesQueued` (exact) and `endSources` as before; nothing anywhere calls
+  `showRequestsRoot()`, and Sources' page moves nothing itself; StoreAsk's `asked:`, `downloadsAsked`'s three writes -
+  none at the tap, the answered one after the answer, the refused one first in the catch after its guard, the Join's in
+  its defer - and its two readers; a manual search's three hand-overs as they were. Swift:
+  RequestsTests.aGetSaysTheAlbumIsOnItsWayAndInRequests (the words, trimmed, untitled, a name never re-capitalized).
+- Moved, each the same assertion where the line now is: test_ios_search_look.py's `sourcesQueued` pin (it pinned
+  `showRequestsRoot()` - now the announcement), and test_ios_contract.py's `join` pin (its `defer` now bumps
+  `downloadsAsked` before the same `kick()`; read with whitespace folded, the defer being on lines of its own now). No
+  other test line removed.
+
+### Checks run, and the mutations
+
+- `swift test` for all of DeadwaxKit: 2917 tests in 289 suites passed (the new word test among them), the audio
+  engine's 169 in 21 (6 known issues, as before) and the 12 in 1.
+- Both unsigned builds, as coord-gate.sh runs them, each into its own derived data: iPhone Debug and Mac Catalyst
+  Release, BUILD SUCCEEDED, the one warning each the AppIntents metadata line as always. The project file untouched.
+- check_project.py ok; pyflakes over src and tests clean; the full pytest, 7093 passed and 1 skipped; all 100 sims on
+  Node 22 with a writable TMPDIR, none failed.
+- Fifteen mutations, each made in place and restored byte for byte (its sha checked), each caught:
+  - Core (Swift, RequestsTests.aGetSaysTheAlbumIsOnItsWayAndInRequests): the album's sentence changed ("in your
+    Requests"); the no-title sentence changed; the title not trimmed.
+  - The page never popped (test_ios_stay_after_get.py): the phone's `onDismiss` calling `showRequestsRoot()` again, or
+    popping the page (`navigation.search.removeLast()`, B2) (test_the_phones_sheet_goes_and_the_page_stays_in_front);
+    the Mac's `sourcesQueued` calling `showRequestsRoot()` again, or popping
+    (test_the_macs_dock_get_ends_and_the_page_stays_in_front).
+  - The announcement's words: the phone's, and the Mac's, a literal rather than Core's; a manual search's Mac sheet
+    saying them too (test_voiceover_hears_the_webs_words_from_core).
+  - The store line asked again (test_the_line_is_asked_again_once_deadwax_has_answered_the_get_or_the_join): StoreAsk
+    without `asked:`; the answered Get not counted; the answered Get's count moved to the tap (still three writes); a
+    refusal not counted; a Join not counted.
+- Not run, by the brief: no Simulator, nothing installed. So nothing here has been seen on a phone or a Mac: whether
+  VoiceOver says the line after the sheet's dismissal and as the Mac's tab closes without being cut short (the line's
+  own "Already downloading" may follow it closely), and the line turning to yours once deadwax answers, are 1020-1022's.
+
+### The fix round (5-6 Dec)
+
+deadwax-plans/u8-build.md "U8e's fix round, as ruled after the review of fe9db434" (App Design's; it wins over the
+above), one commit on fe9db434. The review found no code bug; its findings 1-6 and the rulings:
+
+- **The app's notice, for both outcomes** (ruling (d) and finding 2). A card's Get or a pick says `RequestWords.gotten`
+  through `PlayerModel.say` - the capsule for `Notice.seconds` and its one announcement, as playlist pages call it -
+  instead of `Notice.announce`: on the phone in the sheet's `onDismiss` (as before), on the Mac in MacSourcesTab once
+  `sourcesQueued` says it ended the dock's Get (it returns whether it did; AppNavigation holds no player). A Get deadwax
+  refuses, or that fails - a 409, a 502, deadwax not reached - says Core's new `RequestWords.didntStart`: "Dummy didn't
+  start - see Requests" ("It didn't start - see Requests" untitled), the title trimmed and never re-capitalized as
+  `gotten`'s. It is said in RequestsModel.enqueue's one branch where the pending row turns "didn't start" (after
+  `settlePending(.refused)` and its redraw), through a hook DeadwaxApp sets to `player?.say` (`requests.notice`, the
+  `playlists.wrote` way), by `RequestWords.refusalSaid(album, manual:, watching:)`: wherever the person is by then, but
+  nil while Requests' root is in front (`watching` .requests - its row says it) and nil for a manual search's Get (the
+  hard stop: a manual search's behaviour unchanged; on Requests' root it would be nil anyway). An unanswered Get returns
+  before that branch: nothing more is said. PlayerModel.swift has no diff.
+- **The words match the web's** (main 2.1.77, e1d6de44, lib/requestsView.ts `notStartedWords`) character for character;
+  test_the_refusal_words_are_the_webs_character_for_character holds them once that is merged here, and skips until
+  then. The trim: Swift's `.whitespacesAndNewlines` as `gotten`'s, against JS's `trim()` - alike for every space and line
+  end but two code points nobody types into an album's title (U+FEFF, which only JS takes, and U+0085, which only Swift
+  takes). The web says it wherever Requests' root isn't in front; the app also leaves a manual search's out (above) -
+  ruled accepted after 319faa30 (the web has no manual search; one leaves you on Requests' root, where the row says it).
+- **A refusal before the phone's sheet has gone** (replaced by the second fix round's hold, below - which says
+  "didn't start" once the sheet has gone instead of having said it during the slide). A 409 can come back before the sheet's slide ends (deadwax checks
+  its own store before it asks slskd anything - download.py), so its notice would be said first and `onDismiss`'s "on
+  its way" over it - the last word that of a Get that didn't start. So the sheet's closure keeps, beside the words,
+  the Get's own row (`RequestsModel.lastAsked`, the key `enqueue` just laid down - `get()` calls `onQueued` in the same
+  tap, nothing awaited), and `onDismiss` says nothing when that row is `refused` (Core's `RequestOverlays.refused(key)`:
+  settled refused, never one given up on). On the Mac the notice
+  is said in the tap, so a refusal always follows it. This guard isn't in the ruling; it keeps its "a success never
+  says the refusal line and the reverse" true on the phone.
+- **A Join says no `gotten`** (finding 3; on the phone, the second fix round has the notice say the box's words again
+  once the sheet has gone): its box's "Joined - it's in your Requests." is the confirmation. SourcesPage
+  and SourcesSheet take an optional `onJoined` (nil - a manual search's - hands a Join over through `onQueued`, as it
+  always did, so neither manual search file changed); GroupView's and MacSourcesTab's close the sheet or end the Get and
+  say nothing.
+- **The line's change at low priority** (finding 3): GroupView's `.onChange(of: storeStatus(page)?.title)` posts its
+  announcement with `accessibilitySpeechAnnouncementPriority = .low` (the Accessibility module's, iOS 17 - the
+  deployment target), so it waits for the notice rather than cutting it off. The only post in the app with a priority
+  set; `Notice.announce` and everything else as it was.
+- **Finding 4**: `RequestsModel.land` counts `downloadsAsked` when `claimed` finds the job of a Get whose answer never
+  came (`claimed` changes nothing else, so `claimed != overlays` is a claim), so the line is asked again then too.
+- **Findings 5 and 6**: the comments at StoreLineView.swift:14, SheetGoing.swift:5, SourcesSearch.swift:53 and :121 and
+  Core's AutoPick.swift:4 no longer say a Get goes to Requests; the cancellation claim above reworded.
+- **Finding 1**: check 1021's Mac Now Playing step dropped and the reachable Mac case put in (the pick on, the panel's
+  Queue tab clicked while Sources searches: the Queue still shows, the page stays, Sources is gone - MacDock.kept); the
+  refusal step made as the same person (as another, deadwax joins the device's Get - download.py 680-687). A 502: no
+  dependable way to make a source go offline on cue, so 1021 asks only the 409, and offers stopping slskd for a minute
+  as one that is dependable (deadwax answers 502 when it can't reach slskd), only if James is happy to (taken out in
+  the second fix round: no check asks him to put his server into a failing state). 1022 says what
+  is heard for a Get or a pick, a Join and a refusal, in order. The notes' moot Now Playing sentence is replaced above.
+- **The guide**: A card's Get (the notice; a refusal's notice; no "on its way" after a refusal on the phone), In the
+  sheet (a Join's box the only words), the line (also asked once a Get whose answer never came is found), and the
+  troubleshooting row for a "didn't start" row.
+
+#### Phone-shared, and what a phone does differently
+
+- RequestsModel.swift: `notice` (wired in DeadwaxApp.swift), `lastAsked` and `refused(_:)`, the refusal said in
+  `enqueue`, and the fourth `downloadsAsked` write in `land`. A phone now says "… didn't start - see Requests" when a Get
+  from an album page is refused while Requests' root isn't in front, and asks the album page's line once more when a
+  timed-out Get's job turns up. Nothing drawn on Requests changes; the poll, the board and the badge are as they were.
+- GroupView.swift: the notice instead of a bare announcement after a Get or a pick (the capsule shows over the mini
+  player for five seconds), nothing after a Join, nothing after a refusal already said, the line's change at low
+  priority.
+- SourcesSheet.swift: `onJoined` threaded through; the Join hands over through it.
+- Comments only: StoreLineView.swift, SheetGoing.swift, SourcesSearch.swift, AutoPick.swift.
+- Mac only: MacSourcesTab.swift, Routes.swift's `sourcesQueued`.
+
+#### Tests
+
+- Swift: RequestsTests.aRefusedGetSaysItDidntStartAndWhereToLook (the words: titled, untitled, trimmed, never
+  re-capitalized, never `gotten`'s) and aRefusalIsSaidAnywhereButRequestsRootAndNeverForAManualSearch (`refusalSaid`
+  over every `Watching`); GetTests.aRefusedGetsRowIsKnownByItsKey (`refused`: refused, asking, settled with a job,
+  given up on, another key, cleared).
+- tests/test_ios_stay_after_get.py, rewritten for the round: the Core words and rule exact, and who uses each; the web's
+  refusal words (skips until 2.1.77 is merged); `PlayerModel.say`'s body held, `player.say` called once on each device,
+  DeadwaxApp's hook, nothing announcing Core's words bare; the phone's closures and `onDismiss` exact; the Mac's
+  `sourcesQueued` and its tab's hand-overs exact; a Join saying no `gotten`; the refusal said once, in the branch where
+  the row turns "didn't start" and nowhere on success or no answer; the phone's guard (`lastAsked` at the key, `refused`,
+  `get()` awaiting nothing); four `downloadsAsked` writes; the line's low-priority post the app's only one; a manual
+  search's files saying none of it.
+- Moved: test_ios_search_look.py (the sheet's and the dock's hand-overs, `sourcesQueued`), test_ios_get_look.py (the
+  dock's hand-over) and test_ios_manual_search.py (the album's two builders), each to the line as it now is.
+
+#### Checks run, and the mutations
+
+- PlayerModel.swift: blob e0fbf9812e28 in the worktree, at fe9db434 and at 4969d648 - no diff in either round. No diff
+  in Notice.swift, ManualSearchSheet.swift, RequestsScreen.swift or MacRequestsPage.swift either.
+- Swift, all of DeadwaxKit (`swift test` under build-locked.sh): "12 tests in 1 suite passed", "2920 tests in 289
+  suites passed", "169 tests in 21 suites passed ... with 6 known issues" (DamagedCopyTests' own recorded known issue,
+  untouched here), exit 0.
+- The two unsigned builds (iPhone Debug for generic iOS, Mac Release for Catalyst arm64): "** BUILD SUCCEEDED **" each,
+  one warning each (AppIntents' "Metadata extraction skipped"); 14 GiB free before the first, 13 GiB before the second;
+  the project file unchanged.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts
+  check out". pyflakes: exit 0, nothing said.
+- pytest, all of it (TMPDIR the user's own temp folder): "7098 passed, 2 skipped" - one of the two the web-words pin,
+  until 2.1.77 is merged here.
+- Every sim on Node 22.23.4, each with its own TMPDIR: "100 run, 0 failed" (ui/node_modules linked for them, the link
+  removed with rm).
+- Mutations, Python - 23/23 caught, each file put back and its sha checked: the refusal said on a success too; said
+  twice; said when no answer came; said on Requests' root (`watching` ignored); a manual search's said; "on its way"
+  said on a refusal; the phone saying "on its way" after a refusal already said; the phone not keeping the Get's row;
+  `lastAsked` not set; a Join saying "on its way" on the phone, and on the Mac; SourcesPage handing a Join over as a
+  Get; a bare announcement instead of the notice, on the phone and on the Mac; the line's change at default priority;
+  another post's priority moved (the notice's); a claim not counted (finding 4); the notice's hook not wired;
+  `PlayerModel.say` changed; a manual search's Mac sheet given a Join of its own; Requests shown again after a Get, on
+  the phone and on the Mac; the line not asked on an answer.
+- Mutations, Swift (Core, `swift test --filter "RequestsTests|GetTests"` under the lock) - 7/7 caught,
+  each file put back byte for byte: `didntStart`'s titled sentence changed; its untitled sentence changed; the title
+  not trimmed; `refusalSaid` saying it on Requests' root; `refusalSaid` saying a manual search's; `refused` counting a
+  row given up on; `refused` true for any row of the key, refused or not.
+- Not seen on a device: the capsule, VoiceOver's order (the notice, then the line's change at low priority), a phone's
+  refusal said while the sheet slides away (VoiceOver may cut it as focus moves; the capsule still shows), the Mac's
+  Queue-tab case. Checks 1020-1022 are what the phones and the Mac answer.
+
+### The second fix round (6 Dec)
+
+deadwax-plans/u8-build.md "U8e's second fix round, as ruled after the review of 319faa30" (App Design's; it wins over
+the above), one commit on 319faa30. The review found no code bug; the fix round's departures were all accepted ("U8e's
+fix round's five points"), but for 1021's Komodo step. The rulings:
+
+- **The phone's fast refusal is held until the sheet has gone** (1). A 409 (deadwax checks its own store first), a 502
+  with slskd down, or deadwax not reached usually lands inside the sheet's ~0.35 s slide, where VoiceOver's focus
+  moving with it is likely to cut a line off - leaving only the line's low-priority "Already downloading", or nothing.
+  So what the sheet hands over is held by RequestsModel until it has gone: `held`, Core's `SheetHold` (RequestOverlays.
+  swift), set in GroupView's `onQueued` (`holdGet(album)`: the row `enqueue` laid down in the same tap, `lastAsked`)
+  or `onJoined` (`holdJoin()`). The refusal's catch says its notice only when `held.saysRefusalNow(key)` - false for
+  the held Get's own row. `onDismiss` calls `sheetGone()`, which lets the hold go and gives its one line
+  (`SheetHold.gone`): `didntStart(album)` if the row is `refused` by then (Core's RequestOverlays.refused), else
+  `gotten(album)` - said once, by `player.say`. A refusal landing after `onDismiss` finds nothing held and takes the
+  notice path as before, after "on its way" - as on the Mac and the web (ruled accepted). The Mac is unchanged: its
+  dock has no slide and holds nothing. This replaces the fix round's guard: GroupView keeps nothing of a Get now (its
+  `queued` and `Gotten` gone, RequestsModel's `refused(_:)` with them) - the hold lives in the model, so `reset()`
+  clears it (`held = SheetHold()`, the ruling's "`queued` cleared on reset()"): a held row can't match a new row's key
+  once pendingKeys restarts.
+- **The phone's Join** (2): `onDismiss` says "Joined - it's in your Requests." (StoreWords.joined, through the same
+  hold and `player.say`) once the sheet has gone; still no `gotten`. **The box's own announcement is left as it is**
+  (undone by the third commit, below - the box reads the hold):
+  StoreActionButton (StoreLineView.swift) posts `words.done` right after `act()` returns, and the hand-over happens
+  inside `act()` (SourcesPage.join -> `onJoined` -> GroupView's guard), so skipping it only when the sheet hands over
+  needs the button to learn of the hand-over - `act` returning it (a signature StoreLineView's `onJoin` shares with the
+  album line's own Join and with Add), or an environment flag that would also silence a Join whose sheet was swiped
+  away first, when nothing else would say it. More than a line or two, so the box starts its words as the sheet goes
+  (likely cut short by the focus move) and the notice says them in full after. **The Mac's Join doesn't double**: its
+  box's announcement is the only one (MacSourcesTab's `onJoined` ends the Get and says nothing), so it is as built.
+- **Check 1022** (3) says what the app does: on the Mac a refusal's "on its way" cut short by "didn't start" is as
+  designed (the web does the same); on the phone the box's "Joined…" cut short as the sheet goes is too. "Say if it's
+  lost" stays only for the line's words, said at low priority after the rest - the one line that could really go
+  missing.
+- **The nits** (4): the troubleshooting row's "wherever you were" gains "but Requests itself (on the phone, once Choose
+  a Source had gone)"; the notes' "a manual search's included" about the web is gone (the web has no manual search);
+  the web pins are keyed on this branch's version (src/__init__.py, main's as last merged): `gotWords` from 2.1.75 and
+  `notStartedWords` from 2.1.77 - below it a skip, at or past it the function must be there, so a rename on main fails
+  them and never skips them; "can't be reached by hand" is "hard to reach"; the hold cleared on `reset()` (above).
+- **1021 without the Komodo step** (5): it asks the 409, as the same person, and says in one sentence that a source
+  going offline gives the same "didn't start" line, should James ever meet it.
+- **The guide**: A card's Get (the phone's notice waiting for the sheet, then one line), In the sheet (the phone's
+  notice saying the Join's words again), 1021, 1022 and the troubleshooting row.
+
+#### Phone-shared, and what a phone does differently
+
+- RequestsModel.swift: `held` (SheetHold), `holdGet`, `holdJoin`, `sheetGone`, the refusal's notice held back for the
+  held row, `reset()` clearing it; `refused(_:)` gone. GroupView.swift: the hand-overs hold, `onDismiss` says the one
+  line. A phone now says a Get refused during the sheet's slide ("… didn't start - see Requests") once the sheet has
+  gone rather than during the slide, and a Join's "Joined - it's in your Requests." again by the notice once the sheet
+  has gone. Nothing drawn changes.
+- SourcesSheet.swift: comments only. Core: SheetHold (RequestOverlays.swift), `refused`'s doc.
+- The Mac: nothing changed.
+
+#### Tests
+
+- Swift, GetTests: linesOfOneGet runs one Get's hand-over with its refusal landing before the sheet has gone, after
+  it, or never, through SheetHold as RequestsModel uses it; aGetRefusedBeforeTheSheetHasGoneIsSaidOnceItHas ("didn't
+  start" alone), aGetRefusedAfterTheSheetHasGoneIsTheNoticesAfterOnItsWay ("on its way", then "didn't start"; never
+  refused, "on its way" alone), oneGetOnThePhoneNeverHearsBothFromTheSheetOrTheRefusalTwice (the refusal once, never by
+  both; "on its way" never after "didn't start"; the line said once; another row's refusal said now; an unanswered Get
+  on its way; nothing held, nothing said or held back), aJoinFromTheSheetIsSaidInItsBoxsWordsOnceItHasGone.
+- tests/test_ios_stay_after_get.py: the phone's hand-overs and `onDismiss` exact, nothing of a Get kept on the page;
+  test_the_phones_sheet_holds_its_get_until_it_has_gone (the model's hold, its four uses, `reset()`, Core's
+  `saysRefusalNow` and `gone`, the Mac holding nothing); the refusal's branch with the hold; the Join's hold and the
+  box as it was; the web pins as their own two tests, keyed on the version (checked against 2.1.77's requestsView.ts,
+  and to fail - not skip - at 2.1.75 and 2.1.77 with the functions missing); the manual search files saying none of it.
+
+#### Checks run, and the mutations
+
+- PlayerModel.swift: blob e0fbf9812e28, unchanged. No diff in the manual search's files (ManualSearchSheet.swift,
+  RequestsScreen.swift, MacRequestsPage.swift), MacSourcesTab.swift, Routes.swift, StoreLineView.swift or Notice.swift.
+- Swift, all of DeadwaxKit (under build-locked.sh): "12 tests in 1 suite passed", "2924 tests in 289 suites passed",
+  "169 tests in 21 suites passed ... with 6 known issues" (DamagedCopyTests' own, as before), exit 0.
+- The two unsigned builds: "** BUILD SUCCEEDED **" each, one warning each (AppIntents' "Metadata extraction
+  skipped"); 14 GiB free before the first, 13 GiB before the second; the project file unchanged.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts
+  check out". pyflakes: exit 0, nothing said.
+- pytest, all of it (TMPDIR the user's own temp folder): "7098 passed, 3 skipped" - two of the three the web pins,
+  below 2.1.75 and 2.1.77 here (this branch is at 2.1.74).
+- Every sim on Node 22.23.4: "100 run, 0 failed" (ui/node_modules linked for them, the link removed with rm).
+- Mutations, Python - 11/11 caught, each file put back and its sha checked. The hold's orders: refused before the
+  sheet has gone - the notice not held back for the held row; the sheet's Get not held; the held line asked of nothing
+  refused. Refused after - `onDismiss` saying nothing, the hold never let go; a stale row held. Never both - the line
+  said and a bare "on its way" too; `reset()` keeping the hold. The Join's line - the phone's Join not held; held as a
+  Get; the Mac's Join saying its words again; the box's own words silenced.
+- Mutations, Swift (Core's SheetHold, `swift test --filter "RequestsTests|GetTests"` under the lock) - 7/7
+  caught, the file put back byte for byte: before - the hold holding back no refusal; the sheet's line never asking
+  whether the Get was refused. After - the hold never let go; every refusal held back, held or not. Never both - a
+  refused Get's line "on its way". The Join's line - "on its way"; a Join holding back a refusal.
+- Not seen on a device: VoiceOver's order with the hold (the one line after the sheet, then the line's at low
+  priority), the phone's Join heard twice (the box's start, then the notice), the capsule after the sheet. Checks
+  1020-1022 are what the phones and the Mac answer.
+
+### The third commit (6 Dec)
+
+deadwax-plans/u8-build.md "U8e's third commit, as ruled after the review of 5327229d" (App Design's; it wins over the
+above), one commit on 5327229d. The review found no code bug; it found the box's skip in two lines:
+
+- **The phone's Join said once** (finding 1). StoreActionButton (StoreLineView.swift) reads the hold:
+  `@Environment(RequestsModel.self) private var requests`, and its done words' post is
+  `if requests.held.handed != .joined { Notice.announce(words.done) }` - nothing else in it changed. A Join the phone's
+  sheet hands over is held by GroupView's `onJoined` (`holdJoin()`) inside `act` - SourcesPage.join calls it with
+  nothing awaited after deadwax's answer - so in the turn `act` returns, the hold is `.joined` and the box says
+  nothing; the album page's notice says "Joined - it's in your Requests." once the sheet has gone. A Join answering
+  after the sheet was swiped away isn't held (`onJoined`'s guard returns first), the Mac's dock never holds, the album
+  line's own Join and every Add never hold `.joined`: the box says each of those, as before. RequestsModel is in the
+  environment wherever the box is drawn: its two hosts, SourcesPage and GroupView, read it themselves, and the album
+  line is drawn inside GroupView's own tree on both devices (the phone's page; MacGetPage through `desk`).
+- **Why the second fix round missed this way.** It looked for a way to tell the box's button that the sheet had handed
+  over - `act` returning it, or an environment flag set by the opener - and found both too big. Neither was needed:
+  the hold itself is readable in that turn, set by the hand-over the button's own `act` ran, and the box can simply
+  ask it.
+- **Finding 2 (notes only): a hold left set if `onDismiss` never fires.** The hold is let go by `sheetGone()` in the
+  sheet's `onDismiss`, and by `reset()` (a person or server change). Left set, a held Get would hold back its own row's
+  refusal (already settled - nothing more to hold back), a held Join would keep the box's done words quiet, and either
+  would be said at the next Sources sheet's dismissal (any `onDismiss` lets the hold go). It needs the album page torn
+  down during the modal slide without a person change - the sheet covers the tab bar and the page under it, so nothing
+  a person can reach removes the page then. No reachable path was found; nothing is built for it.
+- **Check 1022**: the phone's Join is the notice's words once, the "cut short as the sheet goes" line gone; the phone's
+  refusal after the sheet has gone is "on its way" then (or cut short by) "didn't start" - a slow 502 follows rather
+  than cuts. The guide's In the sheet says the Join's words are said once - by the box on the Mac, by the notice on
+  the phone.
+
+#### Tests
+
+- Swift, GetTests.theBoxSaysItsDoneWordsUnlessTheSheetIsHandingAJoinOver: the rule over each case - a Join handed over
+  (`.joined`: the box silent, `gone` the Join's words for the notice), the hold let go (the next box speaks), nothing
+  held (a Join after a swipe, the Mac's, the album line's own), a Get held (an Add's box speaks).
+- tests/test_ios_stay_after_get.py, test_the_box_says_its_done_words_unless_the_phones_sheet_is_handing_a_join_over:
+  the button's `tap()` exact (the one change, the post), RequestsModel read from the environment; SourcesPage.join
+  handing over with nothing awaited after the answer; GroupView's `onJoined` holding only after its guard; `holdJoin()`
+  called only there; the Mac's tab holding nothing; StoreLineView drawn only by SourcesPage and GroupView, both reading
+  RequestsModel, the album line inside GroupView's tree on both devices.
+
+#### Checks run, and the mutations
+
+- PlayerModel.swift: blob e0fbf9812e28, unchanged. No diff in the manual search's files, MacSourcesTab.swift,
+  Routes.swift, RequestsModel.swift, GroupView.swift or Core's sources: StoreLineView.swift is the one app file
+  changed.
+- Swift, all of DeadwaxKit (under build-locked.sh): "12 tests in 1 suite passed", "2925 tests in 289 suites passed",
+  "169 tests in 21 suites passed ... with 6 known issues" (DamagedCopyTests' own, as before), exit 0.
+- The two unsigned builds: "** BUILD SUCCEEDED **" each, one warning each (AppIntents' "Metadata extraction
+  skipped"); 15 GiB free before the first, 14 GiB before the second; the project file unchanged.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts
+  check out". pyflakes: exit 0, nothing said.
+- pytest, all of it (TMPDIR the user's own temp folder): "7099 passed, 3 skipped" - two of the three the web pins.
+- Every sim on Node 22.23.4: "100 run, 0 failed" (ui/node_modules linked for them, the link removed with rm).
+- Mutations, Python - 7/7 caught, each file put back and its sha checked: a Join handed over - the box speaking anyway;
+  the box reading no hold. A Join after a swipe - the Join held before the sheet is known to show it; every Join's box
+  silent. The skip turned round (only a handed-over Join's box speaking). The Mac's Join - the dock holding it. Add -
+  the album line's Add holding a Join.
+- Mutations, Swift (Core's SheetHold, under the lock) - 3/3 caught, the file put back byte for byte: a Join handed
+  over not held (the box would speak); a Join's hold never let go (the next box silent); anything held taken for a
+  Join (an Add's or a Get's box silent).
+- Not seen on a device: VoiceOver on a phone hearing a Join's words once, after the sheet. Check 1022 is what the
+  phones answer.

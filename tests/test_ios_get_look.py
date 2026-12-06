@@ -113,8 +113,10 @@ def test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header():
 
 def test_the_docks_close_is_the_docks_own_and_a_field_gets_escape_first():
     tab = flat(code(SOURCES_TAB))
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices) { "
-            "navigation.sourcesQueued(get.request.id) }") in tab
+    # ((U8e's fix round) a Join's hand-over its own, a Get's or a pick's said by the notice: test_ios_stay_after_get.py)
+    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
+            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else { return } "
+            "player.say(RequestWords.gotten(get.request.release.album)) }") in tab
     # edited words hold Escape, as Close's `.escapeCloses(!model.edited)` did; the panel put away ends the Get
     # (Speed B) only as the tab showing: kept hidden under another, the panel put away from there keeps the Get
     assert (".id(get.request.id) .dockHoldsEscape(get.request.search.edited) .onDisappear { if shown && "

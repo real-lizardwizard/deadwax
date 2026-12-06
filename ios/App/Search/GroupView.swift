@@ -1,3 +1,4 @@
+import Accessibility
 import DeadwaxCore
 import SwiftUI
 
@@ -26,18 +27,28 @@ import SwiftUI
 /// web's Get sends); without Get albums, the web's GET_OFF in its place. The store line - what the store and the
 /// downloads already have of the pressing (`/download/store_state`, which searches nothing) - asked as the pressing is
 /// chosen, as an album is filed (RequestsModel.filed), and as the page comes back into view (its tab current, the sheet
-/// closed, the app in front), so after a Get or a cancel in Requests it says so; asked again for the same pressing, the
+/// closed, the app in front), so after a cancel in Requests it says so - (U8e) and once deadwax has answered a Get or a
+/// Join asked for here (RequestsModel.downloadsAsked), so after one it says so; asked again for the same pressing, the
 /// last answer stays until the new one lands, and another pressing's never stands for this one. Its answer also says
 /// whose each folder is, so the meta line never disagrees with it (GroupPage `store`). While deadwax can't be reached:
-/// no Get, and "Getting albums works once deadwax is back." in the line's place. A Get asked for from Choose a source
-/// closes it and shows Requests' root, the new row already up.
+/// no Get, and "Getting albums works once deadwax is back." in the line's place. (U8e - notes/ios.md "Stay on the page
+/// after a Get (U8e) (5 Dec)"; James, 5 Dec: "Stay on the page") A Get asked for from Choose a source - a card's Get,
+/// a pick or a Join - closes it and leaves this page in front, nothing moved: the Requests badge counts it from the
+/// tap, and the line is asked again once deadwax has answered (RequestsModel.downloadsAsked), so it says the download
+/// is yours. Until U8e it showed Requests' root. (U8e's fix round) A card's Get or a pick is said by the app's notice
+/// once the sheet has gone - "Dummy is on its way - it's in Requests" (RequestWords.gotten, PlayerModel.say: the capsule
+/// and its one announcement) - and the line's change is said at low priority, after the notice, never cutting it off.
+/// (U8e's second fix round) What the sheet handed over is held by RequestsModel until it has gone (`held`), and its one
+/// line said then (`sheetGone`): a Get deadwax refused during the slide "Dummy didn't start - see Requests"
+/// (RequestWords.didntStart) and no "on its way"; a Join its box's "Joined - it's in your Requests.". A Get refused
+/// after the sheet has gone is said by RequestsModel's notice, after "on its way", as on the Mac.
 ///
 /// (Phase 6, slice 3 - 2.11) In the line's box: **Join this download** under a download somebody else asked for -
 /// only with Get albums, as the web's page gives `onJoin` only then (without it, the box says nothing of joining) -
 /// and **Add to my library** under a pressing the store holds that isn't yours, for anyone (deadwax refuses it in
 /// words where it can't). After either, the store is asked again, so the line says it's yours; an Add also tells your
-/// library and Search's marks, and a Join the Requests poll. The page stays where it is: only Choose a source's Join
-/// hands over to Requests.
+/// library and Search's marks, and a Join the Requests poll. The page stays where it is, as (U8e) it does after
+/// Choose a source's Join too.
 ///
 /// (The redesign, slice R7 - notes/ios.md "The redesign, slice R7: Search, Get and Sources (2026-11-25)")
 /// - On the phone, iGet.dc.html: flat and square on the page's black - the cover 184, the title, the artist in the
@@ -65,6 +76,8 @@ struct GroupView<Desk: View>: View {
     @Environment(RequestsModel.self) private var requests
     @Environment(GetSettingsModel.self) private var getSettings
     @Environment(LibraryModel.self) private var library
+    /// (U8e's fix round) The app's notice (`say`), for what the sheet handed over once it has gone.
+    @Environment(PlayerModel.self) private var player
     @Environment(\.scenePhase) private var scenePhase
     /// (R7's review) The facts line's lines: two held, and as many as it takes at the accessibility sizes.
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -78,8 +91,6 @@ struct GroupView<Desk: View>: View {
     @State private var store: StoreSaid?
     /// The Get whose Sources sheet is up (the phone's).
     @State private var getting: GetRequest?
-    /// A download was asked for from the sheet: Requests shows once it has gone.
-    @State private var queued = false
     /// (Slice 3) One more for every Join or Add answered from the line: the store asked again.
     @State private var changed = 0
 
@@ -160,15 +171,24 @@ struct GroupView<Desk: View>: View {
             if next == nil { getting?.search.close() }
             getting = next
         }), onDismiss: {
-            // a download asked for: Requests at its root once the sheet has gone (App.tsx `gotten`)
-            guard queued else { return }
-            queued = false
-            navigation.showRequestsRoot()
+            // (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)"; James: "Stay on the page") a download
+            // asked for: the page stays in front and nothing moves - (U8e's fix round) the notice says it once the sheet
+            // has gone (App.tsx `gotten` since 2.1.75); the line asks the store again once deadwax has answered. (U8e's
+            // second fix round) What the sheet handed over, held until now: its one line - "didn't start" for a Get
+            // refused during the slide, else "on its way"; a Join's own words
+            if let line = requests.sheetGone() { player.say(line) }
         }) { (request: GetRequest) in
-            SourcesSheet(request: request) {
-                // only while the sheet still shows this Get: a Join answering after it closed opens nothing
+            SourcesSheet(request: request, onJoined: {
+                // (U8e's second fix round) a Join: the sheet goes as after a Get, its box's words held until it has
+                // gone - only while it still shows this Get
                 guard getting?.id == request.id else { return }
-                queued = true
+                requests.holdJoin()
+                getting = nil
+            }) {
+                // a card's Get or a pick - only while the sheet still shows this Get: the row just laid down held until
+                // the sheet has gone
+                guard getting?.id == request.id else { return }
+                requests.holdGet(request.release.album)
                 getting = nil
             }
             .macSheet()
@@ -177,9 +197,10 @@ struct GroupView<Desk: View>: View {
             search.refreshOwned()
             await model.load(client: server.client, online: reachability.online)
         }
-        // the store line asked as the pressing is chosen, as an album is filed, and as the page shows again
-        .task(id: StoreAsk(pressing: page.chosenId, filed: requests.filed, changed: changed, shown: storeShown,
-                           online: reachability.online, person: server.person)) {
+        // the store line asked as the pressing is chosen, as an album is filed, and as the page shows again - (U8e) and
+        // once deadwax has answered a Get or a Join asked for here, the page staying in front after one
+        .task(id: StoreAsk(pressing: page.chosenId, filed: requests.filed, asked: requests.downloadsAsked,
+                           changed: changed, shown: storeShown, online: reachability.online, person: server.person)) {
             await askStore(page)
         }
         // (R7's review) another pressing chosen while the Mac's dock has this page's Get: that Get ends (its cards were
@@ -198,8 +219,12 @@ struct GroupView<Desk: View>: View {
             if shown { getSettings.ask() }
         }
         .onChange(of: storeStatus(page)?.title) { _, title in
-            // what the line now says, for VoiceOver - only on the page shown (the web's aria-live)
-            if let title, isShown { Notice.announce(title) }
+            // what the line now says, for VoiceOver - only on the page shown (the web's aria-live). (U8e's fix round) At
+            // low priority: said after whatever is being said, so it never cuts a Get's notice off
+            guard let title, isShown else { return }
+            var said = AttributedString(title)
+            said.accessibilitySpeechAnnouncementPriority = .low
+            AccessibilityNotification.Announcement(said).post()
         }
         .onChange(of: reachability.online) { _, online in
             // back: what couldn't be asked is asked now
@@ -236,6 +261,8 @@ struct GroupView<Desk: View>: View {
     private struct StoreAsk: Equatable {
         let pressing: String?
         let filed: Int
+        /// (U8e) RequestsModel.downloadsAsked: deadwax has answered a Get or a Join.
+        let asked: Int
         let changed: Int
         let shown: Bool
         let online: Bool
