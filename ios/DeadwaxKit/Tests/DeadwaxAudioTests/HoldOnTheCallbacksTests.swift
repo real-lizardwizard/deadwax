@@ -400,6 +400,113 @@ extension EngineRenderTests {
                 + "measured\" in this run's log)")
     }
 
+    // flushBeforeRunningOut's own guard (notes/ios.md "The engine guard's own test (guard-test) (5 Dec)"). A 44.1 kHz
+    // song on the 48 kHz output, the next song in its format not come: once its node has played all on it and
+    // AVAudioEngine has called its last buffer back, what the converter still holds never goes onto that node (laid on
+    // then it plays after silence, counted straight on) - only while that callback is uncounted (`!ranOut(lane)`).
+    // The lane is begun again with those frames instead, when the callback is handled ("ran dry with its converter
+    // holding"). No retry can be timed to come after the count, so B's stream holds the engine's queue itself: a read
+    // made once a render has passed A's end waits there until AVAudioEngine has called back every buffer on the node,
+    // and a moment more (`countLands`), then says nothing has come - so nothing reaches flushBeforeRunningOut between
+    // the render and the count (the race the converter tail's test is known for). The render passes two buffers' ends,
+    // and their handlings run in the order they were called back, so a pump reads B before the last is handled - the
+    // first one's, if no retry comes sooner: the guard is asked with the count in, every run.
+    @Test func aConverterTailNeverGoesOntoANodeWhoseLastCallbackIsCounted() throws {
+        let songRate = 44_100.0
+        let a = signal(frames: 44_100, channels: 2, seed: 0.98)
+        let engine = try liveEngine(rate: 48_000)
+        let trace = traced(engine)
+        let eq = try #require(engine.eq, "the EQ unit, whose count of blocks rendered says a render has been")
+        let b = CountedFirst(rate: songRate, rendered: { eq.status().blocks },
+                             arrived: { [weak engine] in engine?.callbacksArrived ?? 0 }, trace: trace)
+        engine.play([entry(a, rate: songRate, key: 0, id: "a"), gatedTrack(b, a, rate: songRate, key: 1, id: "b")],
+                    from: 0)
+        engine.settle()
+        _ = try render(engine, frames: 38_400, piece: 4_800)
+        engine.settle()
+        // A all on its node, two of its buffers left to play, every callback before them handled, its converter holding
+        let handled = engine.callbacksDone, left = engine.callbacksOutstanding
+        try #require(engine.callbacksArrived == handled && left >= 2 && CountedFirst.handled(trace) == handled
+                     && !trace.description.contains("flushed"),
+                     Comment(rawValue: "A's last buffers on its node, the callbacks before them handled, its converter "
+                             + "holding: \(handled) handled, \(left) left; \(engine.lanesSaid)\n\(trace)"))
+        b.hold(after: eq.status().blocks, until: handled + left)
+        _ = try engine.renderOffline(10_624) // to 49024: past all on the node, inside ranOut's backstop
+        waitFor(engine) { engine.callbacksDone >= handled + left }
+        let said = trace.description
+        try #require(b.answered == CountedFirst.everyCallbackIn,
+                     "B read after the render, every callback in, the last not yet handled: \(b.answered)\n\(said)")
+        let flushes = said.components(separatedBy: "\n").filter { $0.contains("about to play out all on it") }
+        #expect(flushes.isEmpty, Comment(rawValue: "the converter's tail kept off a node whose last callback is "
+                + "counted (flushBeforeRunningOut's `!ranOut` guard), flushed onto it: \(flushes). One cause short "
+                + "of the guard, rare and never a pass: the last completion counted as arrived (enqueue's "
+                + "`arrivals.add()`) but not yet as called (`calls.add(epoch)`, the count ranOut reads) after B's "
+                + "\(Int(CountedFirst.countLands * 1000)) ms hold - notes/ios.md \"The engine guard's own test "
+                + "(guard-test) (5 Dec)\", \"The one false failure it allows\". Otherwise the guard is dropped "
+                + "or weakened.\n\(said)"))
+        #expect(said.contains("lane 44100 Hz ran dry with its converter holding"),
+                "the lane begun again with the converter's last frames, its last callback handled\n\(said)")
+    }
+
+    /// B's stream for the guard's test: its bytes never come, nothing (`.waiting`) at every read. Once
+    /// `hold(after:until:)` is set, the first read made after a render - the EQ unit's blocks rendered past `blocks` -
+    /// waits there, on the engine's queue, until AVAudioEngine has called back `callbacks` buffers in all (at most
+    /// 5 s) and then `countLands` more, and says how it was answered (`answered`, and a line in the trace).
+    private final class CountedFirst: PCMSource {
+        static let everyCallbackIn = "nothing yet, with every callback in and the last not yet handled"
+        /// The read's hold once every callback has arrived, before it answers. The engine's completion counts a
+        /// callback as arrived (`arrivals.add()`, PlaybackEngine.swift:1689) a moment before it counts it as called
+        /// (`calls.add(epoch)`, :1690), under two locks, and `ranOut` reads `calls`: this gives the second count time
+        /// to land. A bound, not an order - a preemption longer than this between those two lines still lets the
+        /// guard be asked with `calls` one short, and the flush then is the engine's right one: a false failure,
+        /// never a false pass (notes/ios.md "The engine guard's own test (guard-test) (5 Dec)").
+        static let countLands: TimeInterval = 0.020
+        let format: AVAudioFormat?
+        private let rendered: () -> Int
+        private let arrived: () -> Int
+        private let trace: TraceLines
+        private let lock = NSLock()
+        private var held: (blocks: Int, callbacks: Int)?
+        private var answer = "no read after the render"
+
+        init(rate: Double, rendered: @escaping () -> Int, arrived: @escaping () -> Int, trace: TraceLines) {
+            format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 2, interleaved: false)
+            self.rendered = rendered
+            self.arrived = arrived
+            self.trace = trace
+        }
+
+        /// The engine's buffers handled, by its notes: one "a buffer rendered" a callback handled.
+        static func handled(_ trace: TraceLines) -> Int {
+            trace.description.components(separatedBy: "\n").filter { $0.contains(": a buffer rendered, ") }.count
+        }
+
+        func hold(after blocks: Int, until callbacks: Int) { lock.withLock { held = (blocks, callbacks) } }
+
+        var answered: String { lock.withLock { answer } }
+
+        func read(maxFrames: AVAudioFrameCount) throws -> PCMRead {
+            guard let asked = lock.withLock({ held }), rendered() > asked.blocks else { return .waiting }
+            lock.withLock { held = nil }
+            let callbacks = asked.callbacks
+            let until = Date().addingTimeInterval(5)
+            while arrived() < callbacks, Date() < until { Thread.sleep(forTimeInterval: 0.001) }
+            let came = arrived()
+            if came >= callbacks { Thread.sleep(forTimeInterval: Self.countLands) }
+            let handled = Self.handled(trace)
+            let said = came < callbacks ? "nothing yet, \(came) of \(callbacks) callbacks in after 5 s"
+                : handled >= callbacks ? "nothing yet, every callback in but the last already handled (\(handled))"
+                : Self.everyCallbackIn
+            lock.withLock { answer = said }
+            let lands = came < callbacks ? "" : ", then held \(Int(Self.countLands * 1000)) ms"
+            trace.add("B's stream, read after the render: \(said) (\(came) of \(callbacks) called back, "
+                      + "\(handled) handled\(lands))")
+            return .waiting
+        }
+
+        func close() {}
+    }
+
     // The verifiers' tail scrap. A 44.1 kHz song on the 48 kHz output whose next song, in the same format, hasn't
     // come by its end (a slow connection): its converter held the song's last 627 frames of the output's until the
     // node had run out, and they played after a gap, alone, before the rebuffer's silence - a stutter. They go on
