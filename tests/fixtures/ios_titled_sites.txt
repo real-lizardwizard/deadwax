@@ -594,6 +594,8 @@ Mac/Requests/MacRequestsPage.swift | option.label | table: RequestFilter.label
 Mac/Requests/MacRequestsPage.swift | row.cancelWords.action | table: CancelWords.action
 Mac/Requests/MacRequestsPage.swift | title | table: RequestWords.title
 Mac/Search/MacGetPage.swift | GetPageWords.openArtist | table: GetPageWords.openArtist
+Mac/Search/MacGetPage.swift | Pressings.allPressings | table: Pressings.allPressings
+Mac/Search/MacGetPage.swift | Pressings.moreWords(view.more.count) | table: Pressings.moreWords
 Mac/Search/MacGetPage.swift | Pressings.notOnThisPressing | table: Pressings.notOnThisPressing
 Mac/Search/MacGetPage.swift | SourcesWords.getTheAlbum | table: SourcesWords.getTheAlbum
 Mac/Search/MacGetPage.swift | title | table: GetPageWords.number, GetPageWords.title, GetPageWords.againstUsual, GetPageWords.length

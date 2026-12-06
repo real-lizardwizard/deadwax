@@ -11,8 +11,10 @@ resolves it:
   kind in use.
 - Every play is in the tap: a song's ▶ (the phone) and Play (the Mac) are PlayerModel's own call with nothing awaited.
 - Get on the Mac opens the side panel's Sources tab, never the sheet; the phone's is the sheet as it was. The tab goes
-  when its Get page leaves the front (AppNavigation.frontMoved, Core's MacDock.getLasts), and (R7's review) when another
-  pressing is chosen on it (AppNavigation.pressingChosen, MacDock.getStands); each Get a number of its own for the run.
+  when its Get page leaves the front (AppNavigation.frontMoved, Core's MacDock.getLasts); (R7's review) another pressing
+  chosen on it never leaves it for the old one - (U8b) it is run again in place for the one chosen, or ends with none
+  (AppNavigation.pressingChosen, MacDock.afterPressing; tests/test_ios_pressing_menu.py); each Get a number of its own
+  for the run.
 - "Search Soulseek by hand…" (the Mac's toolbar) is Requests' toolbar, its Artist field with the cursor.
 - The phone is flat: only what the drawings give a face or a line - the page's black, the hairlines, the chosen line
   and the song's bar in the accent, the maybe's dashed edge, Search's field's well and Sources' query's own box (R1c's
@@ -173,23 +175,29 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
             "showPanel(.sources)") in sources
     ended = body(routes, "func endSources() {")
     assert "macSources = nil ended.request.search.close()" in ended
-    assert "struct MacSourcesGet { let page: GroupRoute let request: GetRequest let choices = SourcesChoices() }" in routes
+    # (U8b) its chips and sort its own from a Get, and handed on to a re-run for another pressing
+    assert ("struct MacSourcesGet { let page: GroupRoute let request: GetRequest let choices: SourcesChoices "
+            "init(page: GroupRoute, request: GetRequest, choices: SourcesChoices? = nil) { "
+            "self.page = page self.request = request self.choices = choices ?? SourcesChoices() } }") in routes
 
 
 def sheet_code() -> str:
     return flat(bare(source(SHEET)))
 
 
-def test_another_pressing_chosen_ends_the_docks_get():
+def test_another_pressing_chosen_never_leaves_the_docks_get_for_the_old_one():
     """(R7's review) A pressing chosen with the dock open: the dock's Get - its cards, its Get - were for the pressing it
-    asked, so it ends, never left to download one the page no longer shows."""
+    asked, so it is never left to download one the page no longer shows. (U8b) Since U8b it follows the pressing - run
+    again in place, the old search closed first - and ends only with none chosen: the whole rule in
+    tests/test_ios_pressing_menu.py."""
     view = flat(bare(source(GROUP)))
-    assert ".onChange(of: page.chosenId) { _, chosen in navigation.pressingChosen(chosen, on: route) }" in view
+    assert (".onChange(of: page.chosenId) { _, chosen in navigation.pressingChosen(chosen, on: route) { "
+            "rerun(self.page) } }") in view
     routes = flat(bare(source(ROUTES)))
-    chosen = body(routes, "func pressingChosen(_ chosen: String?, on page: GroupRoute) {")
-    assert chosen == ("func pressingChosen(_ chosen: String?, on page: GroupRoute) { guard let get = macSources, "
-                      "get.page == page, !MacDock.getStands(asked: get.request.release.releaseMbid, chosen: chosen) "
-                      "else { return } endSources() }")
+    chosen = body(routes, "func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) {")
+    assert chosen.startswith("func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) { "
+                             "guard let get = macSources, get.page == page else { return } "
+                             "switch MacDock.afterPressing(asked: get.request.release.releaseMbid, chosen: chosen) {")
     stands = body(flat(bare(core("MacDock.swift"))), "public static func getStands(asked: String?, chosen: String?)")
     assert "asked != nil && asked == chosen" in stands
 
@@ -224,8 +232,10 @@ def test_the_tab_goes_when_its_get_page_is_left():
     assert ".onDisappear { if !docked { model.close() } }" in sheet
     # (R7's review) and drawn again as its tab comes back, its Get as it was - never searched afresh
     appeared = sheet[sheet.index(".onAppear {"):]
+    # (U8b) the chips made the floor for a Get only: a re-run for another pressing keeps them
     assert appeared.startswith(".onAppear { guard !docked || model.search == nil else { return } "
-                               "filters = GetSettings.floorFilters(floor) begin(request.release) }")
+                               "if request.kind == .get { filters = GetSettings.floorFilters(floor) } "
+                               "begin(request.release) }")
     # (R7's review) a person changing ends the dock's Get before the panel is put away: nothing picked for the next
     reset = body(routes, "func reset() {")
     assert "manualSearchWanted = false macLibraryPage = nil endSources() macPanel = nil" in reset
@@ -707,11 +717,13 @@ def test_the_macs_table_keys_clicks_stripes_and_top():
 
 def test_get_pages_toolbar_is_the_drawings():
     page = flat(bare(source(MAC_GET)))
-    # Get the album the primary button, for whoever may get albums; Pressing ▾ today's picker; "N pressings"
+    # Get the album the primary button, for whoever may get albums; Pressing ▾ - (U8b) a pull-down, today's picker its
+    # last item (tests/test_ios_pressing_menu.py); "N pressings"
     assert "Button(SourcesWords.getTheAlbum.titled, action: desk.get) .buttonStyle(DWButtonStyle(kind: .pri))" in page
     assert "desk.pick" in page
     assert "GetPageWords.pressings(" in page
-    assert "DWCaret(" in page
+    #? (U8b's fix round) the words cut short in the toolbar's last fit alone (tests/test_ios_pressing_menu.py)
+    assert "DWPopUp(words: view.chosen?.label ?? \"\", most: most)" in flat(kept(source(MAC_GET)))
     # the facts in the status bar, the drawing's
     assert ".macStatus(" in page and "GetPageWords.status(page.tracks, pressing:" in page
 

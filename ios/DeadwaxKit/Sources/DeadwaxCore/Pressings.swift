@@ -512,6 +512,28 @@ public enum Pressings {
         "\(count) more \(count == 1 ? "pressing" : "pressings") with the usual tracklist"
     }
 
+    /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") The Mac's Pressing ▾'s
+    /// last item, after a line: the picker's sheet, every pressing with its facts in full and the filter over
+    /// `filterMin` - titled where it is drawn, as a menu item is.
+    public static let allPressings = "All pressings…"
+
+    /// (U8b) A pressing as the Mac's Pressing ▾ lists it, on one line - a menu item's second line may not draw on
+    /// Catalyst: its label, then after " - " the held mark for one held ("In your library", "In the collection"), else
+    /// its note ("Same tracklist as the usual one"); the label alone when there is neither. Data and a mark, so never
+    /// titled.
+    public static func menuItem(_ row: PressingChoice) -> String {
+        let after = row.held ? row.heldLabel : row.note
+        return after.isEmpty ? row.label : "\(row.label) - \(after)"
+    }
+
+    /// (U8b's fix round) The Mac's Pressing ▾'s help tag: the chosen pressing's label whole - the pull-down cuts it
+    /// short in its toolbar's last fit - then its facts on a line of their own; the label alone when it has none, and
+    /// nothing with no pressing chosen. Said whether the label is cut or not.
+    public static func pullDownHelp(_ chosen: PressingChoice?) -> String {
+        guard let chosen else { return "" }
+        return chosen.facts.isEmpty ? chosen.label : "\(chosen.label)\n\(chosen.facts)"
+    }
+
     /// "shared by 9 of 10 pressings", "shared by all 4 pressings" (`sharedBy`).
     public static func sharedBy(_ base: TracklistBase) -> String {
         base.count == base.total ? "shared by all \(base.total) pressings" : "shared by \(base.count) of \(base.total) pressings"

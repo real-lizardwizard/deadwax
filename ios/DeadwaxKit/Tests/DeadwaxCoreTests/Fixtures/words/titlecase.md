@@ -413,6 +413,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | PlaylistWords.songsHeading | Songs | Songs |
 | PlaylistWords.tryAgain | Try again | Try Again |
 | PlaylistWords.yours | Yours | Yours |
+| Pressings.allPressings | All pressings… | All Pressings… |
 | Pressings.done | Done | Done |
 | Pressings.moreWords | 1 more pressing with the usual tracklist | 1 More Pressing with the Usual Tracklist |
 | Pressings.moreWords | 3 more pressings with the usual tracklist | 3 More Pressings with the Usual Tracklist |

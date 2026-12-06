@@ -22,7 +22,8 @@ import Foundation
 //   (R7 - notes/ios.md "The redesign, slice R7: Search, Get and Sources (2026-11-25)") Its Get is the one Get the
 //   album asked for on the Mac, in the dock rather than a sheet: it lasts only while its own page is the one in front
 //   (`getLasts`) - a tab chosen, a page pushed over it, the page popped or the person changing ends it, its search let
-//   go and the tab gone with it (`kept`).
+//   go and the tab gone with it (`kept`). (U8b) Another pressing chosen on its page, it follows the pressing - run
+//   again in place, never a pick - and with none chosen it ends (`afterPressing`).
 // - (R3's review) A tab with nothing to be about says so in words, its page not drawn (`empty`): the Queue with nothing
 //   queued, Info with nothing selected and nothing playing - a folder tab clicked to either, or Info's selection gone.
 // - (R3's review) A file shared to deadwax, or chosen in File > Import EQ File…, shows its preview over the dock's EQ tab
@@ -101,6 +102,27 @@ public enum MacDock {
     /// asked, so they can never download one the page no longer shows; a Get for no pressing never stands.
     public static func getStands(asked: String?, chosen: String?) -> Bool {
         asked != nil && asked == chosen
+    }
+
+    /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") What the dock's Get
+    /// does as its page's chosen pressing changes.
+    public enum AfterPressing: Sendable, Equatable {
+        /// The pressing it was asked for is still the one chosen (`getStands`): nothing changes.
+        case stands
+        /// Another pressing chosen: the Get follows it - its search closed, then run again in place for the pressing
+        /// now chosen, its chips, sort and Sample Rate's floor as they were, never a pick
+        /// (AppNavigation.pressingChosen).
+        case follows
+        /// No pressing chosen (the pressings asked again), or a Get asked for no pressing: it ends, as before U8b.
+        case ends
+    }
+
+    /// (U8b) The dock's Get as its page's pressing changes from `asked` (the pressing its Get was asked for) to
+    /// `chosen`: it stands for the same pressing, follows another, and ends with none - so its cards are only ever for
+    /// the pressing the page shows, as `getStands` promised.
+    public static func afterPressing(asked: String?, chosen: String?) -> AfterPressing {
+        if getStands(asked: asked, chosen: chosen) { return .stands }
+        return asked != nil && chosen != nil ? .follows : .ends
     }
 
     /// The tab showing once nothing is queued: Queue goes with the queue, as the web's panel does, and Info - unless a

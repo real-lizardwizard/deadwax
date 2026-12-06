@@ -12,6 +12,14 @@ struct GetRequest: Identifiable {
     /// (Slice 3's review, finding 4) This Get's search - held by the Get rather than the sheet, so the page that opened
     /// it can let it go the moment the sheet is let go (GroupView's binding), not once the slide away has ended.
     let search: SourcesSearch
+    /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") What asked for this
+    /// search: a Get - a tap on Get, its chips the quality floor and a pick as it lands when When I tap Get says so -
+    /// or, on the Mac only, the dock's Get run again for another pressing chosen on its page (GroupView's `rerun`),
+    /// which never picks and keeps the chips as they were. A Get unless said: every other caller, the phone's all, as
+    /// before.
+    var kind: Kind = .get
+
+    enum Kind { case get, rerun }
 
     /// (R7's review) A number no Get has had in this run of the app - the album page's Gets' `id`: a page's own count
     /// started again on every page, so a Get from another album's page could carry the number of the Get before it, and
@@ -249,8 +257,9 @@ struct SourcesPage: View {
         .onAppear {
             // (R7) the dock's page drawn again as its tab comes back: its Get as it was, never searched afresh
             guard !docked || model.search == nil else { return }
-            // a Get: its chips the quality floor, the sort Best match, searched afresh
-            filters = GetSettings.floorFilters(floor)
+            // a Get: its chips the quality floor, the sort Best match, searched afresh - (U8b) a re-run for another
+            // pressing (the Mac's dock only) keeps the chips as they were
+            if request.kind == .get { filters = GetSettings.floorFilters(floor) }
             begin(request.release)
         }
         // the backstop: however the sheet went (swiped away, a Get handing over), the search goes with it - (R7) never
@@ -285,10 +294,11 @@ struct SourcesPage: View {
     // MARK: the search
 
     /// A search for `release` - a Get, or Try again - Search again closed, and a pick made as it lands when When I tap
-    /// Get says so: the chips read then, the pick downloaded as a card's Get is.
+    /// Get says so: the chips read then, the pick downloaded as a card's Get is. (U8b) Never for a re-run: choosing a
+    /// pressing isn't tapping Get.
     private func begin(_ release: GetRelease) {
         again = nil
-        let picking = SourcesSearch.Picking(
+        let picking: SourcesSearch.Picking? = request.kind != .get ? nil : SourcesSearch.Picking(
             filters: { chosenFilters },
             picked: { (candidate: Candidate, release: GetRelease, list: [Candidate]) -> SourcesSearch.Sent in
                 // out of reach as it landed: not asked - and not later either (the search says why)

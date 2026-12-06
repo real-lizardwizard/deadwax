@@ -7,9 +7,15 @@ import SwiftUI
 /// is the system's own, on either device. Should Catalyst draw its own pop-up face over ours, that is accepted (the build
 /// plan's section 2). (R1c - notes/ios.md "The redesign, slice R1c: the phone is flat (2026-11-25)") On the phone a flat
 /// button's - the words and the caret in the accent, no face; drawn on no phone screen yet.
+///
+/// (U8b's fix round - notes/ios.md "The Mac's pressing pull-down") `most`, none unless a caller passes it: the words
+/// held to that width and cut short at their end, the caret after it - the face's two fixed sizes (this one's and the
+/// button style's) hold it at the words' full width otherwise. Only the album you don't have's Pressing ▾ passes one, in
+/// its toolbar's last fit (MacGetPage); every other pop-up draws its words whole, as before.
 struct DWPopUp<Items: View>: View {
     let words: String
     var size: DWButtonStyle.Size = .standard
+    var most: CGFloat? = nil
     @ViewBuilder let items: Items
 
     var body: some View {
@@ -17,7 +23,16 @@ struct DWPopUp<Items: View>: View {
             items
         } label: {
             HStack(spacing: 6) {
-                Text(words)
+                if let most {
+                    // one line of its own: held to `most`, the words cut rather than wrapped, whether or not the
+                    // button style's body reaches a menu's label
+                    Text(words)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(width: most, alignment: .leading)
+                } else {
+                    Text(words)
+                }
                 DWCaret(colour: Platform.mac ? DWPalette.buttonText : DWPalette.acc)
             }
         }

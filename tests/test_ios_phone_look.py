@@ -792,7 +792,9 @@ FIXED = {
     "Look/DWRaised.swift": ["width: vertical ? 1 : nil, height: vertical ? nil : 1"],
     # the Mac's label column, R1's exactly (the phone's is a minimum)
     "Look/DWField.swift": ["width: CGFloat(DWLook.here.labelWidth), alignment: .trailing"],
-    "Look/DWPopUp.swift": ["width: 8, height: 4"],
+    #? (U8b's fix round) and its words' `most`, a width a caller passes: only the Mac's MacGetPage, in its toolbar's last
+    #? fit - no phone caller passes one (tests/test_ios_pressing_menu.py), so on the phone the words are `Text(words)`
+    "Look/DWPopUp.swift": ["width: most, alignment: .leading", "width: 8, height: 4"],
     "Look/DWToggleStyle.swift": ["width: 4, height: 4"],
     "Phone/PhoneTabItem.swift": ["width: CGFloat(PhoneLook.litLineWidth), height: CGFloat(PhoneLook.litLineHeight)"],
     "Phone/PhoneMini.swift": ["height: CGFloat(PhoneLook.seekLine)"],

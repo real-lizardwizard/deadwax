@@ -167,12 +167,21 @@ struct GroupRoute: Hashable {
 }
 
 /// (R7) The Mac's Get in the dock (AppNavigation.macSources): the Get, the page it was asked from, and its chips and
-/// sort - the Get's, so they outlast the dock's tab switched away from and back to (SourcesPage's `kept`).
+/// sort - the Get's, so they outlast the dock's tab switched away from and back to (SourcesPage's `kept`). (U8b) And
+/// another pressing chosen on its page: the Get run again for it, handed the very same chips, sort and Sample Rate's
+/// floor (AppNavigation.pressingChosen).
 @MainActor
 struct MacSourcesGet {
     let page: GroupRoute
     let request: GetRequest
-    let choices = SourcesChoices()
+    let choices: SourcesChoices
+
+    /// `choices` nil: a Get's own, new (a default argument can't make one - it isn't on the main actor).
+    init(page: GroupRoute, request: GetRequest, choices: SourcesChoices? = nil) {
+        self.page = page
+        self.request = request
+        self.choices = choices ?? SourcesChoices()
+    }
 }
 
 /// A MusicBrainz artist's page's address: their MusicBrainz id, and the name they were found by - drawn at once, while
@@ -567,13 +576,31 @@ final class AppNavigation {
         return true
     }
 
-    /// (R7's review) Another pressing chosen on a Get page: the dock's Get for that page ends unless it is for the pressing
-    /// now chosen (MacDock.getStands) - its search let go and Sources gone, so its cards' Get can never download a
-    /// pressing the page no longer shows. Get the album asks again, for the one chosen.
-    func pressingChosen(_ chosen: String?, on page: GroupRoute) {
-        guard let get = macSources, get.page == page,
-              !MacDock.getStands(asked: get.request.release.releaseMbid, chosen: chosen) else { return }
-        endSources()
+    /// (R7's review) Another pressing chosen on a Get page: the dock's Get for that page never stays for a pressing the
+    /// page no longer shows, so its cards' Get can never download one. (U8b - notes/ios.md "The Mac's pressing
+    /// pull-down, and Sources run again in place (U8b)") It follows the pressing (MacDock.afterPressing): its search
+    /// closed FIRST - an old card's Get refused from then on (SourcesSearch.download) - and the Get run again in place
+    /// for the one chosen (`again`, GroupView's re-run), with the chips, whether one was tapped, the sort and Sample
+    /// Rate's floor as they were; words edited in Search again go with the old search. Never shown by it: hidden under
+    /// another tab it stays hidden (MacDock.Kept lets the old layer go, its id another), and nothing is announced. No
+    /// pressing chosen, or no re-run to be had: the Get ends, as before U8b. No dock Get for this page: nothing.
+    func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) {
+        guard let get = macSources, get.page == page else { return }
+        switch MacDock.afterPressing(asked: get.request.release.releaseMbid, chosen: chosen) {
+        case .stands:
+            return
+        case .follows:
+            // the re-run for exactly the pressing chosen, or the Get ends
+            guard let request = again(), request.kind == .rerun,
+                  MacDock.getStands(asked: request.release.releaseMbid, chosen: chosen) else {
+                endSources()
+                return
+            }
+            get.request.search.close()
+            macSources = MacSourcesGet(page: page, request: request, choices: get.choices)
+        case .ends:
+            endSources()
+        }
     }
 
     /// (R7) The page in front moved: the dock's Get ends unless its own page is still the one in front. (R10) And the

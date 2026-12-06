@@ -202,6 +202,14 @@ def mac_halves() -> dict[str, str]:
 #? (`.onContinuousHover`, writing `over` only as it changes) and lets a lift go at the next scroll (Platform's
 #? `scrollLetsGo`, `self` on the iPhone); its phone branch, `content`, and the phone's path are as they were
 #? (test_the_phones_button_is_as_it_was, unchanged) - its pin before, 2403c5e50ceddc1f.
+#? (6 Dec, U8b's fix round - notes/ios.md "The Mac's pressing pull-down") DWPopUp re-pinned on purpose: `most`, a width
+#? the words are held to and cut short at their end - `var most: CGFloat? = nil`, and `if let most { Text(words)
+#? .truncationMode(.tail) .frame(width: most, alignment: .leading) } else { Text(words) }`. Only the album you don't
+#? have's Pressing ▾ passes one, in its toolbar's last fit; every other pop-up, and the phone's path, draw `Text(words)`
+#? as before (tests/test_ios_pressing_menu.py's no-other-pop-up pin) - its pin before, cbc9e3a3694aa415.
+#? (6 Dec, U8b's second fix commit) DWPopUp re-pinned on purpose: `.lineLimit(1)` on the words in `most`'s branch alone,
+#? so a cut name stays on one line whether or not DWButtonStyle's body reaches a menu's label; the else, `Text(words)`,
+#? unchanged - its pin before, 9be4e5e3c9536772.
 PINNED = {
     "Look/DWButtonStyle.swift": "caef27f60198bb4d",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
@@ -209,7 +217,7 @@ PINNED = {
     "Look/DWCorners.swift": "83374adce74fcc79",
     "Look/DWField.swift": "432eaad28dbd79ab",
     "Look/DWMeter.swift": "12f478f7c6fea571",
-    "Look/DWPopUp.swift": "cbc9e3a3694aa415",
+    "Look/DWPopUp.swift": "cb95f3119c6bf5be",
     "Look/DWRaised.swift": "77fc96aaa37dfee4",
     "Look/DWSegmented.swift": "5c127c4ae002beb5",
     "Look/DWToggleStyle.swift": "1d0c62c233c1c4c6",
