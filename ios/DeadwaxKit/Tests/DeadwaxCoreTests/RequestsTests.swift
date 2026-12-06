@@ -343,4 +343,18 @@ import Testing
         #expect(DoneLooks.kept(since, listed: []).isEmpty)
         #expect(RequestRow.key(job: 7) == "job-7")
     }
+
+    // MARK: (U8e) after a Get, the page stays
+
+    /// (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") What VoiceOver hears after a card's Get, a pick
+    /// or a Join, the album's page staying in front: the web's words since 2.1.75 (lib/requestsView.ts `gotWords`), held
+    /// here character for character - the album's title trimmed, and an album with no title said without one.
+    @Test func aGetSaysTheAlbumIsOnItsWayAndInRequests() {
+        #expect(RequestWords.gotten("Dummy") == "Dummy is on its way - it's in Requests")
+        #expect(RequestWords.gotten("  Third \n") == "Third is on its way - it's in Requests")
+        #expect(RequestWords.gotten("") == "It's on its way - it's in Requests")
+        #expect(RequestWords.gotten(" \n ") == "It's on its way - it's in Requests")
+        // a name is data, never re-capitalized
+        #expect(RequestWords.gotten("in rainbows") == "in rainbows is on its way - it's in Requests")
+    }
 }

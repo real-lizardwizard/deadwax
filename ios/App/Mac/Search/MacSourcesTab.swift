@@ -5,8 +5,9 @@ import SwiftUI
 /// Sources (2026-11-25)"; Get.dc.html's panel): Choose a source for the Get the album you don't have asked for
 /// (AppNavigation.macSources), beside its page rather than over it as the phone's sheet is. It is SourcesPage, the
 /// sheet's very page, given the Get's own chips and sort (`kept`) so a tab switched away from and back finds it as it
-/// was; a download asked for from it hands over to Requests as the sheet does (AppNavigation.sourcesQueued). Its page
-/// leaving the front ends the Get, and the tab goes with it.
+/// was; a download asked for from it ends the Get as the sheet closes (AppNavigation.sourcesQueued) - (U8e) the album's
+/// page staying in front, where until U8e Requests showed. Its page leaving the front ends the Get, and the tab goes
+/// with it.
 ///
 /// (The panel review's R19 - notes/ios.md "The panel review, R19: Get, and old type left in redrawn pages
 /// (2026-11-27)"; James, 26 Nov: "The dock's system bar and Done go") No bar: the page starts under the folder tabs, its

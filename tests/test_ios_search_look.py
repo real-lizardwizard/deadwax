@@ -206,9 +206,11 @@ def test_the_tab_goes_when_its_get_page_is_left():
             "else { return } endSources()") in moved
     lasts = flat(bare(core("MacDock.swift")))
     assert "public static func getLasts<Page: Equatable>(_ page: Page, front: Page?) -> Bool { front == page }" in lasts
-    # a download asked for from it hands over to Requests, as the sheet's does; the dock's Close ends the Get
+    # a download asked for from it ends the Get, as the sheet's closes - (U8e) the page staying in front, VoiceOver told
+    # (tests/test_ios_stay_after_get.py; until U8e it showed Requests' root); the dock's Close ends the Get
     queued = body(routes, "func sourcesQueued(_ id: Int) {")
-    assert "guard macSources?.request.id == id else { return } endSources() showRequestsRoot()" in queued
+    assert ("guard let get = macSources, get.request.id == id else { return } endSources() "
+            "Notice.announce(RequestWords.gotten(get.request.release.album))") in queued
     sheet = flat(bare(source(SHEET)))
     # (the panel review's R19) the dock's page has no Close of its own: the panel put away is the Get over, as its
     # Close's endSources() and closePanel() were (tests/test_ios_get_look.py)

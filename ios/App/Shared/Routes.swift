@@ -552,12 +552,17 @@ final class AppNavigation {
         ended.request.search.close()
     }
 
-    /// (R7) A download asked for from the dock's Sources - only while the dock still shows that Get: the Get over and
-    /// Requests shown at its root, its new row already up, as the phone's sheet hands over (`showRequestsRoot`).
+    /// (R7) A download asked for from the dock's Sources - a card's Get, a pick or a Join - only while the dock still shows
+    /// that Get: the Get over, its search let go and Sources gone with it (the panel put away if Sources was showing, any
+    /// other tab left as it was - MacDock.kept). (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)"; James,
+    /// 5 Dec: "Stay on the page") The album's page stays in front and nothing else moves - no tab, no stack, not Now
+    /// Playing: VoiceOver is told it's on its way and in Requests (RequestWords.gotten), as the phone's sheet tells it,
+    /// and the page's line asks the store again once deadwax has answered (RequestsModel.downloadsAsked). Until U8e it
+    /// showed Requests at its root.
     func sourcesQueued(_ id: Int) {
-        guard macSources?.request.id == id else { return }
+        guard let get = macSources, get.request.id == id else { return }
         endSources()
-        showRequestsRoot()
+        Notice.announce(RequestWords.gotten(get.request.release.album))
     }
 
     /// (R7's review) Another pressing chosen on a Get page: the dock's Get for that page ends unless it is for the pressing
@@ -768,7 +773,8 @@ final class AppNavigation {
 
     /// (Phase 6, slice 2) A download asked for from the Sources sheet (App.tsx `gotten`, `router.root('requests')`):
     /// Requests shown at its root, its new row already up - Now Playing closed, and a playlist being edited there kept,
-    /// as the tab tapped again keeps it.
+    /// as the tab tapped again keeps it. (U8e) No caller since a Get stays on its page (tests/test_ios_stay_after_get.py
+    /// holds it so) - left for U10, which takes the dead code out last.
     func showRequestsRoot() {
         nowPlayingShown = false
         tab = .requests

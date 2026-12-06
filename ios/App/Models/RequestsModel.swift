@@ -25,6 +25,8 @@ import Observation
 ///   listener's words until Clear done (useDownloadJobs.ts `enqueue`). An answer that never comes isn't a refusal
 ///   (slice 2's review, finding 2): the row stays "starting…", the poll goes on looking for its job (`claimed`), and only
 ///   RequestOverlays.unansweredSeconds after the tap does it say the download may have started.
+/// - (U8e) Once deadwax has answered a Get or a Join - however it ended - it is counted (`downloadsAsked`), so the album
+///   you don't have, which stays in front after one now, asks the store again (the web's onDownloadAsked, 2.1.75).
 /// - The Done rows' albums are looked for only while Requests' root shows; leaving it, or deadwax going out of reach,
 ///   lets every look go - each out of flight at once, so the next look asks again (DoneLooks.InFlight). A tapped row's
 ///   album opens only while the root is still what shows when the answer comes; its songs are asked on their own, and
@@ -51,6 +53,12 @@ final class RequestsModel {
     private(set) var watching: Watching = .hidden
     /// (Slice 2) One more each time a look sees an album newly filed: the album you don't have asks the store again.
     private(set) var filed = 0
+    /// (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") One more each time deadwax has answered a Get or
+    /// a Join asked for here - queued or refused, or the phone given up waiting (the web's onDownloadAsked since 2.1.75):
+    /// the album you don't have, which stays in front after one now, asks the store again then, so its line says the
+    /// download is yours. Never at the tap: deadwax records a download only once slskd has taken it, so the store asked
+    /// then wouldn't know of it.
+    private(set) var downloadsAsked = 0
 
     private let server: ServerModel
     private let reachability: Reachability
@@ -220,7 +228,13 @@ final class RequestsModel {
     func join(_ jobId: Int) async throws -> JoinAnswer {
         guard let client = server.client else { throw URLError(.notConnectedToInternet) }
         let epoch = self.epoch
-        defer { if epoch == self.epoch { kick() } }
+        //? (U8e) and the album you don't have asks the store again, however it ended
+        defer {
+            if epoch == self.epoch {
+                downloadsAsked += 1
+                kick()
+            }
+        }
         return try await client.joinJob(jobId)
     }
 
@@ -447,10 +461,14 @@ final class RequestsModel {
                 } else {
                     self.overlays.pending.removeAll { $0.key == key }
                 }
+                //? (U8e) deadwax has it: the album you don't have asks the store again
+                self.downloadsAsked += 1
                 self.redraw()
                 self.kick()
             } catch {
                 guard let self, epoch == self.epoch, !APIFailure.isCancellation(error) else { return }
+                //? (U8e) refused, or no answer in time: the store may say something new all the same
+                self.downloadsAsked += 1
                 if RequestOverlays.unanswered(error) {
                     //? no answer is no refusal: deadwax may still be waiting on slskd, so the poll looks for its job
                     self.overlays = self.overlays.stoppedWaiting(key)

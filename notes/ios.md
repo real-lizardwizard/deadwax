@@ -36009,3 +36009,117 @@ test_search_model_wishes_only_where_it_opens_the_album_you_dont_have); `wantGetA
 test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route); the Mac's song row ignoring its action
 (test_the_macs_get_button_carries_the_wish_and_the_rows_own_action_opens); `archiveFace` and `withGet` each working
 `actions()` out again (test_the_phones_get_is_its_own_button_over_the_row_its_look_and_height_as_before).
+
+## Stay on the page after a Get (U8e) (5 Dec)
+
+deadwax-plans/u8-build.md, James's open call (Q20), with "Q20 answered: James chose B1", "U8a final, and U8e's start"
+and "The web's words after a Get, for U8e" winning over everything above them, built on 4969d648 (U8a's final tip,
+not yet merged into ios). James, 5 Dec, asked "After you Get an album, stay on its page or go to Requests as today?":
+"Stay on the page". Version B1 - never B2: the page is never popped or replaced. main's 2.1.75 (dc2b1638) made the
+web do the same ("Yes, match the app"); that is main's, and this slice doesn't depend on it. No server change, no
+route. The checks are docs/ios.md's "After a Get, the page stays (1020-1022)".
+
+### What it does
+
+- **The phone.** A card's Get, a pick made for you or a Join from Choose a Source (SourcesPage's `onQueued`) still
+  closes the sheet (GroupView's closure: only while the sheet still shows that Get, `getting = nil`). Its `onDismiss`
+  no longer calls `navigation.showRequestsRoot()`: the album's page stays in front - the tab, the stack and Now Playing
+  untouched - and VoiceOver is told once the sheet has gone (`Notice.announce`, the words kept in `queued`, now the
+  words themselves rather than a Bool). Back is one tap to where the page was opened from, Search's results for a row's
+  Get.
+- **The Mac.** `AppNavigation.sourcesQueued(_:)` - MacSourcesTab's `onQueued`, still only for the dock's Get it shows -
+  ends the Get as before (`endSources()`: its search let go, `macSources` nil, Sources gone through MacDock.kept - the
+  panel put away if Sources was showing, any other tab left as it was, so the panel never jumps to another tab) and no
+  longer calls `showRequestsRoot()`. It tells VoiceOver with the same word. Now Playing over the page stays open (it
+  used to be closed by `showRequestsRoot`); the page is the one in front under it.
+- **The words** - Core's `RequestWords.gotten(_:)`, beside `badgeLabel` (Requests.swift, requestsView.ts' port):
+  "Dummy is on its way - it's in Requests", and "It's on its way - it's in Requests" for an album with no title. They
+  are the web's words since 2.1.75 (lib/requestsView.ts `gotWords`), character for character, as the brief allowed
+  unless capitalization.md or the app's vocabulary said otherwise - and neither does: it is a spoken sentence, so
+  sentence case (capitalization.md's "Anything that is a sentence"; spoken labels keep sentence case), the album's
+  name is data and never re-capitalized, "Requests" is the tab's name as the app's own StoreWords.joined says it
+  ("Joined - it's in your Requests."), and " - " is the app's dash. One sentence for all three ways a download is asked
+  for, as on the web: `onQueued` doesn't say which, and it is true of each. The album is the Get's own
+  (`GetRequest.release.album`, what the web reads too). VoiceOver only: the brief asks for an announcement, not the
+  notice capsule, and the page's line shows it on screen.
+- **The line says it's yours.** The spec says the store line is "asked again as `requests.filed` moves" - but
+  `RequestsModel.filed` moves only when a poll sees an album newly FILED, minutes later. Asked as the phone's sheet
+  closes (`storeShown` turning true) it would ask before deadwax knows of the download (deadwax records the job only
+  once slskd has taken it - src/routes/download.py `enqueue`), and on the Mac nothing asks it at all (the dock never
+  covers the page, so `storeShown` never moves). So RequestsModel counts, beside `filed`, each time deadwax has
+  ANSWERED a Get or a Join asked for here - `downloadsAsked`: a Get answered (with its job or without), a Get refused
+  or given up waiting for (`RequestOverlays.unanswered`), and a Join however it ended (its `defer`, beside the `kick()`
+  that was there) - never at the tap, never after a reset or a cancellation. GroupView's StoreAsk takes it (`asked:`),
+  so the line is asked again then, and says "Already downloading" (yours); after a refusal it says what deadwax has
+  now. This is the web's own fix in 2.1.75 (`onDownloadAsked`, told once deadwax has answered, queued or refused, and
+  the page bumping its `filed`). It is a counter of its own rather than `filed` moved for it, because `filed` means an
+  album newly filed and keeps meaning that. The page's own Join (the line's box) already asked through `changed`; its
+  Join now moves both, one after the other on the main actor - seen together they ask once, and seen apart the first
+  ask is let go as the second begins (`.task(id:)`), so at worst one ask more, harmless.
+- **A Get that fails after Sources closed** says so where it does today: Requests' row ("didn't start") and, asked
+  again, the page's line. Nothing takes you back to the sources.
+- **The Requests badge** counts the new row from the tap (enqueue lays the pending row before the request goes out),
+  while deadwax is reachable - as traced in the brief; nothing here changes it. A Join lays nothing over the board, so
+  its row and its count come with the look `join` kicks once deadwax answers.
+- **Manual search** is unchanged: it is on Requests already. ManualSearchSheet's and MacRequestsPage's hand-overs are
+  as they were (pinned), say nothing new, and read nothing new. Its enqueue bumps `downloadsAsked` too - read only by
+  the album you don't have's page, so on Requests it asks nothing.
+- **`showRequestsRoot()`** has no caller now (pinned: nothing calls it). It stays, its doc saying so, for U10, which
+  takes the dead code out last (the brief's rule for `pushed`).
+- **The guide**: Getting an album ("From Search", the line, Pick the Best Source for Me, In the sheet's Join, A card's
+  Get), the offline paragraph and a troubleshooting row whose reason ("a Get then would close onto a Requests that
+  can't show it") no longer held, and the reviewer's tidy at "From Search" ("or the background" dropped from the "never
+  starts it again" sentence - the next sentence explains the waiting case). Older checks corrected in place where they
+  said a Get shows Requests: 180, 186, 195, 198, 565 and U8a's 997 (each "since 1020"). New checks 1020-1022 (Staying;
+  Join and the pick stay too; VoiceOver, and the phones). Requests' own section and its manual search are unchanged.
+  The README never said where a Get lands, so it is unchanged.
+
+### Phone-shared
+
+Every changed line is on a path the phone takes, and each changes what the phone does as U8e means it to, covered by
+1020-1022:
+- GroupView.swift: `queued` holds the words (was a Bool); the sheet's closure sets them (was `true`); `onDismiss`
+  announces them instead of `navigation.showRequestsRoot()` - the phone stays on the page (1020, 1022); StoreAsk's
+  `asked:` - the line asked again once deadwax has answered (1020, 1021).
+- RequestsModel.swift: `downloadsAsked` and its three writes - nothing drawn changes by them but the page's line (1020,
+  1021); the poll, the board and the badge are as they were.
+- Routes.swift: `sourcesQueued` is the Mac's alone (MacSourcesTab); `showRequestsRoot`'s doc only.
+- SourcesSheet.swift and MacSourcesTab.swift: doc comments only (where they said Requests shows).
+
+### Tests
+
+- New: tests/test_ios_stay_after_get.py - Core's word (exact) and the web's sentence once main's 2.1.75 is on this
+  branch; both devices say it with Core's word and nothing else does; the phone's sheet closure and `onDismiss` (exact,
+  no `navigation`); the Mac's `sourcesQueued` (exact) and `endSources` as before; nothing anywhere calls
+  `showRequestsRoot()`, and Sources' page moves nothing itself; StoreAsk's `asked:`, `downloadsAsked`'s three writes -
+  none at the tap, the answered one after the answer, the refused one first in the catch after its guard, the Join's in
+  its defer - and its two readers; a manual search's three hand-overs as they were. Swift:
+  RequestsTests.aGetSaysTheAlbumIsOnItsWayAndInRequests (the words, trimmed, untitled, a name never re-capitalized).
+- Moved, each the same assertion where the line now is: test_ios_search_look.py's `sourcesQueued` pin (it pinned
+  `showRequestsRoot()` - now the announcement), and test_ios_contract.py's `join` pin (its `defer` now bumps
+  `downloadsAsked` before the same `kick()`; read with whitespace folded, the defer being on lines of its own now). No
+  other test line removed.
+
+### Checks run, and the mutations
+
+- `swift test` for all of DeadwaxKit: 2917 tests in 289 suites passed (the new word test among them), the audio
+  engine's 169 in 21 (6 known issues, as before) and the 12 in 1.
+- Both unsigned builds, as coord-gate.sh runs them, each into its own derived data: iPhone Debug and Mac Catalyst
+  Release, BUILD SUCCEEDED, the one warning each the AppIntents metadata line as always. The project file untouched.
+- check_project.py ok; pyflakes over src and tests clean; the full pytest, 7093 passed and 1 skipped; all 100 sims on
+  Node 22 with a writable TMPDIR, none failed.
+- Fifteen mutations, each made in place and restored byte for byte (its sha checked), each caught:
+  - Core (Swift, RequestsTests.aGetSaysTheAlbumIsOnItsWayAndInRequests): the album's sentence changed ("in your
+    Requests"); the no-title sentence changed; the title not trimmed.
+  - The page never popped (test_ios_stay_after_get.py): the phone's `onDismiss` calling `showRequestsRoot()` again, or
+    popping the page (`navigation.search.removeLast()`, B2) (test_the_phones_sheet_goes_and_the_page_stays_in_front);
+    the Mac's `sourcesQueued` calling `showRequestsRoot()` again, or popping
+    (test_the_macs_dock_get_ends_and_the_page_stays_in_front).
+  - The announcement's words: the phone's, and the Mac's, a literal rather than Core's; a manual search's Mac sheet
+    saying them too (test_voiceover_hears_the_webs_words_from_core).
+  - The store line asked again (test_the_line_is_asked_again_once_deadwax_has_answered_the_get_or_the_join): StoreAsk
+    without `asked:`; the answered Get not counted; the answered Get's count moved to the tap (still three writes); a
+    refusal not counted; a Join not counted.
+- Not run, by the brief: no Simulator, nothing installed. So nothing here has been seen on a phone or a Mac: whether
+  VoiceOver says the line after the sheet's dismissal and as the Mac's tab closes without being cut short (the line's
+  own "Already downloading" may follow it closely), and the line turning to yours once deadwax answers, are 1020-1022's.
