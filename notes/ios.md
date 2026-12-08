@@ -31811,6 +31811,11 @@ Escape, check 647's Mac words and check 817's last lines, and checks 845-860 - 8
 Cover box ("on Release, the Cover box's In the folder opens the same", "This Pressing opens the pressing's"), are left
 for U7a-2. Not in U7a (App Design's answer 14): artists' pictures and playlists' covers. The phone: nothing changes.
 
+**Since 7 Dec, not in the Library.** James: "also clicking on the album art in the library shouldn't pull it up
+big, that was a mistake" - and, asked where, "Library only". The sidebar's Library group (Albums, Artists, Songs,
+Downloaded) takes no cover click and no Show Cover Full Screen; everywhere else this section stands. See "The
+Library's covers don't open full size (7 Dec)" below.
+
 ### What it does
 
 - **One viewer, any picture.** CoverViewer (Player/CoverViewer.swift) - Now Playing's and the player bar's, the
@@ -32181,6 +32186,9 @@ tiles too, 858) and that it lands on the cover, not the row's words, at Small, S
 deadwax-plans/u7a-build.md "James's word on artist pictures (3 Dec) - U7a-3". App Design asked "Should artist pictures
 on the Mac open full size at a click too, or album art only?"; James: **"Yes, artists too"**. Its own commit, after
 U7a-1, U7a-1b and the queue's; the one review covers all of U7a's.
+
+**Since 7 Dec** the Library's Artists, in Grid and in List, open no picture full size - Similar Artists and an
+artist's page still do: "The Library's covers don't open full size (7 Dec)" below.
 
 ### What it does
 
@@ -34748,6 +34756,9 @@ canvas Version 108's board "Mac · The pointer" (MacPointer.dc.html); ios/design
 Mac's pointer (U6b, 4 Dec)" as written, to the file's end. Grid selects as List does, rows and buttons light under the
 pointer, long names show in a tooltip. No server change, no route; the app stays 0.13 (13); nothing on a phone changes.
 The checks are docs/ios.md's "Pointing on the Mac (960-966)".
+
+**Since 7 Dec** a Grid tile's cover or picture is the tile's own click too, and a double-click anywhere on the tile
+opens it but on an album's ▶ (`MacGridTile.opens`): "The Library's covers don't open full size (7 Dec)" below.
 
 ### R2's finding 2 is reversed
 
@@ -37329,3 +37340,135 @@ metadata); 15 and 14 GiB free before them. check_project ok; pyflakes over src a
 MacPinButton, a control of a name never seen after it, a second chip in the full fit, Pin moved before Open Artist,
 Open Artist made the primary button, the groove drawn in every fit - each failing the widths test; and
 `.lineLimit(1)` taken out of the cut branch, and added to the else - each failing DWPopUp's pin and its digest.
+
+## The Library's covers don't open full size (7 Dec)
+
+deadwax-plans/library-cover-click-build.md (App Design's brief, 8 Dec), built on ios at 723dbb1a. James, 7 Dec:
+**"also clicking on the album art in the library shouldn't pull it up big, that was a mistake"**. Asked "Where should a
+click on a cover stop opening it big on the Mac: Library only, or every list?", he answered **"Library only"**. This
+overrules his 3 Dec "Click the cover" (U7a, above: tiles and rows included) for the Library alone; the rest of U7a
+stands. Mac only - the phone never had the click. No server change, no route; the app stays 0.13 (13). The checks are
+docs/ios.md's "The Library's covers don't open full size (1030-1035)".
+
+### What it does
+
+- **The Library group** - the sidebar's Albums, Artists, Songs (Yours and All, Grid and List) and Downloaded, which
+  closes the group (Core `MacSidebar`) - takes no cover click of its own any more: a click on a cover or an artist's
+  picture there is the tile's or the row's own again, as it was before U7a. In the Albums and Artists Grids and in
+  every MacColumnList (Albums, Artists, Downloaded) that is a select, and a double-click opens; in Songs (SongRow,
+  whose whole row is the button that opens the song's album) and in the offline pager's AlbumsScreen (LibraryTile and
+  LibraryRow, buttons that open) a click opens, as a click on the words there does.
+- **VoiceOver's Show Cover Full Screen** (and Show Picture Full Screen) goes from those same rows, and the Albums
+  Grid tile's own "Cover of Dummy - show full screen" button with it (brief, point 1: VoiceOver offers what a click
+  does). The rows' menus are the right-click alone again: `menu: { … -> AlbumRightClick in AlbumRightClick(…) }`
+  (Albums, Downloaded) and `-> ArtistPinRightClick in ArtistPinRightClick(artist:)` (Artists).
+- **A Grid tile's double-click** (U6b's MacTileWords) opened only on the words, the cover being the viewer's. Now it
+  opens anywhere on the tile - Core's new `MacGridTile.opens(x:y:cover:play:)` - but on an album's ▶ (`play: true`
+  from MacAlbumsPage; MacLook.coverPlaySize square, MacLook.coverPlayInset in from the cover's left and bottom edges,
+  MacCoverPlay's own place), so a double-click on the ▶ is the ▶'s alone and never opens the album too; and nowhere
+  before the cover's side is measured. An artist's tile has no ▶ (`play` false). The single
+  click was already the tile's button's (it selects, `selected = album.id`; with VoiceOver on, it opens), and now
+  reaches it from the cover too, since nothing lies over the cover. The ▶ is untouched: TileCoverPlay in the cover's
+  bottomLeading overlay, MacCoverPlay's button.
+- **The hover ground** stays on the words alone (`MacGridTile.onWords`, unchanged): the pointer over a cover doesn't
+  light the tile's words. Left as U6b drew it - the brief asks only for the click; a look question for App Design if
+  the cover should light the tile now that it's the tile's.
+- **The help tag**: the Albums Grid tile's `.help(album.name)` now shows over the cover too (the cover had its own
+  "See the cover full size", CoverViewerWords.help, before).
+- **Everything outside the group is as it was** (brief, point 2): the album page, Album Info, Info, the editor (every
+  page), Get, an artist's page (their picture, Top Songs, the discography, Similar Artists), Search, Requests, Up Next,
+  Downloads, Needs a look, the folder list and the player's panels. The Playlists group had no cover click and has
+  none. Pinned in tests/test_ios_cover_full_size.py's `OUTSIDE`.
+
+### Where it was, and what is gone
+
+- ios/App/Library/LibraryTiles.swift: LibraryTile's `.tileCoverOpens(…)`; LibraryRow's `.leadingCoverClick(…)` and
+  `.coverAction(…)`.
+- ios/App/Library/SongsScreen.swift: SongRow's `.leadingCoverClick(…)` and `.coverAction(…)`.
+- ios/App/Mac/Library/MacAlbumsPage.swift: the list's `FullSizeAction` in its menu, the cell's `.coverClick(…)`; the
+  Grid's MacTileWords takes `play: true`.
+- ios/App/Mac/Library/MacArtistsPage.swift: the list's `FullSizeAction`, the cell's `.coverClick(…)`, the tile's
+  `.artistTileOpens(…)`.
+- ios/App/Mac/Settings/MacDownloadedPage.swift: the list's `FullSizeAction`, the cell's `.coverClick(…)`.
+- **Removed as dead**: Platform's `tileCoverOpens` (both halves - the Mac's `modifier(MacTileCover(…))`, the phone's
+  `self`), and behind it MacCoverClick.swift's `MacTileCover` and `TileCoverHit` - `git grep -n -E
+  "tileCoverOpens|MacTileCover|TileCoverHit" -- . ':!notes'` finds only the tests that pin them gone. **Kept, still
+  used outside the group**: `leadingCoverClick` (TopSongsSection.swift:222, MacReleaseTab.swift:326 and
+  MacPanels.swift:670 - an artist's Top Songs, the Release tab's pressings, the side panel's Queue) and
+  `artistTileOpens` (SimilarArtistsSection.swift:139). `coverClick`, `coverAction`, `opensFullSize` and
+  `FullSizeAction` serve every other site. MacLeadingCover's and MacArtistTile's docs now name only those.
+- **Where LibraryTile and LibraryRow are drawn**: LibraryTile by Library/AlbumsScreen.swift and
+  Mac/Library/MacAlbumsPage.swift's Grid, LibraryRow by AlbumsScreen alone, SongRow by SongsScreen alone (pinned; the
+  Playlists' PlaylistSongRow, Top Songs' TopSongRow and Album Info's DockSongRow are other rows). On the Mac,
+  AlbumsScreen, ArtistsScreen and SongsScreen are drawn only through MacLibrary (LibraryView's pager, used offline and
+  for Songs) and MacRoutes' `.albums`, `.artists` and `.allSongs`, which go to MacLibrary.page too; `.downloaded`
+  (Settings > Show Downloaded, Downloads' link) is MacDownloadedPage, which the sidebar lights as the Library's
+  Downloaded (`AppNavigation.sidebarPage(.downloaded)`). So **neither is drawn outside the group**, and no place had to
+  keep a click of its own.
+- Core: MacGridTile's doc and the new `opens`; CoverZoom's doc says the Library's tiles and rows take no click. No
+  word (CoverViewerWords) spoke of a Library tile's cover, so none moved.
+
+### Phone-shared lines
+
+LibraryTiles.swift, SongsScreen.swift, Platform.swift (both halves), CoverFullSize.swift (a comment), and Core's
+MacGridTile.swift and CoverViewer.swift (a doc). Every helper taken out was the phone half's `self` (`tileCoverOpens`,
+`leadingCoverClick`, `coverAction` at Platform.swift's #else), so the phone's LibraryTile, LibraryRow and SongRow draw
+exactly as before; `tileCoverOpens`' phone half went with its Mac half, nothing calling it. MacGridTile is read only by
+MacTileWords, the Mac's.
+
+### Not verified
+
+No Mac run, no Simulator. Whether the double-click's SpatialTapGesture still fires over the ▶'s own button on Catalyst
+is not known - excluded by geometry either way. Whether a click on a Grid cover selects the tile on the first click,
+the tile's button now taking it with nothing over it, and whether the Albums Grid's help tag shows over the cover, are
+checks 1030-1035's, on James's Mac.
+
+### Tests
+
+- tests/test_ios_cover_full_size.py: `test_the_library_group_takes_no_cover_click` (new) - no file of the group
+  (every Swift file in ios/App/Library, MacLibrary, MacAlbumsPage, MacArtistsPage, MacCoverPlay, MacDownloadedPage)
+  names coverClick, opensFullSize, rowOpensFullSize, leadingCoverClick, artistTileOpens, coverAction or
+  FullSizeAction; the group's routing (MacLibrary, MacLibraryDesk, MacSettings, MacRoutes); where LibraryTile,
+  LibraryRow and SongRow are drawn; the three right-click-only menus; the Artists Grid still drawing its picture.
+  `test_outside_the_library_covers_still_open` (new) - the album page, the editor's header and Artwork, Search's row
+  and its VoiceOver action, an artist's page, Similar Artists, Top Songs, the side panel and Downloads each keep their
+  click, none of them in the group; the Mac half still has those helpers and no `tileCoverOpens`.
+  `test_a_library_tiles_cover_is_the_tiles_and_its_play_button_still_plays` (was
+  test_a_tiles_cover_opens_and_its_play_button_still_plays) - LibraryTile's body ends with its right-click and long
+  press, nothing of a cover's own; the ▶ in the cover's overlay at MacCoverPlay's tokens, and playing.
+- Pins moved, each with its reason beside it: SITES and ARTIST_SITES lose MacAlbumsPage (2), MacDownloadedPage (2),
+  LibraryTiles, SongsScreen and MacArtistsPage (4); HELPERS loses `tileCoverOpens`; the help count 4 to 3;
+  test_only_a_cover_shown_takes_the_click without MacTileCover (and asserting it gone); tests/test_ios_mac.py's
+  Mac-alone helpers without `tileCoverOpens`; tests/test_ios_library_look.py's two menus; tests/test_ios_mac_rows.py's
+  cells read without their coverClick; tests/test_ios_mac_pointer.py's
+  `test_a_tiles_words_select_and_open_and_so_does_its_cover` (was …_and_its_cover_stays_the_viewers) - the
+  double-click through `MacGridTile.opens`, `play: true` for albums only, the hover still `onWords`, MacTileCover and
+  TileCoverHit gone, MacArtistTile kept.
+- Swift, MacGridTileTests: `aDoubleClickOnTheCoverOpensTheTile` and `aDoubleClickOnTheAlbumsPlayButtonIsTheButtons`
+  (the ▶ at x 6...34, y 134...162 on a 168 cover, and just outside it each way), and `opens` false before the side is
+  known.
+
+### Checks run, and the mutations
+
+- No diff in the engine, DeadwaxAudio, src/, ui/, the project file or ios/Config; `__version__` and the app's 0.13
+  (13) as they were. ios/App/Library is in this fix's scope (the brief's), for the forbidden-path check.
+- Swift, all of DeadwaxKit (under build-locked.sh): "12 tests in 1 suite passed", "2934 tests in 290 suites passed",
+  "170 tests in 21 suites passed ... with 7 known issues" (StreamingATaggedCopyTests' six, as before, and the
+  converter-tail race's one, recorded as known since 5 Dec), exit 0.
+- The two unsigned builds (iPhone Debug, Mac Catalyst Release arm64): "** BUILD SUCCEEDED **" each, one warning each
+  (AppIntents' "Metadata extraction skipped"); 16 GiB free before the iPhone's, 16 before the Mac's.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts
+  check out". pyflakes over src and tests: exit 0, nothing said.
+- pytest, all of it (TMPDIR the user's own temp folder): "7121 passed, 1 skipped".
+- Every sim on Node 22.23.4, each with a TMPDIR of its own: "100 run, 0 failed" (ui/node_modules linked for them, the
+  link removed with rm).
+- Mutations, Python - 15/15 caught, each file put back and its sha checked: the click put back on a Library page one at
+  a time - the Albums list's cell (coverClick) and its menu (FullSizeAction), LibraryTile (opensFullSize), LibraryRow
+  (leadingCoverClick, coverAction), the Artists Grid's tile (artistTileOpens), the Artists list's cell and menu,
+  SongRow (leadingCoverClick, coverAction), Downloaded's cell and menu - each failing
+  test_the_library_group_takes_no_cover_click; the Grid's double-click back on the words alone, and the Albums Grid
+  without `play: true` - each failing test_a_tiles_words_select_and_open_and_so_does_its_cover; and outside, Search's
+  row cover losing its click - failing test_every_cover_on_the_mac_opens_full_size.
+- Mutations, Swift (Core, under the lock) - 3/3 caught, the file put back byte for byte: `opens` true on the ▶, the ▶'s
+  square at the cover's top rather than its bottom (both failing aDoubleClickOnTheAlbumsPlayButtonIsTheButtons), and
+  `opens` before the cover's side is known (failing nothingIsTheWordsBeforeTheCoverIsMeasured).

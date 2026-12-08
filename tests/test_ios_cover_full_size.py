@@ -15,6 +15,12 @@ archiveOriginal) are held by CoverViewerTests.swift. Nothing here was seen on th
 James. (U7a-2) The Release tab's covers: test_the_cover_boxs_two_covers_open_full_size and its neighbour. (U7a-3 -
 James: "Yes, artists too") An artist's picture opens the same way, round and named as theirs:
 test_artist_pictures_open_too and its neighbours; checks 861 on.
+
+(7 Dec - James: "also clicking on the album art in the library shouldn't pull it up big, that was a mistake", and asked
+where, "Library only"; notes/ios.md "The Library's covers don't open full size (7 Dec)") Every page of the sidebar's
+Library group - Albums, Artists, Songs and Downloaded - takes no cover click and no full-size action: a click on a cover
+there is its tile's or its row's own (test_the_library_group_takes_no_cover_click). Everywhere else is as U7a left it
+(test_outside_the_library_covers_still_open). Checks 1030-1035.
 """
 
 import re
@@ -70,11 +76,13 @@ HELPERS = {
         "modifier(FullSizeClick(source: source, album: album, artist: artist, spoken: nil))",
     "coverAction(_ source: CoverSource, album: String, artist: String)":
         "modifier(FullSizeAction(source: source, album: album, artist: artist))",
+    # (7 Dec) still an artist's Top Songs', the Release tab's pressings' and the side panel's Queue's - no longer the
+    # Library's rows'
     "leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat, inset: CGFloat = 0)":
         "modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side, inset: inset))",
-    "tileCoverOpens(_ source: CoverSource, album: String, artist: String)":
-        "modifier(MacTileCover(source: source, album: album, artist: artist))",
-    # (U7a-3) an artist's tile: the Artists Grid's, Similar Artists'
+    # (7 Dec) `tileCoverOpens` (MacTileCover) taken out: its one caller was LibraryTile, the Library's
+    # (test_the_library_group_takes_no_cover_click)
+    # (U7a-3) an artist's tile: Similar Artists' - (7 Dec) no longer the Artists Grid's, the Library's
     "artistTileOpens(_ source: CoverSource, artist: String, side: CGFloat)":
         "modifier(MacArtistTile(source: source, artist: artist, side: side))",
 }
@@ -142,7 +150,9 @@ def test_every_cover_view_says_what_it_shows():
 
 def test_only_a_cover_shown_takes_the_click():
     click = code(CLICK)
-    for name in ("FullSizeClick", "FullSizeAction", "MacLeadingCover", "MacTileCover", "MacArtistTile"):
+    # (7 Dec) MacTileCover taken out with tileCoverOpens, its one caller the Library's tile
+    assert "MacTileCover" not in click and "TileCoverHit" not in click
+    for name in ("FullSizeClick", "FullSizeAction", "MacLeadingCover", "MacArtistTile"):
         part = body(click, f"struct {name}: ViewModifier {{")
         assert "let opens = showCover != nil && CoverZoom.opens(source, shown: shown != nil, kept: false)" in part, name
         assert ".onPreferenceChange(ShownCover.self) { (now: UIImage?) -> Void in shown = now }" in part, name
@@ -159,7 +169,7 @@ def test_only_a_cover_shown_takes_the_click():
     action = body(click, "struct FullSizeAction: ViewModifier {")
     assert "if opens { Button(CoverViewerWords.action(for: source)) {" in action
     # laid over a row or a tile, outside its .disabled - taking no click while the cover shows nothing
-    for name in ("MacLeadingCover", "MacTileCover", "MacArtistTile"):
+    for name in ("MacLeadingCover", "MacArtistTile"):
         assert ".allowsHitTesting(opens)" in body(click, f"struct {name}: ViewModifier {{"), name
 
 
@@ -193,30 +203,28 @@ def test_a_whole_rows_picture_keeps_the_row_read_whole():
 
 # ----------------------------------------------------------------------------- the Grid's tile
 
-def test_a_tiles_cover_opens_and_its_play_button_still_plays():
+def test_a_library_tiles_cover_is_the_tiles_and_its_play_button_still_plays():
+    # (7 Dec, moved from test_a_tiles_cover_opens_and_its_play_button_still_plays: James, "Library only") LibraryTile is
+    # drawn only in the Library's group (AlbumsScreen, MacAlbumsPage), so its cover takes no click of its own: the
+    # tile's button has it - the Albums Grid's selects it (U6b), Downloaded's opens the album - and VoiceOver's button
+    # "Cover of Dummy - show full screen" beside the tile's is gone. Its .disabled, its label and its right-click as
+    # they were (U3a: the menu on the whole tile)
     tile = body(code(APP / "Library" / "LibraryTiles.swift"), "struct LibraryTile: View {")
-    # after the tile's .disabled (a dimmed tile's cover still opens), inside its right-click (U3a: the menu stays on
-    # the whole tile), its words still Button(action: open)
     order = [".disabled(dimmed)", ".accessibilityLabel(LibraryTile.spoken(",
-             ".tileCoverOpens(.navidrome(album.coverArt ?? \"\"), album: album.name ?? \"\", artist: album.artist ?? \"\")",
-             ".albumRightClick(AlbumRoute(album), tile: true)"]
+             ".albumRightClick(AlbumRoute(album), tile: true)", ".albumLongPress(AlbumRoute(album))"]
     places = [tile.index(step) for step in order]
     assert places == sorted(places)
     assert "Button(action: open)" in tile
-    # the square at the tile's top, less the ▶'s square: where MacCoverPlay draws it, by the same tokens
-    click = code(CLICK)
-    cover = body(click, "struct MacTileCover: ViewModifier {")
-    assert ".overlay(alignment: .top) { Color.clear .aspectRatio(1, contentMode: .fit) " \
-           ".contentShape(TileCoverHit(), eoFill: true)" in cover
-    hit = body(click, "struct TileCoverHit: Shape {")
-    assert "let inset = CGFloat(MacLook.coverPlayInset)" in hit and "let side = CGFloat(MacLook.coverPlaySize)" in hit
-    assert "path.addRect(CGRect(x: rect.minX + inset, y: rect.maxY - inset - side, width: side, height: side))" in hit
+    # its body's last two steps, nothing after them (its spoken words follow the body)
+    drawn = tile[:tile.index("static func spoken(")].rstrip()
+    assert drawn.endswith(".albumRightClick(AlbumRoute(album), tile: true) .albumLongPress(AlbumRoute(album)) }")
+    # the ▶ still plays: drawn in the cover's own overlay (TileCoverPlay), MacCoverPlay's button at its tokens - and a
+    # double-click on it is the ▶'s, never the tile's (MacTileWords' `play`, test_ios_mac_pointer.py)
+    assert ".overlay(alignment: .bottomLeading) { TileCoverPlay() }" in tile
     play = code(APP / "Mac" / "Library" / "MacCoverPlay.swift")
     assert "let size = CGFloat(MacLook.coverPlaySize)" in play
     assert ".padding(.leading, CGFloat(MacLook.coverPlayInset)) .padding(.bottom, CGFloat(MacLook.coverPlayInset))" in play
-    # the tile's VoiceOver: its own button beside the tile's, named by the viewer's words
-    assert ".accessibilityLabel(CoverViewerWords.open(source, album: album, artist: artist))" in cover
-    assert ".accessibilityHidden(!opens)" in cover
+    assert "guard play.ready else { return } play.play()" in play
 
 
 # ----------------------------------------------------------------------------- every place
@@ -269,14 +277,8 @@ SITES = [
      ".coverAction(.navidrome(track.coverArt ?? \"\"), album: track.album, artist: track.artist)"),
     ("Player/MacPanels.swift", "content.leadingCoverClick(source, album: album, artist: artist, "
      "side: DockQueueRow<EmptyView>.coverSide(rowSize), inset: DockLook.rowSide)"),
-    ("Mac/Library/MacAlbumsPage.swift", ".coverClick(.navidrome(album.coverArt ?? \"\"), album: album.name ?? \"\", "
-     "artist: album.artist ?? \"\")"),
-    ("Mac/Library/MacAlbumsPage.swift", "AlbumRightClick(route: AlbumRoute(album)) .concat(FullSizeAction("),
-    ("Mac/Settings/MacDownloadedPage.swift", ".coverClick(.navidrome(row.album?.coverArt ?? \"\"), "
-     "album: row.album?.name ?? \"\", artist: row.album?.artist ?? \"\")"),
-    ("Mac/Settings/MacDownloadedPage.swift", "AlbumRightClick(route: route(row)) .concat(FullSizeAction("),
-    ("Library/LibraryTiles.swift", ".leadingCoverClick(.navidrome(album.coverArt ?? \"\"), album: album.name ?? \"\", "
-     "artist: album.artist ?? \"\", side: LibraryLook.rowCover) .coverAction("),
+    # (7 Dec - James: "Library only") P8-P11 and P20 taken out - LibraryTile, LibraryRow, Albums in List, Downloaded's
+    # albums and All Songs, every one the sidebar's Library group's: test_the_library_group_takes_no_cover_click
     ("Mac/Search/MacSearchPage.swift", ".coverClick(cover, album: row.title, artist: coverArtist)"),
     ("Mac/Search/MacSearchPage.swift", ".coverAction(cover, album: row.title, artist: coverArtist)"),
     ("Mac/Requests/MacRequestsPage.swift", ".coverClick(.archive(addresses), album: row.title, artist: row.artist)"),
@@ -291,8 +293,6 @@ SITES = [
     ("Artist/TopSongsSection.swift", ".coverAction(cover, album: album.name ?? \"\", artist: album.artist ?? \"\")"),
     ("Search/MBArtistView.swift", ".coverClick(.archive(ArchiveCoverID.addresses(release: nil, group: row.group.id)), "
      "album: row.title, artist: \"\")"),
-    ("Library/SongsScreen.swift", ".leadingCoverClick(.navidrome(song.coverArt ?? \"\"), album: song.album ?? \"\", "
-     "artist: song.artist ?? \"\", side: LibraryLook.rowCover) .coverAction("),
     ("Downloads/DownloadsScreen.swift", ".coverClick(.navidrome(album?.coverArt ?? \"\"), album: album?.name ?? \"\", "
      "artist: album?.artist ?? \"\")"),
     ("Downloads/DownloadsScreen.swift", ".coverAction(.navidrome(album?.coverArt ?? \"\"), "
@@ -416,18 +416,9 @@ def test_a_dimmed_queue_songs_cover_opens():
 # ----------------------------------------------------------------------------- (U7a-3) artist pictures
 
 ARTIST_SITES = [
-    # the Artists page, List: the picture's click, and the row's action through the list's menu, as Albums in List
-    ("Mac/Library/MacArtistsPage.swift", "ArtistPicture(id: artist.coverArt, side: CGFloat(rowSize.cover), "
-     "pixels: CoverSize.row) .accessibilityHidden(true) "
-     ".coverClick(.artist(artist.coverArt ?? \"\"), album: \"\", artist: artist.name ?? \"\")"),
-    ("Mac/Library/MacArtistsPage.swift", "ArtistPinRightClick(artist: artist) .concat(FullSizeAction(source: "
-     ".artist(artist.coverArt ?? \"\"), album: \"\", artist: artist.name ?? \"\"))"),
-    # the Artists page, Grid: laid over the tile's picture, after its label, inside its right-click
-    ("Mac/Library/MacArtistsPage.swift", ".accessibilityLabel(artist.name ?? \"\") "
-     ".artistTileOpens(.artist(artist.coverArt ?? \"\"), artist: artist.name ?? \"\", side: CGFloat(MacFrame.tileMin)) "
-     ".modifier(ArtistPinRightClick(artist: artist))"),
-    ("Mac/Library/MacArtistsPage.swift", "ArtistPicture(id: artist.coverArt, side: CGFloat(MacFrame.tileMin), "
-     "pixels: CoverSize.tile)"),
+    # (7 Dec - James: "Library only") the Artists page's four taken out - List's picture click and its row's action, the
+    # Grid's artistTileOpens and the picture it lay over - the sidebar's Library group's:
+    # test_the_library_group_takes_no_cover_click
     # an artist page's picture: told their name
     ("Mac/Artist/MacArtistPage.swift", "ArtistHeroPicture(managing: desk.managing, coverArt: model.coverArt, "
      "side: Drawn.picture, pixels: CoverSize.tile, name: model.name)"),
@@ -510,7 +501,111 @@ def test_an_artists_picture_takes_the_click_on_its_circle():
     # every tooltip and row action by its source: an artist's "See the picture full size", "Show Picture Full Screen"
     assert "CoverViewerWords.help)" not in click and "CoverViewerWords.help :" not in click
     assert "showFullScreen" not in click
-    assert click.count("CoverViewerWords.help(for: source)") == 4
+    # (7 Dec) FullSizeClick's, MacLeadingCover's and MacArtistTile's - 4 before, MacTileCover's taken out with it
+    assert click.count("CoverViewerWords.help(for: source)") == 3
+
+
+# ----------------------------------------------------------------------------- (7 Dec) the Library's covers
+
+#? the sidebar's Library group (Core's MacSidebar: the Library's own pages, All's three, Downloaded closing it), and
+#? where each draws: the Library's root (LibraryView's pager - AlbumsScreen with LibraryTile and LibraryRow,
+#? ArtistsScreen, SongsScreen with SongRow - or, on the Mac, its desk: MacAlbumsPage, MacArtistsPage), All's pushed
+#? (MacLibrary.page) and Downloaded (MacSettings' .downloaded, MacDownloadedPage). Every file of ios/App/Library, and
+#? the Mac's three. The Playlists group (MacPlaylistsPage, PlaylistsPage) is not the Library's, and is left as it is
+LIBRARY_GROUP = sorted({p.relative_to(APP).as_posix() for p in (APP / "Library").rglob("*.swift")}
+                       | {"Mac/Library/MacLibrary.swift", "Mac/Library/MacAlbumsPage.swift",
+                          "Mac/Library/MacArtistsPage.swift", "Mac/Library/MacCoverPlay.swift",
+                          "Mac/Settings/MacDownloadedPage.swift"})
+
+#? every name a cover's click or its full-size action is given by - Platform's helpers and what stands behind them
+COVER_CLICKS = ("coverClick(", "coverAction(", "leadingCoverClick(", "opensFullSize(", "rowOpensFullSize(",
+                "artistTileOpens(", "tileCoverOpens(", "FullSizeAction", "FullSizeClick", "MacLeadingCover",
+                "MacArtistTile", "MacTileCover", "CoverOpening", "showCover", "coverPresenter(")
+
+
+def test_the_library_group_takes_no_cover_click():
+    # (7 Dec - James: "also clicking on the album art in the library shouldn't pull it up big, that was a mistake";
+    # "Library only") no page of the sidebar's Library group attaches a cover's click or its VoiceOver action Show Cover
+    # Full Screen: a click on a cover or an artist's picture there is its tile's or its row's own - it selects (a
+    # double-click opens, U6b) - and VoiceOver offers what a click does, no more
+    for name in LIBRARY_GROUP:
+        text = code(APP / name)
+        for word in COVER_CLICKS:
+            assert word not in text, f"{name}: {word}"
+    # the group is where it was: its pages drawn from these files alone
+    library = code(APP / "Mac" / "Library" / "MacLibrary.swift")
+    assert ("case .albums(let scope): MacAlbumsPage(scope: scope) "
+            "case .artists(let scope): MacArtistsPage(scope: scope) case .allSongs: SongsScreen()") in library
+    desk = body(code(APP / "Mac" / "Library" / "MacArtistsPage.swift"), "struct MacLibraryDesk: View {")
+    assert ("case .artists: MacArtistsPage(scope: scope) case .playlists: MacPlaylistsPage() "
+            "default: MacAlbumsPage(") in desk
+    assert "case .downloaded: MacDownloadedPage()" in code(APP / "Mac" / "Settings" / "MacSettings.swift")
+    routes = code(APP / "Mac" / "Frame" / "MacRoutes.swift")
+    for route in ("case .albums(let scope): MacLibrary.page(for: .albums(scope))",
+                  "case .artists(let scope): MacLibrary.page(for: .artists(scope))",
+                  "case .allSongs: MacLibrary.page(for: .allSongs)",
+                  "case .downloaded: MacSettings.page(for: .downloaded)"):
+        assert route in routes, route
+    # LibraryTile and LibraryRow are drawn nowhere else: AlbumsScreen (the Library's root, the phone's page - on the Mac
+    # Yours' Downloaded while deadwax can't be reached) and MacAlbumsPage's Grid; SongRow by SongsScreen alone
+    drawn = {}
+    for path in sorted(APP.rglob("*.swift")):
+        text = code(path)
+        for view in ("LibraryTile(album:", "LibraryRow(album:", "SongRow(song:"):
+            # a name of its own: PlaylistSongRow, TopSongRow and DockSongRow are other rows
+            if re.search(r"(?<![A-Za-z])" + re.escape(view), text):
+                drawn.setdefault(view, set()).add(path.relative_to(APP).as_posix())
+    assert drawn == {"LibraryTile(album:": {"Library/AlbumsScreen.swift", "Mac/Library/MacAlbumsPage.swift"},
+                     "LibraryRow(album:": {"Library/AlbumsScreen.swift"},
+                     "SongRow(song:": {"Library/SongsScreen.swift"}}, drawn
+    # the lists' menus are their right-clicks alone now, no FullSizeAction concatenated
+    assert "menu: { (album: IndexAlbum) -> AlbumRightClick in AlbumRightClick(route: AlbumRoute(album)) }" in code(
+        APP / "Mac" / "Library" / "MacAlbumsPage.swift")
+    assert "menu: { (artist: Artist) -> ArtistPinRightClick in ArtistPinRightClick(artist: artist) }" in code(
+        APP / "Mac" / "Library" / "MacArtistsPage.swift")
+    assert "menu: { (row: AlbumRow) -> AlbumRightClick in AlbumRightClick(route: route(row)) }" in code(
+        APP / "Mac" / "Settings" / "MacDownloadedPage.swift")
+    # the Artists Grid still draws the picture (moved from ARTIST_SITES), with no click of its own over it
+    assert "ArtistPicture(id: artist.coverArt, side: CGFloat(MacFrame.tileMin), pixels: CoverSize.tile)" in code(
+        APP / "Mac" / "Library" / "MacArtistsPage.swift")
+
+
+#? (7 Dec) outside the Library group, as U7a left them: the album page's, the editor's, a Search row's, an artist page's
+#? (their picture, their albums, Similar Artists, Top Songs), the side panel's Queue, Settings > Downloads
+OUTSIDE = [
+    ("Mac/Album/MacAlbumPage.swift", ".opensFullSize(.navidrome(model.coverArt ?? \"\"), album: model.name, "
+     "artist: model.artist)"),
+    ("Mac/Edit/MacEditHeader.swift", ".opensFullSize(.folder(path: album.path, mtime: album.artMtime), "
+     "album: album.album.isEmpty ? album.path : album.album, artist: album.artist)"),
+    ("Mac/Edit/MacArtworkTab.swift", ".opensFullSize(.folder(path: album.path, mtime: album.artMtime), "
+     "album: album.album.isEmpty ? album.path : album.album, artist: album.artist)"),
+    ("Mac/Search/MacSearchPage.swift", ".coverClick(cover, album: row.title, artist: coverArtist)"),
+    ("Mac/Search/MacSearchPage.swift", ".coverAction(cover, album: row.title, artist: coverArtist)"),
+    ("Mac/Artist/MacArtistPage.swift", ".coverClick(Self.coverSource(row), album: ArtistPageFacts.title(row), "
+     "artist: desk.model.name)"),
+    ("Artist/SimilarArtistsSection.swift", ".artistTileOpens(.artist(tile.coverArt ?? \"\"), artist: tile.name, "
+     "side: side)"),
+    ("Artist/TopSongsSection.swift", ".leadingCoverClick(cover, album: album.name ?? \"\", "
+     "artist: album.artist ?? \"\", side: LibraryLook.rowCover)"),
+    ("Player/MacPanels.swift", "content.leadingCoverClick(source, album: album, artist: artist, "
+     "side: DockQueueRow<EmptyView>.coverSide(rowSize), inset: DockLook.rowSide)"),
+    ("Downloads/DownloadsScreen.swift", ".coverClick(.navidrome(album?.coverArt ?? \"\"), album: album?.name ?? \"\", "
+     "artist: album?.artist ?? \"\")"),
+]
+
+
+def test_outside_the_library_covers_still_open():
+    # (7 Dec - James: "Library only") everywhere outside the Library group keeps U7a's click: the album page, the
+    # editor, a Search row and the rest, each through Platform's Mac helper - still the Mac's one modifier each
+    # (test_every_helper_is_the_macs_alone), the phone's the view itself
+    for name, site in OUTSIDE:
+        assert name not in LIBRARY_GROUP, name
+        assert site in code(APP / name), f"{name}: {site}"
+    mac, _ = halves()
+    for helper in ("func opensFullSize(", "func coverClick(", "func coverAction(", "func leadingCoverClick(",
+                   "func artistTileOpens("):
+        assert helper in mac, helper
+    assert "func tileCoverOpens(" not in mac
 
 
 def test_rows_and_their_lists_are_untouched():

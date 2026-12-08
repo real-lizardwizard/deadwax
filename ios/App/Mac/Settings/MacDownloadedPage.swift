@@ -331,11 +331,9 @@ struct MacDownloadedPage: View {
                           named: { (row: AlbumRow) -> String in row.album?.name ?? "" }, letsGo: true,
                           focusAsked: focusAsked, selected: $selected,
                           open: { (row: AlbumRow) -> Void in open(row) },
-                          menu: { (row: AlbumRow) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
-                              // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
+                          menu: { (row: AlbumRow) -> AlbumRightClick in
+                              // (7 Dec) no Show Cover Full Screen among its VoiceOver actions: its cover opens nothing
                               AlbumRightClick(route: route(row))
-                                  .concat(FullSizeAction(source: .navidrome(row.album?.coverArt ?? ""),
-                                                         album: row.album?.name ?? "", artist: row.album?.artist ?? ""))
                           }
             ) { (row: AlbumRow, column: Int) in
                 if shownColumns.indices.contains(column) { cell(row, shownColumns[column]) }
@@ -373,9 +371,6 @@ struct MacDownloadedPage: View {
                     .clipShape(DWCorners.coverShape)
                     .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                     .accessibilityHidden(true)
-                    // (U7a) a click on the cover shown opens it full size, and doesn't select the row
-                    .coverClick(.navidrome(row.album?.coverArt ?? ""), album: row.album?.name ?? "",
-                                artist: row.album?.artist ?? "")
                 Text(row.album?.name ?? PlayerWords.untitled)
                     // (U6b, Q12) the whole words under the pointer, however narrow the column
                     .help(row.album?.name ?? PlayerWords.untitled)

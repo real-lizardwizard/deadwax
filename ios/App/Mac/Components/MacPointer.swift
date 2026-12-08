@@ -160,11 +160,13 @@ struct MacNavGround: View {
 
 /// (U6b, App Design's answers 9 and 10) A Mac Grid tile's words, as the Grid draws them (`.mtile`): the tile it is on
 /// selects on a click on its words (the tile's own button's action, the page's) and opens on a double-click there
-/// (`open`) - a double-click on the cover or the picture opens nothing, its click the viewer's (U7a) - and while it is
-/// selected the selection's ground behind the words (`.mtile.on > .w::before`, MacTileGround) and the cover's or the
-/// picture's edge lit (`.mtile.on > .cover`); the pointer over the words of a tile not selected, the rows' faint ground
-/// there (`.mtile > .w:hover::before`). The ground reaches MacLook.tileWordsReach past the words each side and
-/// MacLook.tileWordsRise above and below them, so the words don't move; nothing it draws takes a click or the pointer.
+/// (`open`) - (7 Dec - James: "Library only") and on its cover or picture the same, the tile's own click there too, the
+/// Grids being the Library's: a double-click anywhere on the tile opens it but on an album's ▶ (`play`, Core's
+/// MacGridTile.opens) - and while it is selected the selection's ground behind the words (`.mtile.on > .w::before`,
+/// MacTileGround) and the cover's or the picture's edge lit (`.mtile.on > .cover`); the pointer over the words of a
+/// tile not selected, the rows' faint ground there (`.mtile > .w:hover::before`). The ground reaches
+/// MacLook.tileWordsReach past the words each side and MacLook.tileWordsRise above and below them, so the words don't
+/// move; nothing it draws takes a click or the pointer.
 /// `cover`: the cover's side at the tile's top (an artist's picture's, `round`) - nil for a cover as wide as the tile,
 /// measured. Its words begin MacLook.tileWordsGap under it.
 struct MacTileWords: ViewModifier {
@@ -173,6 +175,9 @@ struct MacTileWords: ViewModifier {
     let hover: MacHover
     var cover: CGFloat? = nil
     var round = false
+    /// (7 Dec) The tile's cover draws the ▶ at its bottom-left (an album's, MacCoverPlay): a double-click there is the
+    /// ▶'s, never the tile's.
+    var play = false
     let open: () -> Void
 
     /// The tile's width, as laid out: an album's cover's side.
@@ -206,9 +211,13 @@ struct MacTileWords: ViewModifier {
                     hover.over(key, false)
                 }
             }
-            // beside the tile's button, whose click selected (twice, harmlessly): only on the words
+            // beside the tile's button, whose click selected (twice, harmlessly): (7 Dec) anywhere on the tile, its
+            // cover too, but the ▶
             .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in
-                if MacGridTile.onWords(Double(tap.location.y), cover: Double(side)) { open() }
+                if MacGridTile.opens(x: Double(tap.location.x), y: Double(tap.location.y), cover: Double(side),
+                                     play: play) {
+                    open()
+                }
             })
     }
 

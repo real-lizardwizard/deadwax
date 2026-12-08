@@ -3,10 +3,11 @@ import SwiftUI
 import UIKit
 
 // (U7a - notes/ios.md "U7a: every cover on the Mac opens full size (3 Dec)"; James: "Click the cover") On the Mac a click
-// on any album's cover opens it full size in the one viewer (CoverViewer), over the window it is in. The click, its
-// VoiceOver button or action and the presenter are the Mac's (App/Mac's MacCoverClick.swift, through Platform's Mac
-// half); what is here is what the shared cover views and the viewer need on both: what a cover view shows, and the
-// window's presenter. Nothing here changes the phone - nothing reads either there.
+// on any album's cover opens it full size in the one viewer (CoverViewer), over the window it is in - (7 Dec) but the
+// Library's tiles' and rows'. The click, its VoiceOver button or action and the presenter are the Mac's (App/Mac's
+// MacCoverClick.swift, through Platform's Mac half); what is here is what the shared cover views and the viewer need on
+// both: what a cover view shows, and the window's presenter. Nothing here changes the phone - nothing reads either
+// there.
 
 /// What a cover view draws, once it has a picture - read by the click over it, so that only a cover shown opens: an
 /// empty face, or one still loading, keeps the click it had (App Design, 3 Dec), and the picture is the viewer's at once

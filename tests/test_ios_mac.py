@@ -165,8 +165,9 @@ def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
                    r"coverAction\(_ source: CoverSource, album: String, artist: String\)",
                    r"leadingCoverClick\(_ source: CoverSource, album: String, artist: String, side: CGFloat,\s*"
                    r"inset: CGFloat = 0\)",
-                   r"tileCoverOpens\(_ source: CoverSource, album: String, artist: String\)",
-                   # (U7a-3) an artist's tile
+                   # (7 Dec) `tileCoverOpens` taken out of both halves: its one caller was LibraryTile, the
+                   # Library's, whose cover is the tile's own click again (James: "Library only")
+                   # (U7a-3) an artist's tile - Similar Artists'
                    r"artistTileOpens\(_ source: CoverSource, artist: String, side: CGFloat\)",
                    # (U4b) the album editor as the menus reach it: no ⌘S, ⌘1-⌘5 or ⌘[ ⌘] of the Mac's on the iPhone
                    r"macEditorPage\(_ keys: any MacEditorMenu\)"):
