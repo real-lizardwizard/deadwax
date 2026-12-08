@@ -6,9 +6,12 @@ import UIKit
 // album's cover on the Mac opens it full size in the one viewer (CoverViewer), over the window it is in - through
 // Platform's Mac half, so the phone is untouched. Only a cover shown opens (ShownCover, CoverZoom.opens): an empty face,
 // or one still loading, keeps the click it had. The rest of a tile or row keeps its click: a row's words select it; a
-// tile's name selects it in the Albums and Artists Grids, a double-click there opening it (U6b, MacTileWords), and opens
-// it elsewhere (the Library's Downloaded, Similar Artists). (U7a-3 - James: "Yes, artists too") An artist's picture the
-// same way, round, named as theirs ("Picture of Portishead").
+// tile's name opens it (Similar Artists). (U7a-3 - James: "Yes, artists too") An artist's picture the same way, round,
+// named as theirs ("Picture of Portishead").
+// (7 Dec - James: "clicking on the album art in the library shouldn't pull it up big, that was a mistake", "Library
+// only"; notes/ios.md "The Library's covers don't open full size (7 Dec)") But in the sidebar's Library group - Albums,
+// Artists, Songs and Downloaded - whose tiles and rows take none of these: a click on a cover there is its tile's or
+// row's own, and VoiceOver's Show Cover Full Screen is not among their actions.
 
 /// The window's presenter (Platform's `coverPresenter()`): one CoverViewer, `.macSheet()` at its root, for every cover
 /// in the window - the main window's (RootView), or a sheet's own (Album Info, Compare covers, a file's every tag),
@@ -104,7 +107,7 @@ struct FullSizeAction: ViewModifier {
 }
 
 /// A row that is one button with its cover at its leading edge, `side` square and centred down it (Platform's
-/// `leadingCoverClick` - the Library's rows, an artist's Top Songs, All Songs; and the side panel's Queue, `inset` its
+/// `leadingCoverClick` - an artist's Top Songs, the Release tab's pressings; and the side panel's Queue, `inset` its
 /// padding in from the edge): the cover's click laid over the button rather than inside it, so a row dimmed and
 /// disabled - deadwax out of reach, the album not on this Mac - still opens its cover shown (App Design's answer 8:
 /// looking isn't playing). Taking no click while the cover shows none; hidden from VoiceOver (the row's element has the
@@ -137,56 +140,13 @@ struct MacLeadingCover: ViewModifier {
     }
 }
 
-/// A Grid tile's cover (Platform's `tileCoverOpens` - LibraryTile, wherever the Mac draws one): its click laid over the
-/// tile's square cover at its top, outside the tile's button - so a dimmed tile's cover shown still opens (answer 8) -
-/// and inside its right-click (the menu stays on the whole tile, U3a). Left open where the play button sits
-/// (TileCoverHit), so the ▶ keeps its click and plays; the name and artist lines under the cover are the tile's - in
-/// the Albums Grid a click selects it and a double-click opens the album (U6b, MacTileWords), in the Library's
-/// Downloaded a click opens it. VoiceOver's button of its own, "Cover of Dummy - show full screen", beside the tile's,
-/// whose label and actions are as they were. Taking no click, and no stop, while the cover shows no picture: an empty
-/// face's click is the tile's (in the Albums Grid it selects the tile, since U6b).
-struct MacTileCover: ViewModifier {
-    let source: CoverSource
-    let album: String
-    let artist: String
-
-    @Environment(\.showCover) private var showCover
-    @State private var shown: UIImage?
-
-    func body(content: Content) -> some View {
-        let opens = showCover != nil && CoverZoom.opens(source, shown: shown != nil, kept: false)
-        content
-            .onPreferenceChange(ShownCover.self) { (now: UIImage?) -> Void in shown = now }
-            .transformPreference(ShownCover.self) { (value: inout UIImage?) -> Void in value = nil }
-            .overlay(alignment: .top) {
-                Color.clear
-                    .aspectRatio(1, contentMode: .fit)
-                    .contentShape(TileCoverHit(), eoFill: true)
-                    .onTapGesture { open() }
-                    .help(CoverViewerWords.help(for: source))
-                    .allowsHitTesting(opens)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(CoverViewerWords.open(source, album: album, artist: artist))
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { open() }
-                    .accessibilityHidden(!opens)
-            }
-    }
-
-    private func open() {
-        CoverOpening.open(showCover, source, album: album, artist: artist, shown: shown)
-    }
-}
-
-/// (U7a-3 - James, 3 Dec: "Yes, artists too") An artist's tile (Platform's `artistTileOpens` - the Artists page's Grid,
-/// Similar Artists): their round picture's click laid over the tile's top, `side` across and centred as the tile draws
-/// it, outside the tile's button - so their name and line under it are the tile's (Similar Artists: a click opens the
-/// artist; the Artists Grid: a click selects them and a double-click on the name opens them, U6b's MacTileWords), and
-/// a dimmed tile's picture shown still opens - and inside the tile's right-click (Pin or Unpin stays on the whole
-/// tile). Only the circle: a click beside it is the tile's. VoiceOver's button of its own, "Picture of Portishead - show
-/// full screen", beside the tile's, whose label is as it was. Taking no click, and no stop, while the picture shows
-/// none: the person mark, or a picture still loading, is the tile's click (Similar Artists opens the artist; the
-/// Artists Grid selects them).
+/// (U7a-3 - James, 3 Dec: "Yes, artists too") An artist's tile (Platform's `artistTileOpens` - Similar Artists; the
+/// Artists page's Grid since 7 Dec takes none, the Library's): their round picture's click laid over the tile's top,
+/// `side` across and centred as the tile draws it, outside the tile's button - so their name and line under it are the
+/// tile's (a click opens the artist), and a dimmed tile's picture shown still opens. Only the circle: a click beside it
+/// is the tile's. VoiceOver's button of its own, "Picture of Portishead - show full screen", beside the tile's, whose
+/// label is as it was. Taking no click, and no stop, while the picture shows none: the person mark, or a picture still
+/// loading, is the tile's click (it opens the artist).
 struct MacArtistTile: ViewModifier {
     let source: CoverSource
     let artist: String
@@ -217,17 +177,5 @@ struct MacArtistTile: ViewModifier {
 
     private func open() {
         CoverOpening.open(showCover, source, album: "", artist: artist, shown: shown)
-    }
-}
-
-/// The tile's cover less its play button's square (MacCoverPlay: MacLook.coverPlaySize wide, MacLook.coverPlayInset in
-/// from the cover's left and bottom edges), filled even-odd: a click on the ▶ reaches the ▶.
-struct TileCoverHit: Shape {
-    func path(in rect: CGRect) -> Path {
-        let inset = CGFloat(MacLook.coverPlayInset)
-        let side = CGFloat(MacLook.coverPlaySize)
-        var path = Path(rect)
-        path.addRect(CGRect(x: rect.minX + inset, y: rect.maxY - inset - side, width: side, height: side))
-        return path
     }
 }

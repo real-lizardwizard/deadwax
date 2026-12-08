@@ -1055,18 +1055,19 @@ def test_the_macs_rows_keep_their_right_click():
     assert re.search(r"line\(row, striped: layout\.striped\(placed\.at\), fit: fit\)\s*"
                      r"\.modifier\(menu\(row\)\)", columns)
     albums = flat(bare(source("Mac/Library/MacAlbumsPage.swift")))
-    # (U7a) with its cover's VoiceOver action beside it, Show Cover Full Screen (test_ios_cover_full_size.py)
-    assert ("menu: { (album: IndexAlbum) -> ModifiedContent<AlbumRightClick, FullSizeAction> in "
-            "AlbumRightClick(route: AlbumRoute(album)) .concat(FullSizeAction(") in albums
+    # (U7a) with its cover's VoiceOver action beside it - (7 Dec, moved: James, "Library only") no longer: the Library's
+    # covers open nothing, so VoiceOver offers no Show Cover Full Screen there (test_ios_cover_full_size.py's
+    # test_the_library_group_takes_no_cover_click). The right-click alone
+    assert ("menu: { (album: IndexAlbum) -> AlbumRightClick in AlbumRightClick(route: AlbumRoute(album)) }") in albums
     # and the tiles' still carry theirs (LibraryTile's own .albumRightClick)
     assert ".albumRightClick(" in bare(source("Library/LibraryTiles.swift"))
     right = bare(source("Shared/MacRightClick.swift"))
     assert "struct AlbumRightClick: ViewModifier" in right
     # an artist's row had no right-click before R2; (pins, 27 Nov) now Pin or Unpin alone, on a row and a tile - (U7a-3)
-    # the row's with its picture's VoiceOver action, Show Picture Full Screen (test_ios_cover_full_size.py)
+    # the row's with its picture's VoiceOver action, Show Picture Full Screen - (7 Dec, moved: James, "Library only")
+    # no longer, the Library's pictures opening nothing (test_ios_cover_full_size.py)
     artists = flat(bare(source("Mac/Library/MacArtistsPage.swift")))
-    assert ("menu: { (artist: Artist) -> ModifiedContent<ArtistPinRightClick, FullSizeAction> in "
-            "ArtistPinRightClick(artist: artist) .concat(FullSizeAction(") in artists
+    assert ("menu: { (artist: Artist) -> ArtistPinRightClick in ArtistPinRightClick(artist: artist) }") in artists
     assert artists.count("ArtistPinRightClick(artist: artist)") == 2
     pins = flat(bare(source("Shared/PinControls.swift")))
     assert ("struct ArtistPinRightClick: ViewModifier { let artist: Artist func body(content: Content) -> some View { "

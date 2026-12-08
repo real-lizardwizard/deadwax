@@ -287,11 +287,9 @@ def test_each_lists_cover_is_one_size_the_size_chosen():
     for each in (albums, artists, playlists, requests):
         assert each.endswith(".accessibilityHidden(true)") and each.count(".accessibilityHidden(") == 1, each
     # (U7a) an album's cover then its click, which opens it full size and draws nothing (test_ios_cover_full_size.py) -
-    # (U7a-3) an artist's picture too; a playlist's cover has none
-    albums_click = '.coverClick(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "") '
-    artists_click = '.coverClick(.artist(artist.coverArt ?? ""), album: "", artist: artist.name ?? "") '
-    for name, after in ((ALBUMS, albums_click + "Text(album.name"), (ARTISTS, artists_click + "Text(artist.name"),
-                        (PLAYLISTS, "Text(playlist.name")):
+    # (U7a-3) an artist's picture too - (7 Dec, moved: James, "Library only") no longer in Albums and Artists, the
+    # Library's, whose covers are their row's own click again; a playlist's cover has none; Requests' still has its
+    for name, after in ((ALBUMS, "Text(album.name"), (ARTISTS, "Text(artist.name"), (PLAYLISTS, "Text(playlist.name")):
         cell = flat(body(bare(source(name)), "private func cell("))
         assert ".accessibilityHidden(true) " + after in cell, name
     assert (".accessibilityHidden(true) .coverClick(.archive(addresses), album: row.title, artist: row.artist) "

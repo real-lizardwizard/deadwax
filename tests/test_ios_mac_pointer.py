@@ -8,7 +8,8 @@ Read from the Swift source and dw.css, as the other ios tests read theirs:
   a lit row let go at a scroll (MacScrollWatch: a window recognizer that refuses every event, the Mac's alone);
 - the buttons' lift, DWButtonBody's Mac path alone - the phone's path as it was;
 - Grid's selection (the selection itself is test_ios_library_look.py's test_the_macs_grid_selects_as_its_list_does):
-  LibraryTile's `selected` the Mac page's alone, the tile's words and ground, a double-click on the words alone;
+  LibraryTile's `selected` the Mac page's alone, the tile's words and ground, a double-click on the words - and, since
+  7 Dec (James: "Library only"), on the cover or picture too, the tile's own click there, but an album's ▶;
 - tooltips on the lists' name cells and the Grid tiles' names.
 
 Core's rules for them are Swift Testing's (MacGridTileTests, ArtistTotalsTests' playSaysHowToHaveSomethingToPlay).
@@ -394,15 +395,25 @@ def test_the_tiles_selected_look_is_the_mac_pages_alone():
     assert "Library/AlbumsScreen.swift" in callers and len(callers["Library/AlbumsScreen.swift"]) == 2
 
 
-def test_a_tiles_words_select_and_open_and_its_cover_stays_the_viewers():
+def test_a_tiles_words_select_and_open_and_so_does_its_cover():
     grounds = bare(POINTER)
     words = flat(body(grounds, "struct MacTileWords: ViewModifier"))
-    # no click of its own: the click is the tile's button's (the page's action); only a double-click, and only on the
-    # words (Core's MacGridTile.onWords: under the cover, never before it is measured)
+    # no click of its own: the click is the tile's button's (the page's action); only a double-click - (7 Dec, moved
+    # from "only on the words": James, "Library only" - the Grids are the Library's, so the cover or picture is the
+    # tile's own click too) anywhere on the tile but an album's ▶ (Core's MacGridTile.opens: never before the cover is
+    # measured, never on the ▶'s square, MacCoverPlay's)
     assert "onTapGesture" not in words and "TapGesture()" not in words
     assert (".simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in "
-            "if MacGridTile.onWords(Double(tap.location.y), cover: Double(side)) { open() } })") in words
+            "if MacGridTile.opens(x: Double(tap.location.x), y: Double(tap.location.y), cover: Double(side), "
+            "play: play) { open() } })") in words
+    assert "var play = false" in words and "MacGridTile.onWords(Double(tap" not in words
+    # the pointer still lights the words alone (dw.css's `.mtile > .w:hover`): the hover is unchanged
     assert "hover.over(key, MacGridTile.onWords(Double(at.y), cover: Double(side)))" in words
+    # the album's tile has the ▶ (MacCoverPlay, LibraryTile's cover); the artist's has none
+    albums = flat(bare(APP / "Mac" / "Library" / "MacAlbumsPage.swift"))
+    assert ".modifier(MacTileWords(key: album.id, selected: on, hover: pointer, play: true) { open(album) })" in albums
+    assert ("MacTileWords(key: artist.id, selected: on, hover: pointer, cover: CGFloat(MacFrame.tileMin), "
+            "round: true) { open(artist) })") in flat(bare(APP / "Mac" / "Library" / "MacArtistsPage.swift"))
     # the look drawn takes no click and no pointer: the ground behind, the edge over the cover only while selected
     assert ".background(alignment: .top) { MacTileGround(key: key, selected: selected, hover: hover) .padding(EdgeInsets(" \
            "top: side + CGFloat(MacLook.tileWordsGap) - rise, leading: -reach, bottom: -rise, trailing: -reach)) }" in words
@@ -413,17 +424,18 @@ def test_a_tiles_words_select_and_open_and_its_cover_stays_the_viewers():
     assert "let lit = !selected && hover.key == AnyHashable(key)" in ground
     assert ("if selected { Rectangle().fill(DWPalette.selbg) Rectangle().strokeBorder(DWPalette.selbd, lineWidth: 1) } "
             "else if lit { MacPalette.pointerGround }") in ground
-    # the cover's click is still the viewer's - laid over the tile's square inside LibraryTile, the ▶ left to play - and
-    # the artist's picture's over their circle
+    # (7 Dec, moved from "the cover's click is still the viewer's": James, "Library only") no click of the cover's own
+    # on either Grid's tile - LibraryTile without tileCoverOpens (MacTileCover gone with it), the Artists Grid without
+    # artistTileOpens - so a click there is the tile's button's, which selects. MacArtistTile stays for Similar Artists,
+    # an artist's page's, outside the Library (test_ios_cover_full_size.py's test_outside_the_library_covers_still_open)
     tile = flat(bare(TILES))
-    assert ".tileCoverOpens(.navidrome(album.coverArt ?? \"\"), album: album.name ?? \"\", artist: album.artist ?? \"\")" in tile
+    assert "tileCoverOpens" not in tile and "leadingCoverClick" not in tile and "coverAction" not in tile
     clicks = bare(APP / "Mac" / "Components" / "MacCoverClick.swift")
-    for opening in ("struct MacTileCover: ViewModifier", "struct MacArtistTile: ViewModifier"):
-        part = flat(body(clicks, opening))
-        assert ".onTapGesture { open() }" in part and ".allowsHitTesting(opens)" in part, opening
+    assert "MacTileCover" not in clicks and "TileCoverHit" not in clicks
+    part = flat(body(clicks, "struct MacArtistTile: ViewModifier"))
+    assert ".onTapGesture { open() }" in part and ".allowsHitTesting(opens)" in part
     artists = flat(bare(APP / "Mac" / "Library" / "MacArtistsPage.swift"))
-    assert ".artistTileOpens(.artist(artist.coverArt ?? \"\"), artist: artist.name ?? \"\", side: CGFloat(MacFrame.tileMin))" \
-        in artists
+    assert "artistTileOpens" not in artists and "coverClick" not in artists
     # the artist's tile's words selected in the selection's colour; the words under the picture by .mtile > .w's gap
     assert ".foregroundStyle(on ? DWPalette.selt : DWPalette.head)" in artists
     assert ".foregroundStyle(on ? DWPalette.selt : DWPalette.t2)" in artists

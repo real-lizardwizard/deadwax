@@ -485,12 +485,6 @@ extension View {
         modifier(MacLeadingCover(source: source, album: album, artist: artist, side: side, inset: inset))
     }
 
-    /// (U7a) A Grid tile: its cover's click laid over its square, the ▶ left to play, and its VoiceOver button
-    /// (MacTileCover).
-    func tileCoverOpens(_ source: CoverSource, album: String, artist: String) -> some View {
-        modifier(MacTileCover(source: source, album: album, artist: artist))
-    }
-
     /// (U7a-3) An artist's tile, their round picture `side` across at its top: the picture's click laid over it, and its
     /// VoiceOver button (MacArtistTile).
     func artistTileOpens(_ source: CoverSource, artist: String, side: CGFloat) -> some View {
@@ -1012,11 +1006,6 @@ extension View {
     /// (U7a) The Mac's alone.
     func leadingCoverClick(_ source: CoverSource, album: String, artist: String, side: CGFloat,
                            inset: CGFloat = 0) -> some View {
-        self
-    }
-
-    /// (U7a) The Mac's alone: a tile's tap opens its album, as before.
-    func tileCoverOpens(_ source: CoverSource, album: String, artist: String) -> some View {
         self
     }
 

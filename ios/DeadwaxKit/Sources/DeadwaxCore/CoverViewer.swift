@@ -20,6 +20,9 @@ import Foundation
 /// any picture (CoverSource): `opens` takes the source, and the size line (CoverViewerWords.size) names the file's own
 /// pixels, " · Preview" by `preview`. (U7a-1b) The Archive's front shows its 1200 at once and its original over it as it
 /// lands (`archiveStandIn`, `archiveAsked`, `archiveOriginalWait`). (U7a-3) An artist's picture too, the same way.
+/// (7 Dec - James: "Library only"; notes/ios.md "The Library's covers don't open full size (7 Dec)") But the Library's
+/// tiles and rows - Albums, Artists, Songs and Downloaded - whose covers and pictures are their tile's or row's own
+/// click.
 ///
 /// Distances are points, speeds points a second, downward positive (UIKit's).
 public enum CoverZoom {

@@ -21,9 +21,11 @@ import UIKit
 ///   the pop-up's foot under a line, its face's words; choosing any item above drops it. The Grid reads the same order.
 /// - (U6b - notes/ios.md "The Mac's pointer (U6b)", reversing R2's review) One selection in List and in Grid, kept as
 ///   the layout changes, while its artist is listed: a click on a tile's name or line selects them, a double-click
-///   there opens their page (MacTileWords), a click on their picture shown opens it full size (U7a-3); with VoiceOver
-///   on, a tile's action opens their page, as before. Info, the status bar and Play read it in both, and Escape or a
-///   click on the Grid's ground lets it go. Grid takes no keys.
+///   there opens their page (MacTileWords); with VoiceOver on, a tile's action opens their page, as before. Info, the
+///   status bar and Play read it in both, and Escape or a click on the Grid's ground lets it go. Grid takes no keys.
+///   (7 Dec - James: "Library only"; notes/ios.md "The Library's covers don't open full size (7 Dec)") Their picture
+///   is the tile's or the row's own click, as their name is: a click selects, a double-click opens - never the
+///   viewer (U7a-3's, everywhere outside the Library).
 /// - Play plays every album of theirs once their songs are in hand: asked once the selection has rested (200 ms), as
 ///   their page asks (ArtistPageModel), Play dimmed until they are settled - the tap calls the player with them,
 ///   nothing awaited. Only while deadwax can be reached.
@@ -126,7 +128,8 @@ struct MacArtistsPage: View {
         } content: {
             if library.layout == .list {
                 // (Pins) a right-click is Pin or Unpin alone: an artist's row had none before, and their page's ••• is
-                // its own - (U7a-3) and its picture's VoiceOver action, Show Picture Full Screen
+                // its own - (7 Dec) and no Show Picture Full Screen among its VoiceOver actions: the picture opens
+                // nothing
                 // (U5a) its rules drag and its columns hide, kept on this Mac - Yours and All one list
                 // (U5c) and its order from the header: every column, joined to the Sort pop-up's
                 // (U6a) its rows named for type to select, its selection one Escape lets go, Find's Return its keyboard
@@ -134,10 +137,8 @@ struct MacArtistsPage: View {
                               named: { (artist: Artist) -> String in artist.name ?? "" }, letsGo: true,
                               focusAsked: focusAsked, selected: $selected,
                               open: { (artist: Artist) -> Void in open(artist) },
-                              menu: { (artist: Artist) -> ModifiedContent<ArtistPinRightClick, FullSizeAction> in
+                              menu: { (artist: Artist) -> ArtistPinRightClick in
                                   ArtistPinRightClick(artist: artist)
-                                      .concat(FullSizeAction(source: .artist(artist.coverArt ?? ""), album: "",
-                                                             artist: artist.name ?? ""))
                               }
                 ) { (artist: Artist, column: Int) in
                     cell(artist, column, now: now)
@@ -336,8 +337,6 @@ struct MacArtistsPage: View {
             HStack(spacing: 8) {
                 ArtistPicture(id: artist.coverArt, side: CGFloat(rowSize.cover), pixels: CoverSize.row)
                     .accessibilityHidden(true)
-                    // (U7a-3) a click on the picture shown opens it full size, and doesn't select the row
-                    .coverClick(.artist(artist.coverArt ?? ""), album: "", artist: artist.name ?? "")
                 Text(artist.name ?? "")
                     // (U6b, Q12) the whole name under the pointer, however narrow the column
                     .help(artist.name ?? "")
@@ -363,10 +362,10 @@ struct MacArtistsPage: View {
 
     /// Grid: each artist's picture and name, MacFrame.tileMin wide at least - (U6b) a click on a tile's name or line
     /// selects them and a double-click there opens their page (MacTileWords), drawn selected as dw.css's `.mtile.on`, the
-    /// picture's edge lit round it; (U7a-3) a click on their picture shown, the picture full size (MacArtistTile); a
-    /// right-click is Pin or Unpin and leaves the selection as it is (as a row's). With VoiceOver on, a tile's action
-    /// opens their page, as before. The ground between and under the tiles is a plain click's that lets the selection go
-    /// (MacListGround), as Escape does.
+    /// picture's edge lit round it; (7 Dec) their picture's the same, the tile's own click; a right-click is Pin or
+    /// Unpin and leaves the selection as it is (as a row's). With VoiceOver on, a tile's action opens their page, as
+    /// before. The ground between and under the tiles is a plain click's that lets the selection go (MacListGround), as
+    /// Escape does.
     private func tiles(_ rows: [Artist]) -> some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(MacFrame.tileMin)), spacing: 16, alignment: .top)],
@@ -400,8 +399,6 @@ struct MacArtistsPage: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(artist.name ?? "")
-                    .artistTileOpens(.artist(artist.coverArt ?? ""), artist: artist.name ?? "",
-                                     side: CGFloat(MacFrame.tileMin))
                     .modifier(ArtistPinRightClick(artist: artist))
                     // (U6b) outside the right-click, as the album's tile has it
                     .modifier(MacTileWords(key: artist.id, selected: on, hover: pointer, cover: CGFloat(MacFrame.tileMin),

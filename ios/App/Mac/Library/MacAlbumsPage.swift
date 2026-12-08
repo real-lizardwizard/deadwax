@@ -18,9 +18,11 @@ import SwiftUI
 ///   foot under a line, its face's words; choosing any item above drops it. The Grid reads the same order.
 /// - (U6b - notes/ios.md "The Mac's pointer (U6b)", reversing R2's review) One selection in List and in Grid, kept as
 ///   the layout changes, while its album is listed: a click on a tile's words selects it, as a row's click does, and a
-///   double-click there opens it (MacTileWords); its cover's click opens the cover full size (U7a) and its ▶ plays
-///   (U3a); with VoiceOver on, a tile's action opens it, as before. Info, the status bar and Play read it in both, and
-///   Escape or a click on the Grid's ground lets it go. Grid takes no keys.
+///   double-click there opens it (MacTileWords); its ▶ plays (U3a); with VoiceOver on, a tile's action opens it, as
+///   before. Info, the status bar and Play read it in both, and Escape or a click on the Grid's ground lets it go. Grid
+///   takes no keys. (7 Dec - James: "Library only"; notes/ios.md "The Library's covers don't open full size (7 Dec)")
+///   A cover is the tile's or the row's own click, as its words are: a click selects, a double-click opens - never the
+///   cover viewer (U7a's, everywhere outside the Library).
 /// - Play plays the album selected once its songs are in hand: they are asked once the selection has rested (200 ms -
 ///   ↑ and ↓ passing rows ask for none of them), as its page asks (AlbumModel), and Play is dimmed until they come - the
 ///   tap calls the player with them, nothing awaited. The album's levels wanted as they come (PlayerModel.albumShown)
@@ -118,11 +120,10 @@ struct MacAlbumsPage: View {
                               named: { (album: IndexAlbum) -> String in album.name ?? "" }, letsGo: true,
                               focusAsked: focusAsked, selected: $selected,
                               open: { (album: IndexAlbum) -> Void in open(album) },
-                              menu: { (album: IndexAlbum) -> ModifiedContent<AlbumRightClick, FullSizeAction> in
-                                  // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
+                              menu: { (album: IndexAlbum) -> AlbumRightClick in
+                                  // (7 Dec) no Show Cover Full Screen among its VoiceOver actions: its cover opens
+                                  // nothing
                                   AlbumRightClick(route: AlbumRoute(album))
-                                      .concat(FullSizeAction(source: .navidrome(album.coverArt ?? ""),
-                                                             album: album.name ?? "", artist: album.artist ?? ""))
                               }
                 ) { (album: IndexAlbum, column: Int) in
                     cell(album, column, playing: playing)
@@ -309,8 +310,6 @@ struct MacAlbumsPage: View {
                         .clipShape(DWCorners.coverShape)
                         .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
                         .accessibilityHidden(true)
-                        // (U7a) a click on the cover shown opens it full size, and doesn't select the row
-                        .coverClick(.navidrome(album.coverArt ?? ""), album: album.name ?? "", artist: album.artist ?? "")
                     Text(album.name ?? "")
                         // (U6b, Q12) the whole title under the pointer, however narrow the column
                         .help(album.name ?? "")
@@ -352,7 +351,7 @@ struct MacAlbumsPage: View {
 
     /// Grid: the albums' tiles, as the Mac drew them before R2 (MacFrame.tileMin wide at least) - (U6b) a click on a
     /// tile's words selects it and a double-click there opens it (MacTileWords), drawn selected as dw.css's `.mtile.on`;
-    /// its cover's click opens the cover full size (U7a), its ▶ plays (U3a), a right-click is its menu and leaves the
+    /// (7 Dec) its cover's the same, the tile's own click; its ▶ plays (U3a), a right-click is its menu and leaves the
     /// selection as it is (as a row's). With VoiceOver on, a tile's action opens it, as before. The ground between and
     /// under the tiles is a plain click's that lets the selection go (MacListGround), as Escape does.
     private func tiles(_ rows: [IndexAlbum]) -> some View {
@@ -369,8 +368,9 @@ struct MacAlbumsPage: View {
                         // (U6b, answer 2 (a)) VoiceOver's activation opens, as before; a click on the words selects
                         if voiceOver { open(album) } else { selected = album.id }
                     }
-                    .modifier(MacTileWords(key: album.id, selected: on, hover: pointer) { open(album) })
-                    // (U6b, Q12) the whole title under the pointer - the cover's own help over the cover
+                    .modifier(MacTileWords(key: album.id, selected: on, hover: pointer, play: true) { open(album) })
+                    // (U6b, Q12) the whole title under the pointer - (7 Dec) over the cover too, which has none of
+                    // its own
                     .help(album.name ?? "")
                 }
             }

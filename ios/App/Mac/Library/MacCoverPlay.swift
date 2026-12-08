@@ -11,8 +11,8 @@ import SwiftUI
 /// - The fetch is the right-click's own, on its rest (AlbumMenuAsk): until the songs are in hand it is dimmed and does
 ///   nothing, with no spinner - a click on it then is taken and dropped (`guard play.ready`), never passed to the tile
 ///   under it, as a disabled button's would be; once they are, a click plays the album from its first song, in the
-///   click (AlbumPlayItems.play). The rest of the tile is as it was - a click on the cover outside it still opens the
-///   album.
+///   click (AlbumPlayItems.play). The rest of the tile is as it was - a click on the cover outside it is the tile's own
+///   (7 Dec, never the cover viewer): it selects the album in the Albums Grid (U6b), and opens it in Downloaded's.
 /// - Drawn in the cover's own overlay (TileCoverPlay, at its bottom-left): nothing measured.
 /// - Not an accessibility element of its own: the tile's actions are Play and Shuffle (AlbumRightClick).
 struct MacCoverPlay: View {
