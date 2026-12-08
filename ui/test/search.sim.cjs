@@ -1727,8 +1727,16 @@ async function main() {
     type('third eye blind')
     await advance(700)
     const asked = newAsks(from)
-    check('MusicBrainz asked before the library answered: the box read as free text - every kind',
-      [asked.albums.map((ask) => ask.query), asked.artists.map((ask) => ask.name), asked.songs.map((ask) => ask.query)], [['third eye blind'], ['third eye blind'], ['third eye blind']])
+    // Since 2.1.78 the songs' question for free text is every title|artist split ahead of the loose
+    // words, in one request (lib/searchQuery.ts songSearchQuery) - the albums' and the artists' as ever.
+    const TEB_SONGS = '(recording:"third eye blind"'
+      + ' OR (recording:"third" AND (artist:"eye blind" OR artistname:"eye blind"))'
+      + ' OR (recording:"eye blind" AND (artist:"third" OR artistname:"third"))'
+      + ' OR (recording:"third eye" AND (artist:"blind" OR artistname:"blind"))'
+      + ' OR (recording:"blind" AND (artist:"third eye" OR artistname:"third eye")))^8'
+      + ' OR ("third" "eye" "blind")'
+    check('MusicBrainz asked before the library answered: the box read as free text - every kind, the songs by every split',
+      [asked.albums.map((ask) => ask.query), asked.artists.map((ask) => ask.name), asked.songs.map((ask) => ask.query)], [['third eye blind'], ['third eye blind'], [TEB_SONGS]])
     await advance(300)
     asks.library.at(-1).resolve({ artists: [TEB], albums: [], songs: [] })
     await settle()

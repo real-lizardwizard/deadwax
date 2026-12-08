@@ -100,10 +100,14 @@ async def fully_search(
 #? limit past that is refused here rather than quietly cut short there. Its paging goes no further
 #? than the album search's - one bound for both halves of the app's MusicBrainz search - and the query
 #? no longer than the app's box (200 characters) read as a title and an artist, quoted, can make it.
+#? (2.1.78) SONG_SEARCH_QUERY_MAX was 1000, and is 3000: the app's question for words it can't read as a title beside
+#? an artist you have is every split of them into a title and an artist, ORed (ui/src/lib/searchQuery.ts
+#? songSplitQuery) - about 780 characters for five words, 2,900 for eleven, the longest MusicBrainz was seen to answer. The app builds none longer than this
+#? (SONG_QUERY_MAX there, held equal by tests/test_musicbrainz_routes.py) and asks the words as before instead.
 SONG_SEARCH_LIMIT = 25
 SONG_SEARCH_LIMIT_MAX = 100
 SONG_SEARCH_OFFSET_MAX = FULLY_SEARCH_OFFSET_MAX
-SONG_SEARCH_QUERY_MAX = 1000
+SONG_SEARCH_QUERY_MAX = 3000
 
 
 @router.get("/songs")

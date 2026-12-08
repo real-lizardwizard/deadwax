@@ -1508,6 +1508,58 @@ The main page is untouched.
   recording search answers more (47-436 KB against 1-12 KB), and a fielded miss asks twice; a real Navidrome 0.64.2's id bridge for a song's held album; MusicBrainz answers for queries
   not recorded here, and its recording search on a bad day (a 436 KB answer for a big song).
 
+### Song search by an artist you don't have (2.1.78)
+
+James, 7 Dec 2026, spot-troubleshooting: **"I search the song "lights and music" by cut copy, and the actual album it's
+on, "in ghost colors", doesn't show up"**, then **"also "go time" by digitalism"**; asked "Shall I fix song search on the
+web and have the apps fixed too?", **"Yes, fix both"**. This is the web's half (the apps' Core mirrors the rule from
+shared vectors, on `ios`).
+
+**The cause.** The box is read as a title beside an artist only when the artist is IN THE LIBRARY (`searchQuery`'s
+`album-by-artist`). Cut Copy and Digitalism weren't, so the words went loose, and MusicBrainz's recording search
+matches loose words against song TITLES alone. Seen against MusicBrainz (7 Dec): "lights and music cut copy" listed a
+mis-titled compilation track first ("Cut Copy– Lights & Music" on So Cosmic), then fifteen strangers' songs called
+"Cut Copy…", the real song at row 17; "go time digitalism" a page of strangers' songs titled "Digitalism", and none of
+Digitalism's. The grouping (`lib/songs.ts`) was sound: with the right recordings in the answer the album is listed
+first. With the artist in the library the fielded query already put it at row 1.
+
+**The rule (`ui/src/lib/searchQuery.ts`).**
+- `songSplitQuery(text)`: every way the words split into a title and an artist, ORed - the words as one title, then for
+  each cut the front as the title by the back and the back as the title by the front, each `fieldedSongQuery`'s
+  (`artist:` the credit, `artistname:` any name of theirs). `1 + 2(n - 1)` clauses for n words. Null for one word and
+  past `SONG_QUERY_MAX`.
+- `songSearchQuery` for free text of two words or more: `(splits)^8 OR ("w1" "w2" …)` - ONE question. The lift
+  (`SONG_SPLIT_BOOST`) lists every song a split found before any the loose words alone found; the loose words keep
+  what a half-remembered title found before ("smells teen spirit" has no split that is a song, and still lists Smells
+  Like Teen Spirit). Each loose word is a quoted term now (it was the raw text), so a bracket or a quote typed can't
+  break the question the splits are in; one word, and a box past the bound, are sent raw as before.
+- `songSearchAgain` for a title beside an artist you have that found nothing: the splits (their first clause is
+  `songTitleQuery`'s one title), never the words loose - the review's rule stands. So "go time digitalism" beside a
+  library artist called Go, read as "time digitalism" by Go, finds Digitalism's on the second ask. `Search.tsx`'s two
+  fallbacks (`keptSongs`, `askSongs`) call it; free text is still asked once.
+- The first alternative tried, and why not: the splits alone, falling back to the loose words when they find nothing.
+  A split that finds SOMETHING wrong (a song titled "Smells" by an artist called Teen Spirit) would have hidden what
+  the loose words find. One question with a lift has no such case and costs one request, not two.
+
+**The bound.** `SONG_SEARCH_QUERY_MAX` (the `/songs` route) 1000 -> 3000, and `SONG_QUERY_MAX` in the client held
+equal to it (`tests/test_musicbrainz_routes.py`). Five words make about 780 characters, eleven 2,922 - the longest
+MusicBrainz was seen to answer (its URL 3,566). A box whose question would pass the bound is asked as its words, as
+before, never refused.
+
+**Seen against MusicBrainz (8 Dec, from this Mac, the questions built by a script of the same rule, one request each,
+first rows):** "lights and music cut copy" - eight of eight Cut Copy's Lights & Music, In Ghost Colours in the second
+and fifth; "go time digitalism" - Digitalism's five takes, then the strangers'; "hey jude" - covers, as before (the
+guide says so); "smells teen spirit" - Smells Like Teen Spirit; "the less i know the better tame impala" (eight
+words, 1,605 characters) - Tame Impala's first seven; eleven words naming Radiohead and Kid A - Everything in Its
+Right Place on Kid A first. **One that is not fixed**: "cut copy lights and music", the artist first, still lists the
+mis-titled compilation track first (its title IS those words, so the one-title clause and a split both match it) and
+the real song second.
+
+**Not verified**: in a browser - the sims pin the questions' text and `Search.tsx`'s two callers, and the route's
+tests its bound, but no page has drawn these rows; the script's questions were not made by the TypeScript itself (the
+sim pins the same strings); a question between 2,922 and 3,000 characters; "More songs" past the first page of such a
+question, which pages into the loose words' millions as today's loose question does.
+
 ### Search like Apple Music (2.0.0-player.55)
 
 James, 2026-10-15: "can we add something to the search so that it also searches songs and artists like apple
