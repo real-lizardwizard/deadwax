@@ -210,7 +210,9 @@ struct MBArtistView: View {
                         reachability.tryNow()
                     }
                 }
-                .buttonStyle(DWButtonStyle())
+                // (Singles & EPs' fix round) small, as the singles' own under it and as the artist page draws its pair
+                // (ArtistTheirFoot, ArtistSinglesFoot): MusicBrainz's trouble drawn one way on both pages
+                .buttonStyle(DWButtonStyle(size: .small))
                 .disabled(reachability.probing)
             }
             .padding(.top, 12)

@@ -19421,37 +19421,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000004",
-     "albumId": "a-roseland",
+     "albumIds": [
+      "a-roseland"
+     ],
      "kind": "Live album",
      "type": "Live album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -19727,37 +19740,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000004",
-     "albumId": "a-roseland",
+     "albumIds": [
+      "a-roseland"
+     ],
      "kind": "Live album",
      "type": "Live album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -20121,37 +20147,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000002",
-     "albumId": "a-third",
+     "albumIds": [
+      "a-third"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -20509,37 +20548,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000004",
-     "albumId": "a-roseland",
+     "albumIds": [
+      "a-roseland"
+     ],
      "kind": "Live album",
      "type": "Live album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -20775,25 +20827,34 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -21003,25 +21064,34 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -21320,31 +21390,42 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000002",
-     "albumId": "a-third",
+     "albumIds": [
+      "a-third"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -21621,25 +21702,34 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -21823,13 +21913,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     }
@@ -21974,13 +22068,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     }
@@ -22215,25 +22313,34 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000002",
-     "albumId": "a-third",
+     "albumIds": [
+      "a-third"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -22431,13 +22538,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     }
@@ -22648,37 +22759,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000004",
-     "albumId": "a-roseland",
+     "albumIds": [
+      "a-roseland"
+     ],
      "kind": "Live album",
      "type": "Live album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -22954,37 +23078,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000004",
-     "albumId": "a-roseland",
+     "albumIds": [
+      "a-roseland"
+     ],
      "kind": "Live album",
      "type": "Live album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -23348,37 +23485,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000002",
-     "albumId": "a-third",
+     "albumIds": [
+      "a-third"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -23736,37 +23886,50 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000004",
-     "albumId": "a-roseland",
+     "albumIds": [
+      "a-roseland"
+     ],
      "kind": "Live album",
      "type": "Live album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -24253,13 +24416,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -24534,13 +24701,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -24903,13 +25074,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -25269,13 +25444,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -25512,13 +25691,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -25703,13 +25886,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -25982,13 +26169,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -26256,13 +26447,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -26422,7 +26617,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -26530,7 +26727,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -26727,13 +26926,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -26911,7 +27114,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -27082,13 +27287,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -27363,13 +27572,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -27732,13 +27945,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -28098,13 +28315,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -28312,7 +28533,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000000",
-     "albumId": "r0-2",
+     "albumIds": [
+      "r0-2"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     }
@@ -28444,13 +28667,18 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000106",
-     "albumId": "r1-0",
+     "albumIds": [
+      "r1-0",
+      "r1-1"
+     ],
      "kind": "Release",
      "type": "Release"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000104",
-     "albumId": "r1-2",
+     "albumIds": [
+      "r1-2"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     }
@@ -28631,7 +28859,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000204",
-     "albumId": "r2-2",
+     "albumIds": [
+      "r2-2"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     }
@@ -28805,7 +29035,10 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000301",
-     "albumId": "r3-2",
+     "albumIds": [
+      "r3-2",
+      "r3-4"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -29343,7 +29576,10 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000700",
-     "albumId": "r7-3",
+     "albumIds": [
+      "r7-3",
+      "r7-1"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -29710,7 +29946,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001204",
-     "albumId": "r12-1",
+     "albumIds": [
+      "r12-1"
+     ],
      "kind": "Release",
      "type": "Release"
     }
@@ -29965,7 +30203,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001301",
-     "albumId": "r13-3",
+     "albumIds": [
+      "r13-3"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -30223,7 +30463,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001506",
-     "albumId": "r15-0",
+     "albumIds": [
+      "r15-0"
+     ],
      "kind": "Release",
      "type": "Release"
     }
@@ -30430,13 +30672,19 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001601",
-     "albumId": "r16-1",
+     "albumIds": [
+      "r16-1",
+      "r16-2",
+      "r16-0"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001600",
-     "albumId": "r16-3",
+     "albumIds": [
+      "r16-3"
+     ],
      "kind": "Live album",
      "type": "Live album"
     }
@@ -30608,7 +30856,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001703",
-     "albumId": "r17-1",
+     "albumIds": [
+      "r17-1"
+     ],
      "kind": "EP",
      "type": "EP"
     }
@@ -30723,7 +30973,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001800",
-     "albumId": "r18-4",
+     "albumIds": [
+      "r18-4"
+     ],
      "kind": "Live album",
      "type": "Live album"
     }
@@ -30806,13 +31058,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001900",
-     "albumId": "r19-0",
+     "albumIds": [
+      "r19-0"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000001901",
-     "albumId": "r19-1",
+     "albumIds": [
+      "r19-1"
+     ],
      "kind": "Release",
      "type": "Release"
     }
@@ -31184,7 +31440,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000002202",
-     "albumId": "r22-5",
+     "albumIds": [
+      "r22-5"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     }
@@ -31591,7 +31849,10 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000002600",
-     "albumId": "r26-1",
+     "albumIds": [
+      "r26-1",
+      "r26-3"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     }
@@ -31796,7 +32057,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000002808",
-     "albumId": "r28-1",
+     "albumIds": [
+      "r28-1"
+     ],
      "kind": "Release",
      "type": "Release"
     }
@@ -32094,7 +32357,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -32171,7 +32436,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000005",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy"
+     ],
      "kind": "Remix album",
      "type": "Remix album"
     }
@@ -35315,7 +35582,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -35849,7 +36118,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -36172,7 +36443,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -36523,25 +36796,33 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000049",
-     "albumId": "a-elysium",
+     "albumIds": [
+      "a-elysium"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000041",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000048",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -36745,19 +37026,25 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000049",
-     "albumId": "a-elysium",
+     "albumIds": [
+      "a-elysium"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000041",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000048",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -37021,13 +37308,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000041",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -37130,13 +37421,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000041",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -37328,13 +37623,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -37417,13 +37716,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -37763,25 +38066,33 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000049",
-     "albumId": "a-elysium",
+     "albumIds": [
+      "a-elysium"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -38278,19 +38589,25 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000049",
-     "albumId": "a-elysium",
+     "albumIds": [
+      "a-elysium"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -38841,19 +39158,25 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -39237,19 +39560,25 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -39715,19 +40044,25 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -40078,19 +40413,25 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -40541,7 +40882,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -40892,7 +41235,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -41159,13 +41504,18 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -41463,25 +41813,34 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000049",
-     "albumId": "a-elysium",
+     "albumIds": [
+      "a-elysium"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000041",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-rip"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000048",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -41794,13 +42153,18 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000041",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-rip"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -42054,13 +42418,19 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us",
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -42467,55 +42837,75 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000002",
-     "albumId": "a-third",
+     "albumIds": [
+      "a-third"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000049",
-     "albumId": "a-elysium",
+     "albumIds": [
+      "a-elysium"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us",
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -43057,49 +43447,67 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000002",
-     "albumId": "a-third",
+     "albumIds": [
+      "a-third"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us",
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -43569,49 +43977,67 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000002",
-     "albumId": "a-third",
+     "albumIds": [
+      "a-third"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000012",
-     "albumId": "a-ete",
+     "albumIds": [
+      "a-ete"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000003",
-     "albumId": "a-self",
+     "albumIds": [
+      "a-self"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000013",
-     "albumId": "a-zebra",
+     "albumIds": [
+      "a-zebra"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy",
+     "albumIds": [
+      "a-dummy",
+      "a-dummy-us",
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000009",
-     "albumId": "a-glory",
+     "albumIds": [
+      "a-glory"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -43759,7 +44185,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000001",
-     "albumId": "a-dummy-rip",
+     "albumIds": [
+      "a-dummy-rip"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -43852,7 +44280,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000048",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -43907,7 +44337,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000050",
-     "albumId": "a-thriller",
+     "albumIds": [
+      "a-thriller"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -44285,7 +44717,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000000045",
-     "albumId": "a-sour",
+     "albumIds": [
+      "a-sour"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -44467,13 +44901,19 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005054",
-     "albumId": "s0-2",
+     "albumIds": [
+      "s0-2"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005000",
-     "albumId": "s0-3",
+     "albumIds": [
+      "s0-3",
+      "s0-0",
+      "s0-4"
+     ],
      "kind": "Live album",
      "type": "Live album"
     }
@@ -44913,7 +45353,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005401",
-     "albumId": "s4-1",
+     "albumIds": [
+      "s4-1"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     }
@@ -45110,13 +45552,18 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005503",
-     "albumId": "s5-4",
+     "albumIds": [
+      "s5-4",
+      "s5-5"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005550",
-     "albumId": "s5-1",
+     "albumIds": [
+      "s5-1"
+     ],
      "kind": "Live single",
      "type": "Live single"
     }
@@ -45353,19 +45800,25 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005650",
-     "albumId": "s6-3",
+     "albumIds": [
+      "s6-3"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005652",
-     "albumId": "s6-4",
+     "albumIds": [
+      "s6-4"
+     ],
      "kind": "Remix single",
      "type": "Remix single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005600",
-     "albumId": "s6-0",
+     "albumIds": [
+      "s6-0"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -45599,7 +46052,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005700",
-     "albumId": "s7-0",
+     "albumIds": [
+      "s7-0"
+     ],
      "kind": null,
      "type": "Album"
     }
@@ -45846,7 +46301,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005851",
-     "albumId": "s8-1",
+     "albumIds": [
+      "s8-1"
+     ],
      "kind": "Single",
      "type": "Single"
     }
@@ -46094,7 +46551,9 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000005904",
-     "albumId": "s9-1",
+     "albumIds": [
+      "s9-1"
+     ],
      "kind": "Compilation",
      "type": "Compilation"
     }
@@ -46353,25 +46812,33 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000006052",
-     "albumId": "s10-4",
+     "albumIds": [
+      "s10-4"
+     ],
      "kind": "Remix single",
      "type": "Remix single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000006001",
-     "albumId": "s10-0",
+     "albumIds": [
+      "s10-0"
+     ],
      "kind": "EP",
      "type": "EP"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000006002",
-     "albumId": "s10-2",
+     "albumIds": [
+      "s10-2"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000006000",
-     "albumId": "s10-1",
+     "albumIds": [
+      "s10-1"
+     ],
      "kind": "Live album",
      "type": "Live album"
     }
@@ -46493,13 +46960,17 @@
    "claimedRows": [
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000006154",
-     "albumId": "s11-0",
+     "albumIds": [
+      "s11-0"
+     ],
      "kind": "Single",
      "type": "Single"
     },
     {
      "key": "group:aaaaaaaa-0000-4000-8000-000000006153",
-     "albumId": "s11-1",
+     "albumIds": [
+      "s11-1"
+     ],
      "kind": "EP",
      "type": "EP"
     }

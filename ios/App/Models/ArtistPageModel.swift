@@ -211,8 +211,9 @@ final class ArtistPageModel {
     /// Their albums on MusicBrainz, for who they are there now (`mbid`, ArtistJoin.mbid - nil lets them go): the session's
     /// at once when it has them, else asked once - never while deadwax can't be reached, nor while an ask is out, and
     /// after a failure only with `retry` (Try again, a pull, deadwax back). The ask is an unstructured task, so it carries
-    /// on while the page is covered, as the albums' songs do.
-    func theirAlbums(mbid: String?, client: DeadwaxClient?, online: Bool, retry: Bool = false) {
+    /// on while the page is covered, as the albums' songs do. (A2) Their singles and EPs with them, by the same rule -
+    /// but for `singles` false: the albums' own Try again (`albumsAgain`) asks them alone.
+    func theirAlbums(mbid: String?, client: DeadwaxClient?, online: Bool, retry: Bool = false, singles: Bool = true) {
         guard let mbid else {
             discography?.standDown()
             discography = nil
@@ -223,7 +224,7 @@ final class ArtistPageModel {
             discography = MBArtistModel(route: MBArtistRoute(mbid: mbid, name: name))
         }
         // (A2) their singles and EPs, the switch on: an ask of their own, by the same rule, their trouble their own
-        if online, let client, let discography { theirSingles(discography, client: client, retry: retry) }
+        if singles, online, let client, let discography { theirSingles(discography, client: client, retry: retry) }
         guard online, let client, let discography, !discography.asking, discography.shown == nil else { return }
         let failed = discography.trouble != nil
         if failed && !retry { return }
@@ -239,6 +240,12 @@ final class ArtistPageModel {
         // asked once: again only after their failure, and then only with `retry`
         guard failed ? retry : discography.singlesShown == nil else { return }
         Task { await discography.browseSingles(client: client, online: true, again: failed) }
+    }
+
+    /// (A2's fix round) Their albums' own Try again: them alone, never their singles and EPs (the web's `browse(true)`) -
+    /// a pull and deadwax back ask both again (`theirAlbums`).
+    func albumsAgain(mbid: String?, client: DeadwaxClient?, online: Bool) {
+        theirAlbums(mbid: mbid, client: client, online: online, retry: true, singles: false)
     }
 
     /// (A2) Their singles and EPs' own Try again: them alone, never their albums.

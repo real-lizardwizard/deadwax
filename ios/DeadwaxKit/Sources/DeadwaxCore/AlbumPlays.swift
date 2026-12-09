@@ -37,6 +37,12 @@ public enum AlbumOrder: String, Sendable, Equatable, CaseIterable {
 ///   albums on one row ("Currents" and "Currents (B-Sides)" fold together) give it THE LARGEST, never a sum. The list's
 ///   count is its first album's kind (plays, or listeners where Last.fm gave none); an album of another kind is left
 ///   out - plays are never set beside listeners. A count of 0 is no plays.
+/// - **A single or EP by its title** (notes/ios.md "Singles & EPs on the artist page (A2)", its fix round): a row of
+///   their singles and EPs (`ArtistJoin.Row.single` - its group one of the `single,ep` answer's, groupKind's "Single",
+///   "EP", "Live single", "Live ep"…) takes plays by its folded title only when no other row of the list - an album,
+///   or one of yours no group claims - has that title: the Dummy single never shows Dummy's 4.1M. A single of yours
+///   still takes them by its release's id first. Judged on the rows given: with the albums' answer out, a single whose
+///   album isn't among them takes its title's plays.
 /// - **Most played** (`ordered`): the rows with plays first, most first; ties, and the rows with none, in the order
 ///   given (newest first).
 /// - **The visit** (`Visit`): the albums the page orders by are the answer in hand as the albums are first drawn -
@@ -80,19 +86,36 @@ public enum AlbumPlays {
             let key = FoldKey(Fold.key(title))
             return key.units.isEmpty ? nil : titled[key]
         }
+        // (A2's fix round) the titles of the rows that aren't singles or EPs - a single of one of them has no plays by it
+        var albumTitles = Set<FoldKey>()
+        for row in rows where !row.single {
+            let key = FoldKey(Fold.key(title(row)))
+            if !key.units.isEmpty { albumTitles.insert(key) }
+        }
+        let named = { (row: ArtistJoin.Row) -> Int? in
+            row.single && albumTitles.contains(FoldKey(Fold.key(title(row)))) ? nil : titledPlays(title(row))
+        }
         var plays: [String: Int] = [:]
         for row in rows {
             let found: Int?
             switch row {
             case .yours(let mine):
                 // the release's id first, its folded title only without one Last.fm has
-                found = release[mine.albumId].flatMap { (mbid: FoldKey) -> Int? in byMbid[mbid] } ?? titledPlays(mine.title)
-            case .theirs(let other):
-                found = titledPlays(other.group.title ?? other.title)
+                found = release[mine.albumId].flatMap { (mbid: FoldKey) -> Int? in byMbid[mbid] } ?? named(row)
+            case .theirs:
+                found = named(row)
             }
             if let found { plays[row.key] = found }
         }
         return plays
+    }
+
+    /// The title a row's plays are found by: an album of yours by its own, one of theirs by its group's.
+    private static func title(_ row: ArtistJoin.Row) -> String {
+        switch row {
+        case .yours(let mine): return mine.title
+        case .theirs(let other): return other.group.title ?? other.title
+        }
     }
 
     /// Most played: the rows with plays first, most first; ties and the rest in the order given - the same rows, none

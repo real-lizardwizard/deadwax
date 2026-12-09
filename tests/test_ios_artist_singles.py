@@ -136,8 +136,23 @@ def test_an_older_deadwax_is_the_singles_trouble_alone():
 
 def test_the_artist_page_asks_them_by_the_same_rule_and_try_again_asks_them_alone():
     asking = flat(member(code(PAGE_MODEL), "func theirAlbums(mbid: String?, client: DeadwaxClient?, online: Bool, "
-                                           "retry: Bool = false) {"))
-    assert "if online, let client, let discography { theirSingles(discography, client: client, retry: retry) }" in asking
+                                           "retry: Bool = false, singles: Bool = true) {"))
+    assert ("if singles, online, let client, let discography { theirSingles(discography, client: client, retry: retry) }"
+            in asking)
+    # (A2's fix round) the albums' Try again asks them alone, as the web's browse(true): never the singles - which a pull
+    # and deadwax back (theirAlbums' default) still ask again after their failure
+    albums = flat(member(code(PAGE_MODEL), "func albumsAgain(mbid: String?, client: DeadwaxClient?, online: Bool) {"))
+    assert albums == "theirAlbums(mbid: mbid, client: client, online: online, retry: true, singles: false)"
+    view_code = flat(code(VIEW))
+    foot = view_code[view_code.index("private func theirFoot("):]
+    foot = foot[:foot.index("private func ", 10)]
+    assert "{ model.albumsAgain(mbid: mbid, client: server.client, online: reachability.online) }" in foot
+    assert ("theirsAgain: { model.albumsAgain(mbid: mbid, client: server.client, online: reachability.online) },"
+            in view_code)
+    assert "retry: true, singles" not in view_code and view_code.count("model.theirAlbums(") == 3
+    for line in ("model.theirAlbums(mbid: mbid, client: server.client, online: true, retry: true)",
+                 "model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true)"):
+        assert line in view_code, line
     singles = flat(member(code(PAGE_MODEL), "func theirSingles(_ discography: MBArtistModel, client: DeadwaxClient, "
                                             "retry: Bool) {"))
     assert singles == (
@@ -225,6 +240,16 @@ def test_search_s_artist_page_has_the_switch_and_mixes_them_in():
     assert ("MBArtistPage.rows((model.shown ?? model.albums)?.groups ?? [], more: model.singles, "
             "index: search.ownedIndex)") in mb
     assert "Task { await model.browseSingles(client: server.client, online: true, again: true) }" in mb
+    # (A2's fix round) its two Try Agains one size, small - the size the artist page draws its pair at - so MusicBrainz's
+    # trouble looks the same on both pages
+    albums = mb[mb.index("Button(SearchWords.tryAgain.titled) { if reachability.online { Task { await model.browse("):]
+    assert albums[:albums.index(".disabled(")].endswith(".buttonStyle(DWButtonStyle(size: .small)) ")
+    view = flat(code(VIEW))
+    for foot in ("struct ArtistTheirFoot: View {", "struct ArtistSinglesFoot: View {"):
+        part = view[view.index(foot):]
+        part = part[:part.find("struct ", 10) if "struct " in part[10:] else len(part)]
+        assert "Button(SearchWords.tryAgain.titled, action: again) .buttonStyle(DWButtonStyle(size: .small))" in part, foot
+    assert "DWButtonStyle()" not in mb[mb.index("private func foot("):]
     # the page's task asks them too, the switch on
     load = flat(member(code(MODEL), "func load(client: DeadwaxClient?, online: Bool) async {"))
     assert "async let more: Void = browseSingles(client: client, online: online)" in load

@@ -108,7 +108,9 @@ def test_musicbrainzs_trouble_is_said_once_in_a_listeners_words():
     assert listed.count("theirFoot(") == 1
     # (R6) the foot a view of its own, the Mac's page's too - its Try again the page's ask
     asks = function(view, "private func theirFoot(")
-    assert "model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true)" in asks
+    #? (Singles & EPs' fix round) the albums' Try again asks the albums alone (albumsAgain: theirAlbums, retry, no
+    #? singles - tests/test_ios_artist_singles.py)
+    assert "model.albumsAgain(mbid: mbid, client: server.client, online: reachability.online)" in asks
     foot = function(view, "struct ArtistTheirFoot: View {")
     assert "let foot = ArtistJoin.foot(" in foot and "switch foot {" in foot
     assert "ErrorNote(text: MBArtistPage.away)" in foot

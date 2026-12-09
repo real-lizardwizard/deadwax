@@ -785,7 +785,7 @@ struct ArtistView<Desk: View>: View {
     private func theirFoot(_ theirs: MBArtistModel, holding: Bool, rows: Int) -> some View {
         ArtistTheirFoot(theirs: theirs, holding: holding, rows: rows,
                         singlesAgain: { model.singlesAgain(client: server.client, online: reachability.online) }) {
-            model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true)
+            model.albumsAgain(mbid: mbid, client: server.client, online: reachability.online)
         }
     }
 
@@ -837,7 +837,7 @@ struct ArtistView<Desk: View>: View {
             singles: { chose(.singles, theirs: theirs) },
             tool: { (kind: ArtistToolSheet.Kind) -> Void in toolSheet = ArtistToolSheet(kind: kind) },
             tryAgain: { model.again(client: server.client) },
-            theirsAgain: { model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true) },
+            theirsAgain: { model.albumsAgain(mbid: mbid, client: server.client, online: reachability.online) },
             singlesAgain: { model.singlesAgain(client: server.client, online: reachability.online) },
             reload: { reload() },
             openSimilar: { (tile: SimilarArtists.Tile) -> Void in navigation.open(tile.route) },

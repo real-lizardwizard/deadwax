@@ -38714,7 +38714,8 @@ after the last:
   code and pinned as text; docs/ios.md's 1064-1072 ask each on a device.
 - **The narrowest Mac page, for App Design.** Type's 120 comes out of the two flexible columns. At 589 (the smallest
   window with the side panel open) each is 106.5 pt, under the "In the collection" chip and its room (125.1): the chip
-  would be cut there. At 660 (the smallest window) each is 142: the chip fits, but in Most played order a row's plays
+  would be cut there - (the review of 75409b5c) it wasn't: it ran 8.6 past its column toward Play, cut since the fix
+  round below. At 660 (the smallest window) each is 142: the chip fits, but in Most played order a row's plays
   beside it ("4.1M plays", 193 wanted) are cut, whole in .help and VoiceOver - they fit from a page of 763, and fitted
   at 660 before A2. With Type hidden the page has R6's widths back and both fit as before. Pinned as found
   (test_ios_artist_look.py, test_ios_lastfm_a2.py), the drawing's 120 kept; ArtistSingles.dc.html doesn't say what
@@ -38722,3 +38723,107 @@ after the last:
 - The saved-columns answer comes from Core's functions and the string Prefs writes, not from a Mac that ran a5e49f9e.
 - An older deadwax's answer (200 with `problem`) is traced from src/ at a5e49f9e, not seen from a real server; the
   `types=single,ep` browse against MusicBrainz itself only through the server's own tests (2.1.79).
+
+### Fix round, after the review of 75409b5c (9 Dec)
+
+App Design's ruling after the review (no blocking bugs; the vectors and the four conditions held), one commit on top of
+75409b5c. No diff in Platform.swift, DWCorners.swift, Presenting.swift, MacColumnList.swift, DWChip.swift, ios/Config,
+the project, src/, ui/ or DeadwaxAudio; the versions as they were.
+
+1. **The 589 overrun, now a cut.** DWChip's faced chip keeps its words whole (`.fixedSize()`, DWChip.swift:75) and
+   MacColumnList only frames a cell (`.padding(.horizontal, 10)` then `.frame(width:alignment:)`, no clip), so at 589
+   "In the collection" ran 8.6 past its column toward Play. It could be done at the page: MacArtistPage's In Your
+   Library cell is `inYourLibrary(row)` (MacArtistPage.swift:1086, the same chip, format and plays as before) taking the
+   whole width the list offers it (`.frame(maxWidth: .infinity, alignment: .leading)`) and `.clipped()` there
+   (MacArtistPage.swift:1046-1051) - the column less its 10 either side, as a text cell's ellipsis is. At 589 the chip
+   shows 86.5 of its 105.1; at 660 and wider nothing is cut. Re-pinned as a cut (test_ios_artist_look.py:452, with the
+   clip's code and DWChip's `.fixedSize()`); test_ios_lastfm_a2.py reads the plays from `inYourLibrary` now. No new
+   width kind; Type still 120.
+2. The 660 cut of a row's plays in Most played order stands, accepted as pinned.
+3. **A single titled as an album has none of its plays** (AlbumPlays.swift:90-116; the doc's new bullet above `of`).
+   A row of their singles and EPs takes plays by its folded title only when no row of the list that isn't a single or EP
+   - an album, or an album of yours no group claims (no kind: counted as an album) - has that folded title; a single of
+   yours still takes them by its release's id first. How "Single or EP" is read: by the row's `single`
+   (ArtistJoin.Row.single), which every row already carries from the group groupKind's word is made from - a group of
+   the `types=single,ep` answer, whose every group's primary type is Single or EP (the albums' answer is `type=album`,
+   so it holds none). So "Single", "EP", "Live single", "Live ep", "Remix single" and "Remix ep" are singles and EPs -
+   and so is a single groupKind names by a secondary type alone ("Demo", "Compilation", "Soundtrack", "DJ mix"…), whose
+   word doesn't say Single: reading the word's last word would have let a demo single titled as the album show the
+   album's plays again. Judged on the rows in hand: with the albums' answer out or failed, a single whose album isn't
+   one of yours takes its title's plays, and the order isn't held back for it. The Web has no Most played, so this is
+   Core's own rule, tested by hand (SinglesAndEPsTests.swift:318 `aSingleTitledAsAnAlbumHasNoneOfItsPlays` - the old
+   "Dummy's two rows fold together" turned round: Dummy keeps 900, the Dummy single has none and sorts with the rows
+   that have none - and :328 `theRuleIsJudgedOnTheRowsGiven`: a Live single folded to the album's title, two EPs of a
+   title no album has, the albums' answer out, an untagged rip as the album, a single of yours by its release's id).
+4. **The albums' Try Again asks the albums alone** (the web's `browse(true)`). `theirAlbums` takes `singles` (default
+   true; ArtistPageModel.swift:216, :227) and `albumsAgain` (:247) asks them with `retry` and without the singles;
+   ArtistTheirFoot's Try Again (ArtistView.swift:788) and the Mac's `theirsAgain` (:840) call it. A pull (:358), deadwax
+   back and the page's own Try Again (`reload`, :389) still ask failed singles again, the switch on. Pinned in
+   test_ios_artist_singles.py (`albumsAgain`'s body, both callers, the three `theirAlbums` calls left) and
+   test_ios_artist_discography.py.
+5. **The toolbar pin counts the checkbox** (test_ios_artist_look.py:515): 6 before it, DWCheckMark's 13, 6, and
+   "Singles & EPs" at the field's 13 - each read from the page, DWCheckbox and Typeface - 115 in all. The full toolbar
+   now wants 938 (it wanted 823; ≤ 1060) and folded 521 (≤ 589), :564. So, with the sidebar at its 220 and no side
+   panel, **the managers' three now fold into the ••• in windows from about 1043 to 1158 points wide, where they used
+   to show** (:565); docs/ios.md's 1069 says so.
+6. **One Try Again size on Search's artist page**: the albums' (MBArtistView.swift:215) is small now, as the singles'
+   under it (ArtistSinglesFoot) and as the artist page draws its pair (ArtistTheirFoot, ArtistSinglesFoot: both
+   `DWButtonStyle(size: .small)`, ArtistView.swift:1186, :1241) - so MusicBrainz's trouble is drawn one way on both
+   pages, and small because it sits under a note at a list's foot, where the artist page has always drawn it. Pinned in
+   test_ios_artist_singles.py (`test_search_s_artist_page_has_the_switch_and_mixes_them_in`).
+7. **Every album a claimed row claims, in the vectors** (export-artist-vectors.cjs:504 `claimedAlbums`, :542). The web's
+   row says only the first (`albumId`); the exporter asks artistRows again with that album taken out, then the next,
+   until the row says none - the web's own walk naming each. An album the full walk draws as a row of its own is passed
+   over (and taken out): another Navidrome album of a release the row claims, which artistRows' byRelease (a release's
+   first album) had hidden from it - never one claimed by name, a claimed release being tied to its group. An album
+   found for two rows throws. 219 claimed rows now name 252 albums, 27 of them more than one (5 singles); the Swift
+   replay checks each one's Type, line and `single` (ArtistVectorTests.swift:336, counts :302). Regenerated with Node
+   22; `--check` passes.
+
+**Condition 3, accepted as it is**: while the new key's ask is out, the last answer's singles stay drawn, busy, as the
+web and the albums do - never with that answer's words, nor as the new key's settled answer.
+
+#### Mutations (each file put back, its sha checked)
+
+8. A single by its title whatever album shares it (the old rule) - aSingleTitledAsAnAlbumHasNoneOfItsPlays,
+   theRuleIsJudgedOnTheRowsGiven.
+9. Every row's title blocking a single (its own too) - the same two.
+10. A single of yours by its title before its release's id - theRuleIsJudgedOnTheRowsGiven, and AlbumPlaysTests'
+    severalOnOneRowGiveTheLargestNeverASum.
+11. Only a row MusicBrainz calls "Album" blocking a single (yours with no kind not counted) -
+    theRuleIsJudgedOnTheRowsGiven.
+12. The albums' Try Again asking the singles too - test_ios_artist_singles.py's Try Again pin alone (the model isn't in
+    the package).
+13. The In Your Library cell not clipped - test_ios_artist_look.py's page-fit pin.
+14. A name claiming only the first untagged album of its title - theAlbumsYouDontHaveAreTheWebs (75409b5c's vectors
+    caught it too: Swift's held order put another album first).
+15. A name claiming only when the group claims nothing by its releases - theAlbumsYouDontHaveAreTheWebs, 11 issues;
+    **75409b5c's vectors and replay passed it** (a release's album is the one the row opens): what point 7 adds.
+
+#### The gate (the builder's worktree, 9 Dec)
+
+On the final tree (75409b5c plus this round), disk 7.1 GiB free before the first build and 8.5 GiB after the last:
+
+- `swift test` (DeadwaxKit, through build-locked.sh): "Test run with 2951 tests in 291 suites passed" (2950 before: two
+  tests for the plays rule, one of the old ones turned round), "Test run with 170 tests in 21 suites passed … with 6
+  known issues" (StreamingATaggedCopyTests' own, as before) and "Test run with 12 tests in 1 suite passed"; the EQ's
+  "real-time render, no unit" line 0 of the 1,000 silent.
+- Two unsigned builds, on the Swift as committed: iOS Debug (generic/platform=iOS) and Mac Catalyst Release (arm64) -
+  each BUILD SUCCEEDED, its one warning appintentsmetadataprocessor's "Metadata extraction skipped".
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean. export-artist-vectors.cjs --check (Node 22): the
+  fixture is what the web's TypeScript answers.
+- pytest (TMPDIR the user's temp): 7257 passed, 1 skipped. (A first full run beside the two builds failed
+  test_coverart_relay.py's test_an_ask_past_the_pending_cap_is_a_502_at_once_and_asked_once_they_drain once - it gives
+  three asks 10 ms to reach the Archive's fake; it passed alone five times, its file 185 of 185, and this round touches
+  nothing it reads - and the second, with nothing beside it, passed whole.)
+- Every sim with Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
+- The eight mutations above, each file put back to its sha.
+
+#### Not verified
+
+- Nothing ran on a phone, a simulator or a Mac: the clip at 589, the fold from 1043 to 1158, the plays rule on a real
+  Last.fm answer and the two Try Agains' size are read from the code and pinned as text; 1065, 1069 and 1071 ask them.
+- That `.clipped()` cuts exactly at the cell's padding is SwiftUI's layout as read (a frame of the offered width, the
+  chip overflowing it), not measured on a Catalyst window.
+- The plays rule trusts that the albums' answer holds no Single or EP group (the route's `type=album`), as the singles'
+  key does; a row of yours a single claims carries `single` from that claim.

@@ -37,7 +37,8 @@ enum ArtistVectors {
     /// the group is - rowLine's kind and groupKind whole.
     struct ClaimedRow: Decodable {
         let key: String
-        let albumId: String
+        /// (A2's fix round) every album of yours it claims, the one it opens first
+        let albumIds: [String]
         let kind: String?
         let type: String
     }
@@ -296,6 +297,10 @@ enum ArtistVectors {
         // share, and seeded ones
         #expect(cases.count == 147)
         #expect(cases.filter { $0.more != nil }.count == 54 && cases.contains { $0.groups == nil })
+        // (A2's fix round) every album a claimed row claims: 252 in 219 rows, 27 of them more than one - 5 of those singles
+        let claims = cases.flatMap(\.claimedRows)
+        #expect(claims.count == 219 && claims.map(\.albumIds.count).reduce(0, +) == 252)
+        #expect(claims.filter { $0.albumIds.count > 1 }.count == 27)
         for each in cases {
             let index = each.folders.map { OwnedIndex($0) }
             let theirs = ArtistJoin.theirs(albums: each.held, groups: each.groups, more: each.more, index: index)
@@ -323,24 +328,28 @@ enum ArtistVectors {
                 return nil
             }
             #expect(types == each.theirs.map(\.type), "\(each.name): their Types")
-            // (A2) each album the web's row opens is claimed here by that row's group, and its row of yours says what
-            // the group is - the line's kind as the web's row says it, the Type whole
+            // (A2) each album the web's row claims - (its fix round) every one, not only the one it opens - is claimed here by
+            // that row's group, and its row of yours says what the group is - the line's kind as the web's row says it,
+            // the Type whole
             for claim in each.claimedRows {
-                let row = rows.first { (row: ArtistJoin.Row) -> Bool in
-                    if case .yours(let mine) = row { return mine.albumId == claim.albumId }
-                    return false
+                #expect(!claim.albumIds.isEmpty, "\(each.name): \(claim.key) claims an album")
+                for albumId in claim.albumIds {
+                    let row = rows.first { (row: ArtistJoin.Row) -> Bool in
+                        if case .yours(let mine) = row { return mine.albumId == albumId }
+                        return false
+                    }
+                    guard case .yours(let mine)? = row else {
+                        Issue.record("\(each.name): no row of yours for \(albumId)")
+                        continue
+                    }
+                    #expect(row?.type == claim.type, "\(each.name): \(albumId)'s Type")
+                    #expect(ArtistPage.line(mine, personal: false)
+                            == [mine.year, claim.kind, "in your library"].compactMap { $0 }.joined(separator: " \u{00B7} "),
+                            "\(each.name): \(albumId)'s line")
+                    let single = (each.more ?? []).contains { "group:\($0.id)" == claim.key }
+                        && !(each.groups ?? []).contains { "group:\($0.id)" == claim.key }
+                    #expect(mine.single == single, "\(each.name): \(albumId) one of their singles")
                 }
-                guard case .yours(let mine)? = row else {
-                    Issue.record("\(each.name): no row of yours for \(claim.albumId)")
-                    continue
-                }
-                #expect(row?.type == claim.type, "\(each.name): \(claim.albumId)'s Type")
-                #expect(ArtistPage.line(mine, personal: false)
-                        == [mine.year, claim.kind, "in your library"].compactMap { $0 }.joined(separator: " \u{00B7} "),
-                        "\(each.name): \(claim.albumId)'s line")
-                let single = (each.more ?? []).contains { "group:\($0.id)" == claim.key }
-                    && !(each.groups ?? []).contains { "group:\($0.id)" == claim.key }
-                #expect(mine.single == single, "\(each.name): \(claim.albumId) one of their singles")
             }
             let mine = rows.compactMap { (row: ArtistJoin.Row) -> String? in
                 if case .yours(let yours) = row { return yours.key }

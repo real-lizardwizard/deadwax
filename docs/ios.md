@@ -2081,9 +2081,10 @@ album** to open its page.
   back at once. Their own word comes under the albums': "Loading their singles and EPs…", "Showing their first 500
   singles and EPs.", "No singles or EPs found." (with Studio Only on, "- turn off Studio only to see them all"), or -
   if MusicBrainz couldn't list them - "Their singles and EPs can't be shown right now - try again in a few minutes."
-  and **Try Again**, which asks for them alone: their albums stay as they were. With deadwax older than 2.1.79 that's
-  what you'll see. The heading counts every row listed, and VoiceOver reads it as "74 albums, singles and EPs, 7
-  yours"; it reads Singles & EPs as a switch, on or off.
+  and **Try Again**, which asks for them alone: their albums stay as they were. The albums' own **Try Again** asks the
+  albums alone; pulling the page down asks both again. With deadwax older than 2.1.79 that's what you'll see. The
+  heading counts every row listed, and VoiceOver reads it as "74 albums, singles and EPs, 7 yours"; it reads Singles &
+  EPs as a switch, on or off.
 - deadwax finds the artist on MusicBrainz by Navidrome's MusicBrainz id for them, or else by the
   MusicBrainz tags in their albums' folders. For an artist it can't find, or while deadwax can't be
   reached, the page lists only your albums and says nothing about the rest.
@@ -2164,7 +2165,10 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
   the line says listeners ("1.2M listeners").
 - An album's plays are Last.fm's for that release (by its MusicBrainz id), or else for an album of its title (as the
   similar artists' names are compared). Two of Last.fm's albums that are one row ("Currents" and "Currents (B-Sides)")
-  give it the larger, never the two added up.
+  give it the larger, never the two added up. With **Singles & EPs** on, a single or EP titled like one of the albums
+  listed (the Dummy single beside Dummy) has no plays - Last.fm's count for that title is the album's - and comes after
+  the albums that have some; one of yours still shows Last.fm's plays for its own release. Judged on the rows listed:
+  while MusicBrainz's albums can't be shown, a single whose album isn't among yours shows its title's plays.
 - **The choice is kept on the device**: quit and reopen, and it's still Most played. Choosing either item keeps it,
   even the one already ticked - so with a visit left newest first while Most played is kept, choosing Newest first
   keeps that. The menu offers Most played only once Last.fm's answer has albums with plays, and always while the
@@ -11073,6 +11077,8 @@ in with **Get albums**. **Not verified anywhere yet.**
   their singles and EPs…" comes under the list for a moment, then their singles and EPs are among the albums by year,
   each saying what it is ("2020 · Single · not in your library"), one you have saying so ("2020 · Single · in your
   library"). The heading's count is every row listed ("74 · 7 yours"). Play and Shuffle still play only what you have.
+  With Albums in **Most Played** order (from Last.fm), a single titled like one of their albums has no plays on its
+  line and sits after the albums that have some; the album keeps its plays.
 - **1066 Off and on again.** (Needs a phone.) **Not done yet.** Tap it off: the singles leave, nothing else moves.
   On again: they're back at once, with no "Loading". Go to another artist: Singles & EPs is off there. Back to AC/DC:
   it's on, as you left it.
@@ -11084,12 +11090,15 @@ in with **Get albums**. **Not verified anywhere yet.**
   it is. At the largest text size the two buttons stack rather than being cut off.
 - **1069 The Mac.** (Mac only.) **Not done yet.** On AC/DC's page the toolbar reads Studio Only | Everything, then a
   **Singles & EPs** checkbox, unticked - and still there in a narrow window, where the managers' buttons fold into the
-  •••. The table has **Type** after Year: "Album" for each album, blank for an album of yours MusicBrainz doesn't
+  •••. They fold sooner than before: in a window from about 1043 to 1158 points wide (the sidebar at its usual
+  width, no side panel) Artist Images…, Move Albums… and Which artist is this? are in the ••• where they used to
+  show. The table has **Type** after Year: "Album" for each album, blank for an album of yours MusicBrainz doesn't
   list. Tick it: singles come in, Type says "Single", "EP"…; the status bar says "16 albums", "58 singles and EPs" and
   the in-your-library count of every row; the band's chips count every row. Click Type's heading: sorted A to Z,
   blanks last; again, Z to A, blanks still last. Make the window as narrow as it goes, with Albums in Most played
   order: a row's plays at the end of In Your Library may be cut short (hover for them whole) - hide Type and they fit.
-  Note what gives, and with the side panel open whether the chip itself is cut.
+  Open the side panel too: "In the collection" is cut at its column's edge, never drawn on toward Play. Note what
+  gives.
 - **1070 Columns kept from before.** (Mac only.) **Not done yet.** On a Mac that had the artist table's columns
   resized or one hidden before this version: after updating, Type is there after Year, about as wide as "Live album",
   and your widths and hidden column are as you left them. Hide Type from the header's right-click and open another
@@ -11097,6 +11106,8 @@ in with **Get albums**. **Not verified anywhere yet.**
 - **1071 Trouble.** (A phone, and the Mac.) **Not done yet.** If you have a deadwax older than 2.1.79 (or with
   MusicBrainz away), turn Singles & EPs on: your albums and theirs stay as they were, and under them "Their singles and
   EPs can't be shown right now - try again in a few minutes." with **Try Again**, which asks for the singles alone.
+  If the albums can't be shown too, their own **Try Again** asks for the albums alone: the singles' words stay until
+  their own is tapped, or the page is pulled down. On Search's page for an artist the two Try Agains are one size.
 - **1072 VoiceOver, and both phones.** (The phones, then the Mac.) **Not done yet.** VoiceOver reads the strip's
   "Singles & EPs" as a switch, off or on, outside "Which of their albums"; the heading as "74 albums, singles and EPs,
   7 yours"; a single's row as "Realize, 2020 · Single · not in your library". On the Mac, the checkbox as "Singles &

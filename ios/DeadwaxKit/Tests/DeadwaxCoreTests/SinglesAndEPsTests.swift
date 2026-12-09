@@ -308,15 +308,46 @@ import Testing
 
     // MARK: Most played
 
-    @Test func aSingleWithNoPlaysSortsAfterThoseWithSome() {
+    static let lastfm = [LastfmAlbum(title: "Dummy", mbid: nil, plays: 900, counted: .plays),
+                         LastfmAlbum(title: "Roseland EP", mbid: nil, plays: 10, counted: .plays),
+                         LastfmAlbum(title: "Dummy", mbid: "dddddddd-0000-4000-8000-000000000041", plays: 7,
+                                     counted: .plays)]
+
+    /// (A2's fix round, App Design's ruling) A single titled as an album has none of the album's plays - no number is
+    /// the honest answer - and sorts with the rows that have none; the album keeps them.
+    @Test func aSingleTitledAsAnAlbumHasNoneOfItsPlays() {
         let rows: [ArtistJoin.Row] = [Self.theirs(Self.realize, single: true), Self.theirs(Self.dummySingle, single: true),
                                       Self.theirs(Self.dummy, single: false), Self.theirs(Self.liveEp, single: true)]
-        let plays = AlbumPlays.of(rows, lastfm: [LastfmAlbum(title: "Dummy", mbid: nil, plays: 900, counted: .plays),
-                                                 LastfmAlbum(title: "Roseland EP", mbid: nil, plays: 10, counted: .plays)],
-                                  albums: [])
-        let ordered = AlbumPlays.ordered(rows, plays: plays)
-        // the played first, most first (Dummy's two rows fold together - each its largest); Realize, unplayed, last
-        #expect(ordered.map(\.key).last == "group:\(Self.realize.id)")
-        #expect(ordered.prefix(3).allSatisfy { plays[$0.key] != nil })
+        let plays = AlbumPlays.of(rows, lastfm: Self.lastfm, albums: [])
+        // Dummy the album's 900, the Roseland EP its own (no album has its title); the Dummy single and Realize none
+        #expect(plays == ["group:\(Self.dummy.id)": 900, "group:\(Self.liveEp.id)": 10])
+        #expect(AlbumPlays.ordered(rows, plays: plays).map(\.key)
+                == [Self.dummy, Self.liveEp, Self.realize, Self.dummySingle].map { "group:\($0.id)" })
+    }
+
+    @Test func theRuleIsJudgedOnTheRowsGiven() {
+        let liveSingle = Self.group(43, "dummy", "1995", "Single", ["Live"])
+        #expect(SearchAlbums.kind(liveSingle) == "Live single" && SearchAlbums.kind(Self.liveEp) == "Live ep")
+        // a Live single folds to the album's title: none of its plays; two singles of a title no album has keep theirs
+        let roseland = Self.group(44, "Roseland EP", "1999", "EP")
+        let rows: [ArtistJoin.Row] = [Self.theirs(Self.dummy, single: false), Self.theirs(liveSingle, single: true),
+                                      Self.theirs(Self.liveEp, single: true), Self.theirs(roseland, single: true)]
+        #expect(AlbumPlays.of(rows, lastfm: Self.lastfm, albums: [])
+                == ["group:\(Self.dummy.id)": 900, "group:\(Self.liveEp.id)": 10, "group:\(roseland.id)": 10])
+        // the albums' answer out: no album in hand, so the Dummy single takes its title's plays
+        #expect(AlbumPlays.of([Self.theirs(Self.dummySingle, single: true)], lastfm: Self.lastfm, albums: [])
+                == ["group:\(Self.dummySingle.id)": 900])
+        // an album of yours no group claims counts as an album: the Dummy single beside it has none, it has 900
+        let rip = ArtistPage.Row(key: "album:rip", title: "Dummy", year: "1994", albumId: "rip", coverArt: nil, yours: true)
+        #expect(AlbumPlays.of([.yours(rip), Self.theirs(Self.dummySingle, single: true)], lastfm: Self.lastfm, albums: [])
+                == ["album:rip": 900])
+        // a single of yours: by its release's id first (Last.fm's 7 for it), else - beside the album - none
+        let mine = ArtistPage.Row(key: "album:s1", title: "Dummy", year: "1994", albumId: "s1", coverArt: nil, yours: true,
+                                  type: "Single", single: true)
+        let tagged = [Album(id: "s1", name: "Dummy", musicBrainzId: "dddddddd-0000-4000-8000-000000000041")]
+        let both: [ArtistJoin.Row] = [.yours(mine), Self.theirs(Self.dummy, single: false)]
+        #expect(AlbumPlays.of(both, lastfm: Self.lastfm, albums: tagged)
+                == ["album:s1": 7, "group:\(Self.dummy.id)": 900])
+        #expect(AlbumPlays.of(both, lastfm: Self.lastfm, albums: []) == ["group:\(Self.dummy.id)": 900])
     }
 }

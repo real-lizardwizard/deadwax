@@ -441,6 +441,15 @@ def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
     for page in (opening - sidebar, smallest - sidebar):
         assert chip + 2 * 10 <= (page - sum(every)) / 2, page
     assert (narrowest - sum(every)) / 2 < chip + 2 * 10
+    #? (Singles & EPs' fix round, App Design's ruling) ...where the chip - whole by its own `.fixedSize()` - is CUT at its
+    #? cell's edge (the column less its 10 either side), not drawn on toward Play: the page's cell takes the whole width
+    #? MacColumnList offers it and clips there (no diff in MacColumnList or DWChip). At 589 the collection's chip shows
+    #? 86.5 of its 105.1 - before, it ran 8.6 past its column
+    cell = flat(body(mac, "private func cell(_ row: ArtistJoin.Row"))
+    assert "case 4: inYourLibrary(row) .frame(maxWidth: .infinity, alignment: .leading) .clipped() default:" in cell
+    assert ".lineLimit(1) .fixedSize()" in flat(bare(source("Look/DWChip.swift")))
+    shown = (narrowest - sum(every)) / 2 - 2 * 10
+    assert (round(shown, 1), round(chip, 1), round(chip - (shown + 10), 1)) == (86.5, 105.1, 8.6)
     # the buttons column: Play (its glyph and 4) and Open, 6 apart, at .btn.sm's 12 with 8 either side - or Get, or
     # Open - in its 10 either side
     # (the chip's words: Whose.heldLabel's, its phrases capitalised)
@@ -526,10 +535,21 @@ def test_the_macs_toolbar_folds_to_every_page():
         "tools": button(images) + button(move) + button(who) + 2 * 6 + 6 + button("Pinned"),
         "more": button("•••"),
     }
+    #? (Singles & EPs' fix round) and the Singles & EPs checkbox after the switch, in both fits: 6 more before it, its
+    #? box (DWCheckMark's 13), 6, and its words at the field's 13 - read from the page and the checkbox
+    singles_words = re.search(r'public static let singlesAndEPs = "([^"]+)"', core("MBArtist.swift")).group(1)
+    checkbox = flat(bare(source("Look/DWCheckbox.swift")))
+    assert "private static let macBox: CGFloat = 13" in checkbox and "HStack(spacing: 6) { DWCheckMark(on: on)" in checkbox
+    assert "case .field: return .base" in source("Shared/Typeface.swift")
+    tools = flat(body(flat(bare(source(MAC_PAGE))), "@ViewBuilder private func tools(_ fit: Fit) -> some View {"))
+    assert ("DWCheckbox(words: ArtistPageFacts.Words.singlesAndEPs.titled, on: Binding(get: { theirs.singlesOn }, "
+            "set: { (_: Bool) -> Void in desk.singles() })) .fixedSize() .padding(.leading, 6)") in tools
+    parts["singles"] = 6 + 13 + 6 + fonts.words(singles_words, 13, "regular")
 
-    def toolbar(folded: bool) -> float:
-        drawn = [parts["play"], parts["shuffle"], parts["groove"], parts["segments"],
-                 parts["more"] if folded else parts["tools"]]
+    def toolbar(folded: bool, singles: bool = True) -> float:
+        drawn = [parts["play"], parts["shuffle"], parts["groove"], parts["segments"]] + ([parts["singles"]] if singles
+                                                                                        else [])
+        drawn += [parts["more"] if folded else parts["tools"]]
         return sum(drawn) + 6 * (len(drawn) - 1) + 2 * 12
 
     look, frame = core("MacLook.swift"), core("MacFrame.swift")
@@ -539,6 +559,10 @@ def test_the_macs_toolbar_folds_to_every_page():
     # as drawn in a window as it opens; folded beside a side panel's column - every control in reach on each
     assert toolbar(False) <= opening - sidebar, toolbar(False)
     assert toolbar(True) <= column - sidebar - max(dock, web) - 1, toolbar(True)
+    #? the checkbox's 115: the whole toolbar wants 938 where it wanted 823, so the managers' three fold into the ••• in
+    #? windows from about 1043 to 1158 (the sidebar's 220 beside it, no side panel) where they used to show
+    assert (round(toolbar(False)), round(toolbar(True)), round(toolbar(False, singles=False))) == (938, 521, 823)
+    assert (round(toolbar(False, singles=False) + sidebar), round(toolbar(False) + sidebar)) == (1043, 1158)
     mac = flat(bare(source(MAC_PAGE)))
     assert ("case .folded: if desk.offered.any || pinTarget != nil { Menu { toolItems } label: { Image(systemName: \" \") }"
             ) in mac

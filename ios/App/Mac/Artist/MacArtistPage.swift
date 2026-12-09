@@ -1043,19 +1043,12 @@ struct MacArtistPage: View {
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t2)
             case 4:
-                // (A2) in Most played order, its plays at the cell's end - kept whole while the format gives way
-                if let plays = desk.plays[row.key] {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        held(row)
-                        Text(plays)
-                            .font(Typeface.Mac.mono(.small))
-                            .foregroundStyle(DWPalette.t2)
-                            .layoutPriority(1)
-                            .help(plays)
-                    }
-                } else {
-                    held(row)
-                }
+                inYourLibrary(row)
+                    // (Singles & EPs' fix round) the cell's whole width, and nothing past it: a chip wider than its
+                    // column (the collection's, beside a side panel with Type shown) is cut at the column's padding,
+                    // never drawn on toward Play - DWChip keeps its words whole (`.fixedSize()`)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .clipped()
             default:
                 buttons(row)
             }
@@ -1086,6 +1079,23 @@ struct MacArtistPage: View {
         guard case .yours(let mine) = row else { return "" }
         let album = desk.model.answer?.album.first { (album: Album) -> Bool in album.id == mine.albumId }
         return ArtistTotals.number(album?.songCount)
+    }
+
+    /// The In your library cell: whether the library holds it - and (A2) in Most played order its plays at the cell's
+    /// end, kept whole while the format gives way.
+    @ViewBuilder private func inYourLibrary(_ row: ArtistJoin.Row) -> some View {
+        if let plays = desk.plays[row.key] {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                held(row)
+                Text(plays)
+                    .font(Typeface.Mac.mono(.small))
+                    .foregroundStyle(DWPalette.t2)
+                    .layoutPriority(1)
+                    .help(plays)
+            }
+        } else {
+            held(row)
+        }
     }
 
     /// In your library: whose it is in a chip, with its format (its songs in hand) or its pressings - or "not in your

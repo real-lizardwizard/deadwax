@@ -31,7 +31,7 @@
  *              Mac's Type). (A2, 9 Dec) And artistRows(held, groups, index, more) with their singles and EPs: the
  *              name rule both ways, the albums' answer out (null), a title both lists hold, a held single tied by its
  *              folder, the two cases 2.1.79's review found, a title two albums share, and 12 seeded - each claimed
- *              row with the album it opens
+ *              row with every album of yours it claims (the fix round: not only the one it opens - claimedAlbums)
  *   mbids      artistMbid over an artist's answer and the library's folders: their own id, the folders agreeing or
  *              not, a collaboration, by name, none
  *
@@ -496,10 +496,38 @@ const J_FOLDERS = [
   shelf('Portishead/Zebra', 'Portishead', 'Zebra', { release_mbid: rid(13) }),
 ]
 
+/** (A2's fix round) Every album of yours a claimed row claims, in its order, by the web's own walk: artistRows says
+ *  only the first (the row's albumId); with that one taken out of the albums it says the next, until it says none. One
+ *  the full walk draws as a row of its own is passed over and taken out too: another Navidrome album of a release the
+ *  row claims, which the release's first album hid from it (artistRows' byRelease keeps a release's first) - never one
+ *  it claims by name, a release it claims being tied to its group. No album is any two rows' - else this throws. */
+function claimedAlbums(rows, held, groups, index, more) {
+  const drawn = new Set(rows.map((row) => row.albumId).filter((id) => id))
+  const found = new Map()
+  for (const row of rows.filter((each) => each.group && each.albumId)) {
+    const ids = [row.albumId]
+    let rest = held.filter((album) => album.id !== row.albumId)
+    for (;;) {
+      const next = A.artistRows(rest, groups, index, more).find((each) => each.key === row.key)?.albumId
+      if (!next) break
+      rest = rest.filter((album) => album.id !== next)
+      if (drawn.has(next)) continue
+      if ([...found.values()].some((other) => other.includes(next))) {
+        throw new Error(`${row.key}: ${next} is another row's`)
+      }
+      ids.push(next)
+    }
+    found.set(row.key, ids)
+  }
+  return found
+}
+
 /** One case: the web's rows for the albums, the groups and the folders - the groups an album of yours claims, and
  *  the rest as the page draws them (artistRows' rows with a group and no album of Navidrome's), in its order. */
 function joinedCase(name, held, groups, folders, more = null) {
-  const rows = A.artistRows(held, groups, folders ? owned.buildOwnedIndex(folders) : null, more)
+  const index = folders ? owned.buildOwnedIndex(folders) : null
+  const rows = A.artistRows(held, groups, index, more)
+  const albums = claimedAlbums(rows, held, groups, index, more)
   return {
     name,
     held,
@@ -508,10 +536,10 @@ function joinedCase(name, held, groups, folders, more = null) {
     //? (A2) their singles and EPs - null with the switch off, or its answer not in
     more,
     claimed: rows.filter((row) => row.group && row.albumId).map((row) => row.key),
-    //? (A2) each claimed row with the album of yours it opens (the first it claims) and what it is: the phone's row of
-    //? that album says the kind (rowLine's), and the Mac's Type the group's kind whole (groupKind)
+    //? (A2) each claimed row with the albums of yours it claims - (its fix round) every one, the one it opens first -
+    //? and what it is: the phone's row of each says the kind (rowLine's), and the Mac's Type the group's kind whole
     claimedRows: rows.filter((row) => row.group && row.albumId).map((row) => ({
-      key: row.key, albumId: row.albumId, kind: row.kind, type: R.groupKind(row.group),
+      key: row.key, albumIds: albums.get(row.key), kind: row.kind, type: R.groupKind(row.group),
     })),
     theirs: rows.filter((row) => row.group && !row.albumId).map((row) => ({
       key: row.key, title: row.title, year: row.year, held: row.held, yours: row.yours ?? null, editions: row.editions,

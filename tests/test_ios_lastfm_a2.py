@@ -179,10 +179,12 @@ def test_the_rows_are_the_order_drawn_with_their_plays():
     # reads of the row
     mac = code(MAC_PAGE)
     cell = body(mac, "private func cell(_ row: ArtistJoin.Row")
-    #? (9 Dec, Singles & EPs) In your library is the cell's fifth column (case 4) since Type came after Year
-    assert ("case 4: if let plays = desk.plays[row.key] { HStack(alignment: .firstTextBaseline, spacing: 8) { held(row) "
+    #? (9 Dec, Singles & EPs) In your library is the cell's fifth column (case 4) since Type came after Year - and (its
+    #? fix round) drawn by `inYourLibrary`, clipped to the cell (tests/test_ios_artist_look.py)
+    assert "case 4: inYourLibrary(row)" in cell
+    assert ("if let plays = desk.plays[row.key] { HStack(alignment: .firstTextBaseline, spacing: 8) { held(row) "
             "Text(plays) .font(Typeface.Mac.mono(.small)) .foregroundStyle(DWPalette.t2) .layoutPriority(1) "
-            ".help(plays) } } else { held(row) } default:") in cell
+            ".help(plays) } } else { held(row) }") in body(mac, "@ViewBuilder private func inYourLibrary(")
     voice = body(mac, "private func voice(_ row: ArtistJoin.Row) -> MacRowVoice {")
     assert ("let spoken = ArtistPageFacts.spoken(row, personal: desk.personal, format: format) let label = "
             'desk.plays[row.key].map { (plays: String) -> String in "\\(spoken) \\(plays)" } ?? spoken return '
