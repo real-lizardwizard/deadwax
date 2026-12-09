@@ -1,4 +1,5 @@
 #if canImport(AVFAudio)
+import Accelerate
 import AVFAudio
 import AudioToolbox
 import CAllocHook
@@ -227,7 +228,11 @@ func allocations(_ body: (_ pause: (() -> Void) -> Void) throws -> Void) rethrow
     /// output pulls it. So the framework asks the added getter for the block, wraps it in its own render, and hands it
     /// its own pull block (a heap block: Swift's _Block_copy of it is a count, not a copy). 1,000 blocks of 512, every
     /// 100th 4,096 - passing through, a crossfade in, filtering, another crossfade, Off - and beside it the same run
-    /// with no unit at all: not one allocation or free on the rendering thread in either.
+    /// with no unit at all: not one allocation or free on the rendering thread in either. "It plays" is judged with no
+    /// unit on the loudest of the 1,000 counted blocks, with the unit on the last block as before; each case's line
+    /// says how many counted blocks were silent and the first and last of them (the runner rendered a silent last
+    /// block with no unit on 3 and 8 Dec - notes/ios.md "On the runner: the framework's own player rendered a silent
+    /// last block (3 and 8 Dec)").
     @Test func theFrameworksOwnRenderAllocatesNothing() throws {
         EQUnit.register()
         let rate = 48_000.0
@@ -286,26 +291,61 @@ func allocations(_ body: (_ pause: (() -> Void) -> Void) throws -> Void) rethrow
                 }
                 results.append(render(AVAudioFrameCount(frames), list.unsafeMutablePointer, &error))
             }
-            // the player's and the engine's first touches, outside the count
+            /// The largest sample a block wrote: the `frames` it rendered of both channels, not the storage's 4,096 (a
+            /// block of 512 leaves the rest as an earlier block of 4,096 wrote it). vDSP's, a plain C call: a loop of
+            /// Swift's generic max and abs, unoptimised in the debug build - the step that failed on the runner - made
+            /// about one allocation a sample in the count (1.1 million), so that step's run would no longer be the one
+            /// it was.
+            func blockPeak(_ frames: Int) -> Float {
+                var left: Float = 0, right: Float = 0
+                vDSP_maxmgv(storage, 1, &left, vDSP_Length(frames))
+                vDSP_maxmgv(storage + 4_096, 1, &right, vDSP_Length(frames))
+                return left > right ? left : right
+            }
+            // Each counted block judged as it is rendered, numbered from 0 in the 1,000 counted (so 99, 199 ... 999
+            // are the blocks of 4,096). Kept in scalars on this stack, not appended anywhere and no words made: the
+            // count below must have nothing of this in it, or the release build's zero would be this test's own.
+            // Silent is a block whose largest sample is under 2^-24 (-144 dBFS), half a 24-bit step, so 0 once rounded
+            // to 24 bits or 16: a residue of rounding or denormals counts as silence, while the tone (0.25, no fade,
+            // 4.7 cycles in a block of 512) reaches about 0.25 in every block that plays it.
+            let silence: Float = 0x1p-24
+            var loudest: Float = 0
+            var silent = 0, firstSilent = -1, lastSilent = -1
+            // the player's and the engine's first touches, outside the count, and vDSP's
             for _ in 0..<50 { block(512) }
+            _ = blockPeak(512)
             let counted = allocations { (pause: (() -> Void) -> Void) -> Void in
                 for i in 0..<1_000 {
                     if withUnit, let bank = schedule[i] { pause { host.publish(bank) } }
-                    block(i % 100 == 99 ? 4_096 : 512)
+                    let frames = i % 100 == 99 ? 4_096 : 512
+                    block(frames)
+                    let largest = blockPeak(frames)
+                    loudest = max(loudest, largest)
+                    if largest < silence {
+                        silent += 1
+                        if firstSilent < 0 { firstSilent = i }
+                        lastSilent = i
+                    }
                 }
             }
             let peak = (0..<4_096).reduce(Float(0)) { max($0, abs(storage[$1])) }
             let status = host.status()
+            func at(_ number: Int) -> String { number < 0 ? "none" : "block \(number)" }
             print("EQ allocations through AVAudioEngine's real-time render, \(withUnit ? "the unit in the graph" : "no unit"): "
                   + "1,050 blocks, \(counted.map { "\($0.made) allocations and \($0.freed) frees" } ?? "not counted") "
-                  + "in the 1,000 counted; peak \(peak)"
+                  + "in the 1,000 counted; peak \(peak) (the last block's), the loudest block's \(loudest); "
+                  + "\(silent) of the 1,000 silent, the first \(at(firstSilent)), the last \(at(lastSilent))"
                   + (withUnit ? "; the render block asked for \(status.renderBlockAsked) times; \(describe(status))" : ""))
             #expect(results.allSatisfy { $0 == .success } && error == noErr)
-            #expect(peak > 0.1, "it plays")
             if withUnit {
+                #expect(peak > 0.1, "it plays")
                 // the framework took the block from the added getter, and every block went through it
                 #expect(status.renderBlockAsked >= 1 && status.blocks == 1_050)
                 #expect(status.crossfades == 3 && status.mode == .passing, "\(describe(status))")
+            } else {
+                // the framework's own player alone, judged over the whole run: on the runner it twice rendered a
+                // silent last block (3 and 8 Dec), and played at 0.25 on each re-run
+                #expect(loudest > 0.1, "it plays")
             }
             #if !DEBUG
             if let counted {
