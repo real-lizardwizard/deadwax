@@ -1473,6 +1473,9 @@ export function App() {
         refresh={artistRefreshes.get(page.id) ?? 0}
         onMoved={artistMoved}
         onDrawn={(all) => artistDrawn(scrollKey({ tab, page }), all)}
+        //? (2.1.80) the page's search: a found song's album opened as Search opens it, and a song of yours' menu
+        onOpenSongAlbum={openSongAlbum}
+        onQueueMenu={openQueueMenu}
       />
     )
     return page.id.startsWith(MB_PREFIX) ? artist : (

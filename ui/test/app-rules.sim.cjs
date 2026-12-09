@@ -1203,7 +1203,18 @@ console.log('\nsong search (2.0.0-player.53): Songs on MusicBrainz, and the albu
     [/export const KINDS: readonly Kind\[\] = \['artists', 'albums', 'songs'\]/.test(code(read('lib/searchList.ts'))), /for \(const kind of KINDS\) \{\s*const drawnRows = sectionRows\(/.test(search),
       /aria-labelledby="app-search-top"[\s\S]*?sections\.map\(\(section\) => \{/.test(search), /aria-labelledby=\{sectionId\(section\.kind\)\}/.test(search)],
     [true, true, true, true])
-  const openSongAlbum = /function openSongAlbum\(song: FoundSong, album: SongAlbum\) \{([\s\S]*?)\n  \}/.exec(search)?.[1] ?? ''
+  //? (2.1.80) what a song's row does lives in app/songDoors.ts - Search's own code moved whole, so the artist page's search
+  //? opens and gets a song by it too: Search hands over its own latestOnly and doors, and keeps none of the logic
+  const doors = code(read('app/songDoors.ts'))
+  const openSongAlbum = /export function openSongAlbum\(doors: SongDoors, song: FoundSong, album: SongAlbum\): void \{([\s\S]*?)\n\}/.exec(doors)?.[1] ?? ''
+  check('(2.1.80) Search opens a song\'s album, and gets one, through app/songDoors.ts - with its own held rows\' and Get chip\'s latestOnly; that file plays nothing and keeps no state',
+    [/function openSongAlbum\(song: FoundSong, album: SongAlbum\) \{\s*openSongAlbumFrom\(\{ index: owned\?\.index \?\? null, evidence, heldRequests, setOpening, onOpenAlbum, onOpenSongAlbum \}, song, album\)\s*\}/.test(search),
+      /const getSong = \(song: FoundSong, album: SongAlbum, event: MouseEvent\) =>\s*getSongAlbum\(\{ getRequests, setResolving, onGet, onOpenSongAlbum \}, song, album, event\)/.test(search),
+      /import \{ getSongAlbum, openSongAlbum as openSongAlbumFrom \} from '\.\/songDoors'/.test(search),
+      /const \{ index, evidence, heldRequests, setOpening, onOpenAlbum, onOpenSongAlbum \} = doors/.test(openSongAlbum),
+      actionsIn(doors), /useState|useRef|useEffect|useMemo|latestOnly\(/.test(doors),
+      /const opener = takeOpener\(event\)\s*const request = getRequests\.begin\(\)/.test(doors), /if \(!request\.current\(\)\) return\s*setResolving\(null\)\s*const get = songGet\(album, album\.recordings, pressings\)\s*if \(get\) onGet\(get, opener\)\s*else onOpenSongAlbum\(/.test(doors)],
+    [true, true, true, true, [], false, true, true])
   check('a song\'s album you have opens the album you have, through the held rows\' latestOnly (called off as the box changes); else its page, with the song\'s recordings',
     [/const releases = songAlbumHeldReleases\(index, album, song, evidence\)/.test(openSongAlbum),
       /const yours = \(releases: readonly string\[\], request = heldRequests\.begin\(\)\) => \{\s*setOpening\(key\)/.test(openSongAlbum),
@@ -1384,8 +1395,36 @@ console.log('\nArtists and the id bridge: Play from the tap with every album in 
       /const browse = \(again = false\) => ask\('album', discKey, discRequests, setDiscography, again\)/.test(page),
       /const browseMore = \(again = false\) => ask\(SINGLES_KINDS, moreKey, moreRequests, setMore, again\)/.test(page),
       /const request = requests\.begin\(\)/.test(ask), (ask.match(/if \(!request\.current\(\)/g) ?? []).length,
-      /getDiscography\(mbid, studioOnly, request\.signal, kinds\)/.test(ask), (page.match(/getDiscography\(/g) ?? []).length],
-    [[true, true], true, true, true, 2, true, 1])
+      //? (2.1.80) Studio only as the page has it - or off, for the page's search (ask's last argument)
+      /getDiscography\(mbid, studio, request\.signal, kinds\)/.test(ask), /again: boolean, studio = studioOnly\) \{/.test(ask), (page.match(/getDiscography\(/g) ?? []).length],
+    [[true, true], true, true, true, 2, true, true, 1])
+  //? (2.1.80) THE PAGE'S SEARCH (notes/app-artists-pins.md "Search on the artist page"): four fetches more, each through a
+  //? latestOnly() of its own - both of MusicBrainz's lists with Studio only OFF (the same ask(), into the same kept
+  //? answers), the library's songs, MusicBrainz's songs
+  const finds = ['wideRequests', 'wideMoreRequests', 'yoursRequests', 'songRequests']
+  check('(2.1.80) the page\'s search: each of its four fetches through a latestOnly() of its own - all of theirs by the page\'s own ask() with Studio only off',
+    [finds.map((name) => new RegExp(`const ${name} = useMemo\\(latestOnly, \\[\\]\\)`).test(page)),
+      /const browseWide = \(again = false\) => ask\('album', wideKey, wideRequests, setWide, again, false\)/.test(page),
+      /const browseWideMore = \(again = false\) => ask\(SINGLES_KINDS, wideMoreKey, wideMoreRequests, setWideMore, again, false\)/.test(page),
+      /const wideKey = mbid \? `\$\{mbid\}\|false` : null\s*const wideMoreKey = mbid \? `\$\{mbid\}\|false\|\$\{SINGLES_KINDS\}` : null/.test(page),
+      /const request = yoursRequests\.begin\(\)\s*putYours\(\{ state: 'asking', text, songs: \[\] \}\)\s*searchLibrary\(text, request\.signal, \{ counts: CHIP_LIBRARY_COUNTS\.songs \}\)\.then\(\s*\(answer\) => \{\s*if \(!request\.current\(\)\) return/.test(page),
+      /const request = songRequests\.begin\(\)[\s\S]{0,400}?keptOr\(searchSongsPath\(query, SONG_SEARCH_LIMIT\), \(\) => searchSongs\(query, SONG_SEARCH_LIMIT, request\.signal\)\)\.then\(\s*\(found\) => \{\s*if \(request\.current\(\)\) takeSongs\(text, query, found\.answer\)/.test(page),
+      (page.match(/searchLibrary\(/g) ?? []).length, (page.match(/searchSongs\(/g) ?? []).length],
+    [[true, true, true, true], true, true, true, true, true, 1, 1])
+  check('...the question is lib/searchQuery.ts\'s artistSongQuery (their id and the words), asked as Search asks: the pause, the least to ask, Enter at once and whole',
+    [/const query = artistSongQuery\(mbid, find\)/.test(page), /const query = artistSongQuery\(mbid, find, true\)/.test(page),
+      /else if \(asksMusicBrainzBySettling\(text\)\) \{\s*songTimer\.current = setTimeout\(\(\) => \{\s*songTimer\.current = null\s*askSongs\(text, query\)\s*\}, MUSICBRAINZ_SETTLE_MS\)/.test(page),
+      /const forYours = setTimeout\(\(\) => askYours\(text\), LIBRARY_SETTLE_MS\)/.test(page), /maxLength=\{SEARCH_MAX_CHARS\}/.test(page)],
+    [true, true, true, true, true])
+  check('...a found song is drawn by Search\'s own rows and opened and got by Search\'s own code (app/songDoors.ts), through the page\'s row and chip latestOnly - and a song of yours opens its album: nothing here plays',
+    [/songRows\.map\(\(row, at\) => sectionRow\(row, songContext, SONG_IDS_FROM \+ at\)\)/.test(page),
+      /openSongAlbum\(\{ index, evidence, heldRequests: openRequests, setOpening, onOpenAlbum: openFoundAlbum, onOpenSongAlbum: openFoundSongAlbum \}, song, album\)/.test(page),
+      /getSongAlbum\(\{\s*getRequests, setResolving, onOpenSongAlbum: openFoundSongAlbum,/.test(page),
+      /ready: NONE_READY,/.test(page) && /const NONE_READY: ReadonlyMap<string, AlbumWithSongs> = new Map\(\)/.test(page),
+      /onPlay: \(song: Song\) => \{\s*if \(song\.albumId\) onOpenAlbum\(\{ id: song\.albumId,/.test(page),
+      /const openFoundAlbum = \(album: Album\) => \{\s*if \(showing\.current\) onOpenAlbum\(album\)\s*\}/.test(page),
+      /onOpenSongAlbum=\{openSongAlbum\}\s*onQueueMenu=\{openQueueMenu\}\s*\/>\s*\)\s*return page\.id\.startsWith\(MB_PREFIX\) \? artist/.test(code(read('app/App.tsx')))],
+    [true, true, true, true, true, true, true])
   check('a row\'s Get and a row\'s bridge: the opener taken in the tap, both lookups called off when the page stops being what shows - and a late answer opens nothing',
     [/const opener = takeOpener\(event\)\s*const request = getRequests\.begin\(\)/.test(page),
       /if \(!shown\) \{\s*getRequests\.supersede\(\)\s*setResolving\(null\)\s*openRequests\.supersede\(\)\s*setOpening\(null\)/.test(page),

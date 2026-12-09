@@ -314,6 +314,9 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    lib/needsLook.ts and its count app/useQueueSummary.ts - see "Needs a look".
                    app/Description.tsx (with app/useDescription.ts and lib/describe.ts) is the artist's
                    and the album's description - see "Descriptions on the artist and album pages".
+                   The artist page (app/ArtistPage.tsx) has Singles & EPs beside Studio only (2.1.79) and
+                   a search of its own (2.1.80): its rules lib/artistPage.ts and lib/searchQuery.ts's
+                   artistSongQuery - notes/app-artists-pins.md.
                    app/ArtistPanel.tsx is the artist page's managing on both frames (Artist
                    images…, Move albums to …, Which artist is this?), its rules and the page's
                    In your library and full facts lib/artistManage.ts - see "The artist page, as
@@ -329,7 +332,8 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    its rows app/SearchRows.tsx (stateless functions, no player action), its kept
                    MusicBrainz answers app/searchAnswers.ts - see "Search like Apple Music". Its
                    Songs section groups a recording search's takes into songs with lib/songs.ts -
-                   see "Song search (2.0.0-player.53)".
+                   see "Song search (2.0.0-player.53)". app/songDoors.ts holds a MusicBrainz song's two doors
+                   (its album opened, its Get) - Search's own code, used by the artist page's search too.
                    lib/upNext.ts is PURE - Up Next's account of the queue beside the engine's
                    { tracks, index }: Play Next/Last, moves, Shuffle, Repeat unrolled into it;
                    History (the songs behind the one playing) and a row's tap that drops nothing

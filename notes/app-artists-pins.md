@@ -1166,3 +1166,145 @@ browse directly, not through deadwax); seen in a browser (the sim renders the co
 no page was opened);
 how the two chips sit beside "Albums" on a screen under about 340 px wide (by the CSS they wrap, which there makes
 the head a chip taller once the artist's id is known); a real artist with more than 500 singles and EPs.
+
+### Search on the artist page (2.1.80)
+
+James (7 Dec): "a search on the artist page so it will only return results from that artist"; what it looks through
+(8 Dec): "albums and songs". The plan is deadwax-plans/artist-search-singles.md, Part 2, slice A3 (the web); the same
+in the iPhone and Mac app follows on `ios`. Nothing on the server changed: the albums are the page's own browse,
+the songs are `/search_musicbrainz/songs` with a new question, and yours are `/navidrome/search`.
+
+**What it is.** A box on `app/ArtistPage.tsx`, above the Albums list, on both frames, there from the first frame
+(Search's own field, `.app-search-field`, in a form of the page's, `.app-artist-find` - Search's form is hidden on
+the desktop frame, whose top bar has the field). With words in it the Albums list gives way to two sections, Albums
+and Songs, all of it this artist's; the two switches step aside (they say what the page lists, and the search looks
+through all of theirs) and are back as they were when the box is emptied. No Artists section and no Top results.
+
+**Albums** - filtered on the device.
+- The first word typed asks the two lists the search needs with Studio only OFF: `<mbid>|false` and
+  `<mbid>|false|single,ep`. They go through the page's own `ask()` (which now takes `studio` as a last argument,
+  defaulting to the switch) into the page's own kept answers, so a list already in hand costs nothing, and Studio
+  only turned off afterwards asks MusicBrainz nothing. Each has a latestOnly of its own (`wideRequests`,
+  `wideMoreRequests`). They are not called off as the box empties: an answer still out is kept as it lands.
+- The rows are `artistRows(held, all albums, index, all singles and EPs)` - until a list answers, the list the page
+  itself holds - filtered by `rowsCalled`, and drawn by the page's own row (`albumRow`, the markup the Albums list
+  draws with: same open, same Get, same held marks), each saying what it is.
+- **Drawn at once** with what is in hand, so what you have is there before MusicBrainz answers; a row a list brings
+  later for the SAME words goes under the rows already drawn (`rowsInPlace`, by `rowPlace`), so nothing under a
+  finger moves. New words lay the list out afresh in the page's order (newest first). "Searching their albums…" is
+  under the rows while a list is out.
+- A list MusicBrainz couldn't give is said for itself with Try again ("Their other albums can't be searched right
+  now", "Their singles and EPs can't be searched right now") and is never "nothing found"; "No albums, singles or EPs
+  of theirs for …" is said only when both lists were looked through; a list cut at 500 is said ("Only their first
+  500 albums are searched."), beside a miss too.
+
+**Songs** - yours first, then MusicBrainz's.
+- Yours: `searchLibrary(text, …, { counts: CHIP_LIBRARY_COUNTS.songs })`, as Search's Songs asks it,
+  `LIBRARY_SETTLE_MS` after typing stops, kept to the artist by `songsBy` (Navidrome's artist id when the song says
+  one, else the folded name). Not filtered by title again: the library's search matched the words its own way.
+- Theirs: `artistSongQuery(mbid, text)` through `searchSongs`, one page (`SONG_SEARCH_LIMIT`), `MUSICBRAINZ_SETTLE_MS`
+  after typing stops with `MUSICBRAINZ_MIN_CHARS` or more; Enter asks at once with the last word whole. Answers are
+  kept in `app/searchAnswers.ts` by the address asked, and a kept one is taken with no request. Below three
+  characters and not asked by Enter, MusicBrainz's rows are dropped and a line says to type more or press Search.
+- Grouped by `groupSongs`, deduped against yours by `newSongs`, drawn by Search's own rows (`sectionRow` from
+  `app/SearchRows.tsx`, with a `RowContext` the page builds; ids start at 10 000 so a disclosure's id never meets one
+  of Search's, whose tab stays mounted). A song of theirs opens onto the albums it is on; an album there opens, and
+  its Get works, by **Search's own code**: `openSongAlbum` and `getSong` were moved whole from `app/Search.tsx` into
+  `app/songDoors.ts` (`openSongAlbum(doors, …)`, `getSongAlbum(gets, …)`), which both pages call with their own
+  latestOnly and busy marks. Search.tsx changed by about 110 lines for it and search.sim.cjs passes untouched.
+- **A song of yours opens its album; it does not play.** app-rules.sim.cjs allows this file `playTracks` alone and
+  pins exactly one call of it (Play and Shuffle), so the row is given an empty `ready` map: no play mark, and its
+  hidden words say "opens its album". Its ••• is App's song menu (`onQueueMenu`), which is App's to play from.
+- MusicBrainz's rows wait for yours (`LIBRARY_LATE_MS` at most); a library answer landing after they were drawn goes
+  under them for those words. What each half has to say is under the rows, so a word landing pushes nothing down.
+- MusicBrainz away is said with Try again and is never "no songs"; shedding searches is said as Search says it
+  (`failureWords`); a 422 is said in the route's words with no Try again; the library's failure has its own line and
+  its own Try again. "More songs match than are shown" when `count` is more than the page brought - there is no
+  More button here.
+
+**The box.** Every change of the box calls off a row's look and a Get chip's lookup (`standDown`). An artist with
+no MusicBrainz id gets the box for what you have of theirs, a line saying so, and MusicBrainz is never asked.
+
+**Kept for the artist across Back (the coordinator's ruling in review, overruling the plan's "leaving the page and
+coming back shows the page as it was").** Why: the page is keyed by its address in App and unmounts when an album
+opens over it, so with the search held in the component a found song's album, then Back, landed on an empty box
+with the scroll put back into a different list. Search's own tab keeps its words; this does too.
+- *What is kept*: `KeptArtist.find` (per artist, the session's last `ARTISTS_KEPT`, as the switches are) - the
+  box's words as typed, the library's songs for them (`yours`), MusicBrainz's (`theirs`), which found songs and
+  folds are open, and both layings (`foundLaid`: the album rows' places in the order drawn; `laid`: the words
+  MusicBrainz's rows were drawn for and whether yours go under them). Written in render as they change; read as
+  the initial state.
+- *The first frame* of the page come back to draws what it drew when left: the albums found in the same order (the
+  wide lists are in the kept map), the songs in the same order, the same songs open, the Songs section in the tree
+  before `onDrawn` fires (App restores the scroll then).
+- *Nothing in hand is asked again*: no wide browse that is kept, no library search for words answered, no MusicBrainz
+  question answered. The pacing effect knows the box as it last saw it (`pacedFind`): while it is unchanged, what
+  MusicBrainz said for it, or is being asked, stands - so Enter's answer is not asked over as the typing's question
+  when the page comes back, or when Navidrome only then answers.
+- *Asked again as the page comes*, at once (nobody is typing): the library's songs when they had failed or were
+  still out (`yoursBack` begins with nothing), MusicBrainz's when its question had failed or was still out
+  (`theirsBack` begins with it as one being asked; the first pacing asks it with `again`). A failure is therefore not
+  left standing on the first frame, and "no songs" is not claimed either: the section is busy.
+- *Once MusicBrainz's rows are drawn for the words they stay drawn for them* (`laid`), so the library asked again -
+  its Try again, or the page come back to - takes no row away; yours landing after a laying made without them goes
+  under. The laying is forgotten when the words change.
+- *The box emptied* (typed empty, or the field's clear, which is an input event) sets `KeptArtist.find` to null: the
+  page as it was, and as it comes back. `forgetKeptArtist` drops it with the rest.
+- *Another artist chosen* ("Which artist is this?"): MusicBrainz's songs are drawn only when their question begins
+  `arid:<the page's id> ` - on the same page, and on the page come back to with the last artist's songs kept.
+- Navidrome's artist is asked again as the page comes, as it always was (`loadLibrary`); that is the page's, not the
+  search's.
+
+**The rules the iPhone and Mac Core must mirror.**
+- *The question*: `arid:<mbid, lower case> AND recording:(<terms, space separated>)`. Each word of the box (split on
+  white space) is a quoted term with `\` and `"` escaped (`quoteTerm`), so AND, OR and NOT typed are words. The last
+  word takes a `*` and no quotes only while typing - the box does not end in white space, and it was not Enter - and
+  only when it is letters and digits alone: lower-cased, and with accents off (NFKD, marks dropped) when that
+  leaves a-z and 0-9, else lower-cased as typed (Japanese, Korean, Cyrillic). Any other last word is quoted like the
+  rest. No id MusicBrainz would know, or no words: no question.
+- *The filter*: `titleWords` - NFKD, marks dropped, lower case, apostrophes (straight, curly, backtick and acute) removed, `&` read as
+  " and ", then split on anything that is not a letter or a digit. Nothing in brackets is dropped and a leading
+  "The" is kept (unlike `foldName`); a letter NFKD does not take apart stays (æ, ø). A title holds the words when
+  every word typed but the last equals one of its words and the last begins one. A trailing space changes nothing.
+- *The order*: the page's order; a row arriving for words already drawn goes under what is drawn.
+- *Asked as Search asks*: 200 ms for the library, 700 ms and three characters for MusicBrainz, Enter at once, the box
+  200 characters at most.
+
+**Asked of MusicBrainz** (9 Dec 2026, plain GETs, a generic client name, one a second; four of nine answered 503
+and were asked again): Portishead's `recording:("glory" "box")` 78 recordings, all 25 of the first page "Glory Box",
+against 72 for `("glory")` - so terms in the group are any-of with a title holding them all first, which is why the
+words are not ANDed; `("sour" tim*)` 90, "Sour Times" first; `("AND" ro*)` 61 and no error, so a quoted AND is a
+word; Sigur Rós's `(hoppip*)` 37, "Hoppípolla" among them, so the index is folded and the half-typed word is too.
+
+**Pinned.** ui/test/searchQuery.sim.cjs: the question - the id ANDed on, the last word's `*`, none after a space or
+on Enter, AND/OR/NOT, quotes and backslashes, a field or a bracket typed, accents, other scripts, a last word that
+can't carry the `*`, no id or no words, the longest question the box can make. ui/test/artist.sim.cjs: `titleWords`,
+`titleHolds`, `rowsCalled`, `songsBy`, the words; and on the page - the box from the first frame, what you have at
+once, both lists asked with Studio only off, the switches stepping aside, a live album and an EP found and going
+under the drawn row, new words laid out afresh, a found row's open and Get, a Get called off as the box changes,
+nothing found, the box emptied (the page as it was, nothing asked), Studio only then costing nothing, the page come
+back to, MusicBrainz away for a list (never "nothing found", Try again asking that list alone), the cut at 500, an
+artist with no id, the library asked at 200 ms and kept to the artist, MusicBrainz not asked under three letters,
+asked at 700 ms, an old answer drawing nothing, MusicBrainz's rows waiting for yours, yours first and deduped, a
+song of yours opening its album with no play, its menu, a song's disclosure, its album opened with the song marked,
+its Get, Enter, a trailing space answered from the session, rows dropped when cut back, away, refused, busy, the
+library's failure, and a late library going under. And kept across Back: the first frame (the box's words, the
+albums and songs in the order left, a song still open, the Songs section before `onDrawn`), nothing in hand asked
+again, a failed half asked again at once, the box emptied then come back to, and another artist chosen - on the
+page and on the page come back to. ui/test/app-rules.sim.cjs: the four latestOnly, `ask()`'s
+`studio`, the pacing lines, `songDoors.ts` (no player action, no state) and both pages calling it.
+
+**Not pinned**: `rowsInPlace` when a row you have is claimed by a MusicBrainz row that arrives later (it keeps its
+place by the album's id; only the plain case is on the page's checks); the `personal` words on the page (the functions are pinned, not a page with logins
+on); someone without Get albums searching.
+
+**Not verified**: seen in a browser on either frame - the sim renders the component with a stand-in for Preact, and
+no page was opened, so how the box sits under the description, how Search's rows look inside the artist page's
+column on a desktop, and the keyboard's Search key on an iPhone are all unseen; run against a real server (MusicBrainz
+was asked the questions directly, not through deadwax, and Navidrome's search not at all - in particular whether its
+songs carry `artistId` - `songsBy` falls back to the folded name when a song has none, and that Navidrome's search
+answers carry it on songs is read from the fakes, not from a real Navidrome); the scroll actually landing where it
+was after Back (the sim shows the Songs section in the tree when `onDrawn` fires, not App's restore); whether the
+field's clear button is drawn in each browser (`.app-search-input` sets `appearance: none`); an artist with
+thousands of recordings, where one page of 25 is a small part; a collaboration's credit (`arid` matches any credited artist, so a song they guest on is theirs
+here); a query MusicBrainz answers with nothing (the one asked got a 503).

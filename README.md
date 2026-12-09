@@ -130,7 +130,7 @@ One box, one list as Apple Music shows it: <em>Top results</em> - the best artis
 <br><br>
 Everything MusicBrainz has answered before is saved on disk and searched too, under any words, its finds drawn first, as MusicBrainz's own rows would be - search "portishead", open Dummy, and "glory box" later finds Glory Box at once, even with MusicBrainz away.
 <br><br>
-An artist's name opens their page, with everything they've released, newest first - <em>Studio only</em> on to start with, and <em>Singles &amp; EPs</em> to add those to the list - because a search's fifty best matches are only the fifty most <em>relevant</em>, which for most artists means bootlegs with the actual albums scattered among them. Asking for everything credited to one artist is the only way the list is really theirs, in order.
+An artist's name opens their page, with everything they've released, newest first - <em>Studio only</em> on to start with, and <em>Singles &amp; EPs</em> to add those to the list - because a search's fifty best matches are only the fifty most <em>relevant</em>, which for most artists means bootlegs with the actual albums scattered among them. Asking for everything credited to one artist is the only way the list is really theirs, in order. A box on the page searches that artist alone - their albums, singles and EPs by title as you type, and their songs, yours first - so a song of the same name by somebody else never comes back.
 <br><br>
 
 ![Dance Gavin Dance's albums on their artist page](assets/images/discography.png)

@@ -1,17 +1,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
-import { MusicBrainzUnavailable } from '../api/http'
+import { ApiError, MusicBrainzUnavailable } from '../api/http'
 import { fetchArtist } from '../api/library'
-import { getArtistFacts, getDiscography, getReleaseGroup, type DiscographyKinds } from '../api/musicbrainz'
+import { getArtistFacts, getDiscography, getReleaseGroup, searchSongs, searchSongsPath, type DiscographyKinds } from '../api/musicbrainz'
 import { navidromeAlbumFor } from '../api/store'
-import type { ArtistFacts, ArtistSummary, ReleaseGroup, ReleaseGroupResponse } from '../api/types'
+import type { ArtistFacts, ArtistSummary, ReleaseGroup, ReleaseGroupResponse, SongSearchResponse } from '../api/types'
 import {
   LINKS_SHOWN, MEMBERS_SHOWN, aboutRows, folded, imagesFolder, libraryFacts, libraryNames, listed, memberRoles, memberYears, namesToMove,
   type LibraryFacts,
 } from '../lib/artistManage'
 import {
-  MB_PREFIX, SINGLES_AND_EPS, artistMbid, artistRef, artistRows, factsLine, inTurns, libraryArtistFor, noSinglesFound, nothingFound, playOrder, playsLine,
-  rowLine, type ArtistRow,
+  FIND_ALBUMS_AWAY, FIND_MORE_SONGS, FIND_PLACEHOLDER, FIND_SINGLES_AWAY, FIND_SONGS_AWAY, FIND_TYPE_MORE, MB_PREFIX, SINGLES_AND_EPS, artistMbid, artistRef, artistRows,
+  factsLine, findCut, findLabel, findOnlyHeld, inTurns, libraryArtistFor, noAlbumsFor, noSinglesFound, noSongsFor, nothingFound, playOrder, playsLine,
+  rowLine, rowPlace, rowsCalled, rowsInPlace, songsBy, songsOnNoAlbum, type ArtistRow,
 } from '../lib/artistPage'
 import { artistArtUrl } from '../lib/format'
 import { isAbort, latestOnly, type Latest } from '../lib/latest'
@@ -19,19 +20,28 @@ import { foldName } from '../lib/owned'
 import { GET_OFF, artistManaging, gets } from '../lib/permissions'
 import { pinOf, type ArtistPinTarget } from '../lib/pins'
 import { coverAddresses } from '../lib/pressings'
+import { CHIP_LIBRARY_COUNTS, LIBRARY_LATE_MS, failureWords, mbSongRow, newSongs, songRow, type Row } from '../lib/searchList'
 import {
-  artistAlbums, artistIndexAge, libraryArtists, prefetchAlbum, rememberQueue, toQueueTrack,
-  type Album, type AlbumWithSongs, type ArtistWithAlbums,
+  LIBRARY_SETTLE_MS, MUSICBRAINZ_SETTLE_MS, SEARCH_MAX_CHARS, artistSongQuery, asksMusicBrainzBySettling,
+} from '../lib/searchQuery'
+import { SONG_SEARCH_LIMIT, groupSongs, type Song as FoundSong, type SongAlbum, type SongEvidence } from '../lib/songs'
+import type { QueuePick } from '../lib/upNext'
+import {
+  artistAlbums, artistIndexAge, libraryArtists, prefetchAlbum, rememberQueue, searchLibrary, toQueueTrack,
+  type Album, type AlbumWithSongs, type ArtistWithAlbums, type Song,
 } from '../player/api'
 import { queued, warmAlbum } from '../player/levelling'
 import { Cover } from '../player/Cover'
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlayIcon, ShuffleIcon } from '../player/icons'
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlayIcon, SearchIcon, ShuffleIcon } from '../player/icons'
 import { ArchiveCover } from './ArchiveCover'
 import type { ArtistManageMode, ArtistManageRequest } from './ArtistPanel'
 import { accessNow, seesDetail, useAccess } from './access'
 import { usePlayerActions } from './context'
 import { pinsUnsaved, PinToggle } from './PinToggle'
 import { keep, kept as keptPressings, usualGet } from './pressingLists'
+import { keptAnswer, keptOr } from './searchAnswers'
+import { sectionRow, type RowContext } from './SearchRows'
+import { getSongAlbum, openSongAlbum } from './songDoors'
 import type { GetRequest } from './Sources'
 import { hasLibrary } from './useMyLibrary'
 import { ownedNow, useOwned, whenOwned } from './useOwned'
@@ -87,6 +97,43 @@ export const ROWS_WAIT_MS = 1500
 /** (2.1.79) What the Singles & EPs switch asks MusicBrainz's browse for, beside the albums. */
 const SINGLES_KINDS: DiscographyKinds = 'single,ep'
 
+/** (2.1.80) One of MusicBrainz's lists not asked for. */
+const NOT_ASKED: Discography = { state: 'idle', groups: null, truncated: false, of: null }
+
+/** (2.1.80) The library's songs for the words in the page's box, kept to the artist: `text` the words they answer. */
+interface YourSongs {
+  state: 'idle' | 'asking' | 'done' | 'failed'
+  text: string
+  songs: Song[]
+  /** the error itself, said by errorNote */
+  error?: unknown
+}
+
+const NO_YOURS: YourSongs = { state: 'idle', text: '', songs: [] }
+
+/** (2.1.80) MusicBrainz's songs of theirs for the box: `text` the words they answer and `query` the question asked
+ *  (lib/searchQuery.ts artistSongQuery). `songs` stays on screen while the same words are asked another way - a space
+ *  typed after them, or Enter - and is null until an answer for them has come. */
+interface TheirSongs {
+  state: 'idle' | 'asking' | 'done' | 'failed'
+  text: string
+  query: string
+  songs: FoundSong[] | null
+  /** how many recordings the page asked for brought, and how many MusicBrainz has for the question */
+  recordings: number
+  count: number | null
+  error?: unknown
+}
+
+const NO_SONGS: TheirSongs = { state: 'idle', text: '', query: '', songs: null, recordings: 0, count: null }
+
+/** (2.1.80) Where the ids of the page's song rows start (a MusicBrainz song's row controls its list of albums by an id
+ *  made of its place, app/SearchRows.tsx): far past any Search draws, whose tab stays in the page under this one. */
+const SONG_IDS_FROM = 10_000
+
+/** (2.1.80) No album's songs are in hand for a found song's tap: on this page it opens its album (see ArtistPage). */
+const NONE_READY: ReadonlyMap<string, AlbumWithSongs> = new Map()
+
 /** How many of the albums Play plays have their songs asked for at once. */
 export const PREFETCH_AT_ONCE = 4
 
@@ -133,6 +180,40 @@ interface KeptArtist {
   chosen: ChosenArtist | null
   /** what their pictures on disk are asked with - a new number after each save this visit */
   version: number
+  /** (2.1.80) the page's search while its box holds words, so Back from a found album returns to it - null with
+   *  the box empty */
+  find: KeptFind | null
+}
+
+/**
+ * (2.1.80) The page's search as it was left, kept with the artist (KeptArtist.find) and written as it changes: what
+ * the box holds, each half's songs for it, which found songs and folds are open, and how both lists were laid out -
+ * so the page come back to draws, on its first frame, what it drew when it was left, and asks for nothing it has.
+ */
+interface KeptFind {
+  /** the box, as typed */
+  text: string
+  yours: YourSongs
+  theirs: TheirSongs
+  openSongs: ReadonlySet<string>
+  openFolds: ReadonlySet<string>
+  /** the songs' laying: the words MusicBrainz's rows were drawn for, and whether yours go under them */
+  laid: { text: string; yoursLast: boolean } | null
+  /** the albums' laying: the words, and the rows' places in the order they were drawn */
+  foundLaid: { text: string; ids: string[] } | null
+}
+
+/** The library's songs as a page come back to begins with them: an answer in hand, else nothing - asked again. */
+function yoursBack(was: YourSongs | undefined): YourSongs {
+  return was?.state === 'done' ? was : NO_YOURS
+}
+
+/** MusicBrainz's songs as a page come back to begins with them: an answer in hand as it was; a question that had
+ *  failed or was still out as one being asked (the page asks it again as it comes); else nothing. */
+function theirsBack(was: TheirSongs | undefined): TheirSongs {
+  if (!was || was.state === 'idle') return NO_SONGS
+  if (was.state === 'done') return was
+  return { state: 'asking', text: was.text, query: was.query, songs: was.songs, recordings: was.recordings, count: was.count }
 }
 
 const keptArtists = new Map<string, KeptArtist>()
@@ -145,7 +226,7 @@ export function forgetKeptArtist(id: string): void {
 
 /** The session's copy of an artist's page, as the newest - made empty the first time. */
 function keptArtist(id: string): KeptArtist {
-  const entry = keptArtists.get(id) ?? { foundId: null, library: undefined, facts: null, studioOnly: true, singles: false, discography: new Map(), summaries: null, chosen: null, version: 0 }
+  const entry = keptArtists.get(id) ?? { foundId: null, library: undefined, facts: null, studioOnly: true, singles: false, discography: new Map(), summaries: null, chosen: null, version: 0, find: null }
   keptArtists.delete(id)
   keptArtists.set(id, entry)
   while (keptArtists.size > ARTISTS_KEPT) {
@@ -228,6 +309,31 @@ function keptArtist(id: string): KeptArtist {
  * never moving the albums, nor the library's failed notice, under a finger; its subtitle under their name, in a
  * line kept for it.
  *
+ * THE PAGE'S SEARCH (2.1.80, James: "a search on the artist page so it will only return results from that artist" -
+ * albums and songs; notes/app-artists-pins.md): a box above the lists, there from the first frame. With words in it
+ * the Albums list gives way to what was found, all of it this artist's - ALBUMS: the rows of all of theirs (their
+ * albums, and their singles and EPs, with Studio only off - two more answers of the page's own ask(), kept with the
+ * rest, asked as the first word is typed) whose title holds the words (lib/artistPage.ts rowsCalled), drawn as the
+ * page's rows are and at once, with what is in hand - what you have is there before MusicBrainz answers, and a row a
+ * list brings later goes under the rows drawn for the same words (rowsInPlace); SONGS: yours by
+ * them first (the library's own search, LIBRARY_SETTLE_MS after typing stops, kept to the artist), then MusicBrainz's
+ * (lib/searchQuery.ts artistSongQuery: `arid:<their id> AND recording:(…)`, MUSICBRAINZ_SETTLE_MS after typing stops
+ * with three characters or more, at once on Enter, an answer kept for the session taken with no request), grouped as
+ * Search's songs are and drawn by Search's own rows (app/SearchRows.tsx sectionRow) - a song of theirs opens onto the
+ * albums it is on, each opened and got as Search does it (app/songDoors.ts). A song you have opens its album: this
+ * page plays only from Play and Shuffle. MusicBrainz's rows wait for the library's (LIBRARY_LATE_MS at most - a
+ * library landing after that is drawn under them), so nothing drawn is pushed down. An artist with no MusicBrainz
+ * id is searched in what is here of theirs alone, and a line says so.
+ * THE SEARCH IS KEPT FOR THE ARTIST (KeptArtist.find, as the switches are - the session's last ARTISTS_KEPT): the page
+ * unmounts when an album opens over it, so Back from a found song's album would land on an empty box, the scroll put
+ * back into another list. Kept as they change: the box's words, each half's songs for them, which songs and folds
+ * are open, and how both lists were laid out. The page come back to draws on its FIRST frame what it drew when left -
+ * the Songs section in the tree before onDrawn, where App puts the scroll back - and asks for nothing it has; a half
+ * that had failed or was still out is asked again at once. MusicBrainz's songs are only ever drawn as the artist's
+ * whose id asked for them (the `arid:` guard), so another chosen with "Which artist is this?" never shows the last
+ * one's. The box emptied - typed empty, or the field's clear - lets all of it go: the page exactly as it was,
+ * switches and all, and as it comes back.
+ *
  * Every fetch that draws goes through its own latestOnly(): the library's answer, the facts, the
  * discography, the prefetches, a row's bridge and a chip's pressings - and the library's summaries.
  * A row's or a chip's lookup still out is called off when the page stops being what shows (`shown`),
@@ -244,6 +350,8 @@ export function ArtistPage({
   onOpenAlbum,
   onOpenGroup,
   onGet,
+  onOpenSongAlbum,
+  onQueueMenu,
   onManage,
   managing = null,
   refresh = 0,
@@ -262,6 +370,11 @@ export function ArtistPage({
   onOpenGroup: (group: ReleaseGroup) => void
   /** a row's Get: open the Sources sheet for its usual pressing, focus given back to `opener` */
   onGet: (request: Omit<GetRequest, 'key'>, opener: HTMLElement | null) => void
+  /** (2.1.80) an album a found song is on: the album you don't have, on a pressing with the song's recordings, the
+   *  song marked - App's, as Search's */
+  onOpenSongAlbum: (album: { id: string; title: string }, song: readonly string[]) => void
+  /** (2.1.80) a found song of yours' •••: App's song menu (Play Next, Play Last), as Search's */
+  onQueueMenu?: ((event: MouseEvent, pick: QueuePick<AlbumWithSongs>) => void) | undefined
   /** open the artist page's panel (2.0.0-player.45); `opener` the control it gives focus back to */
   onManage?: (request: Omit<ArtistManageRequest, 'key'>, opener: HTMLElement | null) => void
   /** what the panel is open for on this page, null while it isn't */
@@ -354,6 +467,33 @@ export function ArtistPage({
     const found = singles && moreKey ? kept.discography.get(moreKey) : undefined
     return found ? { state: 'done', groups: found.groups, truncated: found.truncated, of: moreKey, asked: moreKey } : { state: 'idle', groups: null, truncated: false, of: null }
   })
+  //? (2.1.80) the page's search: what its box holds - empty as the page first comes; the page come back to (Back from
+  //? a found album) begins with the search as it was left (KeptArtist.find)
+  const [find, setFind] = useState(() => kept.find?.text ?? '')
+  //? ...all of theirs, whatever the switches say: their albums, and their singles and EPs, with Studio only off
+  const [wide, setWide] = useState<Discography>(NOT_ASKED)
+  const [wideMore, setWideMore] = useState<Discography>(NOT_ASKED)
+  //? ...and their songs for the words: yours by them, and MusicBrainz's - each as last SET too, for an ask in the same turn
+  const [yours, setYours] = useState<YourSongs>(() => yoursBack(kept.find?.yours))
+  const [theirs, setTheirs] = useState<TheirSongs>(() => theirsBack(kept.find?.theirs))
+  const yoursNow = useRef(yours)
+  yoursNow.current = yours
+  const theirsNow = useRef(theirs)
+  theirsNow.current = theirs
+  //? which found songs are open onto their albums, and which songs' folds - closed again by a new answer
+  const [openSongs, setOpenSongs] = useState<ReadonlySet<string>>(() => kept.find?.openSongs ?? new Set())
+  const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(() => kept.find?.openFolds ?? new Set())
+  //? the library's songs have been waited for LIBRARY_LATE_MS, for these words
+  const [yoursLateFor, setYoursLateFor] = useState<string | null>(null)
+  const findBox = useRef<HTMLInputElement>(null)
+  //? the pause before MusicBrainz is asked for their songs - Enter asks at once, and calls it off
+  const songTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  //? the box has held words since it was last empty: emptied, the search is let go - once
+  const findLive = useRef(false)
+  //? the page came with a search kept for the artist: its first pacing asks again only what wasn't in hand
+  const resumed = useRef(kept.find !== null)
+  //? the box as the pacing last saw it: unchanged, MusicBrainz's answer for it - or its question still out - stands
+  const pacedFind = useRef<string | null>(kept.find?.text ?? null)
   const [ready, setReady] = useState<ReadonlyMap<string, AlbumWithSongs>>(new Map())
   const [unsent, setUnsent] = useState<ReadonlySet<string>>(new Set())
   //? Try again after Navidrome didn't send an album's songs: asks for those again
@@ -372,6 +512,11 @@ export function ArtistPage({
   const openRequests = useMemo(latestOnly, [])
   const getRequests = useMemo(latestOnly, [])
   const summaryRequests = useMemo(latestOnly, [])
+  //? (2.1.80) the search's four: both of MusicBrainz's lists in full, the library's songs, MusicBrainz's songs
+  const wideRequests = useMemo(latestOnly, [])
+  const wideMoreRequests = useMemo(latestOnly, [])
+  const yoursRequests = useMemo(latestOnly, [])
+  const songRequests = useMemo(latestOnly, [])
 
   useEffect(() => {
     if (ownedKnown) return
@@ -549,8 +694,9 @@ export function ArtistPage({
 
   /** One of MusicBrainz's two lists for the artist - their albums, or (2.1.79) their singles and EPs - the
    *  session's when it has it, else asked, the last answer staying on screen meanwhile (Studio only toggled,
-   *  Try again). Each list has its own requests and its own state: one's trouble is never the other's. */
-  function ask(kinds: DiscographyKinds, key: string | null, requests: Latest, set: (update: (before: Discography) => Discography) => void, again: boolean) {
+   *  Try again). Each list has its own requests and its own state: one's trouble is never the other's. `studio`
+   *  (2.1.80): Studio only as the page has it - or off, for the page's search, which looks through all of theirs. */
+  function ask(kinds: DiscographyKinds, key: string | null, requests: Latest, set: (update: (before: Discography) => Discography) => void, again: boolean, studio = studioOnly) {
     if (!mbid || !key) return
     const found = again ? undefined : kept.discography.get(key)
     if (found) {
@@ -566,7 +712,7 @@ export function ArtistPage({
         state: 'failed', groups: before.of === key ? before.groups : null, truncated: before.of === key && before.truncated,
         of: before.of === key ? key : null, asked: key, message: problem, unavailable, ...(error === undefined ? {} : { error }),
       }))
-    getDiscography(mbid, studioOnly, request.signal, kinds).then(
+    getDiscography(mbid, studio, request.signal, kinds).then(
       (answer) => {
         if (!request.current()) return
         //? a list MusicBrainz broke off is not the artist's albums: "not in your library" on half of
@@ -657,6 +803,8 @@ export function ArtistPage({
 
   useEffect(() => () => {
     for (const requests of [findRequests, libraryRequests, factsRequests, discRequests, moreRequests, prefetches, openRequests, getRequests, summaryRequests]) requests.supersede()
+    for (const requests of [wideRequests, wideMoreRequests, yoursRequests, songRequests]) requests.supersede()
+    if (songTimer.current !== null) clearTimeout(songTimer.current)
   }, [])
 
   //? every album answered - asked for only once the library has said which of Navidrome's albums
@@ -767,6 +915,332 @@ export function ArtistPage({
   const moreState = singles && !!mbid && more.asked === moreKey ? more.state : 'idle'
   //? ...out: the rows on screen stay, busy, and a line of its own says so once the albums' has gone
   const askingMore = moreState === 'asking'
+
+  /* ===== the page's search (2.1.80): their albums and their songs for the words in the box ===== */
+
+  const findWords = find.trim()
+  const searching = findWords.length > 0
+  //? all of theirs, whatever Studio only and Singles & EPs say: both lists with Studio only off, by the page's own
+  //? ask() and into its kept answers - so one in hand already costs nothing - each through a latestOnly of its own
+  const wideKey = mbid ? `${mbid}|false` : null
+  const wideMoreKey = mbid ? `${mbid}|false|${SINGLES_KINDS}` : null
+  const browseWide = (again = false) => ask('album', wideKey, wideRequests, setWide, again, false)
+  const browseWideMore = (again = false) => ask(SINGLES_KINDS, wideMoreKey, wideMoreRequests, setWideMore, again, false)
+  //? asked as the first word is typed - and never let go as the box empties: an answer still out is kept as it lands
+  useEffect(() => {
+    if (!searching) return
+    browseWide()
+    browseWideMore()
+  }, [mbid, searching])
+  //? read from the kept answers, so lists in hand are searched on the very frame the first letter is typed
+  const everyAlbum = wideKey ? kept.discography.get(wideKey) ?? null : null
+  const everySingle = wideMoreKey ? kept.discography.get(wideMoreKey) ?? null : null
+  //? a list that couldn't be had - read only as the answer to this artist's question
+  const wideFailed = !everyAlbum && wide.asked === wideKey && wide.state === 'failed' ? wide : null
+  const wideMoreFailed = !everySingle && wideMore.asked === wideMoreKey && wideMore.state === 'failed' ? wideMore : null
+  const wideSettled = !mbid || ((!!everyAlbum || !!wideFailed) && (!!everySingle || !!wideMoreFailed))
+  const wideTrouble = wideFailed ?? wideMoreFailed
+  const findAlbumsAgain = () => {
+    if (wideFailed) browseWide(true)
+    if (wideMoreFailed) browseWideMore(true)
+  }
+  //? THE ALBUMS FOUND: the page's rows made of all of theirs - until a list answers, of the one the page holds - whose
+  //? title holds the words, in the page's order
+  const findRows = useMemo(
+    () => (searching ? rowsCalled(artistRows(held, everyAlbum?.groups ?? groups, index, everySingle?.groups ?? moreGroups), findWords) : []),
+    [searching, findWords, artist, groups, owned, moreGroups, everyAlbum, everySingle],
+  )
+  //? ...drawn AT ONCE with what is in hand - what you have is there before MusicBrainz's lists answer - and a row a
+  //? list brings later for the same words goes UNDER the rows already drawn (rowsInPlace): nothing under a finger moves
+  const foundLaid = useRef<{ text: string; ids: string[] } | null>(kept.find?.foundLaid ?? null)
+  let foundRows: ArtistRow[] = []
+  if (!searching) foundLaid.current = null
+  else if (drawRows) {
+    foundRows = rowsInPlace(findRows, foundLaid.current?.text === findWords ? foundLaid.current.ids : [])
+    foundLaid.current = { text: findWords, ids: foundRows.map(rowPlace) }
+  }
+  //? the rows the Albums list holds: the page's own, or - words in the box - what was found
+  const albumRows = searching ? foundRows : drawRows ? rows : []
+  const findBusy = searching && (!drawRows || !wideSettled)
+
+  const putYours = (next: YourSongs) => {
+    yoursNow.current = next
+    setYours(next)
+  }
+  const putTheirs = (next: TheirSongs) => {
+    theirsNow.current = next
+    setTheirs(next)
+  }
+
+  /** A row's look for the album you have, and a Get chip's for its pressings, called off: the box changed under them. */
+  const standDown = () => {
+    getRequests.supersede()
+    setResolving(null)
+    openRequests.supersede()
+    setOpening(null)
+  }
+
+  /** Your songs by them for the words: the library's own search, as Search's Songs asks it, kept to the artist. Asked
+   *  once for the words - again only after it failed (`again`: its Try again, or Enter). */
+  function askYours(text: string, again = false) {
+    if (!libraryId || !navidromeOk) return
+    const was = yoursNow.current
+    if (was.text === text && (was.state === 'asking' || was.state === 'done' || (was.state === 'failed' && !again))) return
+    const request = yoursRequests.begin()
+    putYours({ state: 'asking', text, songs: [] })
+    searchLibrary(text, request.signal, { counts: CHIP_LIBRARY_COUNTS.songs }).then(
+      (answer) => {
+        if (!request.current()) return
+        putYours({ state: 'done', text, songs: songsBy(answer.songs ?? [], { id: libraryId, name }) })
+      },
+      (reason: unknown) => {
+        if (!request.current() || isAbort(reason)) return
+        putYours({ state: 'failed', text, songs: [], error: reason })
+      },
+    )
+  }
+
+  /** MusicBrainz's answer for the words, taken: its recordings as songs (lib/songs.ts), every song closed again. */
+  function takeSongs(text: string, query: string, found: SongSearchResponse) {
+    const recordings = found.recordings ?? []
+    setOpenSongs(new Set())
+    setOpenFolds(new Set())
+    putTheirs({ state: 'done', text, query, songs: groupSongs(recordings), recordings: recordings.length, count: typeof found.count === 'number' ? found.count : null })
+  }
+
+  /** Their songs on MusicBrainz for the words: one page, through a latestOnly of its own, the answer kept for the
+   *  session as Search keeps its own (app/searchAnswers.ts). Asked once for a question - again only after it failed,
+   *  or (`again`) for one that was still out as the page was left. */
+  function askSongs(text: string, query: string, again = false) {
+    const was = theirsNow.current
+    if (!again && was.query === query && (was.state === 'asking' || was.state === 'done')) return
+    const request = songRequests.begin()
+    const same = was.text === text
+    putTheirs({ state: 'asking', text, query, songs: same ? was.songs : null, recordings: same ? was.recordings : 0, count: same ? was.count : null })
+    keptOr(searchSongsPath(query, SONG_SEARCH_LIMIT), () => searchSongs(query, SONG_SEARCH_LIMIT, request.signal)).then(
+      (found) => {
+        if (request.current()) takeSongs(text, query, found.answer)
+      },
+      (reason: unknown) => {
+        if (!request.current() || isAbort(reason)) return
+        putTheirs({ state: 'failed', text, query, songs: null, recordings: 0, count: null, error: reason })
+      },
+    )
+  }
+
+  /** MusicBrainz's songs called off and let go: the box holds too little to ask by itself, or nothing to ask. */
+  function dropSongs() {
+    songRequests.supersede()
+    if (theirsNow.current.state !== 'idle') putTheirs(NO_SONGS)
+  }
+
+  //? THE PACING, as Search's: the library LIBRARY_SETTLE_MS after typing stops; MusicBrainz MUSICBRAINZ_SETTLE_MS after
+  //? it stops with MUSICBRAINZ_MIN_CHARS or more - a question already answered this session taken at once, with no
+  //? request - and what MusicBrainz found for longer words dropped when the box is cut back below that
+  useEffect(() => {
+    if (songTimer.current !== null) clearTimeout(songTimer.current)
+    songTimer.current = null
+    const back = resumed.current
+    resumed.current = false
+    const sameBox = pacedFind.current === find
+    pacedFind.current = find
+    if (!searching) {
+      //? the box emptied: both halves called off and let go, the page as it was - and nothing done as the page comes
+      if (!findLive.current) return
+      findLive.current = false
+      yoursRequests.supersede()
+      putYours(NO_YOURS)
+      dropSongs()
+      setOpenSongs(new Set())
+      setOpenFolds(new Set())
+      setYoursLateFor(null)
+      standDown()
+      return
+    }
+    findLive.current = true
+    const text = findWords
+    //? whether a question is this artist's: another chosen ("Which artist is this?") asks anew
+    const theirOwn = (query: string) => !!mbid && query.startsWith(`arid:${mbid.toLowerCase()} `)
+    if (back) {
+      //? THE PAGE COME BACK TO with its search kept: what was in hand stands and is asked for nothing; a half that
+      //? had failed or was still out as the page was left is asked again, at once
+      if (!(yoursNow.current.text === text && yoursNow.current.state === 'done')) askYours(text, true)
+      const left = theirsNow.current
+      if (left.state === 'asking') {
+        if (left.text === text && theirOwn(left.query)) askSongs(text, left.query, true)
+        else putTheirs(NO_SONGS)
+      }
+    } else standDown()
+    setYoursLateFor((was) => (was === text ? was : null))
+    const forYours = setTimeout(() => askYours(text), LIBRARY_SETTLE_MS)
+    //? the library's songs still out LIBRARY_LATE_MS on: MusicBrainz's rows stop waiting for them
+    const forLate = setTimeout(() => {
+      const now = yoursNow.current
+      if (!(now.text === text && (now.state === 'done' || now.state === 'failed'))) setYoursLateFor(text)
+    }, LIBRARY_LATE_MS)
+    const query = artistSongQuery(mbid, find)
+    const now = theirsNow.current
+    if (!query) dropSongs()
+    else if (sameBox && now.text === text && theirOwn(now.query) && (now.state === 'asking' || now.state === 'done')) {
+      //? the box as it was (the page come back to, or Navidrome only now answering): what MusicBrainz said for it, or
+      //? is being asked, stands - Enter's answer is not asked over as the typing's question
+    } else if (!(now.query === query && (now.state === 'asking' || now.state === 'done'))) {
+      const found = keptAnswer<SongSearchResponse>(searchSongsPath(query, SONG_SEARCH_LIMIT))
+      if (found) {
+        songRequests.supersede()
+        takeSongs(text, query, found)
+      } else if (asksMusicBrainzBySettling(text)) {
+        songTimer.current = setTimeout(() => {
+          songTimer.current = null
+          askSongs(text, query)
+        }, MUSICBRAINZ_SETTLE_MS)
+      } else if (now.text !== text) dropSongs()
+    }
+    return () => {
+      clearTimeout(forYours)
+      clearTimeout(forLate)
+    }
+  }, [find, mbid, libraryId, navidromeOk])
+
+  /** Enter: both halves asked at once - MusicBrainz for the words as they stand, the last one whole (no `*`). */
+  const submitFind = (event: Event) => {
+    event.preventDefault()
+    if (!searching) return
+    if (songTimer.current !== null) clearTimeout(songTimer.current)
+    songTimer.current = null
+    askYours(findWords, true)
+    const query = artistSongQuery(mbid, find, true)
+    if (query) askSongs(findWords, query)
+    //? the keyboard goes, so the answers have the screen
+    findBox.current?.blur()
+  }
+
+  //? what each half says of the box AS IT STANDS: an answer for other words is never drawn under these
+  const yoursAsked = !!libraryId && navidromeOk
+  const yoursFor = searching && yours.text === findWords ? yours : null
+  const yoursSettled = !yoursAsked || yoursFor?.state === 'done' || yoursFor?.state === 'failed'
+  const yourSongs = yoursFor?.state === 'done' ? yoursFor.songs : NO_YOURS.songs
+  //? ...and MusicBrainz's only as this artist's (another chosen with "Which artist is this?" asks anew)
+  const theirsFor = searching && !!mbid && theirs.text === findWords && theirs.query.startsWith(`arid:${mbid.toLowerCase()} `) ? theirs : null
+  //? MusicBrainz is asked for the box, or will be once typing stops
+  const theirsWanted = searching && !!mbid && (asksMusicBrainzBySettling(findWords) || !!theirsFor)
+  const theirSongs = theirsFor?.songs ?? null
+  //? YOURS FIRST: MusicBrainz's rows wait for the library's (LIBRARY_LATE_MS at most) - and a library that lands after
+  //? they were drawn without it goes UNDER them for these words, so nothing drawn is pushed down
+  //? ...and once drawn for the words they stay drawn for them (the library asked again - its Try again, or the page
+  //? come back to - takes nothing away); the laying is kept with the search, and forgotten with the words
+  const laid = useRef<{ text: string; yoursLast: boolean } | null>(kept.find?.laid ?? null)
+  if (laid.current && laid.current.text !== findWords) laid.current = null
+  const theirsDrawn = !!theirSongs && (laid.current !== null || yoursSettled || yoursLateFor === findWords)
+  if (theirsDrawn && !laid.current) laid.current = { text: findWords, yoursLast: yoursFor?.state !== 'done' }
+  const yoursLast = !!laid.current?.yoursLast
+  //? KEPT FOR THE ARTIST as it changes (KeptArtist.find): Back from a found album returns to the search as it was.
+  //? The box emptied, all of it is let go - the page as it was, and as it comes back
+  kept.find = searching ? { text: find, yours, theirs, openSongs, openFolds, laid: laid.current, foundLaid: foundLaid.current } : null
+  /** What else says a pressing you hold has a song (lib/songs.ts SongEvidence), as Search has it: the library's songs
+   *  for the words, and the pressings of any album the session already has. */
+  const evidence: SongEvidence = { heard: yoursFor?.state === 'done' ? yoursFor.songs : null, pressings: (id) => keptPressings(id)?.releases ?? null }
+  //? THE SONGS FOUND: yours, then MusicBrainz's less those (lib/searchList.ts newSongs, as Search's Songs) in its order
+  const songRows: Row[] = []
+  if (searching) {
+    const mine = yourSongs.map(songRow)
+    const others: Row[] = []
+    if (theirsDrawn && theirSongs) {
+      const split = newSongs(theirSongs, yoursLast ? [] : yourSongs, index, evidence)
+      const left = new Set([...split.musicbrainz, ...split.brought].map((each) => each.song.key))
+      for (const song of theirSongs) if (left.has(song.key)) others.push(mbSongRow(song))
+    }
+    songRows.push(...(yoursLast ? [...others, ...mine] : [...mine, ...others]))
+  }
+  const yoursFailed = yoursFor?.state === 'failed' ? yoursFor : null
+  const theirsFailed = theirsFor?.state === 'failed' ? theirsFor : null
+  //? words MusicBrainz refused as malformed (a 422): asked again they would be refused again - no Try again
+  const theirsRefused = theirsFailed?.error instanceof ApiError && theirsFailed.error.status === 422
+  const songsAsking = (yoursAsked && !yoursSettled) || (theirsWanted && (!theirsFor || theirsFor.state === 'asking' || (theirsFor.state === 'done' && !theirsDrawn)))
+
+  const toggleIn = (set: (change: (was: ReadonlySet<string>) => ReadonlySet<string>) => void, key: string) =>
+    set((was) => {
+      const next = new Set(was)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+
+  //? a look or a Get that answers after the page stopped being what shows opens nothing (as the page's own rows)
+  const openFoundAlbum = (album: Album) => {
+    if (showing.current) onOpenAlbum(album)
+  }
+  const openFoundSongAlbum = (album: { id: string; title: string }, song: readonly string[]) => {
+    if (showing.current) onOpenSongAlbum(album, song)
+  }
+
+  /** What Search's rows need to draw a found song here (app/SearchRows.tsx RowContext): whose it is told by the albums
+   *  the page holds of theirs, and what its taps do. A song of yours OPENS ITS ALBUM (`ready` is empty, so its row says
+   *  so and draws no ▶): this page plays only from Play and Shuffle. */
+  const songContext: RowContext = {
+    marks: { personal, index, yourAlbums: null, yourArtists: null, albumOf: (albumId) => held.find((album) => album.id === albumId) ?? null },
+    evidence, index, personal, ready: NONE_READY, resolving, opening, openSongs, openFolds, gets: getsAlbums,
+    onPlay: (song: Song) => {
+      if (song.albumId) onOpenAlbum({ id: song.albumId, name: song.album ?? '', ...(song.artist ? { artist: song.artist } : {}), ...(song.coverArt ? { coverArt: song.coverArt } : {}) })
+    },
+    //? the song menu (App's: Play Next, Play Last) with the song - and its album, when Play has it in hand, for Info
+    onSongMenu: (song: Song, event: MouseEvent) => {
+      const album = song.albumId ? ready.get(song.albumId) : undefined
+      onQueueMenu?.(event, { label: song.title, tracks: [toQueueTrack(song, album ?? { id: song.albumId ?? '', name: song.album ?? '' })], albums: album ? [album] : [] })
+    },
+    onOpenAlbum,
+    onOpenGroup,
+    //? no artist's row is drawn here: every result is this artist's
+    onOpenArtist: () => {},
+    onOpenMusicBrainzArtist: () => {},
+    onOpenSongAlbum: (song: FoundSong, album: SongAlbum) =>
+      openSongAlbum({ index, evidence, heldRequests: openRequests, setOpening, onOpenAlbum: openFoundAlbum, onOpenSongAlbum: openFoundSongAlbum }, song, album),
+    onGetGroup: (group, event) => void getAlbum(group, event),
+    onGetSong: (song, album, event) => void getSongAlbum({
+      getRequests, setResolving, onOpenSongAlbum: openFoundSongAlbum,
+      onGet: (request, opener) => {
+        if (showing.current) onGet(request, opener)
+      },
+    }, song, album, event),
+    onToggleSong: (key) => toggleIn(setOpenSongs, key),
+    onToggleFold: (key) => toggleIn(setOpenFolds, key),
+  }
+
+  /** One of the page's album rows - in its Albums list, and (2.1.80) in what its search found: the same row, with
+   *  the same open, the same Get and the same held marks. */
+  const albumRow = (row: ArtistRow) => (
+    <li key={row.key} class="app-artist-row">
+      <button
+        type="button"
+        class={`app-artist-album${opening === row.key ? ' is-busy' : ''}`}
+        aria-busy={opening === row.key}
+        onClick={() => openRow(row)}
+      >
+        {row.albumId || !row.group ? (
+          <Cover id={row.coverArt} size={112} class="app-artist-cover" />
+        ) : (
+          <ArchiveCover addresses={coverAddresses(null, row.group.id, 250)} class="app-artist-cover" />
+        )}
+        <span class="app-result-text">
+          <span class="app-result-title" dir="auto">{row.title}</span>
+          <span class="app-result-line app-artist-line">
+            {row.held === true && (!personal || row.yours !== false) && <CheckIcon class="app-artist-held" />}
+            <span class="app-artist-line-text">{rowLine(row, personal)}</span>
+          </span>
+        </span>
+      </button>
+      {row.held === false && row.group && getsAlbums && (
+        <button
+          type="button"
+          class={`app-result-get${resolving === row.group.id ? ' is-busy' : ''}`}
+          aria-label={`Get ${row.title || 'this album'}`}
+          aria-busy={resolving === row.group.id}
+          onClick={(event) => void getAlbum(row.group!, event)}
+        >
+          {resolving === row.group.id ? 'Getting…' : 'Get'}
+        </button>
+      )}
+    </li>
+  )
 
   /* ===== as the main page had it (2.0.0-player.45): what the library holds, who they are, managing ===== */
 
@@ -1051,10 +1525,38 @@ export function ArtistPage({
             </div>
           )}
 
-          <section class="app-artist-albums" aria-labelledby="app-artist-albums-title" aria-busy={asking || askingMore}>
+          {/* (2.1.80) the page's search: their albums and their songs for the words - Search's own field, in a form
+              of the page's (Search's is the desktop's top bar's, and hidden there) */}
+          <form class="app-artist-find" role="search" onSubmit={submitFind}>
+            <label class="app-search-field">
+              <SearchIcon class="app-search-icon" />
+              <input
+                ref={findBox}
+                class="app-search-input"
+                type="search"
+                value={find}
+                onInput={(event) => setFind((event.currentTarget as HTMLInputElement).value)}
+                maxLength={SEARCH_MAX_CHARS}
+                placeholder={FIND_PLACEHOLDER}
+                aria-label={findLabel(name)}
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellcheck={false}
+              />
+            </label>
+            {/* an artist deadwax can't tie to MusicBrainz: only what is here of theirs is looked through */}
+            {searching && !mbid && library.state === 'done' && ownedKnown && (
+              <p class="app-footnote app-artist-find-note">{findOnlyHeld(personal)}</p>
+            )}
+          </form>
+
+          <section class="app-artist-albums" aria-labelledby="app-artist-albums-title" aria-busy={searching ? findBusy : asking || askingMore}>
             <div class="app-artist-albums-head">
               <h2 id="app-artist-albums-title" class="app-section-title app-artist-albums-title">Albums</h2>
-              {mbid && (
+              {/* the two switches say what the page lists: the search looks through all of theirs, so they step
+                  aside while the box holds words - and are back, as they were, when it is emptied */}
+              {mbid && !searching && (
                 <div class="app-artist-albums-chips">
                   <button type="button" class={`app-chip${studioOnly ? ' is-on' : ''}`} aria-pressed={studioOnly} onClick={toggleStudio}>
                     Studio only
@@ -1068,49 +1570,39 @@ export function ArtistPage({
             </div>
 
             {/* (2.0.0-player.61) without Get albums: no Get on a row, and why, once */}
-            {drawRows && !getsAlbums && rows.some((row) => row.held === false && row.group) && (
+            {!getsAlbums && albumRows.some((row) => row.held === false && row.group) && (
               <p class="app-footnote app-get-off">{GET_OFF}</p>
             )}
-            {drawRows && rows.length > 0 && (
-              <ul class="app-artist-rows">
-                {rows.map((row) => (
-                  <li key={row.key} class="app-artist-row">
-                    <button
-                      type="button"
-                      class={`app-artist-album${opening === row.key ? ' is-busy' : ''}`}
-                      aria-busy={opening === row.key}
-                      onClick={() => openRow(row)}
-                    >
-                      {row.albumId || !row.group ? (
-                        <Cover id={row.coverArt} size={112} class="app-artist-cover" />
-                      ) : (
-                        <ArchiveCover addresses={coverAddresses(null, row.group.id, 250)} class="app-artist-cover" />
-                      )}
-                      <span class="app-result-text">
-                        <span class="app-result-title" dir="auto">{row.title}</span>
-                        <span class="app-result-line app-artist-line">
-                          {row.held === true && (!personal || row.yours !== false) && <CheckIcon class="app-artist-held" />}
-                          <span class="app-artist-line-text">{rowLine(row, personal)}</span>
-                        </span>
-                      </span>
-                    </button>
-                    {row.held === false && row.group && getsAlbums && (
-                      <button
-                        type="button"
-                        class={`app-result-get${resolving === row.group.id ? ' is-busy' : ''}`}
-                        aria-label={`Get ${row.title || 'this album'}`}
-                        aria-busy={resolving === row.group.id}
-                        onClick={(event) => void getAlbum(row.group!, event)}
-                      >
-                        {resolving === row.group.id ? 'Getting…' : 'Get'}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
+            {albumRows.length > 0 && <ul class="app-artist-rows">{albumRows.map(albumRow)}</ul>}
 
-            {asking ? (
+            {searching ? (
+              //? (2.1.80) what the search has to say of their albums: still looking, MusicBrainz's lists not had (never
+              //? "nothing found" - only what is here was looked through), where a list was cut, or none for the words
+              findBusy ? (
+                <div class="app-asking" role="status">
+                  <span class="app-sweep" aria-hidden="true" />
+                  <span class="app-asking-text">Searching their albums…</span>
+                </div>
+              ) : wideTrouble ? (
+                <div class="app-search-problem">
+                  {wideTrouble.unavailable ? (
+                    <p class="app-search-empty">{wideFailed ? FIND_ALBUMS_AWAY : FIND_SINGLES_AWAY}</p>
+                  ) : (
+                    errorNote(wideTrouble.error ?? new Error(wideTrouble.message ?? ''), { class: 'app-search-empty', retry: true })
+                  )}
+                  <button type="button" class="app-button" onClick={findAlbumsAgain}>
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {!foundRows.length && <p class="app-search-empty">{noAlbumsFor(findWords, !!mbid, personal)}</p>}
+                  {(everyAlbum?.truncated || everySingle?.truncated) && (
+                    <p class="app-search-empty">{findCut(!!everyAlbum?.truncated, !!everySingle?.truncated)}</p>
+                  )}
+                </>
+              )
+            ) : asking ? (
               <div class="app-asking" role="status">
                 <span class="app-sweep" aria-hidden="true" />
                 <span class="app-asking-text">{discography.state === 'asking' ? 'Loading their albums…' : `Looking in ${where}…`}</span>
@@ -1156,7 +1648,7 @@ export function ArtistPage({
 
             {/* (2.1.79) their singles and EPs' own word, under the albums': its wait, its trouble and its cut at
                 500 are said for itself - the albums' answer is never called into question by this one's */}
-            {drawRows && (askingMore ? !asking && (
+            {drawRows && !searching && (askingMore ? !asking && (
               <div class="app-asking" role="status">
                 <span class="app-sweep" aria-hidden="true" />
                 <span class="app-asking-text">Loading their singles and EPs…</span>
@@ -1180,6 +1672,58 @@ export function ArtistPage({
               <p class="app-search-empty">{noSinglesFound(studioOnly)}</p>
             ) : null)}
           </section>
+
+          {/* (2.1.80) their songs for the words: yours first, then MusicBrainz's - Search's own rows. What each half
+              has to say comes UNDER the rows, so a row drawn is never pushed down by a word landing */}
+          {searching && (
+            <section class="app-artist-albums app-artist-songs" aria-labelledby="app-artist-songs-title" aria-busy={songsAsking}>
+              <div class="app-artist-albums-head">
+                <h2 id="app-artist-songs-title" class="app-section-title app-artist-albums-title">Songs</h2>
+              </div>
+              {songRows.length > 0 && <ul class="app-results">{songRows.map((row, at) => sectionRow(row, songContext, SONG_IDS_FROM + at))}</ul>}
+              {yoursFailed && (
+                <div class="app-search-problem">
+                  {errorNote(yoursFailed.error, { class: 'app-search-empty', retry: true })}
+                  <button type="button" class="app-button" onClick={() => askYours(findWords, true)}>
+                    Try again
+                  </button>
+                </div>
+              )}
+              {songsAsking ? (
+                <div class="app-asking" role="status">
+                  <span class="app-sweep" aria-hidden="true" />
+                  <span class="app-asking-text">Searching their songs…</span>
+                </div>
+              ) : theirsFailed ? (
+                //? MusicBrainz away is never "no songs": said for itself, with what you have of theirs still above
+                <div class="app-search-problem">
+                  {theirsFailed.error instanceof MusicBrainzUnavailable ? (
+                    //? shedding searches just now is said as Search says it (lib/searchList.ts failureWords)
+                    <p class="app-search-empty">
+                      {theirsFailed.error.busy ? failureWords({ refused: false, busy: true, message: '', unavailable: true }) : FIND_SONGS_AWAY}
+                    </p>
+                  ) : (
+                    errorNote(theirsFailed.error, { class: 'app-search-empty', retry: !theirsRefused })
+                  )}
+                  {!theirsRefused && (
+                    <button type="button" class="app-button" onClick={() => askSongs(findWords, theirsFailed.query)}>
+                      Try again
+                    </button>
+                  )}
+                </div>
+              ) : mbid && !theirsFor ? (
+                <p class="app-search-empty app-search-foot">{FIND_TYPE_MORE}</p>
+              ) : songRows.length ? (
+                theirsFor && theirsFor.count !== null && theirsFor.count > theirsFor.recordings ? (
+                  <p class="app-search-empty app-search-foot">{FIND_MORE_SONGS}</p>
+                ) : null
+              ) : yoursFailed ? null : theirsFor && theirsFor.recordings > 0 ? (
+                <p class="app-search-empty">{songsOnNoAlbum(findWords)}</p>
+              ) : (
+                <p class="app-search-empty">{noSongsFor(findWords, !!mbid, personal)}</p>
+              )}
+            </section>
+          )}
 
           {/* (2.0.0-player.45) what the library holds of them, who they are, their line-up - under the
               albums, drawn in one go once they have answered, so nothing above moves as they land; the

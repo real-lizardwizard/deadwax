@@ -556,6 +556,43 @@ console.log('\n...Move albums to …, across every name')
     [hint.includes('Move albums to … on the artist\'s page'), /Move albums to \{facts\.name\}/.test(fs.readFileSync(path.join(UI, 'src/app/ArtistPage.tsx'), 'utf8'))], [true, true])
 }
 
+console.log('\nthe page\'s search (2.1.80): which titles hold the words typed, and whose a song is')
+{
+  check('a title as the words the search goes by: case and accents folded, "&" read as "and", an apostrophe closed up, anything else a gap',
+    [A.titleWords('Ágætis byrjun'), A.titleWords("Don't Look Back (Live)"), A.titleWords('Rhythm & Blues'), A.titleWords('The Dark-Side: of/the Moon'), A.titleWords('  '), A.titleWords(null)],
+    [['agætis', 'byrjun'], ['dont', 'look', 'back', 'live'], ['rhythm', 'and', 'blues'], ['the', 'dark', 'side', 'of', 'the', 'moon'], [], []])
+  const holds = (title, text) => A.titleHolds(title, A.titleWords(text))
+  check('every word typed is a word of the title - the last one need only begin one',
+    [holds('Roseland NYC Live', 'rose'), holds('Roseland NYC Live', 'live rose'), holds('Roseland NYC Live', 'nyc l'), holds('Roseland NYC Live', 'ROSELAND NYC LIVE')],
+    [true, true, true, true])
+  check('...a word before the last is whole or nothing; a word in the middle of one never matches; a word not there fails it all',
+    [holds('Roseland NYC Live', 'rose live'), holds('Roseland NYC Live', 'land'), holds('Roseland NYC Live', 'roseland paris'), holds('Dummy', 'dummy dummy')],
+    [false, false, false, true])
+  check('...accents and apostrophes typed or not; brackets and a leading "The" are words to find it by (a name drops them, a title here keeps them)',
+    [holds('Ágætis byrjun', 'agæt'), holds('Homogenic', 'Homogén'), holds("Don't Look Back", 'dont'), holds('Dont Look Back', "don't l"), holds('Dummy (Deluxe Edition)', 'delu'), holds('The Bends', 'the b'), holds('R&B Hits', 'and')],
+    [true, true, true, true, true, true, true])
+  check('...no words typed: nothing holds them', [holds('Dummy', ''), holds('Dummy', ' - '), holds('', 'dummy'), holds(null, 'dummy')], [false, false, false, false])
+  const rows = A.artistRows(HELD, [THIRD_G, DUMMY_G, PORTISHEAD_G, ROSELAND_G], LIBRARY, [group('rg-sour', 'Sour Times', '1994-08-01', { 'primary-type': 'Single' })])
+  check('the page\'s rows whose title holds the words, in the page\'s order (newest first) - what you have and what you don\'t alike',
+    [A.rowsCalled(rows, 'd').map((row) => row.title), A.rowsCalled(rows, 'TIMES s').map((row) => row.title), A.rowsCalled(rows, 'p').map((row) => [row.title, row.held]),
+      A.rowsCalled(rows, 'live').map((row) => [row.title, row.kind]), A.rowsCalled(rows, 'zzz'), A.rowsCalled(rows, '  ')],
+    [['Dummy'], ['Sour Times'], [['Portishead', true]], [['Roseland NYC Live', 'Live album']], [], []])
+  const mine = [{ id: 's1', title: 'Roads', artist: 'Portishead', artistId: 'ar-portishead' }, { id: 's2', title: 'Roads', artist: 'Portishead', artistId: 'ar-other' },
+    { id: 's3', title: 'Roads (live)', artist: 'PORTISHEAD' }, { id: 's4', title: 'Roads', artist: 'Someone Else' }, { id: 's5', title: 'Roads' }]
+  check('the library\'s songs kept to the artist: by Navidrome\'s id when a song says one (never by a name another artist shares), by the name as names are compared when it says none',
+    [A.songsBy(mine, { id: 'ar-portishead', name: 'Portishead' }).map((song) => song.id), A.songsBy(mine, { id: null, name: 'Portishead' }).map((song) => song.id),
+      A.songsBy(mine, { id: 'ar-portishead', name: '' }).map((song) => song.id), A.songsBy([], { id: 'ar-portishead', name: 'Portishead' })],
+    [['s1', 's3'], ['s3'], ['s1'], []])
+  check('the search\'s words: the box, an artist only searched in what is here, nothing found (never said of lists that couldn\'t be read), a list cut at 500',
+    [A.FIND_PLACEHOLDER, A.findLabel('Portishead'), A.findLabel(''), A.findOnlyHeld(), A.findOnlyHeld(true), A.noAlbumsFor('zzz', true), A.noAlbumsFor('zzz', false), A.noAlbumsFor('zzz', false, true),
+      A.noSongsFor('zzz', true), A.noSongsFor('zzz', false), A.songsOnNoAlbum('zzz'), A.findCut(true, true), A.findCut(true, false), A.findCut(false, true), A.findCut(false, false)],
+    ['Search their albums and songs', "Search Portishead's albums and songs", 'Search their albums and songs',
+      "Only what you have of theirs is searched - their other albums and songs can't be found.", "Only what is in the collection of theirs is searched - their other albums and songs can't be found.",
+      'No albums, singles or EPs of theirs for “zzz”.', 'None of their albums you have for “zzz”.', 'None of their albums in the collection for “zzz”.',
+      'No songs of theirs for “zzz”.', 'None of their songs you have for “zzz”.', "Found songs of theirs for “zzz”, but none is on an album yet - there's nothing to get.",
+      'Only their first 500 albums, and their first 500 singles and EPs, are searched.', 'Only their first 500 albums are searched.', 'Only their first 500 singles and EPs are searched.', ''])
+}
+
 /* ===== the page itself: app/ArtistPage.tsx, rendered with every answer given by hand ===== */
 
 const PAGE = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-artist-page-'))
@@ -601,6 +638,9 @@ exports.getArtistFacts = (mbid) => globalThis.__page.ask('facts', mbid)
 //? (2.1.79) the albums' browse and the singles and EPs', each asked - and answered - under its own name
 exports.getDiscography = (mbid, studioOnly, signal, kinds = 'album') => globalThis.__page.ask(kinds === 'album' ? 'discography' : 'singles', mbid, studioOnly, ...(kinds === 'album' ? [] : [kinds]))
 exports.getReleaseGroup = (id) => globalThis.__page.ask('releaseGroup', id)
+//? (2.1.80) the page's search: MusicBrainz's songs of theirs, asked - and answered - under its own name
+exports.searchSongs = (query, limit, signal) => globalThis.__page.ask('songs', query, limit, !!signal)
+exports.searchSongsPath = (query, limit) => '/search_musicbrainz/songs?query=' + encodeURIComponent(query) + '&limit=' + limit
 `)
 write('api/store.js', `exports.navidromeAlbumFor = (releases) => globalThis.__page.ask('bridge', releases)\n`)
 write('player/api.js', `
@@ -610,9 +650,12 @@ exports.artistIndexAge = () => globalThis.__page.indexAge
 exports.prefetchAlbum = (id) => globalThis.__page.ask('prefetch', id)
 exports.rememberQueue = (albums) => globalThis.__page.remembered.push(albums.map((album) => album.id))
 exports.toQueueTrack = (song, album) => ({ id: song.id, albumId: album.id })
+//? (2.1.80) the library's own search, for the page's box
+exports.searchLibrary = (text, signal, page) => globalThis.__page.ask('library', text, page.counts, !!signal)
+exports.dropPrefetch = () => {}
 `)
 write('player/Cover.js', `exports.Cover = function Cover() { return null }\n`)
-write('player/icons.js', `exports.CheckIcon = exports.ChevronLeftIcon = exports.PlayIcon = exports.ShuffleIcon = exports.PinIcon = function Icon() { return null }\n`)
+write('player/icons.js', `exports.CheckIcon = exports.ChevronLeftIcon = exports.ChevronRightIcon = exports.ChevronDownIcon = exports.MoreIcon = exports.SearchIcon = exports.PlayIcon = exports.ShuffleIcon = exports.PinIcon = function Icon() { return null }\n`)
 //? the app's one store of pins (2.0.0-player.18): what is pinned, given by the test, and every pin asked for kept
 write('app/usePins.js', `
 exports.usePins = () => globalThis.__page.pins
@@ -621,7 +664,7 @@ exports.sayPins = (text) => globalThis.__page.said.push(text)
 `)
 write('app/ArchiveCover.js', `exports.ArchiveCover = function ArchiveCover() { return null }\n`)
 write('app/context.js', `exports.usePlayerActions = () => ({ playTracks: (...args) => globalThis.__page.plays.push(args) })\n`)
-write('app/pressingLists.js', `exports.keep = () => {}\nexports.kept = () => null\nexports.usualGet = (group) => ({ release: { title: group.title }, subtitle: group.title })\n`)
+write('app/pressingLists.js', `exports.keep = () => {}\nexports.kept = () => null\nexports.usualGet = (group) => ({ release: { title: group.title }, subtitle: group.title })\nexports.songGet = (album, recordings, pressings) => (pressings ? { release: { title: album.title }, song: recordings } : null)\n`)
 write('app/useSheet.js', `exports.takeOpener = (event) => event?.currentTarget ?? null
 exports.useSheet = (options) => { globalThis.__page.sheets.push(options) }
 `)
@@ -682,6 +725,7 @@ function reset() {
   W.asks.length = 0; W.open.length = 0; W.owned = null; W.ownedWaiting.length = 0; W.indexAge = 0; W.plays.length = 0; W.remembered.length = 0; W.sheets.length = 0
   W.pins = { pins: [], known: true, canSave: true, problem: null }; W.pinned.length = 0; W.said.length = 0
   W.describeAsks.length = 0; W.describing = { description: null, settled: true, holding: false }
+  if (typeof forgetAnswers === 'function') forgetAnswers()
 }
 
 //? the albums' wait (ROWS_WAIT_MS) and the sections' (ABOUT_WAIT_MS): timers the test fires by hand -
@@ -700,6 +744,8 @@ const fire = (ms) => {
 const hooks = require(path.join(PAGE, 'node_modules/preact/hooks.js'))
 const { ArtistPage, ARTIST_GONE, PREFETCH_AT_ONCE, forgetKeptArtist } = require(path.join(PAGE, 'app/ArtistPage.js'))
 const { PINS_UNSAVED: P_UNSAVED } = require(path.join(PAGE, 'app/PinToggle.js'))
+//? (2.1.80) Search's kept MusicBrainz answers, which the page's search keeps its songs' answers in: emptied by reset()
+const { forgetAnswers } = require(path.join(PAGE, 'app/searchAnswers.js'))
 
 let tree = null
 function find(test, within = tree) {
@@ -1223,6 +1269,413 @@ async function page() {
     check('the description still out, no timer fired: the albums drawn', rowKeys().length, 3)
   }
 }
+/* ===== the page's search (2.1.80): the box, their albums filtered on the device, their songs asked ===== */
+
+async function search() {
+  const { MusicBrainzUnavailable, ApiError } = require(path.join(PAGE, 'api/http.js'))
+  const SOUR_G = group('rg-sour', 'Sour Times', '1994-08-01', { 'primary-type': 'Single' })
+  const DUB_G = group('rg-dub', 'Dub Plate', '1996-02-01', { 'primary-type': 'EP' })
+  const DUTCH_G = group('rg-dutch', 'Dutch Sessions', '2010-05-01', { 'secondary-types': ['Live'] })
+  const WIDE = { 'release-groups': [THIRD_G, DUMMY_G, PORTISHEAD_G, ROSELAND_G, DUTCH_G], truncated: false }
+  const SINGLES = { 'release-groups': [SOUR_G, DUB_G], truncated: false }
+  const ALBUMS = ['group:rg-third', 'group:rg-portishead', 'group:rg-dummy']
+  const SONG_COUNTS = { artistCount: 0, albumCount: 0, songCount: 100 }
+  const query = (terms) => `arid:${PORTISHEAD} AND recording:(${terms})`
+  const recording = (id, title, on) => ({ id, title, 'artist-credit': [{ name: 'Portishead', artist: { id: PORTISHEAD, name: 'Portishead' } }],
+    releases: [{ id: `rel-${id}`, status: 'Official', date: on['first-release-date'], 'release-group': { id: on.id, title: on.title, 'primary-type': on['primary-type'], 'secondary-types': on['secondary-types'] ?? [] },
+      media: [{ position: 1, track: [{ id: `t-${id}`, number: '1', title, length: 240000 }] }] }] })
+  const mySong = (id, title, artistId, more = {}) => ({ id, title, artist: 'Portishead', artistId, albumId: 'nd-cd', album: 'Dummy', coverArt: 'al-nd-cd', ...more })
+  const chip = (label) => find((node) => node.type === 'button' && byClass('app-chip')(node) && words(node) === label)[0]
+  const box = () => classed('app-search-input')[0]
+  const form = () => classed('app-artist-find')[0]
+  const type = (text) => box().props.onInput({ currentTarget: { value: text } })
+  const notes = () => classed('app-search-empty').map(words)
+  const waits = () => classed('app-asking-text').map(words)
+  //? the innermost section under that heading (the page itself is one too)
+  const section = (title) => find((node) => node.type === 'section' && find((inner) => inner.type === 'h2' && words(inner) === title, node).length > 0).at(-1)
+  const busy = (title) => section(title)?.props['aria-busy']
+  const again = (within) => find((node) => node.type === 'button' && byClass('app-button')(node) && words(node) === 'Try again', within)
+  //? a found song's row: Search's own, by its key
+  const songRows = () => find((node) => node.type === 'button' && byClass('app-result')(node) && !byClass('app-song-album')(node)).map((node) => node.props['data-row'])
+  const songRow = (key) => find((node) => node.type === 'button' && node.props['data-row'] === key)[0]
+  /** A page of the artist's, drawn with Navidrome's and MusicBrainz's first answers in: Studio only on, as it begins. */
+  async function open(id, more = {}) {
+    const one = mount({ id, onOpenSongAlbum: (album, song) => one.songAlbums.push([album, [...song]]), onQueueMenu: (event, pick) => one.menus.push(pick), ...more })
+    one.songAlbums = []
+    one.menus = []
+    one.draw()
+    answer('artistAlbums', { ...PORTISHEAD_ARTIST, id })
+    await one.settled()
+    answer('discography', DISCOGRAPHY)
+    await one.settled()
+    return one
+  }
+  /** Typed, and drawn: the first draw runs what typing set off, the second shows it. */
+  const typed = (one, text) => {
+    type(text)
+    one.draw()
+    one.draw()
+  }
+
+  //? a page before this one left timers of its own (its waits): none of them is this search's
+  const fresh = () => {
+    reset()
+    timers.length = 0
+  }
+
+  console.log('\nthe page\'s search (2.1.80): the box, and their albums - all of theirs, filtered on the device, at once')
+  {
+    fresh()
+    ownedAnswers(LIBRARY)
+    const bare = mount({ id: 'ar-find', onOpenSongAlbum() {} })
+    bare.draw()
+    check('the box is there from the first frame, empty, Search\'s own field in a form of the page\'s - bounded as Search\'s is',
+      [form().type, form().props.role, box().props.value, box().props.placeholder, box().props['aria-label'], box().props.maxLength, box().props.type, box().props.enterKeyHint, !!section('Songs')],
+      ['form', 'search', '', 'Search their albums and songs', 'Search their albums and songs', 200, 'search', 'search', false])
+    answer('artistAlbums', { ...PORTISHEAD_ARTIST, id: 'ar-find' })
+    await bare.settled()
+    answer('discography', DISCOGRAPHY)
+    await bare.settled()
+    const one = bare
+    one.songAlbums = []
+    check('...named for the artist once they are known; the page as it always was under it',
+      [box().props['aria-label'], rowKeys(), chip('Studio only').props['aria-pressed'], asked('discography'), asked('singles'), asked('library'), asked('songs')],
+      ["Search Portishead's albums and songs", ALBUMS, true, [[PORTISHEAD, true]], [], [], []])
+
+    typed(one, 'du')
+    check('the first words typed: what you have of theirs for them is there AT ONCE, before MusicBrainz answers - and all of theirs is asked for, Studio only off (their albums, their singles and EPs)',
+      [rowKeys(), rowLines(), asked('discography'), asked('singles'), box().props.value],
+      [['group:rg-dummy'], ['1994 · in your library · 2 pressings'], [[PORTISHEAD, true], [PORTISHEAD, false]], [[PORTISHEAD, false, 'single,ep']], 'du'])
+    check('...the two switches step aside while the box holds words; the lists still out are said, the section busy; a Songs section under it',
+      [!!chip('Studio only'), !!chip('Singles & EPs'), waits(), busy('Albums'), busy('Songs'), notes()], [false, false, ['Searching their albums…', 'Searching their songs…'], true, true, []])
+    answer('discography', WIDE, (mbid, studio) => studio === false)
+    await one.settled()
+    check('their albums in full answer: a live album found with Studio only on, saying what it is - UNDER the row already drawn, though it is the newer (nothing under a finger moves)',
+      [rowKeys(), rowLines(), busy('Albums'), getChips()],
+      [['group:rg-dummy', 'group:rg-dutch'], ['1994 · in your library · 2 pressings', '2010 · Live album · not in your library'], true, ['Get Dutch Sessions']])
+    answer('singles', SINGLES)
+    await one.settled()
+    check('...their singles and EPs too: an EP found, saying what it is, with its Get - under the others; nothing out any more',
+      [rowKeys(), rowLines().slice(-1), getChips(), busy('Albums'), waits()],
+      [['group:rg-dummy', 'group:rg-dutch', 'group:rg-dub'], ['1996 · EP · not in your library'], ['Get Dutch Sessions', 'Get Dub Plate'], false, ['Searching their songs…']])
+    typed(one, 'd')
+    check('other words: the list laid out afresh, in the page\'s order (newest first) - instantly, MusicBrainz asked nothing more',
+      [rowKeys(), asked('discography').length, asked('singles').length], [['group:rg-dutch', 'group:rg-dub', 'group:rg-dummy'], 2, 1])
+    typed(one, 'TIMES so')
+    check('every word must be in the title, the last as it begins - case folded: a single found',
+      [rowKeys(), rowLines(), getChips()], [['group:rg-sour'], ['1994 · Single · not in your library'], ['Get Sour Times']])
+    find((node) => byClass('app-artist-album')(node))[0].props.onClick()
+    check('a found row opens as the page\'s rows do: the album you don\'t have', one.groups.map((each) => each.id), ['rg-sour'])
+    getChips()
+    classed('app-result-get')[0].props.onClick({ currentTarget: null })
+    one.draw()
+    check('...and its Get is the page\'s own: its pressings asked for, the chip busy', [asked('releaseGroup').slice(-1), classed('app-result-get')[0].props['aria-busy']], [[['rg-sour']], true])
+    typed(one, 'zzz')
+    check('nothing of theirs for the words: said - of albums, singles and EPs, since all three were looked through', [rowKeys(), notes().filter((note) => note.includes('albums'))], [[], ['No albums, singles or EPs of theirs for “zzz”.']])
+    check('...the Get still out was called off as the box changed: its chip no longer busy, and a late answer opens nothing', [(answer('releaseGroup', { id: 'rg-sour', releases: [], problem: null }), 0), one.gets], [0, []])
+
+    typed(one, '')
+    check('the box emptied: the page exactly as it was - its rows, Studio only on, Singles & EPs off - with no Songs section and nothing asked',
+      [rowKeys(), chip('Studio only').props['aria-pressed'], chip('Singles & EPs').props['aria-pressed'], !!section('Songs'), notes(), waits(), busy('Albums'), asked('discography').length, asked('singles').length],
+      [ALBUMS, true, false, false, [], [], false, 2, 1])
+    chip('Studio only').props.onClick()
+    one.draw()
+    one.draw()
+    check('...and what the search asked is the page\'s own kept answer: Studio only turned off asks MusicBrainz nothing',
+      [asked('discography').length, rowKeys()], [2, ['group:rg-dutch', 'group:rg-third', 'group:rg-roseland', 'group:rg-portishead', 'group:rg-dummy']])
+  }
+
+  console.log('\nthe page\'s search: kept for the artist across Back - the page come back to is the search as it was left')
+  {
+    fresh()
+    ownedAnswers(LIBRARY)
+    const DUMB_G = group('rg-dumb', 'Dumb Luck Sessions', '2012-03-01', { 'secondary-types': ['Live'] })
+    //? what the search asks (Navidrome's artist is the page's own to ask again as it comes, as it always has)
+    const counts = () => ['discography', 'singles', 'library', 'songs', 'releaseGroup'].map((name) => asked(name).length)
+    const comeBack = (drawn = []) => mount({ id: 'ar-find-back', onOpenSongAlbum() {}, onDrawn: (all) => drawn.push(all) })
+    const one = await open('ar-find-back')
+    typed(one, 'dum')
+    answer('discography', { 'release-groups': [...WIDE['release-groups'], DUMB_G], truncated: false }, (mbid, studio) => studio === false)
+    answer('singles', SINGLES)
+    await one.settled()
+    form().props.onSubmit({ preventDefault() {} })
+    one.draw()
+    answer('songs', { recordings: [recording('r-a', 'Dum Dum', THIRD_G), recording('r-b', 'Dum Two', DUB_G)], count: 2 })
+    await one.settled()
+    fire(1500)
+    one.draw()
+    answer('library', { songs: [mySong('s-mine', 'Dum Mine', 'ar-find-back')] })
+    await one.settled()
+    const second = songRows()[1]
+    songRow(second).props.onClick()
+    one.draw()
+    const left = { albums: rowKeys(), songs: songRows(), counts: counts() }
+    check('as it was left: an album found under the one drawn first (though newer), MusicBrainz\'s songs with yours under them (the library landed late), a song opened - Enter\'s question the one asked',
+      [left.albums, left.songs.length, left.songs[2], songRow(second)?.props['aria-expanded'], asked('songs')], [['group:rg-dummy', 'group:rg-dumb'], 3, 'song:s-mine', true, [[query('"dum"'), 25, true]]])
+
+    const drawn = []
+    const back = comeBack(drawn)
+    const first = back.drawOnly()
+    check('Back from an album: on its FIRST frame the box\'s words, the albums found and the songs in the order they were in, the open song still open - the switches still aside',
+      [box().props.value, rowKeys(), songRows(), songRow(second)?.props['aria-expanded'], !!chip('Studio only'), busy('Albums'), busy('Songs')],
+      ['dum', left.albums, left.songs, true, false, false, false])
+    check('...the Songs section in the tree before the page says it is drawn (App puts the scroll back then)', [!!section('Songs'), drawn.length, (first.commit(), drawn.length)], [true, 0, 1])
+    fire(200)
+    fire(700)
+    await back.settled()
+    check('...and nothing in hand is asked again: no browse, no library search, no MusicBrainz question (Enter\'s answer is not asked over as the typing\'s)',
+      [counts(), rowKeys(), songRows(), songRow(second)?.props['aria-expanded']], [left.counts, left.albums, left.songs, true])
+
+    typed(back, 'glory')
+    fire(200)
+    fire(700)
+    answer('library', new Error('Failed to fetch'))
+    answer('songs', new MusicBrainzUnavailable('MusicBrainz is unreachable right now'))
+    await back.settled()
+    const failed = counts()
+    check('both halves failed for other words: each said, with its Try again', [again(section('Songs')).length, notes().slice(-1)], [2, ["Their other songs can't be searched right now - try again in a few minutes."]])
+    const after = comeBack()
+    const frame = after.drawOnly()
+    check('the page come back to with a half that had failed: its words in the box, nothing claimed of their songs - no failure left standing, no "no songs" - and the section busy',
+      [box().props.value, notes().filter((note) => /song/i.test(note)), again(section('Songs')).length, busy('Songs')], ['glory', [], 0, true])
+    frame.commit()
+    check('...each asked again, at once (no pause: nobody is typing)', [asked('library').slice(-1), asked('songs').slice(-1), counts().map((count, at) => count - failed[at])],
+      [[['glory', SONG_COUNTS, true]], [[query('glory*'), 25, true]], [0, 0, 1, 1, 0]])
+    answer('library', { songs: [mySong('s-glory', 'Glory Box', 'ar-find-back')] })
+    answer('songs', { recordings: [], count: 0 })
+    await after.settled()
+    check('...and answered', [songRows(), busy('Songs')], [['song:s-glory'], false])
+
+    typed(after, '')
+    const emptied = counts()
+    const plain = comeBack()
+    plain.draw()
+    check('the box emptied, then the page left and come back to: the box empty, the page\'s own rows, its switches as they were, no Songs section - nothing asked',
+      [box().props.value, rowKeys(), chip('Studio only')?.props['aria-pressed'], chip('Singles & EPs')?.props['aria-pressed'], !!section('Songs'), counts()],
+      ['', ALBUMS, true, false, false, emptied])
+
+    //? another artist chosen ("Which artist is this?") while the box holds words: the songs kept are the last one's
+    fresh()
+    ownedAnswers(O.buildOwnedIndex([{ path: 'Nirvana/Bleach (1989)', artist: 'Nirvana', album: 'Bleach', release_mbid: null, albumartist_mbids: [] }]))
+    const managed = []
+    const who = mount({ id: 'ar-find-who', admin: true, onManage: (request) => managed.push(request), onOpenSongAlbum() {} })
+    who.draw()
+    answer('artistAlbums', { id: 'ar-find-who', name: 'Nirvana', album: [nd('nd-bleach', 'Bleach', 1989)] })
+    await who.settled()
+    waitOver()
+    await who.settled()
+    find((node) => words(node) === 'Which artist is this?' && node.type === 'button')[0].props.onClick({ currentTarget: null })
+    managed[0].onChosen({ mbid: NIRVANA_US, name: 'Nirvana', disambiguation: '90s US grunge band' })
+    await who.settled()
+    timers.length = 0
+    typed(who, 'ble')
+    fire(200)
+    fire(700)
+    const theirOwn = (mbid, terms) => `arid:${mbid} AND recording:(${terms})`
+    answer('library', { songs: [] })
+    answer('songs', { recordings: [{ ...recording('r-us', 'Bleached', THIRD_G), 'artist-credit': [{ name: 'Nirvana', artist: { id: NIRVANA_US, name: 'Nirvana' } }] }], count: 1 })
+    await who.settled()
+    check('an artist chosen here: their songs asked by the id chosen, and drawn', [asked('songs'), songRows().length], [[[theirOwn(NIRVANA_US, 'ble*'), 25, true]], 1])
+    managed[0].onChosen({ mbid: NIRVANA_UK, name: 'Nirvana', disambiguation: '60s UK band' })
+    who.draw()
+    check('another chosen with words in the box: the last one\'s songs are not theirs - gone on the frame the choice is drawn, the section busy', [songRows(), busy('Songs')], [[], true])
+    const other = mount({ id: 'ar-find-who', admin: true, onOpenSongAlbum() {} })
+    const begun = other.drawOnly()
+    check('...nor on the page come back to, though they are what was kept: the box\'s words, none of the other artist\'s songs', [box().props.value, songRows(), busy('Songs')], ['ble', [], true])
+    begun.commit()
+    fire(200)
+    fire(700)
+    check('...and the question is asked of the artist chosen now', asked('songs').slice(-1), [[theirOwn(NIRVANA_UK, 'ble*'), 25, true]])
+  }
+
+  console.log('\nthe page\'s search: MusicBrainz away is never "nothing found" - and an artist it can\'t be asked about')
+  {
+    fresh()
+    ownedAnswers(LIBRARY)
+    const one = await open('ar-find-away')
+    typed(one, 'zzz')
+    answer('discography', new MusicBrainzUnavailable('MusicBrainz is unreachable right now'), (mbid, studio) => studio === false)
+    await one.settled()
+    check('their albums in full not had, their singles still out: nothing claimed yet', [notes(), waits().includes('Searching their albums…')], [[], true])
+    answer('singles', SINGLES)
+    await one.settled()
+    check('...settled: said that their other albums couldn\'t be searched, with Try again - never that none was found',
+      [notes(), again(section('Albums')).length, rowKeys()], [["Their other albums can't be searched right now - try again in a few minutes."], 1, []])
+    typed(one, 'du')
+    check('...what you have, and the list that did answer, are searched all the same', [rowKeys(), notes()], [['group:rg-dub', 'group:rg-dummy'], ["Their other albums can't be searched right now - try again in a few minutes."]])
+    again(section('Albums'))[0].props.onClick()
+    one.draw()
+    check('Try again asks for the list that failed alone', [asked('discography').slice(-1), asked('discography').length, asked('singles').length, busy('Albums')], [[[PORTISHEAD, false]], 3, 1, true])
+    answer('discography', { 'release-groups': [...WIDE['release-groups']], truncated: true }, (mbid, studio) => studio === false)
+    await one.settled()
+    check('...answered, cut at 500: its rows under those drawn, and the cut said - so a miss isn\'t taken for "they made none"',
+      [rowKeys(), notes()], [['group:rg-dub', 'group:rg-dummy', 'group:rg-dutch'], ['Only their first 500 albums are searched.']])
+    typed(one, 'zzz')
+    check('...said beside a miss too', notes().filter((note) => /album/.test(note)), ['No albums, singles or EPs of theirs for “zzz”.', 'Only their first 500 albums are searched.'])
+
+    fresh()
+    const anon = mount({ id: 'ar-find-anon', onOpenSongAlbum() {} })
+    anon.draw()
+    answer('artistAlbums', { id: 'ar-find-anon', name: 'Anon', album: [nd('nd-a', 'Tape', 1990), nd('nd-b', 'Reel', 1992)] })
+    await anon.settled()
+    ownedAnswers(O.buildOwnedIndex([]))
+    await anon.settled()
+    typed(anon, 'ta')
+    check('an artist with no MusicBrainz id: the box all the same, for what you have of theirs - and a line saying so; MusicBrainz asked nothing',
+      [rowKeys(), words(classed('app-artist-find-note')[0]), asked('discography'), asked('singles'), busy('Albums')],
+      [['album:nd-a'], "Only what you have of theirs is searched - their other albums and songs can't be found.", [], [], false])
+    fire(200)
+    anon.draw()
+    check('...their songs you have asked of the library, MusicBrainz not at all - however much is typed, and on Enter',
+      [asked('library'), (typed(anon, 'tape'), fire(200), fire(700), form().props.onSubmit({ preventDefault() {} }), anon.draw(), asked('songs'))], [[['ta', SONG_COUNTS, true]], []])
+    answer('library', { songs: [] }, (text) => text === 'tape')
+    await anon.settled()
+    typed(anon, 'zzz')
+    fire(200)
+    answer('library', { songs: [] }, (text) => text === 'zzz')
+    await anon.settled()
+    check('...nothing for the words: said of what you have alone, never of albums that can\'t be looked through',
+      notes(), ['None of their albums you have for “zzz”.', 'None of their songs you have for “zzz”.'])
+  }
+
+  console.log('\nthe page\'s search: their songs - yours first, then MusicBrainz\'s, asked as Search asks')
+  {
+    fresh()
+    ownedAnswers(LIBRARY)
+    const one = await open('ar-find-songs')
+    typed(one, 'ro')
+    answer('discography', WIDE, (mbid, studio) => studio === false)
+    answer('singles', SINGLES)
+    await one.settled()
+    check('two letters: nothing asked of the library before typing stops, nor of MusicBrainz at all', [asked('library'), asked('songs')], [[], []])
+    fire(200)
+    one.draw()
+    check('...typing stopped (200 ms): the library\'s own search asked for its songs, as Search\'s Songs asks it', asked('library'), [['ro', SONG_COUNTS, true]])
+    answer('library', { songs: [mySong('s-roads', 'Roads', 'ar-find-songs'), mySong('s-other', 'Roads', 'ar-someone')] })
+    await one.settled()
+    check('...yours by THEM drawn - a song of the same name by another artist never - and a line that more letters, or Enter, finds the rest; MusicBrainz still not asked',
+      [songRows(), notes().slice(-1), (fire(700), asked('songs')), busy('Songs')], [['song:s-roads'], ["Type a little more, or press Search, to find their songs you don't have yet."], [], false])
+    typed(one, 'road')
+    check('three letters or more: MusicBrainz asked only once typing has stopped for 700 ms - for the artist by id, the last word still being typed',
+      [asked('songs'), (fire(200), fire(700), asked('songs'))], [[], [[query('road*'), 25, true]]])
+    typed(one, 'roads')
+    fire(200)
+    fire(700)
+    answer('songs', { recordings: [recording('r-old', 'Roadhouse', THIRD_G)], count: 1 }, (asked) => asked === query('road*'))
+    answer('library', { songs: [mySong('s-late', 'Roadhouse', 'ar-find-songs')] }, (text) => text === 'road')
+    await one.settled()
+    check('typed on: answers for the words before draw nothing (only the newest answer draws)', [songRows(), asked('songs').slice(-1), asked('library').slice(-1)], [[], [[query('roads*'), 25, true]], [['roads', SONG_COUNTS, true]]])
+    answer('songs', { recordings: [recording('r-roads', 'Roads', DUMMY_G), recording('r-trip', 'Roads Trip', THIRD_G)], count: 40 })
+    await one.settled()
+    check('MusicBrainz first, the library still out: its rows wait for yours (so nothing drawn is pushed down)', [songRows(), busy('Songs'), waits()], [[], true, ['Searching their songs…']])
+    answer('library', { songs: [mySong('s-roads', 'Roads', 'ar-find-songs')] })
+    await one.settled()
+    const mine = songRow('song:s-roads')
+    const theirs = songRows()[1]
+    check('...yours first, then MusicBrainz\'s less the song you have - Search\'s own rows; and that more match than are shown',
+      [songRows().length, songRows()[0], words(find(byClass('app-result-title'), songRow(theirs))[0]), notes().slice(-1), busy('Songs')],
+      [2, 'song:s-roads', 'Roads Trip', ['More songs match than are shown - add a word to narrow it.'], false])
+    mine.props.onClick()
+    check('a song of yours OPENS ITS ALBUM - this page plays only from Play and Shuffle: no play mark, and its row says so',
+      [one.opened.slice(-1), W.plays.length, classed('app-result-play').length, words(find(byClass('app-visually-hidden'), mine)[0])],
+      [[{ id: 'nd-cd', name: 'Dummy', artist: 'Portishead', coverArt: 'al-nd-cd' }], 0, 0, ', opens its album'])
+    find(byClass('app-row-more'))[0].props.onClick({ currentTarget: null })
+    check('...its ••• is the app\'s song menu, with the song', one.menus.map((pick) => [pick.label, pick.tracks]), [['Roads', [{ id: 's-roads', albumId: 'nd-cd' }]]])
+    check('a song of theirs you don\'t have: a row that opens onto the albums it is on, its id clear of any of Search\'s',
+      [songRow(theirs).props['aria-expanded'], songRow(theirs).props['aria-controls']], [false, 'app-song-albums-10001'])
+    songRow(theirs).props.onClick()
+    one.draw()
+    const onAlbum = () => find((node) => node.type === 'button' && byClass('app-song-album')(node))
+    check('...opened: the album it is on', [songRow(theirs).props['aria-expanded'], onAlbum().map((node) => words(find(byClass('app-result-title'), node)[0]))], [true, ['Third']])
+    onAlbum()[0].props.onClick()
+    check('...whose tap opens the album you don\'t have with the song marked, as Search does (app/songDoors.ts)', one.songAlbums, [[{ id: 'rg-third', title: 'Third' }, ['r-trip']]])
+    const songGet = find((node) => node.type === 'button' && byClass('app-result-get')(node), section('Songs'))[0]
+    songGet.props.onClick({ currentTarget: null })
+    one.draw()
+    answer('releaseGroup', { id: 'rg-third', releases: [{ id: 'rel-r-trip' }], problem: null })
+    await one.settled()
+    check('...and its Get is Search\'s: the album\'s pressings asked, the Sources sheet on one with the song', [asked('releaseGroup').slice(-1), one.gets], [[['rg-third']], [{ release: { title: 'Third' }, song: ['r-trip'] }]])
+
+    const before = asked('songs').length
+    form().props.onSubmit({ preventDefault() {} })
+    one.draw()
+    check('Enter: MusicBrainz asked at once, the last word whole - the rows for the same words staying on screen meanwhile; the library, answered, not asked again',
+      [asked('songs').length - before, asked('songs').slice(-1), songRows().length, busy('Songs'), asked('library').length], [1, [[query('"roads"'), 25, true]], 2, true, 3])
+    answer('songs', { recordings: [recording('r-roads', 'Roads', DUMMY_G)], count: 1 })
+    await one.settled()
+    check('...answered: the song you have, once, and nothing else - no word of a miss', [songRows(), notes().filter((note) => /song/i.test(note)), busy('Songs')], [['song:s-roads'], [], false])
+    typed(one, 'roads ')
+    fire(200)
+    check('a space after the word: it is whole, so the question is Enter\'s - answered from the session, MusicBrainz asked nothing',
+      [fire(700), asked('songs').length - before, songRows(), asked('library').length], [0, 1, ['song:s-roads'], 3])
+    typed(one, 'ro')
+    check('cut back below three letters: MusicBrainz\'s rows for the longer words are dropped', [songRows(), busy('Songs')], [[], true])
+
+    typed(one, 'glory')
+    fire(200)
+    fire(700)
+    answer('library', { songs: [] })
+    answer('songs', new MusicBrainzUnavailable('MusicBrainz is unreachable right now'))
+    await one.settled()
+    check('MusicBrainz away for their songs: said, with Try again - never "no songs"', [notes().slice(-1), again(section('Songs')).length, busy('Songs')],
+      [["Their other songs can't be searched right now - try again in a few minutes."], 1, false])
+    again(section('Songs'))[0].props.onClick()
+    one.draw()
+    check('...Try again asks the same question', [asked('songs').slice(-1), busy('Songs')], [[[query('glory*'), 25, true]], true])
+    answer('songs', { recordings: [], count: 0 })
+    await one.settled()
+    check('...and nothing found is said only when MusicBrainz answered with nothing', notes().slice(-1), ['No songs of theirs for “glory”.'])
+    typed(one, 'glory b')
+    fire(200)
+    fire(700)
+    answer('library', { songs: [] })
+    answer('songs', new ApiError(422, "That search couldn't be read - try other words", 'failed'))
+    await one.settled()
+    check('words MusicBrainz refuses (the route\'s 422, with its words): said, with no Try again - it would be refused again',
+      [notes().slice(-1), again(section('Songs')).length], [["That search couldn't be read - try other words"], 0])
+    typed(one, 'glory bo')
+    fire(200)
+    fire(700)
+    answer('library', { songs: [] })
+    answer('songs', new MusicBrainzUnavailable('busy', true))
+    await one.settled()
+    check('MusicBrainz shedding searches: said as Search says it, with Try again', [notes().slice(-1), again(section('Songs')).length], [['Too many searches just now - try again in a moment.'], 1])
+    typed(one, 'numb')
+    fire(200)
+    fire(700)
+    answer('library', new Error('Failed to fetch'))
+    answer('songs', { recordings: [recording('r-numb', 'Numb', DUMMY_G), recording('r-loose', 'Numb (demo)', { id: '', title: '' })], count: 2 })
+    await one.settled()
+    check('the library\'s search failing: said for itself, with its own Try again - MusicBrainz\'s rows drawn all the same',
+      [songRows().length, again(section('Songs')).length, notes().filter((note) => /song/i.test(note))], [1, 1, []])
+    again(section('Songs'))[0].props.onClick()
+    one.draw()
+    check('...which asks the library again', asked('library').slice(-1), [['numb', SONG_COUNTS, true]])
+
+    typed(one, 'sour')
+    fire(200)
+    fire(700)
+    answer('songs', { recordings: [recording('r-sour', 'Sour Times', SOUR_G)], count: 1 })
+    await one.settled()
+    check('the library slow: MusicBrainz\'s rows wait for it', songRows(), [])
+    fire(1500)
+    one.draw()
+    const first = songRows()
+    answer('library', { songs: [mySong('s-sour', 'Sour Times', 'ar-find-songs')] }, (text) => text === 'sour')
+    await one.settled()
+    check('...1.5 s at most, then drawn - and the library landing after that goes UNDER them, for these words', [first.length, songRows().length, songRows()[0] === first[0], songRows()[1]], [1, 2, true, 'song:s-sour'])
+
+    one.draw({ shown: false })
+    one.draw()
+    one.draw({ shown: true })
+    typed(one, '')
+    typed(one, 'sour')
+    check('the box emptied and the same words typed again: nothing of the last search shown until it is asked for', [songRows(), busy('Songs')], [[], true])
+    fire(200)
+    check('...and MusicBrainz\'s answer for them is the session\'s, taken with no request', [asked('songs').filter((each) => each[0] === query('sour*')).length], [1])
+  }
+}
+
 async function manage() {
   const { RefileBody, ImagesBody, WhoBody, ArtistPanel } = require(path.join(PAGE, 'app/ArtistPanel.js'))
   const link = (n) => ({ label: `Link ${n}`, url: `https://example.org/${n}` })
@@ -2070,6 +2523,7 @@ async function manage() {
     later.shift()()
   }
   await page()
+  await search()
   await manage()
   console.log(failures ? `\n${failures} FAILED` : '\nall passed')
   process.exit(failures ? 1 : 0)
