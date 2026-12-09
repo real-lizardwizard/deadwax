@@ -789,6 +789,37 @@ def look(client, kind) -> list[str]:
     return asyncio.run(go())
 
 
+def test_a_browse_of_two_kinds_is_asked_as_musicbrainz_takes_it(made, instant):
+    """
+    (2.1.79, the artist page's Singles & EPs) An artist's singles and EPs are one browse of two primary
+    types, and MusicBrainz takes those as ONE `type` joined with "|". The list this sent before, which httpx
+    renders as the param repeated, MusicBrainz refuses ("ARRAY(0x...) is not a recognized release-group
+    type") - found by review, confirmed against MusicBrainz itself, and invisible to every fixture, since
+    nothing had ever asked for two.
+    """
+    _, client = made
+    one = client(None)
+    pages, _ = connect(one, Pages(["1", "2"]))
+    answer = asyncio.run(one.get_artist_release_groups("artist-id", ["single", "ep"]))
+    assert [group["id"] for group in answer["release-groups"]] == ["1", "2"] and answer["problem"] is None
+    assert [params["type"] for _, params in pages.calls] == ["single|ep"]
+    assert str(httpx.QueryParams({"type": pages.calls[0][1]["type"]})) == "type=single%7Cep"
+
+    #? one kind exactly as it has always been asked: the same on the wire, and the same cache key, so the
+    #? albums every artist's page has saved are still found
+    albums = client(None)
+    pages, _ = connect(albums, Pages(["1"]))
+    asyncio.run(albums.get_artist_release_groups("artist-id", ["album"]))
+    assert [params["type"] for _, params in pages.calls] == [["album"]]
+    assert str(httpx.QueryParams({"type": pages.calls[0][1]["type"]})) == "type=album"
+
+    #? and none at all: no `type`, never an empty one (which answers nothing)
+    every = client(None)
+    pages, _ = connect(every, Pages(["1"]))
+    asyncio.run(every.get_artist_release_groups("artist-id"))
+    assert all("type" not in params for _, params in pages.calls)
+
+
 def stamps(path) -> list[float]:
     return [fetched for _, fetched, _ in saved_rows(path)]
 

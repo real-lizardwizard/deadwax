@@ -3239,6 +3239,11 @@ button.app-result:active { background: var(--dw-pressed); }
 .app-artist-plays { min-height: var(--app-artist-plays-line); margin: 0; color: var(--dw-text-2); font-size: var(--dw-text-footnote); line-height: var(--dw-leading-note); }
 .app-artist-again { align-self: flex-start; padding: 0; }
 
+/* (2.1.80) the page's search: Search's own field (.app-search-field, 17px so iOS never zooms) in a form of the
+   page's - Search's form is hidden on the desktop frame, whose top bar has the field; this one is the page's on
+   both. Its one line (an artist only searched in what is here) comes under the field */
+.app-artist-find { display: flex; flex-direction: column; margin: 0; }
+
 /* as tall as the Studio only chip from the first frame: the chip comes once the artist's
    MusicBrainz id is known, and moves nothing as it does */
 .app-artist-albums-head {
@@ -3251,6 +3256,9 @@ button.app-result:active { background: var(--dw-pressed); }
 }
 
 .app-artist-albums-title { margin: 0; }
+/* (2.1.79) Studio only and Singles & EPs, side by side at the head's end - one under the other only where a
+   screen is too narrow for both beside "Albums" */
+.app-artist-albums-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--app-chip-gap); min-width: 0; }
 .app-artist-rows { margin: 0; padding: 0; list-style: none; }
 
 .app-artist-row {

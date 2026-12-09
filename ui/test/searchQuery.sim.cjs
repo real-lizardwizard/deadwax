@@ -17,6 +17,9 @@
  * (2.0.0-player.53) the song search's reading of the same box: a title beside an artist you
  * have as that song by them (credited then or called now), falling back to the words typed as one title
  * (review), the words typed otherwise - never a type filter - and nothing at all for an artist's name alone.
+ * And (2.1.80) the artist page's own question, artistSongQuery: the artist by id and the words of a title - each
+ * word a quoted term (AND, OR and NOT typed are words), the last one a prefix while it is being typed and never
+ * after a space or on Enter, folded as MusicBrainz's index is, quoted when it couldn't carry the `*`.
  *
  * Run it with:  node ui/test/searchQuery.sim.cjs   (TMPDIR somewhere writable inside a sandbox)
  */
@@ -253,6 +256,37 @@ console.log('\nwhat All\'s Albums asks, by the reading (2.0.0-player.55, lib/sea
   check('...a title by an artist you have: fielded, as read', L.allAlbumsQuery(Q.searchQuery('portishead third', artists)),
     { query: 'releasegroup:"third" AND (artist:"Portishead" OR artistname:"Portishead")', studio: false })
   check('...free text: the words', L.allAlbumsQuery(Q.searchQuery('dark side of the moon', artists)), { query: 'dark side of the moon', studio: false })
+}
+
+console.log('\none artist\'s songs, by words of their titles (2.1.80, the artist page\'s search: artistSongQuery)')
+{
+  const P = '8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11'
+  const by = (text, entered) => Q.artistSongQuery(P, text, entered)
+  const words = (text, entered) => by(text, entered)?.replace(`arid:${P} AND recording:`, '') ?? null
+  check('the artist by their id, ANDed onto the words in a group of their own', by('glory box '), `arid:${P} AND recording:("glory" "box")`)
+  check('the last word still being typed is a prefix; the words before it whole',
+    [words('g'), words('glory'), words('glory b'), words('sour tim')], ['(g*)', '(glory*)', '("glory" b*)', '("sour" tim*)'])
+  check('...not once the box ends in a space (the word is done), and not on Enter',
+    [words('glory box '), words('glory box', true), words('glory\t'), words('  glory box')], ['("glory" "box")', '("glory" "box")', '("glory")', '("glory" box*)'])
+  check('AND, OR and NOT typed are words of a title, never operators - whole or still being typed',
+    [words('lights AND music '), words('this OR that', true), words('NOT '), words('do NOT'), words('rock AND')],
+    ['("lights" "AND" "music")', '("this" "OR" "that")', '("NOT")', '("do" not*)', '("rock" and*)'])
+  check('a quote or a backslash typed is escaped inside its term - nothing typed closes the group or names a field',
+    [words('say "hi" '), words('a\\b '), words('roads) OR arid:x '), words('artist:beatles ')],
+    ['("say" "\\"hi\\"")', '("a\\\\b")', '("roads)" "OR" "arid:x")', '("artist:beatles")'])
+  check('the half-typed word is sent as the index holds words: lower case, a Latin word\'s accents off; whole words as typed',
+    [words('HOPPÍP'), words('Björ'), words('Hoppípolla ', false), words('Ágætis by')], ['(hoppip*)', '(bjor*)', '("Hoppípolla")', '("Ágætis" by*)'])
+  check('...another script as typed - taking marks off it would change its letters',
+    [words('ガール'), words('사랑'), words('Привет')], ['(ガール*)', '(사랑*)', '(привет*)'])
+  check('a last word that is not letters and digits alone can\'t carry the `*`: quoted like the rest',
+    [words('don\'t'), words('r&b'), words('mid-air'), words('(live'), words('7/4'), words('1979')], ['("don\'t")', '("r&b")', '("mid-air")', '("(live")', '("7/4")', '(1979*)'])
+  check('nothing for no words, or for no id MusicBrainz would know - upper case ids read as theirs',
+    [by(''), by('   '), Q.artistSongQuery(null, 'roads'), Q.artistSongQuery('', 'roads'), Q.artistSongQuery('ar-portishead', 'roads'), Q.artistSongQuery(`${P} OR arid:x`, 'roads'),
+      Q.artistSongQuery(` ${P.toUpperCase()} `, 'roads ')],
+    [null, null, null, null, null, null, `arid:${P} AND recording:("roads")`])
+  //? the box holds SEARCH_MAX_CHARS at most: the longest question it can make is far inside the song search's bound
+  const longest = [by('"'.repeat(Q.SEARCH_MAX_CHARS)), by(Array.from({ length: Q.SEARCH_MAX_CHARS / 2 }, () => 'a').join(' '))]
+  check('the longest question the box can make is inside the song search\'s bound', longest.map((query) => query.length < 3000), [true, true])
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed')

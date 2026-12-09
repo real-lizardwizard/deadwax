@@ -611,8 +611,42 @@ have, and Info's artist card.
   in your library is only said once
   your library has answered. **Studio only** (on to begin with) leaves out MusicBrainz's live
   albums, compilations and the like - never one you have; toggling it keeps the list on screen
-  until the new one comes. An album you have opens; one you don't opens the album you don't have.
+  until the new one comes. **Singles & EPs** (off to begin with) adds MusicBrainz's singles and EPs of
+  theirs to the same list, by year with the albums, each row saying which it is ("1994 · Single · not in
+  your library") and each with its **Get**; Studio only narrows them too (a live or remix single goes with
+  it). They are a second question to MusicBrainz, so "Loading their singles and EPs…" shows under the list
+  while it is out, and anything wrong with it is said there for itself - "Their singles and EPs can't be
+  shown right now" with **Try again**, "Showing their first 500 singles and EPs.", or "No singles or EPs
+  found." - never as trouble with the albums. A single or EP you have is on the page whichever way the
+  switch is. Each switch stays as you left it for that artist while deadwax stays open (for the last
+  twenty artists you opened). An album you have opens; one you don't opens the album you don't have.
   Back to the page from an album draws it at once, where you left it.
+- **Search their albums and songs**, the box above the list, finds only what is theirs. With words in it the
+  list gives way to two sections, and the two switches step aside until the box is empty again:
+  - **Albums** - their albums, singles and EPs whose title has the words, whatever Studio only and Singles &
+    EPs say (a live album is found with Studio only on, and its row says "Live album"). Every word you type
+    must be in the title, the last one as far as you've typed it, with capitals, accents and apostrophes
+    making no difference ("dont l" finds *Don't Look Back*). They are found on the device from MusicBrainz's
+    lists, so they change as you type; the first letters ask for the lists the page doesn't have yet
+    ("Searching their albums…"), what you have is shown straight away, and anything a list adds goes under
+    the rows already there. Each row is the page's own: it opens, and has its **Get**, as it does in the list.
+  - **Songs** - yours by them first (from your library's own search, once you stop typing), then their
+    songs you don't have, asked of MusicBrainz for this artist alone once you stop typing with three
+    characters or more - or straight away on **Search** on the keyboard. A song you don't have opens onto
+    the albums it is on, each with its **Get**, and an album there opens with the song marked, as in
+    [Search](finding-music.md). A song you have opens its album (its **•••** has **Play Next** and **Play
+    Last**). One page of songs is asked for: "More songs match than are shown - add a word to narrow it."
+    says when there are more.
+
+  When MusicBrainz can't be reached it says so, with **Try again** ("Their other albums can't be searched
+  right now", "Their other songs can't be searched right now") - never that nothing was found; and "Only
+  their first 500 albums are searched." when a list was cut short. For an artist deadwax can't tie to
+  MusicBrainz the box searches only what you have of theirs, and says so. Opening an album from what was
+  found and coming **Back** returns to the search as you left it - your words in the box, the same albums
+  and songs in the same order, a song you had opened still open - without asking for any of it again (for
+  the last twenty artists you opened, while deadwax stays open). Emptying the box - by hand, or with the
+  field's clear button where your browser draws one - puts the page back exactly as it was, switches and
+  all, and that is how it then comes back.
 - **A renamed artist** is one page: Ye's has Donda (credited to Kanye West) and BULLY (credited to
   Ye) side by side, since MusicBrainz lists an artist's albums under every name they've used.
 - **Which artist** it is on MusicBrainz comes from Navidrome (the album artist's MusicBrainz id it

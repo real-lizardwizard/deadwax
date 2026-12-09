@@ -26,6 +26,16 @@
  * Navidrome album no folder ties to a group is claimed by a group of its exact title, the only one
  * of that title. In order of year, newest first (2.0.12; it was oldest first), the undated last; then by title.
  *
+ * SINGLES AND EPS (2.1.79, James: "a toggle for singles as well", "Mixed into Albums"): with the page's Singles &
+ * EPs switch on, MusicBrainz's singles and EPs of theirs (`more`, a second browse) are rows of the same list, by the
+ * same order, each saying what it is ("Single", "EP") where a live album says "Live album". One you hold - a row of
+ * its own until then, as it has always been - is claimed by its MusicBrainz row: under the same key (`group:<id>`)
+ * when its folder says which group it is, and by name otherwise (its key then becomes the group's, at the tap that
+ * turned the switch on). A name claims for a single or an EP only when the albums have answered, no ALBUM in their
+ * answer has that title, and one single or EP alone does: so an untagged rip of an album stays the album's when its
+ * title track's single joins the list. (An album Studio only or the cut at 500 left out of the albums' answer isn't
+ * there to say so - the one case a single's name can still take an untagged album of the same title.)
+ *
  * Albums Navidrome has that no MusicBrainz row claims - every one of them while MusicBrainz hasn't
  * answered, or can't - are ONE row per album the library's folders say they are (their release
  * group), keyed as MusicBrainz's row for it would be (`group:<id>`): so its answer landing neither
@@ -38,6 +48,17 @@
  *
  * PLAY AND SHUFFLE play one copy of each album you have (`playOrder`): a row's album, in the page's
  * order - never both editions of Dummy, which would play every song twice.
+ *
+ * THE PAGE'S SEARCH (2.1.80, James: "a search on the artist page so it will only return results from that artist" -
+ * their albums and their songs): with words in the page's box, its Albums are the rows of the list above whose TITLE
+ * holds the words (`rowsCalled`) - made of all MusicBrainz lists of theirs, whatever Studio only and Singles & EPs
+ * say, so a live album is found with Studio only on - in the page's own order, but that a row a list brings after
+ * others were drawn for the same words goes under them (`rowsInPlace`). A title holds the words when every
+ * word typed is a word of it and the last one typed BEGINS a word of it (`titleHolds`), both read by `titleWords`:
+ * case and accents folded as names are, "&" read as "and", an apostrophe closed up ("dont" finds "Don't") - and,
+ * unlike a name, every word kept: an aside in brackets and a leading "The" are words to find it by. The library's
+ * songs for the words are kept to the artist's own (`songsBy`). Their songs you don't have are MusicBrainz's, asked
+ * by lib/searchQuery.ts's artistSongQuery.
  */
 
 import type { ArtistCredit, ArtistFacts, ReleaseGroup } from '../api/types'
@@ -219,6 +240,8 @@ function editionsOf(folders: readonly OwnedAlbum[], albums: readonly HeldAlbumFi
  */
 export function artistRows(
   held: readonly HeldAlbumFields[], groups: readonly ReleaseGroup[] | null, index: OwnedIndex | null,
+  /** (2.1.79) their singles and EPs, the Singles & EPs switch on and answered - null otherwise */
+  more: readonly ReleaseGroup[] | null = null,
 ): ArtistRow[] {
   const byRelease = new Map<string, HeldAlbumFields>()
   for (const album of held) {
@@ -240,9 +263,17 @@ export function artistRows(
   //? the titles more than one group shares: a name can't say which of them an untagged album is
   const titles = new Map<string, number>()
   for (const group of groups ?? []) titles.set(foldName(group.title), (titles.get(foldName(group.title)) ?? 0) + 1)
+  //? (2.1.79) ...and among the singles and EPs: a name claims for one of them only when the albums' answer is in
+  //? and no album has the title - with the albums out or failed, a name can't say an untagged "Thriller" is the single
+  const moreTitles = new Map<string, number>()
+  for (const group of more ?? []) moreTitles.set(foldName(group.title), (moreTitles.get(foldName(group.title)) ?? 0) + 1)
+  const albumGroups = new Set(groups ?? [])
+  const claimsByName = (group: ReleaseGroup, title: string): boolean =>
+    albumGroups.has(group) ? titles.get(title) === 1 : groups !== null && !titles.has(title) && moreTitles.get(title) === 1
 
   const seen = new Set<string>()
-  for (const group of groups ?? []) {
+  //? one walk over both answers: which comes first changes nothing (a name's claim is claimsByName's, either way)
+  for (const group of [...(groups ?? []), ...(more ?? [])]) {
     if (!group.id || seen.has(group.id)) continue
     seen.add(group.id)
     const { holding, releases, albums } = holdingOf(group.id)
@@ -250,7 +281,7 @@ export function artistRows(
     //? folder carries no group id (an .m4a deadwax filed: Easy MP4 has no key for it) - claimed by
     //? the one group of its exact title
     const title = foldName(group.title)
-    if (title && titles.get(title) === 1) {
+    if (title && claimsByName(group, title)) {
       const named = held.filter((album) =>
         !claimed.has(album.id) && !albums.includes(album) && foldName(album.name) === title && !knownGroup(index, album.musicBrainzId))
       //? oldest first, as the library's copies are: before /library/owned answers, Navidrome's CD of
@@ -336,6 +367,127 @@ export function rowLine(row: Pick<ArtistRow, 'year' | 'held' | 'editions' | 'kin
     //? (2.0.6, UX batch 3) "pressings", the app's one word for them (it said "2 editions")
     row.held && row.editions > 1 ? `${row.editions} pressings` : null,
   ].filter(Boolean).join(' · ')
+}
+
+/** The switch beside Studio only (2.1.79): MusicBrainz's singles and EPs of theirs, mixed into the albums. */
+export const SINGLES_AND_EPS = 'Singles & EPs'
+
+/** The list with nothing in it, MusicBrainz having answered: what wasn't found, and - with Studio only on - that
+ *  turning it off shows the rest. `singles`: the Singles & EPs switch on and its browse answered too. */
+export function nothingFound(studioOnly: boolean, singles: boolean): string {
+  if (studioOnly) return `No studio ${singles ? 'albums, singles or EPs' : 'albums'} found - turn off Studio only to see them all.`
+  return singles ? 'No other albums, singles or EPs found.' : 'No other albums found.'
+}
+
+/** The Singles & EPs switch on, the list not empty, and MusicBrainz has no single or EP of theirs to add: said,
+ *  so a switch that changed nothing isn't taken for one that didn't work. */
+export function noSinglesFound(studioOnly: boolean): string {
+  return studioOnly ? 'No singles or EPs found - turn off Studio only to see them all.' : 'No singles or EPs found.'
+}
+
+/* ===== the page's search (2.1.80) - see the module's note ===== */
+
+/**
+ * A title - or what the box holds - as the words the page's search goes by: accents and case folded as names are
+ * (lib/owned.ts foldName's first steps), "&" read as "and", an apostrophe closed up, and anything else that is no
+ * letter or digit a gap between words. Every word is kept: nothing in brackets is dropped, nor a leading "The".
+ */
+export function titleWords(text: string | null | undefined): string[] {
+  return String(text ?? '')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[’‘`´']/g, '')
+    .replace(/&/g, ' and ')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+}
+
+/** Whether a title holds the words typed (`typed`: titleWords of the box): each of them a word of the title, but the
+ *  last - still being typed, for all the page knows - which need only begin one. No words typed: nothing holds them. */
+export function titleHolds(title: string | null | undefined, typed: readonly string[]): boolean {
+  if (!typed.length) return false
+  const words = titleWords(title)
+  const last = typed[typed.length - 1]!
+  return typed.slice(0, -1).every((word) => words.includes(word)) && words.some((word) => word.startsWith(last))
+}
+
+/** The page's rows whose title holds what the box says, in the page's order - none for a box with no word in it. */
+export function rowsCalled<R extends Pick<ArtistRow, 'title'>>(rows: readonly R[], text: string): R[] {
+  const typed = titleWords(text)
+  return typed.length ? rows.filter((row) => titleHolds(row.title, typed)) : []
+}
+
+/** What a found row keeps its place by: the album you have (a row MusicBrainz's list later claims is still that
+ *  album), else its key. */
+export function rowPlace(row: Pick<ArtistRow, 'key' | 'albumId'>): string {
+  return row.albumId ? `album:${row.albumId}` : row.key
+}
+
+/**
+ * What was found, laid out so nothing already drawn moves: the rows drawn for these words before (`drawn`, their
+ * rowPlace in the order they were drawn) keep that order, and a row MusicBrainz's lists brought since goes UNDER them,
+ * in the page's order among the new. Nothing drawn before (new words): the page's order.
+ */
+export function rowsInPlace<R extends Pick<ArtistRow, 'key' | 'albumId'>>(rows: readonly R[], drawn: readonly string[]): R[] {
+  const place = new Map(drawn.map((id, at) => [id, at]))
+  const at = (row: R) => place.get(rowPlace(row)) ?? drawn.length
+  //? a stable sort: rows of one place - the new ones - stay in the order they came in
+  return [...rows].sort((a, b) => at(a) - at(b))
+}
+
+/**
+ * The library's songs for the box, kept to this artist: a song saying whose it is by Navidrome's id is theirs when
+ * that is the page's artist - never by a name another artist shares; one saying no id, when its artist's name is
+ * theirs as names are compared (foldName).
+ */
+export function songsBy<S extends { artistId?: string; artist?: string }>(
+  songs: readonly S[], artist: { id: string | null; name: string | null | undefined },
+): S[] {
+  const name = foldName(artist.name)
+  return songs.filter((song) => (song.artistId ? song.artistId === artist.id : !!name && foldName(song.artist) === name))
+}
+
+/** The box: what it says while empty, and what it is called. */
+export const FIND_PLACEHOLDER = 'Search their albums and songs'
+export function findLabel(name: string | null | undefined): string {
+  return name ? `Search ${name}'s albums and songs` : FIND_PLACEHOLDER
+}
+
+/** An artist deadwax can't tie to MusicBrainz: the box looks through what is here of theirs, and says so. */
+export function findOnlyHeld(personal = false): string {
+  return `Only what ${personal ? 'is in the collection' : 'you have'} of theirs is searched - their other albums and songs can't be found.`
+}
+
+/** No album, single or EP for the words - `known`: MusicBrainz's lists were looked through; else only what is here. */
+export function noAlbumsFor(text: string, known: boolean, personal = false): string {
+  return known ? `No albums, singles or EPs of theirs for “${text}”.` : `None of their albums ${personal ? 'in the collection' : 'you have'} for “${text}”.`
+}
+
+/** No song for the words, the same way. */
+export function noSongsFor(text: string, known: boolean, personal = false): string {
+  return known ? `No songs of theirs for “${text}”.` : `None of their songs ${personal ? 'in the collection' : 'you have'} for “${text}”.`
+}
+
+/** MusicBrainz knows recordings of theirs for the words, on no release: nothing to open or get. */
+export function songsOnNoAlbum(text: string): string {
+  return `Found songs of theirs for “${text}”, but none is on an album yet - there's nothing to get.`
+}
+
+/** Their songs you don't have aren't asked for yet: too little typed, and no Enter. */
+export const FIND_TYPE_MORE = "Type a little more, or press Search, to find their songs you don't have yet."
+/** MusicBrainz away - never "nothing found": their lists couldn't be looked through, their songs couldn't be asked for. */
+export const FIND_ALBUMS_AWAY = "Their other albums can't be searched right now - try again in a few minutes."
+export const FIND_SINGLES_AWAY = "Their singles and EPs can't be searched right now - try again in a few minutes."
+export const FIND_SONGS_AWAY = "Their other songs can't be searched right now - try again in a few minutes."
+/** MusicBrainz has more recordings for the words than the one page asked for. */
+export const FIND_MORE_SONGS = 'More songs match than are shown - add a word to narrow it.'
+
+/** A list MusicBrainz cut at 500 was looked through only that far: said, so a miss isn't taken for "they made none". */
+export function findCut(albums: boolean, singles: boolean): string {
+  if (albums && singles) return 'Only their first 500 albums, and their first 500 singles and EPs, are searched.'
+  if (albums) return 'Only their first 500 albums are searched.'
+  return singles ? 'Only their first 500 singles and EPs are searched.' : ''
 }
 
 /** What Play and Shuffle play: one album of each row you have, in the page's order. */

@@ -22,7 +22,10 @@ tracklist as a table, with a **Compared with the usual** column whenever any pre
 
 An artist's name opens [their page](player.md#artist-pages): their albums as MusicBrainz lists them,
 every one, newest first, with what you have marked and a **Get** on the rest - **Studio only** narrows
-it to their studio albums and EPs.
+it to their studio albums, and **Singles & EPs** adds their singles and EPs to the same list. The box
+above the list - **Search their albums and songs** - searches that artist alone: their albums, singles and
+EPs by title as you type, and their songs, yours first ([more](player.md#artist-pages)). Back from an
+album you opened there returns to the search; emptying the box puts the page back as it was.
 
 ![Dance Gavin Dance's page: their albums from MusicBrainz](../assets/images/discography.png)
 

@@ -173,9 +173,18 @@ export async function getReleaseGroup(releaseGroupMbid: string, signal?: AbortSi
  * complete set throws nothing away). The browse's pages are cached on the server, so the other
  * choice of Studio only costs nothing more of MusicBrainz. A `problem` in the answer means it broke
  * off: the list is not the artist's whole discography.
+ *
+ * `kinds` (2.1.79, the page's Singles & EPs switch): their singles and EPs instead, a browse of its own - the same
+ * route, which has always taken every primary type. Two browses rather than one of all three: the albums' answer
+ * is already kept and drawn, the route's cut at 500 groups is then spent per kind (four hundred singles never push
+ * an album off the end), and the switch turned off costs nothing.
  */
-export async function getDiscography(artistMbid: string, studioOnly: boolean, signal?: AbortSignal): Promise<DiscographyResponse> {
-  const params = new URLSearchParams({ artist_mbid: artistMbid, types: 'album' })
+export type DiscographyKinds = 'album' | 'single,ep'
+
+export async function getDiscography(
+  artistMbid: string, studioOnly: boolean, signal?: AbortSignal, kinds: DiscographyKinds = 'album',
+): Promise<DiscographyResponse> {
+  const params = new URLSearchParams({ artist_mbid: artistMbid, types: kinds })
   if (studioOnly) params.set('studio_only', 'true')
 
   try {

@@ -25,7 +25,7 @@ import {
 import { albumsToPrefetch, appendPage, groupHeld, morePageWords, morePages, notInLibrary, searchWords, songIndex } from '../lib/searchResults'
 import type { QueuePick } from '../lib/upNext'
 import {
-  SONG_SEARCH_LIMIT, appendSongs, groupSongs, moreSongsWords, songAlbumHeldReleases, songAlbumHolding, type Song as FoundSong, type SongAlbum,
+  SONG_SEARCH_LIMIT, appendSongs, groupSongs, moreSongsWords, type Song as FoundSong, type SongAlbum,
   type SongEvidence,
 } from '../lib/songs'
 import {
@@ -36,10 +36,11 @@ import { queued, warmAlbum } from '../player/levelling'
 import { SearchIcon } from '../player/icons'
 import { usePlayerActions } from './context'
 import { NeedsNavidrome } from './NeedsNavidrome'
-import { keep, kept, songGet, usualGet } from './pressingLists'
+import { keep, kept, usualGet } from './pressingLists'
 import { keptAnswer, keptOr } from './searchAnswers'
 import { onSearchSubmitted, onSearchTyped, shareSearchText } from './searchBox'
 import { head, sectionId, sectionRow, slot, topPlace, topRow, type RowContext, type SlotState } from './SearchRows'
+import { getSongAlbum, openSongAlbum as openSongAlbumFrom } from './songDoors'
 import { accessNow, seesDetail, useAccess } from './access'
 import type { GetRequest } from './Sources'
 import { useFrame } from './useFrame'
@@ -1505,76 +1506,13 @@ export function Search({
   }
 
   /**
-   * An album a song is on (2.0.0-player.53): the album you don't have, opened on a pressing with the song's
-   * recordings, the song marked (App) - or the album you have when you hold the song on it:
-   *  - a pressing the song was found on, or whose kept tracklist has it: Navidrome's album for it from the id
-   *    bridge, through the held rows' latestOnly, as a held row opens it;
-   *  - a pressing the library's search shows the song on: that album of Navidrome's, at once;
-   *  - only a pressing nothing vouches for - the album's pressings asked first, the row busy (they are the album
-   *    page's own, kept, so it then asks nothing): a held pressing with the song opens the album you have, through
-   *    the bridge; none, the album you don't have, on a pressing with it.
-   * Navidrome not having found it, the bridge failing or MusicBrainz failing: the album you don't have. The box
-   * changing, or the tab no longer showing, calls any of it off (standDown).
+   * An album a song is on (2.0.0-player.53): the album you have when you hold the song on it, else the album you don't
+   * have, on a pressing with the song's recordings, the song marked - app/songDoors.ts's openSongAlbum (the rules are
+   * there; the artist page's search opens one by the same code since 2.1.80), through the held rows' latestOnly, so the
+   * box changing, or the tab no longer showing, calls any of it off (standDown).
    */
   function openSongAlbum(song: FoundSong, album: SongAlbum) {
-    const index = owned?.index ?? null
-    const key = `${song.key}\n${album.id}`
-    const open = () => onOpenSongAlbum({ id: album.id, title: album.title }, album.recordings)
-    const yours = (releases: readonly string[], request = heldRequests.begin()) => {
-      setOpening(key)
-      navidromeAlbumFor(releases, request.signal).then(
-        (found) => {
-          if (!request.current()) return
-          setOpening(null)
-          if (found) onOpenAlbum({ id: found, name: album.title, ...(album.credit ? { artist: album.credit } : {}) })
-          else open()
-        },
-        (reason: unknown) => {
-          if (!request.current() || isAbort(reason)) return
-          setOpening(null)
-          open()
-        },
-      )
-    }
-    const releases = songAlbumHeldReleases(index, album, song, evidence)
-    if (releases.length) {
-      yours(releases)
-      return
-    }
-    const holding = songAlbumHolding(index, album, song, evidence)
-    if (holding.albums.length) {
-      //? superseding any look still out, so a late one opens nothing over this
-      heldRequests.supersede()
-      setOpening(null)
-      onOpenAlbum({ id: holding.albums[0]!, name: album.title, ...(album.credit ? { artist: album.credit } : {}) })
-      return
-    }
-    //? nothing held - or the pressings already kept, and none you hold has the song: the album you don't have
-    if (!holding.other.length || kept(album.id)) {
-      open()
-      return
-    }
-    const request = heldRequests.begin()
-    setOpening(key)
-    getReleaseGroup(album.id, request.signal).then(
-      (found) => {
-        if (!request.current()) return
-        //? only a complete list is kept (pressingLists' rule) - a broken-off one still says what it says
-        if (!found.problem) keep(album.id, found)
-        const held = songAlbumHeldReleases(ownedNow()?.index ?? index, album, song, { ...evidence, pressings: () => found.releases })
-        if (held.length) {
-          yours(held, request)
-          return
-        }
-        setOpening(null)
-        open()
-      },
-      (reason: unknown) => {
-        if (!request.current() || isAbort(reason)) return
-        setOpening(null)
-        open()
-      },
-    )
+    openSongAlbumFrom({ index: owned?.index ?? null, evidence, heldRequests, setOpening, onOpenAlbum, onOpenSongAlbum }, song, album)
   }
 
   const toggle = (set: (change: (was: ReadonlySet<string>) => ReadonlySet<string>) => void, key: string) =>
@@ -1612,34 +1550,11 @@ export function Search({
   }
 
   /**
-   * Get on a MusicBrainz song (2.0.0-player.55): the album it names, on a pressing that has the song (songGet) -
-   * its pressings from the session's lists, else asked, through getRequests (only the newest tap opens), the chip
-   * "Getting…" meanwhile. MusicBrainz unable to list them: the album page opens instead, the song marked, and its Get
-   * takes over - a download is never filed without a year.
+   * Get on a MusicBrainz song (2.0.0-player.55): the album it names, on a pressing that has the song - app/songDoors.ts's
+   * getSongAlbum (the artist page's too since 2.1.80), through getRequests: only the newest tap opens the sheet.
    */
-  async function getSong(song: FoundSong, album: SongAlbum, event: MouseEvent) {
-    const opener = takeOpener(event)
-    const request = getRequests.begin()
-    const key = `${song.key}\n${album.id}`
-    let pressings: ReleaseGroupResponse | null = kept(album.id)
-    if (!pressings) {
-      setResolving(key)
-      try {
-        const found = await getReleaseGroup(album.id, request.signal)
-        if (!found.problem) {
-          keep(album.id, found)
-          pressings = found
-        }
-      } catch (reason) {
-        if (!request.current() || isAbort(reason)) return
-      }
-    }
-    if (!request.current()) return
-    setResolving(null)
-    const get = songGet(album, album.recordings, pressings)
-    if (get) onGet(get, opener)
-    else onOpenSongAlbum({ id: album.id, title: album.title }, album.recordings)
-  }
+  const getSong = (song: FoundSong, album: SongAlbum, event: MouseEvent) =>
+    getSongAlbum({ getRequests, setResolving, onGet, onOpenSongAlbum }, song, album, event)
 
   const submit = (event: Event) => {
     event.preventDefault()

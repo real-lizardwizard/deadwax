@@ -37,6 +37,9 @@
  * artist you have is `recording:"title" AND (artist:"A" OR artistname:"A")`, falling back (songSearchAgain) to
  * every way the words split into a title and an artist (songSplitQuery); anything else (2.1.78) those splits
  * first and the words typed after them, in one question; and an artist alone asks no songs at all.
+ *
+ * ONE ARTIST'S SONGS (2.1.80, the artist page's own box): artistSongQuery - the artist by their MusicBrainz id, so
+ * nothing is guessed out of the words and nobody else's song of the same name can answer.
  */
 
 import { fieldedAlbumQuery } from './release'
@@ -241,6 +244,53 @@ export function songSearchAgain(text: string, plan: SearchPlan | null): string |
 export function songTitleQuery(text: string): string | null {
   const words = text.trim().split(/\s+/).filter(Boolean).join(' ')
   return words ? `recording:${quoteTerm(words)}` : null
+}
+
+//? a MusicBrainz id as MusicBrainz writes one
+const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+//? a word that is letters and digits alone: the only kind a half-typed word's `*` is put on
+const PLAIN_WORD = /^[\p{L}\p{N}]+$/u
+
+/**
+ * One artist's songs going by words of their titles (2.1.80, the artist page's search; James: "a search on the artist
+ * page so it will only return results from that artist"): `arid:<their id> AND recording:(<the words>)` - the artist
+ * by id, so there is nothing to read out of the words and a stranger's song of the same name can't come back.
+ *
+ * THE WORDS are each a quoted term, as songSearchQuery sends its loose words (quoteTerm: a quote or a backslash typed
+ * is escaped, and a capital AND, OR or NOT is a word of the title, never an operator): `recording:("lights" "and"
+ * "music")`. MusicBrainz reads terms in a group as any-of and ranks a title holding them all first (asked 9 Dec 2026:
+ * Portishead's `("glory" "box")` answered 78 recordings against 72 for `("glory")`, every one of the first page "Glory
+ * Box").
+ *
+ * THE LAST WORD takes a `*` while it is still being typed - `recording:("sour" tim*)` - so the song is found before
+ * its title is finished: not when the box ENDS IN A SPACE (the word is done), and not on Enter (`entered`). A term
+ * with a `*` can't be quoted, and MusicBrainz matches it as it stands against an index whose words are folded
+ * (`hoppip*` answered Sigur Rós's "Hoppípolla", 9 Dec 2026), so it is sent folded too (prefixTerm) - and only a word
+ * of letters and digits alone; any other last word (one with an apostrophe, a dash, a bracket) is quoted like the
+ * rest, and found once it is whole.
+ *
+ * Null for no id MusicBrainz would know, or no words. The box holds SEARCH_MAX_CHARS at most, so the longest question
+ * this makes is far inside SONG_QUERY_MAX.
+ */
+export function artistSongQuery(mbid: string | null | undefined, text: string, entered = false): string | null {
+  const id = (mbid ?? '').trim().toLowerCase()
+  const words = wordsOf(text)
+  if (!MBID.test(id) || !words.length) return null
+  const typing = !entered && !/\s$/.test(text)
+  const terms = words.map((word, at) => (typing && at === words.length - 1 ? prefixTerm(word) : null) ?? quoteTerm(word))
+  return `arid:${id} AND recording:(${terms.join(' ')})`
+}
+
+/**
+ * A half-typed word as a term with a `*` - null for one that can't carry it (anything but letters and digits). Lower
+ * case always (a wildcard term is matched as it stands); a word in the Latin alphabet with its accents off ("Bjö" is
+ * `bjo*`), any other script as typed - taking the marks off Japanese or Korean would change the letters themselves.
+ */
+function prefixTerm(word: string): string | null {
+  const lower = word.toLowerCase()
+  const plain = lower.normalize('NFKD').replace(/\p{M}/gu, '')
+  if (/^[a-z0-9]+$/.test(plain)) return `${plain}*`
+  return PLAIN_WORD.test(lower) ? `${lower}*` : null
 }
 
 /** Whether the box has waited long enough, and holds enough, to ask MusicBrainz without an Enter. */

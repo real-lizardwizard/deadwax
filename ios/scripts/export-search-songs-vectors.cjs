@@ -10,7 +10,8 @@
  *
  * Compiles lib/searchList.ts, lib/songs.ts, lib/artistPage.ts, lib/pressings.ts and lib/idBridge.ts with what they
  * import, and reads the few words that live in components (Search.tsx's noReleaseWords, ReleaseGroupPage.tsx's
- * SONG_WORDS, ArtistPage.tsx's discography words) from their source. Writes
+ * SONG_WORDS, ArtistPage.tsx's discography words) from their source - the empty list's from lib/artistPage.ts's
+ * nothingFound since 2.1.79. Writes
  * ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/search/search-songs-vectors.json:
  *
  *   numbers    the song search's limit, the artist search's, the songs a section shows, the ids an address keeps, the
@@ -113,7 +114,10 @@ const folded = (primaryType, secondaryTypes) => ({
 
 function words() {
   const noRelease = sourceMatch('src/app/Search.tsx', /const noReleaseWords = \(term: string\) => `([^`]*)`/)
-  const [studio, plain] = sourceMatches('src/app/ArtistPage.tsx', /\{studioOnly \? '(No studio albums[^']*)' : '([^']*)'\}/)
+  // (2.1.79) the empty list's words moved into lib/artistPage.ts's nothingFound(studioOnly, singles), which the page
+  // says; the apps have no Singles & EPs switch yet (A2), so theirs are its words with the singles off.
+  sourceMatch('src/app/ArtistPage.tsx', /\{(nothingFound)\(studioOnly, /)
+  const [studio, plain] = [A.nothingFound(true, false), A.nothingFound(false, false)]
   const kinds = [
     folded('Album', ['Compilation']), folded('Album', ['Live']), folded(null, ['Live']), folded('EP', ['Live']), folded('Album', ['Soundtrack']),
     folded('Broadcast', []), folded('Broadcast', ['Live']), folded('Other', []), folded('Album', ['Remix']), folded('Single', ['Live']),
