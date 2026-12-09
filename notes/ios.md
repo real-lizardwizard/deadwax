@@ -38439,3 +38439,101 @@ words kept and emptied, Escape's order, Search Soulseek by Hand… and VoiceOver
 redraws only RequestSearchFields is assumed from the bindings (and pinned as text), not measured; so is that the
 page's `@FocusState`, handed on as `$focused` and never read, doesn't redraw the page as the cursor moves. Whether a
 manual search's Sources ever shows Join This Download hasn't been seen (1055 asks).
+
+### The fix round, after the review of d2fb4e33 (9 Dec)
+
+As App Design ruled ("U8d's fix round, as ruled after the review of d2fb4e33", deadwax-plans/u8-build.md): one commit
+on d2fb4e33.
+
+1. **Escape in a box** (MacRequestsPage.swift, RequestSearchFields' body, :783-792): a hidden key, FindKeys' way -
+   `.background { Button(action: { focused = nil }) { Color.clear } .escapeCloses(focused != nil) .focusable(false)
+   .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true) }`. Escape while a box has the cursor lets the
+   cursor go and does nothing else; the words stay. While a box has the cursor, TextEditing.typing is true, so
+   MacFrame.escape answers `.field` and DeselectKey (DesktopFrame) and DockEscapeKey (MacPanels) have no key: this one
+   is the only Escape. With `focused` nil the field ends editing, `typing` goes false, this key has none, and the next
+   Escape is the frame's - a selected row, then the panel. In RequestSearchFields, not the page; no AppKit, no
+   `#available`, no timer. Why: after Return in Album the cursor stays in Album beside Sources, and without it Escape
+   did nothing there until a click (before U8d it closed the sheet). The guide's three places keep their words; 1057
+   asks to be told if Escape does nothing in a box. Assumed, not seen: that `focused != nil` and `typing` agree - a
+   box with SwiftUI's focus but not first responder would hold Escape beside the frame's.
+2. **Both keystroke pins widened** (test_ios_manual_search.py): the read regex now runs over the whole page or screen,
+   less the named closures and the state's declaration - the Mac's less `search()` and the manualEnded closure, the
+   phone's less `search()`, the sheet's setter and its Get closure. The Mac page's state is renamed `boxes` (and the
+   binding handed to the fields `$boxes`): the page has other names `words` - `note(_:)`'s parameter, unseenOrder's,
+   nextWords' two closures, Progress's local - none of them the boxes, so a regex over `words` couldn't run over the
+   whole page. RequestsScreen.swift has no diff: its only reads are the three let off.
+3. **A Get or a Join empties the boxes only while they read what that search was asked with** (Core
+   ManualSearch.swift:57, `ended(got:askedWith:)`, beside `ended(got:)`, which has no diff): `if self == asked {
+   ended(got: got) }` - exactly as typed, a space or a capital an edit. ManualSearchTests'
+   `aGetEmptiesTheBoxesOnlyWhileTheyReadWhatItWasAskedWith`. The Mac page remembers what it searched with
+   (`@State searchedWith`, :77), written in `search()` (:199) and read only in the manualEnded closure (:108), so the
+   keystroke pin holds. The phone's boxes can't change under its sheet: RequestsScreen keeps `ended(got:)`. The guide's
+   On the Mac paragraph says it, and 1055 walks it: change Album without searching, Get a card, the boxes keep what
+   you typed.
+4. **Words surviving a change of person** (known, older than U8d, App Design's for a later slice): the Mac's
+   DesktopFrame stays alive under the sign-in, and `reset()` ends the Get with `got: false`, so the toolbar's typed
+   words are still there for whoever signs in next.
+5. **`getManual` ends with `getMoved()`** (Routes.swift:586): the lifetime asked as the Get is installed, as every
+   front's move asks it - a manual Get installed with Requests' root not in front ends at once.
+6. **Two Searches in a row** stay as built - nothing is left running and nothing is swallowed - at a cost: the first
+   search reaches slskd for about 0.5 s before it is stopped and deleted (the route's `unless_abandoned` looks for a
+   gone client every DISCONNECT_CHECK_SECONDS, src/routes/download.py:291-318, and `_abandon` stops and deletes its
+   searches, src/api/slskd_endpoint.py:479-526); the new search waits its turn behind it at the SearchGate; the event
+   log has two more lines ("searching slskd for: …", "stopped the abandoned search for: …"); and the app asks the
+   preferences once more (GetSettingsModel.ask, one per run unless one is still in flight). Behind a proxy that keeps
+   the upstream request when the client goes - nginx's `proxy_ignore_client_abort on` - deadwax never sees the
+   disconnect, and the first search runs to SLSKD_SEARCH_TIMEOUT for nobody.
+
+#### Left for U10 (dead code and stale words, taken out last)
+
+- **MacSourcesTab.swift**: its comment at :40 ("only while the dock still showed it") and its header at :8-10 ("the
+  album's notice") - since U8d `sourcesQueued` is also false for a manual search's Get, so neither says why no notice
+  comes for one.
+- **SourcesSheet.swift**: the form's stale comments (:98, :234), `pushed`'s doc (:119) and SourcesSheet's doc
+  (:764-766), and `pushed` itself, which no caller passes true (U8c, App Design's Q17).
+- **Routes.swift**: `showRequestsRoot()`, with no caller since U8e.
+
+#### Tests and pins moved
+
+- test_ios_manual_search.py: the phone's keystroke pin widened; the Mac's rewritten over the whole page (`boxes` and
+  `searchedWith` read only in the two closures, `$boxes` and `$focused` once each, in the toolbar); `search()` whole
+  with `searchedWith = boxes`; `getManual` whole, ending `getMoved()`, and four `getMoved()` in Routes; the words' test
+  for `boxes.ended(got:askedWith:)`, `searchedWith`'s two writes and Core's rule; new
+  `test_escape_in_a_box_lets_the_cursor_go_and_nothing_else` (the key whole, in the fields' body, one Escape there and
+  none on the page, FindKeys' own, MacFrame.escape's order, the frame's two keys' rules, no timer).
+- test_ios_mac.py: ESCAPES and GUARDED_ESCAPES gain MacRequestsPage (`focused != nil)`).
+- test_ios_mac_keys.py: MacRequestsPage joins the Mac files allowed an Escape, with `.escapeCloses(focused != nil)` its
+  only one.
+- test_ios_requests_look.py: `$boxes` in the toolbar, `boxes.` in `search()`.
+
+#### The gate (the builder's worktree, 9 Dec)
+
+- swift test through build-locked.sh, a scratch path of its own: "Test run with 12 tests in 1 suite passed"; "Test run
+  with 2939 tests in 290 suites passed" (2938 before, the new ManualSearchTests one); "Test run with 170 tests in 21
+  suites passed ... with 6 known issues" (StreamingATaggedCopyTests', as before). The EQ's line: "EQ allocations
+  through AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations and 3000 frees in the 1,000
+  counted; peak 0.25 (the last block's), the loudest block's 0.25; 0 of the 1,000 silent, the first none, the last
+  none".
+- The two unsigned builds through build-locked.sh, derived data of their own, on the Swift as committed (its four
+  files' shas checked after): iPhone Debug "** BUILD SUCCEEDED **", Mac Catalyst Release arm64 "** BUILD SUCCEEDED **";
+  the one warning in each is appintentsmetadataprocessor's "Metadata extraction skipped". Free space 14, 13 and 12
+  GiB; `xcrun simctl runtime list` "Total Disk Images: 0 (0.0G)".
+- check_project: "ok"; pyflakes over src and tests: nothing; pytest: 7242 passed, 1 skipped; every sim on Node 22
+  (v22.23.4), each with a writable TMPDIR: 100 run, 0 failed.
+- Mutations, Python - 12/12 caught, each file put back and its sha checked (MacRequestsPage.swift 12ec5bd4,
+  RequestsScreen.swift 7b12887c, ManualSearch.swift 592cc4a4, Routes.swift 22ede33c): Escape (no key; the key held
+  with no box focused, stealing the frame's; the key emptying the words too; only in Album); the keystroke pins (the
+  review's `blank` reading the boxes for Clear done's `.disabled`; `searchedWith` read in that helper; the phone's
+  `blank` read by a section's heading - a helper content(_:) calls, where the old pin didn't look); a Get's end (the
+  page calling `ended(got:)` without what was asked; search() not remembering it; Core emptying edited boxes; Core
+  keeping unedited ones); getManual without `getMoved()`.
+- Mutations, Swift - 3/3 caught by aGetEmptiesTheBoxesOnlyWhileTheyReadWhatItWasAskedWith, ManualSearch.swift put
+  back each time (sha 592cc4a4): a Get emptying edited boxes; a Get keeping unedited ones; an edit judged by the
+  album alone, trimmed.
+- No diff in the engine or audio files, the project, ios/Config, the Info.plists, src/, RequestsScreen.swift,
+  SourcesSheet.swift or MacSourcesTab.swift; the version untouched.
+
+#### Not verified
+
+Nothing ran on a Mac: that Escape in a box lets the cursor go and the next is the frame's (1057 asks), and that a Get
+after Album was edited keeps the boxes (1055), are pinned as text and reasoned from MacFrame.escape, not pressed.

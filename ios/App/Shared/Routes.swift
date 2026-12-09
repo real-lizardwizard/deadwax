@@ -574,7 +574,8 @@ final class AppNavigation {
     /// Requests. Asked from Requests' root, it lasts while that is in front (`getMoved`). A new Search replaces the one
     /// before: its search closed FIRST, so none of its cards can download (SourcesSearch.download), and the new one a Get
     /// afresh - its own chips, at the quality floor as Sources begins it (SourcesPage's onAppear), its own id, so the
-    /// dock draws its page anew (MacSourcesTab's `.id`).
+    /// dock draws its page anew (MacSourcesTab's `.id`). (Its fix round) Its lifetime asked as it is installed, as every
+    /// front's move asks it (`getMoved()`, last).
     func getManual(_ request: GetRequest) {
         if let replaced = macSources {
             replaced.request.search.close()
@@ -582,6 +583,7 @@ final class AppNavigation {
         }
         macSources = MacSourcesGet(from: .requests, request: request)
         showPanel(.sources)
+        getMoved()
     }
 
     /// (R7) The dock's Get over - its page left, its Close, a person changing: its search let go, and Sources gone with

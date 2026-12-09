@@ -68,10 +68,13 @@ struct MacRequestsPage: View {
     /// The row whose Cancel is asking first - kept as the board has it now (RequestFilter.cancellable), and let go
     /// once it can't be cancelled any more.
     @State private var confirming: RequestRow?
-    /// (U8d) The words in the toolbar's Artist and Album fields - kept here, so they outlast Sources ended without a
+    /// (U8d) The words in the toolbar's Artist and Album boxes - kept here, so they outlast Sources ended without a
     /// download asked for, and emptied after one (`manualEnded`); handed to the fields as a binding, so a letter typed
-    /// redraws the fields, never the table.
-    @State private var words = ManualSearch.Words()
+    /// redraws the fields, never the table. (Its fix round) Named for the boxes: no other name on the page is it.
+    @State private var boxes = ManualSearch.Words()
+    /// (U8d's fix round) The words Search last asked with, exactly as typed: written by `search()`, read only as its Get
+    /// ends - the boxes emptied by a download asked for only while they still read these (ManualSearch.Words.ended).
+    @State private var searchedWith = ManualSearch.Words()
     /// The toolbar's field with the cursor - read by the fields alone (RequestSearchFields), so the cursor moving draws
     /// the table no more than a letter typed does.
     @FocusState private var focused: RequestSearchFields.Field?
@@ -100,9 +103,9 @@ struct MacRequestsPage: View {
         .macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) + unseenOrder(board) : [],
                                         readouts: [RequestWords.speed(RequestFilter.speed(board))]))
         // (U8d) Search's Get in the side panel over: the toolbar's words emptied after a download asked for from it, else
-        // kept - Core's rule, the phone's boxes' own
+        // kept - Core's rule, the phone's boxes' own; (its fix round) and kept if edited since that search was asked
         .onChange(of: navigation.manualEnded) { (_: ManualGetEnded, ended: ManualGetEnded) -> Void in
-            words.ended(got: ended.got)
+            boxes.ended(got: ended.got, askedWith: searchedWith)
         }
         .confirmationDialog(confirming?.cancelWords.question ?? "",
                             isPresented: Binding(get: { confirming != nil }, set: { (up: Bool) -> Void in
@@ -141,7 +144,7 @@ struct MacRequestsPage: View {
             if server.access.can(.request) {
                 // (U8d) the label, the two fields and Search, a view of their own handed the words as a binding: a
                 // letter typed draws them alone, never the table
-                RequestSearchFields(words: $words, focused: $focused, fit: fit, online: reachability.online,
+                RequestSearchFields(words: $boxes, focused: $focused, fit: fit, online: reachability.online,
                                     search: search)
                 if !RequestTools.folds(fit) {
                     MacGroove()
@@ -189,11 +192,13 @@ struct MacRequestsPage: View {
 
     /// Search, from the button or Return in Album: the words as typed, a new search each time - (U8d) in the side
     /// panel's Sources (AppNavigation.getManual), in place of any before it, numbered as every Get's. Nothing while a
-    /// field is blank or deadwax is out of reach - and never a Get: only a card's.
+    /// field is blank or deadwax is out of reach - and never a Get: only a card's. (Its fix round) The words it asks
+    /// with remembered, as typed.
     private func search() {
-        guard words.searchable, reachability.online else { return }
+        guard boxes.searchable, reachability.online else { return }
+        searchedWith = boxes
         navigation.getManual(GetRequest(id: GetRequest.numbered(),
-                                        release: GetRelease.manual(artist: words.artist, album: words.album),
+                                        release: GetRelease.manual(artist: boxes.artist, album: boxes.album),
                                         subtitle: ManualSearch.subtitle, search: SourcesSearch()))
     }
 
@@ -733,6 +738,10 @@ struct MacRequestsPage: View {
 ///
 /// A view of its own, handed Requests' words and cursor as bindings: a letter typed, or the cursor moved, draws this and
 /// never the table under it (Speed B - tests/test_ios_manual_search.py's keystroke pin for the Mac).
+///
+/// (U8d's fix round) Escape while a box has the cursor lets the cursor go and does nothing else - the words kept - as a
+/// page's Find does (FindKeys): MacFrame.escape answers `.field` then, so the window's other Escapes (DeselectKey,
+/// DockEscapeKey) stand aside; the next Escape is theirs - a selected row, then the side panel.
 private struct RequestSearchFields: View {
     /// The toolbar's two fields.
     enum Field: Hashable {
@@ -770,6 +779,16 @@ private struct RequestSearchFields: View {
                 .buttonStyle(DWButtonStyle())
                 .disabled(!searchable)
                 .accessibilityLabel(ManualSearch.title)
+        }
+        .background {
+            Button(action: { focused = nil }) {
+                Color.clear
+            }
+            .escapeCloses(focused != nil)
+            .focusable(false)
+            .frame(width: 0, height: 0)
+            .opacity(0)
+            .accessibilityHidden(true)
         }
     }
 

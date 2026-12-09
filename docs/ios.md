@@ -2763,7 +2763,8 @@ an album's Get the Album does - "Your own search · filed by its own tags" at it
 while you choose. **Search** again, with other words or the same, and Sources searches afresh: the old sources go at
 once, none of them can be got any more, and the chips start again at your quality floor, Sort at Best Match and Sample
 Rate at any. **Get** on a card closes Sources and empties the boxes, the new row in the table at once, and **Join This
-Download**, should Sources show it, closes it and empties them too; no notice comes up - the row says it. Leave
+Download**, should Sources show it, closes it and empties them too; no notice comes up - the row says it. Changed the
+boxes since that Search? Then a Get or a Join leaves what you typed, for the search you haven't asked yet. Leave
 Requests' table - another sidebar row, or a Done row's album opened - and Sources closes, its search stopped, your
 words still in the boxes when you come back. Escape leaves a box first, then lets a selected row go, then puts the
 panel away; put away from **Sources**, that ends its search too, and the boxes keep your words. (Before 1053 Search
@@ -11023,7 +11024,8 @@ signed in with **Get albums**. **Not verified anywhere yet.**
   "portishead" and "third".
 - **1055 A Get.** (Mac only.) **Not done yet.** **Get** a card: Sources closes, you're on Requests with its new row,
   and the boxes are empty. No "on its way" notice comes up - the row says it. (Should Sources show **Join This
-  Download** instead, joining empties the boxes the same way - say if you see one.)
+  Download** instead, joining empties the boxes the same way - say if you see one.) Then Search again, and with its
+  sources in, change Album without searching and **Get** a card: Sources closes, and the boxes keep what you typed.
 - **1056 Leaving Requests.** (Mac only.) **Not done yet.** Search again, and with Sources open, open a done row's
   album (double-click it): Sources ends. Back to Requests: nothing open, and the words are as you left them. Search
   once more, then click **Library** in the sidebar: Sources ends the same way. Come back: nothing open, and the words
@@ -11031,7 +11033,7 @@ signed in with **Get albums**. **Not verified anywhere yet.**
 - **1057 Escape.** (Mac only.) **Not done yet.** Search, then click a row of the table, then click in a box: Escape
   leaves the box, Escape again lets the row go, and Escape again closes the panel, Sources' search with it - and the
   boxes keep their words. Search again and click **Search Again** in Sources, then type there: Escape doesn't close
-  it.
+  it. (Say if Escape does nothing in a box.)
 - **1058 By hand, from Search.** (Mac only.) **Not done yet.** Search's **Search Soulseek by Hand…** shows Requests
   with the cursor in Artist. Type an artist and an album and **Search**: the results are in the side panel.
 - **1059 VoiceOver, and the phones.** (The Mac, then a phone.) **Not done yet.** On the Mac, with VoiceOver on (⌘F5),

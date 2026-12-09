@@ -189,7 +189,9 @@ def test_a_keystroke_never_runs_requests_body():
     """(U8c's fix round, App Design) A letter typed in a box redraws the boxes alone: Requests holds the words but its
     body and content(_:) hand them on only as `$words`, never reading them - read there, every letter would draw the
     whole board again. They're read (`words.`) only in search() and the sheet's two closures, which run on a tap or the
-    sheet going, never in a body. As test_ios_edit_look.py's test_a_keystroke_never_runs_the_pages_body holds Edit's."""
+    sheet going, never in a body. As test_ios_edit_look.py's test_a_keystroke_never_runs_the_pages_body holds Edit's.
+    (U8d's fix round) Over the whole screen, not its body and content alone: a helper that reads them (a `blank` for a
+    `.disabled`) runs in whichever body calls it - only the three named closures and the declaration are let off."""
     whole = reader.views(_app_text("Requests/RequestsScreen.swift"))[1]
     screen = whole[:whole.index("private struct SearchSoulseekBoxes: View {")]
     read = re.compile(r"(?<![$\w.])words\b(?!\s*:)")
@@ -201,8 +203,11 @@ def test_a_keystroke_never_runs_requests_body():
     for name, part in (("body", drawn), ("content", content)):
         assert not read.findall(part), f"Requests' {name} reads the boxes' words"
     assert "$words" not in drawn and content.count("$words") == 1, "the boxes' binding, handed on in content alone"
-    # every read of them: search()'s three, and each closure's ended(got:)
     search = _body(screen, "private func search() {")
+    rest = screen.replace(setter, "").replace(got, "").replace(search, "")
+    rest = rest.replace("@State private var words = ManualSearch.Words()", "")
+    assert not read.findall(rest), "Requests reads the boxes' words outside search() and the sheet's two closures"
+    # every read of them: search()'s three, and each closure's ended(got:)
     reads = re.compile(r"(?<![$\w.])words\.")
     assert [len(reads.findall(part)) for part in (screen, search, setter, got)] == [5, 3, 1, 1]
 
@@ -255,10 +260,11 @@ def test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet():
     back at the floor as a new Get's page starts them."""
     app = _app()
     page = _flat(app[MAC_REQUESTS])
+    #? (U8d's fix round) the words it asks with remembered, as typed (`searchedWith`), before the Get is handed over
     assert _body(page, "private func search() {") == (
-        "private func search() { guard words.searchable, reachability.online else { return } "
+        "private func search() { guard boxes.searchable, reachability.online else { return } searchedWith = boxes "
         "navigation.getManual(GetRequest(id: GetRequest.numbered(), "
-        "release: GetRelease.manual(artist: words.artist, album: words.album), "
+        "release: GetRelease.manual(artist: boxes.artist, album: boxes.album), "
         "subtitle: ManualSearch.subtitle, search: SourcesSearch())) }")
     for gone in ("SourcesSheet(", "SourcesPage(", ".appSheet(", ".macSheet()", "getting"):
         assert gone not in page, gone
@@ -267,8 +273,11 @@ def test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet():
     assert manual == (
         "func getManual(_ request: GetRequest) { if let replaced = macSources { replaced.request.search.close() "
         "manualOver(replaced, got: false) } macSources = MacSourcesGet(from: .requests, request: request) "
-        "showPanel(.sources) }")
+        "showPanel(.sources) getMoved() }")
     assert manual.index("search.close()") < manual.index("macSources = MacSourcesGet(")
+    # (U8d's fix round) and its lifetime asked at once, as every front's move asks it: a Get installed with Requests'
+    # root not in front ends there and then (the rule, test_a_manual_get_lasts_while_requests_root_is_in_front)
+    assert manual.endswith("showPanel(.sources) getMoved() }")
     # the closed search refuses a card's Get; the new Get's page its own, its chips the floor as it appears
     search = _flat(app["Models/SourcesSearch.swift"])
     assert "func close() { closed = true stop() }" in search
@@ -301,7 +310,8 @@ def test_a_manual_get_lasts_while_requests_root_is_in_front():
                   "var search: [AppRoute] = []", "var requests: [AppRoute] = []", "var you: [AppRoute] = []"):
         assert f"{front} {{ didSet {{ frontMoved() }} }}" in routes, front
     assert "var nowPlayingShown = false { didSet { wishMoved(); getMoved() } }" in routes
-    assert routes.count("getMoved()") == 3
+    #? (U8d's fix round) and getManual's last line
+    assert routes.count("getMoved()") == 4
 
 
 def test_the_macs_boxes_keep_their_words_until_a_get_or_a_join_empties_them():
@@ -309,14 +319,20 @@ def test_the_macs_boxes_keep_their_words_until_a_get_or_a_join_empties_them():
     Get or a Join - MacSourcesTab hands both to sourcesQueued - empties the toolbar's boxes, a Get deadwax then refuses
     included; the front moved, Escape putting the panel away, or a new Search keeps them. AppNavigation says how each
     manual Get ended (`manualEnded`, counted, so every end is a change), Requests ends its words by it, and nothing else
-    writes them. A page's Get says nothing."""
+    writes them. A page's Get says nothing. (U8d's fix round) And only while the boxes still read what that search was
+    asked with, exactly as typed (Core's ended(got:askedWith:)): the Mac's boxes stay in reach beside Sources, and words
+    edited since are a search not yet asked - kept."""
     app = _app()
     page = _flat(app[MAC_REQUESTS])
-    assert page.count("words.ended(") == 1
+    assert page.count(".ended(") == 1
     assert (".onChange(of: navigation.manualEnded) { (_: ManualGetEnded, ended: ManualGetEnded) -> Void in "
-            "words.ended(got: ended.got) }") in page
-    assert "@State private var words = ManualSearch.Words()" in page
-    assert re.findall(r"(?<!let )\bwords(?:\.artist|\.album)? = ", page) == ["words = "], "only its start and ended"
+            "boxes.ended(got: ended.got, askedWith: searchedWith) }") in page
+    assert "@State private var boxes = ManualSearch.Words()" in page
+    assert re.findall(r"\bboxes(?:\.artist|\.album)? = ", page) == ["boxes = "], "only its start and ended"
+    # what the search asked with: its start, and search()'s - read only as the Get ends (the keystroke pin)
+    assert "@State private var searchedWith = ManualSearch.Words()" in page
+    assert len(re.findall(r"\bsearchedWith = ", page)) == 2
+    assert "searchedWith = boxes" in _body(page, "private func search() {")
     routes = _flat(app[ROUTES])
     assert "struct ManualGetEnded: Equatable { var count = 0 var got = false }" in routes
     assert "private(set) var manualEnded = ManualGetEnded()" in routes
@@ -332,37 +348,74 @@ def test_the_macs_boxes_keep_their_words_until_a_get_or_a_join_empties_them():
     assert "guard navigation.sourcesQueued(get.request.id) else { return } player.say(" in tab
     # read by the Mac's Requests alone
     assert sorted(name for name, code in app.items() if "manualEnded" in code) == [MAC_REQUESTS, ROUTES]
-    core = _flat((CORE / "ManualSearch.swift").read_text(encoding="utf-8"))
+    core = _flat(reader.views((CORE / "ManualSearch.swift").read_text(encoding="utf-8"))[0])
     assert "public mutating func ended(got: Bool) { if got { self = Words() } }" in core
+    assert ("public mutating func ended(got: Bool, askedWith asked: Words) { if self == asked { ended(got: got) } }"
+            in core)
+    # the phone's sheet covers its boxes, which can't change under it: the rule as U8c made it
+    assert _flat(app["Requests/RequestsScreen.swift"]).count("askedWith") == 0
+
+
+def test_escape_in_a_box_lets_the_cursor_go_and_nothing_else():
+    """(U8d's fix round) After Return in Album the cursor stays in Album beside Sources: Escape there lets it go and does
+    nothing else - the words kept - as a page's Find does (FindKeys, U6a): a key the toolbar's fields hold but never
+    show, pressed by Escape only while a box has the cursor. MacFrame.escape answers `.field` then, so the window's own
+    Escapes - DeselectKey's selection, DockEscapeKey's panel - stand aside; the cursor gone, the next Escape is theirs.
+    In RequestSearchFields, never the page: nothing the page's body reads."""
+    app = _app()
+    page = app[MAC_REQUESTS]
+    fields = _flat(_body(page, "private struct RequestSearchFields: View {"))
+    key = (".background { Button(action: { focused = nil }) { Color.clear } .escapeCloses(focused != nil) "
+           ".focusable(false) .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true) }")
+    assert key in _body(fields, "var body: some View {")
+    assert fields.count(".escapeCloses(") == 1 and fields.count("focused = nil") == 1
+    # the page holds no Escape of its own
+    assert ".escapeCloses(" not in page[:page.index("private struct RequestSearchFields: View {")]
+    # FindKeys' very way
+    keys = _flat(app["Shared/MacKeyStores.swift"])
+    assert ("Button(action: { focused.wrappedValue = false }) { Color.clear } .escapeCloses(focused.wrappedValue) "
+            ".focusable(false) .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true)") in keys
+    # a field with the cursor first: the selection's and the panel's keys stand aside until it has gone
+    frame = _flat(reader.views((CORE / "MacFrame.swift").read_text(encoding="utf-8"))[0])
+    assert ("public static func escape(typing: Bool, selected: Bool, panel: Panel) -> Escape { if typing { return .field } "
+            "if selected { return .selection } return panel == .none ? .page : .panel }") in frame
+    rule = "MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding, panel: navigation.macPanel)"
+    assert rule + " == .selection)" in _flat(app["Root/DesktopFrame.swift"])
+    assert rule + " == .panel)" in _flat(app["Player/MacPanels.swift"])
+    # no timer, no AppKit, no availability check
+    for word in ("Timer", "asyncAfter", "sleep", "#available", "AppKit", "NSEvent"):
+        assert word not in fields, word
 
 
 def test_a_keystroke_never_runs_the_macs_requests_body():
     """(U8d, Speed B) A letter typed in the toolbar's boxes, or the cursor moved between them, redraws the boxes alone
-    (RequestSearchFields): Requests holds the words and the cursor but its body, toolbar and table hand them on only as
-    `$words` and `$focused`, never reading them - read there, every letter would draw the whole table again. The words
-    are read (`words.`) only in search() and the end's closure, which run on a click or a Get's end, never in a body.
-    As test_a_keystroke_never_runs_requests_body holds the phone's."""
+    (RequestSearchFields): Requests holds the words (`boxes`) and the cursor but hands them on only as `$boxes` and
+    `$focused`, never reading them - read in a body, or in a helper a body calls, every letter would draw the whole
+    table again. They are read only in search() and the end's closure, which run on a click or a Get's end, never in a
+    body - and so is what Search asked with (`searchedWith`). As test_a_keystroke_never_runs_requests_body holds the
+    phone's. (U8d's fix round) Over the whole page less those two closures: the review's `blank` helper reading
+    `words ==` for Clear done's `.disabled` passed the body-by-body pin. The state is named `boxes` because the page has
+    other names `words` - a note's parameter, the order's, a next source's, Progress's - none of them the boxes'."""
     whole = reader.views(_app_text(MAC_REQUESTS))[1]
     page = whole[:whole.index("private struct RequestSearchFields: View {")]
-    read = re.compile(r"(?<![$\w.])words\b(?!\s*:)")
-    cursor = re.compile(r"(?<![$\w.])focused\b(?!\s*:)")
     body = _body(page, "    var body: some View {")
     ended = _body(body, ".onChange(of: navigation.manualEnded) {")
-    parts = {"body": body.replace(ended, ""),
-             "tools": _body(page, "private func tools(_ board: RequestsView) -> some View {"),
-             "toolbar": _body(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View {"),
-             "content": _body(page, "@ViewBuilder private func content(_ board: RequestsView) -> some View {"),
-             "table": _body(page, "private func table(_ board: RequestsView) -> some View {")}
-    for name, part in parts.items():
-        assert not read.findall(part), f"Requests' {name} reads the toolbar's words"
-    # the cursor read nowhere on the page: the fields' own
-    assert not cursor.findall(page), "Requests reads the toolbar's cursor"
-    for handed in ("$words", "$focused"):
-        assert page.count(handed) == 1 and parts["toolbar"].count(handed) == 1, handed
-    # every read of the words: search()'s three, and the end's one
-    reads = re.compile(r"(?<![$\w.])words\.")
     search = _body(page, "private func search() {")
-    assert [len(reads.findall(part)) for part in (page, search, ended)] == [4, 3, 1]
+    rest = page.replace(ended, "").replace(search, "")
+    for state in ("boxes", "searchedWith"):
+        rest = rest.replace(f"@State private var {state} = ManualSearch.Words()", "")
+        read = re.compile(r"(?<![$\w.])" + state + r"\b(?!\s*:)")
+        assert not read.findall(rest), f"Requests reads `{state}` outside search() and the end's closure"
+    # the cursor read nowhere on the page: the fields' own
+    cursor = re.compile(r"(?<![$\w.])focused\b(?!\s*:)")
+    assert not cursor.findall(page), "Requests reads the toolbar's cursor"
+    toolbar = _body(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View {")
+    for handed in ("$boxes", "$focused"):
+        assert page.count(handed) == 1 and toolbar.count(handed) == 1, handed
+    # every read of the words: search()'s three (and its one remembering them), and the end's one
+    reads = re.compile(r"(?<![$\w.])boxes\b(?!\s*:)")
+    assert [len(reads.findall(part)) for part in (search, ended)] == [4, 1]
+    assert re.findall(r"(?<![$\w.])searchedWith\b", ended) == ["searchedWith"]
 
 
 # ---------------------------------------------------------------------------- the routes, as the app asks them

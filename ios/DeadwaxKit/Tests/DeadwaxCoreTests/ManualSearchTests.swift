@@ -95,6 +95,36 @@ import Testing
         #expect(!ManualSearch.Words(artist: "Portishead", album: "\n").searchable)
     }
 
+    /// (U8d's fix round) The Mac's boxes stay in reach beside Sources: a Get empties them only while they still read
+    /// what that search was asked with, exactly as typed; edited since, they're kept - and nothing but a Get empties them.
+    @Test func aGetEmptiesTheBoxesOnlyWhileTheyReadWhatItWasAskedWith() {
+        let asked = ManualSearch.Words(artist: "portishead", album: " dummy ")
+        // as asked: a Get empties them, anything else keeps them
+        var same = asked
+        same.ended(got: true, askedWith: asked)
+        #expect(same == ManualSearch.Words())
+        var kept = asked
+        kept.ended(got: false, askedWith: asked)
+        #expect(kept == asked)
+        // Album changed after Search, then a Get: kept as typed
+        var edited = ManualSearch.Words(artist: "portishead", album: "third")
+        edited.ended(got: true, askedWith: asked)
+        #expect(edited == ManualSearch.Words(artist: "portishead", album: "third"))
+        edited.ended(got: false, askedWith: asked)
+        #expect(edited.album == "third")
+        // exactly as typed: a space or a capital is an edit
+        var trimmed = ManualSearch.Words(artist: "portishead", album: "dummy")
+        trimmed.ended(got: true, askedWith: asked)
+        #expect(trimmed == ManualSearch.Words(artist: "portishead", album: "dummy"))
+        var capital = ManualSearch.Words(artist: "Portishead", album: " dummy ")
+        capital.ended(got: true, askedWith: asked)
+        #expect(capital.artist == "Portishead")
+        // emptied after Search, then a Get: still empty
+        var emptied = ManualSearch.Words()
+        emptied.ended(got: true, askedWith: asked)
+        #expect(emptied == ManualSearch.Words())
+    }
+
     // MARK: the answer
 
     /// find_candidates' answer to a manual question, as the route sends it (2.1.38): echoed `manual`, every card's

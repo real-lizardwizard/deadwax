@@ -810,6 +810,8 @@ ESCAPES = {
     #? (U6a, App Design's answer 1) the main window's selection owner (DesktopFrame's DeselectKey), between a field and
     #? the panel; and a page's Find's own, letting the cursor go (FindKeys - the sidebar's search empties instead)
     "Root/DesktopFrame.swift": 1, "Shared/MacKeyStores.swift": 1,
+    #? (U8d's fix round) the Mac's Requests' toolbar boxes: Escape lets the cursor go, FindKeys' way
+    "Mac/Requests/MacRequestsPage.swift": 1,
 }
 
 
@@ -839,6 +841,8 @@ GUARDED_ESCAPES = {
     #? lets the cursor go only while it has it
     "Root/MacSidebarView.swift": ["focused)"],
     "Shared/MacKeyStores.swift": ["focused.wrappedValue)"],
+    #? (U8d's fix round) and the Mac's Requests' boxes let the cursor go only while one has it, the words kept
+    "Mac/Requests/MacRequestsPage.swift": ["focused != nil)"],
 }
 
 

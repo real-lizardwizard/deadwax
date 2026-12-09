@@ -479,10 +479,11 @@ def test_the_macs_toolbar_and_status_bar():
             in tools)
     bar = body(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View {")
     # Search Soulseek in the bar, with Get albums: Artist, Album, Search - (U8d) a view of their own, handed the words
-    # and the cursor (a letter typed draws them alone: tests/test_ios_manual_search.py's keystroke pin for the Mac)
+    # and the cursor (a letter typed draws them alone: tests/test_ios_manual_search.py's keystroke pin for the Mac) -
+    # (its fix round) the page's state named `boxes`
     assert bar.startswith("private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View { "
                           "HStack(spacing: 6) { if server.access.can(.request) { "
-                          "RequestSearchFields(words: $words, focused: $focused, fit: fit, online: reachability.online, "
+                          "RequestSearchFields(words: $boxes, focused: $focused, fit: fit, online: reachability.online, "
                           "search: search) if !RequestTools.folds(fit) { MacGroove() } }")
     fields = body(page, "private struct RequestSearchFields: View {")
     assert body(fields, "var body: some View {").startswith(
@@ -508,8 +509,8 @@ def test_the_macs_toolbar_and_status_bar():
     assert "board.clearable && reachability.online" in body(page, "private func clearable(_ board: RequestsView) -> Bool {")
     # the search is the words as typed, a new one each time; the Get is a card's, never the bar's
     search = body(page, "private func search() {")
-    assert "guard words.searchable, reachability.online else { return }" in search
-    assert "GetRelease.manual(artist: words.artist, album: words.album)" in search and "search: SourcesSearch()" in search
+    assert "guard boxes.searchable, reachability.online else { return }" in search
+    assert "GetRelease.manual(artist: boxes.artist, album: boxes.album)" in search and "search: SourcesSearch()" in search
     assert "download" not in search and "enqueue" not in search
     # (U8d) Choose a source in the side panel's Sources, as every other Get on the Mac - no sheet over the page
     # (tests/test_ios_manual_search.py holds the dock's half)

@@ -180,11 +180,15 @@ def test_escape_has_one_owner_field_selection_panel_page():
     assert (".background { Button(action: { focused.wrappedValue = false }) { Color.clear } "
             ".escapeCloses(focused.wrappedValue) .focusable(false) .frame(width: 0, height: 0) .opacity(0) "
             ".accessibilityHidden(true) }") in find
-    # no list keeps Escape for itself
+    # no list keeps Escape for itself - (U8d's fix round) the Mac's Requests' toolbar boxes are a field: theirs lets the
+    # cursor go while one has it, FindKeys' way (tests/test_ios_manual_search.py)
     for name, path in mac_files().items():
         text = code(path)
         if ".escapeCloses(" in text:
-            assert name in ("Mac/Edit/MacAlbumEditor.swift", "Mac/Edit/MacTagsTab.swift"), name
+            assert name in ("Mac/Edit/MacAlbumEditor.swift", "Mac/Edit/MacTagsTab.swift",
+                            "Mac/Requests/MacRequestsPage.swift"), name
+    requests = flat(code(APP / "Mac/Requests/MacRequestsPage.swift"))
+    assert requests.count(".escapeCloses(") == 1 and ".escapeCloses(focused != nil)" in requests
 
 
 # ---------------------------------------------------------------------------- answer 2: a click on the ground
