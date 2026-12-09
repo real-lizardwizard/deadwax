@@ -38736,10 +38736,21 @@ the project, src/, ui/ or DeadwaxAudio; the versions as they were.
    Library cell is `inYourLibrary(row)` (MacArtistPage.swift:1086, the same chip, format and plays as before) taking the
    whole width the list offers it (`.frame(maxWidth: .infinity, alignment: .leading)`) and `.clipped()` there
    (MacArtistPage.swift:1046-1051) - the column less its 10 either side, as a text cell's ellipsis is. At 589 the chip
-   shows 86.5 of its 105.1; at 660 and wider nothing is cut. Re-pinned as a cut (test_ios_artist_look.py:452, with the
-   clip's code and DWChip's `.fixedSize()`); test_ios_lastfm_a2.py reads the plays from `inYourLibrary` now. No new
-   width kind; Type still 120.
-2. The 660 cut of a row's plays in Most played order stands, accepted as pinned.
+   shows 86.5 of its 105.1; at 660 and wider nothing of the chip is cut. Re-pinned as a cut
+   (test_ios_artist_look.py:452, with the clip's code and DWChip's `.fixedSize()`); test_ios_lastfm_a2.py reads the
+   plays from `inYourLibrary` now. No new width kind; Type still 120.
+   **Corrected after the review of af8d7c31:** the clip reaches what sits beside the chip, too. On a page of 660 the
+   cell has 122 inside its padding; "In the collection" (105.15, whole) and its two gaps of 8 take 121.15, leaving
+   0.85 for the format or pressings and the plays, which (as read, not measured) can't go below their own "…". Before
+   this round that "…" was drawn in the cell's right padding; now the clip takes it. So in Most played order, on a row
+   the store holds that isn't yours, from a page of 660 to about 670 (a format of yours still empty), 682 (with a
+   format) or 692 (a row of theirs with pressings, whose own "…" loses about 1.75), the plays show no "…" at all - the
+   plays App Design's ruling 2 already accepts as cut at 660, now cut to nothing. "In your library" rows keep theirs
+   (13.3 left, 11.75 wanted); every page past about 692 is as before. VoiceOver reads them whole (`voice(row)` is
+   ArtistPageFacts.spoken and the plays, not the drawing); `.help` stays on the plays' Text, though nothing visible
+   invites a hover there. Check 1069 says so.
+2. The 660 cut of a row's plays in Most played order stands, accepted as pinned - at its narrowest, on a row In the
+   Collection, cut to nothing (point 1's correction).
 3. **A single titled as an album has none of its plays** (AlbumPlays.swift:90-116; the doc's new bullet above `of`).
    A row of their singles and EPs takes plays by its folded title only when no row of the list that isn't a single or EP
    - an album, or an album of yours no group claims (no kind: counted as an album) - has that folded title; a single of
@@ -38776,7 +38787,8 @@ the project, src/, ui/ or DeadwaxAudio; the versions as they were.
    until the row says none - the web's own walk naming each. An album the full walk draws as a row of its own is passed
    over (and taken out): another Navidrome album of a release the row claims, which artistRows' byRelease (a release's
    first album) had hidden from it - never one claimed by name, a claimed release being tied to its group. An album
-   found for two rows throws. 219 claimed rows now name 252 albums, 27 of them more than one (5 singles); the Swift
+   found for two rows throws. 219 claimed rows now name 252 albums, 27 of them more than one (4 singles, by
+   `Row.single`; a fifth is the group both answers hold, which is the albums'); the Swift
    replay checks each one's Type, line and `single` (ArtistVectorTests.swift:336, counts :302). Regenerated with Node
    22; `--check` passes.
 

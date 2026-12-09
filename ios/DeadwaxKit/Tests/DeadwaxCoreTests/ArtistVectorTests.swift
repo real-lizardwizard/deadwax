@@ -297,7 +297,8 @@ enum ArtistVectors {
         // share, and seeded ones
         #expect(cases.count == 147)
         #expect(cases.filter { $0.more != nil }.count == 54 && cases.contains { $0.groups == nil })
-        // (A2's fix round) every album a claimed row claims: 252 in 219 rows, 27 of them more than one - 5 of those singles
+        // (A2's fix round) every album a claimed row claims: 252 in 219 rows, 27 of them more than one - 4 of those
+        // singles (a fifth is the group both answers hold, the albums')
         let claims = cases.flatMap(\.claimedRows)
         #expect(claims.count == 219 && claims.map(\.albumIds.count).reduce(0, +) == 252)
         #expect(claims.filter { $0.albumIds.count > 1 }.count == 27)

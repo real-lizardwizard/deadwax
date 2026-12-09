@@ -11096,9 +11096,10 @@ in with **Get albums**. **Not verified anywhere yet.**
   list. Tick it: singles come in, Type says "Single", "EP"…; the status bar says "16 albums", "58 singles and EPs" and
   the in-your-library count of every row; the band's chips count every row. Click Type's heading: sorted A to Z,
   blanks last; again, Z to A, blanks still last. Make the window as narrow as it goes, with Albums in Most played
-  order: a row's plays at the end of In Your Library may be cut short (hover for them whole) - hide Type and they fit.
-  Open the side panel too: "In the collection" is cut at its column's edge, never drawn on toward Play. Note what
-  gives.
+  order: a row's plays at the end of In Your Library may be cut short (hover for them whole) - and on a row In the
+  Collection, at the very narrowest, gone altogether, not even a "…" (VoiceOver still reads them) - hide Type and they
+  fit. Open the side panel too: "In the collection" is cut at its column's edge, never drawn on toward Play. Note
+  what gives.
 - **1070 Columns kept from before.** (Mac only.) **Not done yet.** On a Mac that had the artist table's columns
   resized or one hidden before this version: after updating, Type is there after Year, about as wide as "Live album",
   and your widths and hidden column are as you left them. Hide Type from the header's right-click and open another
