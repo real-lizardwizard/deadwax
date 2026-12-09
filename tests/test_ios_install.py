@@ -3,17 +3,24 @@ The iPhone app's Mac-side scripts, checked on Linux (notes/ios.md):
 
   - ios/scripts/install_helper.py, what install.sh reads Apple's and GitHub's answers with: whether
     ios.yml passed on a commit, the teams Xcode knows (a free Personal Team first), the paired iPhones
-    (iPads and unpaired phones left out, the one used last first), a provisioning profile's expiry,
-    and a setting in an xcconfig;
+    (iPads and unpaired phones left out, the one used last first), a provisioning profile's expiry
+    (with its year when it isn't within the next seven days), and a setting in an xcconfig; and
+    (TestFlight, step 2) a profile and an app bundle in words, for testflight.sh --archive-only;
   - ios/scripts/check_project.py, the project files read without Xcode: it passes on the tree as it
-    is, and its old-style plist parser reads the real .pbxproj and refuses what isn't one.
+    is, and its old-style plist parser reads the real .pbxproj and refuses what isn't one; and
+    (TestFlight, step 2) its icon catalog, Info.plist's icon name and encryption key, and privacy
+    manifest rules, each broken in a copy and named.
 """
 
 import importlib.util
 import json
 import plistlib
+import re
+import shutil
+import struct
 import time
-from datetime import datetime, timezone
+import zlib
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -174,17 +181,103 @@ def test_no_devices_answer_is_no_phones(tmp_path):
 # ----------------------------------------------------------------- the profile and settings
 
 def test_the_install_runs_until(tmp_path, monkeypatch):
+    """install.sh's "runs until": a seven-day profile's end as before, without its year; (TestFlight, step 2) with its
+    year whenever the date isn't within the next seven days - a paid team's profile runs a year, and "Wed 8 Dec, 21:40"
+    read as next week's (App Design's ruling, 8 Dec)."""
     monkeypatch.setenv("TZ", "Europe/London")
     time.tzset()
     try:
         profile = {"ExpirationDate": datetime(2026, 10, 30, 13, 2, tzinfo=timezone.utc), "Name": "x"}
-        assert helper.expiry(write(tmp_path, "p.plist", plistlib.dumps(profile))) == "Fri 30 Oct, 13:02"
+        now = datetime(2026, 10, 23, 13, 2, tzinfo=timezone.utc)
+        assert helper.expiry(write(tmp_path, "p.plist", plistlib.dumps(profile)), now) == "Fri 30 Oct, 13:02"
         summer = {"ExpirationDate": datetime(2026, 7, 3, 9, 0, tzinfo=timezone.utc)}
-        assert helper.expiry(write(tmp_path, "s.plist", plistlib.dumps(summer))) == "Fri 3 Jul, 10:00"
+        june = datetime(2026, 6, 28, 9, 0, tzinfo=timezone.utc)
+        assert helper.expiry(write(tmp_path, "s.plist", plistlib.dumps(summer)), june) == "Fri 3 Jul, 10:00"
+        # a year off: the year
+        paid = {"ExpirationDate": datetime(2027, 12, 8, 21, 40, tzinfo=timezone.utc)}
+        made = datetime(2026, 12, 8, 21, 40, tzinfo=timezone.utc)
+        assert helper.expiry(write(tmp_path, "y.plist", plistlib.dumps(paid)), made) == "Wed 8 Dec 2027, 21:40"
+        # the seventh day's last minute is within; a minute past it, or a minute ago, isn't
+        week = made + timedelta(days=7)
+        assert helper.moment(week, made) == "Tue 15 Dec, 21:40"
+        assert helper.moment(week + timedelta(minutes=1), made) == "Tue 15 Dec 2026, 21:41"
+        assert helper.moment(made - timedelta(minutes=1), made) == "Tue 8 Dec 2026, 21:39"
+        # plistlib's naive dates are UTC, for the date and for now
+        assert helper.moment(datetime(2026, 12, 9, 12, 0), datetime(2026, 12, 8, 12, 0)) == "Wed 9 Dec, 12:00"
+        # with no `now`, this moment's: a day off says no year, a year off says one
+        soon = helper.expiry(write(tmp_path, "d.plist", plistlib.dumps(
+            {"ExpirationDate": (datetime.now(timezone.utc) + timedelta(days=1)).replace(tzinfo=None)})))
+        assert re.fullmatch(r"[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d", soon), soon
+        later = helper.expiry(write(tmp_path, "l.plist", plistlib.dumps(
+            {"ExpirationDate": (datetime.now(timezone.utc) + timedelta(days=365)).replace(tzinfo=None)})))
+        assert re.fullmatch(r"[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d", later), later
         assert helper.expiry(write(tmp_path, "n.plist", plistlib.dumps({}))) == ""
+        assert helper.expiry(write(tmp_path, "t.plist", plistlib.dumps({"ExpirationDate": "soon"}))) == ""
+        assert helper.expiry(str(tmp_path / "missing.plist")) == ""
     finally:
         monkeypatch.delenv("TZ")
         time.tzset()
+
+
+def test_now_is_said_as_the_install_is(capsys):
+    """testflight.sh's dates go through the same helper (App Design's ruling): this moment, so no year."""
+    assert helper.main(["install_helper.py", "now"]) == 0
+    said = capsys.readouterr().out.strip()
+    assert re.fullmatch(r"[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d", said), said
+
+
+def test_what_testflight_sent_is_read_back(tmp_path, capsys):
+    """(TestFlight, the fix round's L1) sent.txt read back: the highest build sent for the version, as read, when the
+    build isn't above it. Build numbers compare as Apple compares them - number by number, 13.10 above 13.9."""
+    sent = tmp_path / "sent.txt"
+    assert helper.sent_before(str(sent), "0.13", "13.5") == ""                  # nothing sent yet
+    lines = ["0.13\t13.9\taaa\t2026-12-01 10:00 UTC", "not a line of the script's", "0.13\tbeta\tbbb\t-",
+             "0.12\t13.400\tccc\t2026-11-01 10:00 UTC", "0.13\t13.7\tddd\t2026-12-02 10:00 UTC", ""]
+    sent.write_text("\n".join(lines), encoding="utf-8")
+    assert helper.sent_before(str(sent), "0.13", "13.10") == ""                 # above 13.9, as a number
+    assert helper.sent_before(str(sent), "0.13", "13.9") == lines[0]            # the same build
+    assert helper.sent_before(str(sent), "0.13", "13.8") == lines[0]            # below the highest, not just the last
+    assert helper.sent_before(str(sent), "0.13", "12.50") == lines[0]
+    assert helper.sent_before(str(sent), "0.12", "13.400") == lines[3]          # each version its own train
+    assert helper.sent_before(str(sent), "0.14", "13.1") == ""
+    assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.9"]) == 0
+    assert capsys.readouterr().out == lines[0] + "\n"
+
+
+def test_a_profile_and_a_bundle_in_words(tmp_path):
+    """(TestFlight, step 2) testflight.sh --archive-only's report: a profile in one line (development or distribution,
+    its team, its end with the helper's year rule) and a bundle's Info.plist keys, files and privacy reasons."""
+    made = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+    development = {"Name": "iOS Team Provisioning Profile: net.lizardlounge.deadwax", "TeamIdentifier": ["AB12CD34EF"],
+                   "ExpirationDate": datetime(2027, 12, 8, 12, 0), "Entitlements": {"get-task-allow": True}}
+    line = helper.profile(write(tmp_path, "d.plist", plistlib.dumps(development)), made)
+    assert line.startswith("iOS Team Provisioning Profile: net.lizardlounge.deadwax - development, team AB12CD34EF, "
+                           "runs until ") and "2027" in line
+    distribution = dict(development, Name="iOS App Store", Entitlements={"get-task-allow": False})
+    assert " - distribution, team AB12CD34EF" in helper.profile(write(tmp_path, "s.plist", plistlib.dumps(distribution)), made)
+    assert helper.profile(str(tmp_path / "missing.plist")) == ""
+
+    app = tmp_path / "Deadwax.app"
+    app.mkdir()
+    (app / "Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleIdentifier": "net.lizardlounge.deadwax", "CFBundleVersion": "13.2345", "CFBundleIconName": "AppIcon",
+        "ITSAppUsesNonExemptEncryption": False, "UIDeviceFamily": [1],
+        "CFBundleIcons": {"CFBundlePrimaryIcon": {"CFBundleIconFiles": ["AppIcon60x60"], "CFBundleIconName": "AppIcon"}}}))
+    (app / "Assets.car").write_bytes(b"x" * 10)
+    (app / "AppIcon60x60@2x.png").write_bytes(b"x" * 3)
+    (app / "Deadwax").write_bytes(b"x")
+    lines = helper.bundle(str(app))
+    assert "  CFBundleVersion                   13.2345" in lines
+    assert "  ITSAppUsesNonExemptEncryption     NO" in lines
+    assert "  CFBundleShortVersionString        (none)" in lines
+    assert "  CFBundleIcons (its primary icon)  CFBundleIconName AppIcon; CFBundleIconFiles AppIcon60x60" in lines
+    assert "  Assets.car                        10 bytes" in lines and "  AppIcon60x60@2x.png               3 bytes" in lines
+    assert "  PrivacyInfo.xcprivacy             MISSING" in lines
+    assert not any("Deadwax " in line for line in lines)            # the executable isn't one an upload looks for
+    shutil.copy(project.IOS / "App" / "PrivacyInfo.xcprivacy", app)
+    lines = helper.bundle(str(app))
+    assert "  SystemBootTime                    35F9.1, 3D61.1" in lines and not any("MISSING" in line for line in lines)
+    assert helper.bundle(str(tmp_path / "nothing.app"))[0].startswith("its Info.plist couldn't be read")
 
 
 def test_a_setting_in_an_xcconfig(tmp_path):
@@ -202,6 +295,279 @@ def test_a_setting_in_an_xcconfig(tmp_path):
 
 def test_the_project_files_check_out(capsys):
     assert project.main() == 0, capsys.readouterr().out
+
+
+# (TestFlight, step 2) the icon catalog, Info.plist's keys for an upload, and the privacy manifest
+
+def png(width: int, height: int, colour: int = 2, bits: int = 8, extra: bytes = b"") -> bytes:
+    """A small PNG of one colour: RGB (2) or RGBA (6), and any extra chunks before its data."""
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    pixel = bytes((18, 16, 22, 255)[:3 if colour == 2 else 4])
+    rows = b"".join(b"\x00" + pixel * width for _ in range(height))
+    header = struct.pack(">IIBBBBB", width, height, bits, colour, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + extra + chunk(b"IDAT", zlib.compress(rows))
+            + chunk(b"IEND", b""))
+
+
+@pytest.fixture
+def catalog(tmp_path, monkeypatch):
+    """ios/App/Icon copied, with check_project.py pointed at the copy: the catalog's folder."""
+    shutil.copytree(project.IOS / "App" / "Icon", tmp_path / "App" / "Icon")
+    monkeypatch.setattr(project, "IOS", tmp_path)
+    return tmp_path / "App" / "Icon" / "Assets.xcassets"
+
+
+def catalog_problems() -> list:
+    found: list = []
+    project.check_catalog(found)
+    return found
+
+
+def test_the_icon_is_one_catalog_of_one_opaque_1024(catalog):
+    assert catalog_problems() == []
+    image = catalog / "AppIcon.appiconset" / "AppIcon-1024.png"
+    assert project.png_size(image.read_bytes()) == (1024, 1024, 2) and not project.png_chunk(image.read_bytes(), b"tRNS")
+    # make-icon.py's catalog, as Xcode writes one: its Contents.json and the icon set's
+    assert json.loads((catalog / "Contents.json").read_text()) == {"info": {"author": "xcode", "version": 1}}
+    assert json.loads((catalog / "AppIcon.appiconset" / "Contents.json").read_text())["images"] == [
+        {"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}]
+    original = image.read_bytes()
+    for data, words in ((png(1024, 1024, colour=6), "colour type 6"),             # an alpha channel: Apple refuses it
+                        (png(1024, 1024, extra=b"\x00\x00\x00\x06tRNS" + b"\x00" * 10), "with a tRNS chunk"),
+                        (png(512, 512), "is 512x512"),
+                        (png(1024, 1024, bits=16), "16 bits"),
+                        (b"not a png", "isn't a PNG")):
+        image.write_bytes(data)
+        found = catalog_problems()
+        assert len(found) == 1 and words in found[0], (words, found)
+    image.write_bytes(original)
+    assert catalog_problems() == []
+
+
+def test_the_catalog_holds_the_icon_alone(catalog):
+    icon_set = catalog / "AppIcon.appiconset"
+    # another image in the set, another set, another catalog
+    (icon_set / "AppIcon-512.png").write_bytes(png(512, 512))
+    assert any("holds" in p and "AppIcon-512.png" in p for p in catalog_problems())
+    (icon_set / "AppIcon-512.png").unlink()
+    (catalog / "Accent.colorset").mkdir()
+    (catalog / "Accent.colorset" / "Contents.json").write_text("{}", encoding="utf-8")
+    assert any("Accent.colorset/Contents.json" in p for p in catalog_problems())
+    shutil.rmtree(catalog / "Accent.colorset")
+    (catalog.parent.parent / "Other.xcassets").mkdir()
+    assert any("the asset catalogs under ios/ are ['App/Icon/Assets.xcassets', 'App/Other.xcassets']" in p
+               for p in catalog_problems())
+    (catalog.parent.parent / "Other.xcassets").rmdir()
+    assert catalog_problems() == []
+    # the set's Contents.json naming another size, or the catalog's another author
+    contents = icon_set / "Contents.json"
+    original = contents.read_text()
+    contents.write_text(original.replace('"1024x1024"', '"512x512"'), encoding="utf-8")
+    assert any("AppIcon.appiconset/Contents.json is" in p for p in catalog_problems())
+    contents.write_text("{", encoding="utf-8")
+    assert any("can't be read" in p for p in catalog_problems())
+    contents.write_text(original, encoding="utf-8")
+    (catalog / "Contents.json").write_text('{"info": {"author": "someone", "version": 1}}', encoding="utf-8")
+    assert any("Assets.xcassets/Contents.json is" in p for p in catalog_problems())
+    shutil.rmtree(catalog)
+    assert any("are [], not" in p for p in catalog_problems())
+
+
+def test_the_catalog_and_the_icns_are_make_icons(tmp_path, monkeypatch):
+    """make-icon.py run into a folder of its own writes what is committed: the catalog's two Contents.json exactly, and
+    on a Mac (where it is run) its 1024 and the Mac's AppIcon.icns byte for byte, the icns as before the catalog.
+    Elsewhere another libm's sin and cos, or another zlib, may move a pixel's last bit or the compressed bytes, so each
+    PNG's pixels are held within 1."""
+    pytest.importorskip("numpy")
+    import sys
+
+    icon = load("make-icon")
+    monkeypatch.setattr(icon, "OUT", tmp_path)
+    monkeypatch.setattr(icon, "CATALOG", tmp_path / "Assets.xcassets")
+    assert icon.main() == 0
+    made = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*") if path.is_file())
+    assert made == ["AppIcon.icns", "Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+                    "Assets.xcassets/AppIcon.appiconset/Contents.json", "Assets.xcassets/Contents.json"]
+
+    def pixels(data: bytes) -> bytes:
+        at, chunks = 8, []
+        while at + 8 <= len(data):
+            length = struct.unpack(">I", data[at:at + 4])[0]
+            if data[at + 4:at + 8] == b"IDAT":
+                chunks.append(data[at + 8:at + 8 + length])
+            at += 12 + length
+        return zlib.decompress(b"".join(chunks))
+
+    def close(mine: bytes, held: bytes) -> bool:
+        a, b = pixels(mine), pixels(held)
+        return project.png_size(mine) == project.png_size(held) and len(a) == len(b) and \
+            max((abs(x - y) for x, y in zip(a, b)), default=0) <= 1
+
+    for name in made:
+        mine, held = (tmp_path / name).read_bytes(), (project.IOS / "App" / "Icon" / name).read_bytes()
+        if name.endswith(".json") or sys.platform == "darwin":
+            assert mine == held, name
+        elif name.endswith(".png"):
+            assert close(mine, held), name
+        else:
+            ours, theirs = project.icns_images(mine), project.icns_images(held)
+            assert sorted(ours) == sorted(theirs) and all(close(ours[kind], theirs[kind]) for kind in ours), name
+
+
+def test_no_loose_icon_beside_actools(catalog):
+    """A loose PNG of a name actool writes lands where actool's does - measured 8 Dec: actool's overwrote it, unwarned."""
+    for name in ("AppIcon60x60@2x.png", "AppIcon60x60@3x.png", "AppIcon76x76@2x~ipad.png", "AppIcon83.5x83.5@2x~ipad.png"):
+        loose = catalog.parent / name
+        loose.write_bytes(png(120, 120))
+        found = catalog_problems()
+        assert len(found) == 1 and f"App/Icon/{name}: a loose icon PNG" in found[0], (name, found)
+        loose.unlink()
+    (catalog.parent / "AppIconography.png").write_bytes(png(8, 8))            # not a name actool writes
+    assert catalog_problems() == []
+
+
+@pytest.mark.parametrize("change, words", [
+    (lambda i: i.pop("CFBundleIconName"), "CFBundleIconName is None, not 'AppIcon'"),
+    (lambda i: i.update(CFBundleIconName="Icon"), "CFBundleIconName is 'Icon', not 'AppIcon'"),
+    (lambda i: i.pop("ITSAppUsesNonExemptEncryption"), "ITSAppUsesNonExemptEncryption isn't NO"),
+    (lambda i: i.update(ITSAppUsesNonExemptEncryption=True), "ITSAppUsesNonExemptEncryption isn't NO"),
+    (lambda i: i["CFBundleIcons"]["CFBundlePrimaryIcon"].update(CFBundleIconFiles=["AppIcon60x60", "AppIcon76x76"]),
+     "CFBundleIconFiles is ['AppIcon60x60', 'AppIcon76x76'], not ['AppIcon60x60']"),
+    (lambda i: i.pop("CFBundleIcons"), "CFBundleIconFiles is [], not ['AppIcon60x60']"),
+    (lambda i: i.update(UILaunchStoryboardName="Launch"), "UILaunchStoryboardName names a storyboard"),
+])
+def test_info_plist_names_the_catalogs_icon_and_says_no_to_encryption(tmp_path, monkeypatch, change, words):
+    real = plistlib.loads((project.IOS / "Config" / "Info.plist").read_bytes())
+    assert real["CFBundleIconName"] == "AppIcon" and real["ITSAppUsesNonExemptEncryption"] is False
+    (tmp_path / "Config").mkdir()
+    monkeypatch.setattr(project, "IOS", tmp_path)
+
+    def problems(info):
+        (tmp_path / "Config" / "Info.plist").write_bytes(plistlib.dumps(info))
+        found = []
+        project.check_info_plist(found)
+        return [p for p in found if any(key in p for key in ("CFBundleIcon", "ITSApp", "Storyboard"))]
+
+    assert problems(real) == []
+    changed = json.loads(json.dumps(real))
+    change(changed)
+    found = problems(changed)
+    assert len(found) == 1 and words in found[0], found
+
+
+def test_the_xcconfig_names_the_icon_set(tmp_path, monkeypatch):
+    shutil.copytree(project.IOS / "Config", tmp_path / "Config", ignore=shutil.ignore_patterns("Local.xcconfig", "device"))
+    monkeypatch.setattr(project, "IOS", tmp_path)
+    base = tmp_path / "Config" / "Base.xcconfig"
+    text = base.read_text(encoding="utf-8")
+    found: list = []
+    project.check_xcconfigs(found)
+    assert found == []
+    base.write_text(text.replace("ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon", "ASSETCATALOG_COMPILER_APPICON_NAME = Icon"),
+                    encoding="utf-8")
+    project.check_xcconfigs(found)
+    assert found == ["Base.xcconfig: ASSETCATALOG_COMPILER_APPICON_NAME is 'Icon', not 'AppIcon'"]
+
+
+def test_storyboards_xibs_and_entitlements_are_still_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(project, "IOS", tmp_path / "ios")
+    (tmp_path / "ios" / "App").mkdir(parents=True)
+    (tmp_path / "ios" / "App" / "Assets.xcassets").mkdir()          # a catalog is check_catalog's to judge
+    found: list = []
+    project.check_no_storyboards(found)
+    assert found == []
+    for name in ("Launch.storyboard", "Cell.xib", "Deadwax.entitlements"):
+        (tmp_path / "ios" / "App" / name).write_text("x", encoding="utf-8")
+    project.check_no_storyboards(found)
+    assert [p.split(":")[0] for p in found] == ["ios/App/Launch.storyboard", "ios/App/Cell.xib",
+                                                "ios/App/Deadwax.entitlements"]
+
+
+# the calls of each kind the privacy manifest answers, as a small app would make them
+CALLS = {
+    "UserDefaults": 'let saved = UserDefaults.standard.string(forKey: "x")',
+    "FileTimestamp": "let date = attributes[.modificationDate] as? Date",
+    "SystemBootTime": "let now = ProcessInfo.processInfo.systemUptime",
+    "DiskSpace": "let free = try url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])",
+}
+
+
+@pytest.fixture
+def app_code(tmp_path, monkeypatch):
+    """A small app: the real privacy manifest, and a Swift file of its own for each kind it gives reasons for."""
+    (tmp_path / "App").mkdir()
+    shutil.copy(project.IOS / "App" / "PrivacyInfo.xcprivacy", tmp_path / "App")
+    for name in project.LINKED_SOURCES + ("ReplayDeckRecording",):
+        (tmp_path / "DeadwaxKit" / "Sources" / name).mkdir(parents=True, exist_ok=True)
+    for kind, call in CALLS.items():
+        (tmp_path / "App" / f"{kind}.swift").write_text(f"// {kind}\nfunc f() {{\n    {call}\n}}\n", encoding="utf-8")
+    monkeypatch.setattr(project, "IOS", tmp_path)
+    return tmp_path
+
+
+def privacy_problems() -> list:
+    found: list = []
+    project.check_privacy(found)
+    return found
+
+
+def test_the_privacy_manifest_answers_the_calls_the_code_makes(app_code):
+    assert privacy_problems() == []
+    assert project.required_reason_calls() == {f"NSPrivacyAccessedAPICategory{kind}": f"App/{kind}.swift:3"
+                                               for kind in CALLS}
+    # a kind no longer called: its reasons go too
+    (app_code / "App" / "DiskSpace.swift").unlink()
+    assert privacy_problems() == ["App/PrivacyInfo.xcprivacy gives reasons for NSPrivacyAccessedAPICategoryDiskSpace, "
+                                  "and nothing in the app calls one: take it out of PRIVACY_REASONS and the manifest"]
+    # named only in a comment (a doc comment, a block comment, after the code): not a call
+    (app_code / "App" / "DiskSpace.swift").write_text(
+        "/// The phone's free space (`volumeAvailableCapacityForImportantUsage`).\n/* statfs( */\n"
+        "let x = 1 // volumeTotalCapacityKey\n", encoding="utf-8")
+    assert len(privacy_problems()) == 1
+    # called in the package's linked targets: a call; in the replay command, never part of the app: not
+    (app_code / "DeadwaxKit" / "Sources" / "ReplayDeckRecording" / "Disk.swift").write_text(CALLS["DiskSpace"], encoding="utf-8")
+    assert len(privacy_problems()) == 1
+    (app_code / "DeadwaxKit" / "Sources" / "DeadwaxAudio" / "Disk.swift").write_text(CALLS["DiskSpace"], encoding="utf-8")
+    assert privacy_problems() == []
+    # a kind called with no reason given: named, where it is called
+    (app_code / "App" / "Keys.swift").write_text("let modes = UITextInputMode.activeInputModes\n", encoding="utf-8")
+    assert privacy_problems() == ["App/Keys.swift:1 calls a required-reason API of NSPrivacyAccessedAPICategoryActiveKeyboards, "
+                                  "which the privacy manifest gives no reason for: add one (Apple's list) to "
+                                  "PRIVACY_REASONS and the manifest"]
+
+
+@pytest.mark.parametrize("change, words", [
+    (lambda m: m.update(NSPrivacyTracking=True), "NSPrivacyTracking isn't NO"),
+    (lambda m: m.pop("NSPrivacyTracking"), "NSPrivacyTracking isn't NO"),
+    (lambda m: m.update(NSPrivacyTrackingDomains=["example.com"]), "NSPrivacyTrackingDomains isn't an empty list"),
+    (lambda m: m.update(NSPrivacyCollectedDataTypes=[{"NSPrivacyCollectedDataType": "x"}]),
+     "NSPrivacyCollectedDataTypes isn't an empty list"),
+    (lambda m: m["NSPrivacyAccessedAPITypes"][0].update(NSPrivacyAccessedAPITypeReasons=["1C8F.1"]),
+     "its required-reason APIs are"),
+    (lambda m: m["NSPrivacyAccessedAPITypes"].pop(), "its required-reason APIs are"),
+    (lambda m: m["NSPrivacyAccessedAPITypes"].append(dict(m["NSPrivacyAccessedAPITypes"][0])), "twice"),
+])
+def test_the_privacy_manifest_says_what_check_project_gives(app_code, change, words):
+    path = app_code / "App" / "PrivacyInfo.xcprivacy"
+    manifest = plistlib.loads(path.read_bytes())
+    change(manifest)
+    path.write_bytes(plistlib.dumps(manifest))
+    assert any(words in p for p in privacy_problems()), privacy_problems()
+
+
+def test_without_a_privacy_manifest(app_code):
+    (app_code / "App" / "PrivacyInfo.xcprivacy").unlink()
+    assert privacy_problems()[0].startswith("App/PrivacyInfo.xcprivacy is missing or doesn't parse")
+
+
+def test_the_real_apps_calls_are_the_four_kinds():
+    """What the app calls today (notes/ios.md "TestFlight, step 2" names the calls): a change here is a change to the
+    manifest."""
+    assert sorted(project.required_reason_calls()) == sorted(project.PRIVACY_REASONS) == [
+        "NSPrivacyAccessedAPICategoryDiskSpace", "NSPrivacyAccessedAPICategoryFileTimestamp",
+        "NSPrivacyAccessedAPICategorySystemBootTime", "NSPrivacyAccessedAPICategoryUserDefaults"]
 
 
 def test_an_eq_file_can_be_shared_to_deadwax_and_only_as_a_copy(tmp_path, monkeypatch):

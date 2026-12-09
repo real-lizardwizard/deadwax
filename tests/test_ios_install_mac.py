@@ -578,12 +578,19 @@ def test_the_mac_plist_cant_drift_from_the_phones(config):
         (mac, lambda i: i.pop("UIBackgroundModes"), "no UIBackgroundModes"),
         (mac, lambda i: i.update(UIBackgroundModes=["audio"]), "UIBackgroundModes is ['audio']"),
         (phone, lambda i: i["NSAppTransportSecurity"].update(NSAllowsArbitraryLoads=False), "NSAppTransportSecurity is"),
-        (mac, lambda i: i.update(LSSupportsOpeningDocumentsInPlace=False), "LSSupportsOpeningDocumentsInPlace isn't in"),
+        # (TestFlight, step 2) a key the Mac leaves out is said to be one, rather than not in Info.plist
+        (mac, lambda i: i.update(LSSupportsOpeningDocumentsInPlace=False),
+         "LSSupportsOpeningDocumentsInPlace is one the Mac leaves out"),
         (mac, lambda i: i.pop("NSSupportsSuddenTermination"), "no NSSupportsSuddenTermination"),
         (mac, lambda i: i.update(NSSupportsAutomaticTermination=True), "NSSupportsAutomaticTermination is True"),
         (mac, lambda i: i.update(CFBundleName="$(PRODUCT_NAME)"), "CFBundleName is '$(PRODUCT_NAME)', not 'deadwax'"),
         (mac, lambda i: i.update(LSApplicationCategoryType="public.app-category.utilities"), "LSApplicationCategoryType"),
         (mac, lambda i: i.pop("CFBundleIconFile"), "no CFBundleIconFile"),
+        # (TestFlight, step 2) the Mac's icon is its icns, with no catalog for CFBundleIconName to name; the encryption
+        # key is the phone's, as every other
+        (mac, lambda i: i.update(CFBundleIconName="AppIcon"), "CFBundleIconName is one the Mac leaves out"),
+        (mac, lambda i: i.pop("ITSAppUsesNonExemptEncryption"), "no ITSAppUsesNonExemptEncryption"),
+        (phone, lambda i: i.update(ITSAppUsesNonExemptEncryption=True), "ITSAppUsesNonExemptEncryption is False, not True"),
         # (slice 2) the scene manifest: the Mac's many scenes, and otherwise the phone's dictionary, key for key
         (mac, lambda i: i["UIApplicationSceneManifest"].update(UIApplicationSupportsMultipleScenes=False),
          "UIApplicationSceneManifest is {'UIApplicationSupportsMultipleScenes': False}, not "
@@ -629,6 +636,13 @@ def test_the_mac_plist_cant_drift_from_the_phones(config):
      "ENABLE_USER_SELECTED_FILES[sdk=macosx*] is 'readonly', not 'readwrite'"),
     ("ENABLE_USER_SELECTED_FILES[sdk=macosx*] = readwrite\n", "",
      "ENABLE_USER_SELECTED_FILES[sdk=macosx*] is None"),
+    # (TestFlight, step 2) the phone's icon catalog out of the Mac's build - and out of the Mac's alone
+    ("EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets\n", "",
+     "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] is None"),
+    ("EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets", "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = AppIcon.icns",
+     "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] is 'AppIcon.icns', not 'Assets.xcassets'"),
+    ("EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets", "EXCLUDED_SOURCE_FILE_NAMES = Assets.xcassets",
+     "sets EXCLUDED_SOURCE_FILE_NAMES for every build: the iPhone's would leave out"),
     ("SUPPORTS_MACCATALYST = YES\n", "SUPPORTS_MACCATALYST = YES\nCODE_SIGN_ENTITLEMENTS[sdk=iphoneos*] = x.plist\n",
      "a conditional setting the Mac app's rules don't name"),
     ("SUPPORTS_MACCATALYST = YES\n", "SUPPORTS_MACCATALYST = YES\nMACOSX_DEPLOYMENT_TARGET[sdk=macosx*] = 15.0\n",
@@ -697,10 +711,11 @@ def test_the_macs_icon_is_checked(config):
     assert any("its ic07 isn't a 128x128 PNG" in p for p in mac_problems(config))
     icns.write_bytes(icns_of(dict(images, it32=images["ic07"])))
     assert any("'it32', which make-icon.py doesn't write" in p for p in mac_problems(config))
-    # the phone's opaque RGB PNG where the 1024 should be
-    phone_png = (SCRIPTS.parent / "App" / "Icon" / "AppIcon60x60@3x.png").read_bytes()
+    # (TestFlight, step 2) the phone's opaque RGB square, the catalog's 1024, where the Mac's rounded one should be
+    phone_png = (SCRIPTS.parent / "App" / "Icon" / "Assets.xcassets" / "AppIcon.appiconset" / "AppIcon-1024.png").read_bytes()
+    assert project.png_size(phone_png) == (1024, 1024, 2)
     icns.write_bytes(icns_of(dict(images, ic10=phone_png)))
-    assert any("its ic10 isn't a 1024x1024 PNG" in p for p in mac_problems(config))
+    assert any("its 1024-pixel image isn't an unfiltered 8-bit RGBA PNG" in p for p in mac_problems(config))
     # a square drawn edge to edge (macOS would show it as a square inside its own), and one with a hole in the middle
     icns.write_bytes(icns_of(dict(images, ic10=rgba_png(1024, lambda x, y: 255))))
     assert any("isn't transparent at its corners" in p for p in mac_problems(config))

@@ -12,15 +12,22 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     gitignored Local.xcconfig, and commit no team;
   - Info.plist has the keys the app needs: ATS open for plain http (NSAllowsArbitraryLoads ALONE -
     beside NSAllowsLocalNetworking it is ignored), the Local Network text, background audio, a launch
-    screen without a storyboard, and the loose-PNG icons it names, each an opaque PNG of its size; and
-    plain text as a document type, Alternate, handed over as a copy (an EQ file shared to deadwax, eq.md 3.9);
+    screen without a storyboard, the icon named as the catalog has it (CFBundleIconName, and in CFBundleIconFiles the
+    name actool writes), ITSAppUsesNonExemptEncryption NO (TestFlight, step 2); and plain text as a document type, Alternate, handed over as a copy (an EQ file shared to deadwax, eq.md 3.9);
     and (app 0.9, phase3-autodownload.md 2.9) your library in the background: UIBackgroundModes exactly audio,
     fetch, processing, in the order ios.yml reads them, and BGTaskSchedulerPermittedIdentifiers exactly the two
     identifiers Core's LibraryBackground registers - for an identifier missing there BGTaskScheduler.register
     returns false and its task never runs;
-  - no asset catalog, storyboard, xib or entitlements file anywhere under ios/ (the plan's risk R2: actool
-    and ibtool need a Simulator runtime James's Mac doesn't have; and a free account has no use for
-    entitlements);
+  - (TestFlight, step 2) exactly one asset catalog, App/Icon/Assets.xcassets, holding the app icon alone: one icon set,
+    AppIcon, of one 1024-pixel opaque RGB PNG for iOS - the name Info.plist's CFBundleIconName and Base.xcconfig's
+    ASSETCATALOG_COMPILER_APPICON_NAME give it - and no loose PNG in App/ of a name actool writes. An upload to Apple
+    needs the icon in a catalog; actool compiled this one with no Simulator runtime on James's Mac (8 Dec), which the
+    plan's risk R2 had feared it couldn't. Still no storyboard, xib or entitlements file anywhere under ios/ (ibtool
+    is untried without a runtime; the Mac's entitlements are build settings);
+  - (TestFlight, step 2) App/PrivacyInfo.xcprivacy: no tracking, no tracking domains, no data collected, and a reason
+    for each kind of required-reason API the app calls - the kinds a search of App/ and the package's linked targets
+    finds (REQUIRED_REASON_APIS), each with PRIVACY_REASONS' reasons and no others, so a call added or dropped fails
+    here;
   - (the Mac app, slice 1 - notes/ios.md) the Mac's build: SUPPORTS_MACCATALYST YES, its bundle id never derived, and
     every Mac setting [sdk=macosx*] - the Mac idiom, Info-Mac.plist, the App Sandbox and the outgoing network as build
     settings, and a file the person chooses read and (slice 6) one they save written (no entitlements file, no profile), each after the plain setting it qualifies (a plain one after it hides
@@ -28,11 +35,13 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     exactly the Mac's differences (MAC_PLIST), so the two can't drift - (slice 2) one of them a value inside a
     dictionary both have, the scene manifest's UIApplicationSupportsMultipleScenes, YES on the Mac (its window closed,
     the music plays on) and NO on the iPhone, held so; and the Mac's icon, AppIcon.icns, holds its
-    images (a 1024-pixel one opaque at its centre, transparent at its corners).
+    images (a 1024-pixel one opaque at its centre, transparent at its corners); and (TestFlight, step 2) the phone's
+    catalog kept out of the Mac's build, which has no CFBundleIconName.
 
     python3 ios/scripts/check_project.py      # exit 0 and "ok", or every problem and exit 1
 """
 
+import json
 import plistlib
 import re
 import struct
@@ -58,10 +67,14 @@ MAC_SETTINGS = {
     "ENABLE_APP_SANDBOX[sdk=macosx*]": "YES",
     "ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]": "YES",
     "ENABLE_USER_SELECTED_FILES[sdk=macosx*]": "readwrite",         # the EQ's Open panel, and (slice 6) its Save panel
+    # (TestFlight, step 2) the phone's icon catalog left out of the Mac's build: built in, actool wrote its own
+    # AppIcon.icns over make-icon.py's (measured 8 Dec), and the Mac's icon would have changed
+    "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]": "Assets.xcassets",
 }
 MAC_PLIST = {
-    # macOS refuses LSSupportsOpeningDocumentsInPlace NO (and opens a file in place: EQImport reads it under its scope)
-    "remove": ("LSSupportsOpeningDocumentsInPlace",),
+    # macOS refuses LSSupportsOpeningDocumentsInPlace NO (and opens a file in place: EQImport reads it under its scope);
+    # (TestFlight, step 2) the Mac's icon is AppIcon.icns through CFBundleIconFile, with no catalog for a name to name
+    "remove": ("LSSupportsOpeningDocumentsInPlace", "CFBundleIconName"),
     "set": {
         "CFBundleName": "deadwax",                                  # the menu bar: About, Hide and Quit deadwax
         "CFBundleIconFile": "AppIcon",                              # App/Icon/AppIcon.icns
@@ -82,6 +95,51 @@ MAC_ICNS = "AppIcon.icns"
 # the icns's image types and their sizes (make-icon.py's MAC_TYPES among them)
 ICNS_SIZES = {"icp4": 16, "icp5": 32, "icp6": 64, "ic07": 128, "ic08": 256, "ic09": 512, "ic10": 1024,
               "ic11": 32, "ic12": 64, "ic13": 256, "ic14": 512}
+
+# (TestFlight, step 2) The phone's icon: the one asset catalog, its one icon set, and that set's one image - as
+# make-icon.py writes them
+CATALOG = "App/Icon/Assets.xcassets"
+APP_ICON = "AppIcon"
+ICON_IMAGE = "AppIcon-1024.png"
+CATALOG_INFO = {"author": "xcode", "version": 1}
+ICON_SET_IMAGES = [{"filename": ICON_IMAGE, "idiom": "universal", "platform": "ios", "size": "1024x1024"}]
+# the icon files actool writes beside Assets.car for an iPhone (AppIcon60x60@2x.png) and names in the CFBundleIcons it
+# merges into Info.plist. A loose PNG in App/ of such a name lands at the same place in the bundle, and one of the two
+# is lost without a word (measured 8 Dec: actool's overwrote make-icon.py's)
+ACTOOL_ICON_FILES = ["AppIcon60x60"]
+LOOSE_ICON = re.compile(r"AppIcon\d+(\.\d+)?x\d+(\.\d+)?(@\dx)?(~\w+)?\.png")
+
+# (TestFlight, step 2) The privacy manifest: each kind of required-reason API (Apple's "Describing use of required
+# reason API") with the reasons deadwax gives for it. notes/ios.md "TestFlight, step 2" names the calls each answers.
+PRIVACY = "App/PrivacyInfo.xcprivacy"
+PRIVACY_REASONS = {
+    # CA92.1: the app's own settings, read and written by the app alone (UserDefaults.standard, @AppStorage)
+    "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
+    # C617.1: files inside the app's own container - the stream cache's last-played times, the cut FLACs' dates
+    "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
+    # 35F9.1: time between events in the app, and timers (the engine's host-time starts and its render timings, the EQ's
+    # start clock, the Mac's type-select, the planner's kept free space and its reserve); 3D61.1: Debug's engine log,
+    # its lines stamped with the host clock, shown in full and sent nowhere but by the person's own Copy
+    "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1", "3D61.1"],
+    # 85F4.1: the free space shown (Settings > Downloads, the Mac's settings); E174.1: downloads wait, and the library
+    # gives way, when the phone is short of space
+    "NSPrivacyAccessedAPICategoryDiskSpace": ["85F4.1", "E174.1"],
+}
+# the calls of each kind as Apple's lists name them, searched for in App/ and in the package's targets the app is built
+# from (comments left out). A kind found here with no reason above is a problem; so is a reason for a kind not found.
+REQUIRED_REASON_APIS = {
+    "NSPrivacyAccessedAPICategoryUserDefaults": r"\bUserDefaults\b|@AppStorage\b|\bNSUserDefaults\b",
+    "NSPrivacyAccessedAPICategoryFileTimestamp":
+        r"\.(creationDate|modificationDate|contentModificationDate|creationDateKey|contentModificationDateKey)\b"
+        r"|\bfile(Modification|Creation)Date\(|\b[fl]?stat\(|\bfstatat\(|\bf?getattrlist(bulk|at)?\(",
+    "NSPrivacyAccessedAPICategorySystemBootTime": r"\bsystemUptime\b|\bmach_absolute_time\b",
+    "NSPrivacyAccessedAPICategoryDiskSpace":
+        r"\bvolume(Available|Total)Capacity\w*|\.system(Free)?Size\b|\bNSFileSystem(Free)?Size\b|\bf?statv?fs\(",
+    "NSPrivacyAccessedAPICategoryActiveKeyboards": r"\bactiveInputModes\b",
+}
+# what of DeadwaxKit the app is built from: its three products and the C target DeadwaxAudio needs (CSQLite is the
+# system's SQLite, no source of its own)
+LINKED_SOURCES = ("DeadwaxCore", "DeadwaxAudio", "DeadwaxTurntable", "CAudioRing")
 
 
 # ----------------------------------------------------------------------------- the OpenStep plist
@@ -287,7 +345,9 @@ def check_xcconfigs(problems: list) -> dict:
     wanted = {"PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID, "MARKETING_VERSION": MARKETING_VERSION,
               "CURRENT_PROJECT_VERSION": BUILD, "IPHONEOS_DEPLOYMENT_TARGET": DEPLOYMENT_TARGET,
               "PRODUCT_NAME": "Deadwax", "INFOPLIST_FILE": "Config/Info.plist", "GENERATE_INFOPLIST_FILE": "NO",
-              "SDKROOT": "iphoneos", "CODE_SIGN_STYLE": "Automatic"}
+              "SDKROOT": "iphoneos", "CODE_SIGN_STYLE": "Automatic",
+              # (TestFlight, step 2) the icon set actool compiles and merges into Info.plist's icons
+              "ASSETCATALOG_COMPILER_APPICON_NAME": APP_ICON}
     for key, value in wanted.items():
         if base.get(key) != value:
             problems.append(f"Base.xcconfig: {key} is {base.get(key)!r}, not {value!r}")
@@ -318,6 +378,11 @@ def check_mac_settings(base: dict, problems: list) -> None:
     if base.get("TARGETED_DEVICE_FAMILY") != "1":
         problems.append(f"Base.xcconfig: TARGETED_DEVICE_FAMILY is {base.get('TARGETED_DEVICE_FAMILY')!r}, not '1' "
                         "(the iPhone)")
+    # (TestFlight, step 2) the catalog is left out of the Mac's build alone: the iPhone's needs it for its icon
+    for name in ("Base.xcconfig", "Debug.xcconfig", "Release.xcconfig"):
+        if "EXCLUDED_SOURCE_FILE_NAMES" in xcconfig(name):
+            problems.append(f"{name} sets EXCLUDED_SOURCE_FILE_NAMES for every build: the iPhone's would leave out what "
+                            "it names (its icon catalog) - the Mac's alone, [sdk=macosx*]")
     for name in ("Base.xcconfig", "Debug.xcconfig", "Release.xcconfig"):
         if any(key.split("[", 1)[0] == "MACOSX_DEPLOYMENT_TARGET" for key in xcconfig(name)):
             problems.append(f"{name} sets MACOSX_DEPLOYMENT_TARGET: the Mac's follows IPHONEOS_DEPLOYMENT_TARGET")
@@ -382,9 +447,17 @@ def check_info_plist(problems: list) -> None:
         problems.append("Info.plist: CADisableMinimumFrameDurationOnPhone isn't YES - the turntable would draw at 60 Hz")
     if "UILaunchScreen" not in info:
         problems.append("Info.plist: no UILaunchScreen (the launch screen without a storyboard)")
-    for key in ("UILaunchStoryboardName", "UIMainStoryboardFile", "CFBundleIconName"):
+    for key in ("UILaunchStoryboardName", "UIMainStoryboardFile"):
         if key in info:
-            problems.append(f"Info.plist: {key} names a storyboard or an asset catalog's icon")
+            problems.append(f"Info.plist: {key} names a storyboard")
+    # (TestFlight, step 2) an upload is refused without CFBundleIconName naming the catalog's icon set; and an app that
+    # says nothing of its encryption is asked about it at every upload (it uses only the system's https and Keychain)
+    if info.get("CFBundleIconName") != APP_ICON:
+        problems.append(f"Info.plist: CFBundleIconName is {info.get('CFBundleIconName')!r}, not {APP_ICON!r} - the "
+                        "catalog's icon set, which App Store Connect refuses an upload without")
+    if info.get("ITSAppUsesNonExemptEncryption") is not False:
+        problems.append("Info.plist: ITSAppUsesNonExemptEncryption isn't NO - App Store Connect would ask about the "
+                        "app's encryption at every upload (it uses only the system's https and Keychain)")
     for key, value in (("CFBundleIdentifier", "$(PRODUCT_BUNDLE_IDENTIFIER)"),
                        ("CFBundleShortVersionString", "$(MARKETING_VERSION)"),
                        ("CFBundleVersion", "$(CURRENT_PROJECT_VERSION)")):
@@ -403,19 +476,12 @@ def check_info_plist(problems: list) -> None:
             problems.append("Info.plist: the plain-text document type's CFBundleTypeRole isn't Viewer")
     if info.get("LSSupportsOpeningDocumentsInPlace") is not False:
         problems.append("Info.plist: LSSupportsOpeningDocumentsInPlace isn't NO - iOS must hand deadwax a copy of a shared file")
+    # (TestFlight, step 2) the icon files Info.plist names are the ones actool writes from the catalog (it merges its
+    # own CFBundleIcons in at the build, these among them); the Mac's Info-Mac.plist keeps the same, as before
     files = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {}).get("CFBundleIconFiles", [])
-    if not files:
-        problems.append("Info.plist: no CFBundleIconFiles - the loose-PNG icon isn't named")
-    for name in files:
-        match = re.fullmatch(r"AppIcon(\d+)x\1", name)
-        points = int(match.group(1)) if match else 0
-        for scale in (2, 3):
-            icon = IOS / "App" / "Icon" / f"{name}@{scale}x.png"
-            size = png_size(icon) if icon.is_file() else None
-            if size is None:
-                problems.append(f"the icon {icon.name} is missing or isn't a PNG")
-            elif size[:2] != (points * scale, points * scale) or size[2] != 2:
-                problems.append(f"the icon {icon.name} is {size[0]}x{size[1]} colour type {size[2]}, not an opaque RGB {points * scale}x{points * scale}")
+    if list(files) != ACTOOL_ICON_FILES:
+        problems.append(f"Info.plist: CFBundleIconFiles is {list(files)}, not {ACTOOL_ICON_FILES} - the icon files "
+                        "actool writes from the catalog")
     check_fonts(info, problems)
 
 
@@ -443,6 +509,8 @@ def check_mac_plist(problems: list) -> None:
     for key in sorted(set(wanted) | set(mac)):
         if key not in mac:
             problems.append(f"Info-Mac.plist: no {key} - Info.plist has it (or the Mac's own keys do): the two have drifted")
+        elif key in MAC_PLIST["remove"]:
+            problems.append(f"Info-Mac.plist: {key} is one the Mac leaves out (MAC_PLIST's remove): the two have drifted")
         elif key not in wanted:
             problems.append(f"Info-Mac.plist: {key} isn't in Info.plist, nor one of the Mac's own keys: the two have drifted")
         elif mac[key] != wanted[key]:
@@ -552,9 +620,13 @@ def check_fonts(info: dict, problems: list) -> None:
     for licence in licences:
         if licence.removesuffix("-OFL.txt") not in families:
             problems.append(f"App/Fonts: {licence} is no family's licence here - one for each family of the fonts")
-    # the synchronized folder copies every resource to the bundle's root: two of one name would collide there
+    # the synchronized folder copies every resource to the bundle's root: two of one name would collide there. (TestFlight,
+    # step 2) Not what is inside an asset catalog: actool compiles the catalog into Assets.car, and its own files - two
+    # Contents.json, for one - never reach the bundle as they are
     seen: dict = {}
     for path in (IOS / "App").rglob("*"):
+        if any(part.endswith(".xcassets") for part in path.relative_to(IOS).parts):
+            continue
         if path.is_file() and path.suffix != ".swift" and path.name != ".DS_Store":
             if path.name in seen:
                 problems.append(f"App/: {path.name} twice ({seen[path.name]} and {path.relative_to(IOS)}) - both land at the bundle's root")
@@ -582,12 +654,131 @@ def background_identifiers(problems: list):
     return found
 
 
-def check_no_catalogs(problems: list) -> None:
-    for pattern in ("*.xcassets", "*.storyboard", "*.xib", "*.entitlements"):
+def check_no_storyboards(problems: list) -> None:
+    """No storyboard, xib or entitlements file anywhere under ios/: ibtool is untried without a Simulator runtime (the
+    plan's risk R2, which actool alone has been cleared of), and the Mac's entitlements are build settings."""
+    for pattern in ("*.storyboard", "*.xib", "*.entitlements"):
         for found in IOS.rglob(pattern):
             if ".build" in found.parts:
                 continue
-            problems.append(f"{found.relative_to(IOS.parent)}: no {pattern[1:]} anywhere under ios/ (risk R2, and a free account)")
+            problems.append(f"{found.relative_to(IOS.parent)}: no {pattern[1:]} anywhere under ios/ (risk R2, and the "
+                            "Mac's entitlements are build settings)")
+
+
+def check_catalog(problems: list) -> None:
+    """(TestFlight, step 2) The one asset catalog, App/Icon/Assets.xcassets, as make-icon.py writes it: its Contents.json,
+    one icon set (AppIcon) whose Contents.json names one image, and that image a 1024-pixel opaque RGB PNG, 8 bits a
+    channel, with no transparency chunk - App Store Connect refuses an icon with an alpha channel. Nothing else in it,
+    no other catalog under ios/, and no loose PNG in App/ of a name actool writes beside Assets.car."""
+    catalogs = sorted(found.relative_to(IOS).as_posix() for found in IOS.rglob("*.xcassets") if ".build" not in found.parts)
+    if catalogs != [CATALOG]:
+        problems.append(f"the asset catalogs under ios/ are {catalogs}, not [{CATALOG!r}] alone - the app icon's, "
+                        "which make-icon.py writes")
+    catalog = IOS / CATALOG
+    if not catalog.is_dir():
+        return
+    icon_set = catalog / f"{APP_ICON}.appiconset"
+    held = sorted(path.relative_to(catalog).as_posix() for path in catalog.rglob("*")
+                  if path.is_file() and path.name != ".DS_Store")
+    wanted = sorted(["Contents.json", f"{APP_ICON}.appiconset/Contents.json", f"{APP_ICON}.appiconset/{ICON_IMAGE}"])
+    if held != wanted:
+        problems.append(f"{CATALOG} holds {held}, not {wanted} - the app icon alone, as make-icon.py writes it")
+    for path, value in ((catalog / "Contents.json", {"info": CATALOG_INFO}),
+                        (icon_set / "Contents.json", {"images": ICON_SET_IMAGES, "info": CATALOG_INFO})):
+        try:
+            read = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            problems.append(f"{path.relative_to(IOS)} can't be read: {error}")
+            continue
+        if read != value:
+            problems.append(f"{path.relative_to(IOS)} is {read}, not {value}")
+    image = icon_set / ICON_IMAGE
+    data = image.read_bytes() if image.is_file() else b""
+    size = png_size(data) if data else None
+    if size is None:
+        problems.append(f"{CATALOG}/{APP_ICON}.appiconset/{ICON_IMAGE} is missing or isn't a PNG")
+    elif size != (1024, 1024, 2) or data[24] != 8 or png_chunk(data, b"tRNS"):
+        problems.append(f"{CATALOG}/{APP_ICON}.appiconset/{ICON_IMAGE} is {size[0]}x{size[1]}, colour type {size[2]}, "
+                        f"{data[24]} bits{', with a tRNS chunk' if png_chunk(data, b'tRNS') else ''} - not a 1024x1024 "
+                        "opaque RGB PNG of 8 bits a channel (App Store Connect refuses an icon with transparency)")
+    for path in (IOS / "App").rglob("*.png"):
+        if LOOSE_ICON.fullmatch(path.name) and not any(part.endswith(".xcassets") for part in path.parts):
+            problems.append(f"{path.relative_to(IOS)}: a loose icon PNG - actool writes its own of that name beside "
+                            "Assets.car, and one of the two would be lost without a word")
+
+
+def png_chunk(data: bytes, kind: bytes) -> bool:
+    """Whether a PNG has a chunk of this type."""
+    at = 8
+    while at + 8 <= len(data):
+        length = struct.unpack(">I", data[at:at + 4])[0]
+        if data[at + 4:at + 8] == kind:
+            return True
+        at += 12 + length
+    return False
+
+
+def swift_code(path: Path) -> str:
+    """A Swift or C file's text with its comments left out (// to the end of a line, and /* */), so a doc comment that
+    names an API isn't taken for a call. A line with a quote before its // is kept whole (the // may be a string's, as
+    in a URL): at worst a comment after a string is searched too, never a call missed."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return "\n".join(line.split("//", 1)[0] if "//" in line and '"' not in line.split("//", 1)[0] else line
+                     for line in text.splitlines())
+
+
+def required_reason_calls() -> dict:
+    """Each kind of required-reason API the app is built calling, with where it is first called (file:line) - from App/
+    and the package's linked targets, comments left out."""
+    roots = [IOS / "App"] + [IOS / "DeadwaxKit" / "Sources" / name for name in LINKED_SOURCES]
+    found: dict = {}
+    for root in roots:
+        for path in sorted(root.rglob("*")):
+            if path.suffix not in (".swift", ".c", ".h", ".m") or not path.is_file():
+                continue
+            for number, line in enumerate(swift_code(path).splitlines(), 1):
+                for kind, pattern in REQUIRED_REASON_APIS.items():
+                    if kind not in found and re.search(pattern, line):
+                        found[kind] = f"{path.relative_to(IOS).as_posix()}:{number}"
+    return found
+
+
+def check_privacy(problems: list) -> None:
+    """(TestFlight, step 2) App/PrivacyInfo.xcprivacy - the synchronized folder copies it to the bundle's root, where
+    App Store Connect looks: no tracking, no tracking domains, no data collected, and exactly PRIVACY_REASONS' kinds and
+    reasons, which are exactly the kinds the code calls."""
+    path = IOS / PRIVACY
+    try:
+        manifest = plistlib.loads(path.read_bytes())
+    except Exception as error:  # noqa: BLE001 - any failure is the finding
+        problems.append(f"{PRIVACY} is missing or doesn't parse: {error} - App Store Connect refuses an upload without "
+                        "a privacy manifest that gives its required-reason APIs' reasons")
+        return
+    if manifest.get("NSPrivacyTracking") is not False:
+        problems.append(f"{PRIVACY}: NSPrivacyTracking isn't NO - deadwax tracks no one")
+    if manifest.get("NSPrivacyTrackingDomains") != []:
+        problems.append(f"{PRIVACY}: NSPrivacyTrackingDomains isn't an empty list")
+    if manifest.get("NSPrivacyCollectedDataTypes") != []:
+        problems.append(f"{PRIVACY}: NSPrivacyCollectedDataTypes isn't an empty list - deadwax collects nothing for "
+                        "itself (what it sends goes to the person's own deadwax)")
+    declared = {}
+    for entry in manifest.get("NSPrivacyAccessedAPITypes") or []:
+        kind = entry.get("NSPrivacyAccessedAPIType") if isinstance(entry, dict) else None
+        if kind in declared:
+            problems.append(f"{PRIVACY}: {kind} twice")
+        declared[kind] = list(entry.get("NSPrivacyAccessedAPITypeReasons", [])) if isinstance(entry, dict) else None
+    if declared != PRIVACY_REASONS:
+        problems.append(f"{PRIVACY}: its required-reason APIs are {declared}, not {PRIVACY_REASONS} as check_project.py "
+                        "gives them")
+    calls = required_reason_calls()
+    for kind in REQUIRED_REASON_APIS:
+        if kind in calls and kind not in PRIVACY_REASONS:
+            problems.append(f"{calls[kind]} calls a required-reason API of {kind}, which the privacy manifest gives no "
+                            "reason for: add one (Apple's list) to PRIVACY_REASONS and the manifest")
+        elif kind in PRIVACY_REASONS and kind not in calls:
+            problems.append(f"{PRIVACY} gives reasons for {kind}, and nothing in the app calls one: take it out of "
+                            "PRIVACY_REASONS and the manifest")
 
 
 def main() -> int:
@@ -599,12 +790,15 @@ def main() -> int:
     check_info_plist(problems)
     check_mac_plist(problems)
     check_mac_icon(problems)
-    check_no_catalogs(problems)
+    check_catalog(problems)
+    check_privacy(problems)
+    check_no_storyboards(problems)
     for problem in problems:
         print("PROBLEM:", problem)
     if problems:
         return 1
-    print("ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts check out")
+    print("ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icon catalog, the Mac's icon, "
+          "the privacy manifest and the fonts check out")
     return 0
 
 

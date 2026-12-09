@@ -57,7 +57,9 @@ ios/
                             slice 4's EQCorrectionScreen and EQProfileScreen; slice 5's EQFilterEditor,
                             EQImport, EQExport); URLSessionTransport,
                             SessionKeychain, AudioSessionController, NowPlayingController, SongFiles (stream
-                            cache, downloads); Icon/ loose PNGs; Fonts/ Noto Sans's four faces and OFL.txt
+                            cache, downloads); Icon/ (loose PNGs until 8 Dec; since TestFlight, step 2 the
+                            one asset catalog, Assets.xcassets, the phone's icon alone - and the Mac's
+                            AppIcon.icns); PrivacyInfo.xcprivacy (step 2); Fonts/ Noto Sans's four faces and OFL.txt
   DeadwaxKit/               Package.swift (tools 6.0; iOS 17, macOS 14)
     Sources/DeadwaxCore/    pure Swift + Foundation, Swift 6 mode, tested on Linux
     Sources/DeadwaxAudio/   the engine; every file inside #if canImport(AVFAudio); Swift 5 mode - and the EQ's
@@ -76,7 +78,9 @@ ios/
   scripts/                  install.sh (James's), install_helper.py (its JSON/plist reading, in Xcode's
                             python3), check-linux.sh, check_project.py, make-icon.py, make-test-album.py,
                             make-eq-fixtures.py (the EQ's fixtures; numpy and scipy, run with python -I),
-                            make-fonts.py (App/Fonts from the web's Noto Sans; fontTools and brotli)
+                            make-fonts.py (App/Fonts from the web's Noto Sans; fontTools and brotli),
+                            testflight.sh (James's, by hand only: a build archived and sent to App Store
+                            Connect - "TestFlight, step 2")
   README.md                 a pointer to docs/ios.md and this file
 .github/workflows/ios.yml   branches '**' + paths: ios/** and itself (never a tag: GitHub applies no paths
                             filter to a tag push) - linux (swift:6.4.1-noble), project (check_project.py),
@@ -84,7 +88,10 @@ ios/
                             UNSIGNED device build)
 tests/test_ios_contract.py  the routes, fields and bounds the app relies on, against the server (8 tests)
 tests/test_ios_install.py   install_helper.py, check_project.py, install.sh against stand-ins, and the
-                            test album, on Linux (18 tests)
+                            test album, on Linux (50 tests)
+tests/test_ios_testflight.py  testflight.sh run under bash against stand-ins for Apple's tools and a real git
+                            repo with a bare origin: its refusals, its questions, which commit's checks count,
+                            its arguments, its modes (TestFlight, step 2; 83 tests)
 tests/test_ios_eq_fixtures.py  make-eq-fixtures.py run into a temporary folder against what is committed:
                             byte for byte on the machine made.json names, within a float's last bits
                             elsewhere (10 tests; skipped without scipy, which tests.yml installs pinned)
@@ -216,12 +223,22 @@ The plan's section 3, as Phase 0 needs it:
 
 - **Written by hand once**, with fixed ids `DA00…01`-`DA00…19`. Settings live in the xcconfigs; the
   .pbxproj changes only when a target, folder or package does. A new Swift file in App/ needs no
-  project change (a synchronized folder compiles what's in it); PNGs there are copied to the bundle's
-  root (the icons).
-- **No asset catalog, storyboard, xib or entitlements** anywhere under ios/ (actool and ibtool need a
-  Simulator runtime - the plan's R2). `UILaunchScreen` is an empty dictionary; colours are in code
-  (`Palette`); the icon is `CFBundleIconFiles: [AppIcon60x60]` with @2x/@3x opaque RGB PNGs drawn by
-  make-icon.py from theme.css's colours.
+  project change (a synchronized folder compiles what's in it); other files there are copied to the
+  bundle's root (the fonts, the Mac's icns, the privacy manifest), and an asset catalog there is compiled
+  by actool - measured 8 Dec: the catalog and PrivacyInfo.xcprivacy were picked up with no .pbxproj change.
+- **One asset catalog, the app icon's alone; no storyboard, xib or entitlements** anywhere under ios/
+  (rewritten 8 Dec, TestFlight, step 2 - below). Until then the rule was no asset catalog at all, because
+  actool and ibtool were expected to need a Simulator runtime (the plan's R2, avoided, never measured). An
+  upload to Apple needs the icon in a catalog, named by `CFBundleIconName`, so actool was measured on James's
+  Mac: the whole project built with the catalog, unsigned, iPhone and Mac, with 0 Simulator runtimes before
+  and after. So `App/Icon/Assets.xcassets` holds one icon set, `AppIcon`, of one 1024-pixel opaque RGB PNG
+  that make-icon.py draws from theme.css's colours, named by Info.plist's `CFBundleIconName` and
+  Base.xcconfig's `ASSETCATALOG_COMPILER_APPICON_NAME`; actool writes `Assets.car` and `AppIcon60x60@2x.png`
+  from it (so Info.plist's `CFBundleIconFiles: [AppIcon60x60]` stays, and no loose PNG of that name may sit
+  in App/: actool's overwrote it, unwarned). The Mac's build leaves the catalog out
+  (`EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]`), its icon AppIcon.icns as before. ibtool stays untried
+  without a runtime, so storyboards and xibs stay refused; `UILaunchScreen` is an empty dictionary and
+  colours are in code (`Palette`).
 - **Info.plist**: `NSAllowsArbitraryLoads` ALONE (beside NSAllowsLocalNetworking, or ...ForMedia /
   ...InWebContent, iOS ignores it - from Apple's docs as remembered, unverified on iOS 27, check 3),
   `NSLocalNetworkUsageDescription`, `UIBackgroundModes: [audio]`, portrait, dark.
@@ -231,12 +248,14 @@ The plan's section 3, as Phase 0 needs it:
   shows every runtime), and a deletion finishing a few seconds later, while the build resolved its destination,
   failed it with "iOS 26.5 is not installed" - a runner glitch only in appearance. R2 was settled on James's Mac
   instead: Phase 0's check 1 (2026-11-10) built and installed with no Simulator runtime at any point, and
-  check_project.py refuses the asset catalogs, storyboards and xibs that would need one.
+  so did the build with the icon's catalog (8 Dec); check_project.py allows that one catalog alone, and
+  refuses the storyboards and xibs that might need one.
 - **check_project.py** parses the .pbxproj (an old-style plist; its own small parser), checks every
   referenced id exists, one app target and no extension, the synchronized folder and package paths,
   the linked products against Package.swift, the configs' xcconfigs, no committed team, the scheme's
-  target, the xcconfig values, Info.plist's keys and the icons' sizes, and no catalogs. Run by
-  check-linux.sh, ios.yml and tests/test_ios_install.py.
+  target, the xcconfig values, Info.plist's keys, the one icon catalog (and no loose icon PNG), the
+  privacy manifest against the calls the code makes, and no storyboard. Run by check-linux.sh, ios.yml
+  and tests/test_ios_install.py.
 
 ### install.sh (James's Mac)
 
@@ -251,7 +270,9 @@ fast-forward error. `git pull --ff-only` (or `--no-pull`); asks GitHub's API (no
 ios.yml's run on the commit, and asks before building a failed or running one; `xcodebuild ... Release
 -destination generic/platform=iOS -derivedDataPath ~/Library/Caches/deadwax-build
 -allowProvisioningUpdates -allowProvisioningDeviceRegistration build`; reads the built app's profile
-(`security cms -D`) for its expiry; `xcrun devicectl list devices --json-output` for the paired
+(`security cms -D`) for its expiry - said with its year whenever it isn't within the next seven days (8 Dec, App
+Design's ruling, folded into TestFlight, step 2: a paid team's profile runs a year, and "Wed 8 Dec, 21:40" read as next
+week's; install_helper.py's `moment()`, which testflight.sh's dates go through too); `xcrun devicectl list devices --json-output` for the paired
 iPhones (iPads and unpaired left out; the saved one, `ios/Config/device`, first); `devicectl device
 install app` (over the old app: its data stays) and `process launch`. A paired phone whose
 `connectionProperties.tunnelState` is `unavailable` (no cable, not on the network) isn't found, so the
@@ -37663,3 +37684,402 @@ tested and SearchModel as read. As on the web: a question between 2,922 and 3,00
 - Mutations, Python - 1/1 caught, the file put back (sha 69ac0b3d): SearchModel's songsOrOlder rethrowing every
   refusal - the older-server retry removed - failing
   test_the_songs_question_is_held_to_the_routes_bound_and_an_older_deadwaxs_refusal_is_asked_again.
+
+## TestFlight, step 2: the project ready for an upload, and testflight.sh (8 Dec)
+
+deadwax-plans/testflight.md (App Design's plan) and testflight-build.md (its brief), built on ios at 9f6c2abc. James,
+8 Dec: **"also I am not part of the apple developer program, let's get testflight set up"**, then **"I am a member
+now, sorry for the typo"**; step 1, App Store Connect's record and testers, **"okay, that's done"** (by his word, not
+seen). This is step 2: what an upload needs that the project didn't have, and the script that sends one. **Nothing was
+archived, exported, signed with the team or sent**: the builder ran unsigned builds only (the brief), the first
+archive is the coordinator's after landing (`--archive-only`, signed as install.sh signs), and the export and upload
+wait for James's go - one go for both, as the export makes a distribution certificate in his account (App Design's
+ruling). The app stays 0.13 (13); no Swift source changed. The checks are docs/ios.md's "TestFlight, and the icon in a
+catalog (1041-1045)".
+
+### Measured first (scratch, nothing of the repo touched)
+
+A copy of ios/ at 9f6c2abc in ~/Library/Caches/deadwax-build/tf-measure, built unsigned under build-locked.sh with
+derived data of its own, Xcode 27.2 (27B52). `xcrun simctl runtime list`: "Total Disk Images: 0 (0.0G)" before and
+after every build. The lines, each "** BUILD SUCCEEDED **":
+
+- before-ios (iPhone Debug, as it was): exit 0 in 278 s; before-mac (Mac Catalyst Release, arm64): exit 0 in 234 s.
+- after1-ios (the catalog in, loose PNGs kept): exit 0 in 19 s - **actool compiled the catalog inside the whole build,
+  with no runtime** (`actool ... App/Icon/Assets.xcassets` in the log). Its `AppIcon60x60@2x.png` landed where the
+  loose one of that name did, and won, unwarned: the loose PNGs went.
+- after2-ios (loose PNGs gone): exit 0 in 2 s. after2noexcl-mac (the catalog in the Mac's build too): exit 0 in 120 s -
+  and **actool wrote its own AppIcon.icns (62,589 bytes, the phone's square) over make-icon.py's**, with an
+  Assets.car and a CFBundleIconName: the Mac's icon would have changed. after3excl-mac
+  (`EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets`): exit 0 in 117 s, no CompileAssetCatalog, the icns
+  byte for byte make-icon.py's. after3-ios (the final shape): exit 0 in 5 s.
+- Free space 18, 17, 16 and 17 GiB along the way. The catalog and the privacy manifest were picked up by the
+  synchronized folder with no .pbxproj change.
+
+So the brief's fallback (an Assets.car compiled on GitHub's runner) wasn't needed, and no runtime was installed.
+
+### What changed
+
+- **The icon's catalog** (make-icon.py writes all of it): `App/Icon/Assets.xcassets/Contents.json`,
+  `AppIcon.appiconset/Contents.json` (one image: AppIcon-1024.png, universal, ios, 1024x1024 - the single-size set
+  Xcode 14+ makes) and `AppIcon-1024.png`, 1024x1024 8-bit RGB, no alpha, drawn by the same `draw()` as the old
+  PNGs (at 2x for the 1024, as the Mac's 1024 is; at 4x the arrays would take some 2 GB) - `draw(120)` and
+  `draw(180)` still give the old PNGs byte for byte. The Contents.json are written as Xcode writes them (two spaces,
+  " : ", a newline), so opening the project in Xcode leaves them as they are. AppIcon60x60@2x.png and @3x.png
+  removed. AppIcon.icns unchanged (sha256 25ccacf0…cd61).
+- **Info.plist**: `CFBundleIconName = AppIcon` at the top (App Store Connect refuses an upload without it);
+  `CFBundleIcons`' `CFBundleIconFiles: [AppIcon60x60]` kept - the name actool writes, merged in with its own at the
+  build; `ITSAppUsesNonExemptEncryption = NO` (the app uses the system's https and Keychain alone - without the key
+  App Store Connect asks at every build). **Info-Mac.plist**: the encryption key too (check_project holds the two in
+  step); no CFBundleIconName (MAC_PLIST's remove).
+- **Base.xcconfig**: `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` (it was empty);
+  `EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets` after the Mac's other settings; the comments say why,
+  and that the build stays 13 with testflight.sh passing 13.<n>. The team stays in Local.xcconfig alone.
+- **App/PrivacyInfo.xcprivacy**: NSPrivacyTracking NO, no tracking domains, no collected data types (what the app
+  sends goes to the person's own deadwax), and four kinds of required-reason API, each from the calls a search of App/
+  and the package's linked targets (DeadwaxCore, DeadwaxAudio, DeadwaxTurntable, CAudioRing; never
+  ReplayDeckRecording, which isn't the app) finds, comments left out:
+  - **UserDefaults, CA92.1** (the app's own settings, read and written by it alone; no suite or app group anywhere):
+    64 lines in 26 files - DownloadModel.swift:29, LibraryFollower.swift:38, LibraryView.swift:71 (@AppStorage),
+    PlayerModel.swift:64, ServerModel.swift:114, Routes.swift:402, MacCommands.swift:765 among them.
+  - **FileTimestamp, C617.1** (files inside the app's container): StreamCache.swift:186 (a cached song's last-played
+    time, read) and :216 (set); FLACCut.swift:77 (a cut's creation date, set), :120 and :126 (read by the sweep of
+    leftovers in the app's temporary folder).
+  - **SystemBootTime, 35F9.1 and 3D61.1**: 35F9.1 for time between events in the app - PlaybackEngine.swift:952
+    (`hostSeconds()`, the engine's scheduled starts) and :2054, DeckEngine.swift:703 and :711, DeckVoiceHost.swift:109,
+    :204 and :206, EQUnit.swift:319 and :321 (render timings), EQModel.swift:84 (the EQ's start clock),
+    MacColumnList.swift:507 (the type-select's timing), DownloadStore.swift:155 (the planner's kept free space) and
+    DownloadModel.swift:1451 (the reserve's minutes, on the uptime clock); 3D61.1 for EngineTrace.swift:24 - Debug's
+    engine log stamps each line with the host clock's seconds, shown in full in Settings > This Phone > Debug and sent
+    nowhere but by the person's own Copy (DebugView.swift:458) or Share (:467); and for the turntable's recording, armed
+    with `armedAt` from `hostSeconds()` (DeckEngine.swift:381, written into the file at DeckRecording.swift:280), which
+    leaves the phone only by the person's own Share of the saved file (DebugView.swift:346) - host times shown to the
+    person and shared by them alone (the fix round's L4, the wording). 8FFB.1 (an absolute timestamp for events) was
+    considered and isn't needed: nothing turns the uptime into a date.
+  - **DiskSpace, 85F4.1 and E174.1**: DownloadStore.swift:147-148 (`volumeAvailableCapacityForImportantUsage`) -
+    shown to the person (85F4.1: Settings > Downloads, DownloadsScreen.swift:35; the Mac's MacSettingsRoot.swift:43
+    and MacDownloadedPage.swift:45) and used to hold downloads back and let the library give way when the phone is
+    short of space (E174.1: DownloadModel.swift:1502).
+  None of ActiveKeyboards is called. The synchronized folder puts the manifest at the iPhone bundle's root (where
+  App Store Connect looks) and in the Mac's Contents/Resources; the Mac carries it, harmlessly, until the Mac goes by
+  TestFlight (not in the plan).
+- **The build number**: `13.<git rev-list --count HEAD>` on the command line (`CURRENT_PROJECT_VERSION=13.2345`):
+  it rises with every commit and merge on ios, and a new MARKETING_VERSION starts its own train. Base.xcconfig keeps
+  13; About says `0.13 (13.2345)` for a TestFlight build (YouLines.app reads CFBundleVersion as it is).
+- **install_helper.py**: `moment(when, now)` - "Wed 18 Nov, 14:02" within the next seven days, "Wed 8 Dec 2027,
+  21:40" otherwise (a date already past too) - behind `expiry()` (App Design's ruling: the year-long profile read as
+  next week's) and the new `now` command; `bundle <Deadwax.app>` (the Info.plist keys an upload reads, the files at the
+  root it looks for with their sizes, the privacy manifest's reasons) and `profile <plist>` (its name, development or
+  distribution, its team, how long it runs), for `--archive-only`.
+
+### testflight.sh, step by step
+
+In install.sh's manner (bash 3.2, DEVELOPER_DIR defaulting to /Applications/Xcode.app, Xcode 16 or later, Xcode's own
+python3 for install_helper.py):
+
+1. The options: `--archive-only` or `--export-only` (one of them - both is refused, exit 2), `--dry-run`, `--help` (the
+   header). Anything else is refused: no option answers a question - GitHub's, or the last one before the export.
+2. Free space: under 4 GB stops it (the build's ~1 GB, the archive, the .ipa), naming what can go folder by folder -
+   old archives in `archives`, old exports in `export`, Xcode's build files in `Build` - never the whole folder, which
+   holds sent.txt (the fix round's L5).
+3. The team: from ios/Config/Local.xcconfig, ten capitals and digits, never the example's placeholder.
+4. The code: a changed ios/Deadwax.xcodeproj named first (Xcode's team written there; `git checkout
+   ios/Deadwax.xcodeproj`); then any change at all (`git status --porcelain`: xcodebuild compiles the folder, not the
+   commit); then any file no commit holds in ios/App or ios/DeadwaxKit/Sources, ignored or merely untracked (`git
+   ls-files --others` without `--exclude-standard` lists both kinds; .DS_Store set aside), named - the synchronized
+   folder and SwiftPM build what's there, and git status doesn't show what git ignores (L6); then HEAD against `git
+   ls-remote origin refs/heads/ios` (no fetch, nothing here changes) - behind, ahead, or GitHub out of reach each stops
+   it; then a shallow clone (`git rev-parse --is-shallow-repository`), as the build number is the commit count (L1).
+5. GitHub's checks (M2): a run of ios.yml counts only if it is on a commit whose ios/ tree and ios.yml blob are this
+   commit's. From this commit back along the first parent (`git rev-list --first-parent`), while both are the same
+   (`git rev-parse <commit>:ios` and `:.github/workflows/ios.yml`), each commit is asked of GitHub (the public API, no
+   sign-in, as install.sh); the newest with a run decides; ten asks at most. Passed goes on. Failed or running asks.
+   No run on any asks, naming the commit where ios/ (or ios.yml) last changed - the walk's oldest - and that a run can
+   be started by hand (ios.yml has `workflow_dispatch`). GitHub out of reach (asked once, not ten times), or ten asks
+   with no run, asks too. Every question is `[y/N]`, printed even to a pipe; Enter or no answer is no.
+6. The build number (above); then sent.txt read back (L1) through install_helper's `sent`: the highest build sent for
+   this version (compared number by number, as Apple compares them: 13.10 above 13.9) - when this build isn't above it,
+   a full run stops, quoting the line as read; --export-only and --archive-only say so and go on, as they send nothing.
+   Then the last question's words (step 11), and the export's options written into the run's own mktemp folder,
+   removed on exit: method `app-store-connect`, destination `upload` (`export` for --export-only), signingStyle
+   `automatic`, teamID from Local.xcconfig, `manageAppVersionAndBuildNumber` NO (Xcode would otherwise pick its own),
+   `testFlightInternalTestingOnly` YES (James and Ethan are the team's; never external testing or the App Store),
+   `uploadSymbols` YES. The run's copy goes; xcodebuild leaves its own ExportOptions.plist and a
+   DistributionSummary.plist, the team id in both, in the export folder - outside the repo (L3, the words only).
+7. `--dry-run` prints the archive's command line, the question it would ask (said, not asked), the export's command
+   line and the options, and stops.
+8. The archive: `xcodebuild -project ios/Deadwax.xcodeproj -scheme Deadwax -configuration Release -destination
+   generic/platform=iOS -derivedDataPath ~/Library/Caches/deadwax-build-testflight -archivePath
+   .../archives/deadwax-0.13-13.N.xcarchive -allowProvisioningUpdates CURRENT_PROJECT_VERSION=13.N archive` - signed
+   automatically for development, with the team, as install.sh's builds are (Base.xcconfig's `CODE_SIGN_IDENTITY =
+   Apple Development`); no `-allowProvisioningDeviceRegistration` (no phone is installed). Its failure shows the log's
+   errors and signing warnings, and its tail.
+9. What it made, checked before anything leaves: the bundle id, the version and build, Assets.car, CFBundleIconName
+   AppIcon, PrivacyInfo.xcprivacy - each a stop with "Nothing was sent".
+10. `--archive-only` stops here, asking nothing, saying what the archive holds: install_helper's `bundle` lines, the
+    leaf certificate's Authority and the TeamIdentifier (`codesign -dv`), the profile's line (`security cms -D`, its
+    date with the year rule; "none read" if security can't decode it), and that no export ran, so no distribution
+    certificate was made.
+11. The last question (M1), through asks(), default no - Enter, n or no answer at all is no, and no option answers it.
+    The full run: `Send deadwax 0.13 (13.N), ios at abc1234, to App Store Connect? It goes on to every internal
+    tester's TestFlight.` --export-only: `Make the team's distribution certificate (the first time) and export deadwax
+    0.13 (13.N)?` A no stops it: "Nothing was sent. The archive is kept: ..." (--export-only: "Nothing was exported
+    and no certificate was made. ..."). It comes after the archive is checked, so its numbers are the archive's.
+12. The export: `xcodebuild -exportArchive -archivePath ... -exportPath .../export/0.13-13.N -exportOptionsPlist
+    <scratch> -allowProvisioningUpdates`, through the Apple ID Xcode is signed in to - no App Store Connect key, no
+    app-specific password, no altool. Refused, it prints the log's error and ITMS- lines and its tail ("Not sent", and
+    --export-only offered for Transporter).
+13. What it sent: the line in sent.txt first (version, build, commit, UTC with its year), before `helper now` or
+    anything else that could fail after the upload; then `Sent deadwax 0.13 (13.N), ios at abc1234, Tue 8 Dec, 21:40`
+    (the moment through install_helper). For --export-only, the .ipa's path and Transporter's steps.
+
+**The three modes**: `--archive-only` = steps 1-10, development-signed like install.sh, nothing made in the account
+beyond what install.sh makes, nothing sent, no last question; `--export-only` = steps 1-9 and 11-13 with destination
+`export` and its own last question: the archive re-signed for distribution, so the team's distribution certificate
+and an App Store profile are made the first time, and an .ipa left on the Mac, nothing sent; the full run = the same
+with destination `upload` and the send question, the build sent to App Store Connect. Each mode archives afresh from
+the commit; nothing reuses another run's archive.
+
+Nothing calls it: ios.yml only parses it (`bash -n`, as every script in ios/scripts), and runs none by name.
+
+### The rule rewritten where it was held
+
+- notes/ios.md "The project without Xcode" (above), ios.yml's comments, check-linux.sh's header, make-icon.py's
+  docstring and Base.xcconfig's comment.
+- **check_project.py**: exactly one catalog under ios/, App/Icon/Assets.xcassets, holding exactly its Contents.json
+  and AppIcon.appiconset's Contents.json and AppIcon-1024.png, each Contents.json as make-icon writes it, the image a
+  1024x1024 8-bit RGB PNG with no tRNS chunk; no loose PNG in App/ of a name actool writes (`AppIcon<n>x<n>[@<s>x][~ipad].png`);
+  Info.plist's CFBundleIconName AppIcon and CFBundleIconFiles exactly [AppIcon60x60]; ITSAppUsesNonExemptEncryption NO;
+  Base.xcconfig's ASSETCATALOG_COMPILER_APPICON_NAME AppIcon; the Mac's EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] (and
+  no plain EXCLUDED_SOURCE_FILE_NAMES in any xcconfig, which would take the phone's icon too); Info-Mac.plist without
+  CFBundleIconName (a key the Mac leaves out now says so, rather than "isn't in Info.plist"); the privacy manifest
+  exactly PRIVACY_REASONS, whose kinds are exactly the kinds the code calls (REQUIRED_REASON_APIS, Apple's lists as
+  patterns; a call in a comment isn't one); check_fonts' same-name rule skips what's inside a catalog (two
+  Contents.json never reach the bundle). Storyboards, xibs and entitlements stay refused.
+- **ios.yml**: the iPhone's "What the build made" now wants Assets.car and AppIcon60x60@2x.png, CFBundleIconName AppIcon
+  read from the built Info.plist at the top and in CFBundleIcons.CFBundlePrimaryIcon, ITSAppUsesNonExemptEncryption
+  false, PrivacyInfo.xcprivacy present and linted (`test ! -e Assets.car` and the @3x test went); the Mac's wants its
+  icns byte for byte the committed one (`cmp`), no Assets.car, no CFBundleIconName, the encryption key and the
+  privacy manifest in Contents/Resources.
+
+### The bundles, before and after (the measurement's builds)
+
+- **iPhone**, before: AppIcon60x60@2x.png 6,584 bytes and @3x 12,959 (the loose ones), AppIcon.icns, no Assets.car;
+  CFBundleIcons' CFBundleIconFiles [AppIcon60x60], no CFBundleIconName. After: Assets.car 155,480, AppIcon60x60@2x.png
+  10,281 (actool's), AppIcon76x76@2x~ipad.png 17,529, AppIcon.icns (copied as before), PrivacyInfo.xcprivacy 1,302 at
+  the root; CFBundleIconName AppIcon at the top and in CFBundlePrimaryIcon, CFBundleIconFiles [AppIcon60x60],
+  ITSAppUsesNonExemptEncryption NO.
+- **Mac**, before and after: Contents/Resources/AppIcon.icns 243,476 bytes, the same bytes; CFBundleIconFile AppIcon;
+  no Assets.car, no CFBundleIconName. After, PrivacyInfo.xcprivacy in Contents/Resources and the encryption key NO;
+  the loose PNGs, never the Mac's icon, are gone from it.
+
+### Not verified
+
+Everything of Apple's but the team (paid, the same id - seen by App Design) and actool inside the unsigned builds:
+an archive signed with the team, the export (and the distribution certificate it makes), xcodebuild's upload from a
+script on this Mac, the app's record in App Store Connect and its name, what the upload's checks say of this app
+(the privacy reasons are read from Apple's list as remembered, not checked by Apple), TestFlight installing over a
+cable-installed app with its data kept, and a cable install over a TestFlight build. The icon on a phone and the Mac's
+in the Dock (checks 1041, 1042) - the drawing is the same function, and the Mac's bytes are the same.
+
+### Tests
+
+- tests/test_ios_testflight.py (new): testflight.sh under bash with stand-ins for xcodebuild, xcrun, curl, df,
+  codesign and security, in a temporary HOME, against a real git repo on `ios` with a bare origin beside it: the
+  options (and both modes refused together), a checkout with changes, Xcode's team in the project file, origin's tip
+  (ahead, behind, out of reach), GitHub's answers (passed, no run, failed and running with n, Enter, no answer and y),
+  the team's file, the space, the dry runs, a full run's arguments and options (equal to the plist above, the team in
+  no file the repo holds, the scratch folder gone), --export-only, the build number rising by one with a commit, an
+  archive that isn't right in each of the three modes never exported, Apple's refusal in its words, --archive-only's
+  report (its keys, files, reasons, signature and the profile's year, and a profile security can't read said as
+  none read, not left out), and no stored credential or caller.
+- tests/test_ios_install.py: `expiry()` and `moment()` both ways (a week off at the minute, a year, a minute past,
+  naive dates as UTC, this moment's), `now`, `profile` and `bundle`; make-icon.py run into a folder of its own against
+  what is committed (byte for byte on a Mac, pixels within 1 elsewhere); the catalog's rules, the loose PNGs, the
+  Info.plist keys, the xcconfig's icon name, storyboards still refused, the privacy manifest against a small app's
+  calls (comments, the replay command, a new kind) and its own keys, and the real app's four kinds.
+- tests/test_ios_install_mac.py: the Mac's exclusion (gone, another value, plain), CFBundleIconName and the
+  encryption key in the drift cases; the phone's 1024 where the Mac's should be.
+
+### Checks run, and the mutations
+
+- No diff in src/, ui/, ios/App's Swift, DeadwaxKit or the project file; `__version__` and the app's 0.13 (13) as
+  they were.
+- Swift, all of DeadwaxKit (under build-locked.sh, a scratch path of its own): "12 tests in 1 suite passed", "2936
+  tests in 290 suites passed", "170 tests in 21 suites passed ... with 6 known issues", exit 0 in 383 s. The EQ test's
+  line: "EQ allocations through AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations and 3000
+  frees in the 1,000 counted; peak 0.25 (the last block's), the loudest block's 0.25; 0 of the 1,000 silent, the
+  first none, the last none".
+- The two unsigned builds of this tree (iPhone Debug, Mac Catalyst Release arm64, derived data of their own): "**
+  BUILD SUCCEEDED **" each (64 s and 237 s), one warning each (AppIntents' "Metadata extraction skipped"); actool ran
+  for the iPhone's and not for the Mac's; "Total Disk Images: 0 (0.0G)" before and after; 17 GiB free before each.
+  The bundles as in "The bundles, before and after"; the Mac's AppIcon.icns sha256 25ccacf0b4a650bb… as committed.
+- ios.yml's two "What the build made" steps, run as written against those two builds (the iPhone's Debug for CI's
+  Release): exit 0 each; and against a copy broken each way the new assertions guard - the iPhone's without
+  Assets.car, without AppIcon60x60@2x.png, without CFBundleIconName (top, and in the icons), the encryption key YES,
+  without the privacy manifest, a privacy manifest that isn't a plist; the Mac's icns changed, an Assets.car, a
+  CFBundleIconName, no encryption key, no privacy manifest: 12 of 12 failed the step.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icon catalog, the
+  Mac's icon, the privacy manifest and the fonts check out". pyflakes over src and tests: nothing said.
+- Every sim on Node 22.23.4, each with a TMPDIR of its own: "100 run, 0 failed" (ui/node_modules linked from the
+  main checkout for the run, the link removed with rm).
+- The full pytest (TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)), first: "1 failed, 7197 passed, 1 skipped". The failure,
+  test_archive_only_archives_says_what_it_holds_and_stops, was the test file's: the sed that dropped its unused
+  `timedelta` import for pyflakes had dropped it from the security stand-in's own embedded import too, so the stand-in
+  wrote no profile. Put back; and the script, which had then left the profile line out without a word, now says
+  "profile: none read (security couldn't decode the app's embedded.mobileprovision)", pinned by
+  test_a_profile_that_cant_be_read_is_said_not_left_out. Then the four iOS test files whole: "161 passed"; and the
+  full pytest again on the staged tree: "7199 passed, 1 skipped" (1171 s).
+- Mutations, 50 of 50 caught, each file put back and its sha checked (check_project.py c964e687, install_helper.py
+  03a8d0ac, testflight.sh 6ac0b39c for the first 20 of its 21, e13dec1f after; SHA-256's first eight, each): check_project's 24 - the xcconfig's icon name, CFBundleIconName, the encryption
+  key missing, actool's icon files, the Mac's exclusion, a plain exclusion, MAC_PLIST's remove, a key the Mac leaves
+  out said so, one catalog, its files, its Contents.json, the 1024's colour/bits/tRNS, loose icon PNGs, check_fonts'
+  skip of the catalog, tracking missing, tracking domains, collected data, the reasons themselves, a call with no
+  reason, a reason with no call, comments read as calls, the replay command searched (first run errored in the
+  fixture's setup, not a failure; the fixture fixed, then caught), ActiveKeyboards unsearched, entitlements allowed;
+  install_helper's 5 - the year never said, a date past without its year, `now` against a later now, every profile
+  development, a missing file unsaid; testflight.sh's 21 - a dirty tree, another commit than origin's, origin out of
+  reach, Enter as yes, a failed check not asked, archive-only going on to export, Xcode managing the build number,
+  not internal-testing only, export-only uploading, both modes at once, the build number not rising, no Assets.car,
+  no CFBundleIconName, no privacy manifest, another bundle id, the sent time not through the helper, every Authority
+  printed, no space check, any team id, Xcode's team in the project unnamed; and, after the fix above, the profile's
+  "none read" dropped (test_a_profile_that_cant_be_read_is_said_not_left_out).
+
+### The fix round on d05e1485 (8 Dec, App Design's ruling after the review)
+
+The review's verdict was "land as is" against the brief, but two findings sat on the one step that can't be taken
+back: the script defaulted to the full run and never asked before the export (M1), and asked GitHub about the tip
+alone, going on when it had no run or couldn't be asked (M2). App Design's ruling is the section "The fix round on
+d05e1485" at the end of deadwax-plans/testflight-build.md. Same builder, same scope: no Swift and no project file -
+testflight.sh, install_helper.py, their tests, docs/ios.md and these notes - amended into the one commit. Lines below
+are testflight.sh's at SHA-256 bba18cca and install_helper.py's at e0b4e6dd.
+
+#### What changed
+
+- **M1, a last question before any export** (testflight.sh:248-254 its words, :370 the ask): through asks(), default
+  no - Enter, n or no answer is no - and no option answers it. The full run: "Send deadwax 0.13 (13.N), ios at
+  <sha>, to App Store Connect? It goes on to every internal tester's TestFlight." --export-only: "Make the team's
+  distribution certificate (the first time) and export deadwax 0.13 (13.N)?" Asked after the archive is made and
+  checked, so its numbers are the archive's; a no stops with the archive kept. --archive-only ends before it, asking
+  nothing; --dry-run says it (:301), not asking it.
+- **M2, which commit's checks count** (:171-214): the rule, from the ruling - a run counts only on a commit whose ios/
+  tree and .github/workflows/ios.yml blob are the tip's. `code_of` (:176) is the two object ids (`git rev-parse -q
+  --verify <commit>:ios` and `:.github/workflows/ios.yml`); `git rev-list --first-parent --max-count=11` (:182) walks
+  back while they match, asking GitHub of each; the newest with a run decides (:196); ten asks at most (:184), the
+  eleventh commit only compared. Passed goes on; failed or running asks as before; no run on any asks, default no,
+  naming the commit where ios/ (or ios.yml) last changed - the walk's oldest, which is that commit by the walk's own
+  rule (it stops where they differ), and is `git log --first-parent -1 -- ios .github/workflows/ios.yml`'s answer
+  too - and saying a run can be started by hand (ios.yml has `workflow_dispatch`); GitHub out of reach (asked once,
+  the walk stops) or ten asks with no run asks, default no. "(nothing under ios/ changed in it)" is gone, and a test
+  holds it gone. **A simpler way, weighed and not taken**: one ask for the branch's runs (`?branch=ios`), matched
+  here against each run's head_sha - one request instead of up to ten, but the run created last isn't always the
+  newest along the first parent (a re-run, a run on a merged branch's commit), and a page of runs can miss the one
+  wanted; the walk is the rule as written, in ten asks at most of GitHub's sixty an hour without a sign-in.
+- **L1**: a shallow clone refused (:162, `git rev-parse --is-shallow-repository`), saying why - the build number is
+  the commit count - and `git fetch --unshallow`. sent.txt read back (:228-242) through install_helper's new `sent`
+  (install_helper.py:210 `build_number`, :216 `sent_before`, :306 the command): the highest build sent for the same
+  version, numbers compared number by number as Apple does (13.10 above 13.9), a line not the script's passed over.
+  A build not above it stops a full run, quoting the line as read; --export-only and --archive-only say it and go on.
+  The highest rather than the last line read: the same in every sent.txt the script writes (Apple refuses a lower
+  upload), and the stricter if the file were ever edited by hand.
+- **sent.txt before `helper now`** (:392-397): the record is written first, so a failure of anything after the upload
+  can't lose it.
+- **L5** (:99-105): the low-space advice names `archives`, `export` and Xcode's `Build` in the folder - never the
+  folder itself, which holds sent.txt.
+- **L6** (:140-149): any file no commit holds in ios/App or ios/DeadwaxKit/Sources is refused, named (ten at most).
+  `git ls-files --others` without `--exclude-standard` lists both kinds the ruling names - ignored and merely untracked
+  - in one call; .DS_Store is set aside. DeadwaxKit/Sources cost one more path. Nothing in either folder is ignored
+  or untracked today (measured in this worktree: no output).
+- **L3, the words** (:256-261 the comment, :303-304 the dry run): the run's own options copy is removed;
+  xcodebuild leaves its ExportOptions.plist and DistributionSummary.plist, the team id in them, in the export folder,
+  outside the repo.
+- The header says all of it, and docs/ios.md's "Sending a build" says the two questions and that Enter is no, the
+  walk, the shallow clone, the ignored files, sent.txt read back and what may be deleted; the options table says
+  --archive-only asks no last question and --export-only's question; "Every week, or when there's a new build" is now
+  "When there's a new build, or the install runs out", saying a paid team's install runs a year; check 1041 says the
+  `Took…` line follows install.sh's `Installed … runs until` line; check 1043 asks what Debug's install line says on a
+  TestFlight build - with no embedded.mobileprovision, very likely InstallExpiry's "No install date to show: this
+  build wasn't signed for a phone." (InstallExpiry.swift:53).
+- These notes: the file map's counts (test_ios_install.py 50 tests, test_ios_testflight.py 83), the step list
+  rewritten for the round, L4's wording (3D61.1 covers Debug's Share, DebugView.swift:467, and the turntable
+  recording's host times - `armedAt` from `hostSeconds()` at DeckEngine.swift:381, written at DeckRecording.swift:280,
+  shared by the person's own Share at DebugView.swift:346), and the mutation shas all SHA-256 (e13dec1f for the
+  committed testflight.sh that was given as f4415dae, its SHA-1).
+
+#### Tests
+
+- tests/test_ios_testflight.py, 48 tests to 83 (34 functions). FakeMac now answers "passed" unless a test says
+  otherwise, per commit from a folder of `<sha>.json`, or `down`; holds .github/workflows/ios.yml and ios/App as the
+  real repo does, .DS_Store ignored as there; and runs install_helper through a python3 whose `now` can be made to
+  fail. New: the upload's question (only a typed y: "", Enter, n, N, no against yes, y, Y; asked once, after the
+  archive, before any export), --export-only's question, archive-only asking nothing, the dry runs saying the
+  question; no run naming the commit that last changed ios/; GitHub out of reach asked, Enter no, asked once; a run on
+  an earlier commit with the same code counting; the newest with a run deciding (three ways); an earlier failure
+  asked about; a change to ios/ or to ios.yml ending the walk; the first parent only (a merged branch's run doesn't
+  count); ten asks at most (ten commits all asked; eleven, the eleventh not); the shallow clone; ignored files in
+  ios/App and DeadwaxKit/Sources named, .DS_Store not; sent.txt's line stopping a full run (the same build, a higher;
+  not a lower, nor another version's) and only said in the other two modes; the record written before `now` fails;
+  the low-space advice folder by folder; the words gone.
+- tests/test_ios_install.py: test_what_testflight_sent_is_read_back (the helper's `sent`: nothing sent, 13.10 above
+  13.9, the highest not the last, each version's own train, lines not the script's passed over, the command's line).
+
+#### Mutations, 27 of 27 caught
+
+Each applied alone, the tests named run, the file put back and its SHA-256 checked (testflight.sh bba18cca,
+install_helper.py e0b4e6dd):
+- M1: no last question; asked only before an upload; the dry run not saying it; the send question's second sentence
+  gone.
+- M2: every parent walked, not the first; the code not compared; ios.yml not compared; no limit of ten; no run going
+  on unasked; out of reach going on unasked; the newest run not deciding; the old words back; the tip named instead of
+  where ios/ last changed.
+- L1: a shallow clone let through; sent.txt not read back; the full run not stopped; the other modes stopped too;
+  build numbers compared as text; the last line taken, not the highest; every version's train counted.
+- The record written after `helper now`; the whole folder named for deleting (L5); no check of ignored files,
+  .DS_Store not set aside, ignored files left out (`--exclude-standard`), DeadwaxKit/Sources not looked at (L6); the
+  dry run's old words (L3).
+
+#### Checks run
+
+- No diff in src/, ui/, any Swift source, DeadwaxKit or the project file; check_project.py unchanged (SHA-256
+  c964e687); `__version__` and the app's 0.13 (13) as they were.
+- Swift, all of DeadwaxKit (under build-locked.sh, a scratch path of its own): "12 tests in 1 suite passed", "2936
+  tests in 290 suites passed", "170 tests in 21 suites passed ... with 6 known issues", exit 0 in 349 s. The EQ
+  test's line: "EQ allocations through AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations and
+  3000 frees in the 1,000 counted; peak 0.25 (the last block's), the loudest block's 0.25; 0 of the 1,000 silent, the
+  first none, the last none".
+- The two unsigned builds (iPhone Debug, Mac Catalyst Release arm64, derived data of their own): "** BUILD SUCCEEDED
+  **" each, in 56 s and 229 s, one warning each (AppIntents' "Metadata extraction skipped"); CompileAssetCatalog once
+  for the iPhone, never for the Mac; "Total Disk Images: 0 (0.0G)" before and after; 19, 18, 18 and 17 GiB free.
+- ios.yml's two "What the build made" steps, run as written against them: exit 0 each; and against copies broken each
+  way they guard: 12 of 12 failed the step.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icon catalog, the
+  Mac's icon, the privacy manifest and the fonts check out". pyflakes over src, tests and ios/scripts: nothing said.
+  `bash -n` over every script in ios/scripts: none failed.
+- The three iOS script test files before the mutations: "193 passed".
+- Every sim on Node 22.23.4, each with a TMPDIR of its own: "100 run, 0 failed" (ui/node_modules linked from
+  the main checkout for the run, the link removed with rm).
+- The full pytest (TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)), on the staged tree with this section in place:
+  "7235 passed, 1 skipped" (1231 s) - the 7199 of the commit before, and the round's 36 new.
+
+#### Known, and left for later (the ruling's list, not this round)
+
+- **L2**: check_project's `/*…*/` strip ignores string literals - `"*/*"` at DeadwaxClient.swift:186, `"image/*"` at
+  :193 and in EditClient and ArtistManageClient - so a later block comment could hide lines from the privacy check.
+  The reviewer measured that nothing is hidden today.
+- `install_helper.profile()` calls an ad hoc profile "development" (it reads get-task-allow and ProvisionedDevices,
+  and an ad hoc profile has devices).
+- For a later Swift slice, after check 1043: InstallExpiry.format's year (the app's own "runs until" leaves it out
+  the way install.sh's did), and Debug's line on a build with no profile - a TestFlight build's.
+
+#### Not verified (the round)
+
+As before, everything of Apple's: no archive, export or upload has run. And: GitHub's API answering head_sha for an
+earlier commit as the fakes do (shaped from GitHub's documented answer, as install.sh's one ask is); the walk's ten
+asks against GitHub's sixty an hour when the script is run often; `git rev-parse --is-shallow-repository` on James's
+git (Apple's git has had it since 2.15); and what Debug says on a TestFlight build (check 1043).
+
+#### Who answers, when the coordinator runs it (the ruling's, for whoever runs the script)
+
+The checks' questions are never answered by the coordinator: it waits for green, or James answers at his keyboard. The
+send and export questions are answered y only after James's own go, passed on by App Design in his words, and only
+when the version, build and commit in the question are the ones his go was about - one line fed, never `yes |`; and
+--dry-run first on the day.

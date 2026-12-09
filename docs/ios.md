@@ -194,6 +194,9 @@ were, in sentence case, and so are this guide's quotes of them.
   until you install it again. Installing it again is one command, below, and keeps everything on
   the phone. For an admin (with logins off, everyone), **Settings > This Phone > Debug** says when the install runs
   out; anyone else just finds the app won't open after the 7 days.
+  **With the paid Apple Developer Program** (James's team since 8 Dec, the same team id as before), an install runs a
+  year instead, and new builds can reach the phones through TestFlight, with no cable: see [Getting the app by
+  TestFlight](#getting-the-app-by-testflight).
 - **The test album.** "Start test (2026)" by "deadwax test" is ten short FLAC songs: eight of three
   beeps each, with the first beep at a known time, and two that are one steady tone cut in two. It's
   still the clearest test of a seamless join, and Debug's Test sounds play it.
@@ -251,17 +254,21 @@ were, in sentence case, and so are this guide's quotes of them.
 id makes a new, empty app: the sign-in, the songs kept on the phone and the settings stay with the
 old one. It also uses up one of the few new app ids a free account may register each week.
 
-## Every week, or when there's a new build
+## When there's a new build, or the install runs out
 
 ```
 ~/Developer/deadwax/ios/scripts/install.sh
 ```
 
+With a free Apple account that is every week, as each install runs 7 days; with the paid program's team an install
+runs a year, so it is when there's a new build - or none of it, once the phones get builds by TestFlight (below).
+
 It pulls the latest code, asks GitHub whether the app's checks passed on it (and asks you before
 building one that failed or is still running), builds it (Release), and installs it **over** the app
 on the phone, so everything on the phone stays. Then it opens the app and says how long the new
-install runs: `Installed deadwax 0.13 (13), runs until Wed 18 Nov, 14:02`. It also says how long it
-took and the Mac's free space before and after. Xcode doesn't need to be open.
+install runs: `Installed deadwax 0.13 (13), runs until Wed 18 Nov, 14:02`. A date more than a week off
+comes with its year, as a paid team's year-long install's does: `runs until Wed 8 Dec 2027, 21:40`. It
+also says how long it took and the Mac's free space before and after. Xcode doesn't need to be open.
 
 | option | what it does |
 | --- | --- |
@@ -275,6 +282,86 @@ before installing on another one, and with `--yes` it stops instead: "… isn't 
 was installed", with the iPhones that are. To install on another iPhone, write its name in
 `ios/Config/device`, or run it without `--yes` and say yes. The build
 happens in `~/Library/Caches/deadwax-build`, and the last build's whole log is `last-build.log` there.
+
+## Getting the app by TestFlight
+
+With the paid Apple Developer Program, a new build can go from the Mac to Apple, and from there to both phones
+through Apple's **TestFlight** app: no cable, the phone needn't be near the Mac, and Ethan's phone gets it without
+anyone holding it. A build sent there opens for 90 days, and each new one starts its own 90. James and Ethan are the
+team's **internal testers**, whose builds Apple doesn't review. **Not used yet**: the first build waits for James's
+go, and until it has been seen to keep a phone's downloads and sign-in, both phones keep getting cable installs
+(install.sh, above).
+
+### Once, in App Store Connect (James)
+
+Only James can do these: they are his account's. In a browser, at appstoreconnect.apple.com: accept any agreement it
+shows; **Apps > + > New App** for iOS, with the bundle id `net.lizardlounge.deadwax` (the name there is App Store
+Connect's label only - the app under the icon stays "deadwax"); **Users and Access > +** for Ethan's Apple ID, role
+Developer; and in the app's **TestFlight** tab, an **Internal Testing** group with James and Ethan in it, automatic
+distribution on. (James said this was done on 8 Dec.)
+
+### Sending a build
+
+From the deadwax folder, on the `ios` branch at GitHub's newest commit:
+
+```
+ios/scripts/testflight.sh
+```
+
+It refuses a checkout with changes in it (the build would carry them under a commit that doesn't hold them) - files
+git ignores in `ios/App` and `ios/DeadwaxKit/Sources` included, which Xcode would build in all the same (it names them;
+`.DS_Store` is left be) - a shallow clone (`git fetch --unshallow`: the build number counts the commits), and a commit
+that isn't the `ios` branch's newest on GitHub.
+
+Then it asks GitHub whether the app's checks (ios.yml) passed on this code. They run when a push changes `ios/` or
+ios.yml, on the push's newest commit, so the run that checked this code may be on an earlier commit: it asks about
+this commit, then each before it along `ios`'s own line while `ios/` and ios.yml are still the same as here, and the
+newest of them with a run decides - ten asked at most. Passed, it goes on. Otherwise it asks you, **and Enter is no**:
+when the checks failed or are still running; when none of those commits has a run (it names the commit that last
+changed `ios/`; a run can be started on GitHub, under Actions > ios > Run workflow); or when GitHub couldn't be asked.
+
+Then it archives the app (Release, for iPhone, signed with your team from `ios/Config/Local.xcconfig`) and checks what
+it made - the bundle id, the version and build, the icon in its catalog, the privacy manifest. **Before anything
+leaves the Mac, it asks one last time**, and again only a typed `y` goes on - Enter, or no answer, is no, and no
+option answers it:
+
+```
+Send deadwax 0.13 (13.2345), ios at 9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight. [y/N]
+```
+
+Then it exports it for App Store Connect and uploads it through the Apple ID Xcode is signed in to (**Xcode > Settings
+> Accounts**). It ends with what it sent: `Sent deadwax 0.13 (13.2345), ios at 9f6c2ab, Tue 8 Dec, 21:40` - or, when
+Apple refuses it, Apple's own words and where the whole log is. No App Store Connect key and no password is made or
+kept: Xcode's sign-in is the only one. Apple then processes the build for some minutes and emails when it's ready.
+
+**The build number** is `13.` and how many commits `ios` has (`13.2345`): it rises with every commit, as Apple wants
+each upload's to, with no commit to change it. Before building, it reads `sent.txt` back: a build number not above
+one this Mac already sent for the version stops it, quoting the line it read (with `--export-only` or
+`--archive-only`, which send nothing, it only says so). The version stays 0.13: Settings > About says
+`0.13 (13.2345)` for a build from TestFlight, and `0.13 (13)` for a cable install.
+
+| option | what it does |
+| --- | --- |
+| `--archive-only` | archives and stops: says what the archive's Info.plist and bundle hold, how it was signed and how long its profile runs. Signed as install.sh signs; no export, so no distribution certificate is made and nothing is sent. It asks no last question |
+| `--export-only` | archives and exports an `.ipa` on the Mac, and sends nothing - for Apple's **Transporter** app (Mac App Store: sign in, drag the `.ipa` onto it) if the upload from the script fails. The export makes the team's distribution certificate the first time, so its last question is that: `Make the team's distribution certificate (the first time) and export deadwax 0.13 (13.2345)? [y/N]` - Enter is no |
+| `--dry-run` | checks the code and GitHub's answer, then says what it would run - the archive, the question it would ask, the export and its options - and runs none of it |
+
+It works in `~/Library/Caches/deadwax-build-testflight` (about 1 GB): the archives are kept in its `archives`
+folder and the `.ipa`s in `export`, `last-archive.log` and `last-export.log` are the last run's logs, and `sent.txt`
+lists every build sent from this Mac - keep it, as each run reads it back. It needs about 4 GB free; short of that, it
+names what can go (old archives and exports, and Xcode's build files in `Build`). The script's own copy of the
+export's options is removed when it ends, but xcodebuild leaves its `ExportOptions.plist` and
+`DistributionSummary.plist`, with the team id in them, in the export folder - on the Mac, outside the repo. Nothing
+runs it but you: GitHub never uploads.
+
+### On each phone
+
+Install **TestFlight** from the App Store, sign in with the Apple ID that was invited, and accept the invitation.
+deadwax appears in it, with the build number; **Install** puts it over the app already on the phone - the same app
+and the same team, so its downloads, sign-in, EQ and queue should stay (to be seen on James's phone first, before
+Ethan's: checks 1043 and 1044). After that, a new build shows in TestFlight on its own, and it updates the app.
+
+**The Mac** is installed from the Mac as before (install-mac.sh); TestFlight here is the phones'.
 
 ## The Mac app
 
@@ -10816,6 +10903,38 @@ for character, and the web's was seen against MusicBrainz on 8 Dec, but no phone
 - **1040 An artist you have, as before.** (Needs a phone, then the Mac.) **Not done yet.** Search a song's title
   beside an artist you have ("roads portishead", if Portishead is in your library): that song by them is listed as
   it was before this build - yours with ▶ if you have it, else MusicBrainz's first.
+
+#### TestFlight, and the icon in a catalog (1041-1045)
+
+What an upload to Apple needs, made ready (the phone's icon now comes from an asset catalog; a privacy manifest; the
+encryption answer), and `ios/scripts/testflight.sh` to send a build - see [Getting the app by
+TestFlight](#getting-the-app-by-testflight). install.sh's "runs until" says the year when the date is more than a week
+off. Any deadwax; the phones and the Mac. **Not verified anywhere yet**: both builds were made on James's Mac without
+signing, and the icon came out of the catalog there with no Simulator, but no phone or Mac has shown it, and nothing has
+been archived, exported or sent to Apple. 1041 and 1042 come with the next cable installs; 1043 waits for James's go.
+
+- **1041 The icon on the phones.** (Needs a phone.) **Not done yet.** After a cable install of this build, on Green
+  Anole, then on Ethan's phone (or "not done yet"): deadwax's icon on the Home Screen looks as it did - the record, its
+  grooves, the purple label, the corners iOS rounds - and so does its card in the App Switcher and its icon in
+  Settings. install.sh's `Installed deadwax ... runs until` line (the `Took…` line follows it) says the date with its
+  year (a year-long install's). Say if anything looks different, however slight.
+- **1042 The Mac's icon.** (Mac only.) **Not done yet.** After install-mac.sh: the icon in the Dock, in the app
+  switcher (⌘-Tab) and in Finder's Applications is the record on macOS's rounded square, as before - not the phone's
+  square edge to edge.
+- **1043 TestFlight on James's phone.** (Needs a phone.) **Not done yet.** After James's go and the first
+  `testflight.sh`: TestFlight on Green Anole shows deadwax with its build number (`13.` and a number), and **Install**
+  puts it over the app. Then the app opens as signed in, its downloads still there (Settings > Downloads says the same
+  size), the EQ as it was, and the queue as it was left; Settings > About says `0.13 (13.` and the same number. Say if
+  TestFlight said anything about replacing the app, or if anything was lost. And say what **Settings > This Phone >
+  Debug**'s install line shows: a TestFlight build carries no `embedded.mobileprovision` for the app to read, so it
+  very likely says "No install date to show: this build wasn't signed for a phone." - which isn't so of a TestFlight
+  build, and a later app build will say it better once we know what the phone shows.
+- **1044 TestFlight on Ethan's phone.** (Needs Ethan's phone.) **Not done yet.** Only once 1043 has passed: the same on
+  Ethan's phone - his invitation accepted in TestFlight, deadwax installed over his app, his sign-in and downloads kept.
+- **1045 A cable install after TestFlight.** (Needs a phone.) **Not done yet.** On Green Anole after 1043:
+  `ios/scripts/install.sh`. Say whether it installs over the TestFlight build (and the app keeps its sign-in and
+  downloads, About back to `0.13 (13)`), or what it says if iOS refuses. If iOS refuses, the phones are TestFlight's
+  from then on and this guide will say so.
 
 ## What it can't do yet
 

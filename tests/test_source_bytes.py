@@ -45,7 +45,7 @@ BINARY_SUFFIXES = {".png", ".woff2", ".flac"}
 # .ttf: the iPhone and Mac app's fonts, M PLUS 1 and M PLUS 1 Code (notes/ios.md "The app's fonts: M PLUS 1 and M PLUS 1
 # Code (1 Dec)"): the files as downloaded, in ios/scripts/fonts/, and the faces ios/scripts/make-fonts.py makes from
 # them, in ios/App/Fonts/ - both held by tests/test_ios_palette.py, each to its hash.
-# .icns: the Mac app's icon, AppIcon.icns, made by ios/scripts/make-icon.py beside the phone's PNGs and checked by
+# .icns: the Mac app's icon, AppIcon.icns, made by ios/scripts/make-icon.py beside the phone's icon catalog and checked by
 # ios/scripts/check_project.py - its images, their sizes, the 1024 one's centre and corners (notes/ios.md "The Mac app,
 # slice 1: it runs and plays").
 BINARY_IN = {".f32": ("ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/deck/voice/",),

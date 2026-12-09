@@ -43,8 +43,9 @@ jobs:
       - name: DeadwaxKit
         run: swift test --package-path ios/DeadwaxKit
 
-  # The .pbxproj, the scheme, the xcconfigs, Info.plist and the icons, read without Xcode; no asset
-  # catalog or storyboard anywhere (they need a Simulator runtime James's Mac doesn't have).
+  # The .pbxproj, the scheme, the xcconfigs, Info.plist, the icons and the privacy manifest, read without
+  # Xcode; one asset catalog, the app icon's (TestFlight, step 2: actool compiled it on James's Mac with no
+  # Simulator runtime), and no storyboard or xib anywhere (ibtool is untried without one).
   project:
     runs-on: ubuntu-latest
     steps:
@@ -149,8 +150,9 @@ jobs:
       # in the background some seconds later - sometimes while the next step was resolving its destination,
       # which then failed with "iOS 26.5 is not installed" (2026-11-12, run 43318108181 and earlier). R2 is
       # settled where it matters: install.sh built and installed on James's Mac with no Simulator runtime at
-      # any point (Phase 0's check 1, 2026-11-10), and check_project.py refuses the asset catalogs,
-      # storyboards and xibs that would need one.
+      # any point (Phase 0's check 1, 2026-11-10), and so did the build with the app icon's asset catalog
+      # (TestFlight, step 2, 2026-12-08: 0 runtimes before and after); check_project.py allows that one
+      # catalog alone, and refuses the storyboards and xibs that might need one.
       # The app's build runs whether or not a test failed (the job fails either way), so one run shows
       # both; the checks on what it made only when it built.
       - name: The Simulator runtimes this runner has (never used)
@@ -172,9 +174,15 @@ jobs:
           ls -la "$app"
           plutil -p "$app/Info.plist"
           # one test a line: bash -e doesn't stop for a failure inside an && list
+          # (TestFlight, step 2) the icon compiled from its catalog: Assets.car, the icon file actool writes beside
+          # it, and the set's name read back from the built Info.plist - top level, and in the icons actool merged in
+          test -f "$app/Assets.car"
           test -f "$app/AppIcon60x60@2x.png"
-          test -f "$app/AppIcon60x60@3x.png"
-          test ! -e "$app/Assets.car"
+          test "$(plutil -extract CFBundleIconName raw "$app/Info.plist")" = AppIcon
+          test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$app/Info.plist")" = AppIcon
+          test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist")" = false
+          test -f "$app/PrivacyInfo.xcprivacy"
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = net.lizardlounge.deadwax
           test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 0.13
           test "$(plutil -extract UIBackgroundModes.0 raw "$app/Info.plist")" = audio
@@ -211,6 +219,13 @@ jobs:
           test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.13
           test "$(plutil -extract CFBundleName raw "$plist")" = deadwax
           test "$(plutil -extract CFBundleIconFile raw "$plist")" = AppIcon
+          # (TestFlight, step 2) the phone's catalog kept out: make-icon.py's icns as it is, no Assets.car, no
+          # CFBundleIconName; the encryption key and the privacy manifest as the phone's
+          cmp "$app/Contents/Resources/AppIcon.icns" ios/App/Icon/AppIcon.icns
+          test ! -e "$app/Contents/Resources/Assets.car"
+          test -z "$(plutil -extract CFBundleIconName raw "$plist" 2>/dev/null || true)"
+          test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$plist")" = false
+          test -f "$app/Contents/Resources/PrivacyInfo.xcprivacy"
           test "$(plutil -extract UIDeviceFamily.0 raw "$plist")" = 6
           test "$(plutil -extract LSMinimumSystemVersion raw "$plist")" = 14.0
           test "$(plutil -extract LSApplicationCategoryType raw "$plist")" = public.app-category.music

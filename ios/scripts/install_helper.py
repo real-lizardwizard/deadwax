@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-install.sh's (and install-mac.sh's) reading of what Apple's and GitHub's tools answer - JSON and plists, which a
-shell script can't read well and macOS has no jq for. Run with Xcode's own python3 (`xcrun python3`), so
+install.sh's (and install-mac.sh's, and testflight.sh's) reading of what Apple's and GitHub's tools answer - JSON and
+plists, which a shell script can't read well and macOS has no jq for. Run with Xcode's own python3 (`xcrun python3`), so
 James installs nothing. Standard library only; tested on Linux by tests/test_ios_install.py and
 tests/test_ios_install_mac.py.
 
@@ -10,7 +10,16 @@ tests/test_ios_install_mac.py.
     install_helper.py teams <xcode-defaults.xml>       the teams Xcode knows -> "TEAMID<TAB>name<TAB>free|paid" lines
     install_helper.py devices <devicectl.json> [name]  the paired iPhones it can reach now -> "identifier<TAB>name<TAB>iOS"
                                                        lines, the one named first when there is one
-    install_helper.py expiry <profile.plist>           a provisioning profile -> "Thu 30 Oct, 14:02"
+    install_helper.py expiry <profile.plist>           a provisioning profile -> "Thu 30 Oct, 14:02" within the next
+                                                       seven days, "Wed 8 Dec 2027, 21:40" (the year) otherwise
+    install_helper.py now                              this moment, said the same way (testflight.sh's)
+    install_helper.py bundle <Deadwax.app>             an app bundle's Info.plist keys an upload reads, the files at
+                                                       its root it looks for, its privacy manifest (testflight.sh's)
+    install_helper.py profile <profile.plist>          a provisioning profile -> its name, development or distribution,
+                                                       its team and how long it runs
+    install_helper.py sent <sent.txt> <version> <build>
+                                                       testflight.sh's record read back -> the line of the highest
+                                                       build sent for that version, when <build> isn't above it
     install_helper.py setting <file.xcconfig> <KEY>    a setting's value in an xcconfig
     install_helper.py plist <file.plist> <key>         a plist's top-level value, as text ("" when it has none)
     install_helper.py entitlements <entitlements.plist>
@@ -24,7 +33,7 @@ import json
 import plistlib
 import re
 import sys
-from datetime import timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -99,17 +108,129 @@ def devices(path: str, wanted: str = "") -> list[str]:
     return [f"{identifier}\t{name}\t{version}" for identifier, name, version in phones]
 
 
-def expiry(path: str) -> str:
+def moment(when: datetime, now: datetime | None = None) -> str:
+    """A moment in the Mac's own time, as install.sh and testflight.sh say it: "Wed 18 Nov, 14:02" when it is within
+    the next seven days, and with its year whenever it isn't - "Wed 8 Dec 2027, 21:40" (8 Dec: a paid team's profile
+    runs a year, and its date read without one as next week's). A date already past says its year too."""
+    if when.tzinfo is None:         # plistlib reads dates as naive UTC
+        when = when.replace(tzinfo=timezone.utc)
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    local = when.astimezone()
+    if timedelta(0) <= when - now <= timedelta(days=7):
+        return local.strftime("%a %-d %b, %H:%M")
+    return local.strftime("%a %-d %b %Y, %H:%M")
+
+
+def expiry(path: str, now: datetime | None = None) -> str:
     try:
         profile = plistlib.loads(Path(path).read_bytes())
     except Exception:  # noqa: BLE001
         return ""
     end = profile.get("ExpirationDate")
-    if end is None:
+    if not isinstance(end, datetime):
         return ""
-    if end.tzinfo is None:          # plistlib reads dates as naive UTC
-        end = end.replace(tzinfo=timezone.utc)
-    return end.astimezone().strftime("%a %-d %b, %H:%M")
+    return moment(end, now)
+
+
+def _said(value) -> str:
+    """A plist value in words: YES or NO, a list joined, nothing as "(none)"."""
+    if value is None:
+        return "(none)"
+    if isinstance(value, bool):
+        return "YES" if value else "NO"
+    if isinstance(value, list):
+        return ", ".join(_said(item) for item in value) or "(an empty list)"
+    return str(value)
+
+
+# what testflight.sh --archive-only says of the archive's Info.plist: what App Store Connect reads at an upload
+BUNDLE_KEYS = ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "CFBundleIconName",
+               "ITSAppUsesNonExemptEncryption", "MinimumOSVersion", "UIDeviceFamily", "DTPlatformName", "DTSDKName",
+               "DTXcode")
+# and the files at the bundle's root an upload looks for (the icon's, the privacy manifest, the profile)
+BUNDLE_FILES = re.compile(r"Assets\.car|AppIcon.*|PrivacyInfo\.xcprivacy|embedded\.mobileprovision")
+
+
+def bundle(path: str) -> list[str]:
+    """(TestFlight, step 2) An app bundle in words, for testflight.sh --archive-only: its Info.plist's keys that an upload
+    reads, the icon Info.plist names, the files at its root an upload looks for (with their sizes), and the privacy
+    manifest's reasons."""
+    app = Path(path)
+    try:
+        info = plistlib.loads((app / "Info.plist").read_bytes())
+    except Exception as error:  # noqa: BLE001 - nothing readable is the finding
+        return [f"its Info.plist couldn't be read: {error}"]
+    lines = ["Info.plist:"]
+    lines += [f"  {key:<34}{_said(info.get(key))}" for key in BUNDLE_KEYS]
+    icons = info.get("CFBundleIcons")
+    primary = icons.get("CFBundlePrimaryIcon", {}) if isinstance(icons, dict) else {}
+    if isinstance(primary, dict):
+        lines.append(f"  {'CFBundleIcons (its primary icon)':<34}CFBundleIconName {_said(primary.get('CFBundleIconName'))}; "
+                     f"CFBundleIconFiles {_said(primary.get('CFBundleIconFiles'))}")
+    lines.append("At the bundle's root:")
+    found = sorted(item for item in app.iterdir() if BUNDLE_FILES.fullmatch(item.name)) if app.is_dir() else []
+    lines += [f"  {item.name:<34}{item.stat().st_size} bytes" for item in found if item.is_file()]
+    for wanted in ("Assets.car", "PrivacyInfo.xcprivacy"):
+        if not (app / wanted).is_file():
+            lines.append(f"  {wanted:<34}MISSING")
+    try:
+        privacy = plistlib.loads((app / "PrivacyInfo.xcprivacy").read_bytes())
+    except Exception:  # noqa: BLE001 - said above as missing, or unreadable here
+        privacy = None
+    if isinstance(privacy, dict):
+        lines.append("PrivacyInfo.xcprivacy:")
+        lines.append(f"  {'NSPrivacyTracking':<34}{_said(privacy.get('NSPrivacyTracking'))}")
+        lines.append(f"  {'NSPrivacyCollectedDataTypes':<34}{_said(privacy.get('NSPrivacyCollectedDataTypes'))}")
+        for entry in privacy.get("NSPrivacyAccessedAPITypes") or []:
+            if isinstance(entry, dict):
+                kind = str(entry.get("NSPrivacyAccessedAPIType", "")).removeprefix("NSPrivacyAccessedAPICategory")
+                lines.append(f"  {kind:<34}{_said(entry.get('NSPrivacyAccessedAPITypeReasons'))}")
+    return lines
+
+
+def profile(path: str, now: datetime | None = None) -> str:
+    """(TestFlight, step 2) A provisioning profile (`security cms -D` of embedded.mobileprovision) in one line: its name,
+    whether it is a development one (get-task-allow, as install.sh's are) or for distribution, its team and how long
+    it runs."""
+    try:
+        read = plistlib.loads(Path(path).read_bytes())
+    except Exception:  # noqa: BLE001 - nothing readable says nothing
+        return ""
+    entitlements = read.get("Entitlements") if isinstance(read.get("Entitlements"), dict) else {}
+    kind = "development" if entitlements.get("get-task-allow") is True or read.get("ProvisionedDevices") \
+        else "distribution"
+    teams = read.get("TeamIdentifier") or []
+    end = read.get("ExpirationDate")
+    until = f", runs until {moment(end, now)}" if isinstance(end, datetime) else ""
+    return f"{read.get('Name', '(no name)')} - {kind}, team {_said(teams)}{until}"
+
+
+def build_number(text: str) -> tuple[int, ...] | None:
+    """A build number as Apple compares them: whole numbers between the dots, each compared as a number."""
+    parts = text.split(".")
+    return tuple(int(part) for part in parts) if all(part.isdigit() for part in parts) else None
+
+
+def sent_before(path: str, version: str, build: str) -> str:
+    """(TestFlight, the fix round) testflight.sh's sent.txt read back - one line per upload: version, build, commit, UTC,
+    tab-separated. Apple takes a version's build numbers only rising, so a build not above the highest one already
+    sent for the version would be refused: that line, as read, or "" when the build is above them all (or none was
+    sent). A line that isn't one of the script's is passed over."""
+    mine = build_number(build)
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ""
+    highest: tuple[int, ...] | None = None
+    line_of_it = ""
+    for line in lines:
+        fields = line.split("\t")
+        number = build_number(fields[1]) if len(fields) >= 2 and fields[0] == version else None
+        if number is not None and (highest is None or number >= highest):
+            highest, line_of_it = number, line
+    return line_of_it if mine is not None and highest is not None and mine <= highest else ""
 
 
 def setting(path: str, key: str) -> str:
@@ -162,6 +283,10 @@ def entitlements(path: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    if argv[1:] == ["now"]:
+        at = datetime.now(timezone.utc)
+        print(moment(at, at))
+        return 0
     if len(argv) < 3:
         print(__doc__, file=sys.stderr)
         return 2
@@ -174,6 +299,12 @@ def main(argv: list[str]) -> int:
         print("\n".join(devices(path, rest[0] if rest else "")))
     elif command == "expiry":
         print(expiry(path))
+    elif command == "bundle":
+        print("\n".join(bundle(path)))
+    elif command == "profile":
+        print(profile(path))
+    elif command == "sent" and len(rest) == 2:
+        print(sent_before(path, rest[0], rest[1]))
     elif command == "setting" and rest:
         print(setting(path, rest[0]))
     elif command == "plist" and rest:

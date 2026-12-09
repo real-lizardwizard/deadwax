@@ -4,8 +4,8 @@
 #
 #   1. DeadwaxKit built and its Core tested with Swift for Linux (the Audio target compiles to
 #      nothing here: AVFAudio is Apple's alone);
-#   2. the project files checked: the .pbxproj, the scheme, the xcconfigs, Info.plist, the icons,
-#      and no asset catalog or storyboard (check_project.py);
+#   2. the project files checked: the .pbxproj, the scheme, the xcconfigs, Info.plist, the icon
+#      catalog (the one asset catalog), the privacy manifest, and no storyboard (check_project.py);
 #   3. the shell scripts parsed.
 #
 # Swift is looked for on PATH, then in ~/.local/swift (swift.org's tarball, unpacked there with no

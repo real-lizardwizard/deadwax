@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
 """
 Draws the app's icon - a record seen from above: the grooves, the smooth "dead wax" ring between the
-last groove and the label, and the label in deadwax's purple - as the loose PNGs Info.plist names
-(CFBundleIconFiles: AppIcon60x60, at @2x and @3x). Loose PNGs, not an asset catalog: actool needs a
-Simulator runtime, which James's Mac doesn't have (the plan's risk R2).
+last groove and the label, and the label in deadwax's purple.
 
-Opaque RGB (iOS refuses an icon with transparency), drawn at 4x and averaged down for smooth edges.
+The phone's (TestFlight, step 2 - notes/ios.md): the one asset catalog, App/Icon/Assets.xcassets, holding the app icon
+alone - AppIcon.appiconset, one 1024-pixel image for iOS, which actool makes every size from (Assets.car, and the
+AppIcon60x60@2x.png it writes beside it). Info.plist names the set (CFBundleIconName), as an upload to Apple needs.
+Opaque RGB (Apple refuses an icon with transparency; iOS rounds its corners), drawn at 2x and averaged down for smooth
+edges. The catalog's two Contents.json are written here too, so the whole catalog is this script's. Until 8 Dec the
+icon was two loose PNGs (AppIcon60x60 at @2x and @3x) - actool was expected to need a Simulator runtime (the plan's
+risk R2), which it turned out not to.
 
 And the Mac's (the Mac app, slice 1 - notes/ios.md): the same record on macOS's rounded square, at 16 to 1024 pixels,
-written as AppIcon.icns, which Info-Mac.plist names (CFBundleIconFile). macOS's grid: on a 1024-pixel canvas the square
-is 824 across, 100 in from each edge, its corners' radius 185, and outside it the icon is transparent - so these are
-RGBA, drawn at 4x (2x for 1024) with the square's edge averaged too. The icns is PNGs in Apple's container, written
-here with the standard library: no iconutil or actool. The phone's PNGs come out byte for byte as before.
+written as AppIcon.icns, which Info-Mac.plist names (CFBundleIconFile); the Mac's build leaves the catalog out. macOS's
+grid: on a 1024-pixel canvas the square is 824 across, 100 in from each edge, its corners' radius 185, and outside it
+the icon is transparent - so these are RGBA, drawn at 4x (2x for 1024) with the square's edge averaged too. The icns
+is PNGs in Apple's container, written here with the standard library: no iconutil or actool. It comes out byte for
+byte as before.
 
 Needs numpy (the repo's .venv has it):
 
     .venv/bin/python ios/scripts/make-icon.py
 """
 
+import json
 import struct
 import sys
 import zlib
@@ -27,6 +33,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "App" / "Icon"
+CATALOG = OUT / "Assets.xcassets"
 
 # interface/styles/theme.css: --dw-bg-now-playing, --dw-bg-sheet and --accent-hover (the app's accent)
 BACKGROUND = (0x12, 0x10, 0x16)
@@ -36,8 +43,17 @@ DEAD_WAX = (0x1C, 0x1B, 0x22)
 LABEL = (0xC0, 0x84, 0xFC)
 SHEEN = (0x4A, 0x45, 0x58)
 
-SIZES = {"AppIcon60x60@2x.png": 120, "AppIcon60x60@3x.png": 180}
 SUPER = 4
+
+# The phone's: the catalog's one icon set, its one image, and how Xcode writes a catalog's Contents.json (two spaces
+# and " : ", a newline at the end) so that a catalog opened in Xcode is left as it is
+APP_ICON = "AppIcon"
+PHONE_IMAGE = "AppIcon-1024.png"
+PHONE_SIZE = 1024
+PHONE_SCALE = 2           # drawn at 2x, as the Mac's 1024 is: at 4x the arrays would take some 2 GB
+CATALOG_INFO = {"info": {"author": "xcode", "version": 1}}
+ICON_SET = {"images": [{"filename": PHONE_IMAGE, "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+            "info": {"author": "xcode", "version": 1}}
 
 # The Mac's: macOS's icon grid, in 1024ths of the canvas
 MAC_ICNS = "AppIcon.icns"
@@ -71,13 +87,13 @@ def record(x: np.ndarray, y: np.ndarray, c: float, half: float) -> np.ndarray:
     return image
 
 
-def draw(size: int) -> np.ndarray:
+def draw(size: int, scale: int = SUPER) -> np.ndarray:
     """The phone's: the record filling the square, opaque."""
-    n = size * SUPER
+    n = size * scale
     y, x = np.mgrid[0:n, 0:n].astype(np.float64)
     c = (n - 1) / 2
     image = record(x, y, c, n / 2)
-    small = image.reshape(size, SUPER, size, SUPER, 3).mean(axis=(1, 3))
+    small = image.reshape(size, scale, size, scale, 3).mean(axis=(1, 3))
     return np.clip(small.round(), 0, 255).astype(np.uint8)
 
 
@@ -122,11 +138,19 @@ def icns(images: dict) -> bytes:
     return b"icns" + struct.pack(">I", 8 + len(body)) + body
 
 
+def contents(value: dict) -> str:
+    """A catalog's Contents.json as Xcode writes one."""
+    return json.dumps(value, indent=2, separators=(",", " : ")) + "\n"
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, size in SIZES.items():
-        (OUT / name).write_bytes(png(draw(size)))
-        print(f"wrote {OUT / name} ({size}x{size})")
+    icon_set = CATALOG / f"{APP_ICON}.appiconset"
+    icon_set.mkdir(parents=True, exist_ok=True)
+    (CATALOG / "Contents.json").write_text(contents(CATALOG_INFO), encoding="utf-8")
+    (icon_set / "Contents.json").write_text(contents(ICON_SET), encoding="utf-8")
+    (icon_set / PHONE_IMAGE).write_bytes(png(draw(PHONE_SIZE, PHONE_SCALE)))
+    print(f"wrote {icon_set / PHONE_IMAGE} ({PHONE_SIZE}x{PHONE_SIZE}, opaque RGB) and the catalog's Contents.json")
     images = {size: png(draw_mac(size)) for size in sorted({size for _, size in MAC_TYPES})}
     (OUT / MAC_ICNS).write_bytes(icns(images))
     print(f"wrote {OUT / MAC_ICNS} ({', '.join(str(size) for size in images)} pixels)")

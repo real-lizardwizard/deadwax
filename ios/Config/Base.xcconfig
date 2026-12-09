@@ -9,6 +9,9 @@ PRODUCT_BUNDLE_IDENTIFIER = net.lizardlounge.deadwax
 
 // The app's own version, apart from the server's (src/__init__.py): 0.1 was Phase 0, 0.2 Phase 1's shell, 0.3 Phase 2's downloads, 0.4 lyrics, 0.5 the EQ, 0.6 the turntable, 0.7 the speed fader, 0.8 play history, 0.9 your library downloaded, 0.10 the Library (playlists, the switch, artists, songs), 0.11 Search (MusicBrainz beside your library, what's saved, More), then Requests and Get, 0.12 getting albums done (Join, Add to my library, Pick the best source for me, You's Getting albums), 0.13 is managing (You > Manage: the editors, Needs a look, Library care, People, Server settings and the event log, opened in the web app in Safari).
 MARKETING_VERSION = 0.13
+// The build stays 13 from slice to slice; an upload to TestFlight is built as 13.<how many commits ios has>
+// (ios/scripts/testflight.sh passes CURRENT_PROJECT_VERSION on the command line), so each upload's is higher than
+// the last without a commit to change it here.
 CURRENT_PROJECT_VERSION = 13
 
 // A device build only: James's Mac has no Simulator runtime, and none is needed.
@@ -19,11 +22,14 @@ SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO
 TARGETED_DEVICE_FAMILY = 1
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 
-// Info.plist is a plain file (Config/Info.plist), not generated. No asset catalog and no storyboard
-// anywhere: actool and ibtool need a Simulator runtime (the plan's risk R2). The icon is loose PNGs.
+// Info.plist is a plain file (Config/Info.plist), not generated. One asset catalog, the app icon's alone
+// (App/Icon/Assets.xcassets, AppIcon.appiconset - an upload to Apple needs the icon in one, named by CFBundleIconName):
+// actool compiles it with no Simulator runtime, measured on James's Mac on 8 Dec (notes/ios.md "TestFlight, step 2").
+// Colours stay in code and everything else in loose files; no storyboard anywhere (ibtool). The Mac's build leaves the
+// catalog out (below).
 INFOPLIST_FILE = Config/Info.plist
 GENERATE_INFOPLIST_FILE = NO
-ASSETCATALOG_COMPILER_APPICON_NAME =
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME =
 ENABLE_PREVIEWS = NO
 
@@ -49,6 +55,10 @@ ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*] = YES
 // File…) and write one where they save it in the Save panel (Export…'s Save items, slice 6) - and nothing else outside
 // its container. Read and write: saving needs the write. Needs no profile either.
 ENABLE_USER_SELECTED_FILES[sdk=macosx*] = readwrite
+// the phone's icon catalog left out of the Mac's build (TestFlight, step 2): built in, actool wrote its own AppIcon.icns
+// from the phone's square over make-icon.py's rounded one, an Assets.car and a CFBundleIconName (measured 8 Dec). Left
+// out, the Mac's icon is AppIcon.icns through CFBundleIconFile, as before.
+EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets
 
 // Swift 5 language mode, as the package's audio target: nothing of the app compiles on Linux, so a
 // strict-concurrency error would only show on the Mac.
@@ -61,8 +71,9 @@ DEAD_CODE_STRIPPING = YES
 CLANG_ENABLE_MODULES = YES
 ALWAYS_SEARCH_USER_PATHS = NO
 
-// Signing: automatic, with James's free Personal Team. DEVELOPMENT_TEAM comes from Local.xcconfig,
-// which is his alone (gitignored; copy Local.xcconfig.example). CI builds with signing off.
+// Signing: automatic, with James's team (the paid Apple Developer Program's since 8 Dec, the same id as his free
+// Personal Team's). DEVELOPMENT_TEAM comes from Local.xcconfig, which is his alone (gitignored; copy
+// Local.xcconfig.example) - never a committed file. CI builds with signing off.
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = Apple Development
 #include? "Local.xcconfig"
