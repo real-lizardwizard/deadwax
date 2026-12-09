@@ -206,16 +206,24 @@ def test_the_phones_sheet_goes_and_the_page_stays_in_front():
 def test_the_macs_dock_get_ends_and_the_page_stays_in_front():
     routes = code(ROUTES)
     queued = body(routes, "func sourcesQueued(_ id: Int) -> Bool {")
-    assert queued == ("func sourcesQueued(_ id: Int) -> Bool { guard macSources?.request.id == id else { return false } "
-                      "endSources() return true }")
+    #? (U8d) a download asked for (`got`, a manual search's words emptied), and true - the notice - for a page's Get
+    #? alone: a manual search's is on Requests' root, its row saying it (tests/test_ios_manual_search.py)
+    assert queued == ("func sourcesQueued(_ id: Int) -> Bool { guard let get = macSources, get.request.id == id else "
+                      "{ return false } endSources(got: true) return get.from != .requests }")
     # the dock's Sources tab hands over to it alone, as before - a Join saying nothing more, a Get or a pick the notice,
     # only when it ended the dock's Get
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else { return } "
             "player.say(RequestWords.gotten(get.request.release.album)) }") in code(MAC_TAB)
     # the Get's end is the dock's own as before: its search let go, Sources gone with it (MacDock.kept) - no tab jumped to
-    assert body(routes, "func endSources() {") == (
-        "func endSources() { guard let ended = macSources else { return } macSources = nil ended.request.search.close() }")
+    #? (U8d) and a manual search's end said to Requests' toolbar (`manualOver`) - a page's says nothing
+    assert body(routes, "func endSources() {") == "func endSources() { endSources(got: false) }"
+    assert body(routes, "private func endSources(got: Bool) {") == (
+        "private func endSources(got: Bool) { guard let ended = macSources else { return } macSources = nil "
+        "ended.request.search.close() manualOver(ended, got: got) }")
+    assert body(routes, "private func manualOver(_ get: MacSourcesGet, got: Bool) {") == (
+        "private func manualOver(_ get: MacSourcesGet, got: Bool) { guard get.from == .requests else { return } "
+        "manualEnded = ManualGetEnded(count: manualEnded.count + 1, got: got) }")
 
 
 def test_a_join_from_choose_a_source_says_no_on_its_way():
@@ -410,13 +418,17 @@ def test_a_manual_search_is_as_it_was():
     """It is on Requests already: its sheet closes onto Requests on both devices, as before, and says nothing new - and
     a refusal of its Get is said by its row alone (RequestWords.refusalSaid's `manual`). (U8c) On a phone the sheet is
     Choose a Source itself, from Requests' boxes, where A1's form pushed the page: a Get closes it as the form's did, and
-    empties the boxes - still no hold, no notice, no Join of its own."""
+    empties the boxes - still no hold, no notice, no Join of its own. (U8d) On the Mac its results are the side panel's
+    Sources, Requests' root staying in front: a Get ends that Get as a page's does, but `sourcesQueued` is false for it,
+    so the dock's tab says no "on its way" - nothing beyond the row, as before."""
     screen = code("Requests/RequestsScreen.swift")
     assert ("SourcesSheet(request: request) { guard results?.id == request.id else { return } words.ended(got: true) "
             "results = nil }") in screen
     assert not (APP / "Get" / "ManualSearchSheet.swift").exists()
     mac = code("Mac/Requests/MacRequestsPage.swift")
-    assert "SourcesSheet(request: request) { guard getting?.id == request.id else { return } getting = nil }" in mac
+    assert "navigation.getManual(GetRequest(id: GetRequest.numbered()," in mac and "SourcesSheet(" not in mac
+    assert body(code(ROUTES), "func sourcesQueued(_ id: Int) -> Bool {").endswith("return get.from != .requests }")
+    assert "guard navigation.sourcesQueued(get.request.id) else { return } player.say(" in code(MAC_TAB)
     for text in (screen, mac):
         for new in ("RequestWords.gotten", "didntStart", "refusalSaid", "downloadsAsked", "Notice.announce", "onJoined",
                     "player.say", "lastAsked", "holdGet", "holdJoin", "sheetGone", "SheetHold"):

@@ -1025,8 +1025,8 @@ SHEET_ROOTS = {
     #? (slice 3) the desktop frame's: MainTabs' three over the frame - (its review) the EQ the bar's too, never a second.
     #? (R3's review) Two: the EQ is the dock's EQ tab now, a shared file's preview over it (MacPanels' one)
     "Root/DesktopFrame.swift": 2, "Player/MacPanels.swift": 1,
-    #? (the redesign, R8) Choose a source, from the Mac's Requests' toolbar
-    "Mac/Requests/MacRequestsPage.swift": 1,
+    #? (the redesign, R8) Choose a source, from the Mac's Requests' toolbar - (U8d) gone: its Search opens Sources in the
+    #? side panel, as every other Get on the Mac does
     #? (the redesign, R5) New playlist…, from the Mac's Playlists' toolbar
     "Mac/Library/MacPlaylistsPage.swift": 1,
     #? (the redesign, R10) the Mac's Edit album: a part still today's page (Tags, Artwork, Lyrics, Delete) or Compare

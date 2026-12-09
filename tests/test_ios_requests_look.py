@@ -478,13 +478,22 @@ def test_the_macs_toolbar_and_status_bar():
     assert ("ViewThatFits(in: .horizontal) { toolbar(board, .full) toolbar(board, .compact) toolbar(board, .folded) }"
             in tools)
     bar = body(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View {")
-    # Search Soulseek in the bar, with Get albums: Artist, Album, Search
+    # Search Soulseek in the bar, with Get albums: Artist, Album, Search - (U8d) a view of their own, handed the words
+    # and the cursor (a letter typed draws them alone: tests/test_ios_manual_search.py's keystroke pin for the Mac)
     assert bar.startswith("private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View { "
-                          "HStack(spacing: 6) { if server.access.can(.request) { if RequestTools.labelled(fit) {")
-    for part in ("field(ManualSearch.artistField, text: $artist, .artist, width: RequestTools.artistField(fit))",
-                 "field(ManualSearch.albumField, text: $album, .album, width: RequestTools.albumField(fit))",
-                 "Button(ManualSearch.search.titled) { search() } .buttonStyle(DWButtonStyle()) .disabled(!searchable)",
-                 "if !RequestTools.folds(fit) { MacGroove() }",
+                          "HStack(spacing: 6) { if server.access.can(.request) { "
+                          "RequestSearchFields(words: $words, focused: $focused, fit: fit, online: reachability.online, "
+                          "search: search) if !RequestTools.folds(fit) { MacGroove() } }")
+    fields = body(page, "private struct RequestSearchFields: View {")
+    assert body(fields, "var body: some View {").startswith(
+        "var body: some View { HStack(spacing: 6) { if RequestTools.labelled(fit) { Text(ManualSearch.title)")
+    for part in ("field(ManualSearch.artistField, text: $words.artist, .artist, width: RequestTools.artistField(fit))",
+                 "field(ManualSearch.albumField, text: $words.album, .album, width: RequestTools.albumField(fit))",
+                 "Button(ManualSearch.search.titled) { search() } .buttonStyle(DWButtonStyle()) .disabled(!searchable) "
+                 ".accessibilityLabel(ManualSearch.title)",
+                 "private var searchable: Bool { online && words.searchable }"):
+        assert part in fields, part
+    for part in ("if !RequestTools.folds(fit) { MacGroove() }",
                  "if RequestTools.folds(fit) { Spacer(minLength: 0) shownMenu(board) } else { "
                  "DWSegmented(options: RequestFilter.allCases, words: { (option: RequestFilter) -> String in option.label }, "
                  "chosen: $filter, spoken: RequestFilter.spoken, large: true) Spacer(minLength: 0) "
@@ -499,13 +508,14 @@ def test_the_macs_toolbar_and_status_bar():
     assert "board.clearable && reachability.online" in body(page, "private func clearable(_ board: RequestsView) -> Bool {")
     # the search is the words as typed, a new one each time; the Get is a card's, never the bar's
     search = body(page, "private func search() {")
-    assert "guard searchable, getting == nil else { return }" in search
-    assert "GetRelease.manual(artist: artist, album: album)" in search and "search: SourcesSearch()" in search
+    assert "guard words.searchable, reachability.online else { return }" in search
+    assert "GetRelease.manual(artist: words.artist, album: words.album)" in search and "search: SourcesSearch()" in search
     assert "download" not in search and "enqueue" not in search
-    assert "reachability.online && ManualSearch.canSearch(artist: artist, album: album)" in page
-    # Choose a source over the page, its search let go with the sheet - GroupView's way
-    assert ("if next == nil { getting?.search.close() }" in page and "SourcesSheet(request: request) {" in page
-            and ".macSheet()" in page)
+    # (U8d) Choose a source in the side panel's Sources, as every other Get on the Mac - no sheet over the page
+    # (tests/test_ios_manual_search.py holds the dock's half)
+    assert "navigation.getManual(GetRequest(" in search
+    for gone in ("SourcesSheet(", ".appSheet(", ".macSheet()", "getting", "searches"):
+        assert gone not in page, gone
     # Cancel asks first with Confirm before cancelling on; the dialog's Keep it is Return's
     cancel = body(page, "private func tappedCancel(_ row: RequestRow) {")
     assert "ConfirmCancel.read(UserDefaults.standard.string(forKey: ConfirmCancel.storageKey))" in cancel
@@ -519,8 +529,11 @@ def test_the_macs_toolbar_and_status_bar():
 
 def test_the_toolbars_fields_take_tab_and_return_as_the_phones_form_does():
     # (R8's review) Return in Artist moves to Album, Return in Album searches, Tab between them - Platform's one helper
+    #? (U8d) the fields a view of their own (RequestSearchFields), the page's cursor handed to them
     page = flat(bare(source(MAC_PAGE)))
-    assert "private static let order: [Field] = [.artist, .album]" in page
+    assert "static let order: [Field] = [.artist, .album]" in body(page, "private struct RequestSearchFields: View {")
+    assert "@FocusState.Binding var focused: Field?" in page
+    assert "@FocusState private var focused: RequestSearchFields.Field?" in page
     field = body(page, "private func field(_ prompt: String, text: Binding<String>, _ which: Field, width: Double)")
     assert (".focused($focused, equals: which) .tabs($focused, in: Self.order) .focusEffectDisabled() "
             ".onSubmit { submitted(which) }") in field

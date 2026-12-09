@@ -38263,3 +38263,179 @@ Mutations - 4/4 caught, RequestsScreen.swift put back each time (sha 7b12887c, e
 `.scrollDisabled(words.artist == "never")` on the board (failing the keystroke test); `content(_:)` reading
 `words.album` (failing it too); `.scrollDismissesKeyboard(.interactively)` removed (failing the drag test);
 `.defaultFocus($focused, .artist)` on the boxes (failing the boxes' test).
+
+## Search Soulseek in the side panel, on the Mac (U8d) (9 Dec)
+
+deadwax-plans/u8-build.md's item 3 (the Mac), its cut's U8d, App Design's Q18 and "U8d's start, as ruled after U8c's
+landing (App Design, 9 Dec)", built on ios at c5fee8a7 (U8c's fix round). On the Mac, Requests' toolbar **Search**,
+which opened Choose a Source as a modal sheet over Requests, now opens **Sources** in the side panel - as every other
+Get on the Mac has since R7 - and the table stays in reach beside it. The phone's Requests (U8c's) has no diff. No
+server change; the app stays 0.13 (13). The checks are docs/ios.md's "Search Soulseek in the side panel, on the Mac
+(1053-1059)" - **written in the brief as 1013-1019**, renumbered as App Design ruled (the guide's last was 1052), in
+the same order.
+
+### What it does
+
+- **Search** (MacRequestsPage.swift `search()`): guarded on `words.searchable` and `reachability.online`, it makes a
+  `GetRequest(id: GetRequest.numbered(), release: GetRelease.manual(...), subtitle: ManualSearch.subtitle, search:
+  SourcesSearch())` and hands it to `navigation.getManual`. The page's own id count (`searches`) went: the dock keys its
+  page on the Get's id and `sourcesQueued` matches on it, so a manual Get is numbered run-wide as every Get is (U8c's
+  Q17), never colliding with a page's. The old guard "no sheet already up" (`getting == nil`) went with the sheet: a
+  new Search replaces the Get before it (Q18).
+- **The dock's Get, generalised** (Routes.swift): MacSourcesGet's `page` is now `from: MacDock.GetFrom<GroupRoute>` -
+  `.page(page)`, Get the Album's, or `.requests`, a manual search's. `getManual(_:)` closes the search before it FIRST
+  (SourcesSearch.download refuses once closed, so no old card can enqueue), says that Get over with its words kept
+  (`manualOver(_, got: false)`), then installs the new Get with fresh SourcesChoices and shows Sources. Its new id
+  redraws the dock's page (MacSourcesTab's `.id(get.request.id)`), whose onAppear puts the chips back at the floor
+  (`request.kind == .get`), Sort at Best Match and Sample Rate at any (SourcesChoices' defaults).
+- **Its lifetime** (Core, MacDock.getLasts(from:front:requestsShown:covered:)): a page's Get as R7 made it (its page in
+  front); a manual search's while Requests is the tab shown, nothing is pushed on it, and Now Playing isn't over it.
+  `frontMoved()` now calls the new `getMoved()`, which asks that rule; `nowPlayingShown`'s didSet calls it too (Now
+  Playing never opens on the Mac - MacFrame.opensNowPlaying - so this is the rule's completeness, not a path the Mac
+  takes). A Done row's album opened (it pushes onto `requests`), another sidebar row, or a tab change ends it.
+- **pressingChosen** answers only a page's Get (`get.from == .page(page)`): a manual search's is for no page.
+- **Ending** (`endSources()` -> `endSources(got: false)`; `sourcesQueued` -> `endSources(got: true)`): every end lets
+  the Get go in one place, closes its search, and - for a manual search's alone - moves `manualEnded`
+  (`ManualGetEnded(count:got:)`, counted so two ends alike are two changes). A page's Get moves nothing.
+- **The words** (App Design's additions 1 and 2): MacRequestsPage holds `@State words = ManualSearch.Words()` and
+  ends them by the very rule the phone's boxes use: `.onChange(of: navigation.manualEnded) { words.ended(got:
+  ended.got) }`. A card's Get, a pick or a Join (MacSourcesTab hands each to `sourcesQueued`) empties them - a Get
+  deadwax then refuses included, its row saying so; the front moved, Escape putting the panel away (MacSourcesTab's
+  onDisappear -> `endSources()`), a new Search (`getManual`'s `got: false`) or a sign-out (`reset()`) keeps them.
+  Nothing else writes them; ManualSearch.swift needed no change.
+- **No notice** (U8e's rule): `sourcesQueued` returns `get.from != .requests`, so MacSourcesTab's `guard ... else {
+  return }` says no "on its way" for a manual search's Get - Requests' root is in front, its new row says it, and its
+  refusals are said by the row alone (RequestWords.refusalSaid's `manual`), as on the phone.
+- **Speed B** (the brief's hard stop): the label, the two fields and Search are a view of their own,
+  `RequestSearchFields` (private, in MacRequestsPage.swift), handed `$words` and `$focused`; the page's body, toolbar,
+  content and table read neither. A letter typed or the cursor moved redraws the fields, never the table. `focused`
+  stays on the page because ViewThatFits draws the toolbar three times (full, compact, folded): one cursor across
+  them, as before. `field(...)`, `submitted(_:)`, `Field`, `order` and the "Search Soulseek by Hand…" ask
+  (`manualSearchWanted`, its own onChange, no timer) moved into it unchanged.
+
+### Phone-shared lines
+
+- **Routes.swift** (read by both devices). Every changed line is on a path that runs only with `macSources` set, which
+  only `getSources` (GroupView's Mac Get, R7) and `getManual` (MacRequestsPage, Mac only) set - nil on the iPhone
+  always:
+  - MacSourcesGet's `page` -> `from` (and its init): built only by getSources, getManual and pressingChosen's
+    `.follows`, each behind a Mac path.
+  - `struct ManualGetEnded` and `private(set) var manualEnded`: moved only by `manualOver`, reached only through
+    `endSources(got:)` and `getManual` with a manual Get; read only by MacRequestsPage. On the phone it is never moved.
+  - `nowPlayingShown`'s didSet gains `getMoved()`: its first line is `guard let get = macSources`, nil on the phone,
+    so the phone's Now Playing does exactly what it did (`wishMoved()` first, unchanged).
+  - `frontMoved()` calls `getMoved()` in place of its own last line: the same guard on `macSources`, and for a page's
+    Get the same answer as before (`getLasts(from: .page)` is `getLasts(page, front:)`, pinned in MacDockTests for
+    every front, tab and cover).
+  - `getManual`, `endSources(got:)`, `manualOver`: new; endSources/sourcesQueued's guards on `macSources` as before.
+  - `sourcesQueued` returns `get.from != .requests` where it returned true: unchanged for a page's Get (its only
+    callers are MacSourcesTab's two closures, Mac only).
+  - `pressingChosen`'s guard `get.from == .page(page)` where `get.page == page`: the same for a page's Get; its caller
+    is GroupView's Mac re-run.
+- **Core MacDock.swift** (compiled for both, read only by the Mac's dock and AppNavigation): `GetFrom` and
+  `getLasts(from:…)` added beside `getLasts(_:front:)`, which is unchanged; the header's U8d sentence.
+- ManualSearch.swift: no diff (addition 2 needed only `Words.ended(got:)`, U8c's).
+
+### Left alone, for others
+
+- **MacSourcesTab.swift** (not a U8d file): its comment at :40 says the notice is said "only while the dock still
+  showed it", and its header (:8-10) speaks of "the album's notice"; since U8d `sourcesQueued` is also false for a
+  manual search's Get, so no notice. The code is right as it stands (the guard is the whole rule); the comment's reason
+  is incomplete. U10's, or the next slice touching the file.
+- **SourcesSheet.swift / SourcesPage**: no diff (addition 3). The docked page already did all a manual Get needs: its
+  `kept` choices, its subtitle from the request, Sources.autoPick's no-pick for a manual search, and Join through
+  `(onJoined ?? onQueued)()`.
+
+### Tests and pins moved
+
+- **MacDockTests**: `aManualSearchsGetLastsOnlyWhileRequestsRootIsInFront` (Requests' root; a page pushed; another
+  tab's root and page; Now Playing over it; a page's Get equal to `getLasts(_:front:)` for every front, tab and cover;
+  `map`; `.page` and `.requests` unequal).
+- **test_ios_manual_search.py**: the builds dict loses `"Mac/Requests/MacRequestsPage.swift": (1, 0)` (no sheet); new
+  `test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet` (search() whole, no sheet, getManual whole and
+  close-first, the closed search's refusal, the page keyed on the id, the floor on appear, fresh choices' defaults,
+  getManual called only by MacRequestsPage), `test_a_manual_get_lasts_while_requests_root_is_in_front` (Core's rule
+  whole, getMoved whole, frontMoved, each front's didSet, Now Playing's),
+  `test_the_macs_boxes_keep_their_words_until_a_get_or_a_join_empties_them` (the one `ended`, nothing else writes the
+  words, `manualEnded` moved twice in the file, `got: true` only in sourcesQueued, one `macSources = nil`,
+  MacSourcesTab's Join and Get, read only by Requests on the Mac, Core's rule) and
+  `test_a_keystroke_never_runs_the_macs_requests_body` (Speed B, in the shape of U8c's).
+- **test_ios_search_look.py**: getSources' and MacSourcesGet's text (`from: .page(page)`, the `from` field);
+  pressingChosen's guard; frontMoved now whole, getMoved's rule, the `.page` case; sourcesQueued's body; endSources
+  through `endSources(got:)`.
+- **test_ios_pressing_menu.py**: pressingChosen's guard and its `.follows` (`from: .page(page)`); sourcesQueued's body;
+  MacSourcesGet and getSources' text.
+- **test_ios_stay_after_get.py**: sourcesQueued's body; endSources, `endSources(got:)` and `manualOver` whole; the
+  manual search's test reads the Mac's getManual (no SourcesSheet) and the notice's guard, its docstring saying why.
+- **test_ios_requests_look.py**: the toolbar now hands `RequestSearchFields` the words and the cursor, its parts read
+  from that view; search()'s guard and `words.` reads; no sheet, `getting` or `searches`; `order` and the two
+  FocusStates where they now are.
+- **test_ios_mac.py**: SHEET_ROOTS loses `"Mac/Requests/MacRequestsPage.swift": 1` (no sheet, so no `.macSheet()`).
+- **test_ios_row_get.py**: `nowPlayingShown`'s didSet now `wishMoved(); getMoved()`.
+- Removed outright: only the pins of what went (the sheet, `getting`, `searches`, `$artist`/`$album`, the page's
+  `canSearch` line, `get.page`); each replaced by the pin of what took its place.
+
+### What moved since the brief's line numbers
+
+At c5fee8a7 (the brief's were 5 Dec's): MacRequestsPage's sheet at :104-114 (brief :103-114), `search()` :251-257
+(:250-256), the toolbar's fields :147-169 (:150-167), `field` with the "by hand" ask :184-210 (:180-210). Routes.swift:
+MacSourcesGet :174 (brief :169-176), `manualSearchWanted` :380, getSources :550, endSources :558, sourcesQueued :573,
+pressingChosen :587 (brief :552-559), frontMoved :609 (brief :561-567), reset :1167 (brief :1110-1115). The guide:
+the side panel's Sources bullet :593, Getting an album's paragraph :2556, Requests :2721 (brief "about :2638") with the
+stale Mac sentence at :2755-2756, checks 462-475 from :7448, 566 :7983, Requests (570-573) :8009 (brief :7822), and
+1046-1052 :10956. Since U8d: Routes.swift's MacSourcesGet :175, ManualGetEnded :192, nowPlayingShown :318,
+manualEnded :395, getManual :578, endSources :589-600, manualOver :604, sourcesQueued :621, pressingChosen :636,
+frontMoved :658, getMoved :666; MacRequestsPage's words :74, the end's onChange :102-106, the toolbar's fields :144,
+search() :193, RequestSearchFields :736.
+
+### The guide
+
+The side panel's bullet names Requests' Search Soulseek beside Get the Album; Getting an album's paragraph says the
+Mac's boxes are in the toolbar and Search opens Sources; Requests' keep-and-empty sentence says the Mac too, since
+1053, and the stale "On the Mac, Tab and Shift-Tab … Escape closes the form while both are empty" became an **On the
+Mac** paragraph (the toolbar, Sources beside the table, a new Search afresh, Get and Join emptying the boxes with no
+notice, leaving Requests keeping the words, Escape's order). The older checks corrected in place, "(Since 1053 …)":
+462, 463, 470, 471, 473 (the form as a sheet), 474, 475 ("On the Mac too"), 566 and 571. New: 1053-1059, from the
+brief's 1013-1019 with App Design's words: 1054 (the brief's 1014) adds a chip and Sort changed first, then back at
+the floor and Best Match, the boxes keeping their words; 1055 "the boxes are empty", a Join the same, no notice; 1056
+"the words are as you left them", for a Done row's album and for Library; 1057 walks Escape through a box, a row and
+the panel, the boxes keeping their words; 1059's phone half is Requests as 1046-1052 left it.
+
+### The gate (the builder's worktree, 9 Dec)
+
+- swift test through build-locked.sh, a scratch path of its own: "Test run with 12 tests in 1 suite passed"; "Test run
+  with 2938 tests in 290 suites passed" (2937 before, the new MacDockTests one); "Test run with 170 tests in 21 suites
+  passed ... with 6 known issues" (StreamingATaggedCopyTests', as before). The EQ's line: "EQ allocations through
+  AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations and 3000 frees in the 1,000 counted; peak
+  0.25 (the last block's), the loudest block's 0.25; 0 of the 1,000 silent, the first none, the last none".
+- The two unsigned builds through build-locked.sh, derived data of their own: iPhone Debug "** BUILD SUCCEEDED **",
+  Mac Catalyst Release arm64 "** BUILD SUCCEEDED **"; the one warning in each is appintentsmetadataprocessor's
+  "Metadata extraction skipped", none in a changed file. (A comment in Routes.swift - `manualEnded`'s doc naming
+  `manualOver` - was put right between the two builds; the Mac's built it.) Free space 17 and 16 GiB; `xcrun simctl
+  runtime list` "Total Disk Images: 0 (0.0G)".
+- check_project: "ok"; pyflakes over src and tests: nothing; pytest: 7241 passed, 1 skipped; every sim on Node 22
+  (v22.23.4), each with a writable TMPDIR: 100 run, 0 failed.
+- Mutations, Python - 27/27 caught, each file put back and its sha checked (Routes.swift 9aea16ec, MacRequestsPage.swift
+  2c0e5cdd, MacDock.swift 7ce76b38, SourcesSearch.swift 2f1268b0, RequestsScreen.swift 7b12887c - U8c's): the lifetime
+  (Now Playing's didSet without getMoved; `covered: false`; `requestsShown: true`; frontMoved without getMoved; Core's
+  `front == nil` dropped); a new Search (the chips handed over; the old search never closed; closed after the new Get
+  is in; Sources not shown; refused while one is open, the old guard); a card's Get (sourcesQueued's guard never
+  passing; a manual Get saying the notice); the words (kept after a Get; emptied however it ends; emptied on a new
+  Search; the page emptying on every end; the page never hearing the end; the page emptying them on Search; a page's
+  Get moving `manualEnded`); the old search (SourcesSearch.download ignoring `closed`; endSources not closing it;
+  pressingChosen answering a manual search's Get); the phone (RequestsScreen calling getManual; reading
+  `manualEnded`); Speed B (the toolbar reading `words.album`; `content(_:)` reading `words.artist`; the body reading
+  `focused`).
+- Mutations, Swift - 5/5 caught by aManualSearchsGetLastsOnlyWhileRequestsRootIsInFront, MacDock.swift put back each
+  time (sha 7ce76b38): `front == nil` dropped; `requestsShown` dropped; `!covered` dropped; a page's Get ended by Now
+  Playing; `map` turning a page into Requests'.
+- No diff in the engine or audio files, the project, ios/Config, the Info.plists, src/, RequestsScreen.swift,
+  SourcesSheet.swift, MacSourcesTab.swift or ManualSearch.swift; the version untouched.
+
+### Not verified
+
+Nothing ran on a Mac, a phone or a Simulator: Sources in the panel beside the table, the chips back at the floor, the
+words kept and emptied, Escape's order, Search Soulseek by Hand… and VoiceOver are 1053-1059's. That a letter typed
+redraws only RequestSearchFields is assumed from the bindings (and pinned as text), not measured; so is that the
+page's `@FocusState`, handed on as `$focused` and never read, doesn't redraw the page as the cursor moves. Whether a
+manual search's Sources ever shows Join This Download hasn't been seen (1055 asks).

@@ -590,7 +590,8 @@ menus and keys, and these differences.
   pointer over the button for it) - and **•••**, Now Playing's: Info, Add to a playlist…, Go to album, Start Radio
   (with a Last.fm key), the song's download items, the EQ. With nothing queued the keys are dimmed and the display says **Nothing playing**.
 - **The side panel**: a strip of tabs along its top - **Queue**, **Lyrics**, **Info** and **EQ**, and **Sources** first
-  while an album you don't have's Get is open (see [Getting an album](#getting-an-album)) - and the tab's page under
+  while an album you don't have's Get is open (see [Getting an album](#getting-an-album)), or Requests' Search Soulseek
+  (see [Requests](#requests)) - and the tab's page under
   them, one at a time, 400 to 520 points wide: drag its left edge (it starts at 400). Open it from the bar's Queue,
   Lyrics, Info and EQ buttons (each lit
   while its tab shows), the •••'s Info and EQ, or **View > Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I and **EQ** ⌥⌘E, each ticked while its tab shows; or click a
@@ -2554,7 +2555,7 @@ page, open it alone, as before.
 
 For an album MusicBrainz doesn't have, or one you'd rather find by name, the **Artist** and **Album** boxes at the top
 of [Requests](#requests) search by the artist and album you type: **Search** opens the same Choose a Source, over
-Requests.
+Requests. On the Mac they're in Requests' toolbar, and Search opens **Sources** in the side panel, beside Requests.
 
 **The line under it** says what deadwax already has of that pressing before you tap anything, in the web app's
 words (see [Downloading](downloading.md#when-you-already-have-it)). deadwax looks without searching Soulseek: as the
@@ -2738,22 +2739,35 @@ VoiceOver reads the boxes as "Artist" and "Album", and Search as "Search Soulsee
 Soulseek…**, which opened a form with the two boxes.)
 
 Search opens **Choose a Source** over Requests - the sheet an album's Get the album opens (see [Getting an
-album](#getting-an-album)) - for "Your own search · filed by its own tags": "Looking for “OK Computer” by
-Radiohead…", then the folders people share, ranked first by how closely each folder's name is the artist and album
-you typed, then by format and availability. A card's score shows **Folder name** first and no track parts - there's
-no tracklist to check against, so its tracks read "12 files". There's no **Complete Albums Only**, and **Pick the
-Best Source for Me** picks nothing here: you choose. **Search Again** works as it does there. **Close**, or the sheet
-swiped away, leaves your words in the boxes, to change one and search again. **Get** on a card closes it, and the
-download is in Requests at once as "OK Computer · manual search"; on a phone the boxes are emptied then, that search
-done - and the same if the sheet shows **Join This Download** and you join it. It's filed by the files' own tags,
-never into a pressing you've matched (see [Organizing](organizing.md#filed-by-its-own-tags)), and its Done row says
-so: "Filed by its own tags. Edit album > Release can match it to a pressing." - or, without **Edit albums**, "Filed by
-its own tags, not matched to a pressing." Once it's filed, the row is titled as the tags name the album - "OK Computer
-OKNOTOK 1997 2017 · manual search", say, whatever you typed - and, as any Done row, a tap opens the album and ▶ plays
-it from its first song (with **deadwax 2.1.40 or later**; before that, find it in the Library). **It needs deadwax
-2.1.38 or later**: on an older server the cards' Gets are off and the page says "This needs a newer deadwax - ask
-whoever runs it." (whoever runs deadwax reads "This needs deadwax 2.1.38 or later on the server."). On the Mac, Tab
-and Shift-Tab move between the two fields, and Escape closes the form while both are empty.
+album](#getting-an-album)) - for "Your own search · filed by its own tags": "Looking for “OK Computer” by Radiohead…",
+then the folders people share, ranked first by how closely each folder's name is the artist and album you typed, then
+by format and availability. A card's score shows **Folder name** first and no track parts - there's no tracklist to
+check against, so its tracks read "12 files". There's no **Complete Albums Only**, and **Pick the Best Source for Me**
+picks nothing here: you choose. **Search Again** works as it does there. **Close**, or the sheet swiped away, leaves
+your words in the boxes, to change one and search again. **Get** on a card closes it, and the download is in Requests
+at once as "OK Computer · manual search"; the boxes are emptied then, that search done (on the Mac too, since 1053) -
+even if deadwax then refuses it, its row saying so - and the same if the sheet shows **Join This Download** and you
+join it. It's filed by the files' own tags, never into a pressing you've matched (see
+[Organizing](organizing.md#filed-by-its-own-tags)), and its Done row says so: "Filed by its own tags. Edit album >
+Release can match it to a pressing." - or, without **Edit albums**, "Filed by its own tags, not matched to a
+pressing." Once it's filed, the row is titled as the tags name the album - "OK Computer OKNOTOK 1997 2017 · manual
+search", say, whatever you typed - and, as any Done row, a tap opens the album and ▶ plays it from its first song
+(with **deadwax 2.1.40 or later**; before that, find it in the Library). **It needs deadwax 2.1.38 or later**: on an
+older server the cards' Gets are off and the page says "This needs a newer deadwax - ask whoever runs it." (whoever
+runs deadwax reads "This needs deadwax 2.1.38 or later on the server.").
+
+**On the Mac** the **Artist** and **Album** boxes and **Search** are in Requests' toolbar, after "Search Soulseek"
+where the window is wide enough: Tab and Shift-Tab move between the boxes, Return in Artist goes to Album, and Return
+in Album searches. Search opens **Sources** in the side panel, beside the table (see [The Mac app](#the-mac-app)), as
+an album's Get the Album does - "Your own search · filed by its own tags" at its top - and the table stays in reach
+while you choose. **Search** again, with other words or the same, and Sources searches afresh: the old sources go at
+once, none of them can be got any more, and the chips start again at your quality floor, Sort at Best Match and Sample
+Rate at any. **Get** on a card closes Sources and empties the boxes, the new row in the table at once, and **Join This
+Download**, should Sources show it, closes it and empties them too; no notice comes up - the row says it. Leave
+Requests' table - another sidebar row, or a Done row's album opened - and Sources closes, its search stopped, your
+words still in the boxes when you come back. Escape leaves a box first, then lets a selected row go, then puts the
+panel away; put away from **Sources**, that ends its search too, and the boxes keep your words. (Before 1053 Search
+opened Choose a Source as a sheet over Requests.)
 
 - **Downloading**: the pressing's cover, the album and its edition ("Mezzanine · 1998 CD"), the artist and who
   it's coming from ("Massive Attack · from mellotron", with "2nd try" once it's on another source), its quality and
@@ -7448,9 +7462,12 @@ have matched. Say "pass", or what you saw.
 - **462 Back.** Search again with other words, then Back: the form, your two fields as you left them. Change Album
   and Search: a fresh list. On the phone, start swiping back from the left edge and let go halfway, so the results
   stay: do Search again and Get still work? (Since 1046 on a phone the results are a sheet over Requests, with
-  **Close** and no Back: Close, or swipe the sheet down, and the boxes still have your words - see 1048.)
+  **Close** and no Back: Close, or swipe the sheet down, and the boxes still have your words - see 1048. Since 1053 on
+  the Mac they are **Sources** in the side panel, with no Back: Escape puts the panel away, and the toolbar's boxes
+  still have your words - see 1057.)
 - **463 Get.** Get the top card: the sheet closes, and the row is under Waiting, "Dummy · manual search",
-  "starting…", then downloading. (Since 1046 the phone's boxes are emptied by the Get, too.)
+  "starting…", then downloading. (Since 1046 the phone's boxes are emptied by the Get, too; since 1053 on the Mac
+  the Get closes **Sources** in the side panel, and the toolbar's boxes are emptied - see 1055.)
 - **464 Done.** When it's done: "In your library", and "Filed by its own tags. Edit album > Release can match it to a
   pressing." In the Library, the album is under the artist and title its tags give (try typing them in lowercase:
   the folder and the Library still show the tags' spelling), and it plays.
@@ -7467,21 +7484,28 @@ have matched. Say "pass", or what you saw.
 - **470 Offline** (Wi-Fi and WireGuard off): the Search Soulseek… row is dimmed. With the form open, "Getting albums
   works once deadwax is back." and Search off; on the results, dimmed cards with Gets off. Back on: all live. (Since
   1046 on a phone the boxes stay as they are and only **Search** is dimmed, VoiceOver saying "Getting albums works once
-  deadwax is back." on it - see 1050.)
+  deadwax is back." on it - see 1050. On the Mac there's no row or form: the toolbar's boxes stay and **Search** is
+  dimmed, and since 1053 the results are the side panel's **Sources**, its cards dimmed with their Gets off.)
 - **471 Without Get albums.** An account without it: no Search Soulseek… row in Requests. (Since 1046 on a phone: no
-  boxes.)
+  boxes. On the Mac: no boxes and no Search in Requests' toolbar.)
 - **472 An album page's Get the album, after the split.** The Choose a source sheet is exactly as before: Cancel,
   Search again at the top, a swipe to close stopping the search.
 - **473 On the Mac.** Requests' first row is Search Soulseek… there too; the form as a sheet; Tab and Shift-Tab
   between the fields; Return in Album searches. Escape closes the form while both fields are empty - with words
-  typed it does nothing, and Cancel closes it. Then the results, a Get, and the row in Requests.
+  typed it does nothing, and Cancel closes it. Then the results, a Get, and the row in Requests. (Since 1053 there's
+  no row and no form on the Mac: the Artist and Album boxes and **Search** are in Requests' toolbar - Tab and
+  Shift-Tab between them, Return in Album searching - and the results are **Sources** in the side panel. Escape leaves
+  a box, then puts the panel away, the boxes keeping your words; a Get closes Sources and empties the boxes, the row in
+  Requests - see 1053-1057.)
 - **474 VoiceOver.** "Search Soulseek, button"; the two fields by name; the outcome said as the results land. (Since
-  1046 on a phone "Search Soulseek, button" is the Search beside the boxes.)
+  1046 on a phone "Search Soulseek, button" is the Search beside the boxes. Since 1053 on the Mac it's the Search in
+  Requests' toolbar, and the outcome is said by the side panel's **Sources** while its tab shows - see 1059.)
 - **475 The Done row opens.** Get one whose tags differ from your typing (type it in lowercase, or a shorter title).
   Once it's done, is the row titled as the tags name it, "… · manual search", with the tags' artist under it? Tap it:
   its album opens. Back, then ▶: it plays from its first song. Then one with no ▶ (everything already there): a tap
-  still opens it. On the Mac too. If a tap says "Can't find this album to open it…", say what's under it - and is the
-  album in the Library under the same name?
+  still opens it. On the Mac too (since 1053 searched from Requests' toolbar, its sources in the side panel; there a
+  double-click on the row or its **Open** opens the album, and **Play** plays it). If a tap says "Can't find this album
+  to open it…", say what's under it - and is the album in the Library under the same name?
 
 ### Last.fm's checks (476-487)
 
@@ -7981,8 +8005,8 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   Requests (since 1020; it used to show Requests). With VoiceOver, a Search row reads as one, its buttons as its
   actions, and its own action is its first button's - a Get row's opening the page alone (since 998).)
 - **566 By hand.** **Not done yet.** On the Mac, Search's **Search Soulseek by Hand…** opens Requests with the cursor
-  in its toolbar's Artist field; type an artist and album and Search: Choose a source opens as it does from Requests.
-  (Without Get albums, the button isn't there.)
+  in its toolbar's Artist field; type an artist and album and Search: Choose a source opens as it does from Requests
+  (since 1053, as **Sources** in the side panel - see 1058). (Without Get albums, the button isn't there.)
 - **567 Search on the phone.** **Not done yet.** As drawn: each kind narrows the search; a song plays from its ▶. (The
   chips are words on a thin line, the chosen one white over a short purple line, and choosing one asks for that kind
   - Albums lists up to 50, with the albums you don't have after yours. Top results and each section have a heading,
@@ -8020,7 +8044,8 @@ so something is downloading, waiting and done.
   Active, Done and Clear done fold into one pop-up.)
 - **571 Manual search.** **Not done yet.** Search from the toolbar; a Done row opens its album. (Artist, Album and
   **Search** open Choose a source - Return in Artist goes to Album, Return in Album searches; a Get from it shows in
-  the table. A done row's **Open**, a double click or Return opens the album; **Play** plays it.)
+  the table. Since 1053 Choose a source is **Sources** in the side panel, beside the table, and a Get empties the
+  boxes - see 1053-1055. A done row's **Open**, a double click or Return opens the album; **Play** plays it.)
 - **572 Requests on the phone.** **Not done yet.** As drawn. Meters and speeds match slskd; Cancel, Next peer and the
   manual search work; a Done row's ▶ plays. (A card has no grey face, a thin line under it, the cards one under
   the other; the ✕ and the ▶ are bare purple glyphs; everything is square; the line under a meter reads like "3 of 11
@@ -10980,6 +11005,38 @@ the boxes.
 - **1052 VoiceOver, and both phones.** (Needs a phone.) **Not done yet.** VoiceOver reads "Artist, text field",
   "Album, text field" and "Search Soulseek, button" (offline, with "Getting albums works once deadwax is back." after
   it). On Green Anole, then on Ethan's phone (or "not done yet"): 1046-1051.
+
+#### Search Soulseek in the side panel, on the Mac (1053-1059)
+
+On the Mac, Requests' **Search** - beside the toolbar's Artist and Album boxes - opens **Sources** in the side panel,
+as every other Get on the Mac does, where it opened Choose a Source as a sheet over Requests (see
+[Requests](#requests)). The phones are as 1046-1052 left them. The Mac on macOS 15 or later, deadwax 2.1.38 or later,
+signed in with **Get albums**. **Not verified anywhere yet.**
+
+- **1053 In the side panel.** (Mac only.) **Not done yet.** On Requests, type "portishead" and "dummy" in the
+  toolbar's boxes and click **Search**. The side panel opens on **Sources**, "Your own search · filed by its own
+  tags", searching. There's no sheet, and Requests' table stays usable beside it: click a row, scroll, change All |
+  Active | Done.
+- **1054 Searching again.** (Mac only.) **Not done yet.** Once its sources are in, tick a chip (**Lossless**) and
+  change **Sort**. Change Album to "third" and click **Search**: Sources searches again, the old results are gone at
+  once, and the chips and Sort are back as a new Get starts them (your quality floor, Best Match). The boxes still say
+  "portishead" and "third".
+- **1055 A Get.** (Mac only.) **Not done yet.** **Get** a card: Sources closes, you're on Requests with its new row,
+  and the boxes are empty. No "on its way" notice comes up - the row says it. (Should Sources show **Join This
+  Download** instead, joining empties the boxes the same way - say if you see one.)
+- **1056 Leaving Requests.** (Mac only.) **Not done yet.** Search again, and with Sources open, open a done row's
+  album (double-click it): Sources ends. Back to Requests: nothing open, and the words are as you left them. Search
+  once more, then click **Library** in the sidebar: Sources ends the same way. Come back: nothing open, and the words
+  are as you left them.
+- **1057 Escape.** (Mac only.) **Not done yet.** Search, then click a row of the table, then click in a box: Escape
+  leaves the box, Escape again lets the row go, and Escape again closes the panel, Sources' search with it - and the
+  boxes keep their words. Search again and click **Search Again** in Sources, then type there: Escape doesn't close
+  it.
+- **1058 By hand, from Search.** (Mac only.) **Not done yet.** Search's **Search Soulseek by Hand…** shows Requests
+  with the cursor in Artist. Type an artist and an album and **Search**: the results are in the side panel.
+- **1059 VoiceOver, and the phones.** (The Mac, then a phone.) **Not done yet.** On the Mac, with VoiceOver on (⌘F5),
+  Sources' tab and the boxes are read as before ("Artist", "Album", and Search as "Search Soulseek"). On Green Anole,
+  then on Ethan's phone (or "not done yet"): Requests is as 1046-1052 left it.
 
 ## What it can't do yet
 

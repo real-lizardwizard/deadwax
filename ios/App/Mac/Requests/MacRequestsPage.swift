@@ -6,10 +6,16 @@ import SwiftUI
 /// there are and how fast they come.
 ///
 /// - **The toolbar** (RequestTools): (with Get albums) "Search Soulseek", Artist and Album, and Search - the phone's
-///   form's fields in the bar, Return in Artist moving to Album and Return in Album searching, Tab between them; Choose a
-///   source opens over the page, as an album's Get does. Then All | Active | Done, and Clear done at the right. Where the
-///   page is narrower it folds (the first that fits): the label goes and the fields narrow, then All | Active | Done and
-///   Clear done become one pop-up - so every control is in reach from the smallest window up, and beside a side panel.
+///   boxes' fields in the bar (RequestSearchFields), Return in Artist moving to Album and Return in Album searching, Tab
+///   between them. (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)"; App Design's Q18) Search
+///   opens Sources in the side panel, as every other Get on the Mac does (AppNavigation.getManual), where it opened a
+///   sheet over the page: the table stays in reach beside it. It lasts while Requests' root is in front; a new Search
+///   replaces it. The words are kept until a download is asked for from it - a card's Get, a pick or a Join - which
+///   empties them, that search done; Sources ended any other way (Escape, another tab, a Done row's album opened, a new
+///   Search) leaves them (Core's ManualSearch.Words, as the phone's boxes have it). Then All | Active | Done, and Clear
+///   done at the right. Where the page is narrower it folds (the first that fits): the label goes and the fields narrow,
+///   then All | Active | Done and Clear done become one pop-up - so every control is in reach from the smallest window
+///   up, and beside a side panel.
 /// - **The table** (MacTable's rules, Core's RequestFilter, RequestColumns and RequestAction): Album, Artist, From,
 ///   Progress, Speed and the row's buttons, grouped Downloading, Waiting, Needs attention and Done - each heading only
 ///   over rows. Progress is a download's meter and its files, a place in the queue, why it stopped (in red), or how it
@@ -52,7 +58,7 @@ struct MacRequestsPage: View {
     @Environment(ServerModel.self) private var server
     @Environment(Reachability.self) private var reachability
     @Environment(PlayerModel.self) private var player
-    /// (R7) Search's "Search Soulseek by hand…" asks for the Artist field (AppNavigation.manualSearch).
+    /// (U8d) Search's Get in the side panel (AppNavigation.getManual), and how it ended (`manualEnded`).
     @Environment(AppNavigation.self) private var navigation
     /// (The Mac's Row Size) The rows' height and their cover, and the album's least - View > Row Size's.
     @Environment(\.macRowSize) private var rowSize
@@ -62,13 +68,13 @@ struct MacRequestsPage: View {
     /// The row whose Cancel is asking first - kept as the board has it now (RequestFilter.cancellable), and let go
     /// once it can't be cancelled any more.
     @State private var confirming: RequestRow?
-    @State private var artist = ""
-    @State private var album = ""
-    /// Choose a source, open over the page for the words in the toolbar.
-    @State private var getting: GetRequest?
-    @State private var searches = 0
-    /// The toolbar's field with the cursor.
-    @FocusState private var focused: Field?
+    /// (U8d) The words in the toolbar's Artist and Album fields - kept here, so they outlast Sources ended without a
+    /// download asked for, and emptied after one (`manualEnded`); handed to the fields as a binding, so a letter typed
+    /// redraws the fields, never the table.
+    @State private var words = ManualSearch.Words()
+    /// The toolbar's field with the cursor - read by the fields alone (RequestSearchFields), so the cursor moving draws
+    /// the table no more than a letter typed does.
+    @FocusState private var focused: RequestSearchFields.Field?
     /// (U6c-1) The order from the header, kept on this Mac: "" - the board's own - until a header is clicked.
     @AppStorage(MacListOrders.Requests.storageKey) private var orderKept = ""
     /// (U6c-1) The table's lines in that order, made once per answer and order - never as the page is drawn.
@@ -82,13 +88,6 @@ struct MacRequestsPage: View {
         let sorted: MacColumns.Sorted
     }
 
-    private enum Field: Hashable {
-        case artist, album
-    }
-
-    /// The fields in the order the toolbar draws them: Tab's.
-    private static let order: [Field] = [.artist, .album]
-
     var body: some View {
         let board = requests.board
         MacPage {
@@ -100,17 +99,10 @@ struct MacRequestsPage: View {
         // (U6c-1) and the order, where nothing else names it - its column hidden
         .macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) + unseenOrder(board) : [],
                                         readouts: [RequestWords.speed(RequestFilter.speed(board))]))
-        // the sheet let go - closed, or a Get asked for: its search goes as the dismissal begins
-        .appSheet(item: Binding(get: { getting }, set: { (next: GetRequest?) in
-            if next == nil { getting?.search.close() }
-            getting = next
-        })) { (request: GetRequest) in
-            SourcesSheet(request: request) {
-                // only while the sheet still shows this search: the download is in the table already
-                guard getting?.id == request.id else { return }
-                getting = nil
-            }
-            .macSheet()
+        // (U8d) Search's Get in the side panel over: the toolbar's words emptied after a download asked for from it, else
+        // kept - Core's rule, the phone's boxes' own
+        .onChange(of: navigation.manualEnded) { (_: ManualGetEnded, ended: ManualGetEnded) -> Void in
+            words.ended(got: ended.got)
         }
         .confirmationDialog(confirming?.cancelWords.question ?? "",
                             isPresented: Binding(get: { confirming != nil }, set: { (up: Bool) -> Void in
@@ -147,20 +139,10 @@ struct MacRequestsPage: View {
     private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View {
         HStack(spacing: 6) {
             if server.access.can(.request) {
-                if RequestTools.labelled(fit) {
-                    Text(ManualSearch.title)
-                        .font(Typeface.Mac.text(.small))
-                        .foregroundStyle(DWPalette.t2)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .accessibilityHidden(true)
-                }
-                field(ManualSearch.artistField, text: $artist, .artist, width: RequestTools.artistField(fit))
-                field(ManualSearch.albumField, text: $album, .album, width: RequestTools.albumField(fit))
-                Button(ManualSearch.search.titled) { search() }
-                    .buttonStyle(DWButtonStyle())
-                    .disabled(!searchable)
-                    .accessibilityLabel(ManualSearch.title)
+                // (U8d) the label, the two fields and Search, a view of their own handed the words as a binding: a
+                // letter typed draws them alone, never the table
+                RequestSearchFields(words: $words, focused: $focused, fit: fit, online: reachability.online,
+                                    search: search)
                 if !RequestTools.folds(fit) {
                     MacGroove()
                 }
@@ -177,36 +159,6 @@ struct MacRequestsPage: View {
                     .disabled(!clearable(board))
             }
         }
-    }
-
-    /// A search field in its well (DWField's look), with the toolbar's own cursor: Return in Artist moves to Album, Return
-    /// in Album searches, and Tab goes between them.
-    private func field(_ prompt: String, text: Binding<String>, _ which: Field, width: Double) -> some View {
-        TextField(prompt, text: text, prompt: Text(prompt).foregroundStyle(DWPalette.t3))
-            .textFieldStyle(.plain)
-            .font(Typeface.Look.text(.field))
-            .foregroundStyle(DWPalette.fieldText)
-            .autocorrectionDisabled()
-            .focused($focused, equals: which)
-            .tabs($focused, in: Self.order)
-            .focusEffectDisabled()
-            .onSubmit { submitted(which) }
-            // (R7's review) Search's "Search Soulseek by hand…": the Artist field takes the cursor as it is drawn, or as
-            // it is asked while drawn - from the field's own change, no timer - and the ask is taken whatever happens
-            .onChange(of: navigation.manualSearchWanted, initial: true) { (_: Bool, wanted: Bool) -> Void in
-                guard wanted, which == .artist else { return }
-                defer { navigation.manualSearchTaken() }
-                focused = .artist
-            }
-            // .in: padding 0 8px
-            .padding(.horizontal, 8)
-            .lookHeight(DWLook.here.fieldHeight)
-            .background {
-                DWWell(focused: focused == which)
-                    .contentShape(DWTarget(face: DWCorners.buttonShape))
-                    .onTapGesture { focused = which }
-            }
-            .frame(width: CGFloat(width))
     }
 
     /// The folded toolbar's pop-up, named for what the table shows: All, Active or Done, and Clear done under them.
@@ -226,14 +178,6 @@ struct MacRequestsPage: View {
         .accessibilityValue(filter.label)
     }
 
-    private func submitted(_ which: Field) {
-        if which == .artist {
-            focused = .album
-        } else {
-            search()
-        }
-    }
-
     private func clearable(_ board: RequestsView) -> Bool {
         board.clearable && reachability.online
     }
@@ -243,16 +187,14 @@ struct MacRequestsPage: View {
         requests.clear()
     }
 
-    private var searchable: Bool {
-        reachability.online && ManualSearch.canSearch(artist: artist, album: album)
-    }
-
-    /// Search: the words as typed, a new search each time - the Get is a card's, never the toolbar's.
+    /// Search, from the button or Return in Album: the words as typed, a new search each time - (U8d) in the side
+    /// panel's Sources (AppNavigation.getManual), in place of any before it, numbered as every Get's. Nothing while a
+    /// field is blank or deadwax is out of reach - and never a Get: only a card's.
     private func search() {
-        guard searchable, getting == nil else { return }
-        searches += 1
-        getting = GetRequest(id: searches, release: GetRelease.manual(artist: artist, album: album),
-                             subtitle: ManualSearch.subtitle, search: SourcesSearch())
+        guard words.searchable, reachability.online else { return }
+        navigation.getManual(GetRequest(id: GetRequest.numbered(),
+                                        release: GetRelease.manual(artist: words.artist, album: words.album),
+                                        subtitle: ManualSearch.subtitle, search: SourcesSearch()))
     }
 
     // MARK: the page
@@ -779,6 +721,97 @@ struct MacRequestsPage: View {
             player.play(songs: plays.songs, album: plays.album, at: 0)
         } else {
             requests.open(row)
+        }
+    }
+}
+
+/// (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)") Requests' toolbar's Search Soulseek, as
+/// Requests.dc.html draws it: "Search Soulseek" where the toolbar has room for it (RequestTools.labelled), the Artist and
+/// Album fields in their wells at the fit's widths, and Search - off until both fields have words, and while deadwax
+/// can't be reached. Return in Artist moves to Album, Return in Album searches, Tab goes between them; nothing puts the
+/// cursor in a field on its own but Search's "Search Soulseek by hand…" (AppNavigation.manualSearch).
+///
+/// A view of its own, handed Requests' words and cursor as bindings: a letter typed, or the cursor moved, draws this and
+/// never the table under it (Speed B - tests/test_ios_manual_search.py's keystroke pin for the Mac).
+private struct RequestSearchFields: View {
+    /// The toolbar's two fields.
+    enum Field: Hashable {
+        case artist, album
+    }
+
+    /// The fields in the order the toolbar draws them: Tab's.
+    static let order: [Field] = [.artist, .album]
+
+    /// Requests' words (ManualSearch.Words): written here by typing alone.
+    @Binding var words: ManualSearch.Words
+    /// Requests' cursor in its toolbar.
+    @FocusState.Binding var focused: Field?
+    let fit: RequestTools.Fit
+    let online: Bool
+    /// Requests' Search: Sources in the side panel, for the words as they are.
+    let search: () -> Void
+
+    /// (R7) Search's "Search Soulseek by hand…" asks for the Artist field (AppNavigation.manualSearch).
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if RequestTools.labelled(fit) {
+                Text(ManualSearch.title)
+                    .font(Typeface.Mac.text(.small))
+                    .foregroundStyle(DWPalette.t2)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityHidden(true)
+            }
+            field(ManualSearch.artistField, text: $words.artist, .artist, width: RequestTools.artistField(fit))
+            field(ManualSearch.albumField, text: $words.album, .album, width: RequestTools.albumField(fit))
+            Button(ManualSearch.search.titled) { search() }
+                .buttonStyle(DWButtonStyle())
+                .disabled(!searchable)
+                .accessibilityLabel(ManualSearch.title)
+        }
+    }
+
+    private var searchable: Bool {
+        online && words.searchable
+    }
+
+    /// A search field in its well (DWField's look), with the toolbar's own cursor: Return in Artist moves to Album, Return
+    /// in Album searches, and Tab goes between them.
+    private func field(_ prompt: String, text: Binding<String>, _ which: Field, width: Double) -> some View {
+        TextField(prompt, text: text, prompt: Text(prompt).foregroundStyle(DWPalette.t3))
+            .textFieldStyle(.plain)
+            .font(Typeface.Look.text(.field))
+            .foregroundStyle(DWPalette.fieldText)
+            .autocorrectionDisabled()
+            .focused($focused, equals: which)
+            .tabs($focused, in: Self.order)
+            .focusEffectDisabled()
+            .onSubmit { submitted(which) }
+            // (R7's review) Search's "Search Soulseek by hand…": the Artist field takes the cursor as it is drawn, or as
+            // it is asked while drawn - from the field's own change, no timer - and the ask is taken whatever happens
+            .onChange(of: navigation.manualSearchWanted, initial: true) { (_: Bool, wanted: Bool) -> Void in
+                guard wanted, which == .artist else { return }
+                defer { navigation.manualSearchTaken() }
+                focused = .artist
+            }
+            // .in: padding 0 8px
+            .padding(.horizontal, 8)
+            .lookHeight(DWLook.here.fieldHeight)
+            .background {
+                DWWell(focused: focused == which)
+                    .contentShape(DWTarget(face: DWCorners.buttonShape))
+                    .onTapGesture { focused = which }
+            }
+            .frame(width: CGFloat(width))
+    }
+
+    private func submitted(_ which: Field) {
+        if which == .artist {
+            focused = .album
+        } else {
+            search()
         }
     }
 }

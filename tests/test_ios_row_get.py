@@ -103,7 +103,9 @@ def test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route():
         "front: front, covered: nowPlayingShown) else { return } getWanted = nil }")
     assert flat(body(routes, "private func frontMoved() {")).startswith(
         "private func frontMoved() { editPageGone() wishMoved()")
-    assert "var nowPlayingShown = false { didSet { wishMoved() } }" in routes
+    #? (U8d) and the Mac's dock Get after it (getMoved: a manual search's ends under Now Playing - never on the phone,
+    #? which has no dock Get, nor on the Mac, which never opens Now Playing)
+    assert "var nowPlayingShown = false { didSet { wishMoved(); getMoved() } }" in routes
     assert "getWanted = nil getStartedOn = nil manualSearchWanted = false" in body(routes, "func reset() {")
     # only those four write it: wantGet, getStarted, wishMoved and reset
     assert len(re.findall(r"\bgetWanted = ", routes)) == 4

@@ -23,7 +23,10 @@ import Foundation
 //   album asked for on the Mac, in the dock rather than a sheet: it lasts only while its own page is the one in front
 //   (`getLasts`) - a tab chosen, a page pushed over it, the page popped or the person changing ends it, its search let
 //   go and the tab gone with it (`kept`). (U8b) Another pressing chosen on its page, it follows the pressing - run
-//   again in place, never a pick - and with none chosen it ends (`afterPressing`).
+//   again in place, never a pick - and with none chosen it ends (`afterPressing`). (U8d - notes/ios.md "Search Soulseek
+//   in the side panel, on the Mac (U8d)") Requests' Search Soulseek opens it too, for the words in its toolbar, where
+//   it opened a sheet of its own: that Get is asked from Requests' root (`GetFrom.requests`) and lasts while Requests'
+//   root is in front - a Done row's album opened, another tab or Now Playing ends it (`getLasts(from:…)`).
 // - (R3's review) A tab with nothing to be about says so in words, its page not drawn (`empty`): the Queue with nothing
 //   queued, Info with nothing selected and nothing playing - a folder tab clicked to either, or Info's selection gone.
 // - (R3's review) A file shared to deadwax, or chosen in File > Import EQ File…, shows its preview over the dock's EQ tab
@@ -95,6 +98,35 @@ public enum MacDock {
     /// it, so a search never runs on, nor picks, for a page no longer there.
     public static func getLasts<Page: Equatable>(_ page: Page, front: Page?) -> Bool {
         front == page
+    }
+
+    /// (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)") Where the dock's Get was asked from:
+    /// an album you don't have's page - Get the Album (R7) - or Requests' root, a manual search: Search beside the
+    /// toolbar's Artist and Album fields.
+    public enum GetFrom<Page: Equatable>: Equatable {
+        case page(Page)
+        case requests
+
+        /// The same, its page under another address (the app's `.group` route for its GroupRoute).
+        public func map<Other: Equatable>(_ address: (Page) -> Other) -> GetFrom<Other> {
+            switch self {
+            case .page(let page): return .page(address(page))
+            case .requests: return .requests
+            }
+        }
+    }
+
+    /// (U8d) Whether the dock's Get lasts as the front moves, wherever it was asked from: a page's while that page is
+    /// the one in front (`getLasts`, as R7 made it); a manual search's while Requests' root is - Requests the tab shown
+    /// (`requestsShown`), nothing pushed on it (`front` nil), Now Playing not over it (`covered`). A Done row's album
+    /// opened, another tab or Now Playing ends it, as a page's Get ends with its page left: a search never runs beside a
+    /// page it isn't about.
+    public static func getLasts<Page: Equatable>(from: GetFrom<Page>, front: Page?, requestsShown: Bool,
+                                                 covered: Bool) -> Bool {
+        switch from {
+        case .page(let page): return getLasts(page, front: front)
+        case .requests: return requestsShown && front == nil && !covered
+        }
     }
 
     /// (R7's review) Whether the dock's Get stands as its page's chosen pressing changes: only while the pressing it was

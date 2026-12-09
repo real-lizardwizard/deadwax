@@ -128,6 +128,34 @@ import Testing
         #expect(MacDock.kept(.sources, getOpen: false) == nil && MacDock.kept(.upNext, getOpen: false) == .upNext)
     }
 
+    /// (U8d) A manual search's Get, asked from Requests' root, lasts while Requests' root is in front: Requests the tab
+    /// shown, nothing pushed on it, Now Playing not over it. A Done row's album opened, another tab or Now Playing ends
+    /// it. A page's Get is as R7 made it, whatever Now Playing and Requests do.
+    @Test func aManualSearchsGetLastsOnlyWhileRequestsRootIsInFront() {
+        let manual = MacDock.GetFrom<String>.requests
+        #expect(MacDock.getLasts(from: manual, front: nil, requestsShown: true, covered: false), "Requests' root")
+        #expect(!MacDock.getLasts(from: manual, front: "group:a", requestsShown: true, covered: false),
+                "a Done row's album opened over it")
+        #expect(!MacDock.getLasts(from: manual, front: nil, requestsShown: false, covered: false), "another tab's root")
+        #expect(!MacDock.getLasts(from: manual, front: "group:a", requestsShown: false, covered: false),
+                "another tab's page")
+        #expect(!MacDock.getLasts(from: manual, front: nil, requestsShown: true, covered: true), "Now Playing over it")
+        // a page's Get: exactly getLasts - its page in front, whatever tab, and Now Playing no part of it
+        let page = MacDock.GetFrom<String>.page("group:a")
+        for front in ["group:a", "group:b", "artist:b", nil] as [String?] {
+            for requestsShown in [false, true] {
+                for covered in [false, true] {
+                    #expect(MacDock.getLasts(from: page, front: front, requestsShown: requestsShown, covered: covered)
+                            == MacDock.getLasts("group:a", front: front))
+                }
+            }
+        }
+        // where it was asked from, under the app's own address for a page; Requests' root is Requests' root
+        #expect(page.map { "route:" + $0 } == .page("route:group:a"))
+        #expect(manual.map { "route:" + $0 } == .requests)
+        #expect(page != manual && MacDock.GetFrom<String>.page("group:b") != page)
+    }
+
     /// (R7's review) Another pressing chosen on its page ends the dock's Get: its Get is for the pressing it was asked for.
     @Test func theDocksGetStandsOnlyForThePressingItWasAskedFor() {
         #expect(MacDock.getStands(asked: "re-1997", chosen: "re-1997"))

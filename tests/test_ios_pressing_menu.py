@@ -419,8 +419,9 @@ def test_another_pressing_closes_the_old_search_then_runs_again_in_place_never_s
     chosen = body(routes, "func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) {")
     assert chosen == (
         "func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) { "
-        # no dock Get for this page (the phone's always): nothing - the pull-down changes the page only
-        "guard let get = macSources, get.page == page else { return } "
+        # no dock Get for this page (the phone's always) - (U8d) a manual search's is for no page: nothing - the
+        # pull-down changes the page only
+        "guard let get = macSources, get.from == .page(page) else { return } "
         "switch MacDock.afterPressing(asked: get.request.release.releaseMbid, chosen: chosen) { "
         "case .stands: return "
         # the re-run for exactly the pressing chosen, or the Get ends
@@ -428,7 +429,7 @@ def test_another_pressing_closes_the_old_search_then_runs_again_in_place_never_s
         "MacDock.getStands(asked: request.release.releaseMbid, chosen: chosen) else { endSources() return } "
         # the old search closed FIRST: its cards' Get refused from then on - then the same chips handed over
         "get.request.search.close() "
-        "macSources = MacSourcesGet(page: page, request: request, choices: get.choices) "
+        "macSources = MacSourcesGet(from: .page(page), request: request, choices: get.choices) "
         # no pressing chosen: ends, as before
         "case .ends: endSources() } }")
     follows = chosen[chosen.index("case .follows:"):chosen.index("case .ends:")]
@@ -439,9 +440,10 @@ def test_another_pressing_closes_the_old_search_then_runs_again_in_place_never_s
     # an old card can't enqueue: the closed search refuses, and its Get's own id no longer the dock's
     search = code("Models/SourcesSearch.swift")
     assert "func close() {" in search
+    #? (U8d) the Get it ends a page's or a manual search's, a download asked for (`got`) - tests/test_ios_manual_search.py
     assert body(code(ROUTES), "func sourcesQueued(_ id: Int) -> Bool {") == (
-        "func sourcesQueued(_ id: Int) -> Bool { guard macSources?.request.id == id else { return false } "
-        "endSources() return true }")
+        "func sourcesQueued(_ id: Int) -> Bool { guard let get = macSources, get.request.id == id else { return false } "
+        "endSources(got: true) return get.from != .requests }")
 
 
 def test_the_rerun_is_the_macs_and_never_a_get():
@@ -539,11 +541,13 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
 
 def test_the_chips_sort_and_floor_are_handed_over_and_the_edited_words_are_not():
     routes = code(ROUTES)
-    assert ("struct MacSourcesGet { let page: GroupRoute let request: GetRequest let choices: SourcesChoices "
-            "init(page: GroupRoute, request: GetRequest, choices: SourcesChoices? = nil) { "
-            "self.page = page self.request = request self.choices = choices ?? SourcesChoices() } }") in routes
+    #? (U8d) where it was asked from a "from": a page, or a manual search's Requests' root
+    assert ("struct MacSourcesGet { let from: MacDock.GetFrom<GroupRoute> let request: GetRequest "
+            "let choices: SourcesChoices init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, "
+            "choices: SourcesChoices? = nil) { self.from = from self.request = request "
+            "self.choices = choices ?? SourcesChoices() } }") in routes
     # a Get's are its own, as before
-    assert ("macSources?.request.search.close() macSources = MacSourcesGet(page: page, request: request) "
+    assert ("macSources?.request.search.close() macSources = MacSourcesGet(from: .page(page), request: request) "
             "showPanel(.sources)") in body(routes, "func getSources(_ request: GetRequest, from page: GroupRoute) {")
     # what's kept: the chips, whether one was tapped, the sort and Sample Rate's floor - all SourcesChoices'
     choices = body(code(SHEET), "final class SourcesChoices {")
