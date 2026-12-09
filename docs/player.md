@@ -609,7 +609,15 @@ have, and Info's artist card.
   in your library is only said once
   your library has answered. **Studio only** (on to begin with) leaves out MusicBrainz's live
   albums, compilations and the like - never one you have; toggling it keeps the list on screen
-  until the new one comes. An album you have opens; one you don't opens the album you don't have.
+  until the new one comes. **Singles & EPs** (off to begin with) adds MusicBrainz's singles and EPs of
+  theirs to the same list, by year with the albums, each row saying which it is ("1994 · Single · not in
+  your library") and each with its **Get**; Studio only narrows them too (a live or remix single goes with
+  it). They are a second question to MusicBrainz, so "Loading their singles and EPs…" shows under the list
+  while it is out, and anything wrong with it is said there for itself - "Their singles and EPs can't be
+  shown right now" with **Try again**, "Showing their first 500 singles and EPs.", or "No singles or EPs
+  found." - never as trouble with the albums. A single or EP you have is on the page whichever way the
+  switch is. Each switch stays as you left it for that artist while deadwax stays open (for the last
+  twenty artists you opened). An album you have opens; one you don't opens the album you don't have.
   Back to the page from an album draws it at once, where you left it.
 - **A renamed artist** is one page: Ye's has Donda (credited to Kanye West) and BULLY (credited to
   Ye) side by side, since MusicBrainz lists an artist's albums under every name they've used.

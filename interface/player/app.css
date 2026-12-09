@@ -3251,6 +3251,9 @@ button.app-result:active { background: var(--dw-pressed); }
 }
 
 .app-artist-albums-title { margin: 0; }
+/* (2.1.79) Studio only and Singles & EPs, side by side at the head's end - one under the other only where a
+   screen is too narrow for both beside "Albums" */
+.app-artist-albums-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--app-chip-gap); min-width: 0; }
 .app-artist-rows { margin: 0; padding: 0; list-style: none; }
 
 .app-artist-row {

@@ -1085,3 +1085,84 @@ played, Recently added, Not played in a while.
 - **NOT verified**: a real Navidrome 0.64.2's `recent` for a signed-in person (the stand-in's plays are the shared
   account's), whether "now playing" alone moves an album in it (deadwax's submission scrobble does), and the
   iPhone.
+
+### Singles & EPs on the artist page (2.1.79)
+
+James (7 Dec): "a toggle for singles as well instead of just 'studio only'"; his answers (8 Dec): the switch brings
+**singles and EPs** (one switch), and they are **mixed into Albums**, not a section of their own. The plan is
+deadwax-plans/artist-search-singles.md, slice A1 (the web); A2 is the same in the iPhone and Mac app, on `ios`.
+
+**What was true before**: the page only ever asked `/search_musicbrainz/discography?...&types=album`, so a single
+or an EP you don't have was nowhere on it, and one you have was a row of its own. (docs/finding-music.md said Studio
+only narrowed the list to "studio albums and EPs"; no EP was ever asked for. Put right.)
+
+**What changed** (the web, and one line of the server):
+
+- **The server's browse could never have answered two kinds** (found by review, confirmed against MusicBrainz
+  itself on 9 Dec 2026). The route has always taken `types=album,ep`, and `get_artist_release_groups` sent them as a
+  list, which httpx renders as the param repeated (`type=single&type=ep`); MusicBrainz refuses that - "ARRAY(0x...)
+  is not a recognized release-group type" - and takes several as ONE `type` joined with "|" (`type=single|ep`
+  answered Portishead's 18 singles and 6 EPs). Nothing had ever asked for two, so no fixture and no person had seen
+  it; the plan's "Server: nothing" was wrong. Now joined with "|" for more than one; one type is still sent as the
+  one-item list it always was (the same on the wire, and the same cache key, so every artist's saved albums are
+  still found). Pinned by `test_a_browse_of_two_kinds_is_asked_as_musicbrainz_takes_it`.
+
+- `getDiscography(mbid, studioOnly, signal, kinds = 'album')` (api/musicbrainz.ts): `kinds` is `'album'` or
+  `'single,ep'`. **Two browses, not one of all three**: the albums' answer is already kept and drawn; the route's cut
+  at 500 groups is spent per kind; the switch turned off costs nothing.
+- `artistRows(held, groups, index, more = null)` (lib/artistPage.ts): `more` is the singles and EPs, joined into the
+  one list in the one order (year newest first, undated last, folded title, key). A row's `kind` says "Single",
+  "EP", "Live single" as it says "Live album". One you hold whose folder says which group it is, is claimed by its
+  MusicBrainz row under the key it already had (`group:<id>`), opening the same album - so Play plays the same set
+  either way. An UNTAGGED one you hold (key `album:<id>`) is claimed by name, and its key becomes the group's at the
+  tap that turned the switch on.
+- **The name rule (mine, for A2's Core mirror and its vectors)**: an album Navidrome has that no folder ties to a
+  group is claimed by name by an ALBUM group when exactly one album has that title (as ever, counted among the
+  albums alone), and by a single or EP only when the albums' answer is IN, no album in it has the title, and
+  exactly one of the singles and EPs does (the order the two answers are walked in changes nothing - a deliberate
+  breakage of it was caught by no check, rightly). So an untagged rip of "Dummy" stays the album's row when a
+  single called "Dummy" joins the list, and with the albums' answer out or failed a single's name claims nothing
+  (review: it claimed an untagged "Thriller" as the single, which then jumped rows when the albums landed). The
+  one case left: an album Studio only or the cut at 500 kept out of the albums' answer isn't there to say the
+  title is its own, so a single of that title can take an untagged copy of it.
+- The page (app/ArtistPage.tsx): a second chip, **Singles & EPs** (`SINGLES_AND_EPS`), beside Studio only in
+  `.app-artist-albums-chips` (they wrap one under the other only where a screen is too narrow for both beside
+  "Albums"). Off to begin with, kept as Studio only is (`KeptArtist.singles`, per artist, the session's last
+  `ARTISTS_KEPT`). On, a second `Discography` state (`more`) with its own `latestOnly` is asked by the same `ask()`
+  the albums use, keyed `<mbid>|<studio only>|single,ep` in the same kept map; off, nothing is asked and nothing
+  forgotten. Studio only re-asks both. The rows on screen stay, `aria-busy`, until an answer lands.
+- **Each answer's word is its own**, under the albums': "Loading their singles and EPs…" (only once the albums'
+  own line has gone), "Their singles and EPs can't be shown right now - try again in a few minutes." with Try again
+  (asks the singles alone), "Showing their first 500 singles and EPs.", and "No singles or EPs found." (so a switch
+  that changed nothing isn't taken for broken; "- turn off Studio only to see them all." with it on). The empty
+  list's words are `nothingFound(studioOnly, singles)`.
+- Only this artist's: `more` is read only while its key begins with the page's MusicBrainz id, so another artist
+  chosen ("Which artist is this?") never shows the last one's singles while the new answer is out.
+- **Whose state it is**: every state `ask()` sets carries `asked`, the question it is the state of, and the page
+  reads `more.state` only while that is the question it would ask now (`moreState`). So after the switch is turned
+  off, Studio only toggled, and the switch turned on, the old question's "No singles or EPs found." is not shown for
+  the frame before the new one is asked (review).
+- A page come back to with the switch left on draws at once: the singles' answer is in the same kept entry as the
+  switch, and when it isn't (it failed) the albums are not held back for it (review - a first build waited
+  `ROWS_WAIT_MS` there).
+- **"Live ep"** (review): `groupKind` lowercases the primary type after "Live" and "Remix", so a live EP's row reads
+  "Live ep", as Search's rows always have. Left: the iPhone and Mac app's shared vectors pin "Live ep", so it is
+  changed on the web, in Core and in the vectors together or not at all (docs-tidy-list F7).
+
+**Pinned** in ui/test/artist.sim.cjs: the join, the name rule both ways, a held single's key and album unchanged by
+the switch, the words; and on the page - the chip off to begin with and albums alone asked, on asks `single,ep`
+with Studio only as it stands, the rows staying busy, off asks nothing, on again from the session, Studio only
+re-asking both, the singles' trouble said for itself with the albums untouched, Try again asking them alone, the cut
+at 500, a page come back to (its answer kept, and not), none found, the switch turned off while its answer is out
+(the late answer draws nothing), no word of an old question for a frame, and a list MusicBrainz broke off never
+drawn. Five deliberate breakages, each caught: the no-album-has-the-title guard, the albums-answered guard, the
+switch off still mixing, `asked` ignored, the server sending the list again.
+
+**Not pinned**: the "only this artist's" guard when another artist is chosen with "Which artist is this?"; the
+plain-error (`errorNote`) branch of the singles' trouble.
+
+**Not verified**: the switch run end to end against a real server (MusicBrainz was asked the two forms of the
+browse directly, not through deadwax); seen in a browser (the sim renders the component with a stand-in for Preact;
+no page was opened);
+how the two chips sit beside "Albums" on a screen under about 340 px wide (by the CSS they wrap, which there makes
+the head a chip taller once the artist's id is known); a real artist with more than 500 singles and EPs.

@@ -1057,11 +1057,20 @@ class MusicBrainzClient:
             "limit": self.DISCOGRAPHY_PAGE,
         }
 
-        #? MusicBrainz takes these as a `type` param repeated per value; httpx renders a
-        #? list that way. Omitted entirely when nothing is selected - an empty `type` is
-        #? not the same as no filter and returns nothing.
+        #? Omitted entirely when nothing is selected - an empty `type` is not the same as no
+        #? filter and returns nothing.
+        #?
+        #? (2.1.79) Several types are ONE `type`, joined with "|" (`type=single|ep`). This said
+        #? MusicBrainz took the param repeated per value, and sent a list httpx renders that way
+        #? (`type=single&type=ep`) - which MusicBrainz refuses: "ARRAY(0x...) is not a recognized
+        #? release-group type." Nothing had ever asked for two (the artist page asked for albums
+        #? alone), so no fixture and no person had seen it; asked of MusicBrainz itself on 9 Dec
+        #? 2026, the repeated form answered that error and the joined one 18 singles and 6 EPs.
+        #? One type is still sent as the one-item list it always was: it renders the same
+        #? (`type=album`), and a string in its place would change the cache key every artist's
+        #? saved albums are kept under (ResponseCache.key holds str(value)).
         if primary_types:
-            params["type"] = primary_types
+            params["type"] = primary_types if len(primary_types) == 1 else "|".join(primary_types)
 
         #? page by page, read as one answer - see _browse - and stopping at the ceiling
         pages, failed = await self._browse("release-group/", params, "release-groups", "release-group-count",

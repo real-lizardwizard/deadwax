@@ -13,6 +13,10 @@
  *    then steady. An untagged rip claimed only by the ONE album of its exact title. Studio only never
  *    hides an album you have. MusicBrainz down: the albums you have are the whole list. A renamed
  *    artist's albums under either name, together.
+ *  - (2.1.79) Singles & EPs: MusicBrainz's singles and EPs of theirs joined into the same list in the same
+ *    order, each saying what it is; one you hold keeps its key and its album; a name claims for a single
+ *    only when no album has the title and one single alone does - and on the page, the switch off to begin
+ *    with, its own browse, its own wait, trouble and cut at 500, the albums' answer never touched by it.
  *  - What Play and Shuffle play: one copy of each album you have, in the page's order - MusicBrainz
  *    answered or not: what Navidrome has that no MusicBrainz row claims is one row per album the
  *    library's folders say it is, keyed as MusicBrainz's row will be, so its answer changes no key.
@@ -198,6 +202,47 @@ console.log('\nthe albums, in order')
       [group('rg-bully', 'BULLY', '2025-03-28', { 'artist-credit': credited('Ye') }), group('rg-donda', 'Donda', '2021-08-29', { 'artist-credit': credited('Kanye West') })], ye)),
     [['BULLY', '2025', 'nd-bully', true, 1], ['Donda', '2021', 'nd-donda', true, 1]])
   check('a group twice in MusicBrainz\'s answer is one row', A.artistRows([], [THIRD_G, THIRD_G], null).length, 1)
+
+  //? (2.1.79) Singles & EPs: MusicBrainz's singles and EPs of theirs, a second answer, mixed into the same list
+  const SOUR_G = group('rg-sour', 'Sour Times', '1994-08-01', { 'primary-type': 'Single' })
+  const GLORY_G = group('rg-glory', 'Glory Times', '1995-03-01', { 'primary-type': 'EP' })
+  const SOUR = '77777777-7777-4777-8777-777777777777'
+  const mixed = A.artistRows(HELD, [THIRD_G, DUMMY_G, PORTISHEAD_G], LIBRARY, [SOUR_G, GLORY_G])
+  check('Singles & EPs on: their singles and EPs in the one list, by year then title, each saying what it is',
+    mixed.map((row) => [row.title, A.rowLine(row)]),
+    [['Third', '2008 · not in your library'], ['Portishead', '1997 · in your library'], ['Glory Times', '1995 · EP · not in your library'],
+      ['Dummy', '1994 · in your library · 2 pressings'], ['Sour Times', '1994 · Single · not in your library']])
+  check('...and an answer with no single or EP in it leaves the list the albums\' as it ever was',
+    JSON.stringify(A.artistRows(HELD, [THIRD_G, DUMMY_G, PORTISHEAD_G], LIBRARY, [])) === JSON.stringify(A.artistRows(HELD, [THIRD_G, DUMMY_G, PORTISHEAD_G], LIBRARY)), true)
+  const withSingle = O.buildOwnedIndex([...LIBRARY.byRelease.values()].flat().concat(owned('Portishead/Sour Times (1994)', SOUR, 'rg-sour')))
+  const heldSingle = [...HELD, nd('nd-sour', 'Sour Times', 1994, SOUR)]
+  const off = A.artistRows(heldSingle, [THIRD_G, DUMMY_G, PORTISHEAD_G], withSingle)
+  const on = A.artistRows(heldSingle, [THIRD_G, DUMMY_G, PORTISHEAD_G], withSingle, [SOUR_G, GLORY_G])
+  check('a single you hold: a row of its own with the switch off, as ever - claimed by MusicBrainz\'s row with it on, under the same key, opening the same album',
+    [off.filter((row) => row.title === 'Sour Times').map((row) => [row.key, row.albumId, row.kind, row.held]), on.filter((row) => row.title === 'Sour Times').map((row) => [row.key, row.albumId, row.kind, row.held])],
+    [[['group:rg-sour', 'nd-sour', null, true]], [['group:rg-sour', 'nd-sour', 'Single', true]]])
+  check('...and Play plays the same albums either way', [A.playOrder(off).sort(), A.playOrder(on).sort()], [['nd-cd', 'nd-self', 'nd-sour'], ['nd-cd', 'nd-self', 'nd-sour']])
+  const DUMMY_SINGLE_G = group('rg-dummy-single', 'Dummy', '1994-10-01', { 'primary-type': 'Single' })
+  check('an untagged rip of an album stays the ALBUM\'s when a single of its title joins the list - the switch never moves an album you have',
+    [A.artistRows([rip], [DUMMY_G, THIRD_G], NONE).filter((row) => row.albumId).map((row) => row.key), A.artistRows([rip], [DUMMY_G, THIRD_G], NONE, [DUMMY_SINGLE_G]).map((row) => [row.key, row.albumId])],
+    [['group:rg-dummy'], [['group:rg-third', null], ['group:rg-dummy', 'nd-rip'], ['group:rg-dummy-single', null]]])
+  check('...an untagged single claimed by the one single of its exact title, no album having it',
+    A.artistRows([nd('nd-sour-rip', 'Sour Times', 1994)], [DUMMY_G], NONE, [SOUR_G]).map((row) => [row.key, row.albumId, row.held]),
+    [['group:rg-dummy', null, false], ['group:rg-sour', 'nd-sour-rip', true]])
+  check('...nor by a single when two ALBUMS share its title: a name can\'t say which of the three it is',
+    A.artistRows([rip], [DUMMY_G, group('rg-dummy-2', 'Dummy', '2010')], null, [DUMMY_SINGLE_G]).map((row) => row.key).sort(),
+    ['album:nd-rip', 'group:rg-dummy', 'group:rg-dummy-2', 'group:rg-dummy-single'])
+  check('...never by one of two singles sharing its title - its own row then',
+    A.artistRows([nd('nd-sour-rip', 'Sour Times', 1994)], [DUMMY_G], null, [SOUR_G, group('rg-sour-2', 'Sour Times', '1995', { 'primary-type': 'Single' })]).map((row) => row.key).sort(),
+    ['album:nd-sour-rip', 'group:rg-dummy', 'group:rg-sour', 'group:rg-sour-2'])
+  check('...nor by a single while the albums\' answer is out or failed (review): no album has been heard from to say the title is its own',
+    A.artistRows([rip], null, NONE, [DUMMY_SINGLE_G]).map((row) => [row.key, row.albumId, row.held]), [['album:nd-rip', 'nd-rip', true], ['group:rg-dummy-single', null, false]])
+  check('the albums\' answer out or failed, the singles\' in: what you have and their singles, nothing claimed twice',
+    A.artistRows(HELD, null, LIBRARY, [SOUR_G]).map((row) => row.key), ['group:rg-portishead', 'group:rg-dummy', 'group:rg-sour'])
+  check('a live single says so, as a live album does', A.rowLine(A.artistRows([], [], NONE, [group('rg-live', 'Glory Box (live)', '1998', { 'primary-type': 'Single', 'secondary-types': ['Live'] })])[0]), '1998 · Live single · not in your library')
+  check('the words: the switch, and nothing found', [A.SINGLES_AND_EPS, A.nothingFound(true, false), A.nothingFound(false, false), A.nothingFound(true, true), A.nothingFound(false, true), A.noSinglesFound(true), A.noSinglesFound(false)],
+    ['Singles & EPs', 'No studio albums found - turn off Studio only to see them all.', 'No other albums found.', 'No studio albums, singles or EPs found - turn off Studio only to see them all.',
+      'No other albums, singles or EPs found.', 'No singles or EPs found - turn off Studio only to see them all.', 'No singles or EPs found.'])
 
   const split = O.buildOwnedIndex([owned('Portishead/Dummy (1994) (Disc 1)', CD, 'rg-dummy'), owned('Portishead/Dummy (1994) (Disc 2)', CD, 'rg-dummy')])
   const twice = O.buildOwnedIndex([owned('Portishead/Dummy (1994) [FLAC]', CD, 'rg-dummy'), owned('Portishead/Dummy (1994) [MP3]', CD, 'rg-dummy')])
@@ -553,7 +598,8 @@ exports.root = (component) => {
 const write = (file, body) => fs.writeFileSync(path.join(PAGE, file), body)
 write('api/musicbrainz.js', `
 exports.getArtistFacts = (mbid) => globalThis.__page.ask('facts', mbid)
-exports.getDiscography = (mbid, studioOnly) => globalThis.__page.ask('discography', mbid, studioOnly)
+//? (2.1.79) the albums' browse and the singles and EPs', each asked - and answered - under its own name
+exports.getDiscography = (mbid, studioOnly, signal, kinds = 'album') => globalThis.__page.ask(kinds === 'album' ? 'discography' : 'singles', mbid, studioOnly, ...(kinds === 'album' ? [] : [kinds]))
 exports.getReleaseGroup = (id) => globalThis.__page.ask('releaseGroup', id)
 `)
 write('api/store.js', `exports.navidromeAlbumFor = (releases) => globalThis.__page.ask('bridge', releases)\n`)
@@ -789,6 +835,138 @@ async function page() {
     answer('discography', DISCOGRAPHY)
     await one.settled()
     check('MusicBrainz answering adds what you don\'t have and moves no key', rowKeys(), ['group:rg-third', 'group:rg-portishead', 'group:rg-dummy'])
+  }
+
+  console.log('\nthe page: Singles & EPs (2.1.79) - a second browse, mixed into the albums, its trouble its own')
+  {
+    reset()
+    ownedAnswers(LIBRARY)
+    const SOUR_G = group('rg-sour', 'Sour Times', '1994-08-01', { 'primary-type': 'Single' })
+    const GLORY_G = group('rg-glory', 'Glory Times', '1995-03-01', { 'primary-type': 'EP' })
+    const chip = (label) => find((node) => node.type === 'button' && byClass('app-chip')(node) && words(node) === label)[0]
+    const notes = () => classed('app-search-empty').map(words)
+    const busy = () => classed('app-artist-albums')[0].props['aria-busy']
+    const ALBUMS = ['group:rg-third', 'group:rg-portishead', 'group:rg-dummy']
+    const one = mount({ id: 'ar-portishead-singles' })
+    one.draw()
+    check('no chip before who they are is known', [!!chip('Studio only'), !!chip('Singles & EPs')], [false, false])
+    answer('artistAlbums', { ...PORTISHEAD_ARTIST, id: 'ar-portishead-singles' })
+    await one.settled()
+    answer('discography', DISCOGRAPHY)
+    await one.settled()
+    check('the switch beside Studio only, off to begin with - and MusicBrainz asked for albums alone',
+      [chip('Studio only').props['aria-pressed'], chip('Singles & EPs').props['aria-pressed'], asked('discography'), asked('singles'), rowKeys()],
+      [true, false, [[PORTISHEAD, true]], [], ALBUMS])
+    chip('Singles & EPs').props.onClick()
+    one.draw()
+    one.draw()
+    check('on: their singles and EPs asked for, Studio only as it stands - the rows on screen meanwhile, busy, a line saying what is out',
+      [asked('singles'), asked('discography').length, chip('Singles & EPs').props['aria-pressed'], rowKeys(), busy(), classed('app-asking-text').map(words)],
+      [[[PORTISHEAD, true, 'single,ep']], 1, true, ALBUMS, true, ['Loading their singles and EPs…']])
+    answer('singles', { 'release-groups': [SOUR_G, GLORY_G], truncated: false })
+    await one.settled()
+    check('...answered: mixed into the albums by year, each saying what it is, with its Get',
+      [rowKeys(), rowLines(), getChips(), busy()],
+      [['group:rg-third', 'group:rg-portishead', 'group:rg-glory', 'group:rg-dummy', 'group:rg-sour'],
+        ['2008 · not in your library', '1997 · in your library', '1995 · EP · not in your library', '1994 · in your library · 2 pressings', '1994 · Single · not in your library'],
+        ['Get Third', 'Get Glory Times', 'Get Sour Times'], false])
+    check('...Play plays what it played: the albums you have', asked('prefetch').map((each) => each[0]).sort(), ['nd-cd', 'nd-self'])
+
+    chip('Singles & EPs').props.onClick()
+    one.draw()
+    one.draw()
+    check('off: the albums alone again, nothing asked', [rowKeys(), asked('singles').length, asked('discography').length], [ALBUMS, 1, 1])
+    chip('Singles & EPs').props.onClick()
+    one.draw()
+    one.draw()
+    check('on again: from the session, MusicBrainz asked nothing', [rowKeys().length, asked('singles').length], [5, 1])
+
+    chip('Studio only').props.onClick()
+    one.draw()
+    one.draw()
+    check('Studio only off with the switch on: both lists asked again, the rows staying',
+      [asked('discography').slice(-1), asked('singles').slice(-1), rowKeys().length, busy()], [[[PORTISHEAD, false]], [[PORTISHEAD, false, 'single,ep']], 5, true])
+    answer('discography', { 'release-groups': [...DISCOGRAPHY['release-groups'], ROSELAND_G] })
+    await one.settled()
+    check('...the albums\' answer in, the singles\' out: drawn with the singles as they last were, and a line for what is still out',
+      [rowKeys().includes('group:rg-roseland'), rowKeys().includes('group:rg-sour'), classed('app-asking-text').map(words), busy()], [true, true, ['Loading their singles and EPs…'], true])
+    const { MusicBrainzUnavailable } = require(path.join(PAGE, 'api/http.js'))
+    answer('singles', new MusicBrainzUnavailable('MusicBrainz is unreachable right now'))
+    await one.settled()
+    const again = () => find((node) => node.type === 'button' && byClass('app-button')(node) && words(node) === 'Try again')
+    check('MusicBrainz away for the singles: said of them alone, with Try again - the albums untouched, the singles\' rows gone (they answered another question)',
+      [notes(), again().length, rowKeys()], [["Their singles and EPs can't be shown right now - try again in a few minutes."], 1, ['group:rg-third', 'group:rg-roseland', 'group:rg-portishead', 'group:rg-dummy']])
+    again()[0].props.onClick()
+    one.draw()
+    check('Try again asks for the singles and EPs alone', [asked('singles').length, asked('discography').length], [3, 2])
+    answer('singles', { 'release-groups': Array.from({ length: 3 }, (_, n) => group(`rg-s${n}`, `Single ${n}`, `200${n}`, { 'primary-type': 'Single' })), truncated: true })
+    await one.settled()
+    check('a list cut at 500 says so for itself', [notes(), rowKeys().length], [['Showing their first 500 singles and EPs.'], 7])
+
+    const back = mount({ id: 'ar-portishead-singles' })
+    back.draw()
+    check('the page come back to: the switch as it was left, its rows on the first frame, nothing asked',
+      [chip('Singles & EPs').props['aria-pressed'], rowKeys().length, asked('singles').length], [true, 7, 3])
+
+    reset()
+    ownedAnswers(LIBRARY)
+    const none = mount({ id: 'ar-portishead-nosingles' })
+    none.draw()
+    answer('artistAlbums', { ...PORTISHEAD_ARTIST, id: 'ar-portishead-nosingles' })
+    await none.settled()
+    answer('discography', DISCOGRAPHY)
+    await none.settled()
+    chip('Singles & EPs').props.onClick()
+    none.draw()
+    none.draw()
+    answer('singles', { 'release-groups': [] })
+    await none.settled()
+    check('no single or EP of theirs: said, so the switch isn\'t taken for broken - the albums as they were',
+      [notes(), rowKeys()], [['No singles or EPs found - turn off Studio only to see them all.'], ALBUMS])
+
+    //? (review) the switch turned off while its answer is out, Studio only toggled, then on: nothing of the old
+    //? question is shown, its late answer draws nothing, and the new question is asked - no line left for ever
+    reset()
+    ownedAnswers(LIBRARY)
+    const flip = mount({ id: 'ar-portishead-flip' })
+    flip.draw()
+    answer('artistAlbums', { ...PORTISHEAD_ARTIST, id: 'ar-portishead-flip' })
+    await flip.settled()
+    answer('discography', DISCOGRAPHY)
+    await flip.settled()
+    chip('Singles & EPs').props.onClick()
+    flip.draw()
+    flip.draw()
+    chip('Singles & EPs').props.onClick()
+    flip.draw()
+    flip.draw()
+    check('off while its answer is out: no line, not busy, the albums alone', [classed('app-asking-text').map(words), busy(), rowKeys()], [[], false, ALBUMS])
+    answer('singles', { 'release-groups': [SOUR_G] })
+    await flip.settled()
+    check('...its late answer draws nothing', [rowKeys(), notes()], [ALBUMS, []])
+    chip('Studio only').props.onClick()
+    flip.draw()
+    flip.draw()
+    answer('discography', DISCOGRAPHY)
+    await flip.settled()
+    chip('Singles & EPs').props.onClick()
+    const first = flip.drawOnly()
+    check('Studio only toggled, then on again: on the frame before the new question is asked, no word of the old one', [classed('app-asking-text').map(words), notes(), busy()], [[], [], false])
+    first.commit()
+    flip.draw()
+    check('...the new question asked (the answer called off was never kept), its line shown', [asked('singles').slice(-1), asked('singles').length, classed('app-asking-text').map(words)],
+      [[[PORTISHEAD, false, 'single,ep']], 2, ['Loading their singles and EPs…']])
+    //? MusicBrainz breaking off part way: the route's 200 with a `problem` is not their singles and EPs
+    answer('singles', { 'release-groups': [SOUR_G], problem: 'the request failed' })
+    await flip.settled()
+    check('a list MusicBrainz broke off is never drawn as theirs: said, with Try again',
+      [rowKeys(), notes(), again().length], [ALBUMS, ["Their singles and EPs can't be shown right now - try again in a few minutes."], 1])
+
+    //? (review) a page come back to with the switch on and its answer not kept (it failed): the albums at once
+    const kept = mount({ id: 'ar-portishead-flip' })
+    kept.draw()
+    check('come back to with the singles\' answer not kept: the albums on the first frame, never held back for it',
+      [chip('Singles & EPs').props['aria-pressed'], rowKeys()], [true, ALBUMS])
   }
 
   console.log('\nthe page: a few albums asked for at a time')

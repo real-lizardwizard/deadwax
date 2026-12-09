@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 
 import { MusicBrainzUnavailable } from '../api/http'
 import { fetchArtist } from '../api/library'
-import { getArtistFacts, getDiscography, getReleaseGroup } from '../api/musicbrainz'
+import { getArtistFacts, getDiscography, getReleaseGroup, type DiscographyKinds } from '../api/musicbrainz'
 import { navidromeAlbumFor } from '../api/store'
 import type { ArtistFacts, ArtistSummary, ReleaseGroup, ReleaseGroupResponse } from '../api/types'
 import {
@@ -10,10 +10,11 @@ import {
   type LibraryFacts,
 } from '../lib/artistManage'
 import {
-  MB_PREFIX, artistMbid, artistRef, artistRows, factsLine, inTurns, libraryArtistFor, playOrder, playsLine, rowLine, type ArtistRow,
+  MB_PREFIX, SINGLES_AND_EPS, artistMbid, artistRef, artistRows, factsLine, inTurns, libraryArtistFor, noSinglesFound, nothingFound, playOrder, playsLine,
+  rowLine, type ArtistRow,
 } from '../lib/artistPage'
 import { artistArtUrl } from '../lib/format'
-import { isAbort, latestOnly } from '../lib/latest'
+import { isAbort, latestOnly, type Latest } from '../lib/latest'
 import { foldName } from '../lib/owned'
 import { GET_OFF, artistManaging, gets } from '../lib/permissions'
 import { pinOf, type ArtistPinTarget } from '../lib/pins'
@@ -54,14 +55,18 @@ type Library =
   //? (2.0.4) the error itself, said by errorNote (app/ErrorNote.tsx) in a listener's words
   | { state: 'failed'; error: unknown }
 
-/** MusicBrainz's albums for the artist: the last answer stays on screen while another is asked for
- *  (`of` says which question it answered - "<mbid>|<studio only>"), so nothing under a finger moves
+/** MusicBrainz's albums for the artist - and (2.1.79) their singles and EPs, a second one of these: the last
+ *  answer stays on screen while another is asked for (`of` says which question it answered -
+ *  "<mbid>|<studio only>", the singles' with "|single,ep" after it), so nothing under a finger moves
  *  until the new one lands. */
 interface Discography {
   state: 'idle' | 'asking' | 'done' | 'failed'
   groups: ReleaseGroup[] | null
   truncated: boolean
   of: string | null
+  /** (2.1.79) the question last asked - what `state` is the state OF: the page reads a state as now's only while
+   *  this is the question it would ask now, so another question's words are never shown for a frame */
+  asked?: string | null
   message?: string
   /** (2.0.4) the error itself, when one was thrown - said by errorNote (app/ErrorNote.tsx) */
   error?: unknown
@@ -78,6 +83,9 @@ export const ARTIST_GONE = "This artist isn't here any more - their albums may h
 /** How long the albums wait for the library and MusicBrainz to answer before they are drawn with
  *  what has - as Search waits for the library (OWNED_WAIT_MS), so a row isn't drawn and moved. */
 export const ROWS_WAIT_MS = 1500
+
+/** (2.1.79) What the Singles & EPs switch asks MusicBrainz's browse for, beside the albums. */
+const SINGLES_KINDS: DiscographyKinds = 'single,ep'
 
 /** How many of the albums Play plays have their songs asked for at once. */
 export const PREFETCH_AT_ONCE = 4
@@ -115,7 +123,9 @@ interface KeptArtist {
   library: ArtistWithAlbums | null | undefined
   facts: { mbid: string; facts: ArtistFacts } | null
   studioOnly: boolean
-  /** complete answers only, by "<mbid>|<studio only>" */
+  /** (2.1.79) the Singles & EPs switch: off to begin with, kept as Studio only is - for the session */
+  singles: boolean
+  /** complete answers only, by "<mbid>|<studio only>" - their singles and EPs' by that and "|single,ep" */
   discography: Map<string, { groups: ReleaseGroup[]; truncated: boolean }>
   /** the library's word on each of their names (2.0.0-player.45) */
   summaries: Summaries | null
@@ -135,7 +145,7 @@ export function forgetKeptArtist(id: string): void {
 
 /** The session's copy of an artist's page, as the newest - made empty the first time. */
 function keptArtist(id: string): KeptArtist {
-  const entry = keptArtists.get(id) ?? { foundId: null, library: undefined, facts: null, studioOnly: true, discography: new Map(), summaries: null, chosen: null, version: 0 }
+  const entry = keptArtists.get(id) ?? { foundId: null, library: undefined, facts: null, studioOnly: true, singles: false, discography: new Map(), summaries: null, chosen: null, version: 0 }
   keptArtists.delete(id)
   keptArtists.set(id, entry)
   while (keptArtists.size > ARTISTS_KEPT) {
@@ -189,6 +199,8 @@ function keptArtist(id: string): KeptArtist {
  * the Sources sheet for the album's usual pressing, as Search's does. "Studio only" (on, as the
  * board has it) browses again leaving out live albums and compilations - never an album you have,
  * which is shown whatever it is.
+ * "Singles & EPs" (2.1.79, off to begin with) mixes MusicBrainz's singles and EPs of theirs into the same list - a
+ * second browse with its own wait, trouble and cut, said under the albums' (notes/app-artists-pins.md).
  *
  * AS THE MAIN PAGE HAD IT (2.0.0-player.45; lib/artistManage.ts): under the albums, once they are
  * drawn and MusicBrainz and the library have answered (or ABOUT_WAIT_MS), in one go - "In your
@@ -291,6 +303,8 @@ export function ArtistPage({
   //? Try again on an artist opened from MusicBrainz whose look in the library failed
   const [finds, setFinds] = useState(0)
   const [studioOnly, setStudioOnly] = useState(kept.studioOnly)
+  //? (2.1.79) Singles & EPs: their singles and EPs mixed into the albums - a second browse, asked only while on
+  const [singles, setSingles] = useState(kept.singles)
   //? who they are, chosen with "Which artist is this?" - used only when nothing else says (2.0.0-player.45)
   const [chosen, setChosen] = useState<ChosenArtist | null>(kept.chosen)
 
@@ -299,6 +313,7 @@ export function ArtistPage({
   const said = ref.mbid ?? artistMbid(artist, held, owned?.index ?? null)
   const mbid = said ?? chosen?.mbid ?? null
   const discKey = mbid ? `${mbid}|${studioOnly}` : null
+  const moreKey = mbid ? `${mbid}|${studioOnly}|${SINGLES_KINDS}` : null
 
   //? who they are, as MusicBrainz last answered - with the id it answered for: another artist chosen,
   //? the last one's facts are never shown as theirs (review, 2.0.0-player.45)
@@ -334,6 +349,11 @@ export function ArtistPage({
     const found = discKey ? kept.discography.get(discKey) : undefined
     return found ? { state: 'done', groups: found.groups, truncated: found.truncated, of: discKey } : { state: 'idle', groups: null, truncated: false, of: null }
   })
+  //? their singles and EPs, as MusicBrainz last answered - the session's on the first frame when the switch was left on
+  const [more, setMore] = useState<Discography>(() => {
+    const found = singles && moreKey ? kept.discography.get(moreKey) : undefined
+    return found ? { state: 'done', groups: found.groups, truncated: found.truncated, of: moreKey, asked: moreKey } : { state: 'idle', groups: null, truncated: false, of: null }
+  })
   const [ready, setReady] = useState<ReadonlyMap<string, AlbumWithSongs>>(new Map())
   const [unsent, setUnsent] = useState<ReadonlySet<string>>(new Set())
   //? Try again after Navidrome didn't send an album's songs: asks for those again
@@ -347,6 +367,7 @@ export function ArtistPage({
   const libraryRequests = useMemo(latestOnly, [])
   const factsRequests = useMemo(latestOnly, [])
   const discRequests = useMemo(latestOnly, [])
+  const moreRequests = useMemo(latestOnly, [])
   const prefetches = useMemo(latestOnly, [])
   const openRequests = useMemo(latestOnly, [])
   const getRequests = useMemo(latestOnly, [])
@@ -526,26 +547,26 @@ export function ArtistPage({
     setSummaryAsks((count) => count + 1)
   }, [refresh])
 
-  /** MusicBrainz's albums for the artist - the session's when it has them, else asked, the last
-   *  answer staying on screen meanwhile (Studio only toggled, Try again). */
-  function browse(again = false) {
-    if (!mbid || !discKey) return
-    const key = discKey
+  /** One of MusicBrainz's two lists for the artist - their albums, or (2.1.79) their singles and EPs - the
+   *  session's when it has it, else asked, the last answer staying on screen meanwhile (Studio only toggled,
+   *  Try again). Each list has its own requests and its own state: one's trouble is never the other's. */
+  function ask(kinds: DiscographyKinds, key: string | null, requests: Latest, set: (update: (before: Discography) => Discography) => void, again: boolean) {
+    if (!mbid || !key) return
     const found = again ? undefined : kept.discography.get(key)
     if (found) {
-      discRequests.supersede()
-      setDiscography({ state: 'done', groups: found.groups, truncated: found.truncated, of: key })
+      requests.supersede()
+      set(() => ({ state: 'done', groups: found.groups, truncated: found.truncated, of: key, asked: key }))
       return
     }
-    const request = discRequests.begin()
-    setDiscography((before) => ({ ...before, state: 'asking' }))
+    const request = requests.begin()
+    set((before) => ({ ...before, state: 'asking', asked: key }))
     //? a failure keeps what was on screen only when it answered this same question
     const failed = (problem: string, unavailable: boolean, error?: unknown) =>
-      setDiscography((before) => ({
+      set((before) => ({
         state: 'failed', groups: before.of === key ? before.groups : null, truncated: before.of === key && before.truncated,
-        of: before.of === key ? key : null, message: problem, unavailable, ...(error === undefined ? {} : { error }),
+        of: before.of === key ? key : null, asked: key, message: problem, unavailable, ...(error === undefined ? {} : { error }),
       }))
-    getDiscography(mbid, studioOnly, request.signal).then(
+    getDiscography(mbid, studioOnly, request.signal, kinds).then(
       (answer) => {
         if (!request.current()) return
         //? a list MusicBrainz broke off is not the artist's albums: "not in your library" on half of
@@ -556,7 +577,7 @@ export function ArtistPage({
         }
         const groups = answer['release-groups'] ?? []
         kept.discography.set(key, { groups, truncated: !!answer.truncated })
-        setDiscography({ state: 'done', groups, truncated: !!answer.truncated, of: key })
+        set(() => ({ state: 'done', groups, truncated: !!answer.truncated, of: key, asked: key }))
       },
       (reason: unknown) => {
         if (!request.current() || isAbort(reason)) return
@@ -566,10 +587,19 @@ export function ArtistPage({
     )
   }
 
+  const browse = (again = false) => ask('album', discKey, discRequests, setDiscography, again)
+  const browseMore = (again = false) => ask(SINGLES_KINDS, moreKey, moreRequests, setMore, again)
+
   useEffect(() => {
     browse()
     return () => discRequests.supersede()
   }, [mbid, studioOnly])
+
+  //? their singles and EPs: asked only while the switch is on - off, nothing is asked and nothing is forgotten
+  useEffect(() => {
+    if (singles) browseMore()
+    return () => moreRequests.supersede()
+  }, [mbid, studioOnly, singles])
 
   const toggleStudio = () => {
     const on = !studioOnly
@@ -577,9 +607,18 @@ export function ArtistPage({
     setStudioOnly(on)
   }
 
+  const toggleSingles = () => {
+    const on = !singles
+    kept.singles = on
+    setSingles(on)
+  }
+
   const groups = discography.groups
+  //? their singles and EPs, the switch on - and only this artist's: another chosen ("Which artist is this?"), the
+  //? last one's are never mixed into theirs while the new answer is out
+  const moreGroups = singles && mbid && more.of?.startsWith(`${mbid}|`) ? more.groups : null
   const index = owned?.index ?? null
-  const rows = useMemo(() => artistRows(held, groups, index), [artist, groups, owned])
+  const rows = useMemo(() => artistRows(held, groups, index, moreGroups), [artist, groups, owned, moreGroups])
   const playing = playOrder(rows)
   const playKey = [...playing].sort().join('\n')
 
@@ -617,7 +656,7 @@ export function ArtistPage({
   }, [shown])
 
   useEffect(() => () => {
-    for (const requests of [findRequests, libraryRequests, factsRequests, discRequests, prefetches, openRequests, getRequests, summaryRequests]) requests.supersede()
+    for (const requests of [findRequests, libraryRequests, factsRequests, discRequests, moreRequests, prefetches, openRequests, getRequests, summaryRequests]) requests.supersede()
   }, [])
 
   //? every album answered - asked for only once the library has said which of Navidrome's albums
@@ -722,6 +761,12 @@ export function ArtistPage({
   if (waited || (libraryKnown && discKnown && ownedKnown)) rowsDrawn.current = true
   const drawRows = rowsDrawn.current
   const asking = discography.state === 'asking' || !drawRows
+  //? what their singles and EPs' browse says, read only as the answer to the question the page would ask now (the
+  //? switch on, this artist, Studio only as it stands): the words of another - the switch turned off, Studio only
+  //? toggled, then on again - are never shown for the frame before the new one is asked
+  const moreState = singles && !!mbid && more.asked === moreKey ? more.state : 'idle'
+  //? ...out: the rows on screen stay, busy, and a line of its own says so once the albums' has gone
+  const askingMore = moreState === 'asking'
 
   /* ===== as the main page had it (2.0.0-player.45): what the library holds, who they are, managing ===== */
 
@@ -1006,13 +1051,19 @@ export function ArtistPage({
             </div>
           )}
 
-          <section class="app-artist-albums" aria-labelledby="app-artist-albums-title" aria-busy={asking}>
+          <section class="app-artist-albums" aria-labelledby="app-artist-albums-title" aria-busy={asking || askingMore}>
             <div class="app-artist-albums-head">
               <h2 id="app-artist-albums-title" class="app-section-title app-artist-albums-title">Albums</h2>
               {mbid && (
-                <button type="button" class={`app-chip${studioOnly ? ' is-on' : ''}`} aria-pressed={studioOnly} onClick={toggleStudio}>
-                  Studio only
-                </button>
+                <div class="app-artist-albums-chips">
+                  <button type="button" class={`app-chip${studioOnly ? ' is-on' : ''}`} aria-pressed={studioOnly} onClick={toggleStudio}>
+                    Studio only
+                  </button>
+                  {/* (2.1.79) their singles and EPs, mixed into the albums by year - off to begin with */}
+                  <button type="button" class={`app-chip${singles ? ' is-on' : ''}`} aria-pressed={singles} onClick={toggleSingles}>
+                    {SINGLES_AND_EPS}
+                  </button>
+                </div>
               )}
             </div>
 
@@ -1100,8 +1151,34 @@ export function ArtistPage({
                 )}
               </div>
             ) : discography.state === 'done' && !rows.length ? (
-              <p class="app-search-empty">{studioOnly ? 'No studio albums found - turn off Studio only to see them all.' : 'No other albums found.'}</p>
+              <p class="app-search-empty">{nothingFound(studioOnly, moreState === 'done')}</p>
             ) : null}
+
+            {/* (2.1.79) their singles and EPs' own word, under the albums': its wait, its trouble and its cut at
+                500 are said for itself - the albums' answer is never called into question by this one's */}
+            {drawRows && (askingMore ? !asking && (
+              <div class="app-asking" role="status">
+                <span class="app-sweep" aria-hidden="true" />
+                <span class="app-asking-text">Loading their singles and EPs…</span>
+              </div>
+            ) : moreState === 'failed' ? (
+              <div class="app-search-problem">
+                {more.unavailable ? (
+                  <p class="app-search-empty">
+                    Their singles and EPs can't be shown right now - try again in a few minutes.
+                  </p>
+                ) : (
+                  errorNote(more.error ?? new Error(more.message ?? ''), { class: 'app-search-empty', retry: true })
+                )}
+                <button type="button" class="app-button" onClick={() => browseMore(true)}>
+                  Try again
+                </button>
+              </div>
+            ) : moreState === 'done' && more.truncated ? (
+              <p class="app-search-empty">Showing their first 500 singles and EPs.</p>
+            ) : moreState === 'done' && !more.groups?.length && rows.length > 0 ? (
+              <p class="app-search-empty">{noSinglesFound(studioOnly)}</p>
+            ) : null)}
           </section>
 
           {/* (2.0.0-player.45) what the library holds of them, who they are, their line-up - under the

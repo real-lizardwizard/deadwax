@@ -1373,9 +1373,19 @@ console.log('\nArtists and the id bridge: Play from the tap with every album in 
     [true, true, 2, true, true])
   check('...their songs asked for KEPT as the albums are known, a few at a time, only the newest set kept',
     /const request = prefetches\.begin\(\)\s*inTurns\(wanted, PREFETCH_AT_ONCE, \(album\) => prefetchAlbum\(album, true\)\.then\(\s*\(answer\) => \{\s*if \(request\.current\(\)\) setReady[\s\S]*?\(\) => request\.current\(\)\)/.test(page), true)
-  const begins = ['findRequests', 'libraryRequests', 'factsRequests', 'discRequests', 'prefetches', 'openRequests', 'getRequests']
+  const begins = ['findRequests', 'libraryRequests', 'factsRequests', 'prefetches', 'openRequests', 'getRequests']
   check('every fetch on the page through a latestOnly() of its own', begins.map((name) =>
     new RegExp(`const ${name} = useMemo\\(latestOnly, \\[\\]\\)`).test(page) && new RegExp(`${name}\\.begin\\(\\)`).test(page)), begins.map(() => true))
+  //? (2.1.79) MusicBrainz's two lists - their albums, their singles and EPs - are asked by one ask(), each handed a
+  //? latestOnly() of its own: the one begun is the one its answer is checked against, and nothing else asks the browse
+  const ask = /function ask\(kinds: DiscographyKinds, key: string \| null, requests: Latest,[\s\S]*?\n  \}\n/.exec(page)?.[0] ?? ''
+  check('...MusicBrainz\'s two lists too: one ask(), handed each list\'s own latestOnly()',
+    [['discRequests', 'moreRequests'].map((name) => new RegExp(`const ${name} = useMemo\\(latestOnly, \\[\\]\\)`).test(page)),
+      /const browse = \(again = false\) => ask\('album', discKey, discRequests, setDiscography, again\)/.test(page),
+      /const browseMore = \(again = false\) => ask\(SINGLES_KINDS, moreKey, moreRequests, setMore, again\)/.test(page),
+      /const request = requests\.begin\(\)/.test(ask), (ask.match(/if \(!request\.current\(\)/g) ?? []).length,
+      /getDiscography\(mbid, studioOnly, request\.signal, kinds\)/.test(ask), (page.match(/getDiscography\(/g) ?? []).length],
+    [[true, true], true, true, true, 2, true, 1])
   check('a row\'s Get and a row\'s bridge: the opener taken in the tap, both lookups called off when the page stops being what shows - and a late answer opens nothing',
     [/const opener = takeOpener\(event\)\s*const request = getRequests\.begin\(\)/.test(page),
       /if \(!shown\) \{\s*getRequests\.supersede\(\)\s*setResolving\(null\)\s*openRequests\.supersede\(\)\s*setOpening\(null\)/.test(page),

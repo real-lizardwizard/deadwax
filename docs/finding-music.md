@@ -22,7 +22,7 @@ tracklist as a table, with a **Compared with the usual** column whenever any pre
 
 An artist's name opens [their page](player.md#artist-pages): their albums as MusicBrainz lists them,
 every one, newest first, with what you have marked and a **Get** on the rest - **Studio only** narrows
-it to their studio albums and EPs.
+it to their studio albums, and **Singles & EPs** adds their singles and EPs to the same list.
 
 ![Dance Gavin Dance's page: their albums from MusicBrainz](../assets/images/discography.png)
 

@@ -26,6 +26,16 @@
  * Navidrome album no folder ties to a group is claimed by a group of its exact title, the only one
  * of that title. In order of year, newest first (2.0.12; it was oldest first), the undated last; then by title.
  *
+ * SINGLES AND EPS (2.1.79, James: "a toggle for singles as well", "Mixed into Albums"): with the page's Singles &
+ * EPs switch on, MusicBrainz's singles and EPs of theirs (`more`, a second browse) are rows of the same list, by the
+ * same order, each saying what it is ("Single", "EP") where a live album says "Live album". One you hold - a row of
+ * its own until then, as it has always been - is claimed by its MusicBrainz row: under the same key (`group:<id>`)
+ * when its folder says which group it is, and by name otherwise (its key then becomes the group's, at the tap that
+ * turned the switch on). A name claims for a single or an EP only when the albums have answered, no ALBUM in their
+ * answer has that title, and one single or EP alone does: so an untagged rip of an album stays the album's when its
+ * title track's single joins the list. (An album Studio only or the cut at 500 left out of the albums' answer isn't
+ * there to say so - the one case a single's name can still take an untagged album of the same title.)
+ *
  * Albums Navidrome has that no MusicBrainz row claims - every one of them while MusicBrainz hasn't
  * answered, or can't - are ONE row per album the library's folders say they are (their release
  * group), keyed as MusicBrainz's row for it would be (`group:<id>`): so its answer landing neither
@@ -219,6 +229,8 @@ function editionsOf(folders: readonly OwnedAlbum[], albums: readonly HeldAlbumFi
  */
 export function artistRows(
   held: readonly HeldAlbumFields[], groups: readonly ReleaseGroup[] | null, index: OwnedIndex | null,
+  /** (2.1.79) their singles and EPs, the Singles & EPs switch on and answered - null otherwise */
+  more: readonly ReleaseGroup[] | null = null,
 ): ArtistRow[] {
   const byRelease = new Map<string, HeldAlbumFields>()
   for (const album of held) {
@@ -240,9 +252,17 @@ export function artistRows(
   //? the titles more than one group shares: a name can't say which of them an untagged album is
   const titles = new Map<string, number>()
   for (const group of groups ?? []) titles.set(foldName(group.title), (titles.get(foldName(group.title)) ?? 0) + 1)
+  //? (2.1.79) ...and among the singles and EPs: a name claims for one of them only when the albums' answer is in
+  //? and no album has the title - with the albums out or failed, a name can't say an untagged "Thriller" is the single
+  const moreTitles = new Map<string, number>()
+  for (const group of more ?? []) moreTitles.set(foldName(group.title), (moreTitles.get(foldName(group.title)) ?? 0) + 1)
+  const albumGroups = new Set(groups ?? [])
+  const claimsByName = (group: ReleaseGroup, title: string): boolean =>
+    albumGroups.has(group) ? titles.get(title) === 1 : groups !== null && !titles.has(title) && moreTitles.get(title) === 1
 
   const seen = new Set<string>()
-  for (const group of groups ?? []) {
+  //? one walk over both answers: which comes first changes nothing (a name's claim is claimsByName's, either way)
+  for (const group of [...(groups ?? []), ...(more ?? [])]) {
     if (!group.id || seen.has(group.id)) continue
     seen.add(group.id)
     const { holding, releases, albums } = holdingOf(group.id)
@@ -250,7 +270,7 @@ export function artistRows(
     //? folder carries no group id (an .m4a deadwax filed: Easy MP4 has no key for it) - claimed by
     //? the one group of its exact title
     const title = foldName(group.title)
-    if (title && titles.get(title) === 1) {
+    if (title && claimsByName(group, title)) {
       const named = held.filter((album) =>
         !claimed.has(album.id) && !albums.includes(album) && foldName(album.name) === title && !knownGroup(index, album.musicBrainzId))
       //? oldest first, as the library's copies are: before /library/owned answers, Navidrome's CD of
@@ -336,6 +356,22 @@ export function rowLine(row: Pick<ArtistRow, 'year' | 'held' | 'editions' | 'kin
     //? (2.0.6, UX batch 3) "pressings", the app's one word for them (it said "2 editions")
     row.held && row.editions > 1 ? `${row.editions} pressings` : null,
   ].filter(Boolean).join(' · ')
+}
+
+/** The switch beside Studio only (2.1.79): MusicBrainz's singles and EPs of theirs, mixed into the albums. */
+export const SINGLES_AND_EPS = 'Singles & EPs'
+
+/** The list with nothing in it, MusicBrainz having answered: what wasn't found, and - with Studio only on - that
+ *  turning it off shows the rest. `singles`: the Singles & EPs switch on and its browse answered too. */
+export function nothingFound(studioOnly: boolean, singles: boolean): string {
+  if (studioOnly) return `No studio ${singles ? 'albums, singles or EPs' : 'albums'} found - turn off Studio only to see them all.`
+  return singles ? 'No other albums, singles or EPs found.' : 'No other albums found.'
+}
+
+/** The Singles & EPs switch on, the list not empty, and MusicBrainz has no single or EP of theirs to add: said,
+ *  so a switch that changed nothing isn't taken for one that didn't work. */
+export function noSinglesFound(studioOnly: boolean): string {
+  return studioOnly ? 'No singles or EPs found - turn off Studio only to see them all.' : 'No singles or EPs found.'
 }
 
 /** What Play and Shuffle play: one album of each row you have, in the page's order. */
