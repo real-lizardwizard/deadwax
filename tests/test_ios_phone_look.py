@@ -806,7 +806,8 @@ FIXED = {
     "Phone/PhoneTop.swift": ["width: face, height: tall", "width: target, height: target"],
     #? (R1c) the chosen one's 2 pt accent line - a mark, drawn at its size whatever the text's - and a chip's dot, grown
     #? with the text by its own @ScaledMetric
-    "Phone/PhoneStrip.swift": ["height: CGFloat(DWFlat.chosenLine)"],
+    #? (A2) and the hairline before a switch (an artist's Singles & EPs), 18 tall as iArtistFind draws it - a mark too
+    "Phone/PhoneStrip.swift": ["height: Self.toggleRule", "height: CGFloat(DWFlat.chosenLine)"],
     "Look/DWSegmented.swift": ["height: CGFloat(DWFlat.chosenLine)"],
     "Look/DWChip.swift": ["width: dot, height: dot"],
     #? (R8) a meter: its fill's width the share of its track, and its height DWLook's - on the phone grown with the text
@@ -934,7 +935,9 @@ def test_the_phones_pieces_read_and_grow_as_the_plan_says():
     files = {name: bare(text) for name, text in look_and_phone().items()}
     strip = files["Phone/PhoneStrip.swift"]
     # the strip: a tab bar of tabs, the shown one selected; scrolled sideways when it won't fit, never wrapped
-    assert ".accessibilityAddTraits(.isTabBar)" in strip and ".accessibilityAddTraits(on ? .isSelected : [])" in strip
+    #? (A2) a switch after the tabs a toggle to VoiceOver (tests/test_ios_artist_singles.py)
+    assert ".accessibilityAddTraits(.isTabBar)" in strip and (
+        ".accessibilityAddTraits(toggle ? (on ? [.isToggle, .isSelected] : .isToggle) : on ? .isSelected : [])") in strip
     flat = re.sub(r"\s+", " ", strip)
     assert ("ViewThatFits(in: .horizontal) { row ScrollViewReader { (proxy: ScrollViewProxy) in "
             "ScrollView(.horizontal, showsIndicators: false) { row }") in flat and ".lineLimit(1)" in strip
@@ -1323,7 +1326,8 @@ FLAT_DRAWS = {
     "Phone/PhoneFoot.swift": ["background: DWPalette.footFace", "DWRule: DWPalette.footEdge"],
     # the hairline over the mini player, and its seek line's played part (the scrubber, unchanged)
     "Phone/PhoneMini.swift": ["DWRule: DWPalette.miniEdge", "fill: DWPalette.seekFill"],
-    "Phone/PhoneStrip.swift": ["DWRule: DWPalette.stripRule", "fill: DWPalette.acc"],
+    #? (A2) the hairline before a switch in the rows' rule's colour, between the strip's own and the chosen line
+    "Phone/PhoneStrip.swift": ["DWRule: DWPalette.stripRule", "DWRule: DWPalette.rowRule", "fill: DWPalette.acc"],
     # the switch, unchanged: on in the app's purple, off sunken, its knob
     "Phone/PhoneSwitch.swift": ["fill: DWPalette.switchFace, DWPalette.switchShade", "strokeBorder: DWPalette.switchEdge",
                                 "fill: DWPalette.switchOffFace, DWPalette.switchShade",

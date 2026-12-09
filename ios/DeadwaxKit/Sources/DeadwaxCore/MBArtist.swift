@@ -131,6 +131,8 @@ public enum MBArtistPage {
         public let releases: [String]
         /// What MusicBrainz calls it, when it isn't a plain album: "Live album", "Compilation".
         public let kind: String?
+        /// (A2) One of their singles and EPs (the Singles & EPs switch's browse), not of their albums.
+        public internal(set) var single = false
 
         public var id: String { key }
     }
@@ -145,17 +147,220 @@ public enum MBArtistPage {
     public static let truncated = "Showing their first 500 albums."
     public static let offline = "Their albums show once deadwax is back."
 
-    /// No row to draw: with Studio only on, how to see the rest.
-    public static func none(studio: Bool) -> String {
-        studio ? "No studio albums found - turn off Studio only to see them all." : "No other albums found."
+    /// No row to draw (`nothingFound`): with Studio only on, how to see the rest - (A2) and with the Singles & EPs
+    /// switch on and its answer in (`singles`), that none of those either.
+    public static func none(studio: Bool, singles: Bool = false) -> String {
+        if studio {
+            return "No studio \(singles ? "albums, singles or EPs" : "albums") found - turn off Studio only to see them all."
+        }
+        return singles ? "No other albums, singles or EPs found." : "No other albums found."
     }
 
-    /// The rows (`artistRows([], groups, index)`): each group once, newest year first (the undated last), then by its
+    // MARK: their singles and EPs (A2 - the web's 2.1.79, notes/ios.md "Singles & EPs on the artist page (A2)")
+
+    /// The switch beside Studio only (`SINGLES_AND_EPS`): their singles and EPs, mixed into the albums.
+    public static let singlesAndEPs = "Singles & EPs"
+    /// Its own words under the albums': asking, MusicBrainz's trouble (with Try again, asking the singles alone), the
+    /// cut at 500 - and, the list not empty, none to add (`noSinglesFound`).
+    public static let loadingSingles = "Loading their singles and EPs\u{2026}"
+    public static let singlesAway = "Their singles and EPs can't be shown right now - try again in a few minutes."
+    public static let singlesTruncated = "Showing their first 500 singles and EPs."
+
+    public static func noSingles(studio: Bool) -> String {
+        studio ? "No singles or EPs found - turn off Studio only to see them all." : "No singles or EPs found."
+    }
+
+    /// Which list a browse asks for (getDiscography's `kinds`): their albums, or their singles and EPs - two browses,
+    /// so each has its own cut at 500 and its own trouble, and the switch turned off costs nothing.
+    public enum Kinds: String, Sendable, CaseIterable {
+        case albums = "album"
+        case singles = "single,ep"
+    }
+
+    /// The question an answer is kept under, as the web keys it: `<mbid>|<studio only>` for their albums,
+    /// `<mbid>|<studio only>|single,ep` for their singles and EPs - Studio only in both, so neither is the other's.
+    public static func key(_ mbid: String, studio: Bool, kinds: Kinds = .albums) -> String {
+        kinds == .albums ? "\(mbid)|\(studio)" : "\(mbid)|\(studio)|\(kinds.rawValue)"
+    }
+
+    /// One answer of a list, as the session keeps it: the groups, and whether MusicBrainz's list was cut at 500.
+    public struct Answer: Sendable, Equatable {
+        public let groups: [ReleaseGroup]
+        public let truncated: Bool
+
+        public init(groups: [ReleaseGroup], truncated: Bool) {
+            self.groups = groups
+            self.truncated = truncated
+        }
+    }
+
+    /// One of the page's two lists - their albums, or their singles and EPs - as the page holds it (the web's
+    /// `Discography` state, one per list): the answer drawn and the question it answers, whether it is being asked, and
+    /// its trouble. Each list is its own: one's trouble, asking and cut are never the other's - so an older deadwax
+    /// (before 2.1.79), whose browse MusicBrainz refuses the singles' question for, is the singles' own trouble and the
+    /// albums stay as they are. Only the newest ask lands (latest-only); a failure keeps what was drawn only when it
+    /// answered the same question.
+    public struct List: Sendable {
+        /// MusicBrainz away or its list broken off (`away`, `singlesAway`), or another failure (its words, through
+        /// ErrorWords).
+        public enum Trouble: Sendable {
+            case unavailable
+            case failed(any Error)
+        }
+
+        public private(set) var answer: Answer?
+        /// The question `answer` answers.
+        public private(set) var key: String?
+        /// The question last asked (or taken from the session): `asking` and `trouble` are its - the web's `asked`.
+        public private(set) var asked: String?
+        public private(set) var asking = false
+        public private(set) var trouble: Trouble?
+        private var asks = 0
+
+        public init() {}
+
+        /// The answer for `key`, the question asked now - nil while it isn't in hand.
+        public func shown(_ key: String) -> Answer? { self.key == key ? answer : nil }
+
+        /// What the list says for `key`, the question asked now (the web's `moreState`): another's asking or trouble -
+        /// the switch turned off, Studio only toggled, then on again - is never said for it.
+        public func state(_ key: String) -> State {
+            guard asked == key else { return .idle }
+            if asking { return .asking }
+            if trouble != nil { return .failed }
+            return self.key == key ? .done : .idle
+        }
+
+        public enum State: Sendable, Equatable {
+            case idle, asking, failed, done
+        }
+
+        /// The session's answer drawn at once - any ask out let go.
+        public mutating func kept(_ answer: Answer, key: String) {
+            asks += 1
+            self.answer = answer
+            self.key = key
+            asked = key
+            asking = false
+            trouble = nil
+        }
+
+        /// No MusicBrainz id to ask by: nothing of theirs to list.
+        public mutating func none(key: String) {
+            answer = Answer(groups: [], truncated: false)
+            self.key = key
+            asked = key
+        }
+
+        /// An ask for `key` begun: its number, which only the newest answer carries.
+        public mutating func begin(_ key: String) -> Int {
+            asks += 1
+            asked = key
+            asking = true
+            trouble = nil
+            return asks
+        }
+
+        /// The ask out let go (the switch turned off): its answer, coming, lands nowhere.
+        public mutating func letGo() {
+            asks += 1
+            asking = false
+        }
+
+        /// Ask `ask`'s answer for `key`: drawn, and handed back to be kept - nil for an older ask's, or a list
+        /// MusicBrainz broke off part way (`problem`), which is its trouble: "not in your library" on half of them would
+        /// be a claim made of half an answer.
+        public mutating func answered(_ ask: Int, _ found: DiscographyAnswer, key: String) -> Answer? {
+            guard ask == asks else { return nil }
+            asking = false
+            guard !found.brokenOff else {
+                fail(.unavailable, key: key)
+                return nil
+            }
+            let answer = Answer(groups: found.releaseGroups, truncated: found.truncated)
+            self.answer = answer
+            self.key = key
+            return answer
+        }
+
+        /// Ask `ask` failed: MusicBrainz away (the route's 503) said as the page says it, anything else in a listener's
+        /// words; a cancelled ask, or an older one's, says nothing.
+        public mutating func failed(_ ask: Int, _ error: any Error, key: String) {
+            guard ask == asks, !APIFailure.isCancellation(error) else { return }
+            asking = false
+            fail((error as? APIFailure)?.status == 503 ? .unavailable : .failed(error), key: key)
+        }
+
+        /// A failure keeps what was on screen only when it answered this same question.
+        private mutating func fail(_ why: Trouble, key: String) {
+            if self.key != key {
+                answer = nil
+                self.key = nil
+            }
+            trouble = why
+        }
+    }
+
+    /// What the session keeps of MusicBrainz artists' pages (ArtistPage.tsx's kept entries, `ARTISTS_KEPT` of them):
+    /// who each is, each list's answer by its question, and the two switches as each page left them - Studio only on
+    /// and (A2) Singles & EPs off to begin with, for every artist. The oldest artist let go, all of it, past `kept`.
+    public struct Session: Sendable {
+        public private(set) var facts: [String: MBArtistFacts] = [:]
+        public private(set) var answers: [String: Answer] = [:]
+        private var studio: [String: Bool] = [:]
+        private var singles: [String: Bool] = [:]
+        private var order: [String] = []
+
+        public init() {}
+
+        public func studioOnly(_ mbid: String) -> Bool { studio[mbid] ?? true }
+        public func singlesOn(_ mbid: String) -> Bool { singles[mbid] ?? false }
+
+        public mutating func keep(facts found: MBArtistFacts, for mbid: String) {
+            facts[mbid] = found
+            touched(mbid)
+        }
+
+        public mutating func keep(_ answer: Answer, key: String, for mbid: String) {
+            answers[key] = answer
+            touched(mbid)
+        }
+
+        public mutating func keep(studio on: Bool, for mbid: String) {
+            studio[mbid] = on
+            touched(mbid)
+        }
+
+        public mutating func keep(singles on: Bool, for mbid: String) {
+            singles[mbid] = on
+            touched(mbid)
+        }
+
+        /// `mbid` the newest - the oldest artist let go past `kept`.
+        private mutating func touched(_ mbid: String) {
+            order.removeAll { $0 == mbid }
+            order.append(mbid)
+            while order.count > MBArtistPage.kept {
+                let gone = order.removeFirst()
+                facts[gone] = nil
+                studio[gone] = nil
+                singles[gone] = nil
+                for on in [true, false] {
+                    for kinds in Kinds.allCases { answers[MBArtistPage.key(gone, studio: on, kinds: kinds)] = nil }
+                }
+            }
+        }
+    }
+
+    /// The rows (`artistRows([], groups, index, more)`): each group once - their albums', then (A2) their singles and
+    /// EPs' (`more`, the Singles & EPs switch on and answered) - newest year first (the undated last), then by its
     /// folded title, then by key.
-    public static func rows(_ groups: [ReleaseGroup], index: OwnedIndex?) -> [Row] {
+    public static func rows(_ groups: [ReleaseGroup], more: [ReleaseGroup]? = nil, index: OwnedIndex?) -> [Row] {
         var seen = Set<[UInt16]>()
         var rows: [Row] = []
-        for group in groups {
+        let listed = groups.map { (group: ReleaseGroup) -> (ReleaseGroup, Bool) in (group, false) }
+            + (more ?? []).map { (group: ReleaseGroup) -> (ReleaseGroup, Bool) in (group, true) }
+        for (group, single) in listed {
             if group.id.isEmpty || !seen.insert(Array(group.id.utf16)).inserted { continue }
             let holding = SearchAlbums.heldInOrder(OwnedIndex.forGroup(index, groupId: group.id).held)
             let releases = WebText.unique(holding.compactMap { MBID.of($0.releaseMbid) })
@@ -167,7 +372,7 @@ public enum MBArtistPage {
             rows.append(Row(key: "group:\(group.id)", title: group.title ?? "", year: SearchAlbums.year(group), group: group,
                             held: mine ? true : index != nil ? false : nil,
                             yours: mine ? holding.contains { $0.yours != false } : nil,
-                            editions: editions, releases: releases, kind: kind == "Album" ? nil : kind))
+                            editions: editions, releases: releases, kind: kind == "Album" ? nil : kind, single: single))
         }
         //? localeCompare: ICU's collation, as WebCollation approximates it
         let folded = rows.map { Fold.key($0.title) }

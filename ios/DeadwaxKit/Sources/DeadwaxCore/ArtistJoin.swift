@@ -41,6 +41,23 @@ public enum ArtistJoin {
             case .theirs(let row): return row.year
             }
         }
+
+        /// (A2) What MusicBrainz calls it, whole (groupKind - the Mac's Type: "Album", "Single", "Live album") - "" for
+        /// an album of yours none of its groups claims.
+        public var type: String {
+            switch self {
+            case .yours(let row): return row.type ?? ""
+            case .theirs(let row): return SearchAlbums.kind(row.group)
+            }
+        }
+
+        /// (A2) One of their singles and EPs (the Singles & EPs switch's list), or an album of yours one of them claims.
+        public var single: Bool {
+            switch self {
+            case .yours(let row): return row.single
+            case .theirs(let row): return row.single
+            }
+        }
     }
 
     // MARK: who they are on MusicBrainz
@@ -84,11 +101,22 @@ public enum ArtistJoin {
 
     // MARK: which of MusicBrainz's albums are yours
 
-    /// The groups an album of yours claims (artistRows' own claim, group by group in MusicBrainz's order, each once):
-    /// one whose folders' releases are an album Navidrome has of theirs, none claimed yet; and - only a group no other
-    /// in the list shares its folded title with - an album of that exact title that no folder ties to a group of its own
-    /// (no release id, or a folder carrying no group id).
-    static func claimed(_ albums: [Album], _ groups: [ReleaseGroup], index: OwnedIndex?) -> Set<FoldKey> {
+    /// The group claiming an album of yours, and whether it is one of their singles and EPs.
+    struct Claim: Equatable {
+        let group: ReleaseGroup
+        let single: Bool
+    }
+
+    /// Which group claims each album of yours, and the groups that claim one (artistRows' own claim, group by group -
+    /// their albums', then (A2) their singles and EPs' (`more`) - each once): one whose folders' releases are an album
+    /// Navidrome has of theirs, none claimed yet; and, by name, an album of that exact title no folder ties to a group
+    /// of its own (no release id, or a folder carrying no group id) - claimed by an album group only when no other of
+    /// the albums shares its folded title; (A2, the name rule) by a single or EP only when the albums' answer is in
+    /// (`groups` not nil), no album in it has the title, and no other single or EP does. So an untagged rip of an album
+    /// stays the album's when its title track's single joins the list, and with the albums out a single's name claims
+    /// nothing.
+    static func claims(_ albums: [Album], groups: [ReleaseGroup]?, more: [ReleaseGroup]? = nil,
+                       index: OwnedIndex?) -> (albums: [FoldKey: Claim], groups: Set<FoldKey>) {
         var byRelease: [FoldKey: Album] = [:]
         for album in albums {
             guard let release = MBID.of(album.musicBrainzId), byRelease[FoldKey(release)] == nil else { continue }
@@ -96,27 +124,40 @@ public enum ArtistJoin {
         }
         //? every group as given counts - a group listed twice shares its title with itself
         var titles: [FoldKey: Int] = [:]
-        for group in groups { titles[FoldKey(Fold.key(group.title)), default: 0] += 1 }
-        var albumsClaimed = Set<FoldKey>()
+        for group in groups ?? [] { titles[FoldKey(Fold.key(group.title)), default: 0] += 1 }
+        var moreTitles: [FoldKey: Int] = [:]
+        for group in more ?? [] { moreTitles[FoldKey(Fold.key(group.title)), default: 0] += 1 }
+        var albumsClaimed: [FoldKey: Claim] = [:]
         var groupsClaimed = Set<FoldKey>()
         var seen = Set<FoldKey>()
-        for group in groups {
+        //? one walk over both answers, the albums' first: which comes first changes nothing - a name's claim is the rule's
+        let listed = (groups ?? []).map { (group: ReleaseGroup) -> (ReleaseGroup, Bool) in (group, false) }
+            + (more ?? []).map { (group: ReleaseGroup) -> (ReleaseGroup, Bool) in (group, true) }
+        for (group, single) in listed {
             let id = FoldKey(group.id)
             guard !group.id.isEmpty, seen.insert(id).inserted else { continue }
             let holding = SearchAlbums.heldInOrder(OwnedIndex.forGroup(index, groupId: group.id).held)
             let releases = WebText.unique(holding.compactMap { MBID.of($0.releaseMbid) })
-            var mine = Set(releases.compactMap { byRelease[FoldKey($0)].map { FoldKey($0.id) } }.filter { !albumsClaimed.contains($0) })
+            var mine = Set(releases.compactMap { byRelease[FoldKey($0)].map { FoldKey($0.id) } }
+                .filter { albumsClaimed[$0] == nil })
             let title = FoldKey(Fold.key(group.title))
-            if !title.units.isEmpty, titles[title] == 1 {
-                for album in albums where !albumsClaimed.contains(FoldKey(album.id))
+            let byName = single ? groups != nil && titles[title] == nil && moreTitles[title] == 1 : titles[title] == 1
+            if !title.units.isEmpty, byName {
+                for album in albums where albumsClaimed[FoldKey(album.id)] == nil
                     && FoldKey(Fold.key(album.name)) == title && !knownGroup(index, album.musicBrainzId) {
                     mine.insert(FoldKey(album.id))
                 }
             }
-            albumsClaimed.formUnion(mine)
+            for album in mine { albumsClaimed[album] = Claim(group: group, single: single) }
             if !mine.isEmpty { groupsClaimed.insert(id) }
         }
-        return groupsClaimed
+        return (albumsClaimed, groupsClaimed)
+    }
+
+    /// The groups an album of yours claims (`claims`' groups).
+    static func claimed(_ albums: [Album], _ groups: [ReleaseGroup]?, more: [ReleaseGroup]? = nil,
+                        index: OwnedIndex?) -> Set<FoldKey> {
+        claims(albums, groups: groups, more: more, index: index).groups
     }
 
     /// Whether the library's folders of a release say which group it is (`knownGroup`) - false for no release id.
@@ -128,9 +169,10 @@ public enum ArtistJoin {
     /// Their albums MusicBrainz lists that no album of yours claims, as a MusicBrainz artist's page has them
     /// (MBArtistPage.rows, in its order): what the library holds of each by its folders - one held only by the store's
     /// word (Navidrome hasn't found it, or files it under another artist) is ticked and opens through the id bridge.
-    public static func theirs(albums: [Album], groups: [ReleaseGroup], index: OwnedIndex?) -> [MBArtistPage.Row] {
-        let claimed = claimed(albums, groups, index: index)
-        return MBArtistPage.rows(groups, index: index).filter { !claimed.contains(FoldKey($0.group.id)) }
+    public static func theirs(albums: [Album], groups: [ReleaseGroup]?, more: [ReleaseGroup]? = nil,
+                              index: OwnedIndex?) -> [MBArtistPage.Row] {
+        let claimed = claimed(albums, groups, more: more, index: index)
+        return MBArtistPage.rows(groups ?? [], more: more, index: index).filter { !claimed.contains(FoldKey($0.group.id)) }
     }
 
     // MARK: the page's rows
@@ -139,11 +181,19 @@ public enum ArtistJoin {
     /// has answered (`groups`), theirs merged in among them by the web's order: the newest year first, the undated last,
     /// then by folded title, then by key. Your albums never wait for MusicBrainz, and never move among themselves as its
     /// answer lands: its rows come in between. `groups` nil: MusicBrainz hasn't answered, can't, or doesn't know who this
-    /// is - your albums alone.
-    public static func rows(albums: [Album], groups: [ReleaseGroup]?, index: OwnedIndex?) -> [Row] {
-        let yours = ArtistPage.rows(albums).map { Row.yours($0) }
-        guard let groups else { return yours }
-        let theirs = theirs(albums: albums, groups: groups, index: index).map { Row.theirs($0) }
+    /// is - your albums alone. (A2) `more`: their singles and EPs, the Singles & EPs switch on and answered - mixed in by
+    /// the same order, and an album of yours one of them claims saying so ("2020 · Single · in your library"); an
+    /// album of yours one of MusicBrainz's groups claims says what that group is (its `type`).
+    public static func rows(albums: [Album], groups: [ReleaseGroup]?, index: OwnedIndex?,
+                            more: [ReleaseGroup]? = nil) -> [Row] {
+        guard groups != nil || more != nil else { return ArtistPage.rows(albums).map { Row.yours($0) } }
+        let claims = claims(albums, groups: groups, more: more, index: index)
+        let yours = ArtistPage.rows(albums).map { (row: ArtistPage.Row) -> Row in
+            guard let claim = claims.albums[FoldKey(row.albumId)] else { return .yours(row) }
+            return .yours(row.claimed(type: SearchAlbums.kind(claim.group), single: claim.single))
+        }
+        let theirs = MBArtistPage.rows(groups ?? [], more: more, index: index)
+            .filter { !claims.groups.contains(FoldKey($0.group.id)) }.map { Row.theirs($0) }
         var merged: [Row] = []
         merged.reserveCapacity(yours.count + theirs.count)
         var (mine, other) = (0, 0)
@@ -208,5 +258,25 @@ public enum ArtistJoin {
         if !answered || holding { return .loading }
         if truncated { return .truncated }
         return rows == 0 ? .noAlbums : .nothing
+    }
+
+    /// (A2) What the page says of their singles and EPs, under the albums' word - only with the Singles & EPs switch on,
+    /// once the rows are drawn (not while they wait a moment for the library, `holding`), and of its own answer alone
+    /// (the web's): asking - once the albums' own "Loading their albums…" has gone (`albumsLoading`) - its trouble with
+    /// Try again (asking the singles alone), its cut at 500, and - their answer in with none in it and the list not
+    /// empty - none to add (`noSingles`); else nothing.
+    public enum SinglesFoot: Sendable, Equatable {
+        case loading, trouble, truncated, noSingles, nothing
+    }
+
+    /// `answered`: the singles' answer for the question asked now (`empty`: it holds none); `rows`: every row drawn.
+    public static func singlesFoot(asking: Bool, albumsLoading: Bool, holding: Bool = false, answered: Bool, failed: Bool,
+                                   truncated: Bool, empty: Bool, rows: Int) -> SinglesFoot {
+        if holding { return .nothing }
+        if asking { return albumsLoading ? .nothing : .loading }
+        if failed { return .trouble }
+        guard answered else { return .nothing }
+        if truncated { return .truncated }
+        return empty && rows > 0 ? .noSingles : .nothing
     }
 }

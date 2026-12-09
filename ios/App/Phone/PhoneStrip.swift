@@ -22,6 +22,10 @@ import SwiftUI
 /// - VoiceOver hears a tab bar: each button a tab, the one shown selected. (R6 - notes/ios.md "The redesign, slice R6:
 ///   an artist") A button that opens something of its own (an artist's Artist images… and Move albums…, `pushes`)
 ///   follows the tabs in the same row, drawn as they are and never lit: a button to VoiceOver, outside the tab bar.
+/// - (A2 - notes/ios.md "Singles & EPs on the artist page (A2)") A switch of its own (an artist's Singles & EPs,
+///   `toggles`) follows the tabs after a hairline (18 tall, the rows' rule's colour), before the pushes: a tap sets
+///   `shown` to it as a push's does, it is lit by the accent's line while on (`isOn`), and VoiceOver hears a switch -
+///   its words, on or off - outside the tab bar.
 /// - Capped at xxxLarge, as the tab bar is.
 struct PhoneStrip<Part: Hashable>: View {
     let options: [Part]
@@ -35,6 +39,10 @@ struct PhoneStrip<Part: Hashable>: View {
     /// (R6's review) What VoiceOver and the pointer's help say of a part, where its words are short of it (an artist's
     /// Move albums…, "Move albums to Ye…"). nil: its words, as every strip before.
     var said: ((Part) -> String)? = nil
+    /// (A2) The switches after the tabs, before the pushes - a tap sets `shown` to one, as a push's does - each lit
+    /// while `isOn` says so.
+    var toggles: [Part] = []
+    var isOn: (Part) -> Bool = { (_: Part) -> Bool in false }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -81,6 +89,17 @@ struct PhoneStrip<Part: Hashable>: View {
                 .accessibilityAddTraits(.isTabBar)
                 .accessibilityLabel(spoken)
             }
+            // (A2) the switches after a hairline of their own, outside the tab bar - then the pushes
+            if !toggles.isEmpty {
+                if !options.isEmpty {
+                    DWRule(colour: DWPalette.rowRule, vertical: true)
+                        .frame(height: Self.toggleRule)
+                }
+                ForEach(toggles, id: \.self) { (toggle: Part) in
+                    button(toggle)
+                        .id(toggle)
+                }
+            }
             ForEach(pushes, id: \.self) { (push: Part) in
                 button(push)
                     .id(push)
@@ -102,9 +121,13 @@ struct PhoneStrip<Part: Hashable>: View {
         CGFloat(DWLook.here.reach(PhoneLook.strip))
     }
 
+    /// (A2) The hairline before the switches: 18 tall.
+    private static var toggleRule: CGFloat { 18 }
+
     private func button(_ option: Part) -> some View {
-        // (R6) a push is never lit
-        let on = option == shown && !pushes.contains(option)
+        // (R6) a push is never lit; (A2) a switch is lit while it is on
+        let toggle = toggles.contains(option)
+        let on = toggle ? isOn(option) : option == shown && !pushes.contains(option)
         return Button {
             shown = option
         } label: {
@@ -131,7 +154,8 @@ struct PhoneStrip<Part: Hashable>: View {
                 .contentShape(DWTarget(face: DWCorners.buttonShape))
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        // (A2) a switch to VoiceOver - its words, on or off - as DWCheckbox is; a tab selected while shown
+        .accessibilityAddTraits(toggle ? (on ? [.isToggle, .isSelected] : .isToggle) : on ? .isSelected : [])
         .modifier(StripPartSaid(words: said?(option)))
     }
 }

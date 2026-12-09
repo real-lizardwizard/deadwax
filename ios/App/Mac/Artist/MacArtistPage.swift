@@ -7,8 +7,10 @@ import SwiftUI
 /// page doesn't.
 ///
 /// - The toolbar (.bar): Play (the accent's), Shuffle, the groove and Studio only | Everything once their discography is
-///   asked (who they are known, deadwax in reach); at its end the managers' Artist images…, Move albums… and Which
-///   artist is this? - each only as the phone offers it (ArtistManage.offered: its permission, deadwax in reach). Where
+///   asked (who they are known, deadwax in reach) - and after it (A2 - notes/ios.md "Singles & EPs on the artist page
+///   (A2)") the Singles & EPs checkbox, in both of the toolbar's fits; at its end the managers' Artist images…, Move
+///   albums… and Which artist is this? - each only as the phone offers it (ArtistManage.offered: its permission,
+///   deadwax in reach). Where
 ///   they don't fit (a window of 880) the three fold into a •••. The drawing's ‹ Artists is the window's own back.
 ///   (Pins, 27 Nov) **Pin** last, reading "Pinned" and lit once pinned (MacPinButton) - folded, Pin or Unpin in the •••.
 /// - The band (559): their round picture (88), their name (.h1), who they are on MusicBrainz ("Group · Sydney · since
@@ -27,9 +29,11 @@ import SwiftUI
 ///   that one, as TopSongRow's tap (ArtistView's playTop) - or, for one you don't have, opens the album you don't have
 ///   (openTop, the spinner in its row while it's asked); a right-click on one you have is the song's •••. A row whose
 ///   songs aren't in hand waits, doing nothing; one not on this Mac while deadwax can't be reached is dimmed.
-/// - The discography (561, MacColumnList at View > Row Size's height): Album (its cover and title), Year, Songs, In your
-///   library (the chip, and the album's format - Album info's Format of its songs in hand - or "2 pressings" for one of
-///   theirs the library holds, "not in your library" for one nobody holds) and the buttons: Play and Open an album you
+/// - The discography (561, MacColumnList at View > Row Size's height): Album (its cover and title), Year, (A2,
+///   ArtistSingles.dc.html) Type - groupKind's words, "Album", "Single", "Live ep", empty for an album of yours none of
+///   MusicBrainz's groups claims - Songs, In your library (the chip, and the album's format - Album info's Format of
+///   its songs in hand - or "2 pressings" for one of theirs the library holds, "not in your library" for one nobody
+///   holds) and the buttons: Play and Open an album you
 ///   have, Get one nobody holds (ArtistPageFacts.offersGet - and only for someone who may get albums: else Open), Open
 ///   one of theirs the library holds. A double-click or Return opens the row - a double-click on its buttons is
 ///   theirs alone (`controls`); a right-click on an album you have is its page's •••. VoiceOver reads a row as one,
@@ -51,8 +55,9 @@ import SwiftUI
 ///   one row that a trackpad scrolls sideways, four always in view at the narrowest page - and past four See All, the
 ///   phone's grid (SimilarArtistsScreen), where a mouse reaches every one. A click opens their page, or their
 ///   MusicBrainz page; no right-click (a tile has no •••). "From Last.fm" under it.
-/// - The status bar: "16 albums", "6 in your library", "59 songs". The drawing's "MusicBrainz asked 4 minutes ago" is
-///   left out (the page keeps no time for its answer).
+/// - The status bar: "16 albums", (A2) "58 singles and EPs" once the switch is on and answered, "6 in your library"
+///   (every row listed), "59 songs". The drawing's "MusicBrainz asked 4 minutes ago" is left out (the page keeps no time
+///   for its answer).
 struct MacArtistPage: View {
     let desk: ArtistDesk
 
@@ -94,14 +99,17 @@ struct MacArtistPage: View {
     }
 
     /// The discography's buttons' column: a double-click there is theirs, never the row's.
-    static let buttonsColumn = 4
+    static let buttonsColumn = 5
 
-    /// The discography's columns (Artist.dc.html's .cols): Album and In your library share what the others leave. The
-    /// drawing's Type is left out - Navidrome's albums carry none - and its 250 for In your library shared, so a window
-    /// of 880 keeps both readable.
+    /// The discography's columns (Artist.dc.html's .cols): Album and In your library share what the others leave - its
+    /// 250 for In your library shared, so a window of 880 keeps both readable. (A2, ArtistSingles.dc.html) Type after
+    /// Year, 120 wide, which R6 had left out while the page listed albums alone. What a Mac keeps of these is by key
+    /// (MacColumns.Kept), the order the page's own: a Mac that kept its columns before A2 has Type shown here, after
+    /// Year, at 120 (SinglesAndEPsTests.columnsSavedBeforeA2ComeBackWithTypeAfterYear).
     static let columns = [
         MacListColumn(title: ArtistPageFacts.Words.album, width: .flexible, key: "album"),
         MacListColumn(title: ArtistPageFacts.Words.year, width: .fixed(Drawn.year), key: "year"),
+        MacListColumn(title: ArtistPageFacts.Words.type, width: .fixed(Drawn.type), key: "type"),
         MacListColumn(title: ArtistPageFacts.Words.songs, width: .fixed(Drawn.songs), key: "songs"),
         MacListColumn(title: ArtistPageFacts.Words.inYourLibrary, width: .flexible, key: "inYourLibrary"),
         MacListColumn(title: ArtistPageFacts.Words.actions, width: .fixed(Drawn.actions), key: "actions"),
@@ -136,6 +144,7 @@ struct MacArtistPage: View {
         static let number: Double = 46
         static let plays: Double = 70
         static let year: Double = 56
+        static let type: Double = 120
         static let songs: Double = 60
         static let actions: Double = 140
     }
@@ -356,6 +365,12 @@ struct MacArtistPage: View {
                             chosen: Binding(get: { theirs.studioOnly },
                                             set: { (studio: Bool) -> Void in desk.studio(studio) }),
                             spoken: ArtistPageFacts.Words.studioLabel, large: true)
+                // (A2) their singles and EPs mixed in - off for every artist to begin with; the look's checkbox (R11),
+                // MacCheckbox's box and words on the Mac
+                DWCheckbox(words: ArtistPageFacts.Words.singlesAndEPs.titled,
+                           on: Binding(get: { theirs.singlesOn }, set: { (_: Bool) -> Void in desk.singles() }))
+                    .fixedSize()
+                    .padding(.leading, 6)
             }
             Spacer(minLength: 0)
             switch fit {
@@ -778,7 +793,7 @@ struct MacArtistPage: View {
         }
         if let theirs = desk.theirs {
             ArtistTheirFoot(theirs: theirs, holding: desk.holding, rows: rows.count, font: Typeface.Mac.text(.base),
-                            again: desk.theirsAgain)
+                            singlesAgain: desk.singlesAgain, again: desk.theirsAgain)
                 .padding(.horizontal, Drawn.side)
                 .padding(.bottom, Drawn.below)
         } else if !rows.isEmpty {
@@ -1019,10 +1034,15 @@ struct MacArtistPage: View {
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t2)
             case 2:
+                // (A2) its Type, groupKind's words - nothing for an album of yours MusicBrainz doesn't list
+                Text(ArtistPageFacts.type(row))
+                    .foregroundStyle(DWPalette.t2)
+                    .help(ArtistPageFacts.type(row))
+            case 3:
                 Text(songs(row))
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t2)
-            case 3:
+            case 4:
                 // (A2) in Most played order, its plays at the cell's end - kept whole while the format gives way
                 if let plays = desk.plays[row.key] {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {

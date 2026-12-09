@@ -553,9 +553,13 @@ public struct DeadwaxClient: Sendable {
     }
 
     /// A MusicBrainz artist's albums (`Routes.discography`), as the web's artist page asks them: their albums
-    /// (`types=album`), the studio ones alone with `studioOnly` - `problem` when MusicBrainz broke the list off.
-    public func discography(mbid: String, studioOnly: Bool) async throws -> DiscographyAnswer {
-        var query = [("artist_mbid", mbid), ("types", "album")]
+    /// (`types=album`) - or (A2, `kinds`) their singles and EPs (`types=single,ep`, the Singles & EPs switch's) - the
+    /// studio ones alone with `studioOnly`; `problem` when MusicBrainz broke the list off. A deadwax before 2.1.79 sends
+    /// the singles' two types as MusicBrainz refuses them, and answers that as a `problem` (or a failure): the singles'
+    /// own trouble.
+    public func discography(mbid: String, studioOnly: Bool,
+                            kinds: MBArtistPage.Kinds = .albums) async throws -> DiscographyAnswer {
+        var query = [("artist_mbid", mbid), ("types", kinds.rawValue)]
         if studioOnly { query.append(("studio_only", "true")) }
         return try await call(Routes.discography, as: DiscographyAnswer.self, query: query)
     }

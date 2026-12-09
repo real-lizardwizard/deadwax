@@ -27,7 +27,11 @@
  *   joined     (15 Nov, the albums you don't have - ArtistJoin.swift) artistRows(held, groups, index) over albums,
  *              MusicBrainz's groups and the library's folders - fixed ones crossed, and 30 seeded: the groups an album
  *              of yours claims (a row with a group and an album), and the rest as the page draws them (a row with a
- *              group and no album), in the web's order, each with its line both ways
+ *              group and no album), in the web's order, each with its line both ways and its kind (groupKind, the
+ *              Mac's Type). (A2, 9 Dec) And artistRows(held, groups, index, more) with their singles and EPs: the
+ *              name rule both ways, the albums' answer out (null), a title both lists hold, a held single tied by its
+ *              folder, the two cases 2.1.79's review found, a title two albums share, and 12 seeded - each claimed
+ *              row with the album it opens
  *   mbids      artistMbid over an artist's answer and the library's folders: their own id, the folders agreeing or
  *              not, a collaboration, by name, none
  *
@@ -66,6 +70,8 @@ const Y = require(path.join(OUT, 'lib/yourLibrary.js'))
 const F = require(path.join(OUT, 'lib/appFrame.js'))
 const W = require(path.join(OUT, 'lib/whose.js'))
 const owned = require(path.join(OUT, 'lib/owned.js'))
+//? (A2) groupKind, for the Mac's Type column - lib/artistPage.ts's own import, so it is compiled with it
+const R = require(path.join(OUT, 'lib/searchResults.js'))
 
 /** One constant out of a component's source, which the exporter can't compile without Preact: `export const NAME = …`. */
 function sourceConst(file, name) {
@@ -492,17 +498,25 @@ const J_FOLDERS = [
 
 /** One case: the web's rows for the albums, the groups and the folders - the groups an album of yours claims, and
  *  the rest as the page draws them (artistRows' rows with a group and no album of Navidrome's), in its order. */
-function joinedCase(name, held, groups, folders) {
-  const rows = A.artistRows(held, groups, folders ? owned.buildOwnedIndex(folders) : null)
+function joinedCase(name, held, groups, folders, more = null) {
+  const rows = A.artistRows(held, groups, folders ? owned.buildOwnedIndex(folders) : null, more)
   return {
     name,
     held,
     groups,
     folders,
+    //? (A2) their singles and EPs - null with the switch off, or its answer not in
+    more,
     claimed: rows.filter((row) => row.group && row.albumId).map((row) => row.key),
+    //? (A2) each claimed row with the album of yours it opens (the first it claims) and what it is: the phone's row of
+    //? that album says the kind (rowLine's), and the Mac's Type the group's kind whole (groupKind)
+    claimedRows: rows.filter((row) => row.group && row.albumId).map((row) => ({
+      key: row.key, albumId: row.albumId, kind: row.kind, type: R.groupKind(row.group),
+    })),
     theirs: rows.filter((row) => row.group && !row.albumId).map((row) => ({
       key: row.key, title: row.title, year: row.year, held: row.held, yours: row.yours ?? null, editions: row.editions,
-      releases: row.releases, kind: row.kind, line: A.rowLine(row, false), personalLine: A.rowLine(row, true),
+      releases: row.releases, kind: row.kind, type: R.groupKind(row.group), line: A.rowLine(row, false),
+      personalLine: A.rowLine(row, true),
     })),
   }
 }
@@ -572,6 +586,117 @@ function joinedVectors() {
   ]
   out.push(joinedCase('a release under two groups', [J_HELD[0]], [G.dummy, G.remixed], regrouped))
   out.push(joinedCase('a release under two groups, the other way round', [J_HELD[0]], [G.remixed, G.dummy], regrouped))
+  //? (A2) their singles and EPs - after the cases above, so their seeded draws are as they were
+  out.push(...singlesVectors())
+  return out
+}
+
+/* ===== (A2, 9 Dec) their singles and EPs mixed in: artistRows(held, groups, index, more) ===== */
+
+/** Their singles and EPs (a second browse's answer, `more`): a plain single, one titled as an album is (Dummy), a
+ *  live EP and a live single, a remix single, one of yours by its folder (Sour Times), an untagged one's title twice
+ *  (Numb, an EP and a single), and Thriller's single. */
+const J_MORE = {
+  realize: group(40, 'Realize', '2020-01-01', 'Single', []),
+  dummy: group(41, 'Dummy', '1994-08', 'Single', []),
+  liveEp: group(42, 'Roseland EP', '1998', 'EP', ['Live']),
+  liveSingle: group(43, 'Sour Times (Live)', '1998-02', 'Single', ['Live']),
+  remix: group(44, 'Glory Box (Remix)', '1995', 'Single', ['Remix']),
+  sour: group(45, 'Sour Times', '1994', 'Single', []),
+  numbEp: group(46, 'Numb', '1994-06', 'EP', []),
+  numbSingle: group(47, 'Numb', '1994-06', 'Single', []),
+  thriller: group(48, 'Thriller', '1983', 'Single', []),
+  plainEp: group(49, 'Elysium', '1997', 'EP', []),
+}
+const THRILLER_ALBUM = group(50, 'Thriller', '1982-11-30', 'Album', [])
+//? (A2) two album groups of one title (Numb, and its live album of the same name): neither claims by name - nor, the
+//? albums holding the title, does the single
+const NUMB_ALBUMS = [group(51, 'Numb', '1994-05', 'Album', []), group(52, 'Numb', '1995', 'Album', ['Live'])]
+
+/** Albums of yours the singles meet: one tied to its group by its folder (Sour Times), untagged ones the name rule
+ *  decides (Numb, Thriller, Elysium, a rip of Dummy). */
+const J_SINGLES_HELD = [
+  { id: 'a-sour', name: 'Sour Times', year: 1994, musicBrainzId: rid(45) },
+  { id: 'a-numb', name: 'Numb', year: 1994 },
+  { id: 'a-thriller', name: 'Thriller', year: 1983 },
+  { id: 'a-elysium', name: 'Elysium', year: 1997 },
+  { id: 'a-dummy-rip', name: 'Dummy', year: 1994 },
+]
+const J_SINGLES_FOLDERS = [
+  ...J_FOLDERS,
+  shelf('Portishead/Sour Times', 'Portishead', 'Sour Times', { release_mbid: rid(45), release_group_mbid: gid(45), yours: true }),
+]
+
+const J_MORE_KINDS = [['Single', []], ['EP', []], ['Single', ['Live']], ['EP', ['Live']], ['Single', ['Remix']], ['Single', []]]
+
+/** A seeded case with both answers: album groups as randomJoined draws them (or none in - null), singles and EPs from
+ *  the same titles, releases of each, folders of some (with and without their group's id), and albums of some
+ *  releases, of none, or titled as a group of either list. */
+function randomSingles(at) {
+  const groups = rand() < 0.25 ? null : Array.from({ length: between(0, 6) }, (_, n) => {
+    const [primary, secondary] = pick(J_KINDS)
+    return group(5000 + 100 * at + n, pick(J_TITLES), pick(J_DATES), primary, secondary)
+  })
+  const more = Array.from({ length: between(0, 6) }, (_, n) => {
+    const [primary, secondary] = pick(J_MORE_KINDS)
+    return group(5050 + 100 * at + n, pick(J_TITLES), pick(J_DATES), primary, secondary)
+  })
+  if (more.length && rand() < 0.2) more.push(pick(more))
+  if (groups && groups.length && rand() < 0.15) more.push(pick(groups))
+  const all = [...(groups ?? []), ...more]
+  const releases = all.flatMap((each, n) => Array.from({ length: between(0, 2) }, (_, k) => ({ id: rid(50000 + 1000 * at + 10 * n + k), group: each.id })))
+  const folders = rand() < 0.15 ? null : releases.filter(() => rand() < 0.6).map((release, n) => {
+    const extra = { release_mbid: release.id }
+    if (rand() < 0.8) extra.release_group_mbid = release.group
+    if (rand() < 0.5) extra.yours = rand() < 0.6
+    return shelf(`Artist/s${n}`, 'Artist', pick(J_TITLES), extra)
+  })
+  const held = Array.from({ length: between(0, 7) }, (_, n) => {
+    const album = { id: `s${at}-${n}`, name: pick(J_TITLES) }
+    const year = pick([1994, 1997, 2001, 0, undefined, 2008])
+    if (year !== undefined) album.year = year
+    const roll = rand()
+    if (roll < 0.45 && releases.length) album.musicBrainzId = pick(releases).id
+    else if (roll < 0.55) album.musicBrainzId = rid(99998)
+    return album
+  })
+  return joinedCase(`singles, random ${at}`, held, groups, folders, more)
+}
+
+function singlesVectors() {
+  const G = J_GROUPS
+  const M = J_MORE
+  const heldLists = [['nothing held', []], ['the singles held', J_SINGLES_HELD], ['every album and the singles', [...J_HELD, ...J_SINGLES_HELD]]]
+  const groupLists = [['the albums not in', null], ['no albums', []], ['all albums', [...Object.values(G), THRILLER_ALBUM]]]
+  const moreLists = [
+    ['the singles', Object.values(M)],
+    ['a title twice', [M.numbEp, M.numbSingle, M.dummy, M.sour]],
+    ['a group in both answers', [G.dummy, M.realize, M.sour]],
+  ]
+  const out = []
+  for (const [heldName, held] of heldLists) {
+    for (const [groupsName, groups] of groupLists) {
+      for (const [moreName, more] of moreLists) {
+        out.push(joinedCase(`singles: ${heldName}, ${groupsName}, ${moreName}, the library`, held, groups, J_SINGLES_FOLDERS, more))
+        //? the library not answered yet: only the untagged ones, and the held rows' word
+        if (held === J_SINGLES_HELD) out.push(joinedCase(`singles: ${heldName}, ${groupsName}, ${moreName}, no library answer`, held, groups, null, more))
+      }
+    }
+  }
+  //? 2.1.79's review, its two cases: an untagged rip of Dummy stays the album's row when a single called Dummy joins
+  //? the list; and with the albums' answer out, a single's name claims nothing (it took an untagged Thriller, which
+  //? jumped rows when the albums landed) - and once they are in, with no album of that title, it does
+  const rip = [J_SINGLES_HELD[4]]
+  out.push(joinedCase('review: an untagged Dummy stays the album\'s', rip, [G.dummy], [], [M.dummy]))
+  out.push(joinedCase('review: a single\'s name claims nothing while the albums are out', [J_SINGLES_HELD[2]], null, [], [M.thriller]))
+  out.push(joinedCase('review: ...and once they are in, with no album of its title, it does', [J_SINGLES_HELD[2]], [G.dummy], [], [M.thriller]))
+  out.push(joinedCase('review: ...but not where an album has the title', [J_SINGLES_HELD[2]], [THRILLER_ALBUM], [], [M.thriller]))
+  //? (A2) nor where two albums share it, so that neither claims it by name
+  out.push(joinedCase('a title two albums share: no claim by name, the single\'s none either', [J_SINGLES_HELD[1]], NUMB_ALBUMS, [], [M.numbSingle]))
+  //? the switch off: a held single stays a row of its own, as it always was
+  out.push(joinedCase('a held single, the switch off', [J_SINGLES_HELD[0]], [G.dummy], J_SINGLES_FOLDERS, null))
+  out.push(joinedCase('a held single, the switch on', [J_SINGLES_HELD[0]], [G.dummy], J_SINGLES_FOLDERS, [M.sour, M.realize]))
+  for (let at = 0; at < 12; at++) out.push(randomSingles(at))
   return out
 }
 

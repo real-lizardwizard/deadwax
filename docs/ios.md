@@ -525,7 +525,8 @@ menus and keys, and these differences.
   There's no Play Next or Play Last (the queue's one item is Add to Queue, as on the phone and in the right-click), and
   no list of the album's other pressings.
   **An artist's page** is the Mac's own too: a toolbar of **Play**, **Shuffle** and - once their albums on MusicBrainz
-  are asked - **Studio Only | Everything**, with **Artist Images…**, **Move Albums…** and **Which artist is this?** at
+  are asked - **Studio Only | Everything** and the **Singles & EPs** checkbox ([as on the phone](#artists): off until
+  you tick it), with **Artist Images…**, **Move Albums…** and **Which artist is this?** at
   its end for someone who may ([Managing an artist](#managing-an-artist)), then **Pin** (**Pinned**, lit, once they're
   pinned), folded into a **•••** in a narrow window (Pin or Unpin in it). On the Library's Artists, right-click an
   artist's row or picture for **Pin** or **Unpin** - the one thing it offers.
@@ -537,9 +538,12 @@ menus and keys, and these differences.
   reads their name and its lines, then the chips, then About. Then **Top Songs** (all ten, with **From Last.fm**
   under them - after the albums when Last.fm answered late), **Albums** - at its heading's end the order, a pop-up of
   **Newest First** and **Most
-  Played** ([from Last.fm](#artists): in Most played order an album's plays end its In your library, "4.1M plays") -
-  the discography in columns: **Album**, **Year**, **Songs**, **In Your Library** (a chip, then the album's format once
-  its songs have come, "2 pressings", or "not in your library") and the buttons: **Play** and **Open** for an album of yours, **Get** for one nobody has (it opens the album you don't have;
+  Played** ([from Last.fm](#artists): in Most played order an album's plays end its In your library, "4.1M plays" -
+  in the narrowest window, with Type shown, cut short: hover for them whole, or hide Type) - the discography in
+  columns: **Album**, **Year**, **Type** (MusicBrainz's word for it - "Album", "Single", "EP", "Live album" - and blank
+  for an album of yours MusicBrainz doesn't list), **Songs**, **In Your Library** (a chip, then the album's format once
+  its songs have come, "2 pressings", or "not in your library") and the buttons: **Play** and **Open** for an album of
+  yours, **Get** for one nobody has (it opens the album you don't have;
   for someone who can't get albums - with logins on, an admin gives **Get albums** - it's **Open**), **Open** for one of
   theirs the library holds - then **Your Most Played**: the songs of theirs you've played most, each once however many
   pressings it's on, with its plays (no section at all until you've played one of them) - and at the page's foot
@@ -548,8 +552,11 @@ menus and keys, and these differences.
   Double-click or Return plays from a song or opens an album - a
   double-click on a row's buttons is the buttons', not the row's; right-click one of yours for its menu. Click a
   heading of Albums to sort them by it (see **Sorting from the headings**) - the page stays where it is. The tables are part of the page, which scrolls as one; ↑ and ↓ move through the table you last
-  clicked, bringing its row into view. VoiceOver reads an album's row as one - "Low, 1977, in your library, FLAC" - its
-  Play, Open and Get as its actions. The status bar: "16 albums", "6 in your library", "59 songs".
+  clicked, bringing its row into view. VoiceOver reads an album's row as one - "Low, 1977, Album, in your library,
+  FLAC" - its Play, Open and Get as its actions. The status bar: "16 albums", "6 in your library", "59 songs" - with
+  Singles & EPs ticked and their answer in, "16 albums", "58 singles and EPs", and "in your library" counts every row
+  listed, as the band's chips do. Columns you've resized or hidden on a Mac before Type came are kept, and Type is
+  shown after Year.
   **Downloaded** is the Mac's own since the new look: **Albums | Playlists**, **Remove All…** (which asks first) and
   **Find** in its toolbar, the phone's **Download your library?** question over the albums until it's answered, then
   the columns **Album** (or **Playlist**), **Artist**, **Songs** ("7 of 13" while only some are
@@ -2040,8 +2047,8 @@ Music**. A pull plays a random album, as on the other pages.
 
 **An artist's page**: their round picture beside their name, with who they are on MusicBrainz under it ("Group ·
 Sydney · since 1973") once deadwax has asked - its place kept, blank until it comes, so Play doesn't move as it lands;
-**Play** and **Shuffle** side by side; a strip of **Studio Only** and **Everything** (below); and **Albums**, its count
-at the heading's end ("16 · 6 yours") - their albums in the
+**Play** and **Shuffle** side by side; a strip of **Studio Only** and **Everything**, then **Singles & EPs** (below); and
+**Albums**, its count at the heading's end ("16 · 6 yours" - every row listed) - their albums in the
 collection, newest first (undated ones last), each on a thin line with its cover, its title, and a line like "1994 ·
 in your library" ("in the collection" for the rest; with logins off every one says "in your library"). **Tap an
 album** to open its page.
@@ -2066,6 +2073,17 @@ album** to open its page.
   **Shuffle** still play only what you have. Under the list: "Loading their albums…" while they come,
   "Showing their first 500 albums." for an artist with more, or - if MusicBrainz couldn't list them -
   "Their other albums can't be shown right now - try again in a few minutes." and **Try Again**.
+- **Singles & EPs**, on the strip after Studio Only and Everything and a thin line, mixes their singles and EPs into
+  Albums by year, as the web app's switch does. It's off for every artist when the app starts, lit by the accent's line
+  while on, and kept for each artist until the app is closed. Each of them says what it is - "2020 · Single · not in
+  your library", "1998 · Live ep" - and one you have says it too ("2020 · Single · in your library"); Studio Only
+  leaves out live, remix and compilation singles as it does albums. Turned off, they leave the list; on again, they're
+  back at once. Their own word comes under the albums': "Loading their singles and EPs…", "Showing their first 500
+  singles and EPs.", "No singles or EPs found." (with Studio Only on, "- turn off Studio only to see them all"), or -
+  if MusicBrainz couldn't list them - "Their singles and EPs can't be shown right now - try again in a few minutes."
+  and **Try Again**, which asks for them alone: their albums stay as they were. With deadwax older than 2.1.79 that's
+  what you'll see. The heading counts every row listed, and VoiceOver reads it as "74 albums, singles and EPs, 7
+  yours"; it reads Singles & EPs as a switch, on or off.
 - deadwax finds the artist on MusicBrainz by Navidrome's MusicBrainz id for them, or else by the
   MusicBrainz tags in their albums' folders. For an artist it can't find, or while deadwax can't be
   reached, the page lists only your albums and says nothing about the rest.
@@ -2495,7 +2513,8 @@ go.
   1991"), and **Albums** - their albums from MusicBrainz, newest first, each with its cover and "1994 · in
   your library · 2 pressings" or "2008 · Live album · not in your library", the one you have ticked.
   **Studio Only** (on until you turn it off, kept for each artist) leaves out live albums, compilations and
-  the like; off, it lists everything. Tap an album: the album you don't have's page, or yours. An artist with
+  the like; off, it lists everything. **Singles & EPs** beside it (off until you turn it on) mixes in their singles and
+  EPs, each saying what it is, as on [an artist's page](#artists). Tap an album: the album you don't have's page, or yours. An artist with
   over 500 says "Showing their first 500 albums."; if MusicBrainz couldn't list them, "Their other albums
   can't be shown right now - try again in a few minutes." and **Try Again**. Their description and links
   come later. On an album you don't have's page the artist is a link to theirs when they aren't in your
@@ -11039,6 +11058,50 @@ signed in with **Get albums**. **Not verified anywhere yet.**
 - **1059 VoiceOver, and the phones.** (The Mac, then a phone.) **Not done yet.** On the Mac, with VoiceOver on (⌘F5),
   Sources' tab and the boxes are read as before ("Artist", "Album", and Search as "Search Soulseek"). On Green Anole,
   then on Ethan's phone (or "not done yet"): Requests is as 1046-1052 left it.
+
+#### Singles & EPs on an artist's page (1064-1072)
+
+An artist's page has **Singles & EPs** after Studio Only and Everything - on the phone's strip, and as a checkbox in
+the Mac's toolbar - mixing their singles and EPs into Albums (see [Artists](#artists)). Search's page for an artist you
+don't have has it beside Studio Only. deadwax 2.1.79 or later; for 1070, one older than 2.1.79 if you have one. Signed
+in with **Get albums**. **Not verified anywhere yet.**
+
+- **1064 Off to begin with.** (Needs a phone.) **Not done yet.** Close the app and open it again, then an artist you
+  have with singles (AC/DC). The strip reads Studio Only, Everything, a thin line, **Singles & EPs** - not lit - then
+  the managers' buttons, which scroll. Albums lists albums alone, as before.
+- **1065 On.** (Needs a phone.) **Not done yet.** Tap **Singles & EPs**: the accent's line comes under it, "Loading
+  their singles and EPs…" comes under the list for a moment, then their singles and EPs are among the albums by year,
+  each saying what it is ("2020 · Single · not in your library"), one you have saying so ("2020 · Single · in your
+  library"). The heading's count is every row listed ("74 · 7 yours"). Play and Shuffle still play only what you have.
+- **1066 Off and on again.** (Needs a phone.) **Not done yet.** Tap it off: the singles leave, nothing else moves.
+  On again: they're back at once, with no "Loading". Go to another artist: Singles & EPs is off there. Back to AC/DC:
+  it's on, as you left it.
+- **1067 Studio Only with it on.** (Needs a phone.) **Not done yet.** With Singles & EPs on, tap **Everything**: live
+  and remix singles join ("1998 · Live ep"). Back to **Studio Only**: they leave. Each time the list never shows the
+  other choice's singles once it has settled.
+- **1068 Search's artist page.** (Needs a phone.) **Not done yet.** Search for an artist you don't have and open them:
+  **Singles & EPs** sits beside Studio Only, off. Turn it on: their singles and EPs among the albums, each saying what
+  it is. At the largest text size the two buttons stack rather than being cut off.
+- **1069 The Mac.** (Mac only.) **Not done yet.** On AC/DC's page the toolbar reads Studio Only | Everything, then a
+  **Singles & EPs** checkbox, unticked - and still there in a narrow window, where the managers' buttons fold into the
+  •••. The table has **Type** after Year: "Album" for each album, blank for an album of yours MusicBrainz doesn't
+  list. Tick it: singles come in, Type says "Single", "EP"…; the status bar says "16 albums", "58 singles and EPs" and
+  the in-your-library count of every row; the band's chips count every row. Click Type's heading: sorted A to Z,
+  blanks last; again, Z to A, blanks still last. Make the window as narrow as it goes, with Albums in Most played
+  order: a row's plays at the end of In Your Library may be cut short (hover for them whole) - hide Type and they fit.
+  Note what gives, and with the side panel open whether the chip itself is cut.
+- **1070 Columns kept from before.** (Mac only.) **Not done yet.** On a Mac that had the artist table's columns
+  resized or one hidden before this version: after updating, Type is there after Year, about as wide as "Live album",
+  and your widths and hidden column are as you left them. Hide Type from the header's right-click and open another
+  artist: still hidden.
+- **1071 Trouble.** (A phone, and the Mac.) **Not done yet.** If you have a deadwax older than 2.1.79 (or with
+  MusicBrainz away), turn Singles & EPs on: your albums and theirs stay as they were, and under them "Their singles and
+  EPs can't be shown right now - try again in a few minutes." with **Try Again**, which asks for the singles alone.
+- **1072 VoiceOver, and both phones.** (The phones, then the Mac.) **Not done yet.** VoiceOver reads the strip's
+  "Singles & EPs" as a switch, off or on, outside "Which of their albums"; the heading as "74 albums, singles and EPs,
+  7 yours"; a single's row as "Realize, 2020 · Single · not in your library". On the Mac, the checkbox as "Singles &
+  EPs", a toggle, and a row as "Realize, 2020, Single, not in your library". On Green Anole, then on Ethan's phone (or
+  "not done yet"): 1064-1068.
 
 ## What it can't do yet
 

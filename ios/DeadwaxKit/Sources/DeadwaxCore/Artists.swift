@@ -294,16 +294,30 @@ public enum ArtistPage {
         public let coverArt: String?
         /// You starred it - in your library, with a library of your own.
         public let yours: Bool
+        /// (A2) What MusicBrainz calls it (groupKind: "Album", "Single", "Live album"), once one of its groups claims it
+        /// on the page (ArtistJoin.rows) - nil for an album MusicBrainz's lists don't, and before they're in.
+        public let type: String?
+        /// (A2) Claimed by one of their singles and EPs (the Singles & EPs switch's list), not by one of their albums.
+        public let single: Bool
 
         public var id: String { key }
 
-        public init(key: String, title: String, year: String?, albumId: String, coverArt: String?, yours: Bool) {
+        public init(key: String, title: String, year: String?, albumId: String, coverArt: String?, yours: Bool,
+                    type: String? = nil, single: Bool = false) {
             self.key = key
             self.title = title
             self.year = year
             self.albumId = albumId
             self.coverArt = coverArt
             self.yours = yours
+            self.type = type
+            self.single = single
+        }
+
+        /// (A2) The row as the group claiming it says what it is (ArtistJoin.rows).
+        func claimed(type: String, single: Bool) -> Row {
+            Row(key: key, title: title, year: year, albumId: albumId, coverArt: coverArt, yours: yours, type: type,
+                single: single)
         }
     }
 
@@ -354,9 +368,12 @@ public enum ArtistPage {
     }
 
     /// `rowLine`: "1994 · in your library" - with a library of your own, an album you haven't starred "in the
-    /// collection" (heldPhrase).
+    /// collection" (heldPhrase) - and (A2) what MusicBrainz calls it where it isn't a plain album, as the web's row says
+    /// it: "2020 · Single · in your library".
     public static func line(_ row: Row, personal: Bool) -> String {
-        [row.year, Whose.heldPhrase(personal: personal, yours: row.yours)].compactMap { $0 }.joined(separator: " · ")
+        let kind = row.type == "Album" ? nil : row.type
+        return [row.year, kind, Whose.heldPhrase(personal: personal, yours: row.yours)].compactMap { $0 }
+            .joined(separator: " · ")
     }
 
     /// The row's tick (ArtistPage.tsx's): held - every row here is - and yours, or every one without a library of your

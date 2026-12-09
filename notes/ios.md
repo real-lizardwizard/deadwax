@@ -38542,3 +38542,183 @@ MacFrame.escape reads as typing (`TextEditing.typing`) - a box with SwiftUI's fo
 Escape beside the frame's - and whether ViewThatFits, which draws three toolbars and places one, leaves exactly one
 hidden Escape key live. 1057's last sentence asks both; if Escape misbehaves in a box, that goes to App Design before
 any fix.
+
+
+## Singles & EPs on the artist page (A2) (9 Dec)
+
+deadwax-plans/artist-search-singles.md's A2, the apps' half of main's 2.1.79 (the web's switch, `types=single,ep`),
+built on ios at a5e49f9e (the merge of main's 2.1.79 and 2.1.80), as drawn on the canvas's `ArtistSingles` (the Mac)
+and `iArtistFind` (the phone) and held to App Design's four conditions of 9 Dec. James, 7 Dec: "a toggle for singles as
+well instead of just 'studio only'"; 8 Dec, asked what the switch brings and where they go: **"Singles and EPs"**,
+**"Mixed into Albums"**; 9 Dec, asked to draw the apps' halves: **"Yeah go for it"**; shown the four drawings:
+**"Looks good"**; asked whether that covered building them as drawn: **"Yeah"**. No server change, no new route;
+`__version__` untouched, the app 0.13 (13). The checks are docs/ios.md's "Singles & EPs on an artist's page
+(1064-1072)" (1060-1062 are the sheets slice's, 1063 held).
+
+### What was traced
+
+- The web's join (lib/artistPage.ts `artistRows(held, groups, index, more)`): one walk over the albums' groups then the
+  singles', each id once, the albums first; a group claims an album of yours by its folders' releases, and by name an
+  album no folder ties to a group - an album group only when no other album group shares its folded title, a single
+  or EP only when **the albums' answer is in** (`groups !== null`), **no album in it has the title**, and no other
+  single or EP does (`claimsByName`). So an untagged rip of Dummy stays the album's when the Dummy single joins, and
+  with the albums out a single's name claims nothing - the two cases 2.1.79's review found.
+- The web's state (ArtistPage.tsx): a second `Discography` (`more`), its own `latestOnly` requests, keyed
+  `${mbid}|${studioOnly}|single,ep` beside the albums' `${mbid}|${studioOnly}`; asked only while the switch is on (an
+  effect on mbid, studioOnly, singles) - off, the request superseded and nothing forgotten; the kept entry begins
+  `studioOnly: true, singles: false`. While a new question is out the last answer stays drawn (busy, `more.of` this
+  artist's); its words are read only as the answer to the question asked now (`moreState`, `more.asked === moreKey`).
+- Its words: under the albums', the singles' own - "Loading their singles and EPs…" (only once the albums' own
+  loading has gone, and only with the rows drawn), "Their singles and EPs can't be shown right now - try again in a few
+  minutes." with Try again (`browseMore(true)`, the singles alone), "Showing their first 500 singles and EPs.", and
+  `noSinglesFound(studioOnly)` when their answer holds none and the list isn't empty; the albums' `nothingFound(studio,
+  moreState === 'done')`.
+- An older deadwax (before 2.1.79): the browse sends `type=single&type=ep` as two params, MusicBrainz answers 400,
+  `request_with_retries` hands back an error dict and the route answers 200 with `problem` set - the client's
+  `brokenOff`, the singles' `.unavailable` alone.
+- The Mac's saved columns: MacColumnStore keeps each list's `MacColumns.Kept` - points, shares and hidden, **each by
+  column key** - in UserDefaults `deadwax-mac-columns` (MacColumns.Prefs, version 1), the discography's under
+  `"artist.discography"` for every artist. The order is the page's own (`MacArtistPage.columns`), never kept. A Mac
+  that kept its columns before A2 has no `type` entry: MacColumns.shown draws Type at its place (after Year), and
+  `fixed()` gives it its drawn 120 (`kept.points["type"] ?? points`).
+
+### What was built
+
+- **Core** - `MBArtistPage.Kinds` (`album`, `single,ep`) and `key(mbid, studio:, kinds:)`; `List` (one list's answer,
+  question, `asked`, asking, trouble and latest-only ask number: `kept`, `none`, `begin`, `answered` (a `problem` its
+  trouble), `failed`, `letGo`, `state(key)` the web's moreState); `Session` (facts, every answer by question, Studio
+  only on and Singles & EPs off to begin with, the oldest artist let go past 20, all four of its questions); the words
+  (`singlesAndEPs`, `loadingSingles`, `singlesAway`, `singlesTruncated`, `noSingles(studio:)`, `none(studio:singles:)`);
+  `rows(groups, more:, index:)` with `Row.single`. `ArtistJoin.claims` (the web's walk and name rule, each album's
+  claiming group kept) behind `claimed`, `theirs` and `rows(…, more:)`; a row of yours carries its claiming group's
+  `type` (groupKind whole) and `single`, its line `[year, type unless "Album", held]` as rowLine says it;
+  `ArtistJoin.Row.type`/`single`; `singlesFoot` (the web's order, `holding` for drawRows). `ArtistPageFacts`:
+  `Counts.singles`, `headingSpoken(counts, singles:)` ("74 albums, singles and EPs, 7 yours"), the status bar's
+  albums and singles apart, `spoken` with the Type after the year, `Words.type`, `type(row)`.
+  `MacListOrders.Discography`'s `type` (text, none last). `DeadwaxClient.discography(… kinds: = .albums)`.
+- **MBArtistModel** - two `MBArtistPage.List`s through one `ask(kinds…)`, the session Core's; `singlesOn`,
+  `toggleSingles` (on: the session's answer drawn at once, else asked; off: `letGo`, nothing forgotten), `toggleStudio`
+  asking both again (the singles only with the switch on) - each new question's kept answer drawn at once.
+  `ArtistPageModel.theirSingles` (asked once, again after their failure only with retry), `singlesAgain`,
+  `rows(… more:)`.
+- **The phone** - PhoneStrip's `toggles`/`isOn`: after the tab bar, a vertical hairline 18 tall in `rowRule`'s colour,
+  then the switch, lit by the accent's line while on, `.isToggle` (and `.isSelected` on) to VoiceOver outside the tab
+  bar, the pushes after it. The Albums heading counts every row and is spoken with the singles; ArtistSinglesFoot under
+  ArtistTheirFoot (both pages, and the Mac's). MBArtistView: Singles & EPs beside Studio Only (stacked where they don't
+  fit), the rows mixed, the foot.
+- **The Mac** - DWCheckbox (MacCheckbox's look, R11's) after the Studio Only | Everything switch, before the toolbar's
+  `switch fit` (both fits), pinned to the look's checkbox (test_ios_edit_parts_look.py: MacCheckbox stays Settings' and
+  People's alone); Type after Year, 120 (`Drawn.type`), the buttons' column 5; status bar and chips from the counts of
+  every row listed.
+
+### The saved-columns answer
+
+A Mac that kept the artist table's columns before A2 comes back with **Type shown after Year at 120**, its other kept
+widths, shares and hidden columns as they were: kept values are by key and the order is the page's.
+`SinglesAndEPsTests.columnsSavedBeforeA2ComeBackWithTypeAfterYear` decodes a pre-A2 `deadwax-mac-columns` JSON (Year
+dragged to 70, the two shares moved, Songs hidden) through `MacColumns.Prefs.lists(saved:)` and lays it over the A2
+columns: shown album, year, type, inYourLibrary, actions; widths year 70, type 120, actions 140, the flexibles in the
+kept 1.4 : 0.6; the menu offers Type ticked. tests/test_ios_mac_columns.py's COLUMN_KEYS and
+tests/test_ios_artist_singles.py hold the page's columns to that test's (keys, order, 56/120/60/140).
+The JSON is the very string `MacColumns.Prefs.saved` writes for that kept list (MacColumns.swift has no diff in A2, so
+a5e49f9e's Mac wrote it), and the app reads it the test's way: MacColumnStore loads `Prefs.lists(saved:)` from
+UserDefaults, MacColumnHeader takes the list's `kept` (MacColumnHeader.swift:87), `MacColumns.shown` (:100) and
+`MacColumns.widths` (:105). Read, not run on a Mac: no Mac with a pre-A2 value was opened.
+
+### App Design's four conditions, and where each is held
+
+1. **Capitals** - the Mac's checkbox `ArtistPageFacts.Words.singlesAndEPs.titled` (MacArtistPage.swift), the phone's
+   strip `Text(words(option).titled)` (PhoneStrip.swift), Search's `Toggle(MBArtistPage.singlesAndEPs.titled…)`
+   (MBArtistView.swift), Try Again `.titled` (ArtistSinglesFoot, ArtistView.swift), the column head `Words.type =
+   "Type"`; the sentences and a row's kind (`ArtistPageFacts.type(row)`, the line's `type`) never titled.
+   tests/test_ios_artist_singles.py `test_condition_1_capitals`; the words held to the web's by
+   search-songs-vectors.json's `singles` (SearchSongsVectorTests.theWordsAreTheWebs).
+2. **Off to begin with** - `Session.singlesOn(mbid)` is `singles[mbid] ?? false` (MBArtist.swift), the web's kept
+   entry's `singles: false` read out of ArtistPage.tsx by the vector script (`startsOn`). Off: `singleList.letGo()`,
+   the session's answer kept; on again: `drawKept(.singles)` draws it at once (MBArtistModel.toggleSingles).
+   SinglesAndEPsTests.theSwitchStartsOffAndAnAnswerOutlivesItsTurningOff, `test_condition_2_…`.
+3. **Studio Only in the singles' key** - `MBArtistPage.key(mbid, studio:, kinds:)` (`<mbid>|<studio>|single,ep`, the
+   web's template filled by the vector script), the app's `singlesKey` and `toggleStudio` asking (or drawing the kept
+   answer to) both lists' new questions. `List.state(key)` answers `.idle` for any question but the one asked, and a
+   failure drops rows that answered another. SinglesAndEPsTests.eachListsQuestionHoldsStudioOnly and
+   onlyTheNewestAnswerLands, `test_condition_3_…`. While the new question is out the last answer stays drawn, as the
+   web's and the albums' do (busy) - never its words, and never as the new question's settled answer.
+4. **The Mac's saved columns** - above. `MacArtistPage.columns` (Type after Year, `.fixed(Drawn.type)`, 120);
+   SinglesAndEPsTests.columnsSavedBeforeA2ComeBackWithTypeAfterYear, `test_condition_4_…`, test_ios_mac_columns.py's
+   COLUMN_KEYS.
+
+### Pins
+
+New: tests/test_ios_artist_singles.py (14) - the second browse, conditions 1-4, an older deadwax as the singles'
+trouble alone, the artist page's rule and Try Again asking the singles alone, the phone's strip (hairline, outside the
+tab bar), the heading, Search's switch, the Mac's checkbox in both fits, Type as groupKind's and sorted as text, the
+status bar and chips from every row, the engine untouched. Moved on purpose: test_ios_artist_discography.py (`let
+foot = ArtistJoin.foot(`), test_ios_artist_look.py (the heading spoken with singles, the strip's toggles, six columns
+56/120/60/140, R6's narrowest kept with Type hidden, the buttons' column 5), test_ios_contract.py (`types` from
+`kinds.rawValue`, Kinds held to the route's DISCOGRAPHY_TYPES), test_ios_get_look.py (thirteen words),
+test_ios_mac_columns.py (`type` after `year`), test_ios_phone_look.py (the strip's 18 and `rowRule`),
+test_ios_mac_halves.py (MacArtistPage.band - `Drawn.type` alone, digesting as before without it - ArtistTheirFoot,
+and ArtistSinglesFoot new), test_ios_lastfm_a2.py (the heading's `singles:`, the plays' cell `case 4`, and the plays'
+room with Type shown - below), and Title Case's lists: the three titled words in TitleCaseTableTests and
+titlecase.md ("Singles & EPs" and "Type" title as themselves), the four new sites in
+tests/fixtures/ios_titled_sites.txt. The Mac's checkbox is the look's DWCheckbox, as test_ios_edit_parts_look.py
+holds every new one (MacCheckbox stays Settings' and People's). Vectors: artist-vectors.json's joined cases 92 -> 147,
+55 with `more` (the name rule both ways, the albums' answer out, a title both lists hold, a held single tied by its
+folder, 2.1.79's review's two cases, a title two albums share, 12 seeded), each with `theirs`, `claimed` and
+`claimedRows` (type, line, single) from artistRows; search-songs-vectors.json's `singles` words.
+
+### Mutations
+
+Each made by a script, the file put back and its sha checked after; Swift and the pins run against each.
+
+1. The albums-answered guard dropped from the name rule (ArtistJoin.claims) - theAlbumsYouDontHaveAreTheWebs,
+   theNameRuleBothWays.
+2. The no-album-has-the-title guard dropped - **missed at first**: the albums' walk claims first, so it mattered only
+   where an album group can't claim by name. The vector case "a title two albums share" and its line in
+   theNameRuleBothWays added; run again, caught by both.
+3. The singles keyed without Studio Only (Core's `key`) - eachListsQuestionHoldsStudioOnly, onlyTheNewestAnswerLands,
+   theWordsAreTheWebs, `test_condition_3_…`.
+4. The same in the app's `singlesKey` - `test_condition_3_…` alone (the model isn't in the package).
+5. The switch on at start (`?? true`) - theSwitchStartsOffAndAnAnswerOutlivesItsTurningOff, theWordsAreTheWebs,
+   `test_condition_2_…`.
+6. Type moved to the end of the columns - `test_condition_4_…`, COLUMN_KEYS, the look's widths and the double-click's
+   column (Swift's tests don't read the page's order).
+7. A kind's text typed in place of groupKind's for a claimed row's type - theAlbumsYouDontHaveAreTheWebs.
+
+### Changed beside the switch
+
+An album of yours that a group other than an Album claims (a live album, a compilation) now says that kind on the
+phone's line and in VoiceOver, between its year and how it's held - the web's rowLine has said it since 2.1.79, and the
+vectors' `claimedRows` hold each claimed row's line to it. "Album" is never said.
+
+### The gate (the builder's worktree, 9 Dec)
+
+On the final tree, in the worktree (a5e49f9e plus this change), disk 14 GiB free before the first build and 9.3 GiB
+after the last:
+
+- `swift test` (DeadwaxKit, through build-locked.sh): "Test run with 2950 tests in 291 suites passed", "Test run with
+  170 tests in 21 suites passed … with 6 known issues" (StreamingATaggedCopyTests' own, as before) and "Test run with
+  12 tests in 1 suite passed"; the EQ's "real-time render, no unit" line 0 of the 1,000 silent.
+- Two unsigned builds: iOS Debug (generic/platform=iOS) and Mac Catalyst Release (arm64) - each BUILD SUCCEEDED, its
+  one warning appintentsmetadataprocessor's "Metadata extraction skipped".
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- pytest (TMPDIR the user's temp): 7257 passed, 1 skipped. (The first full run found five pins this slice had
+  moved - the checkbox, Title Case's two lists, the Last.fm heading and cell - each fixed above and run again.)
+- Every sim with Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
+- The seven mutations above, each file put back to its sha.
+
+### Not verified
+
+- Nothing ran on a phone, a simulator or a Mac. Every look and VoiceOver claim - the strip's switch outside the tab
+  bar with its hairline, the checkbox in both of the toolbar's fits at 880, the Type cell's help - is read from the
+  code and pinned as text; docs/ios.md's 1064-1072 ask each on a device.
+- **The narrowest Mac page, for App Design.** Type's 120 comes out of the two flexible columns. At 589 (the smallest
+  window with the side panel open) each is 106.5 pt, under the "In the collection" chip and its room (125.1): the chip
+  would be cut there. At 660 (the smallest window) each is 142: the chip fits, but in Most played order a row's plays
+  beside it ("4.1M plays", 193 wanted) are cut, whole in .help and VoiceOver - they fit from a page of 763, and fitted
+  at 660 before A2. With Type hidden the page has R6's widths back and both fit as before. Pinned as found
+  (test_ios_artist_look.py, test_ios_lastfm_a2.py), the drawing's 120 kept; ArtistSingles.dc.html doesn't say what
+  gives. docs/ios.md's 1069 asks it on the Mac.
+- The saved-columns answer comes from Core's functions and the string Prefs writes, not from a Mac that ran a5e49f9e.
+- An older deadwax's answer (200 with `problem`) is traced from src/ at a5e49f9e, not seen from a real server; the
+  `types=single,ep` browse against MusicBrainz itself only through the server's own tests (2.1.79).

@@ -60,6 +60,7 @@ Artist/ArtistView.swift | LastfmWords.serverSettings | table: LastfmWords.server
 Artist/ArtistView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Artist/ArtistView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Artist/ArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
+Artist/ArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
 Artist/SimilarArtistsScreen.swift | LastfmWords.similarArtists | table: LastfmWords.similarArtists
 Artist/SimilarArtistsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Artist/SimilarArtistsScreen.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
@@ -389,7 +390,9 @@ Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.moveAlbums | table: Artis
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.open | table: ArtistPageFacts.Words.open
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.open | table: ArtistPageFacts.Words.open
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.play | table: ArtistPageFacts.Words.play
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.singlesAndEPs | table: ArtistPageFacts.Words.singlesAndEPs
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.songs | table: ArtistPageFacts.Words.songs
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.type | table: ArtistPageFacts.Words.type
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.year | table: ArtistPageFacts.Words.year
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.yourMostPlayed | table: ArtistPageFacts.Words.yourMostPlayed
 Mac/Artist/MacArtistPage.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
@@ -834,6 +837,7 @@ Search/GroupView.swift | Pressings.tryAgain | table: Pressings.tryAgain
 Search/GroupView.swift | SourcesWords.getTheAlbum | table: SourcesWords.getTheAlbum
 Search/GroupView.swift | words | component
 Search/MBArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
+Search/MBArtistView.swift | MBArtistPage.singlesAndEPs | table: MBArtistPage.singlesAndEPs
 Search/MBArtistView.swift | MBArtistPage.studioOnly | table: MBArtistPage.studioOnly
 Search/MBArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
 Search/PressingPickerSheet.swift | Pressings.done | table: Pressings.done

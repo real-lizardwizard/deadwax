@@ -348,7 +348,7 @@ public enum MacListOrders {
     /// Albums heading's AlbumOrder. Newest First is Year's first order; Most Played has no column.
     public enum Discography {
         public static let kinds: [String: Kind] = [
-            "album": .text, "year": .date, "songs": .count,
+            "album": .text, "year": .date, "type": .text, "songs": .count,
             "inYourLibrary": .grouped(first: MacColumns.Words.yoursFirst, last: MacColumns.Words.yoursLast),
         ]
         public static let storageKey = "deadwax-mac-artist-albums-order"
@@ -387,14 +387,16 @@ public enum MacListOrders {
             return sorted
         }
 
-        /// The rows' facts in a column. Songs: an album of yours as Navidrome counts it (`songs`, by its id), missing
-        /// for one of theirs. In Your Library (U2): yours first - the rows the column marks as yours (ArtistPage.marked,
-        /// MBArtistPage.marked) - then the rest.
+        /// The rows' facts in a column. (A2) Type: groupKind's words, missing for a row of yours none claims. Songs: an
+        /// album of yours as Navidrome counts it (`songs`, by its id), missing for one of theirs. In Your Library (U2):
+        /// yours first - the rows the column marks as yours (ArtistPage.marked, MBArtistPage.marked) - then the rest.
         public static func facts(_ rows: [ArtistJoin.Row], songs: [String: Int], personal: Bool, key: String) -> [Fact] {
             rows.map { (row: ArtistJoin.Row) -> Fact in
                 switch key {
                 case "album": return .words(row.title)
                 case "year": return .number(row.year.flatMap { (year: String) -> Double? in Double(year) })
+                //? (A2) its Type's words - none (last, either way) for an album of yours MusicBrainz doesn't list
+                case "type": return .words(row.type.isEmpty ? nil : row.type)
                 case "songs":
                     guard case .yours(let mine) = row else { return .number(nil) }
                     return .number(songs[mine.albumId].map(Double.init))

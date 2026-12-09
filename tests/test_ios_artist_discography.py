@@ -110,7 +110,7 @@ def test_musicbrainzs_trouble_is_said_once_in_a_listeners_words():
     asks = function(view, "private func theirFoot(")
     assert "model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true)" in asks
     foot = function(view, "struct ArtistTheirFoot: View {")
-    assert "switch ArtistJoin.foot(" in foot
+    assert "let foot = ArtistJoin.foot(" in foot and "switch foot {" in foot
     assert "ErrorNote(text: MBArtistPage.away)" in foot
     assert "ErrorNote(error, retry: true)" in foot
     assert "Button(SearchWords.tryAgain.titled, action: again)" in foot

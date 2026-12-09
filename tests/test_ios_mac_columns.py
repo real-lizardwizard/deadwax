@@ -194,8 +194,10 @@ COLUMN_KEYS = {
     "Mac/Library/MacArtistsPage.swift": ["artist", "albums", "songs", "plays", "lastPlayed"],
     "Mac/Album/MacPlaylistPage.swift": ["number", "title", "album", "length"],
     "Mac/Album/MacAlbumPage.swift": ["number", "title", "plays", "length", "more"],
-    "Mac/Artist/MacArtistPage.swift": ["album", "year", "songs", "inYourLibrary", "actions", "number", "title", "album",
-                                       "plays"],
+    #? (A2) Type after Year - a key a Mac kept nothing under before A2, shown at its drawn place and width
+    #? (SinglesAndEPsTests.columnsSavedBeforeA2ComeBackWithTypeAfterYear)
+    "Mac/Artist/MacArtistPage.swift": ["album", "year", "type", "songs", "inYourLibrary", "actions", "number", "title",
+                                       "album", "plays"],
     "Mac/Edit/MacTagsTab.swift": ["check", "number", "title", "length"],
     "Mac/Edit/MacReleaseTab.swift": ["number", "title", "length", "yourFile", "itsLength", "note"],
 }

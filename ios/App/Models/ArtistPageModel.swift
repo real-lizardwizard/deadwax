@@ -66,7 +66,8 @@ final class ArtistPageModel {
     /// over artistRows): the page is drawn again as each album's songs land and as the name scrolls into the bar, and the
     /// id's fallback reads every folder in the library. `owned` is SearchModel's `ownedVersion`.
     @ObservationIgnored private var mbidMade: (answer: ArtistWithAlbums?, owned: Int, mbid: String?)?
-    @ObservationIgnored private var rowsMade: (albums: [Album], groups: [ReleaseGroup]?, owned: Int, rows: [ArtistJoin.Row])?
+    @ObservationIgnored private var rowsMade: (albums: [Album], groups: [ReleaseGroup]?, more: [ReleaseGroup]?, owned: Int,
+                                               rows: [ArtistJoin.Row])?
 
     /// (Last.fm, slice A1) Last.fm's answer for the artist - the session's kept one at once, then deadwax's; nil before
     /// either.
@@ -118,10 +119,13 @@ final class ArtistPageModel {
     }
 
     /// The page's rows (ArtistJoin.rows): your albums, and MusicBrainz's `groups` among them once drawn.
-    func rows(albums: [Album], groups: [ReleaseGroup]?, index: OwnedIndex?, version: Int) -> [ArtistJoin.Row] {
-        if let made = rowsMade, made.owned == version, made.groups == groups, made.albums == albums { return made.rows }
-        let rows = ArtistJoin.rows(albums: albums, groups: groups, index: index)
-        rowsMade = (albums, groups, version, rows)
+    func rows(albums: [Album], groups: [ReleaseGroup]?, index: OwnedIndex?, version: Int,
+              more: [ReleaseGroup]? = nil) -> [ArtistJoin.Row] {
+        if let made = rowsMade, made.owned == version, made.groups == groups, made.more == more, made.albums == albums {
+            return made.rows
+        }
+        let rows = ArtistJoin.rows(albums: albums, groups: groups, index: index, more: more)
+        rowsMade = (albums, groups, more, version, rows)
         return rows
     }
 
@@ -218,11 +222,29 @@ final class ArtistPageModel {
             discography?.standDown()
             discography = MBArtistModel(route: MBArtistRoute(mbid: mbid, name: name))
         }
+        // (A2) their singles and EPs, the switch on: an ask of their own, by the same rule, their trouble their own
+        if online, let client, let discography { theirSingles(discography, client: client, retry: retry) }
         guard online, let client, let discography, !discography.asking, discography.shown == nil else { return }
         let failed = discography.trouble != nil
         if failed && !retry { return }
         // past the session's answer only after a failure: a first ask (the page opened offline, deadwax back) takes it
         Task { await discography.browse(client: client, online: true, again: failed) }
+    }
+
+    /// (A2) Their singles and EPs, with the Singles & EPs switch on: asked once - never while their ask is out, and after
+    /// their own failure only with `retry` (their Try again asks them alone: `theirSingles`'s caller, ArtistView).
+    func theirSingles(_ discography: MBArtistModel, client: DeadwaxClient, retry: Bool) {
+        guard discography.singlesOn, discography.singlesState != .asking else { return }
+        let failed = discography.singlesTrouble != nil
+        // asked once: again only after their failure, and then only with `retry`
+        guard failed ? retry : discography.singlesShown == nil else { return }
+        Task { await discography.browseSingles(client: client, online: true, again: failed) }
+    }
+
+    /// (A2) Their singles and EPs' own Try again: them alone, never their albums.
+    func singlesAgain(client: DeadwaxClient?, online: Bool) {
+        guard online, let client, let discography else { return }
+        theirSingles(discography, client: client, retry: true)
     }
 
     /// (Phase 8, slice 5) Who they are on MusicBrainz - their name now - for the artist tools (Move albums to {name}…,

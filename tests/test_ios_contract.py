@@ -1454,6 +1454,12 @@ def test_musicbrainzs_artists_and_songs_are_read_as_the_server_answers_them():
         assert "fields.loose" in swift_struct(struct), struct
 
 
+def _code_block(path: Path, opening: str) -> str:
+    """What the braces after `opening` hold in a DeadwaxCore file, its comments blanked."""
+    code = _code(path.read_text(encoding="utf-8"))
+    return _block(code, code.index("{", code.index(opening)))
+
+
 def test_a_musicbrainz_artists_page_is_asked_and_read_as_the_routes_answer():
     # who they are: /artist's fields, the line under the name reading only some of them
     assert set(fields("MBArtistFacts")) <= set(search_musicbrainz.ARTIST_FACT_FIELDS)
@@ -1462,8 +1468,16 @@ def test_a_musicbrainz_artists_page_is_asked_and_read_as_the_routes_answer():
     # their albums: /discography as the web's artist page asks it - albums, the studio ones alone with Studio only -
     # under the names the route answers with, `problem` the trouble (never a short list passed off as their albums)
     body = swift_function("DeadwaxClient.swift", "discography")
-    assert '("artist_mbid", mbid), ("types", "album")' in body and '("studio_only", "true")' in body
-    assert "album" in search_musicbrainz.DISCOGRAPHY_TYPES
+    assert '("artist_mbid", mbid), ("types", kinds.rawValue)' in body and '("studio_only", "true")' in body
+    # (A2) their albums by default - or their singles and EPs, the Singles & EPs switch's: comma-separated, as the
+    # route splits them, each a type it takes
+    kinds = re.findall(r'case (\w+) = "([^"]+)"',
+                       _code_block(CORE / "MBArtist.swift", "public enum Kinds: String, Sendable, CaseIterable"))
+    assert kinds == [("albums", "album"), ("singles", "single,ep")]
+    assert "kinds: MBArtistPage.Kinds = .albums" in (CORE / "DeadwaxClient.swift").read_text(encoding="utf-8")
+    for _, raw in kinds:
+        assert set(raw.split(",")) <= search_musicbrainz.DISCOGRAPHY_TYPES, raw
+    assert 'types.split(",")' in inspect.getsource(search_musicbrainz.discography)
     taken = inspect.signature(search_musicbrainz.discography).parameters
     assert {"artist_mbid", "types", "studio_only"} <= set(taken)
     answers = returned_literals(musicbrainz_endpoint.MusicBrainzClient.get_artist_release_groups)

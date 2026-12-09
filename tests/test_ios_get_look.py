@@ -391,8 +391,10 @@ def drawn_words(name: str) -> set[str]:
 #? titled, and Loading while the list is nil - 16 -> 19. None of the sheet's went.
 #? (U8c) The manual search's sheet (6) is gone, and its words with it but for the boxes' own on Requests
 #? (tests/test_ios_manual_search.py) - the footer the one dropped, as App Design's Q15 ruled.
+#? (A2) The MusicBrainz artist's page gains one: Singles & EPs, titled, beside Studio Only - 12 -> 13 (its singles' own
+#? words are ArtistSinglesFoot's, in ArtistView.swift, tests/test_ios_artist_singles.py).
 WORDS = {
-    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 12, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
+    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 13, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
     DOWNLOADS: 62, ROOT: 1, PICKER: 19,
 }
 SAID = {
@@ -400,7 +402,7 @@ SAID = {
             "(phase == .busy ? words.busy : words.idle).titled"},
     ERROR: {"line.said", "detail", "ErrorWords.forWhoever.titled"},
     MB_ARTIST: {"MBArtistPage.studioOnly.titled", "MBArtistPage.loading", "SearchWords.tryAgain.titled",
-                "ArtistWords.albumsHeading.titled"},
+                "ArtistWords.albumsHeading.titled", "MBArtistPage.singlesAndEPs.titled"},
     SOURCES: {"SourcesWords.searchAgain", "SourcesLook.close.titled", "request.subtitle", "SourcesWords.title.titled",
               "Sources.searchingLine(search.release", "Sources.searchTakes", "notPicked", "Sources.nothingLosslessNote",
               "Sources.searchedLine(answer", "words"},

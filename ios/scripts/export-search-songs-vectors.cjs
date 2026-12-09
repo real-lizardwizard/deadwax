@@ -16,7 +16,8 @@
  *
  *   numbers    the song search's limit, the artist search's, the songs a section shows, the ids an address keeps, the
  *              artist pages the session keeps (ArtistPage.tsx's ARTISTS_KEPT)
- *   words      SONGS_NEED_A_TITLE, noReleaseWords, SONG_WORDS, foldLabel, the artist page's discography words
+ *   words      SONGS_NEED_A_TITLE, noReleaseWords, SONG_WORDS, foldLabel, the artist page's discography words - and
+ *              (A2) its Singles & EPs switch's: its name, its kinds, its keys, its start, its words, nothingFound's four
  *   queries    songSearchQuery, songTitleQuery, songSplitQuery, songSearchAgain (2.1.78) and fieldedSongQuery over
  *              readings - with an artist you don't have, at the bound (SONG_QUERY_MAX) and past it
  *   titles     titleKey and songBand
@@ -115,9 +116,10 @@ const folded = (primaryType, secondaryTypes) => ({
 function words() {
   const noRelease = sourceMatch('src/app/Search.tsx', /const noReleaseWords = \(term: string\) => `([^`]*)`/)
   // (2.1.79) the empty list's words moved into lib/artistPage.ts's nothingFound(studioOnly, singles), which the page
-  // says; the apps have no Singles & EPs switch yet (A2), so theirs are its words with the singles off.
+  // says; (A2, 9 Dec) the apps' Singles & EPs switch says all four - with it on and its answer in, `singles` true.
   sourceMatch('src/app/ArtistPage.tsx', /\{(nothingFound)\(studioOnly, /)
   const [studio, plain] = [A.nothingFound(true, false), A.nothingFound(false, false)]
+  const [studioSingles, plainSingles] = [A.nothingFound(true, true), A.nothingFound(false, true)]
   const kinds = [
     folded('Album', ['Compilation']), folded('Album', ['Live']), folded(null, ['Live']), folded('EP', ['Live']), folded('Album', ['Soundtrack']),
     folded('Broadcast', []), folded('Broadcast', ['Live']), folded('Other', []), folded('Album', ['Remix']), folded('Single', ['Live']),
@@ -137,6 +139,42 @@ function words() {
     truncated: sourceMatch('src/app/ArtistPage.tsx', /"app-search-empty">(Showing their first \d+ albums\.)</),
     noneStudio: studio,
     none: plain,
+    //? (A2, 9 Dec) the Singles & EPs switch (2.1.79): its name, what it asks the browse for, the question each answer
+    //? is kept under (the page's own templates, filled in), whether it starts on, and its own words under the albums'
+    noneStudioSingles: studioSingles,
+    noneSingles: plainSingles,
+    singles: singlesWords(),
+  }
+}
+
+/** The Singles & EPs switch's words and keys, from lib/artistPage.ts and ArtistPage.tsx's source. */
+function singlesWords() {
+  const page = 'src/app/ArtistPage.tsx'
+  const kinds = sourceMatch(page, /const SINGLES_KINDS: DiscographyKinds = '([^']+)'/)
+  //? the two questions' templates as the page writes them, filled in here - any other part throws
+  const fill = (template, mbid, studio) => {
+    const made = template.replace(/\$\{(\w+)\}/g, (_, name) => {
+      if (name === 'mbid') return mbid
+      if (name === 'studioOnly') return String(studio)
+      if (name === 'SINGLES_KINDS') return kinds
+      throw new Error(`${page}'s key has \${${name}}`)
+    })
+    return made
+  }
+  const albumsKey = sourceMatch(page, /const discKey = mbid \? `([^`]+)` : null/)
+  const singlesKey = sourceMatch(page, /const moreKey = mbid \? `([^`]+)` : null/)
+  const mbid = '8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11'
+  return {
+    name: A.SINGLES_AND_EPS,
+    kinds,
+    keys: [true, false].map((studio) => ({ mbid, studio, albums: fill(albumsKey, mbid, studio), singles: fill(singlesKey, mbid, studio) })),
+    //? a page's kept entry as it begins: Studio only on, Singles & EPs off
+    startsOn: sourceMatch(page, /studioOnly: true, singles: (true|false),/) === 'true',
+    loading: sourceMatch(page, />(Loading their singles and EPs…)</),
+    away: sourceMatch(page, /\n\s*(Their singles and EPs can't be shown right now - try again in a few minutes\.)\n/),
+    truncated: sourceMatch(page, /"app-search-empty">(Showing their first \d+ singles and EPs\.)</),
+    noneStudio: A.noSinglesFound(true),
+    none: A.noSinglesFound(false),
   }
 }
 

@@ -8,7 +8,10 @@ import SwiftUI
 /// while it loads; Albums with Studio only (on unless turned off for them); their albums, newest first, each its cover,
 /// title and "1994 · in your library" with the tick for one held (yours, with a library of your own) - a row opens the
 /// album you don't have, or yours through the id bridge. "Loading their albums…" while they come, their trouble with Try
-/// again, "Showing their first 500 albums." at the cut, and why there are none.
+/// again, "Showing their first 500 albums." at the cut, and why there are none. (A2 - notes/ios.md "Singles & EPs on
+/// the artist page (A2)") Beside Studio only, Singles & EPs (off for every artist to begin with): their singles and EPs
+/// mixed in by year, each row saying its kind ("2020 · Single · not in your library"), and their own word under the
+/// albums' (ArtistSinglesFoot).
 ///
 /// No description, no links and no Play (question 9: Phase 7's). Nothing is asked, and none of their albums drawn, while
 /// deadwax can't be reached: "Their albums show once deadwax is back." - the page asks once it is.
@@ -122,17 +125,32 @@ struct MBArtistView: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if reachability.online {
-                // still a toggle (said as one, on or off), drawn as the look's small button - lit while on
-                Toggle(MBArtistPage.studioOnly.titled, isOn: Binding(get: { model.studioOnly }, set: { (_: Bool) -> Void in
-                    model.toggleStudio(client: server.client, online: reachability.online)
-                }))
-                .toggleStyle(.button)
-                .buttonStyle(DWButtonStyle(kind: model.studioOnly ? .on : .normal, size: .small))
-                .fixedSize()
+                // (A2) the two switches side by side - one above the other where they don't fit
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { switches }
+                    VStack(alignment: .trailing, spacing: 6) { switches }
+                }
             }
         }
         .padding(.top, 24)
         .padding(.bottom, 4)
+    }
+
+    /// Studio only and (A2) Singles & EPs: each still a toggle (said as one, on or off), drawn as the look's small
+    /// button - lit while on.
+    @ViewBuilder private var switches: some View {
+        Toggle(MBArtistPage.studioOnly.titled, isOn: Binding(get: { model.studioOnly }, set: { (_: Bool) -> Void in
+            model.toggleStudio(client: server.client, online: reachability.online)
+        }))
+        .toggleStyle(.button)
+        .buttonStyle(DWButtonStyle(kind: model.studioOnly ? .on : .normal, size: .small))
+        .fixedSize()
+        Toggle(MBArtistPage.singlesAndEPs.titled, isOn: Binding(get: { model.singlesOn }, set: { (_: Bool) -> Void in
+            model.toggleSingles(client: server.client, online: reachability.online)
+        }))
+        .toggleStyle(.button)
+        .buttonStyle(DWButtonStyle(kind: model.singlesOn ? .on : .normal, size: .small))
+        .fixedSize()
     }
 
     @ViewBuilder private var albums: some View {
@@ -140,25 +158,35 @@ struct MBArtistView: View {
         if !reachability.online {
             ShelfNote(MBArtistPage.offline)
         } else {
-            if let shown = model.shown ?? model.albums {
-                let rows = MBArtistPage.rows(shown.groups, index: search.ownedIndex)
-                ForEach(rows) { (row: MBArtistPage.Row) in
-                    MBArtistAlbumRow(row: row, line: MBArtistPage.line(row, personal: personal),
-                                     marked: MBArtistPage.marked(row, personal: personal),
-                                     busy: model.opening == row.key) {
-                        model.open(row, client: server.client, online: reachability.online, navigation: navigation)
-                    }
+            // their albums - and (A2) their singles and EPs, the switch on - newest first, each once
+            let rows = MBArtistPage.rows((model.shown ?? model.albums)?.groups ?? [], more: model.singles,
+                                         index: search.ownedIndex)
+            ForEach(rows) { (row: MBArtistPage.Row) in
+                MBArtistAlbumRow(row: row, line: MBArtistPage.line(row, personal: personal),
+                                 marked: MBArtistPage.marked(row, personal: personal),
+                                 busy: model.opening == row.key) {
+                    model.open(row, client: server.client, online: reachability.online, navigation: navigation)
                 }
-                foot(shown: model.shown, rows: rows)
-            } else {
-                foot(shown: nil, rows: [])
+            }
+            foot(shown: model.shown, rows: rows)
+            // (A2) their singles and EPs' own word, under the albums' - Try again asking them alone
+            ArtistSinglesFoot(theirs: model, holding: false, albumsLoading: albumsLoading, rows: rows.count,
+                              font: Platform.mac ? Typeface.Look.text(.field) : Typeface.Phone.text(.row)) {
+                if reachability.online {
+                    Task { await model.browseSingles(client: server.client, online: true, again: true) }
+                } else {
+                    reachability.tryNow()
+                }
             }
         }
     }
 
+    /// Their albums are being asked, or not yet in hand with no trouble: "Loading their albums…".
+    private var albumsLoading: Bool { model.asking || (model.shown == nil && model.trouble == nil) }
+
     /// Under the rows: asking, the trouble with Try again, the cut, or why there are none.
     @ViewBuilder private func foot(shown: MBArtistModel.Albums?, rows: [MBArtistPage.Row]) -> some View {
-        if model.asking || (shown == nil && model.trouble == nil) {
+        if albumsLoading {
             HStack(spacing: 10) {
                 ProgressView()
                 Text(MBArtistPage.loading)
@@ -189,7 +217,8 @@ struct MBArtistView: View {
         } else if shown?.truncated == true {
             ShelfNote(MBArtistPage.truncated)
         } else if rows.isEmpty {
-            ShelfNote(MBArtistPage.none(studio: model.studioOnly))
+            // (A2) singles and all, once their answer is in
+            ShelfNote(MBArtistPage.none(studio: model.studioOnly, singles: model.singlesState == .done))
         }
     }
 }

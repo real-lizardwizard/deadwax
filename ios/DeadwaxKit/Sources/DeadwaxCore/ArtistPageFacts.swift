@@ -21,9 +21,13 @@ public enum ArtistPageFacts {
         /// played" since slice A2 (James, 26 Nov), so it never reads as the albums' order - "Most played" in the Albums
         /// heading's menu (LastfmWords.mostPlayed), Last.fm's plays, everyone's.
         public static let yourMostPlayed = "Your most played"
-        /// The Mac's table's columns (Artist.dc.html's .cols): Album, Year, Songs, In your library, and the buttons'.
+        /// (A2) The switch beside Studio only: their singles and EPs, mixed into the albums.
+        public static let singlesAndEPs = MBArtistPage.singlesAndEPs
+        /// The Mac's table's columns (Artist.dc.html's .cols): Album, Year, (A2, ArtistSingles.dc.html) Type, Songs, In
+        /// your library, and the buttons'.
         public static let album = LibraryColumnWords.album
         public static let year = LibraryColumnWords.year
+        public static let type = "Type"
         public static let songs = LibraryColumnWords.songs
         public static let inYourLibrary = "In your library"
         public static let actions = ""
@@ -45,24 +49,29 @@ public enum ArtistPageFacts {
     /// How the discography stands: its albums drawn, those that are yours (ticked, as the rows' lines say - every one
     /// held without a library of your own), those the collection holds that aren't yours, and those nobody holds.
     public struct Counts: Sendable, Equatable {
+        /// Every row listed - (A2) their singles and EPs among them.
         public let albums: Int
         public let yours: Int
         public let collection: Int
         public let toGet: Int
+        /// (A2) Of `albums`, the rows of their singles and EPs (ArtistJoin.Row.single).
+        public let singles: Int
 
-        public init(albums: Int, yours: Int, collection: Int, toGet: Int) {
+        public init(albums: Int, yours: Int, collection: Int, toGet: Int, singles: Int = 0) {
             self.albums = albums
             self.yours = yours
             self.collection = collection
             self.toGet = toGet
+            self.singles = singles
         }
     }
 
     /// The counts of the page's rows. A row of theirs the library hasn't said of yet (held nil) is counted as an album
     /// alone: never one to get, never yours.
     public static func counts(_ rows: [ArtistJoin.Row], personal: Bool) -> Counts {
-        var yours = 0, collection = 0, toGet = 0
+        var yours = 0, collection = 0, toGet = 0, singles = 0
         for row in rows {
+            if row.single { singles += 1 }
             switch row {
             case .yours(let mine):
                 if ArtistPage.marked(mine, personal: personal) { yours += 1 } else { collection += 1 }
@@ -76,7 +85,7 @@ public enum ArtistPageFacts {
                 }
             }
         }
-        return Counts(albums: rows.count, yours: yours, collection: collection, toGet: toGet)
+        return Counts(albums: rows.count, yours: yours, collection: collection, toGet: toGet, singles: singles)
     }
 
     /// The phone's Albums heading's count (iArtist's "16 · 6 yours"): the albums, and how many are yours when that is
@@ -88,10 +97,12 @@ public enum ArtistPageFacts {
         return "\(albums) \u{00B7} \(AlbumInfo.grouped(counts.yours)) yours"
     }
 
-    /// VoiceOver's for it: "16 albums, 6 yours".
-    public static func headingSpoken(_ counts: Counts) -> String {
+    /// VoiceOver's for it: "16 albums, 6 yours" - (A2) with the Singles & EPs switch on, every row listed is said as
+    /// what it may be: "74 albums, singles and EPs, 7 yours".
+    public static func headingSpoken(_ counts: Counts, singles: Bool = false) -> String {
         guard counts.albums > 0 else { return "" }
-        let albums = ArtistTotals.albums(counts.albums)
+        let albums = singles ? ArtistTotals.count(counts.albums, one: "album, single or EP", many: "albums, singles and EPs")
+            : ArtistTotals.albums(counts.albums)
         guard counts.yours > 0, counts.yours < counts.albums else { return albums }
         return "\(albums), \(AlbumInfo.grouped(counts.yours)) yours"
     }
@@ -124,10 +135,17 @@ public enum ArtistPageFacts {
 
     /// The Mac's status bar: "16 albums", "6 in your library", "59 songs" (the songs of your albums in hand). The
     /// drawing's "16 studio albums" is "16 albums": your own albums are listed whatever Studio only says. Its "MusicBrainz
-    /// asked 4 minutes ago" is left out - the page keeps no time for its answer.
+    /// asked 4 minutes ago" is left out - the page keeps no time for its answer. (A2, ArtistSingles.dc.html) Their
+    /// singles and EPs counted apart once listed (the switch on and answered): "16 albums", "58 singles and EPs" - "in
+    /// your library" counting every row listed.
     public static func status(_ counts: Counts, songs: Int) -> [String] {
         guard counts.albums > 0 else { return [] }
-        var items = [ArtistTotals.albums(counts.albums)]
+        var items: [String] = []
+        let albums = counts.albums - counts.singles
+        if albums > 0 { items.append(ArtistTotals.albums(albums)) }
+        if counts.singles > 0 {
+            items.append(ArtistTotals.count(counts.singles, one: "single or EP", many: "singles and EPs"))
+        }
         if counts.yours > 0 { items.append("\(AlbumInfo.grouped(counts.yours)) \(Whose.inYourLibrary)") }
         if songs > 0 { items.append(ArtistTotals.songs(songs)) }
         return items
@@ -161,11 +179,13 @@ public enum ArtistPageFacts {
         facts != nil || (online && MBID.of(mbid) != nil)
     }
 
-    /// (R6's review) What VoiceOver says of a row of the Mac's table, its buttons its actions: "Low, 1977, in your
-    /// library, FLAC · 24-bit / 96 kHz"; "Heroes, 1977, in the collection, 2 pressings"; "Powerage, 1978, not in your
-    /// library" - the cells' words in order, the format (`format`, ArtistPageFacts.format's) for an album of yours.
+    /// (R6's review) What VoiceOver says of a row of the Mac's table, its buttons its actions: "Low, 1977, Album, in
+    /// your library, FLAC · 24-bit / 96 kHz"; "Heroes, 1977, Album, in the collection, 2 pressings"; "Powerage, 1978,
+    /// Album, not in your library" - the cells' words in order ((A2) its Type among them, none for an album of yours
+    /// MusicBrainz doesn't list), the format (`format`, ArtistPageFacts.format's) for an album of yours.
     public static func spoken(_ row: ArtistJoin.Row, personal: Bool, format: String) -> String {
-        var parts = [row.title, row.year ?? ""]
+        //? (A2) its Type after its year, as the cells run
+        var parts = [row.title, row.year ?? "", row.type]
         switch row {
         case .yours(let mine):
             parts += [Whose.heldPhrase(personal: personal, yours: mine.yours), format]
@@ -182,4 +202,7 @@ public enum ArtistPageFacts {
     /// A row's title and year in the Mac's table, whichever list it came from (ArtistJoin.Row's own).
     public static func title(_ row: ArtistJoin.Row) -> String { row.title }
     public static func year(_ row: ArtistJoin.Row) -> String { row.year ?? "" }
+    /// (A2) Its Type: groupKind's words whole ("Album", "Single", "Live ep") - empty for an album of yours MusicBrainz
+    /// doesn't list.
+    public static func type(_ row: ArtistJoin.Row) -> String { row.type }
 }

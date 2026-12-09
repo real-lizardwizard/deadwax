@@ -49,7 +49,9 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | ArtistPageFacts.Words.moveAlbums | Move albums… | Move Albums… |
 | ArtistPageFacts.Words.open | Open | Open |
 | ArtistPageFacts.Words.play | Play | Play |
+| ArtistPageFacts.Words.singlesAndEPs | Singles & EPs | Singles & EPs |
 | ArtistPageFacts.Words.songs | Songs | Songs |
+| ArtistPageFacts.Words.type | Type | Type |
 | ArtistPageFacts.Words.year | Year | Year |
 | ArtistPageFacts.Words.yourMostPlayed | Your most played | Your Most Played |
 | ArtistWords.albumsHeading | Albums | Albums |
@@ -273,6 +275,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | LibraryWords.sortLabel | Album order | Album Order |
 | LibraryWords.tryAgain | Try again | Try Again |
 | LyricsWords.lyrics | Lyrics | Lyrics |
+| MBArtistPage.singlesAndEPs | Singles & EPs | Singles & EPs |
 | MBArtistPage.studioOnly | Studio only | Studio Only |
 | MacAlbumFacts.Words.album | Album | Album |
 | MacAlbumFacts.Words.length | Length | Length |

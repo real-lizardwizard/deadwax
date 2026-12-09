@@ -143,8 +143,9 @@ def test_a_readout_beside_words_sits_on_their_baseline():
     assert ("if let count { Text(count) .font(Typeface.Phone.mono(.extraSmall)) .foregroundStyle(DWPalette.t3) "
             ".lineLimit(1) .accessibilityLabel(spoken ?? count) }") in stack
     count = flat(body(bare(source(VIEW)), "private func albumsHead("))
+    #? (A2) spoken with the Singles & EPs switch on as "74 albums, singles and EPs, 7 yours"
     assert ("ArtistSectionHead(words: ArtistWords.albumsHeading, count: ArtistPageFacts.heading(counts), "
-            "spoken: ArtistPageFacts.headingSpoken(counts))") in count
+            "spoken: ArtistPageFacts.headingSpoken(counts, singles: singles))") in count
     assert "Typeface" not in count, "the count's face is the heading's to set"
     mac = flat(bare(source(MAC_PAGE)))
     held = body(mac, "@ViewBuilder private func held(")
@@ -191,8 +192,9 @@ def test_the_strip_is_studio_only_and_everything_then_the_managers_two():
     assert "let pushes = ArtistStripPart.pushes(offered, known: managing.known)" in strip
     assert "if !tabs.isEmpty || !pushes.isEmpty { PhoneStrip(options: tabs," in strip
     # (R6's review) its tab bar named for what it holds - the switch's two - and Move albums… said in full
+    #? (A2) and the Singles & EPs switch after the tabs (tests/test_ios_artist_singles.py)
     assert ("spoken: ArtistPageFacts.Words.studioLabel, pushes: pushes, said: { (part: ArtistStripPart) -> String in "
-            "part.said(current: managing.current) })") in strip
+            "part.said(current: managing.current) }, toggles: toggles,") in strip
     assert "stripLabel" not in core("ArtistPageFacts.swift") and "stripLabel" not in view
     said = body(view, "func said(current: String?) -> String {")
     assert "guard self == .move, let current else { return words } return ArtistManageWords.moveItem(current)" in said
@@ -204,7 +206,7 @@ def test_the_strip_is_studio_only_and_everything_then_the_managers_two():
     # button drawn, so the strip's face (test_the_phone_is_flat's) is unchanged
     phone_strip = flat(bare(source(STRIP)))
     assert "var pushes: [Part] = []" in phone_strip
-    assert "let on = option == shown && !pushes.contains(option)" in phone_strip
+    assert "let on = toggle ? isOn(option) : option == shown && !pushes.contains(option)" in phone_strip
     tabs = body(phone_strip, "if !options.isEmpty {")
     assert ".accessibilityAddTraits(.isTabBar) .accessibilityLabel(spoken)" in tabs and "ForEach(options" in tabs
     # (R6's review) the tab bar the tabs' alone: one in the strip, the pushes after its block, in no tab bar of their own
@@ -214,7 +216,8 @@ def test_the_strip_is_studio_only_and_everything_then_the_managers_two():
     assert phone_strip.count("Button {") == 1
     # a part's words in full where the page gives them: its help and VoiceOver's label, nothing else
     assert "var said: ((Part) -> String)? = nil" in phone_strip
-    assert ".accessibilityAddTraits(on ? .isSelected : []) .modifier(StripPartSaid(words: said?(option)))" in phone_strip
+    assert (".accessibilityAddTraits(toggle ? (on ? [.isToggle, .isSelected] : .isToggle) : on ? .isSelected : []) "
+            ".modifier(StripPartSaid(words: said?(option)))") in phone_strip
     part = body(phone_strip, "private struct StripPartSaid: ViewModifier {")
     assert "if let words { content .help(words) .accessibilityLabel(words) } else { content }" in part
     # the bar's ••• keeps Which artist is this? alone of the managers' three - never on the Mac's desk, whose toolbar has
@@ -412,13 +415,16 @@ def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
     assert "Spacer(minLength: 0) trailing() }" in head
     assert ".frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))" in body(mac, "private func cell(")
     assert "@Environment(\\.macRowSize) private var rowSize" in source(MAC_PAGE)
-    # the columns: Album and In your library flexible, Year, Songs and the buttons fixed
+    # the columns: Album and In your library flexible, Year, (A2) Type, Songs and the buttons fixed
     columns = flat(source(MAC_PAGE))
     columns = columns[columns.index("static let columns = ["):columns.index("]", columns.index("static let columns = ["))]
-    assert re.findall(r"width: \.(\w+)", columns) == ["flexible", "fixed", "fixed", "flexible", "fixed"]
+    assert re.findall(r"width: \.(\w+)", columns) == ["flexible", "fixed", "fixed", "fixed", "flexible", "fixed"]
     drawn = body(bare(source(MAC_PAGE)), "    enum Drawn {")
-    fixed = [float(re.search(rf"static let {name}: Double = (\d+)", drawn).group(1)) for name in ("year", "songs", "actions")]
-    assert fixed == [56, 60, 140]
+    every = [float(re.search(rf"static let {name}: Double = (\d+)", drawn).group(1))
+             for name in ("year", "type", "songs", "actions")]
+    assert every == [56, 120, 60, 140]
+    #? R6's three, which the narrowest page below was laid for - Type hidden (View > Columns) gives them back
+    fixed = [every[0], every[2], every[3]]
     look, frame = core("MacLook.swift"), core("MacFrame.swift")
     sidebar, dock = number(look, "sidebarWidth"), number(look, "panelWidth")
     opening, smallest = number(frame, "openingWidth"), number(frame, "smallestWidth")
@@ -429,14 +435,23 @@ def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
     flexible = (narrowest - sum(fixed)) / 2
     chip = max(fonts.words(words, 11.5, "semibold") + 2 * 7 for words in ("In your library", "In the collection"))
     assert chip + 2 * 10 <= flexible, (chip, flexible)
+    #? (A2) with Type shown (120, as ArtistSingles.dc.html draws it) the chip keeps its room at the smallest window -
+    #? and at the opening one - but not with the side panel open beside the smallest (589: 106.5 each, under the
+    #? collection's chip of 125): notes/ios.md "Singles & EPs on the artist page (A2)", Not verified, for App Design
+    for page in (opening - sidebar, smallest - sidebar):
+        assert chip + 2 * 10 <= (page - sum(every)) / 2, page
+    assert (narrowest - sum(every)) / 2 < chip + 2 * 10
     # the buttons column: Play (its glyph and 4) and Open, 6 apart, at .btn.sm's 12 with 8 either side - or Get, or
     # Open - in its 10 either side
     # (the chip's words: Whose.heldLabel's, its phrases capitalised)
     whose = core("Whose.swift")
     assert 'inYourLibrary = "in your library"' in whose and 'inTheCollection = "in the collection"' in whose
     button = lambda words: fonts.words(words, 12, "medium") + 2 * 8  # noqa: E731
-    assert button("Play") + 14 + 6 + button("Open") + 2 * 10 <= fixed[2]
-    assert button("Get") + 2 * 10 <= fixed[2]
+    assert button("Play") + 14 + 6 + button("Open") + 2 * 10 <= every[3]
+    assert button("Get") + 2 * 10 <= every[3]
+    #? (A2) Type's widest word ("Remix single", "Live album") and its 10 either side in its 120
+    assert max(fonts.words(words, 13, "regular") for words in ("Remix single", "Remix album", "Live single",
+                                                              "Compilation")) + 2 * 10 <= every[1]
 
 
 def test_the_macs_top_songs_and_most_played_take_the_row_size_and_fit():
@@ -757,10 +772,11 @@ def test_a_double_click_on_a_rows_buttons_is_theirs():
     assert "TapGesture(count: 2)" not in line.replace("SpatialTapGesture(count: 2)", "")
     # the artist's buttons column, and an album's •••: the only cells with buttons in any Mac list
     mac = flat(bare(source(MAC_PAGE)))
-    assert "static let buttonsColumn = 4" in mac
+    #? (A2) the sixth, Type after Year
+    assert "static let buttonsColumn = 5" in mac
     columns_list = flat(source(MAC_PAGE))
     listed = columns_list[columns_list.index("static let columns = ["):columns_list.index("static let topColumns")]
-    assert re.findall(r"title: ([\w.]+)", listed)[4] == "ArtistPageFacts.Words.actions"
+    assert re.findall(r"title: ([\w.]+)", listed)[5] == "ArtistPageFacts.Words.actions"
     assert "@ViewBuilder private func buttons(" in mac and "default: buttons(row)" in body(mac, "private func cell(_ row: ArtistJoin.Row")
     album = flat(bare(source("Mac/Album/MacAlbumPage.swift")))
     assert "lines: drawn, controls: [Self.columns.count - 1]," in album

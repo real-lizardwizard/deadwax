@@ -70,6 +70,16 @@ enum SearchSongsVectors {
         let noRelease: [Said]
         let fold: [Fold]
         let studioOnly, loading, away, truncated, noneStudio, none: String
+        /// (A2) nothingFound with the Singles & EPs switch on and answered, and the switch's own words and keys.
+        let noneStudioSingles, noneSingles: String
+        let singles: Singles
+
+        struct Singles: Decodable {
+            struct Keys: Decodable { let mbid: String; let studio: Bool; let albums, singles: String }
+            let name, kinds, loading, away, truncated, noneStudio, none: String
+            let keys: [Keys]
+            let startsOn: Bool
+        }
     }
 
     struct Queries: Decodable {
@@ -326,6 +336,28 @@ enum SearchSongsVectors {
         #expect(MBArtistPage.truncated == words.truncated)
         #expect(MBArtistPage.none(studio: true) == words.noneStudio)
         #expect(MBArtistPage.none(studio: false) == words.none)
+        // (A2) nothingFound's other two - the Singles & EPs switch on and answered - and the switch's own words
+        #expect(MBArtistPage.none(studio: true, singles: true) == words.noneStudioSingles)
+        #expect(MBArtistPage.none(studio: false, singles: true) == words.noneSingles)
+        let singles = words.singles
+        #expect(MBArtistPage.singlesAndEPs == singles.name)
+        #expect(ArtistPageFacts.Words.singlesAndEPs == singles.name)
+        #expect(V.same(MBArtistPage.loadingSingles, singles.loading))
+        #expect(MBArtistPage.singlesAway == singles.away)
+        #expect(MBArtistPage.singlesTruncated == singles.truncated)
+        #expect(MBArtistPage.noSingles(studio: true) == singles.noneStudio)
+        #expect(MBArtistPage.noSingles(studio: false) == singles.none)
+        // what the browse is asked for, and the question each answer is kept under - Studio only in both
+        #expect(MBArtistPage.Kinds.singles.rawValue == singles.kinds)
+        #expect(singles.keys.count == 2)
+        for each in singles.keys {
+            #expect(MBArtistPage.key(each.mbid, studio: each.studio) == each.albums)
+            #expect(MBArtistPage.key(each.mbid, studio: each.studio, kinds: .singles) == each.singles)
+        }
+        // off to begin with, for every artist (the session's own rule)
+        #expect(!singles.startsOn)
+        #expect(MBArtistPage.Session().singlesOn(singles.keys[0].mbid) == singles.startsOn)
+        #expect(MBArtistPage.Session().studioOnly(singles.keys[0].mbid))
     }
 
     @Test func theSongQueriesAreTheWebs() throws {

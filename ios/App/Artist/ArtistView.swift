@@ -173,6 +173,14 @@ struct ArtistView<Desk: View>: View {
         return (discography.shown ?? discography.albums)?.groups
     }
 
+    /// (A2) Their singles and EPs to mix in: the Singles & EPs switch on, by the same rule as their albums - the answer
+    /// for the question asked now, or while Studio only is asked again, the last one.
+    private func theirSingles(online: Bool) -> [ReleaseGroup]? {
+        guard ArtistJoin.drawsTheirs(online: online, indexKnown: search.ownedIndex != nil, waited: ownedWaited),
+              let discography = model.discography else { return nil }
+        return discography.singles
+    }
+
     /// (R6) Whether the page is the Mac's desk (MacArtistPage) - its toolbar then the desk's, the phone's ••• not drawn.
     private var onDesk: Bool { desk != nil && Platform.mac }
 
@@ -182,7 +190,7 @@ struct ArtistView<Desk: View>: View {
         let albums = self.albums(online: online)
         let mine = ArtistPage.rows(albums)
         let rows = model.rows(albums: albums, groups: theirGroups(online: online), index: search.ownedIndex,
-                              version: search.ownedVersion)
+                              version: search.ownedVersion, more: theirSingles(online: online))
         let managing = self.managing()
         let offered = self.offered(managing, online: online)
         // (Last.fm) what of it the page draws, and whether what lies below Play waits for it
@@ -678,29 +686,38 @@ struct ArtistView<Desk: View>: View {
     /// of their albums" - then the managers' two - Artist images… once their folder is known, Move albums… (said in full
     /// to VoiceOver, "Move albums to Ye…") - each only as the ••• offered it (ArtistManage.offered: by its permission,
     /// deadwax in reach). Nothing at all with neither. A tab's tap asks the discography again
-    /// (MBArtistModel.toggleStudio); a manager's opens its sheet.
+    /// (MBArtistModel.toggleStudio); a manager's opens its sheet. (A2) After the tabs, a hairline and the Singles & EPs
+    /// switch (MBArtistModel.toggleSingles), lit while on - a switch to VoiceOver, outside the tab bar - then the
+    /// managers'.
     @ViewBuilder
     private func strip(_ managing: ArtistManaged, _ offered: ArtistManage.Offered, online: Bool) -> some View {
         let theirs = online ? model.discography : nil
         let tabs: [ArtistStripPart] = theirs == nil ? [] : [.studio, .everything]
+        let toggles: [ArtistStripPart] = theirs == nil ? [] : [.singles]
         let pushes = ArtistStripPart.pushes(offered, known: managing.known)
         if !tabs.isEmpty || !pushes.isEmpty {
             PhoneStrip(options: tabs, words: { (part: ArtistStripPart) -> String in part.words },
                        shown: Binding(get: { theirs?.studioOnly == false ? .everything : .studio },
                                       set: { (part: ArtistStripPart) -> Void in chose(part, theirs: theirs) }),
                        spoken: ArtistPageFacts.Words.studioLabel, pushes: pushes,
-                       said: { (part: ArtistStripPart) -> String in part.said(current: managing.current) })
+                       said: { (part: ArtistStripPart) -> String in part.said(current: managing.current) },
+                       toggles: toggles, isOn: { (part: ArtistStripPart) -> Bool in
+                           part == .singles && theirs?.singlesOn == true
+                       })
                 // the strip's own sides and hairline run to the screen's edges
                 .padding(.horizontal, -ArtistDrawn.edge)
         }
     }
 
-    /// A tap on the strip: the switch to the other of Studio only and Everything, or a manager's sheet - in the tap.
+    /// A tap on the strip: the switch to the other of Studio only and Everything, (A2) Singles & EPs turned on or off,
+    /// or a manager's sheet - in the tap.
     private func chose(_ part: ArtistStripPart, theirs: MBArtistModel?) {
         switch part {
         case .studio, .everything:
             guard let theirs, theirs.studioOnly != (part == .studio) else { return }
             theirs.toggleStudio(client: server.client, online: reachability.online)
+        case .singles:
+            theirs?.toggleSingles(client: server.client, online: reachability.online)
         case .images:
             toolSheet = ArtistToolSheet(kind: .images)
         case .move:
@@ -725,7 +742,8 @@ struct ArtistView<Desk: View>: View {
         // offline the page is your albums alone: nothing of MusicBrainz's is drawn, said or asked
         let theirs = online ? model.discography : nil
         if !rows.isEmpty || theirs != nil {
-            albumsHead(ArtistPageFacts.counts(rows, personal: personal), choice: choice)
+            albumsHead(ArtistPageFacts.counts(rows, personal: personal), choice: choice,
+                       singles: theirs?.singlesOn == true)
             ForEach(rows) { (row: ArtistJoin.Row) in
                 switch row {
                 case .yours(let mine):
@@ -752,18 +770,21 @@ struct ArtistView<Desk: View>: View {
 
     /// (R6, iArtist's .row.grp) "Albums", and their count at its end in the readout face - "16 · 6 yours" - laid out
     /// whatever it says, so the heading is one height before who they are is known and after; (A2) and at its end the
-    /// order menu (AlbumOrderMenu), its room held while Last.fm's answer may yet offer Most played.
-    private func albumsHead(_ counts: ArtistPageFacts.Counts, choice: AlbumOrderChoice) -> some View {
+    /// order menu (AlbumOrderMenu), its room held while Last.fm's answer may yet offer Most played. (A2) The count every
+    /// row listed - with the Singles & EPs switch on (`singles`), spoken "74 albums, singles and EPs, 7 yours".
+    private func albumsHead(_ counts: ArtistPageFacts.Counts, choice: AlbumOrderChoice, singles: Bool) -> some View {
         ArtistSectionHead(words: ArtistWords.albumsHeading, count: ArtistPageFacts.heading(counts),
-                          spoken: ArtistPageFacts.headingSpoken(counts)) {
+                          spoken: ArtistPageFacts.headingSpoken(counts, singles: singles)) {
             AlbumOrderMenu(choice: choice)
         }
         .padding(.top, 4)
     }
 
-    /// Under the rows, MusicBrainz's word, once (ArtistTheirFoot) - its Try again asking their albums again.
+    /// Under the rows, MusicBrainz's word, once (ArtistTheirFoot) - its Try again asking their albums again, and (A2)
+    /// their singles and EPs' own asking them alone.
     private func theirFoot(_ theirs: MBArtistModel, holding: Bool, rows: Int) -> some View {
-        ArtistTheirFoot(theirs: theirs, holding: holding, rows: rows) {
+        ArtistTheirFoot(theirs: theirs, holding: holding, rows: rows,
+                        singlesAgain: { model.singlesAgain(client: server.client, online: reachability.online) }) {
             model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true)
         }
     }
@@ -813,9 +834,11 @@ struct ArtistView<Desk: View>: View {
                 theirs?.open(row, client: server.client, online: reachability.online, navigation: navigation)
             },
             studio: { (studio: Bool) -> Void in chose(studio ? .studio : .everything, theirs: theirs) },
+            singles: { chose(.singles, theirs: theirs) },
             tool: { (kind: ArtistToolSheet.Kind) -> Void in toolSheet = ArtistToolSheet(kind: kind) },
             tryAgain: { model.again(client: server.client) },
             theirsAgain: { model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true) },
+            singlesAgain: { model.singlesAgain(client: server.client, online: reachability.online) },
             reload: { reload() },
             openSimilar: { (tile: SimilarArtists.Tile) -> Void in navigation.open(tile.route) },
             seeAllSimilar: { navigation.open(.similarArtists(route)) })
@@ -920,8 +943,9 @@ struct ArtistDesk {
     let managing: ArtistManaged
     let offered: ArtistManage.Offered
     /// ArtistView's own calls, each in the tap: Play, Shuffle, an album of yours played or opened, theirs opened (the
-    /// album you don't have, or yours through the id bridge), Studio only or Everything, a tool's sheet, the albums
-    /// that didn't come asked again, MusicBrainz asked again, the artist asked again.
+    /// album you don't have, or yours through the id bridge), Studio only or Everything, (A2) Singles & EPs turned on
+    /// or off, a tool's sheet, the albums that didn't come asked again, MusicBrainz asked again - (A2) their singles and
+    /// EPs alone - the artist asked again.
     let play: () -> Void
     let shuffle: () -> Void
     let playAlbum: (String) -> Void
@@ -933,23 +957,27 @@ struct ArtistDesk {
     let open: (ArtistPage.Row) -> Void
     let openTheirs: (MBArtistPage.Row) -> Void
     let studio: (Bool) -> Void
+    let singles: () -> Void
     let tool: (ArtistToolSheet.Kind) -> Void
     let tryAgain: () -> Void
     let theirsAgain: () -> Void
+    let singlesAgain: () -> Void
     let reload: () -> Void
     /// (A2) A similar artist's tile opened (their page, or their MusicBrainz page), and See All's grid.
     let openSimilar: (SimilarArtists.Tile) -> Void
     let seeAllSimilar: () -> Void
 }
 
-/// (R6) The strip's parts (iArtist's .chips): the two tabs - Studio only, Everything - and the managers' two, pushes.
+/// (R6) The strip's parts (iArtist's .chips): the two tabs - Studio only, Everything - (A2) the Singles & EPs switch, and
+/// the managers' two, pushes.
 enum ArtistStripPart: Hashable {
-    case studio, everything, images, move
+    case studio, everything, singles, images, move
 
     var words: String {
         switch self {
         case .studio: return ArtistPageFacts.Words.studioOnly
         case .everything: return ArtistPageFacts.Words.everything
+        case .singles: return ArtistPageFacts.Words.singlesAndEPs
         case .images: return ArtistPageFacts.Words.images
         case .move: return ArtistPageFacts.Words.moveAlbums
         }
@@ -1117,14 +1145,24 @@ struct ArtistTheirFoot: View {
     let holding: Bool
     let rows: Int
     var font = Typeface.Phone.text(.small)
+    /// (A2) Their singles and EPs' own Try again: them alone.
+    let singlesAgain: () -> Void
     let again: () -> Void
 
     @Environment(Reachability.self) private var reachability
 
     var body: some View {
         let shown = theirs.shown
-        switch ArtistJoin.foot(asking: theirs.asking, answered: shown != nil, failed: theirs.trouble != nil,
-                               truncated: shown?.truncated == true, holding: holding, rows: rows) {
+        let foot = ArtistJoin.foot(asking: theirs.asking, answered: shown != nil, failed: theirs.trouble != nil,
+                                   truncated: shown?.truncated == true, holding: holding, rows: rows)
+        albums(foot)
+        // (A2) their singles and EPs' own word, under the albums' - never calling the albums' answer into question
+        ArtistSinglesFoot(theirs: theirs, holding: holding, albumsLoading: foot == .loading, rows: rows, font: font,
+                          again: singlesAgain)
+    }
+
+    @ViewBuilder private func albums(_ foot: ArtistJoin.Foot) -> some View {
+        switch foot {
         case .loading:
             HStack(spacing: 10) {
                 ProgressView()
@@ -1152,7 +1190,62 @@ struct ArtistTheirFoot: View {
         case .truncated:
             ShelfNote(MBArtistPage.truncated)
         case .noAlbums:
-            ShelfNote(MBArtistPage.none(studio: theirs.studioOnly))
+            // (A2) singles and all, once their answer is in
+            ShelfNote(MBArtistPage.none(studio: theirs.studioOnly, singles: theirs.singlesState == .done))
+        case .nothing:
+            EmptyView()
+        }
+    }
+}
+
+/// (A2 - notes/ios.md "Singles & EPs on the artist page (A2)") Under the albums' word, their singles and EPs' own, with
+/// the Singles & EPs switch on (ArtistJoin.singlesFoot): asking - once the albums' own asking has gone - their trouble in
+/// a listener's words with Try again (`again`, asking them alone), their cut at 500, or none to add to the list.
+struct ArtistSinglesFoot: View {
+    let theirs: MBArtistModel
+    let holding: Bool
+    let albumsLoading: Bool
+    let rows: Int
+    var font = Typeface.Phone.text(.small)
+    let again: () -> Void
+
+    @Environment(Reachability.self) private var reachability
+
+    var body: some View {
+        let state = theirs.singlesState
+        let shown = theirs.singlesShown
+        switch ArtistJoin.singlesFoot(asking: state == .asking, albumsLoading: albumsLoading, holding: holding,
+                                      answered: state == .done, failed: state == .failed,
+                                      truncated: shown?.truncated == true, empty: shown?.groups.isEmpty == true,
+                                      rows: rows) {
+        case .loading:
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(MBArtistPage.loadingSingles)
+                    .font(font)
+                    .foregroundStyle(DWPalette.t2)
+            }
+            .accessibilityElement(children: .combine)
+            .padding(.top, 12)
+        case .trouble:
+            VStack(alignment: .leading, spacing: 10) {
+                switch theirs.singlesTrouble {
+                case .unavailable?:
+                    ErrorNote(text: MBArtistPage.singlesAway)
+                case .failed(let error)?:
+                    ErrorNote(error, retry: true)
+                case nil:
+                    EmptyView()
+                }
+                Button(SearchWords.tryAgain.titled, action: again)
+                    .buttonStyle(DWButtonStyle(size: .small))
+                    .disabled(reachability.probing)
+            }
+            .padding(.top, 12)
+        case .truncated:
+            ShelfNote(MBArtistPage.singlesTruncated)
+        case .noSingles:
+            ShelfNote(MBArtistPage.noSingles(studio: theirs.studioOnly))
         case .nothing:
             EmptyView()
         }

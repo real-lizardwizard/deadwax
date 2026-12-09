@@ -9,7 +9,8 @@ import Testing
     }
 
     static func theirs(_ id: String, held: Bool?, yours: Bool? = nil, editions: Int = 0) -> MBArtistPage.Row {
-        MBArtistPage.Row(key: "group:\(id)", title: id, year: "1976", group: ReleaseGroup(id: id, title: id),
+        MBArtistPage.Row(key: "group:\(id)", title: id, year: "1976",
+                         group: ReleaseGroup(id: id, title: id, primaryType: "Album"),
                          held: held, yours: yours, editions: editions, releases: [], kind: nil)
     }
 
@@ -87,13 +88,14 @@ import Testing
     @Test func aMacRowIsSpokenAsItsCells() {
         let low: ArtistJoin.Row = .yours(ArtistPage.Row(key: "album:low", title: "Low", year: "1977", albumId: "low",
                                                         coverArt: nil, yours: true))
+        // (A2) an album of yours none of MusicBrainz's groups claims has no Type to say
         #expect(ArtistPageFacts.spoken(low, personal: true, format: "FLAC") == "Low, 1977, in your library, FLAC")
         #expect(ArtistPageFacts.spoken(.theirs(Self.theirs("Powerage", held: false)), personal: true, format: "")
-            == "Powerage, 1976, not in your library")
+            == "Powerage, 1976, Album, not in your library")
         #expect(ArtistPageFacts.spoken(.theirs(Self.theirs("Heroes", held: true, yours: false, editions: 2)),
-                                       personal: true, format: "") == "Heroes, 1976, in the collection, 2 pressings")
-        // not yet said of: its title and year alone
-        #expect(ArtistPageFacts.spoken(.theirs(Self.theirs("f", held: nil)), personal: true, format: "") == "f, 1976")
+                                       personal: true, format: "") == "Heroes, 1976, Album, in the collection, 2 pressings")
+        // not yet said of: its title, year and Type alone
+        #expect(ArtistPageFacts.spoken(.theirs(Self.theirs("f", held: nil)), personal: true, format: "") == "f, 1976, Album")
     }
 
     @Test func theWords() {

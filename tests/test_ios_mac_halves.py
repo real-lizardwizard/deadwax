@@ -127,13 +127,14 @@ def read_statics(code: str, text: str) -> str:
 #? the drawing's numbers it reads, for the slices after R6 (A2, A4) that touch the artist's page. (R6's review) And the
 #? band's shared reads, each drawn by both devices: the artist's picture (ArtistHeroPicture), Last.fm's credit under Top
 #? Songs (LastfmCredit) and the foot under their discography (ArtistTheirFoot) - a phone-side change to one is a change
-#? to the Mac's page too
+#? to the Mac's page too. (A2) And the singles' foot under that one (ArtistSinglesFoot), drawn by both devices the same way
 PARTS = {
     "RefreshProblemNote": ("Library/AlbumsScreen.swift", [r"struct RefreshProblemNote: View \{"]),
     "MacArtistPage.band": ("Mac/Artist/MacArtistPage.swift", [r"    enum Drawn \{", r"private func band\("]),
     "ArtistHeroPicture": ("Artist/ArtistView.swift", [r"struct ArtistHeroPicture: View \{"]),
     "LastfmCredit": ("Artist/TopSongsSection.swift", [r"struct LastfmCredit: View \{"]),
     "ArtistTheirFoot": ("Artist/ArtistView.swift", [r"struct ArtistTheirFoot: View \{"]),
+    "ArtistSinglesFoot": ("Artist/ArtistView.swift", [r"struct ArtistSinglesFoot: View \{"]),
     "FirstAskCard": ("Library/AlbumsScreen.swift", [r"struct FirstAskCard: View \{"]),
     "EmptyLibraryNote": ("Library/AlbumsScreen.swift", [r"struct EmptyLibraryNote: View \{"]),
 }
@@ -210,6 +211,13 @@ def mac_halves() -> dict[str, str]:
 #? (6 Dec, U8b's second fix commit) DWPopUp re-pinned on purpose: `.lineLimit(1)` on the words in `most`'s branch alone,
 #? so a cut name stays on one line whether or not DWButtonStyle's body reaches a menu's label; the else, `Text(words)`,
 #? unchanged - its pin before, 9be4e5e3c9536772.
+#? (9 Dec, A2 - notes/ios.md "Singles & EPs on the artist page (A2)") Two re-pinned on purpose and one new.
+#? MacArtistPage.band: its `Drawn` gained `type` (120, the discography's Type column) and nothing in the band moved - with
+#? that one line taken out it digests as before, 00285c5454f54f70. ArtistTheirFoot: it takes `singlesAgain`, reads
+#? ArtistJoin.foot once (`let foot`), says the singles' empty words when they were asked (`none(studio:singles:)`) and
+#? draws ArtistSinglesFoot under its own (its pin before, a7f3114dd25adb24). ArtistSinglesFoot new, the singles' foot
+#? both devices draw - Loading their singles and EPs…, MusicBrainz away with Try Again, cut short, none found - pinned as
+#? A2 left it.
 PINNED = {
     "Look/DWButtonStyle.swift": "caef27f60198bb4d",
     "Look/DWCheckbox.swift": "fde34df0a439b8bb",
@@ -223,10 +231,11 @@ PINNED = {
     "Look/DWToggleStyle.swift": "1d0c62c233c1c4c6",
     "Look/DWWellField.swift": "24c48997e0b50edb",
     "RefreshProblemNote": "1dd0d70e9e5d1d10",
-    "MacArtistPage.band": "00285c5454f54f70",
+    "MacArtistPage.band": "d69820258dc0407b",
     "ArtistHeroPicture": "b5675aaf499b0d15",
     "LastfmCredit": "676280bc862936aa",
-    "ArtistTheirFoot": "a7f3114dd25adb24",
+    "ArtistTheirFoot": "c35f3bf45ee0e2d7",
+    "ArtistSinglesFoot": "76b26761c8794cdb",
     "FirstAskCard": "c7e1aaca1d094c1b",
     "EmptyLibraryNote": "400b858426223513",
 }

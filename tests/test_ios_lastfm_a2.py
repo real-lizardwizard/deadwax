@@ -136,9 +136,12 @@ def test_most_played_is_offered_only_with_albums_by_plays_and_its_room_held():
         ".accessibilityValue(choice.shown.words) .albumOrderRoom(choice) }")
     assert 'Text(Image(systemName: "arrow.up.arrow.down"))' in source(MENU)
     head = code(VIEW)
-    assert inner(head, "private func albumsHead(_ counts: ArtistPageFacts.Counts, choice: AlbumOrderChoice) -> some View {") == (
+    #? (9 Dec, Singles & EPs - notes/ios.md "Singles & EPs on the artist page (A2)") the heading spoken with their singles
+    #? and EPs counted in while that switch is on; the menu as it was
+    assert inner(head, "private func albumsHead(_ counts: ArtistPageFacts.Counts, choice: AlbumOrderChoice, "
+                       "singles: Bool) -> some View {") == (
         "ArtistSectionHead(words: ArtistWords.albumsHeading, count: ArtistPageFacts.heading(counts), spoken: "
-        "ArtistPageFacts.headingSpoken(counts)) { AlbumOrderMenu(choice: choice) } .padding(.top, 4)")
+        "ArtistPageFacts.headingSpoken(counts, singles: singles)) { AlbumOrderMenu(choice: choice) } .padding(.top, 4)")
     # the Mac's: a pop-up showing the order drawn, the same items, its room the same rule - (U5c) and, while the
     # discography is in a Mac-only order from its header, that order at its foot under a line (tests/test_ios_mac_columns)
     mac = code(MAC_PAGE)
@@ -158,7 +161,9 @@ def test_most_played_is_offered_only_with_albums_by_plays_and_its_room_held():
 def test_the_rows_are_the_order_drawn_with_their_plays():
     view = code(VIEW)
     listed = body(view, "private func albumsList(")
-    assert "let rows = shown.rows" in listed and "albumsHead(ArtistPageFacts.counts(rows, personal: personal), choice: choice)" in listed
+    #? (9 Dec, Singles & EPs) the heading told whether their singles and EPs are in the rows
+    assert "let rows = shown.rows" in listed and ("albumsHead(ArtistPageFacts.counts(rows, personal: personal), choice: "
+                                                  "choice, singles: theirs?.singlesOn == true)") in listed
     assert ("ArtistAlbumRow(row: mine, line: shown.line(row, ArtistPage.line(mine, personal: personal)), lines: "
             "shown.lines(row, accessibility: accessibility),") in listed
     assert ("ArtistTheirRow(row: other, line: shown.line(row, MBArtistPage.line(other, personal: personal)), lines: "
@@ -174,7 +179,8 @@ def test_the_rows_are_the_order_drawn_with_their_plays():
     # reads of the row
     mac = code(MAC_PAGE)
     cell = body(mac, "private func cell(_ row: ArtistJoin.Row")
-    assert ("case 3: if let plays = desk.plays[row.key] { HStack(alignment: .firstTextBaseline, spacing: 8) { held(row) "
+    #? (9 Dec, Singles & EPs) In your library is the cell's fifth column (case 4) since Type came after Year
+    assert ("case 4: if let plays = desk.plays[row.key] { HStack(alignment: .firstTextBaseline, spacing: 8) { held(row) "
             "Text(plays) .font(Typeface.Mac.mono(.small)) .foregroundStyle(DWPalette.t2) .layoutPriority(1) "
             ".help(plays) } } else { held(row) } default:") in cell
     voice = body(mac, "private func voice(_ row: ArtistJoin.Row) -> MacRowVoice {")
@@ -189,7 +195,14 @@ def test_the_rows_are_the_order_drawn_with_their_plays():
     fixed = 56 + 60 + 140
     flexible = (smallest - fixed) / 2
     chip = max(fonts.words(words, 11.5, "semibold") + 2 * 7 for words in ("In your library", "In the collection"))
-    assert chip + 8 + fonts.readout("4.1M plays", 12) + 2 * 10 <= flexible, (chip, flexible)
+    need = chip + 8 + fonts.readout("4.1M plays", 12) + 2 * 10
+    assert need <= flexible, (chip, flexible)
+    #? (9 Dec, Singles & EPs - notes/ios.md "Singles & EPs on the artist page (A2)") With Type shown after Year (120) the
+    #? plays fit beside the widest chip from a page of 763; at 660 they are cut (142 a column, 193 wanted), whole in
+    #? .help and VoiceOver as beside a side panel. Type hidden, the page is as above. Found by A2's gate, App Design's to
+    #? weigh - the drawing's 120 kept
+    shown = fixed + 120
+    assert (smallest - shown) / 2 < need <= (763 - shown) / 2, ((smallest - shown) / 2, need)
 
 
 #? Apple's .footnote at the sizes A2's review measured at - the default (large), xxxLarge, AX3 and AX5 - which the

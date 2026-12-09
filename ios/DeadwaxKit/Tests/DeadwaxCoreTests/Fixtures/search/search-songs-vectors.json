@@ -1035,7 +1035,33 @@
   "away": "Their other albums can't be shown right now - try again in a few minutes.",
   "truncated": "Showing their first 500 albums.",
   "noneStudio": "No studio albums found - turn off Studio only to see them all.",
-  "none": "No other albums found."
+  "none": "No other albums found.",
+  "noneStudioSingles": "No studio albums, singles or EPs found - turn off Studio only to see them all.",
+  "noneSingles": "No other albums, singles or EPs found.",
+  "singles": {
+   "name": "Singles & EPs",
+   "kinds": "single,ep",
+   "keys": [
+    {
+     "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+     "studio": true,
+     "albums": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11|true",
+     "singles": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11|true|single,ep"
+    },
+    {
+     "mbid": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+     "studio": false,
+     "albums": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11|false",
+     "singles": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11|false|single,ep"
+    }
+   ],
+   "startsOn": false,
+   "loading": "Loading their singles and EPs\u2026",
+   "away": "Their singles and EPs can't be shown right now - try again in a few minutes.",
+   "truncated": "Showing their first 500 singles and EPs.",
+   "noneStudio": "No singles or EPs found - turn off Studio only to see them all.",
+   "none": "No singles or EPs found."
+  }
  },
  "queries": {
   "readings": [
