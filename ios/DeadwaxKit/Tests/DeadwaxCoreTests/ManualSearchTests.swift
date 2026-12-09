@@ -69,6 +69,32 @@ import Testing
         #expect(!ManualSearch.canSearch(artist: "", album: ""))
     }
 
+    /// (U8c - App Design's Q14) The phone's boxes: their words kept when Choose a Source closes without a Get - to fix a
+    /// typo and search again - and emptied by a Get, that search done. Search on as `canSearch` says.
+    @Test func theBoxesKeepTheirWordsUntilAGetEmptiesThem() {
+        var words = ManualSearch.Words()
+        #expect(words == ManualSearch.Words(artist: "", album: "") && !words.searchable)
+        words.artist = "portishead"
+        #expect(!words.searchable)
+        words.album = " dummy "
+        #expect(words.searchable)
+        // Cancel, Close or a swipe: the words as typed, untrimmed, Search still on
+        words.ended(got: false)
+        #expect(words == ManualSearch.Words(artist: "portishead", album: " dummy ") && words.searchable)
+        words.ended(got: false)
+        #expect(words.artist == "portishead" && words.album == " dummy ")
+        // a Get: both boxes empty, Search off
+        words.ended(got: true)
+        #expect(words == ManualSearch.Words() && words.artist.isEmpty && words.album.isEmpty && !words.searchable)
+        // one box typed, then a Get (its search was the words then): both emptied
+        var half = ManualSearch.Words(artist: "Radiohead", album: "")
+        half.ended(got: true)
+        #expect(half == ManualSearch.Words())
+        // blank words are blank to Search, as canSearch has them
+        #expect(!ManualSearch.Words(artist: " \t", album: "Dummy").searchable)
+        #expect(!ManualSearch.Words(artist: "Portishead", album: "\n").searchable)
+    }
+
     // MARK: the answer
 
     /// find_candidates' answer to a manual question, as the route sends it (2.1.38): echoed `manual`, every card's

@@ -1414,7 +1414,8 @@ def test_the_phone_is_flat():
 #? file in the order it draws them, and the box each is in - read from the field itself (R1c's review: a file-wide
 #? look passed a field with its box taken away, another box in the file answering for it):
 #?   the look's sunken well - DWWell drawn under the field by its own chain (DWField's), by a modifier it names
-#?   (DWWellField's: a playlist's Edit, the manual search) or by the stack it shares with its glyph (the Library's Find);
+#?   (DWWellField's: a playlist's Edit, Requests' Search Soulseek boxes) or by the stack it shares with its glyph (the
+#?   Library's Find);
 #?   the app's own box - a fill and an edge in the field's own chain or a modifier it names (sign-in's FieldLook, Sources'
 #?   query);
 #?   iOS's own box - no plain style taking it away, and every way the field is reached held in a Form, a List that
@@ -1437,8 +1438,8 @@ TEXT_INPUTS = {
     "Edit/ReleasePage.swift": [WELL, SYSTEM],
     # (R11) Edit tags' eleven fields on the look's wells, as Release's are (one helper)
     "Edit/TagsPages.swift": [WELL],
-    # (R1c's review) Artist and Album on the look's wells, in a flat sheet
-    "Get/ManualSearchSheet.swift": [WELL, WELL], "Get/SourcesSheet.swift": [WELL],
+    # (R1c's review) Artist and Album on the look's wells, in a flat sheet - (U8c) on Requests itself since, the sheet gone
+    "Get/SourcesSheet.swift": [WELL], "Requests/RequestsScreen.swift": [WELL, WELL],
     "Library/AlbumsScreen.swift": [SYSTEM], "Library/ArtistsScreen.swift": [SYSTEM], "Library/LibraryView.swift": [WELL],
     "Library/SongsScreen.swift": [SYSTEM], "Look/DWField.swift": [WELL],
     # (R13) Library care's Narrow to is DWField now, the look's well - its file holds no field of its own
@@ -1640,22 +1641,19 @@ def test_every_place_you_type_on_the_phone_is_still_a_box():
                        ("description", "TextField(PlaylistWords.descriptionField")):
         own = playlist[playlist.index(call):playlist.index(f"field: .{kind}")]
         assert f".focused($typing, equals: .{kind})" in own, kind
-    # the manual search: flat - no Form (so no grey cells), on the page's black under its bar and as the sheet's ground
-    # - its two fields the look's wells, each prompt in the third colour, the footer in the second, the purple Search
-    manual = re.sub(r"\s+", " ", files["Get/ManualSearchSheet.swift"])
-    assert not re.search(r"\b(Form|Section|List)\b|listRowBackground", manual)
-    assert "NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 0) {" in manual
-    assert ".background(DWPalette.page.ignoresSafeArea())" in manual and ".presentationBackground(DWPalette.page)" in manual
+    # (U8c) the manual search's boxes, on Requests itself where A1's row opened a flat sheet (R1c's review): the two
+    # fields the look's wells, each prompt in the third colour, and a flat Search - no footer, no purple Search
+    requests = re.sub(r"\s+", " ", files["Requests/RequestsScreen.swift"])
+    manual = requests[requests.index("private struct SearchSoulseekBoxes: View {"):]
     for kind in ("artist", "album"):
         assert f".modifier(DWWellField(focus: $focused, field: .{kind}))" in manual, kind
-        # its focus the sheet's own, as A1 made it, right before its Tab (test_ios_mac's): the well reads it
+        # its focus the boxes' own, the well reading it - once each, and no Tab: Requests' boxes are the phone's alone
         assert manual.count(f".focused($focused, equals: .{kind})") == 1, kind
-        assert f".focused($focused, equals: .{kind}) .tabs($focused, in: Self.order)" in manual, kind
+    assert ".tabs(" not in manual
     assert manual.count("prompt: Text(ManualSearch.") == 2 and manual.count(".foregroundStyle(DWPalette.t3)") == 2
-    assert "Text(ManualSearch.footer) .font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2)" in manual
-    # (R19) the look's primary, large and across the page
-    assert ("Button(ManualSearch.search.titled, action: search) .buttonStyle(DWButtonStyle(kind: .pri, size: .large, "
-            "fills: true))") in manual
+    assert "ManualSearch.footer" not in requests and "kind: .pri" not in manual
+    # (iRequests' .btn on the phone) the look's flat button, its words in the accent
+    assert "Button(ManualSearch.search.titled, action: searched) .buttonStyle(DWButtonStyle())" in manual
     # Platform's phone half of searchField is still iOS's own search field in the navigation bar - (R7's review) though
     # Search, its only caller, now draws the look's well of its own (tests/test_ios_search_look.py)
     platform = re.sub(r"\s+", " ", bare((APP / "Shared" / "Platform.swift").read_text(encoding="utf-8")))
@@ -1670,11 +1668,8 @@ def test_every_place_you_type_on_the_phone_is_still_a_box():
     assert (entry["background"], entry["border-top-width"], entry["border-top-color"]) == ("#09080d", "1px", "#2c2a36")
     assert entry["box-shadow"] == "inset 0 1px 2px rgba(0, 0, 0, 0.7)"
     assert resolved("div.well.sfield")["background"] == "#09080d" and px(css("div.well.sfield", "height")) == 40
-    # and Requests' Search Soulseek… is flat: a row in the accent on its hairline, no face
-    requests = re.sub(r"\s+", " ", bare((APP / "Requests" / "RequestsScreen.swift").read_text(encoding="utf-8")))
-    row = requests[requests.index("private var manualSearch: some View {"):requests.index("private func notice(")]
-    assert ".foregroundStyle(DWPalette.acc)" in row and ".buttonStyle(.plain)" in row
-    assert "DWRule(colour: DWPalette.rowRule)" in row and not re.search(r"DWRaised|\.background\(|\.fill\(", row)
+    # and (U8c) Requests' boxes are flat: no face of their own round the wells and the button - the page's black
+    assert not re.search(r"DWRaised|\.background\(|\.fill\(|DWRule", manual), manual
 
 
 def test_the_walk_finds_each_box_from_the_field_itself():
@@ -1728,7 +1723,7 @@ def declared(folder: Path) -> set[str]:
 #? R4: the mini player (PhoneMiniGround, PhoneLook's sizes, DWPalette's seek line) and the tab bar (PhoneLitLine, DWCount)
 #? R5: an album's page and a playlist's on the phone (iAlbum, iPlaylist - their heroes, rows and ground), and the Add to
 #? a playlist sheet's shared buttons (PlaylistPicker's NewPlaylistFields, the Look's alone); (R1c's review) Requests'
-#? manual search sheet (its two wells, DWWellField, and the page's black); R6: an artist's page on the phone (iArtist -
+#? manual search sheet (its two wells, DWWellField, and the page's black - (U8c) gone, its boxes on Requests); R6: an artist's page on the phone (iArtist -
 #? its top, the pair, the strip and its pushes, the rows on their hairlines) and Top Songs' section and rows; R7: Search,
 #? the album you don't have's page and Choose a source on the phone (iSearch, iGet, iSources - the strip, the rows and
 #? headings, the hero, the cards), the pressing picker's colours and the store line flat (tests/test_ios_search_look.py
@@ -1795,9 +1790,9 @@ R20_PAGES = {"You/DebugView.swift", "Artist/ArtistImagesSheet.swift", "Artist/Ar
 R17_PAGES = {"EQ/EQPagePieces.swift", "EQ/EQPresetsScreen.swift", "EQ/EQCorrectionScreen.swift",
              "EQ/EQProfileScreen.swift", "EQ/EQFilterEditor.swift", "EQ/EQImport.swift", "EQ/EQNameAlert.swift"}
 #? (the panel review's R19) the pages it moved off the old type and Palette that no slice had listed - an artist found on
-#? MusicBrainz, what went wrong, the manual search (already the look's) - in the phone's sizes and the look's buttons
-R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Get/ManualSearchSheet.swift",
-             "Root/RootView.swift"}
+#? MusicBrainz, what went wrong, the manual search (already the look's) - in the phone's sizes and the look's buttons.
+#? (U8c) The manual search's sheet is gone: its boxes are Requests' own (R8's file)
+R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Root/RootView.swift"}
 #? (27 Nov, no circles in the bars) the app's own back on a page pushed on a tab, PhoneBack in the bar's leading place
 #? (tests/test_ios_flat_bars.py holds what it draws)
 FLAT_BARS = {"Shared/AppBack.swift"}
@@ -1820,8 +1815,7 @@ PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPl
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",
                         "Player/MacPanels.swift", "Player/NowPlayingView.swift", "Requests/RequestCards.swift",
-                        "Requests/RequestsScreen.swift"} | SLICES | {"Playlists/PlaylistPicker.swift",
-                                                                     "Get/ManualSearchSheet.swift"}
+                        "Requests/RequestsScreen.swift"} | SLICES | {"Playlists/PlaylistPicker.swift"}
 
 
 def test_the_phones_pieces_are_drawn_nowhere_yet():

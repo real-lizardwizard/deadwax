@@ -793,7 +793,8 @@ ESCAPES = {
     "EQ/EQImport.swift": 2, "EQ/EQRoute.swift": 1, "Edit/EditAlbumSheet.swift": 1, "Edit/ReleasePage.swift": 1,
     #? (R17) the EQ's name sheet's Cancel, where iOS's alert was
     "EQ/EQNameAlert.swift": 1,
-    "Get/ManualSearchSheet.swift": 1, "Get/SourcesSheet.swift": 1, "Library/LibraryView.swift": 1,
+    #? (U8c) Search Soulseek's form, and its Cancel, gone: the phone's boxes are on Requests, their sheet SourcesSheet's
+    "Get/SourcesSheet.swift": 1, "Library/LibraryView.swift": 1,
     "Manage/PeopleSheets.swift": 3, "Manage/ServerSettingsGroupScreen.swift": 1, "Player/CoverViewer.swift": 1,
     "Player/MacPanels.swift": 1, "Root/MacSidebarView.swift": 1,
     "Player/NowPlayingView.swift": 1, "Playlists/PlaylistPicker.swift": 2, "Playlists/PlaylistView.swift": 1,
@@ -822,8 +823,8 @@ GUARDED_ESCAPES = {
     #? (the panel review's R19) its Close only where there is a bar: in the Mac's dock the tab holds Escape while the
     #? words are edited (MacSourcesTab's `.dockHoldsEscape(get.request.search.edited)`, tests/test_ios_get_look.py)
     "Get/SourcesSheet.swift": ["!model.edited)"],
-    #? (manual search, slice A1) Search Soulseek's Cancel throws the typed artist and album away
-    "Get/ManualSearchSheet.swift": ["artist.isEmpty && album.isEmpty)"],
+    #? (manual search, slice A1) Search Soulseek's Cancel threw the typed artist and album away - (U8c) gone with its
+    #? form: the boxes are on Requests itself, and Choose a Source's Close leaves their words
     "Playlists/PlaylistPicker.swift": ["!(model.making && nameTyped))", "escapes && blank)"],
     #? (slice 3, and its review) the main window's Escape has one owner, MacFrame.escape's: a field with the cursor (the
     #? sidebar's search, a page's), then the side panel's Done, then the page's - a playlist's Edit, its Cancel
@@ -1019,7 +1020,7 @@ SHEET_ROOTS = {
     "Search/GroupView.swift": 2, "Shared/MacRightClick.swift": 1,
     #? (U3a) the phone's long press on an album's tile or row: Album info, from its menu
     "Shared/AlbumLongPress.swift": 1,
-    #? (manual search, slice A1) Search Soulseek, from Requests' first row
+    #? (manual search, slice A1) Search Soulseek, from Requests' first row - (U8c) Choose a Source, from its boxes' Search
     "Requests/RequestsScreen.swift": 1,
     #? (slice 3) the desktop frame's: MainTabs' three over the frame - (its review) the EQ the bar's too, never a second.
     #? (R3's review) Two: the EQ is the dock's EQ tab now, a shared file's preview over it (MacPanels' one)
@@ -2177,9 +2178,9 @@ def test_tab_moves_between_the_fields_and_return_in_one_never_applies():
     app = app_sources()
     #? every page or sheet of the editor and Manage whose fields have an order: Tab follows it, through Platform's one
     #? helper (MacMenu.tab), each field's own
+    #? (U8c) Search Soulseek's form, whose Artist and Album had Tab, is gone: the boxes on Requests are the phone's alone
+    #? (RequestsScreen, never drawn on the Mac), whose Requests has its own toolbar fields
     TABS = {"Edit/ReleasePage.swift": 1, "Edit/TagsPages.swift": 1, "Manage/PeopleSheets.swift": 6,
-            #? (manual search, slice A1) Search Soulseek's Artist and Album
-            "Get/ManualSearchSheet.swift": 2,
             #? (R8's review) the Mac's Requests' toolbar: Artist, then Album
             "Mac/Requests/MacRequestsPage.swift": 1,
             #? (the redesign, R10) the Mac's Release tab: the search, then the fields
@@ -2226,9 +2227,6 @@ def test_tab_moves_between_the_fields_and_return_in_one_never_applies():
     people = bare(app["Manage/PeopleSheets.swift"])
     assert "private static let order: [Field] = [.user, .name, .password, .again]" in people
     assert "private static let order: [Field] = [.password, .again]" in people
-    manual = bare(app["Get/ManualSearchSheet.swift"])
-    assert "private static let order: [Field] = [.artist, .album]" in manual
-    assert manual.index("TextField(ManualSearch.artistField") < manual.index("TextField(ManualSearch.albumField")
     mac, phone = _halves()
     tab = _body(mac, "func tabs<Field: Hashable>(_ focused: FocusState<Field?>.Binding, in order: [Field]) -> some View {")
     assert "onKeyPress(keys: [.tab, Platform.backTab])" in tab
@@ -2253,13 +2251,15 @@ def test_tab_moves_between_the_fields_and_return_in_one_never_applies():
     find = _body(release_tab, "private func findReleases() {")
     assert "await retag.search()" in find and "apply()" not in find and "save" not in find.lower(), "Return searches"
     assert re.findall(r"\.onSubmit\b[^\n]*", release_tab) == [".onSubmit { findReleases() }"]
-    # (manual search, slice A1) Search Soulseek: Return in Artist moves to Album, Return in Album searches - never a Get
-    manual = bare(app["Get/ManualSearchSheet.swift"])
-    assert re.findall(r"\.onSubmit\b[^\n]*", manual) == [".onSubmit { focused = .album }", ".onSubmit { search() }"]
+    # (manual search, slice A1) Search Soulseek: Return in Artist moves to Album, Return in Album searches - never a Get.
+    # (U8c) The phone's boxes on Requests: tests/test_ios_manual_search.py holds their Return; no key of the Mac's here
+    manual = bare(app["Requests/RequestsScreen.swift"])
+    assert re.findall(r"\.onSubmit\b[^\n]*", manual) == [".onSubmit { focused = .album }", ".onSubmit { searched() }"]
     assert "defaultAction" not in manual and "keyboardShortcut" not in manual
     searched = _body(manual, "private func search() {")
-    assert searched.split("\n", 1)[1].lstrip().startswith("guard searchable, !showing else { return }")
-    assert "download" not in searched and "onQueued" not in searched, "Search pushes the results; only a card's Get gets"
+    assert searched.split("\n", 1)[1].lstrip().startswith("guard words.searchable, reachability.online, results == nil "
+                                                          "else { return }")
+    assert "download" not in searched and "onQueued" not in searched, "Search opens the results; only a card's Get gets"
 
 
 def test_a_run_under_way_says_what_quitting_does_on_the_mac():

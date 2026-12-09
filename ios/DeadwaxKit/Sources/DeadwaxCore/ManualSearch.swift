@@ -2,32 +2,53 @@ import Foundation
 
 // Manual search, slice A1 (notes/ios.md "Manual search, slice A1"; the design is ~/Desktop/Code/deadwax-plans/manual-search.md,
 // the server's half notes/downloads.md "Manual search (2.1.37, 2.1.38)"). James, 24 Nov: "let's add a manual search in
-// the requests tab" - Soulseek by artist and album, including albums MusicBrainz doesn't have. Requests' first row, Search
-// Soulseek…, opens a form of two fields; Search pushes the Choose a source page an album's Get opens, its folders ranked
-// first by how closely their names fit the words (the server's `name_match`), and Get there is any Get - its download
-// filed by its own tags. The iPhone and Mac app only: the web never asks one. Its rules and words are here, the phone's
-// and the Mac's alike - none names the device (DeviceWordsTests holds both).
+// the requests tab" - Soulseek by artist and album, including albums MusicBrainz doesn't have. Search opens the Choose a
+// source page an album's Get opens, its folders ranked first by how closely their names fit the words (the server's
+// `name_match`), and Get there is any Get - its download filed by its own tags. The iPhone and Mac app only: the web never
+// asks one. Its rules and words are here, the phone's and the Mac's alike - none names the device (DeviceWordsTests holds
+// both). (U8c - notes/ios.md "Search Soulseek's boxes, on a phone (U8c)"; James: "The manual search in requests should
+// be boxes though") On a phone the Artist and Album boxes and Search are Requests' first row, where A1's Search Soulseek…
+// row opened a form, and Search opens Choose a Source as a sheet over Requests; on the Mac they are Requests' toolbar's.
 
 public enum ManualSearch {
-    // MARK: the row and the form
+    // MARK: the boxes
 
-    /// The sheet's title, and the Requests row's name for VoiceOver ("Search Soulseek, button").
+    /// What Search is to VoiceOver ("Search Soulseek, button"), on the phone's boxes and the Mac's toolbar alike - and
+    /// the words the Mac's toolbar draws before its fields. (U8c) The phone's Search Soulseek… row, and the form it opened
+    /// with its footer under the fields, are gone: the boxes are on Requests itself, and Choose a Source's subtitle says
+    /// "Your own search · filed by its own tags".
     public static let title = "Search Soulseek"
-    /// Requests' first row, above the headings: it opens a form.
-    public static let row = "Search Soulseek\u{2026}"
     public static let artistField = "Artist"
     public static let albumField = "Album"
-    /// Under the two fields.
-    public static let footer =
-        "For an album MusicBrainz doesn't have, or one you'd rather find by name. The folders people share are ranked by how well their names fit, and the one you get is filed by its own tags."
     public static let search = "Search"
-    /// Over the fields while deadwax can't be reached (Search off): the Sources sheet's own words.
+    /// Why Search is off while deadwax can't be reached - (U8c) VoiceOver's hint on the phone's Search: the Sources
+    /// sheet's own words.
     public static let offline = StoreLine.offline
 
     /// Search is on when both fields have words after trimming - the server refuses a manual question with either blank
     /// (400 "Type an artist and an album."), so the app never asks one.
     public static func canSearch(artist: String, album: String) -> Bool {
         !JSText.trim(artist).isEmpty && !JSText.trim(album).isEmpty
+    }
+
+    /// (U8c - App Design's Q14) The words in the two boxes, as typed. Choose a Source closed without a Get - Cancel,
+    /// Close, a swipe - leaves them, to fix a typo and search again; a Get empties them, that search being done.
+    public struct Words: Equatable, Sendable {
+        public var artist: String
+        public var album: String
+
+        public init(artist: String = "", album: String = "") {
+            self.artist = artist
+            self.album = album
+        }
+
+        /// Search is on: both boxes with words (`canSearch`).
+        public var searchable: Bool { ManualSearch.canSearch(artist: artist, album: album) }
+
+        /// Choose a Source gone, `got` a source or not: emptied after a Get, else as they were.
+        public mutating func ended(got: Bool) {
+            if got { self = Words() }
+        }
     }
 
     // MARK: the results

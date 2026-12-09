@@ -258,9 +258,6 @@ Edit/TagsPages.swift | TrackInspector.rawTitle(file) | table: TrackInspector.raw
 Edit/TagsPages.swift | section.group.rawValue | table: TrackInspector.Group
 Edit/TagsPages.swift | section.title | table: TagEdit.sections
 Edit/TagsPages.swift | tags.album.album.isEmpty ? tags.album.path : tags.album.album | as is
-Get/ManualSearchSheet.swift | ManualSearch.search | table: ManualSearch.search
-Get/ManualSearchSheet.swift | ManualSearch.title | table: ManualSearch.title
-Get/ManualSearchSheet.swift | SourcesWords.cancel | table: SourcesWords.cancel
 Get/SourceCardView.swift | SourcesWords.disc(disc.number) | table: SourcesWords.disc
 Get/SourceCardView.swift | SourcesWords.get | table: SourcesWords.get
 Get/SourceCardView.swift | SourcesWords.reasons(percent) | table: SourcesWords.reasons
@@ -806,7 +803,7 @@ Requests/RequestCards.swift | again.label | table: RequestWords.sameSource, Requ
 Requests/RequestCards.swift | next.label | table: RequestWords.anotherSource, RequestWords.tryingAnother
 Requests/RequestCards.swift | row.cancelWords.action | table: CancelWords.action
 Requests/RequestCards.swift | words | component
-Requests/RequestsScreen.swift | ManualSearch.row | table: ManualSearch.row
+Requests/RequestsScreen.swift | ManualSearch.search | table: ManualSearch.search
 Requests/RequestsScreen.swift | RequestWords.clearDone | table: RequestWords.clearDone
 Requests/RequestsScreen.swift | RequestWords.tab | table: RequestWords.tab
 Requests/RequestsScreen.swift | RequestWords.title(section) | table: RequestWords.title

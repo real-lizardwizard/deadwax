@@ -373,10 +373,8 @@ enum DeviceWords {
         // MARK: (manual search, slice A1) Search Soulseek - the same words on both: none names the device
 
         add("ManualSearch.title", ManualSearch.title)
-        add("ManualSearch.row", ManualSearch.row)
         add("ManualSearch.artistField", ManualSearch.artistField)
         add("ManualSearch.albumField", ManualSearch.albumField)
-        add("ManualSearch.footer", ManualSearch.footer)
         add("ManualSearch.search", ManualSearch.search)
         add("ManualSearch.offline", ManualSearch.offline)
         add("ManualSearch.subtitle", ManualSearch.subtitle)

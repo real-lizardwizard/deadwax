@@ -1,13 +1,15 @@
 """
-The iPhone and Mac app's Search Soulseek (manual search, slice A1 - notes/ios.md "Manual search, slice A1"): the
-first row of Requests opens a sheet of two fields, Artist and Album; Search pushes Choose a source - the very page an
-album's Get opens - over a manual question; a card's Get enqueues it, filed by its own tags (server 2.1.37, 2.1.38).
+The iPhone and Mac app's Search Soulseek (manual search, slice A1 - notes/ios.md "Manual search, slice A1"): two
+fields, Artist and Album; Search opens Choose a source - the very page an album's Get opens - over a manual question;
+a card's Get enqueues it, filed by its own tags (server 2.1.37, 2.1.38). (U8c - notes/ios.md "Search Soulseek's boxes,
+on a phone (U8c)") On a phone the two fields and Search are Requests' first row, where A1's row opened a form that
+pushed the page, and Search opens Choose a Source as a sheet over Requests, as an album's Get does.
 
-Two halves, as the app's other source tests have them. The app's Swift read as text: the Sources sheet split into a
-page (SourcesPage) the album's Get keeps in a stack of its own, exactly as before, and the manual search pushes; the
-row, the sheet and Return in its fields. And the app's question and Get through the real routes, with the very keys
-GetRelease's CodingKeys send (DeadwaxKit's ManualSearchTests holds the encoding itself): a `manual` the server didn't
-declare would be dropped without a word, and the question scored as a trackless Get.
+Two halves, as the app's other source tests have them. The app's Swift read as text: the Sources sheet a page
+(SourcesPage) in a stack of its own, exactly as before, which the album's Get and the phone's manual search both
+present; the boxes, their sheet and Return in them. And the app's question and Get through the real routes, with the
+very keys GetRelease's CodingKeys send (DeadwaxKit's ManualSearchTests holds the encoding itself): a `manual` the server
+didn't declare would be dropped without a word, and the question scored as a trackless Get.
 """
 
 import asyncio
@@ -20,7 +22,7 @@ from src.api.app import start
 from src.config import Config
 from src.store import JobStore
 from tests.test_ios_contract import sent_fields
-from tests.test_ios_mac import _body, app_sources, reader
+from tests.test_ios_mac import CORE, _body, app_sources, reader
 from tests.test_manual_search import SHARES
 
 FIND = "/deadwax/download/find_candidates"
@@ -51,8 +53,8 @@ def _app():
 
 
 def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
-    """The album page's Get is as it was: SourcesSheet is SourcesPage in a NavigationStack with its Cancel; the manual
-    search pushes the same page, without a stack or a Cancel of its own."""
+    """The album page's Get is as it was: SourcesSheet is SourcesPage in a NavigationStack with its Cancel - and (U8c)
+    the phone's manual search presents that very sheet, where A1's form pushed the page without a stack of its own."""
     app = _app()
     sheet = app["Get/SourcesSheet.swift"]
     wrapper = _body(sheet, "struct SourcesSheet: View {")
@@ -60,25 +62,29 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     assert re.search(r"NavigationStack \{\s*SourcesPage\(request: request, pushed: false, onJoined: onJoined, "
                      r"onQueued: onQueued\)\s*\}", wrapper), wrapper
     page = _body(sheet, "struct SourcesPage: View {")
-    assert "NavigationStack" not in page, "the page is pushed by the manual search: no stack of its own"
+    assert "NavigationStack" not in page, "the page has no stack of its own: SourcesSheet's, or the Mac's dock"
+    #? (U8c, App Design's Q17) `pushed` has no caller pushing since the form went - left for U10, which takes dead code
+    #? out last
     assert "let pushed: Bool" in page
     # the Cancel only on a sheet of its own - a pushed page has Back
     cancel = page.index("placement: .cancellationAction")
     # (the panel review's R19) nor in the Mac's dock, where there is no bar: its Close is the dock's
     assert re.search(r"if !pushed (?:&& !docked )?\{\s*ToolbarItem\($", page[:cancel]), page[cancel - 200:cancel]
-    # who builds which: the album's Get the sheet, the manual search the page pushed - nobody else either
+    # who builds which: the album's Get the sheet, and (U8c) the phone's manual search the sheet too - nobody else
     builds = {name: (code.count("SourcesSheet("), code.count("SourcesPage(")) for name, code in app.items()
               if "SourcesSheet(" in code or "SourcesPage(" in code}
     #? (the redesign, R8) the Mac's Requests searches from its toolbar: Choose a source as a sheet of its own, as the album's
-    #? Get opens it; (R7) the Mac's album Get draws the page in the side panel's Sources tab, not over the page
+    #? Get opens it; (R7) the Mac's album Get draws the page in the side panel's Sources tab, not over the page; (U8c) the
+    #? phone's Requests presents the sheet from its boxes, where ManualSearchSheet pushed the page
     assert builds == {"Get/SourcesSheet.swift": (0, 1), "Search/GroupView.swift": (1, 0),
-                      "Get/ManualSearchSheet.swift": (0, 1), "Mac/Requests/MacRequestsPage.swift": (1, 0),
+                      "Requests/RequestsScreen.swift": (1, 0), "Mac/Requests/MacRequestsPage.swift": (1, 0),
                       "Mac/Search/MacSourcesTab.swift": (0, 1)}, builds
+    assert "Get/ManualSearchSheet.swift" not in app_sources(), "the form is retired (U8c)"
     #? (U8e's fix round) the album's Gets hand a Join over on its own (onJoined); the manual search's pages don't
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: {"
             in app["Mac/Search/MacSourcesTab.swift"])
     assert "SourcesSheet(request: request, onJoined: {" in app["Search/GroupView.swift"]
-    assert "SourcesPage(request: results, pushed: true) {" in app["Get/ManualSearchSheet.swift"]
+    assert "SourcesSheet(request: request) {" in app["Requests/RequestsScreen.swift"]
 
 
 def test_a_manual_search_gets_nothing_from_a_server_that_would_file_it_as_a_pressing():
@@ -93,47 +99,101 @@ def test_a_manual_search_gets_nothing_from_a_server_that_would_file_it_as_a_pres
     assert "GetSettings.chips(floor, filters, manual: request.release.manual)" in page
 
 
-def test_requests_opens_search_soulseek_from_its_first_row():
+def _flat(code: str) -> str:
+    return re.sub(r"\s+", " ", code)
+
+
+def test_requests_has_search_soulseeks_boxes_at_its_top():
+    """(U8c - App Design's Q12, Q13, Q15, Q16) Requests' first row on a phone is the Artist and Album boxes and Search,
+    where A1's Search Soulseek… row opened a form: the same Section and id, so the list's top is unchanged - only with Get
+    albums, above every heading and an empty state. Search opens Choose a Source as one sheet over Requests."""
     requests = _app()["Requests/RequestsScreen.swift"]
     # the first thing drawn - above every heading, above an empty state too - and only with Get albums
     content = _body(requests, "@ViewBuilder private func content(_ board: RequestsView) -> some View {")
-    assert re.match(r"[^{]*\{\s*if server\.access\.can\(\.request\) \{\s*Section \{\s*manualSearch\s*\.id\(Self\.searchRow\)"
-                    r"\s*\}\s*\}\s*if !reachability\.online \{", content), content[:400]
-    row = _body(requests, "private var manualSearch: some View {")
-    assert 'Label(ManualSearch.row.titled, systemImage: "plus.magnifyingglass")' in row
-    assert ".disabled(!reachability.online)" in row and "searching = true" in row
-    # its sheet, marked as a sheet for the Mac's menus
-    assert re.search(r"\.appSheet\(isPresented: \$searching\) \{\s*ManualSearchSheet \{ searching = false \}\s*\.macSheet\(\)\s*\}",
-                     requests)
-    # the scroll-to-top goes to it while it's drawn
+    assert re.match(r"[^{]*\{\s*if server\.access\.can\(\.request\) \{\s*Section \{\s*"
+                    r"SearchSoulseekBoxes\(words: \$words, online: reachability\.online, search: search\)\s*"
+                    r"\.id\(Self\.searchRow\)\s*\}\s*\}\s*if !reachability\.online \{", content), content[:400]
+    # the scroll-to-top goes to them while they're drawn
     top = _body(requests, "private func topRow(_ board: RequestsView) -> String {")
     assert top.split("\n", 1)[1].lstrip().startswith("if server.access.can(.request) { return Self.searchRow }")
+    # the row and its form are gone: no Search Soulseek… row, no sheet of a form
+    for gone in ("ManualSearch.row", "plus.magnifyingglass", "manualSearch", "ManualSearchSheet", "searching"):
+        assert gone not in requests, gone
+    # one sheet over Requests, as the album page's Get presents it, marked as a sheet for the Mac's menus: let go (Close,
+    # a swipe) its search goes; a card's Get closes it, only while it still shows the search that asked
+    assert _flat(
+        ".appSheet(item: Binding(get: { results }, set: { (next: GetRequest?) in if next == nil { "
+        "results?.search.close() words.ended(got: false) } results = next })) { (request: GetRequest) in "
+        "SourcesSheet(request: request) { guard results?.id == request.id else { return } words.ended(got: true) "
+        "results = nil } .macSheet() }") in _flat(requests)
     # a Done manual download says it was filed by its own tags
     assert "filed: ManualSearch.doneLine(row, edits: server.access.can(.edit))" in requests
+    boxes = _flat(_body(requests, "private struct SearchSoulseekBoxes: View {"))
+    # Artist, Album, then Search - side by side, stacked at the accessibility sizes in one Layout (the box with the
+    # cursor kept as the size changes)
+    assert boxes.index("TextField(ManualSearch.artistField, text: $words.artist,") < boxes.index(
+        "TextField(ManualSearch.albumField, text: $words.album,") < boxes.index("Button(ManualSearch.search.titled")
+    assert ("let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Sizes.gap)) "
+            ": AnyLayout(HStackLayout(spacing: Sizes.gap)) layout {") in boxes
+    # each box's words capitalised and nothing autocorrected; each named for VoiceOver
+    assert boxes.count(".textInputAutocapitalization(.words) .autocorrectionDisabled()") == 2
+    assert ".accessibilityLabel(ManualSearch.artistField)" in boxes and ".accessibilityLabel(ManualSearch.albumField)" in boxes
+    # Search: off until both boxes have words and while deadwax is out of reach - VoiceOver hears why then - and read as
+    # the Mac's toolbar's is
+    search = boxes[boxes.index("Button(ManualSearch.search.titled"):]
+    assert (".disabled(!online || !words.searchable) .accessibilityLabel(ManualSearch.title) "
+            '.accessibilityHint(online ? "" : ManualSearch.offline)') in search
+    # no cursor put in a box on its own (App Design's Q15): only a tap, Return in Artist, or Search taking it away
+    assert ".task" not in boxes and "onAppear" not in boxes
+    assert re.findall(r"focused = [^\s]+", boxes) == ["focused = .album", "focused = nil"]
+    # the words are Requests' (a binding): kept there, so a typed letter never draws the board again
+    assert "@Binding var words: ManualSearch.Words" in boxes and "@State private var words = ManualSearch.Words()" in requests
 
 
-def test_return_in_search_soulseek_moves_on_or_searches_and_nothing_else():
-    sheet = _app()["Get/ManualSearchSheet.swift"]
-    assert re.findall(r"\.onSubmit\b[^\n]*", sheet) == [".onSubmit { focused = .album }", ".onSubmit { search() }"]
-    artist = sheet[sheet.index("TextField(ManualSearch.artistField"):sheet.index("TextField(ManualSearch.albumField")]
+def test_return_in_the_boxes_moves_on_or_searches_and_nothing_else():
+    requests = _app()["Requests/RequestsScreen.swift"]
+    boxes = _body(requests, "private struct SearchSoulseekBoxes: View {")
+    assert re.findall(r"\.onSubmit\b[^\n]*", requests) == [".onSubmit { focused = .album }", ".onSubmit { searched() }"]
+    artist = boxes[boxes.index("TextField(ManualSearch.artistField"):boxes.index("TextField(ManualSearch.albumField")]
     assert ".onSubmit { focused = .album }" in artist and ".submitLabel(.next)" in artist
-    album = sheet[sheet.index("TextField(ManualSearch.albumField"):]
-    assert album.index(".onSubmit { search() }") < album.index("Text(ManualSearch.footer)") and ".submitLabel(.search)" in album
-    # Search is the words as typed, a new search each time - the Get is a card's, never the form's
-    search = _body(sheet, "private func search() {")
-    assert search.split("\n", 1)[1].lstrip().startswith("guard searchable, !showing else { return }")
-    assert "GetRelease.manual(artist: artist, album: album)" in search and "search: SourcesSearch()" in search
-    assert "download" not in search and "onQueued" not in search
-    # the search on the results goes with them: Back (the page's own onDisappear, once the pop is done), Cancel, a
-    # swipe, the sheet gone - and never as a back-swipe starts (slice A1's review: one let go and cancelled would leave
-    # the results up with their search shut)
-    assert "onChange(of: showing)" not in sheet
-    assert sheet.count("results?.search.close()") == 4, "the sheet going, Cancel, the sheet gone and a new Search"
-    #? (R7) the page lets its search go as it goes - but in the Mac's dock, as its Get ends (AppNavigation.endSources)
+    album = boxes[boxes.index("TextField(ManualSearch.albumField"):boxes.index("Button(ManualSearch.search.titled")]
+    assert ".onSubmit { searched() }" in album and ".submitLabel(.search)" in album
+    # Search and Return in Album alike: nothing while a box is blank or deadwax is out of reach, else the keyboard away
+    # and Requests' search
+    assert _flat(_body(boxes, "private func searched() {")) == (
+        "private func searched() { guard online, words.searchable else { return } focused = nil search() }")
+    # Search is the words as typed, a new search each time, numbered as every Get's - the Get is a card's, never the
+    # boxes'; and none while one is up
+    search = _body(requests, "private func search() {")
+    assert search.split("\n", 1)[1].lstrip().startswith("guard words.searchable, reachability.online, results == nil else "
+                                                        "{ return }")
+    assert "GetRelease.manual(artist: words.artist, album: words.album)" in search and "search: SourcesSearch()" in search
+    assert "GetRequest(id: GetRequest.numbered()," in search and "subtitle: ManualSearch.subtitle" in search
+    assert "download" not in search and "onQueued" not in search and "enqueue" not in search
+    # the search on the results goes with them: the sheet let go (the binding), and however it went the page's own
+    # onDisappear (SourcesPage's backstop) - one close of Requests' own
+    assert requests.count("results?.search.close()") == 1
     assert ".onDisappear { if !docked { model.close() } }" in _body(_app()["Get/SourcesSheet.swift"],
                                                                       "struct SourcesPage: View {")
-    assert ".background(SheetGoing { results?.search.close() })" in sheet
-    assert ".onDisappear { results?.search.close() }" in sheet
+
+
+def test_the_boxes_keep_their_words_until_a_get_empties_them():
+    """(U8c - App Design's Q14) Close, Cancel or a swipe leaves the words, to fix a typo and search again; a card's Get
+    empties them, that search done - Core's ManualSearch.Words, ended once on each path and written nowhere else."""
+    requests = _flat(_app()["Requests/RequestsScreen.swift"])
+    assert requests.count("words.ended(") == 2
+    # the Get's: inside the sheet's own hand-over, after its guard, before it closes
+    assert ("SourcesSheet(request: request) { guard results?.id == request.id else { return } words.ended(got: true) "
+            "results = nil }") in requests
+    # the sheet let go: its words as they were
+    assert "if next == nil { results?.search.close() words.ended(got: false) }" in requests
+    # nothing else writes them: the boxes' two fields through the binding alone
+    assert re.findall(r"\bwords(?:\.artist|\.album)? = ", requests) == ["words = "], "only its start, the boxes and ended"
+    assert "@State private var words = ManualSearch.Words()" in requests
+    assert requests.count("$words") == 3, "the boxes' binding, and each field's"
+    core = _flat((CORE / "ManualSearch.swift").read_text(encoding="utf-8"))
+    assert "public mutating func ended(got: Bool) { if got { self = Words() } }" in core
+    assert "public var searchable: Bool { ManualSearch.canSearch(artist: artist, album: album) }" in core
 
 
 # ---------------------------------------------------------------------------- the routes, as the app asks them

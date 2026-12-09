@@ -262,7 +262,6 @@ struct TitleCaseTableTests {
         ("MacSidebar.label", ([.requests, .allAlbums, .allArtists, .allSongs, .downloaded, .playlists, .settings] + LibraryPage.allCases.map { MacSidebar.Row.view($0) } + Managing.Tool.allCases.map { MacSidebar.Row.manage($0) }).map(MacSidebar.label)),
         ("ManagingWords.label", Managing.Tool.allCases.map(ManagingWords.label)),
         ("ManagingWords.title", [ManagingWords.title]),
-        ("ManualSearch.row", [ManualSearch.row]),
         ("ManualSearch.search", [ManualSearch.search]),
         ("ManualSearch.title", [ManualSearch.title]),
         ("NavidromeGate.setUp", [NavidromeGate.setUp]),

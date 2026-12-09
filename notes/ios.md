@@ -38083,3 +38083,145 @@ The checks' questions are never answered by the coordinator: it waits for green,
 send and export questions are answered y only after James's own go, passed on by App Design in his words, and only
 when the version, build and commit in the question are the ones his go was about - one line fed, never `yes |`; and
 --dry-run first on the day.
+
+## Search Soulseek's boxes, on a phone (U8c) (9 Dec)
+
+deadwax-plans/u8-build.md's item 3 (the phone), its cut's U8c, App Design's answers Q12-Q17 and "U8c's start, as ruled
+after TestFlight's green (App Design, 9 Dec)", built on ios at e5b979a8 (TestFlight's project slice). On a phone,
+Requests' **Search Soulseek…** row, which opened a form (ManualSearchSheet) that pushed Choose a Source, is now the
+**Artist** and **Album** boxes and **Search** themselves, as iRequests.dc.html draws them; Search opens Choose a Source
+as a sheet over Requests - SourcesSheet, as an album's Get opens it. The Mac's Requests (its toolbar's fields, its own
+sheet) is U8d's and has no diff. No server change; the app stays 0.13 (13). The checks are docs/ios.md's "Search
+Soulseek's boxes, on a phone (1046-1052)" - **written in the brief as 1006-1012**, renumbered as App Design ruled
+(the guide's last was 1045), in the same order.
+
+### What it does
+
+- **Where**: Requests' first row, the same Section and the same `searchRow` id as A1's row - under the title, above
+  every heading, there with nothing requested yet, only with Get albums (`server.access.can(.request)`). `topRow()` is
+  unchanged, so the tab tapped again scrolls back to the boxes.
+- **The boxes** (RequestsScreen.swift's private SearchSoulseekBoxes): two TextFields in the look's well
+  (`DWWellField`, as every place you type on a phone), their prompts in t3, words capitalised, nothing autocorrected,
+  each named for VoiceOver by its field's word; then `Button(ManualSearch.search.titled)` in `DWButtonStyle()` - the
+  look's flat button, not A1's purple `.pri, .large` (the drawing's). Side by side with a gap of 8 and 6 under them
+  (the drawing's); at the accessibility sizes one AnyLayout stacks them, Search under the boxes, so the box with the
+  cursor keeps it as the size changes.
+- **Return**: in Artist, Album takes the cursor (`.submitLabel(.next)`); in Album, Search (`.submitLabel(.search)`).
+  Both go through `searched()`: nothing while a box is blank or deadwax is out of reach, else the keyboard put away and
+  Requests' `search()`. Nothing puts the cursor in a box on its own (Q15): no `.task`, no `onAppear`.
+- **Search**: dimmed until both boxes have words and while deadwax can't be reached (Q16: the boxes stay offline);
+  VoiceOver reads it as ManualSearch.title ("Search Soulseek"), with ManualSearch.offline as its hint offline. The
+  list's ScrollView gained `.scrollDismissesKeyboard(.interactively)`, as every page with a field has it.
+- **The sheet**: `search()` (guarded on `words.searchable`, `reachability.online` and no sheet already up) makes a
+  `GetRequest(id: GetRequest.numbered(), release: GetRelease.manual(...), subtitle: ManualSearch.subtitle, search:
+  SourcesSearch())` - numbered as every Get's (Q17), a new search each time - and `.appSheet(item:)` presents
+  `SourcesSheet(request:)` for it, `.macSheet()` as the others. Let go (Close, a swipe), the binding's setter closes its
+  search; SourcesPage's own `onDisappear` stays the backstop. A card's Get calls the sheet's `onQueued`, which closes
+  it only while it still shows the search that asked (`results?.id == request.id`).
+- **The words (Q14)**: Core's new `ManualSearch.Words` (artist, album, `searchable`, `ended(got:)`), held as Requests'
+  `@State` and handed to the boxes as a binding. `ended(got: false)` (the sheet let go) leaves them, to fix a typo and
+  search again; `ended(got: true)` (a Get) empties them, that search done. Nothing else writes them.
+- **As it was (U8e)**: a manual Get still has no hold, no notice, no Join of its own, no `onJoined` - Requests is where
+  it lands, and its refusals are said by its row (RequestWords.refusalSaid's `manual`).
+
+### Words
+
+ManualSearch.row ("Search Soulseek…") and ManualSearch.footer went - nothing draws them now (Q15: no footer; the
+subtitle "Your own search · filed by its own tags" says it on Choose a Source). Out of DeviceWordsTests, both words
+fixtures (iphone.json and mac.json, key for key), TitleCaseTableTests and titlecase.md's row. Kept: `title` (Search's
+VoiceOver label, and the Mac's toolbar), `offline` (Search's hint; its doc says so), `artistField`, `albumField`,
+`search`, `subtitle`, `canSearch`, `doneLine`.
+
+### Phone-shared lines
+
+- **ios/DeadwaxKit/Sources/DeadwaxCore/ManualSearch.swift** (Core, read by both devices): the header's U8c sentence;
+  `row` and `footer` removed; `title`'s and `offline`'s docs; `Words` added. Every name the Mac's MacRequestsPage reads
+  (`title`, `artistField`, `albumField`, `search`, `subtitle`, `canSearch`, `doneLine`) is unchanged.
+- **ManualSearchSheet.swift removed**: it was presented only from RequestsScreen, which is drawn only in MainTabs (the
+  phone's; RootView draws DesktopFrame on the Mac), so the Mac drew none of it. The synchronized folder needs no
+  project change.
+- **Words fixtures**: mac.json loses the same two keys as iphone.json (the fixtures are key for key); the Mac drew
+  neither word.
+- Nothing in the Mac's code needed to change for the phone's to build.
+
+### Left alone, for others
+
+- **SourcesSheet.swift**: its comments at :98 and :234 still speak of the form pushing the page, and `pushed` has no
+  caller passing true - App Design's Q17 leaves `pushed` for U10, which takes dead code out last. Not a U8c file.
+- **Q14 on the Mac**: MacRequestsPage's Get (`getting = nil`, :110-111) leaves the toolbar's words - U8d's.
+- **The guide's Mac sentence** in Requests ("On the Mac, Tab and Shift-Tab move between the two fields, and Escape
+  closes the form while both are empty.") - stale since R8 put the fields in the toolbar, and U8d's by the brief, as
+  are 473 and 475's "On the Mac too".
+
+### Tests and pins moved
+
+- **ManualSearchTests**: `theBoxesKeepTheirWordsUntilAGetEmptiesThem` (Words' default, half-typed, padded words,
+  `ended(got: false)` twice, a Get, a half-typed Get, blanks).
+- **test_ios_manual_search.py**: the docstring; the sources-sheet test's builds now `"Requests/RequestsScreen.swift":
+  (1, 0)` where `"Get/ManualSearchSheet.swift": (0, 1)` was, RequestsScreen's `SourcesSheet(request: request) {` where
+  ManualSearchSheet's `SourcesPage(request: results, pushed: true) {` was, and the form gone; `pushed` still pinned on
+  SourcesPage, with Q17's note. `test_requests_opens_search_soulseek_from_its_first_row` became
+  `test_requests_has_search_soulseeks_boxes_at_its_top` (the first row, topRow, no row or form left, the one sheet,
+  the boxes' order, layout, field options, Search's disabled/label/hint, no cursor of its own, the binding);
+  `test_return_in_search_soulseek_moves_on_or_searches_and_nothing_else` became
+  `test_return_in_the_boxes_moves_on_or_searches_and_nothing_else` (the two onSubmits, `searched()` whole, `search()`'s
+  guard and request, no Get in it, one close); new `test_the_boxes_keep_their_words_until_a_get_empties_them`.
+- **test_ios_phone_look.py**: TEXT_INPUTS (RequestsScreen two wells, ManualSearchSheet gone); the manual search's look
+  now read from SearchSoulseekBoxes (wells, one `.focused` each, no `.tabs(`, the prompts in t3, no footer or `.pri`,
+  the flat button, no raised face, ground, fill or rule); A1's Requests-row assertions removed (no row); R19_PAGES and
+  LOOK_PIECES_DRAWN_IN lose the form.
+- **test_ios_mac.py**: ESCAPES, GUARDED_ESCAPES (the form's Cancel-with-words) and TABS (its two Tabs) lose the form;
+  SHEET_ROOTS' comment for RequestsScreen; the form's field-order asserts removed; the Return asserts now read
+  RequestsScreen.
+- **test_ios_palette.py**: the safe-area count loses the form, and its own assert went.
+- **test_ios_get_look.py**: MANUAL gone from the old-face loop, WHOLE_FILES, WORDS (6) and SAID;
+  `test_manual_searchs_search_is_the_looks_primary` removed (the purple Search and its footer went with the form).
+- **test_ios_stay_after_get.py**: `test_a_manual_search_is_as_it_was` reads RequestsScreen's sheet; the "none of these
+  words" loop over RequestsScreen and MacRequestsPage kept.
+- **tests/fixtures/ios_titled_sites.txt**: the form's three sites and Requests' `ManualSearch.row` out;
+  `Requests/RequestsScreen.swift | ManualSearch.search` in.
+- test_ios_requests_look.py:76 is only the SCREEN constant; its tests pass unchanged.
+
+### What moved since the brief's line numbers
+
+At e5b979a8: RequestsScreen's `manualSearch` :164-183 and the sheet :77-81 as the brief had them.
+test_ios_manual_search.py :53-78 at :53-81, :93-110 at :96-113, :112 at :115. test_ios_phone_look.py :1439 at :1441,
+:1643 at :1645, :1672 at :1674, :1797-1822 at :1799-1824; :1744 holds nothing of the manual search (its comment is at
+:1731). test_ios_palette.py :661-666 as given. docs/ios.md: Requests' Search Soulseek… at :2728-2750 (brief about
+:2559-2581), Getting an album's paragraph at :2555-2556 (brief :2409-2410), checks 459-475 from :7422 (brief :7250).
+
+### The guide
+
+Getting an album's paragraph and Requests' Search Soulseek paragraph say the boxes; the older checks corrected in place
+with "(since 1046 …)": 459, 462, 463, 470, 471, 474, 572, 612, 613. New: 1046-1052, from the brief's 1006-1012 with
+three words changed - 1048's "Cancel the sheet" is **Close** (the sheet's button, SourcesLook.close) or a swipe; 1052
+names the button's words ("Search Soulseek, button", and the offline hint); "Deadwax" lowercased.
+
+### The gate (the builder's worktree, 9 Dec)
+
+- swift test through build-locked.sh, a scratch path of its own: "Test run with 12 tests in 1 suite passed"; "Test run
+  with 2937 tests in 290 suites passed" (2936 before, the new ManualSearchTests one); "Test run with 170 tests in 21
+  suites passed ... with 6 known issues" (StreamingATaggedCopyTests', as before). The EQ's line: "EQ allocations
+  through AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations and 3000 frees in the 1,000
+  counted; peak 0.25 (the last block's), the loudest block's 0.25; 0 of the 1,000 silent, the first none, the last
+  none".
+- The two unsigned builds through build-locked.sh, derived data of their own: iPhone Debug "** BUILD SUCCEEDED **"
+  (62 s), Mac Catalyst Release arm64 "** BUILD SUCCEEDED **" (244 s); no warning in RequestsScreen.swift or
+  ManualSearch.swift. Free space 15, 14 and 13 GiB; `xcrun simctl runtime list` "Total Disk Images: 0 (0.0G)" before
+  and after.
+- check_project: "ok"; pyflakes over src and tests: nothing; pytest: 7235 passed, 1 skipped; every sim on Node 22
+  (v22.23.4), each with a writable TMPDIR: 100 run, 0 failed.
+- Mutations, Python - 10/10 caught, RequestsScreen.swift put back each time (sha 7b12887c): a Get leaving the words;
+  letting the sheet go emptying them; Search while a sheet is up (`results == nil` dropped); Search on offline; Return
+  in Album doing more; the cursor put in Artist by a `.task`; the boxes without Get albums; `searched()` keeping the
+  keyboard; the search not closed when the sheet is let go; a box with a raised face for the well.
+- Mutations, Swift - 3/3 caught by theBoxesKeepTheirWordsUntilAGetEmptiesThem, ManualSearch.swift put back each time
+  (sha 5e9dbdac): `ended` emptying on a close too; `ended` never emptying; `searchable` asking the artist alone.
+- No diff in the engine or audio files, the project, ios/Config, the Info.plists, src/, SourcesSheet.swift,
+  MacRequestsPage.swift, Routes.swift or MacDock.
+
+### Not verified
+
+Nothing ran on a phone, a Mac or a Simulator: how the boxes look beside the drawing, the keyboard's Next and Search
+keys, the sheet over Requests, the words kept and emptied, the stacked layout at the accessibility sizes and VoiceOver
+are 1046-1052's. That a typed letter redraws the boxes and not the board is assumed from the binding, not measured.

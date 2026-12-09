@@ -45,7 +45,6 @@ SOURCES = "Get/SourcesSheet.swift"
 SOURCES_TAB = "Mac/Search/MacSourcesTab.swift"
 PANELS = "Player/MacPanels.swift"
 STORE = "Get/StoreLineView.swift"
-MANUAL = "Get/ManualSearchSheet.swift"
 MB_ARTIST = "Search/MBArtistView.swift"
 DOWNLOADS = "Downloads/DownloadsScreen.swift"
 HERO = "Album/AlbumHero.swift"
@@ -202,15 +201,13 @@ def test_the_store_line_is_gets_box_on_the_mac_and_flat_on_the_phone():
     assert "DWCorners.boxShape" not in phone and "strokeBorder" not in phone and "DWPalette.card" not in phone
     # its buttons the look's; the old faces gone from every file R19 redrew
     assert ".buttonStyle(DWButtonStyle()) .opacity(phase == .busy ? DWPalette.off : 1)" in flat(store)
-    for name in (STORE, SOURCES, MANUAL, MB_ARTIST, DOWNLOADS, PLAYLIST, ERROR):
+    #? (U8c) the manual search's sheet gone, its boxes on Requests (tests/test_ios_phone_look.py holds their look)
+    for name in (STORE, SOURCES, MB_ARTIST, DOWNLOADS, PLAYLIST, ERROR):
         assert not re.search(r"\b(PrimaryFace|SecondaryPill)\b|\.bordered|\.borderless", code(name)), name
 
 
-def test_manual_searchs_search_is_the_looks_primary():
-    manual = flat(code(MANUAL))
-    assert ("Button(ManualSearch.search.titled, action: search) .buttonStyle(DWButtonStyle(kind: .pri, size: .large, "
-            "fills: true)) .disabled(!searchable) .padding(.top, 20)") in manual
-    assert "Text(ManualSearch.footer) .font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2)" in manual
+#? (U8c) The manual search's purple Search and its footer went with its sheet: Requests' boxes have a flat Search
+#? (tests/test_ios_phone_look.py) and no footer - Choose a Source's subtitle says "Your own search · filed by its own tags"
 
 
 # ----------------------------------------------------------------------------- the old type and Palette
@@ -225,7 +222,7 @@ OLD_LOOK = re.compile(r"(?<![\w.])Palette\.|(?<![\w.])Corners\.|Typeface\.(?:hea
 #? drawings set them (an album's and a playlist's title 22 bold or 20, the artist 20; iArtist's name 28; the Storage
 #? bar's amount 22), counted
 WHOLE_FILES = {
-    SOURCES: {}, SOURCES_TAB: {}, STORE: {}, MANUAL: {}, ERROR: {}, SETTINGS: {}, FRAME: {}, ROOT: {}, PRESSINGS: {},
+    SOURCES: {}, SOURCES_TAB: {}, STORE: {}, ERROR: {}, SETTINGS: {}, FRAME: {}, ROOT: {}, PRESSINGS: {},
     MB_ARTIST: {"Typeface.title": 1},
     DOWNLOADS: {"Typeface.title2": 2},
     HERO: {"Typeface.title3": 2, "Typeface.title2": 1},
@@ -392,8 +389,10 @@ def drawn_words(name: str) -> set[str]:
 #? (Play in one action, U3a, 3 Dec) the picker's file holds the Mac right-click's Add to a Playlist submenu
 #? (PlaylistSubmenu) too, and it draws three words the sheet doesn't: a playlist's own name as its row, New Playlist…
 #? titled, and Loading while the list is nil - 16 -> 19. None of the sheet's went.
+#? (U8c) The manual search's sheet (6) is gone, and its words with it but for the boxes' own on Requests
+#? (tests/test_ios_manual_search.py) - the footer the one dropped, as App Design's Q15 ruled.
 WORDS = {
-    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MANUAL: 6, MB_ARTIST: 12, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
+    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 12, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
     DOWNLOADS: 62, ROOT: 1, PICKER: 19,
 }
 SAID = {
@@ -408,7 +407,6 @@ SAID = {
     PLAYLIST: {"PlaylistWords.needsAName", "PlaylistWords.sharedNote", "PlaylistWords.songsHeading.titled", "row.title",
                "row.artist"},
     PRESSINGS: {"row.label", "row.facts", "row.note", "row.heldLabel"},
-    MANUAL: {"ManualSearch.footer", "ManualSearch.search.titled"},
     DOWNLOADS: {"DownloadWords.storageLimit", "DownloadWords.downloadOver", "chosen.name.titled", "chosen.note",
                 "downloads.storageLimit.label.titled", "DownloadWords.nothingYetHeadline"},
     SETTINGS: {"setting.key", "Self.chosen(choices", "ServerSettings.locked"},

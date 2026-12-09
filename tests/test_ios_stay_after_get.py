@@ -408,16 +408,16 @@ def test_the_lines_change_is_said_at_low_priority_and_nothing_elses_priority_mov
 
 def test_a_manual_search_is_as_it_was():
     """It is on Requests already: its sheet closes onto Requests on both devices, as before, and says nothing new - and
-    a refusal of its Get is said by its row alone (RequestWords.refusalSaid's `manual`)."""
+    a refusal of its Get is said by its row alone (RequestWords.refusalSaid's `manual`). (U8c) On a phone the sheet is
+    Choose a Source itself, from Requests' boxes, where A1's form pushed the page: a Get closes it as the form's did, and
+    empties the boxes - still no hold, no notice, no Join of its own."""
     screen = code("Requests/RequestsScreen.swift")
-    assert "ManualSearchSheet { searching = false }" in screen
-    form = code("Get/ManualSearchSheet.swift")
-    assert body(form, "private func queued(_ request: GetRequest) {") == (
-        "private func queued(_ request: GetRequest) { guard showing, results?.id == request.id else { return } onQueued() }")
-    assert "SourcesPage(request: results, pushed: true) {" in form
+    assert ("SourcesSheet(request: request) { guard results?.id == request.id else { return } words.ended(got: true) "
+            "results = nil }") in screen
+    assert not (APP / "Get" / "ManualSearchSheet.swift").exists()
     mac = code("Mac/Requests/MacRequestsPage.swift")
     assert "SourcesSheet(request: request) { guard getting?.id == request.id else { return } getting = nil }" in mac
-    for text in (screen, form, mac):
+    for text in (screen, mac):
         for new in ("RequestWords.gotten", "didntStart", "refusalSaid", "downloadsAsked", "Notice.announce", "onJoined",
                     "player.say", "lastAsked", "holdGet", "holdJoin", "sheetGone", "SheetHold"):
             assert new not in text, new

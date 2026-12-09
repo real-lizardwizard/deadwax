@@ -651,21 +651,19 @@ def test_the_librarys_root_hides_ioss_bar_and_draws_its_own_row():
     # (The Mac redesign, R1) The Mac's desktop frame, laid under the window's title bar for its title strip - the Mac's
     # alone (the iPhone draws MainTabs, never the frame), and its content below the strip.
     # (The redesign, slice R1c's review) The manual search's black, a fill behind its scroll view - under its bar too,
-    # so no sheet's grey shows there; its fields keep to the safe area.
+    # so no sheet's grey shows there; its fields keep to the safe area. (U8c) Gone with its sheet: the boxes are on
+    # Requests itself.
     # (R14) People's sheets' ground (PeopleSheetPage), as the manual search's: a fill behind its scroll view.
     # (R18) The panel review's sheets' ground (SheetPage: Add to a playlist, New playlist), the same: a fill behind its
     # scroll view, its parts keeping to the safe area.
     # (1 Dec) The Library's two in LibraryTop.swift (the row's black, the root's ground) and its stack in LibraryView.
     assert reaching == {"Library/LibraryTop.swift": 2, "Library/LibraryView.swift": 1, "Root/RootView.swift": 1,
                         "Player/NowPlayingView.swift": 2, "Root/MainTabs.swift": 1, "Player/CoverViewer.swift": 2,
-                        "Edit/ReleasePage.swift": 1, "Root/DesktopFrame.swift": 1, "Get/ManualSearchSheet.swift": 1,
+                        "Edit/ReleasePage.swift": 1, "Root/DesktopFrame.swift": 1,
                         "Manage/PeopleSheets.swift": 1, "Shared/SheetLook.swift": 1}, reaching
     sheet = sources["Shared/SheetLook.swift"]
     assert [line.strip() for line in sheet.splitlines() if "ignoresSafeArea" in line] == [
         ".background(SheetLook.ground.ignoresSafeArea())"]
-    manual = sources["Get/ManualSearchSheet.swift"]
-    assert [line.strip() for line in manual.splitlines() if "ignoresSafeArea" in line] == [
-        ".background(DWPalette.page.ignoresSafeArea())"]
     full = sources["Edit/ReleasePage.swift"]
     full = full[full.index("struct FullCoverView"):]
     assert "ZStack {\n            DWPalette.page.ignoresSafeArea()\n" in full and full.count("ignoresSafeArea") == 1

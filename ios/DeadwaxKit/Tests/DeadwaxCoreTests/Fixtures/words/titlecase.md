@@ -332,7 +332,6 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | ManagingWords.label | Server settings | Server Settings |
 | ManagingWords.label | Event log | Event Log |
 | ManagingWords.title | Manage | Manage |
-| ManualSearch.row | Search Soulseek… | Search Soulseek… |
 | ManualSearch.search | Search | Search |
 | ManualSearch.title | Search Soulseek | Search Soulseek |
 | NavidromeGate.setUp | Set up Navidrome | Set Up Navidrome |
