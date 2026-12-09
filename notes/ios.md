@@ -3393,7 +3393,7 @@ than 8 channels, and a reconnect after a failed start that no longer throws). Ev
 spec, the review and what wasn't verified: eq.md's "Slice 2, built". A Debug build of the app (`install.sh --debug`) is no test of the EQ's real-time behaviour: its
 unoptimised Core allocates on the render. The app's version didn't move.
 
-### On the runner: the framework's own player once rendered a silent last block (3 Dec)
+### On the runner: the framework's own player rendered a silent last block (3 and 8 Dec)
 
 GitHub's iOS run 47052607744 (ios 5dbce7ac, macos-26-arm64, macOS 26.7.2, Xcode 26.6), first attempt: one test of 2898
 failed, `EQRealTimeTests.theFrameworksOwnRenderAllocatesNothing()` at EQRealTimeTests.swift:304, "Expectation failed:
@@ -3403,14 +3403,55 @@ failed, `EQRealTimeTests.theFrameworksOwnRenderAllocatesNothing()` at EQRealTime
   own real-time manual rendering block: the framework's own player, not deadwax's engine or EQ.
 - **Its line:** "EQ allocations through AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations and
   3000 frees in the 1,000 counted; peak 0.0".
-- **Every render status was `.success`.** Only the last block, the 4,096 frames that `peak` reads, was silent. The
-  same test's "the unit in the graph" case, right after, played at peak 0.25 with its 3 crossfades, passing.
+- **Every render status was `.success`.** The last block, the 4,096 frames that `peak` reads (channel 0's alone), was
+  silent; whether any block before it was, nothing measured then. The same test's "the unit in the graph" case, right
+  after, played at peak 0.25 with its 3 crossfades, passing.
 - **A one-off.** Nothing in DeadwaxKit, its tests or the engine had changed since 67d76255. The pushes between were
   LibraryView.swift, notes and Python tests. Five earlier runner runs logged this case at peak 0.25: 46820680771,
   46840837374, 46887823599, 46987226518 (8482a61a) and 47035420329 (67d76255). The re-run of the failed macos job,
   attempt 2, logged peak 0.25 and passed all 2898. It has never failed on this Mac.
 - **No fix, and no loosening (App Design, 3 Dec).** If it fails a second time, that is when to look at why the
   framework's player rendered a silent last block, and whether "it plays" should look at more than the last block.
+
+**The second time, 8 Dec.** GitHub's iOS run 47984885486 (ios 8a23251b, macos-26-arm64 20261130.0538.1, macOS 26.7.2,
+Xcode 26.6), macos job 147202800016, first attempt, in the step "DeadwaxKit, with the engine's offline renders" (all
+3116 tests, side by side): the same test at the same line, 04:23:59Z, "(peak → 0.0) > 0.1", "it plays".
+
+- **The same line:** "EQ allocations through AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations
+  and 3000 frees in the 1,000 counted; peak 0.0". The test failed with that one issue, so every render status was
+  `.success` again; the unit's case, right after, played at peak 0.25 with its 3 crossfades.
+- **The failing instance took 26.8 s** (26.848). The step's other `theFrameworksOwnRenderAllocatesNothing()` pass, at
+  04:26:11Z in 7.8 s (7.771), is DeckRealTimeTests' - the record's test of the same name (Swift Testing names a test
+  by its function alone in these lines), whose "Deck allocations through AVAudioEngine's real-time render: 1,050
+  blocks, ... peak 0.55146253" is printed just before it. The EQ's test runs once a step; this was its only run in it.
+- **The same attempt's two later steps played it at peak 0.25:** "The engine's offline renders, its buffers taken
+  late" (04:29:37Z) and "The EQ's render, release build" (05:06:56Z, 0 allocations and 0 frees).
+- **The re-run, attempt 2** (macos job 147235076050): green, peak 0.25 in all three steps that run this test.
+
+**What changed after it (App Design's ruling of 8 Dec: EQRealTimeTests.swift alone, no engine source).**
+
+- **"no unit": "it plays" is judged on the loudest of the 1,000 counted blocks**, not the last. A silent stretch of
+  the framework's own player no longer fails the test there: it shows only in the line.
+- **"the unit in the graph" keeps every expectation**, the last block's peak > 0.1 included, so a silent end there
+  still fails.
+- **Both lines now say where any silence fell:** after the last block's peak, the loudest block's, then how many of
+  the 1,000 counted blocks were silent and the first and last of them, numbered from 0 in the counted run (99,
+  199 ... 999 are the blocks of 4,096; the 50 before the count are not numbered), "none" when none were. Silent: a
+  block whose largest sample, over the frames it rendered of both channels, is under 2^-24 (-144 dBFS, half a 24-bit
+  step, so 0 once rounded to 24 bits or 16). On this Mac, release: "EQ allocations through AVAudioEngine's real-time
+  render, no unit: 1,050 blocks, 0 allocations and 0 frees in the 1,000 counted; peak 0.25 (the last block's), the
+  loudest block's 0.25; 0 of the 1,000 silent, the first none, the last none".
+- **Nothing of this is in the count.** Each block's peak is taken after its render inside the counted run, by vDSP's
+  `vDSP_maxmgv` on each channel, into scalars on the test's stack (a Float, three Ints): nothing appended, no words made
+  until the run is over. The release build still reads 0 allocations and 0 frees in both cases; with the peaks kept in
+  an array appended per block instead, 9 allocations and 8 frees, and it fails. vDSP rather than a loop of Swift's
+  `max` and `abs`: unoptimised in the debug build, that loop made about one allocation a sample in the count (the no
+  unit line read 1,100,680 instead of 3000), and the debug step is where the runner failed - its run should stay the
+  one it was. With vDSP the debug lines read as before, 3000 with no unit and 3984154 with the unit.
+- **Reading a third time (App Design):** silent blocks only at the end of the run - the last block 999 and the count
+  equal to 1,000 minus the first's number - close it, as the framework's player under load. Silent blocks throughout
+  the run, or in the unit's case alone, go back to App Design. A "no unit" silence no longer turns the run red, so it is
+  found by reading the line: every step that runs the test prints it.
 
 ### On the runner: the EQ's worst case judged on the best of three (5 Dec)
 
