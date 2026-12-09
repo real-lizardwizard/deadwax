@@ -699,19 +699,19 @@ final class SearchModel {
     }
 
     /// MusicBrainz's songs for the box as read (`askSongs`): a title beside an artist that finds no recording by them
-    /// asked again as the words typed, as one title. As they land every song's albums are hidden again, every fold
-    /// closed.
+    /// asked again as every split of the words typed into a title and an artist (server 2.1.78). A question an older
+    /// deadwax refuses (before 2.1.78 its bound was 1,000 characters) is asked once more as an earlier app asked it
+    /// (Core's `SongSearch.olderQuestion`), and that answer drawn. As they land every song's albums are hidden again,
+    /// every fold closed.
     private func askSongs(_ ask: SearchState.SongsAsk, client: DeadwaxClient, admin: Bool) {
         askingSongs?.cancel()
         let epoch = self.epoch
         askingSongs = Task { [weak self] in
             do {
-                var query = ask.first
-                var (found, kept) = try await Self.keptSongs(query, client)
+                var (found, query, kept) = try await Self.songsOrOlder(ask.first, ask, client)
                 if found.recordings.isEmpty, let fallback = ask.fallback, !fallback.isEmpty {
                     guard let self, epoch == self.epoch, self.state.isNewestSongs(ask.token) else { return }
-                    query = fallback
-                    (found, kept) = try await Self.keptSongs(query, client)
+                    (found, query, kept) = try await Self.songsOrOlder(fallback, ask, client)
                 }
                 if !kept { await self?.waitForOwned() }
                 guard !Task.isCancelled, let self, epoch == self.epoch else { return }
@@ -752,6 +752,24 @@ final class SearchModel {
         let found = try await client.searchSongs(query)
         kept.keep(key, .songs(found), at: Monotonic.seconds())
         return (found, false)
+    }
+
+    /// One of the songs' questions (`keptSongs`) - and, when deadwax refuses it as a deadwax before 2.1.78 would, ONCE
+    /// more as an earlier app asked it in that place (Core's `SongSearch.olderQuestion`): the answer, the question it
+    /// answers (More pages that one), and whether it was kept. The second question's own failure is thrown as it is,
+    /// never asked again; a call let go is never asked again either.
+    private static func songsOrOlder(_ query: String, _ ask: SearchState.SongsAsk,
+                                     _ client: DeadwaxClient) async throws -> (SongSearchAnswer, String, Bool) {
+        do {
+            let (found, kept) = try await keptSongs(query, client)
+            return (found, query, kept)
+        } catch {
+            guard !APIFailure.isCancellation(error), !Task.isCancelled,
+                  let older = SongSearch.olderQuestion(ask.text, ask.plan, refused: query,
+                                                       status: (error as? APIFailure)?.status) else { throw error }
+            let (found, kept) = try await keptSongs(older, client)
+            return (found, older, kept)
+        }
     }
 
     /// Every kind's More let go (new words, a new person, the box cleared) - Core's `typed` and a new state set them

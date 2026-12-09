@@ -515,7 +515,7 @@ def test_songs_answer_that_is_not_a_recording_list_is_a_failure(app_client, musi
 @pytest.mark.parametrize("bad", [
     {"query": "roads", "offset": "-1"}, {"query": "roads", "offset": "1001"}, {"query": "roads", "offset": "twelve"},
     {"query": "roads", "offset": "1.5"}, {"query": "roads", "limit": "0"}, {"query": "roads", "limit": "101"},
-    {"query": "roads", "limit": "many"}, {"query": ""}, {"query": "   "}, {"query": "r" * 1001}, {},
+    {"query": "roads", "limit": "many"}, {"query": ""}, {"query": "   "}, {"query": "r" * 3001}, {},
 ])
 def test_songs_refuses_anything_out_of_bounds_asking_nothing(app_client, musicbrainz, bad):
     from src.routes.search_musicbrainz import SONG_SEARCH_LIMIT_MAX, SONG_SEARCH_OFFSET_MAX, SONG_SEARCH_QUERY_MAX
@@ -523,7 +523,7 @@ def test_songs_refuses_anything_out_of_bounds_asking_nothing(app_client, musicbr
     fake = Recordings([{"id": "r1", "title": "Roads", "releases": []}])
     musicbrainz[1]["fake"] = fake
 
-    assert (SONG_SEARCH_LIMIT_MAX, SONG_SEARCH_OFFSET_MAX, SONG_SEARCH_QUERY_MAX) == (100, 1000, 1000)
+    assert (SONG_SEARCH_LIMIT_MAX, SONG_SEARCH_OFFSET_MAX, SONG_SEARCH_QUERY_MAX) == (100, 1000, 3000)
     assert app_client.get("/deadwax/search_musicbrainz/songs", params=bad).status_code == 422
     assert fake.calls == [], "nothing asked of MusicBrainz for a search it would never be asked"
 
@@ -533,7 +533,7 @@ def test_songs_takes_the_bounds_themselves(app_client, musicbrainz):
     musicbrainz[1]["fake"] = fake
 
     for params in ({"query": "r", "limit": "1"}, {"query": "roads", "limit": "100"}, {"query": "roads", "offset": "0"},
-                   {"query": "roads", "offset": "1000"}, {"query": "r" * 1000}):
+                   {"query": "roads", "offset": "1000"}, {"query": "r" * 3000}):
         assert app_client.get("/deadwax/search_musicbrainz/songs", params=params).status_code == 200
     assert [params["limit"] for _, params in fake.calls] == [1, 100, 25, 25, 25]
 
@@ -545,6 +545,16 @@ def test_songs_and_albums_page_no_further_than_one_bound_and_the_app_asks_the_ro
     source = (Path(__file__).resolve().parent.parent / "ui" / "src" / "lib" / "songs.ts").read_text()
     assert SONG_SEARCH_OFFSET_MAX == FULLY_SEARCH_OFFSET_MAX
     assert f"export const SONG_SEARCH_LIMIT = {SONG_SEARCH_LIMIT}" in source
+
+
+def test_the_app_builds_no_song_query_longer_than_the_route_takes():
+    """(2.1.78) lib/searchQuery.ts's SONG_QUERY_MAX is the route's SONG_SEARCH_QUERY_MAX: the app's question for words
+    it can't read is every split of them into a title and an artist, and one past the bound would be a 422 where the
+    songs should be - so the app asks the words as before instead, by this number."""
+    from src.routes.search_musicbrainz import SONG_SEARCH_QUERY_MAX
+
+    source = (Path(__file__).resolve().parent.parent / "ui" / "src" / "lib" / "searchQuery.ts").read_text()
+    assert f"export const SONG_QUERY_MAX = {SONG_SEARCH_QUERY_MAX}" in source
 
 
 # ---------------------------------------------------------------- /artists, and the app's quick searches (2.0.0-player.55)

@@ -73,7 +73,8 @@ enum SearchSongsVectors {
     }
 
     struct Queries: Decodable {
-        struct Reading: Decodable { let names: [String]; let text: String; let plan: Plan?; let song, title: String? }
+        /// `splits` songSplitQuery's, `again` songSearchAgain's (server 2.1.78).
+        struct Reading: Decodable { let names: [String]; let text: String; let plan: Plan?; let song, title, splits, again: String? }
         struct Fielded: Decodable { let title, artist, said: String }
         let readings: [Reading]
         let fielded: [Fielded]
@@ -209,7 +210,7 @@ enum SearchSongsVectors {
         let yourAlbums: [String]?
         let yourArtists: [Count]?
         let plan: Plan?
-        let song: String?
+        let song, splits, again: String?
         let pool: ByKind<Pool>?
         let candidates: [Candidate]?
         let decided: [Decided]?
@@ -329,7 +330,7 @@ enum SearchSongsVectors {
 
     @Test func theSongQueriesAreTheWebs() throws {
         let queries = try V.load().queries
-        #expect(queries.readings.count > 60)
+        #expect(queries.readings.count > 100)
         for each in queries.readings {
             let what = "\"\(each.text)\" with \(each.names)"
             let plan = SearchReading.read(JSText.trim(each.text), names: SearchReading.artistNames(each.names))
@@ -338,12 +339,77 @@ enum SearchSongsVectors {
             let song: String? = SongSearch.query(each.text, plan)
             #expect(V.same(song, each.song), "\(what): the song search")
             let title: String? = SongSearch.titleQuery(each.text)
-            #expect(V.same(title, each.title), "\(what): its fallback")
+            #expect(V.same(title, each.title), "\(what): the one title")
+            let splits: String? = SongSearch.splitQuery(each.text)
+            #expect(V.same(splits, each.splits), "\(what): its splits")
+            let again: String? = SongSearch.again(each.text, plan)
+            #expect(V.same(again, each.again), "\(what): what is asked again")
         }
+        // (2.1.78) the readings reach both sides of the bound, by UTF-16 units: a question of exactly queryMax sent, and
+        // one past it only in UTF-16 units (an astral letter: 3000 scalars) asked as the words alone
+        let lengths: [Int] = queries.readings.compactMap { (each: V.Queries.Reading) -> Int? in each.song?.utf16.count }
+        let splitLengths: [Int] = queries.readings.compactMap { (each: V.Queries.Reading) -> Int? in each.splits?.utf16.count }
+        let atTheBound = lengths.contains(SongSearch.queryMax) && splitLengths.contains(SongSearch.queryMax)
+        #expect(atTheBound)
+        let astralMade: V.Queries.Reading? = queries.readings.first { (each: V.Queries.Reading) -> Bool in
+            each.text.unicodeScalars.contains { (scalar: Unicode.Scalar) -> Bool in scalar.value > 0xFFFF }
+        }
+        let astral = try #require(astralMade)
+        let astralPlan = SearchReading.read(JSText.trim(astral.text), names: SearchReading.artistNames(astral.names))
+        let astralSplits = try #require(SongSearch.splitQuery(astral.text))
+        let loose = SearchReading.words(astral.text).map { SearchReading.quoteTerm($0) }.joined(separator: " ")
+        let astralBoth = "(\(astralSplits))^\(SongSearch.splitBoost) OR (\(loose))"
+        let astralScalars = astralBoth.unicodeScalars.count
+        let astralUnits = astralBoth.utf16.count
+        #expect(astralScalars == SongSearch.queryMax && astralUnits > SongSearch.queryMax)
+        let astralSong: String? = SongSearch.query(astral.text, astralPlan)
+        #expect(V.same(astralSong, SearchReading.words(astral.text).joined(separator: " ")))
         for each in queries.fielded {
             let made = SongSearch.fieldedQuery(title: each.title, artist: each.artist)
             #expect(V.same(made, each.said), "\(each.title) by \(each.artist)")
         }
+    }
+
+    /// The phone's own rule for an older deadwax (before 2.1.78, the songs' question bounded at 1,000), over every
+    /// reading's questions as the web makes them: the first refused with a 4xx is asked once more as the words alone -
+    /// unless it was an earlier app's already (the fielded question, one word, a box past the bound); the one asked
+    /// again refused, as the one title - unless it was that already; the earlier question refused in its turn, never
+    /// again; and nothing for a status that isn't a 4xx, or a question that is neither.
+    @Test func anOlderDeadwaxsRefusalIsAskedAgainAsAnEarlierAppAskedIt() throws {
+        let readings = try V.load().queries.readings
+        var retried = 0
+        for each in readings {
+            let what = "\"\(each.text)\" with \(each.names)"
+            let plan = SearchReading.read(JSText.trim(each.text), names: SearchReading.artistNames(each.names))
+            let fielded: Bool = each.plan?.kind == "album-by-artist"
+            let loose = SearchReading.words(each.text).joined(separator: " ")
+            if let first = each.song {
+                let wanted: String? = fielded || V.same(first, loose) ? nil : loose
+                let older = SongSearch.olderQuestion(each.text, plan, refused: first, status: 422)
+                #expect(V.same(older, wanted), "\(what): the first refused")
+                if let wanted {
+                    retried += 1
+                    let twice = SongSearch.olderQuestion(each.text, plan, refused: wanted, status: 422)
+                    #expect(twice == nil, "\(what): the words alone refused")
+                }
+                for status in [nil, 302, 399, 500, 503] as [Int?] {
+                    let other = SongSearch.olderQuestion(each.text, plan, refused: first, status: status)
+                    #expect(other == nil, "\(what): \(String(describing: status))")
+                }
+            }
+            if let again = each.again {
+                let wanted: String? = V.same(again, each.title) ? nil : each.title
+                let older = SongSearch.olderQuestion(each.text, plan, refused: again, status: 400)
+                #expect(V.same(older, wanted), "\(what): the one asked again refused")
+                if let wanted {
+                    let twice = SongSearch.olderQuestion(each.text, plan, refused: wanted, status: 400)
+                    #expect(twice == nil, "\(what): the one title refused")
+                }
+            }
+            let neither = SongSearch.olderQuestion(each.text, plan, refused: "\(each.text)?", status: 422)
+            #expect(neither == nil, "\(what): a question of neither")
+        }
+        #expect(retried > 20)
     }
 
     @Test func titlesAndBandsAreTheWebs() throws {
@@ -515,6 +581,10 @@ enum SearchSongsVectors {
         #expect(V.same(reading.query, wanted.query) && reading.kind.rawValue == wanted.kind, "\(what): the reading")
         let asked: String? = SongSearch.query(term, reading)
         #expect(V.same(asked, each.song), "\(what): the song search")
+        let splits: String? = SongSearch.splitQuery(term)
+        #expect(V.same(splits, each.splits), "\(what): its splits")
+        let again: String? = SongSearch.again(term, reading)
+        #expect(V.same(again, each.again), "\(what): what is asked again")
         let recordings: [MBRecording]? = try each.songs.map { (songs: V.Case.Songs) -> [MBRecording] in
             let found = try #require(vectors.songs.first { $0.name == songs.name }, "\(what): \(songs.name)")
             return Array(found.recordings.prefix(songs.take))

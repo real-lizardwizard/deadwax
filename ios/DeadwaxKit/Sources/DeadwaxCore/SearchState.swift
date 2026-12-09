@@ -124,8 +124,9 @@ public struct SearchState: Sendable {
         public internal(set) var more: MorePage = .idle
     }
 
-    /// MusicBrainz's songs answer (Search.tsx `Songs`): what was asked (`query` - the words as one title, when a title by
-    /// an artist found no song by them), the recordings, and the songs they make (songs.ts `groupSongs`).
+    /// MusicBrainz's songs answer (Search.tsx `Songs`): what was asked (`query` - every split of the words into a title
+    /// and an artist, when a title by an artist found no song by them; the question an older deadwax takes, when it
+    /// refused one of those - `SongSearch.olderQuestion`), the recordings, and the songs they make (songs.ts `groupSongs`).
     public struct SongsFound: SearchFound {
         public let text: String
         public let key: String
@@ -160,8 +161,9 @@ public struct SearchState: Sendable {
         public let name: String
     }
 
-    /// An ask of MusicBrainz's songs (`askSongs`): the query for the box as read, and - a title beside an artist - the
-    /// words typed as one title, asked when it finds no song by them (`fallback`, songTitleQuery).
+    /// An ask of MusicBrainz's songs (`askSongs`): the query for the box as read, and - a title beside an artist - every
+    /// split of the words typed into a title and an artist, the words as one title first, asked when it finds no song
+    /// by them (`fallback`, songSearchAgain, server 2.1.78).
     public struct SongsAsk: Sendable, Equatable {
         public let token: Int
         public let text: String
@@ -699,8 +701,9 @@ public struct SearchState: Sendable {
         return true
     }
 
-    /// The songs answered (`query`: what was asked - `ask.first`, or its fallback): their recordings made songs. True
-    /// when kept - the caller closes every song's disclosure then, and every fold.
+    /// The songs answered (`query`: what was asked - `ask.first`, or its fallback, or what an older deadwax was asked in
+    /// place of either, `SongSearch.olderQuestion`): their recordings made songs. True when kept - the caller closes
+    /// every song's disclosure then, and every fold.
     @discardableResult
     public mutating func songsAnswered(_ ask: SongsAsk, _ found: SongSearchAnswer, query: String) -> Bool {
         guard ask.token == songsToken else { return false }
@@ -861,8 +864,7 @@ public struct SearchState: Sendable {
     /// The songs' ask (`askSongs`'s) - nil for an artist's name alone, which asks no song.
     private func songsAsk(_ term: String, _ plan: SearchPlan, key: String, token: Int) -> SongsAsk? {
         guard let first = SongSearch.query(term, plan) else { return nil }
-        return SongsAsk(token: token, text: term, key: key, plan: plan, first: first,
-                        fallback: plan.kind == .albumByArtist ? SongSearch.titleQuery(term) : nil)
+        return SongsAsk(token: token, text: term, key: key, plan: plan, first: first, fallback: SongSearch.again(term, plan))
     }
 
     // MARK: More from MusicBrainz (slice 4)

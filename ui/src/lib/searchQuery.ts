@@ -34,8 +34,9 @@
  * paste can't become a 422 that reads as a URL with a Try again that can never work (review).
  *
  * SONGS (2.0.0-player.53): the song search reads the box the same way (songSearchQuery) - a title beside an
- * artist you have is `recording:"title" AND (artist:"A" OR artistname:"A")`, falling back to the words typed
- * as one title (songTitleQuery); anything else the words typed; and an artist alone asks no songs at all.
+ * artist you have is `recording:"title" AND (artist:"A" OR artistname:"A")`, falling back (songSearchAgain) to
+ * every way the words split into a title and an artist (songSplitQuery); anything else (2.1.78) those splits
+ * first and the words typed after them, in one question; and an artist alone asks no songs at all.
  */
 
 import { fieldedAlbumQuery } from './release'
@@ -159,23 +160,79 @@ export function fieldedSongQuery(title: string, artist: string): string {
   return `recording:${quoteTerm(title)} AND (artist:${quoteTerm(artist)} OR artistname:${quoteTerm(artist)})`
 }
 
+/** The longest song query sent - the route's own bound (SONG_SEARCH_QUERY_MAX in src/routes/search_musicbrainz.py,
+ *  held equal by tests/test_musicbrainz_routes.py). A box whose splits would pass it is asked as before 2.1.78. The
+ *  longest MusicBrainz was seen to answer is 2,922 characters (eleven words, 8 Dec); nothing longer than this is sent. */
+export const SONG_QUERY_MAX = 3000
+
+/** How far a title-and-artist split outranks the words loose in songSearchQuery's one question (2.1.78): enough that
+ *  every song a split found is listed before any the loose words alone found (seen against MusicBrainz, 8 Dec). */
+export const SONG_SPLIT_BOOST = 8
+
+/** The words of the box, as typed, spaces closed up. */
+function wordsOf(text: string): string[] {
+  return text.trim().split(/\s+/).filter(Boolean)
+}
+
+/**
+ * Every way the words split into a song's title and its artist (2.1.78), as one query: the words as one title, OR,
+ * for each cut between two words, the front as the title by the back and the back as the title by the front -
+ * `recording:"lights and music cut copy" OR (recording:"lights" AND (artist:"and music cut copy" OR …)) OR … OR
+ * (recording:"lights and music" AND (artist:"cut copy" OR artistname:"cut copy")) OR …`, each split fieldedSongQuery's.
+ * For an artist the library doesn't hold, whom the reading can't tell from a title's words: MusicBrainz's recording
+ * search matches loose words against TITLES alone, so "lights and music cut copy" loose listed strangers' songs called
+ * "Cut Copy…" over Cut Copy's own, and "go time digitalism" none of Digitalism's at all (James, 7 Dec). Null for
+ * fewer than two words (nothing to split), and for a query past SONG_QUERY_MAX.
+ */
+export function songSplitQuery(text: string): string | null {
+  const words = wordsOf(text)
+  if (words.length < 2) return null
+  const clauses = [`recording:${quoteTerm(words.join(' '))}`]
+  for (let cut = 1; cut < words.length; cut++) {
+    const front = words.slice(0, cut).join(' ')
+    const back = words.slice(cut).join(' ')
+    clauses.push(`(${fieldedSongQuery(front, back)})`, `(${fieldedSongQuery(back, front)})`)
+  }
+  const query = clauses.join(' OR ')
+  return query.length <= SONG_QUERY_MAX ? query : null
+}
+
 /**
  * What the song search (2.0.0-player.53) asks for the box, read as the album half reads it (`plan`): a title
- * beside an artist you have is that song by them (fieldedSongQuery); anything else the words typed, as the
- * album half sends them - no type filter, which is about albums; an artist's name ALONE asks nothing - every
+ * beside an artist you have is that song by them (fieldedSongQuery); an artist's name ALONE asks nothing - every
  * recording they ever made, in MusicBrainz's relevance order (live tapes and all), is no answer to it, and
- * their albums are the half below. Null for nothing to ask.
+ * their albums are the half below. Anything else (2.1.78): the splits (songSplitQuery), lifted SONG_SPLIT_BOOST over
+ * the words loose, each word a quoted term - `(splits)^8 OR ("lights" "and" "music" "cut" "copy")` - ONE question,
+ * so a title beside an artist you don't have lists that song first, and words that are no such pair (a title
+ * half-remembered) still find what they found before, after it. One word, or words whose splits pass
+ * SONG_QUERY_MAX: the words typed, as before - no type filter, which is about albums. Null for nothing to ask.
  */
 export function songSearchQuery(text: string, plan: SearchPlan | null): string | null {
   if (!plan || plan.kind === 'artist') return null
   if (plan.kind === 'album-by-artist' && plan.title && plan.artist) return fieldedSongQuery(plan.title, plan.artist)
-  const words = text.trim().split(/\s+/).filter(Boolean).join(' ')
-  return words || null
+  const words = wordsOf(text)
+  if (!words.length) return null
+  const splits = songSplitQuery(text)
+  const both = splits ? `(${splits})^${SONG_SPLIT_BOOST} OR (${words.map(quoteTerm).join(' ')})` : null
+  return both && both.length <= SONG_QUERY_MAX ? both : words.join(' ')
 }
 
 /**
- * What the song search falls back to when a title beside an artist found no song by them (2.0.0-player.53,
- * review): the words typed as ONE title - `recording:"the words"` - so a title that starts with the name of an
+ * What the song search asks again when its first question found no recording (2.1.78; songTitleQuery alone until
+ * then): for a title beside an artist you have, every split of the words typed (songSplitQuery) - its first clause the
+ * words as ONE title, songTitleQuery's own, so a title that starts with the name of an artist you have still finds
+ * that title, and now a song by an artist you don't have whose words began or ended with one you do ("go time
+ * digitalism" beside an artist called Go). Never the words loose (the review's rule, songTitleQuery's note). Past
+ * SONG_QUERY_MAX, the one title. Free text is not asked twice: its one question holds the loose words already.
+ */
+export function songSearchAgain(text: string, plan: SearchPlan | null): string | null {
+  if (!plan || plan.kind !== 'album-by-artist') return null
+  return songSplitQuery(text) ?? songTitleQuery(text)
+}
+
+/**
+ * The words typed as ONE title (2.0.0-player.53, review; since 2.1.78 the first clause of songSplitQuery, and
+ * songSearchAgain's own answer only past SONG_QUERY_MAX) - `recording:"the words"` - so a title that starts with the name of an
  * artist you have (read as that artist) still finds that title. Not the words loose, as the album half
  * falls back: a recording search matches loose words against song titles alone, so an album's words beside its
  * artist ("the slow rush tame impala") brought strangers' songs titled "Tame Impala" above the album. Null

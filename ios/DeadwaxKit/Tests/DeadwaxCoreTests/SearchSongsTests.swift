@@ -63,7 +63,8 @@ import Testing
         #expect(artistAsks.albums != nil && artistAsks.songs == nil)
         #expect(artistsAsk.name == "portishead")
         // a title beside an artist you have: no artist asked (the one named is the library's), the song by them -
-        // falling back to the words as one title
+        // falling back (server 2.1.78; the words as one title until then) to every split of the words into a title and
+        // an artist, the words as one title first
         var titled = Self.typed("roads  portishead")
         let titledAsks = titled.askingMusicBrainz(titled.query, view: .all)
         let titledSong = try #require(titledAsks.songs)
@@ -72,15 +73,23 @@ import Testing
         #expect(plan.kind == .albumByArtist)
         let fielded = SongSearch.fieldedQuery(title: plan.title ?? "", artist: plan.artist ?? "")
         #expect(titledSong.first == fielded && fielded.hasPrefix("recording:"))
-        let titleOnly = SongSearch.titleQuery("roads  portishead")
-        #expect(titledSong.fallback == titleOnly && titleOnly == "recording:\"roads portishead\"")
-        // anything else: all three, the words single-spaced, no fallback for the songs
+        let splits = SongSearch.splitQuery("roads  portishead")
+        let wantedSplits: String = "recording:\"roads portishead\""
+            + " OR (recording:\"roads\" AND (artist:\"portishead\" OR artistname:\"portishead\"))"
+            + " OR (recording:\"portishead\" AND (artist:\"roads\" OR artistname:\"roads\"))"
+        #expect(titledSong.fallback == splits && splits == wantedSplits)
+        // anything else: all three, the songs' question (server 2.1.78; the words single-spaced until then) every split
+        // lifted over the words loose, each quoted - no fallback for the songs
         var free = Self.typed("glory  box")
         let freeAsks = free.askingMusicBrainz(free.query, view: .all)
         let freeSongs = try #require(freeAsks.songs)
         let freeArtists = try #require(freeAsks.artists)
         #expect(freeAsks.albums != nil)
-        #expect(freeSongs.first == "glory box" && freeSongs.fallback == nil && freeArtists.name == "glory box")
+        let freeQuestion: String = "(recording:\"glory box\""
+            + " OR (recording:\"glory\" AND (artist:\"box\" OR artistname:\"box\"))"
+            + " OR (recording:\"box\" AND (artist:\"glory\" OR artistname:\"glory\")))^8"
+            + " OR (\"glory\" \"box\")"
+        #expect(freeSongs.first == freeQuestion && freeSongs.fallback == nil && freeArtists.name == "glory box")
         // asked again for the same words: nothing new, everything on its way
         let again = free.askingMusicBrainz(free.query, view: .all)
         #expect(again.isEmpty)
@@ -115,6 +124,56 @@ import Testing
         let kept = state.songsAnswered(second, SongSearchAnswer(recordings: [Self.recording(Self.liveTake, "Roads", group: group)],
                                                                 count: 1), query: fallback)
         #expect(kept && secondAsks.artists == nil)
+    }
+
+    /// An older deadwax (before 2.1.78) bounds the songs' question at 1,000 characters and answers 422 to a longer one:
+    /// a refused question is asked once more as an earlier app asked it in that place, and nothing else is.
+    @Test func aQuestionAnOlderDeadwaxRefusesIsAskedAsAnEarlierAppAskedIt() throws {
+        func read(_ text: String, _ names: [String] = []) -> SearchPlan? {
+            SearchReading.read(JSText.trim(text), names: SearchReading.artistNames(names))
+        }
+        // James's search, Cut Copy not in the library: the one question (778 characters) refused - the words alone
+        let lights = "lights and music cut copy"
+        let lightsPlan = read(lights)
+        let lightsFirst = try #require(SongSearch.query(lights, lightsPlan))
+        #expect(lightsFirst.utf16.count == 778)
+        for status in [400, 404, 422, 499] {
+            let older = SongSearch.olderQuestion(lights, lightsPlan, refused: lightsFirst, status: status)
+            #expect(older == "lights and music cut copy", "\(status)")
+        }
+        // ...never for anything but a 4xx: deadwax away, MusicBrainz busy, nothing answered
+        let notRefusals: [Int?] = [nil, 200, 302, 399, 500, 503]
+        for status in notRefusals {
+            let older = SongSearch.olderQuestion(lights, lightsPlan, refused: lightsFirst, status: status)
+            #expect(older == nil, "\(String(describing: status))")
+        }
+        // ...and once: the words alone refused in their turn are a refusal, said as one
+        #expect(SongSearch.olderQuestion(lights, lightsPlan, refused: "lights and music cut copy", status: 422) == nil)
+        // the words spaced as typed are asked single-spaced, as every earlier app asked them
+        let spaced = "  go   time digitalism "
+        let spacedFirst = try #require(SongSearch.query(spaced, read(spaced)))
+        #expect(SongSearch.olderQuestion(spaced, read(spaced), refused: spacedFirst, status: 422) == "go time digitalism")
+        // one word, or a box past the bound, is asked as an earlier app asked it already: nothing else to ask
+        #expect(SongSearch.olderQuestion("teardrop", read("teardrop"), refused: "teardrop", status: 422) == nil)
+        let many = Array(repeating: "ab", count: 32).joined(separator: " ")
+        let manyFirst = try #require(SongSearch.query(many, read(many)))
+        #expect(manyFirst == many && SongSearch.olderQuestion(many, read(many), refused: manyFirst, status: 422) == nil)
+        // a title beside an artist you have: the fielded question is an earlier app's own - nothing else; the splits
+        // asked again, refused - the one title, as an earlier app asked again; that refused in its turn - nothing
+        let go = "go time digitalism"
+        let goPlan = read(go, ["Go"])
+        let goFirst = try #require(SongSearch.query(go, goPlan))
+        let goAgain = try #require(SongSearch.again(go, goPlan))
+        #expect(goFirst == "recording:\"time digitalism\" AND (artist:\"Go\" OR artistname:\"Go\")")
+        #expect(SongSearch.olderQuestion(go, goPlan, refused: goFirst, status: 422) == nil)
+        #expect(SongSearch.olderQuestion(go, goPlan, refused: goAgain, status: 422) == "recording:\"go time digitalism\"")
+        #expect(SongSearch.olderQuestion(go, goPlan, refused: "recording:\"go time digitalism\"", status: 422) == nil)
+        // a question that is neither the first nor the one asked again - a More's, say - is not this rule's
+        #expect(SongSearch.olderQuestion(lights, lightsPlan, refused: "something else", status: 422) == nil)
+        #expect(SongSearch.olderQuestion(go, goPlan, refused: go, status: 422) == nil)
+        // an artist's name alone asks no song, so nothing is refused
+        #expect(SongSearch.olderQuestion("portishead", read("portishead", ["Portishead"]), refused: "portishead",
+                                         status: 422) == nil)
     }
 
     // MARK: the kind views

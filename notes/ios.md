@@ -3451,7 +3451,9 @@ Xcode 26.6), macos job 147202800016, first attempt, in the step "DeadwaxKit, wit
 - **Reading a third time (App Design):** silent blocks only at the end of the run - the last block 999 and the count
   equal to 1,000 minus the first's number - close it, as the framework's player under load. Silent blocks throughout
   the run, or in the unit's case alone, go back to App Design. A "no unit" silence no longer turns the run red, so it is
-  found by reading the line: every step that runs the test prints it.
+  found by reading the line: every step that runs the test prints it. So every pre-merge note quotes the "no unit"
+  line's silent count from the macos run it cites, and any count above 0 goes to App Design first, with where it fell -
+  a silence at the end only included (expected to close, but seen first).
 
 ### On the runner: the EQ's worst case judged on the best of three (5 Dec)
 
@@ -37513,3 +37515,151 @@ checks 1030-1035's, on James's Mac.
 - Mutations, Swift (Core, under the lock) - 3/3 caught, the file put back byte for byte: `opens` true on the ▶, the ▶'s
   square at the cover's top rather than its bottom (both failing aDoubleClickOnTheAlbumsPlayButtonIsTheButtons), and
   `opens` before the cover's side is known (failing nothingIsTheWordsBeforeTheCoverIsMeasured).
+
+## Song search by an artist you don't have, the apps' half (8 Dec)
+
+deadwax-plans/song-search-apps-build.md (App Design's brief, 8 Dec), built on ios at a4e81658 and merged with main's
+2.1.78 (5bf41c04) in the same commit, so that no commit on ios has the export scripts, the vectors and Core disagreeing.
+James's words:
+
+- 7 Dec: **"let's do a little spot-troubleshooting. I search the song "lights and music" by cut copy, and the actual
+  album it's on, "in ghost colors", doesn't show up"**, then **"also "go time" by digitalism"**.
+- Asked "Shall I fix song search on the web and have the apps fixed too?": **"Yes, fix both"**.
+- 8 Dec, asked which piece first: **"Song search fix"**; then **"alright let's get it going"**.
+
+Why it happened, the rule, and what MusicBrainz answered to it (8 Dec, the questions sent from this Mac) are main's
+write-up: notes/app-requests-search-get.md, "Song search by an artist you don't have (2.1.78)". This is the apps' half:
+Core mirrors the web's rule character for character, held to vectors the web's own functions write. No route of its
+own; `__version__` is main's 2.1.78, the app stays 0.13 (13). The checks are docs/ios.md's "Song search by an artist
+you don't have (1036-1040)".
+
+### What it does
+
+- **Core's SongSearch.swift**, from ui/src/lib/searchQuery.ts at 5bf41c04: `splitQuery(_:)` (songSplitQuery) - the
+  words as one title, then for each cut the front as the title by the back and the back as the title by the front,
+  ORed; `query(_:_:)` (songSearchQuery) - for words that aren't a title beside an artist you have, two words or more,
+  `(splits)^8 OR ("w1" "w2" …)` when that is within `queryMax`, else the words joined by a space as before; `again(_:_:)`
+  (songSearchAgain) - for a title beside an artist you have, `splitQuery ?? titleQuery`, else nil; `queryMax` 3000
+  (SONG_QUERY_MAX) and `splitBoost` 8 (SONG_SPLIT_BOOST). The bound is counted in UTF-16 units (`fits`:
+  `query.utf16.count <= queryMax`), as JS's `.length`. `titleQuery` is unchanged. `earlierQuery` - what the song search
+  asked before 2.1.78 - is `query`'s base and the older deadwax's.
+- **SearchState.swift**: SongsAsk's `fallback` is `SongSearch.again(term, plan)` (it was `titleQuery` for a title beside
+  an artist); free text has none, as before. SongsFound's, SongsAsk's and songsAnswered's docs say so.
+- **An older deadwax** (the phone's own; the web ships with its server). Before 2.1.78 the `/songs` route's bound was
+  1,000, and FastAPI answers 422 to a longer question; this rule's questions run from 165 characters (two words, "hey
+  jude") to 3,000, past 1,000 at about six words. Core's `SongSearch.olderQuestion(_:_:refused:status:)` says what to ask in place
+  of a refused question: for a 4xx of the first question, `earlierQuery` (the words joined by a space, as every earlier
+  app asked); nil when that is the question refused (the fielded one, one word, a box past the bound), for a question
+  that is neither the first nor the one asked again, and for any status but a 4xx. **One step past the brief**, which
+  names the first question: a refusal of the one asked again gives `titleQuery`, what every earlier app asked again -
+  a title beside an artist you have of about six words or more makes splits past 1,000, and an older deadwax would
+  refuse those too; never the words loose there (the review's rule).
+- **SearchModel.swift** (ios/App/Models, in scope for this file alone): `songsOrOlder(_:_:_:)` asks one question
+  (`keptSongs`) and, when deadwax refuses it and `olderQuestion` names another, asks that once, returning the answer,
+  the question that answered and whether it was kept. `askSongs` asks both the first question and the fallback through
+  it, and `songsAnswered` is given the question that answered. Its catch calls `keptSongs` once and never itself, so the
+  second question's own failure is thrown and drawn as a failure; a call let go (a cancellation, or the task cancelled)
+  is never asked again. The albums' fallback (`askAlbums`, the plain words when a fielded read finds nothing) is as it
+  was.
+
+### What "More songs" pages, and whether the retry can loop
+
+- **More songs** pages `found.query`, the question that answered (`askingMoreMusicBrainz`, unchanged). From 2.1.78 that
+  is the one question at offsets 25, 50 …: the splits' songs first while they last, then the loose words' - the
+  "millions" main's write-up names, as the loose question paged before. On an older deadwax that refused the one
+  question, the words alone, which it takes.
+- **The retry can't loop**: `songsOrOlder` asks at most twice and never calls itself (tests/test_ios_contract.py pins
+  its body), and `olderQuestion` answers nil for its own answer (SearchSongsVectorTests sweeps every reading). A redraw
+  from the kept answers (`takeKept`) looks up the first question and the fallback, which an older deadwax never
+  answered, so it draws no songs and asks deadwax again, which refuses the question before MusicBrainz is asked: one
+  refused request, then the words' kept answer (for a fallback of splits beside an artist you have, the one title's) -
+  on an older deadwax only, and never drawn as a failure.
+
+### Phone-shared lines
+
+All of it: Core's rule and SearchModel serve the phones and the Mac alike. Nothing drawn changed.
+
+### Not verified
+
+No phone, no Mac, no Simulator: no row has been drawn. Not run against an older deadwax: the 422 is the route's own
+`max_length` (pinned in tests/test_ios_contract.py) and FastAPI's answer to it, and the retry rests on Core's rule as
+tested and SearchModel as read. As on the web: a question between 2,922 and 3,000 characters against MusicBrainz, and
+"cut copy lights and music" lists a mis-titled compilation track first (check 1038 asks what the phones show).
+
+### Known, left as built (the review of 710a8584, 8 Dec)
+
+- **A 401 or 403 is asked once more before it is shown; harmless, to be narrowed when this file is next opened**
+  (App Design's ruling). `olderQuestion` answers any 4xx, as the brief's "refused with a 4xx" said; a deadwax before
+  2.1.78 refuses a long question with exactly 422. A 401 or 403 is about who is asking, never the question, so the
+  second ask buys a second refusal, thrown where the first would have been: nothing a person sees changes (a 401's
+  signed-out hook runs twice and returns the second time, ServerModel's `noteSignedOut` acting only while `.ready`). A
+  429 can only come from a proxy in front of deadwax (deadwax answers a MusicBrainz 429 as a 503), and is asked again
+  at once, once. Narrowing moves SearchSongsTests' 4xx expectations with it.
+- **The retry has no "still the newest ask" check, as the fallback has** (SearchModel's `songsOrOlder` against
+  `askSongs`'s guard before the fallback). When `takeKept` draws kept songs for newer words, the token moves without
+  cancelling the old task, and an old refused first question is still asked again once: one wasted request, never
+  drawn, since `songsAnswered` checks the token.
+
+### Tests
+
+- **The vectors** (ios/scripts/export-search-songs-vectors.cjs, Node 22): every reading, and every whole-search case,
+  gains `splits` (songSplitQuery) and `again` (songSearchAgain). New readings, after the old ones so none of theirs
+  moved: James's two searches with the artist out of the library and in it ("lights and music cut copy" beside Cut
+  Copy, "go time digitalism" beside Digitalism); the artist first ("cut copy lights and music", both ways); one word
+  ("teardrop"); a quoted word, alone (`"teardrop"`) and among others (`"go time" digitalism`, both ways); a title
+  half-remembered ("smells teen spirit"); a famous title alone ("hey jude"); eleven words that fit ("everything in its
+  right place from the album kid a radiohead": 2,954, and beside Radiohead, splits of 2,862 asked again); 32 short
+  words past the bound (free, and beside an artist called A: asked again as the one title); "go time digitalism" and
+  "Go Time Digitalism" beside an artist called Go; and the bound itself - four words whose one question is exactly
+  3,000 (sent), a letter more (the words alone), the same with an astral letter (3,000 scalars, 3,011 UTF-16 units: the
+  words alone), and seven words whose splits are exactly 3,000, free and beside Go, then a letter more. No box makes a
+  question of 3,001: every letter counts once in each clause, so a question's length moves in steps of 3n - 1 (the one
+  question) or 3n - 2 (the splits) for n words - an upward off-by-one in the bound can't be seen. 101 readings (76).
+  export-search-saved-vectors.cjs (its :261 reads only whether a song question exists) regenerated: byte for byte the
+  same, sha 8f7cb170.
+- **Swift.** SearchSongsVectorTests: `theSongQueriesAreTheWebs` checks splitQuery and again over every reading (and
+  over 100 of them), that the readings reach a question of exactly queryMax both ways, and that the astral reading is
+  3,000 scalars and past 3,000 UTF-16 units and asked as the words; the whole-search cases check splits and again too.
+  `anOlderDeadwaxsRefusalIsAskedAgainAsAnEarlierAppAskedIt` (new) sweeps every reading: its first question refused
+  with a 422 is asked as the words alone unless it was that already (or fielded), its fallback refused as the one
+  title unless it was that, the earlier question refused in its turn - nothing, nothing for 302, 399, 500, 503 or no
+  status, nothing for a question of neither. SearchSongsTests: `aQuestionAnOlderDeadwaxRefusesIsAskedAsAnEarlierAppAskedIt`
+  (new, by hand: James's search, 400 404 422 499 against nil 200 302 399 500 503, words spaced as typed, one word, 32
+  words, beside Go, a question of neither, an artist alone).
+- **Expectations that changed, each with why.** SearchSongsTests' `eachKindIsAskedByTheReading`: "roads  portishead"'s
+  fallback was `recording:"roads portishead"` and is the splits (songSearchAgain); "glory  box"'s first was "glory box"
+  and is `(splits)^8 OR ("glory" "box")` - the web's search.sim.cjs moved its "third eye blind" the same way. The
+  vectors' `song` for every free reading of two words or more, and for those cases, is the new question (the web's
+  answer, regenerated). Nothing else in DeadwaxKit pinned the songs' question.
+- **Python.** tests/test_ios_contract.py, `test_the_songs_question_is_held_to_the_routes_bound_and_an_older_deadwaxs_refusal_is_asked_again`
+  (new): SongSearch.queryMax equal to SONG_SEARCH_QUERY_MAX (3000) and to the route's max_length; `fits` counting UTF-16
+  units; SearchModel's songsOrOlder asking keptSongs twice at most and never itself, through olderQuestion with the
+  refused question and the status; askSongs through it for both questions; askAlbums untouched. No Python pin held
+  the text these files changed, so none moved.
+
+### Checks run, and the mutations
+
+- No diff in the engine, DeadwaxAudio, the project file or ios/Config; under src/ and ui/ only what main's merge
+  brought; `__version__` 2.1.78 (main's) and the app's 0.13 (13) as they were. ios/App/Models is in this slice's
+  scope for SearchModel.swift alone (the brief's), for the forbidden-path check.
+- Swift, all of DeadwaxKit (under build-locked.sh): "12 tests in 1 suite passed", "2936 tests in 290 suites passed",
+  "170 tests in 21 suites passed ... with 6 known issues", exit 0. The EQ test's line: "EQ allocations through
+  AVAudioEngine's real-time render, no unit: 1,050 blocks, 3000 allocations and 3000 frees in the 1,000 counted; peak
+  0.25 (the last block's), the loudest block's 0.25; 0 of the 1,000 silent, the first none, the last none".
+- The two unsigned builds (iPhone Debug, Mac Catalyst Release arm64): "** BUILD SUCCEEDED **" each, one warning each
+  (AppIntents' "Metadata extraction skipped"); 16 GiB free before the iPhone's, 15 before the Mac's.
+- check_project: "ok: the project, the scheme, the xcconfigs, Info.plist and Info-Mac.plist, the icons and the fonts
+  check out". pyflakes over src and tests: exit 0, nothing said.
+- pytest, all of it (TMPDIR the user's own temp folder, not the sims'): "7123 passed, 1 skipped".
+- Every sim on Node 22.23.4, each with a TMPDIR of its own: "100 run, 0 failed" (ui/node_modules linked from the main
+  checkout, the link removed with rm afterwards; none needed `npm run build`). iossearchsongs runs the export's
+  `--check` against the regenerated vectors.
+- Mutations, Swift (Core, under the lock, the search suites) - 8/8 caught, each file put back and its sha checked
+  (SongSearch.swift c69755fe, SearchState.swift beb101aa): the ^8 lift dropped; a split's two halves swapped (the back
+  as the title first); the loose words unquoted; the bound off by one (`<` for `<=`); the bound counted in Unicode
+  scalars (failing theSongQueriesAreTheWebs alone, on the astral reading); the fallback left as the one title in
+  SearchState (failing eachKindIsAskedByTheReading); `again` returning the one title (failing the vectors and both
+  older-deadwax tests); `olderQuestion` answering nothing (failing both older-deadwax tests).
+- Mutations, Python - 1/1 caught, the file put back (sha 69ac0b3d): SearchModel's songsOrOlder rethrowing every
+  refusal - the older-server retry removed - failing
+  test_the_songs_question_is_held_to_the_routes_bound_and_an_older_deadwaxs_refusal_is_asked_again.

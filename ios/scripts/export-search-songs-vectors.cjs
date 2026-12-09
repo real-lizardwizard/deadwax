@@ -16,7 +16,8 @@
  *   numbers    the song search's limit, the artist search's, the songs a section shows, the ids an address keeps, the
  *              artist pages the session keeps (ArtistPage.tsx's ARTISTS_KEPT)
  *   words      SONGS_NEED_A_TITLE, noReleaseWords, SONG_WORDS, foldLabel, the artist page's discography words
- *   queries    songSearchQuery, songTitleQuery and fieldedSongQuery over readings
+ *   queries    songSearchQuery, songTitleQuery, songSplitQuery, songSearchAgain (2.1.78) and fieldedSongQuery over
+ *              readings - with an artist you don't have, at the bound (SONG_QUERY_MAX) and past it
  *   titles     titleKey and songBand
  *   songs      every recording search in tests/fixtures/songs/ (embedded): each recording's songKey, groupSongs' songs
  *              in full, each song's bands and its fold's words
@@ -143,12 +144,45 @@ function queries() {
     'tame impala', 'the slow rush tame impala', 'hey jude the beatles', 'bohemian rhapsody queen', 'queen', '  roads   portishead  ',
     'roads "portishead"', 'björk joga', 'joga bjork', 'a\\b portishead', 'portishead "roads"']
   const readings = []
-  for (const list of names) {
-    for (const text of texts) {
-      const plan = Q.searchQuery(text.trim(), Q.artistNames(list))
-      readings.push({ names: list, text, plan, song: Q.songSearchQuery(text, plan), title: Q.songTitleQuery(text) })
-    }
+  const reading = (list, text) => {
+    const plan = Q.searchQuery(text.trim(), Q.artistNames(list))
+    readings.push({
+      names: list, text, plan, song: Q.songSearchQuery(text, plan), title: Q.songTitleQuery(text),
+      splits: Q.songSplitQuery(text), again: Q.songSearchAgain(text, plan),
+    })
   }
+  for (const list of names) {
+    for (const text of texts) reading(list, text)
+  }
+  // (2.1.78) a song by an artist you don't have, found by its title and their name: James's two searches (7 Dec) with
+  // the artist out of the library and in it; the artist first (known: a mis-titled compilation track still leads);
+  // one word; a quoted word, alone and among others; a title half-remembered; a famous title alone; eleven words that
+  // fit; a box past the bound (32 short words); an artist of yours that begins a stranger's title ("go time
+  // digitalism" beside an artist called Go - the title read as "time digitalism" by Go, the splits asked again)
+  const eleven = 'everything in its right place from the album kid a radiohead'
+  const shortWords = Array.from({ length: 32 }, (_, at) => (at % 2 ? 'ab' : 'a')).join(' ')
+  for (const [list, text] of [
+    [[], 'lights and music cut copy'], [['Cut Copy'], 'lights and music cut copy'],
+    [[], 'go time digitalism'], [['Digitalism'], 'go time digitalism'],
+    [[], 'cut copy lights and music'], [['Cut Copy'], 'cut copy lights and music'],
+    [[], 'teardrop'], [[], '"teardrop"'], [[], '"go time" digitalism'], [['Digitalism'], '"go time" digitalism'],
+    [[], 'smells teen spirit'], [[], 'hey jude'],
+    [[], eleven], [['Radiohead'], eleven], [[], shortWords], [['A'], shortWords],
+    [['Go'], 'go time digitalism'], [['Go'], 'Go Time Digitalism'],
+  ]) reading(list, text)
+  // the bound (SONG_QUERY_MAX), counted in UTF-16 units as JS's .length: four words whose one question is exactly 3000
+  // (sent) and a letter more (the words alone); the same with one letter an astral character - 3000 scalars, past 3000
+  // in UTF-16 units, so the words alone; and seven words whose splits are exactly 3000 - free (the one question past
+  // the bound) and beside an artist you have (asked again as the splits), then a letter more (asked again as the one
+  // title). No box makes a question of 3001: each letter counts once in every clause, so a question's length moves in
+  // steps of 3n - 1 (the one question) or 3n - 2 (the splits) for n words.
+  const four = (extra, astral = false) => ['a', 'b', 'c', 'd'].map((letter, at) =>
+    (astral && at === 3 ? '\u{1F525}' : '') + letter.repeat(at === 3 ? 60 + extra - (astral ? 1 : 0) : 60)).join(' ')
+  const seven = (extra) => ['go', ...['e', 'f', 'g', 'h', 'i', 'j'].map((letter, at) => letter.repeat(at === 5 ? 18 + extra : 20))].join(' ')
+  for (const [list, text] of [
+    [[], four(0)], [[], four(1)], [[], four(0, true)],
+    [[], seven(0)], [['Go'], seven(0)], [[], seven(1)], [['Go'], seven(1)],
+  ]) reading(list, text)
   const fielded = [['Roads', 'Portishead'], ['Say "Hi"', 'A\\B'], ['', ''], ['Hey Jude', 'The Beatles'], ['Été', 'Björk']]
     .map(([title, artist]) => ({ title, artist, said: Q.fieldedSongQuery(title, artist) }))
   return { readings, fielded }
@@ -458,6 +492,8 @@ function webCase({ text, library, failed = false, artistList = null, songsOf = n
   const out = {
     text, library, failed, artistList, songsOf, list, ev, matches, groups, songs, personal, yourAlbums, yourArtists, plan,
     song: plan ? Q.songSearchQuery(term, plan) : null,
+    splits: Q.songSplitQuery(term),
+    again: plan ? Q.songSearchAgain(term, plan) : null,
   }
   if (!plan) return out
   const found = songs ? S.groupSongs(FIX[songs.name].recordings.slice(0, songs.take)) : null

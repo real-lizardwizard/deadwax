@@ -12,7 +12,7 @@ import { GET_OFF, gets } from '../lib/permissions'
 import { creditName } from '../lib/release'
 import {
   LIBRARY_SETTLE_MS, MUSICBRAINZ_SETTLE_MS, SEARCH_MAX_CHARS, artistNames, asksMusicBrainzBySettling, musicBrainzOnTyping, searchQuery,
-  songSearchQuery, songTitleQuery, type SearchPlan,
+  songSearchAgain, songSearchQuery, type SearchPlan,
 } from '../lib/searchQuery'
 import {
   ARTIST_SEARCH_LIMIT, CHIP_LIBRARY_COUNTS, KINDS, LIBRARY_LATE_MS, PREVIEW, RESULTS_WAIT_MS, SAVED_WAIT_MS, STUDIO_NOTE, SONGS_NEED_A_TITLE, TOP_RESULTS,
@@ -723,7 +723,7 @@ export function Search({
     let query = first
     let found = keptAnswer<SongSearchResponse>(searchSongsPath(first, SONG_SEARCH_LIMIT))
     if (!found) return null
-    const again = plan.kind === 'album-by-artist' ? songTitleQuery(term) : null
+    const again = songSearchAgain(term, plan)
     if (!found.recordings?.length && again) {
       query = again
       found = keptAnswer<SongSearchResponse>(searchSongsPath(again, SONG_SEARCH_LIMIT))
@@ -884,9 +884,10 @@ export function Search({
   /**
    * Songs on MusicBrainz (2.0.0-player.53): the recordings for the box as read (songSearchQuery - an artist's name
    * alone asks nothing), one page of SONG_SEARCH_LIMIT, merged into songs (lib/songs.ts). A title beside an artist
-   * that finds no song by them is asked again as the words typed, as ONE title (songTitleQuery) - never the words
-   * loose, which match titles alone and brought strangers' songs named after the artist (review); free text isn't
-   * asked twice. Waits for the library as the albums do, so what you hold is marked as the rows are drawn.
+   * that finds no song by them is asked again as every split of the words typed into a title and an artist, the words
+   * as ONE title first (songSearchAgain, 2.1.78) - never the words loose, which match titles alone and brought
+   * strangers' songs named after the artist (review); free text isn't asked twice (its one question holds the splits
+   * and the loose words both). Waits for the library as the albums do, so what you hold is marked as the rows are drawn.
    */
   function askSongs(term: string, plan: SearchPlan, ownedAnswered: Promise<unknown>): void {
     const query = songSearchQuery(term, plan)
@@ -899,7 +900,7 @@ export function Search({
       try {
         let asking = query
         let found = await keptOr(searchSongsPath(query, SONG_SEARCH_LIMIT), () => searchSongs(query, SONG_SEARCH_LIMIT, request.signal))
-        const again = plan.kind === 'album-by-artist' ? songTitleQuery(term) : null
+        const again = songSearchAgain(term, plan)
         if (!found.answer.recordings?.length && again && request.current()) {
           asking = again
           found = await keptOr(searchSongsPath(again, SONG_SEARCH_LIMIT), () => searchSongs(again, SONG_SEARCH_LIMIT, request.signal))

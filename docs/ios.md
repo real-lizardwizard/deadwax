@@ -2270,6 +2270,22 @@ asks Navidrome, and shows **one list**, the web app's:
   line naming the album it's on ("Massive Attack · Mezzanine"). A song you have isn't listed again. Words
   that are an artist's name alone find no songs you don't have: the Songs chip then says "Type a song's
   title with the artist (“roads portishead”) to find songs you don't have yet."
+- **A song by its title and its artist.** A title beside an artist you have is that song by them ("roads
+  portishead" is Roads by Portishead); if that finds nothing, it's asked again with the words split every
+  way into a title and an artist, the words taken as one title among them - so "go time digitalism" finds
+  Digitalism's Go Time even if you have an artist called Go. **Words with no artist you have** are tried
+  every way they split into a title and an artist too, so a song by an artist you don't have is found by
+  its title and their name, in either order: "lights and music cut copy" lists Lights & Music by Cut Copy
+  first, and opening it lists In Ghost Colours; "go time digitalism" lists Digitalism's Go Time first.
+  After those come songs whose titles hold the words, as before, so a title half-remembered ("smells teen
+  spirit") still finds Smells Like Teen Spirit. Before this build (and on the web before deadwax 2.1.78),
+  such words were matched against song titles only, and those two searches listed other people's songs
+  named "Cut Copy" and "Digitalism". The artist first ("cut copy lights and music") lists the real song
+  second, behind a compilation track whose title is those very words. A famous title alone still mostly
+  finds covers ("hey jude" alone finds tribute bands and string quartets) - type the artist too. A search
+  of many words (past about a dozen) is asked as its words alone. With a deadwax older than 2.1.78, which
+  takes a shorter question, a search of about six words or more is asked as its words alone, as before:
+  the app asks again that way when deadwax turns the longer question down, and nothing says it failed.
 - Words that name an artist you have, alone ("portishead"), find **their studio albums and EPs**, with
   "Studio albums and EPs - See all for everything they made." under them; **See All** finds everything.
 - Under three letters, "Type a little more, or press Search, to find albums you don't have yet." - press
@@ -10776,6 +10792,30 @@ anywhere yet**: the builds compile and the tests read the source, but none of th
   In Search, click an album result's cover: it opens full size, and the row isn't selected. On an artist's page, click
   a cover in their albums, then their picture at the top: each opens full size; in Similar Artists, the picture of one
   of yours opens full size. In the side panel's Queue, a song's cover opens full size. Say if any of these doesn't.
+
+#### Song search by an artist you don't have (1036-1040)
+
+Words that aren't a title beside an artist you have are now tried every way they split into a title and an artist,
+so a song by an artist you don't have is found by its title and their name (James, 7 Dec: "lights and music" by Cut
+Copy and "go time" by Digitalism didn't show up). See **A song by its title and its artist** in [Search](#search).
+deadwax 2.1.78 or later (`:experimental`); the phones and the Mac, each check on Green Anole, then on Ethan's phone
+(or "not done yet"), then the Mac. For 1036-1039 the artist must not be in your library (Cut Copy, Digitalism,
+Nirvana) - say if one is. **Not verified anywhere yet**: the tests hold the app's question to the web's, character
+for character, and the web's was seen against MusicBrainz on 8 Dec, but no phone or Mac has drawn these rows.
+
+- **1036 Lights & Music.** (Needs a phone, then the Mac.) **Not done yet.** Search "lights and music cut copy":
+  under Songs, Lights & Music by Cut Copy is the first song you don't have. Tap it (on the Mac, click its triangle):
+  the albums it's on open under it, and In Ghost Colours is among them. Say what is first if it isn't Cut Copy's.
+- **1037 Go Time.** (Needs a phone, then the Mac.) **Not done yet.** Search "go time digitalism": Go Time by
+  Digitalism is the first song you don't have. Say what is first if it isn't.
+- **1038 The artist first.** (Needs a phone, then the Mac.) **Not done yet.** Search "cut copy lights and music" and
+  say what the first two songs you don't have are. Expected: a compilation track whose title is those very words
+  first, and Cut Copy's Lights & Music second - that's known, and not fixed.
+- **1039 A title half-remembered.** (Needs a phone, then the Mac.) **Not done yet.** Search "smells teen spirit":
+  Smells Like Teen Spirit is still among the songs.
+- **1040 An artist you have, as before.** (Needs a phone, then the Mac.) **Not done yet.** Search a song's title
+  beside an artist you have ("roads portishead", if Portishead is in your library): that song by them is listed as
+  it was before this build - yours with ▶ if you have it, else MusicBrainz's first.
 
 ## What it can't do yet
 

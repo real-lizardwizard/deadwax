@@ -1383,6 +1383,46 @@ def test_musicbrainzs_artists_and_songs_are_asked_within_the_routes_bounds(monke
     assert '("query", query), ("limit", String(limit))' in swift_function("DeadwaxClient.swift", "searchSongs")
 
 
+def test_the_songs_question_is_held_to_the_routes_bound_and_an_older_deadwaxs_refusal_is_asked_again(monkeypatch):
+    """(Server 2.1.78) For words that aren't a title beside an artist you have, the app's songs' question is every split
+    of them into a title and an artist lifted over the words loose (SongSearch.query, the web's songSearchQuery) - up to
+    SongSearch.queryMax, the web's SONG_QUERY_MAX, which is this route's own bound: held equal here, as
+    tests/test_musicbrainz_routes.py holds the web's. Past it the app asks the words alone, as before.
+
+    A deadwax before 2.1.78 bounded the question at 1,000 and refuses a longer one - a 422, the route's max_length, as
+    this one refuses past its own. So the songs' first question, or the one asked again, refused with a 4xx is asked
+    ONCE more as an earlier app asked it there (Core's SongSearch.olderQuestion, held by SearchSongsTests and
+    SearchSongsVectorTests), and that answer drawn: SearchModel's songsOrOlder, for both questions, never calling itself.
+    The albums' fallback is as it was."""
+    monkeypatch.setattr(Config, "AUTH_MODE", None)
+    assert swift_constant("SongSearch.swift", "SongSearch", "queryMax") == search_musicbrainz.SONG_SEARCH_QUERY_MAX == 3000
+    songs = app_routes()[("GET", "/deadwax/search_musicbrainz/songs")]
+    query = next(field for field in songs.dependant.query_params if field.alias == "query")
+    longest = [getattr(rule, "max_length", None) for rule in query.field_info.metadata]
+    assert search_musicbrainz.SONG_SEARCH_QUERY_MAX in longest, longest
+    # counted as the web counts it, in UTF-16 units (JS's .length)
+    assert "query.utf16.count <= queryMax" in swift_function("SongSearch.swift", "fits")
+    model = _code((CORE.parents[2] / "App" / "Models" / "SearchModel.swift").read_text(encoding="utf-8"))
+    found = list(re.finditer(r"\bfunc\s+songsOrOlder\b[^{]*\{", model))
+    assert len(found) == 1
+    older = " ".join(_block(model, found[0].end() - 1).split())
+    assert older.count("try await keptSongs(") == 2 and "songsOrOlder(" not in older
+    assert ("guard !APIFailure.isCancellation(error), !Task.isCancelled, let older = SongSearch.olderQuestion(ask.text, "
+            "ask.plan, refused: query, status: (error as? APIFailure)?.status) else { throw error }") in older
+    assert "let (found, kept) = try await keptSongs(older, client) return (found, older, kept)" in older
+    asks = list(re.finditer(r"\bfunc\s+askSongs\b[^{]*\{", model))
+    assert len(asks) == 1
+    asking = " ".join(_block(model, asks[0].end() - 1).split())
+    assert "var (found, query, kept) = try await Self.songsOrOlder(ask.first, ask, client)" in asking
+    assert "(found, query, kept) = try await Self.songsOrOlder(fallback, ask, client)" in asking
+    assert "keptSongs(" not in asking and "self.state.songsAnswered(ask, found, query: query)" in asking
+    # the albums' fallback (the plain words when a fielded read finds nothing) is untouched
+    albums = list(re.finditer(r"\bfunc\s+askAlbums\b[^{]*\{", model))
+    assert len(albums) == 1
+    asking_albums = " ".join(_block(model, albums[0].end() - 1).split())
+    assert asking_albums.count("try await Self.keptAlbums(query, client)") == 2 and "olderQuestion" not in asking_albums
+
+
 def test_musicbrainzs_artists_and_songs_are_read_as_the_server_answers_them():
     # /artists' {matches, count}, each match artist_match's - the score left unread (the list is MusicBrainz's order)
     search = inspect.getsource(search_musicbrainz.artists)

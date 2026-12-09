@@ -1176,11 +1176,13 @@ console.log('\nsong search (2.0.0-player.53): Songs on MusicBrainz, and the albu
       /if \(request\.current\(\) && !found\.kept\) await Promise\.race\(\[ownedAnswered, wait\(OWNED_WAIT_MS\)\]\)/.test(askSongs), /if \(askedFor\(songsNow\.current, key\)\) return\n/.test(askSongs),
       /const query = songSearchQuery\(term, plan\)/.test(askSongs)],
     [true, true, true, true, true])
-  //? (review) the fallback: the words typed as one title, for a title beside an artist alone
-  check('...a title beside an artist finding no song asked again as the words typed, as ONE title - free text never asked twice',
-    [/const again = plan\.kind === 'album-by-artist' \? songTitleQuery\(term\) : null\s*if \(!found\.answer\.recordings\?\.length && again && request\.current\(\)\) \{\s*asking = again\s*found = await keptOr\(searchSongsPath\(again, SONG_SEARCH_LIMIT\), \(\) => searchSongs\(again, SONG_SEARCH_LIMIT, request\.signal\)\)/.test(askSongs),
-      /export function songTitleQuery\(text: string\): string \| null \{\s*const words = text\.trim\(\)\.split\(\/\\s\+\/\)\.filter\(Boolean\)\.join\(' '\)\s*return words \? `recording:\$\{quoteTerm\(words\)\}` : null/.test(code(read('lib/searchQuery.ts')))],
-    [true, true])
+  //? (review; 2.1.78) asked again: for a title beside an artist alone, every split of the words typed - never loose
+  check('...a title beside an artist finding no song asked again as the splits of the words typed, the one title first - free text never asked twice',
+    [/const again = songSearchAgain\(term, plan\)\s*if \(!found\.answer\.recordings\?\.length && again && request\.current\(\)\) \{\s*asking = again\s*found = await keptOr\(searchSongsPath\(again, SONG_SEARCH_LIMIT\), \(\) => searchSongs\(again, SONG_SEARCH_LIMIT, request\.signal\)\)/.test(askSongs),
+      /export function songSearchAgain\(text: string, plan: SearchPlan \| null\): string \| null \{\s*if \(!plan \|\| plan\.kind !== 'album-by-artist'\) return null\s*return songSplitQuery\(text\) \?\? songTitleQuery\(text\)\s*\}/.test(code(read('lib/searchQuery.ts'))),
+      /export function songTitleQuery\(text: string\): string \| null \{\s*const words = text\.trim\(\)\.split\(\/\\s\+\/\)\.filter\(Boolean\)\.join\(' '\)\s*return words \? `recording:\$\{quoteTerm\(words\)\}` : null/.test(code(read('lib/searchQuery.ts'))),
+      /const again = songSearchAgain\(term, plan\)\s*if \(!found\.recordings\?\.length && again\) \{/.test(code(read('app/Search.tsx')))],
+    [true, true, true, true])
   //? (2.0.0-player.55) song53's fold for songs landing after the albums went: every kind late at moment 2 has a slot, and lands in it
   check('...a kind landing late lands in its slot - drawn in when its section is the last, folded when something is below - song53\'s songs-only fold gone',
     [/const where = drawInOrFold\(kind, order\)/.test(search), /const landing = lateRows\(rows\[kind\], \[Math\.max\(0, cap\[0\] - libraryDrawn\), Math\.max\(0, cap\[1\] - musicBrainzDrawn\)\], new Set\(section\.rows\.map\(\(row\) => row\.key\)\)\)/.test(search),

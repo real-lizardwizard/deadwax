@@ -325,19 +325,100 @@ public enum SongSearch {
         return "recording:\(SearchReading.quoteTerm(title)) AND (artist:\(artist) OR artistname:\(artist))"
     }
 
+    /// The longest song question sent (`SONG_QUERY_MAX`, server 2.1.78): the `/songs` route's own bound
+    /// (SONG_SEARCH_QUERY_MAX, held equal by tests/test_ios_contract.py), counted as the web counts it - UTF-16 units,
+    /// JS's `.length`. A box whose splits would pass it is asked as before 2.1.78.
+    public static let queryMax = 3000
+    /// How far a title-and-artist split outranks the words loose in `query`'s one question (`SONG_SPLIT_BOOST`).
+    public static let splitBoost = 8
+
+    /// Whether a question is within `queryMax`, by UTF-16 units as JS's `.length` counts them.
+    static func fits(_ query: String) -> Bool { query.utf16.count <= queryMax }
+
+    /// Every way the words split into a song's title and its artist (`songSplitQuery`, server 2.1.78), as one question:
+    /// the words as one title, OR, for each cut between two words, the front as the title by the back and the back as
+    /// the title by the front, each `fieldedQuery`'s. For an artist the library doesn't hold, whom the reading can't tell
+    /// from a title's words - MusicBrainz's recording search matches loose words against titles alone (James, 7 Dec:
+    /// "lights and music" by Cut Copy, "go time" by Digitalism). Nil for fewer than two words, and past `queryMax`.
+    public static func splitQuery(_ text: String) -> String? {
+        let words = SearchReading.words(text)
+        guard words.count >= 2 else { return nil }
+        var clauses = ["recording:\(SearchReading.quoteTerm(words.joined(separator: " ")))"]
+        for cut in 1..<words.count {
+            let front = words[..<cut].joined(separator: " ")
+            let back = words[cut...].joined(separator: " ")
+            clauses.append("(\(fieldedQuery(title: front, artist: back)))")
+            clauses.append("(\(fieldedQuery(title: back, artist: front)))")
+        }
+        let query = clauses.joined(separator: " OR ")
+        return fits(query) ? query : nil
+    }
+
     /// What the song search asks for the box as read (`songSearchQuery`): a title beside an artist you have is that song
-    /// by them; anything else the words typed; an artist's name alone asks nothing. Nil for nothing to ask.
+    /// by them; an artist's name alone asks nothing. Anything else (server 2.1.78): the splits lifted `splitBoost` over
+    /// the words loose, each a quoted term - `(splits)^8 OR ("lights" "and" "music" "cut" "copy")` - one question, so a
+    /// title beside an artist you don't have lists that song first and a title half-remembered still finds what it found
+    /// before, after it. One word, or words whose question would pass `queryMax`: the words typed, as before. Nil for
+    /// nothing to ask.
     public static func query(_ text: String, _ plan: SearchPlan?) -> String? {
+        guard let first = earlierQuery(text, plan) else { return nil }
+        guard let plan, !isFielded(plan), let splits = splitQuery(text) else { return first }
+        let loose = SearchReading.words(text).map { SearchReading.quoteTerm($0) }.joined(separator: " ")
+        let both = "(\(splits))^\(splitBoost) OR (\(loose))"
+        return fits(both) ? both : first
+    }
+
+    /// Whether the box was read as a title beside an artist you have, both named - its song asked fielded.
+    static func isFielded(_ plan: SearchPlan) -> Bool {
+        plan.kind == .albumByArtist && !(plan.title ?? "").isEmpty && !(plan.artist ?? "").isEmpty
+    }
+
+    /// What the song search asked before 2.1.78, and asks still for a title beside an artist you have, one word, or a
+    /// question past `queryMax`: that song by them (`fieldedQuery`), else the words typed joined by a space; nothing for
+    /// an artist's name alone.
+    static func earlierQuery(_ text: String, _ plan: SearchPlan?) -> String? {
         guard let plan, plan.kind != .artist else { return nil }
-        if plan.kind == .albumByArtist, let title = plan.title, !title.isEmpty, let artist = plan.artist, !artist.isEmpty {
+        if isFielded(plan), let title = plan.title, let artist = plan.artist {
             return fieldedQuery(title: title, artist: artist)
         }
         let words = SearchReading.words(text).joined(separator: " ")
         return words.isEmpty ? nil : words
     }
 
-    /// What it falls back to when a title beside an artist found no song by them (`songTitleQuery`): the words typed as
-    /// one title.
+    /// What the song search asks again when its first question found no recording (`songSearchAgain`, server 2.1.78;
+    /// `titleQuery` alone until then): for a title beside an artist you have, every split of the words typed - its first
+    /// clause the words as one title - so a song by an artist you don't have whose words begin or end with one you do
+    /// ("go time digitalism" beside an artist called Go) is found too; past `queryMax`, the one title. Never the words
+    /// loose. Free text is not asked twice: its one question holds the loose words already.
+    public static func again(_ text: String, _ plan: SearchPlan?) -> String? {
+        guard let plan, plan.kind == .albumByArtist else { return nil }
+        return splitQuery(text) ?? titleQuery(text)
+    }
+
+    /// What the songs ask in place of a question deadwax refused (the phone's own - the web and its server ship
+    /// together): a deadwax before 2.1.78 bounds the song question at 1,000 characters and answers 422 to a longer one,
+    /// so a refusal (`status` 4xx) of the first question (`query`) or of the one asked again (`again`) is asked once more
+    /// as every earlier app asked it in that place - `earlierQuery` (the words joined by a space) for the first, the one
+    /// title (`titleQuery`) for the one asked again - and that answer drawn, never the refusal. Nil for anything else:
+    /// no status or not a 4xx, a question that is neither of those two, or one that already is what an earlier app sent
+    /// (the fielded question, one word, a box past the bound) - so the earlier question, refused in its turn, is never
+    /// asked again.
+    public static func olderQuestion(_ text: String, _ plan: SearchPlan?, refused: String, status: Int?) -> String? {
+        guard let status, (400..<500).contains(status) else { return nil }
+        let earlier: String?
+        if let first = query(text, plan), WebText.same(refused, first) {
+            earlier = earlierQuery(text, plan)
+        } else if let again = again(text, plan), WebText.same(refused, again) {
+            earlier = titleQuery(text)
+        } else {
+            earlier = nil
+        }
+        guard let earlier, !WebText.same(earlier, refused) else { return nil }
+        return earlier
+    }
+
+    /// The words typed as one title (`songTitleQuery`): since 2.1.78 the first clause of `splitQuery`, and `again`'s
+    /// own answer only past `queryMax` - and what an earlier app asked again (`olderQuestion`).
     public static func titleQuery(_ text: String) -> String? {
         let words = SearchReading.words(text).joined(separator: " ")
         return words.isEmpty ? nil : "recording:\(SearchReading.quoteTerm(words))"

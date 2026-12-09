@@ -209,9 +209,15 @@ the artist's page).
 compilation takes), is no answer to it; their songs in your library still show, and the Songs chip says
 *Type a song's title with the artist ("roads portishead") to find songs you don't have yet.* A title
 beside an artist you have is that song by them ("roads portishead" is Roads by Portishead), and if that
-finds nothing it's asked again as the words you typed taken as **one title**. **Words with no artist you
-have are matched against song titles only**, so a famous title alone mostly finds covers: "hey jude"
-alone finds tribute bands and string quartets, and no Beatles in its first pages - type the artist too.
+finds nothing it's asked again with the words you typed split every way into a title and an artist, the
+words taken as **one title** among them. **Words with no artist you have** are tried every way they split
+into a title and an artist too, so a song by an artist you don't have is found by its title and their name
+in either order: "lights and music cut copy" lists Lights & Music by Cut Copy first, and "go time
+digitalism" Digitalism's Go Time. After those come songs whose titles hold the words, as before. (Before
+deadwax 2.1.78 such words were matched against song titles only, and those two searches listed other
+people's songs named "Cut Copy" and "Digitalism".) A famous title alone still mostly finds covers: "hey
+jude" alone finds tribute bands and string quartets, and no Beatles in its first pages - type the artist
+too. A box of many words (past about a dozen) is asked as its words alone.
 
 ## The chips and See all
 
@@ -303,7 +309,9 @@ See [the player as you](player.md#the-player-as-you-with-logins-on).
 - **It is an artist you have**: their studio albums and EPs in All (everything under the Albums chip), and
   MusicBrainz's artists of that name.
 - **va**, or "various artists", is Various Artists.
-- **Anything else** goes to MusicBrainz as you typed it, for albums, artists and songs.
+- **Anything else** goes to MusicBrainz as you typed it, for albums and artists. For songs, two words or
+  more are also tried every way they split into a title and an artist, and the songs that finds are listed
+  first (see [why "portishead" alone shows no MusicBrainz songs](#songs), above).
 
 If reading it as an artist and a title finds nothing (an artist's name that happens to begin a title),
 it's asked again as the words you typed. *You already have everything found.* (*Everything found is in

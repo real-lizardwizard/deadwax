@@ -201,13 +201,43 @@ console.log('\nthe song search (2.0.0-player.53): the box read as the album half
     [song('roads portishead'), song('Portishead - Roads')], ['recording:"roads" AND (artist:"Portishead" OR artistname:"Portishead")', 'recording:"Roads" AND (artist:"Portishead" OR artistname:"Portishead")'])
   check('...the longest name, as the albums read it', song('pink floyd money'), 'recording:"money" AND (artist:"Pink Floyd" OR artistname:"Pink Floyd")')
   check('...its quotes and backslashes escaped', Q.fieldedSongQuery('Say "Hi" \\o/', 'Ye'), 'recording:"Say \\"Hi\\" \\\\o/" AND (artist:"Ye" OR artistname:"Ye")')
-  check('anything else: the words typed, spaces closed up', song('  hey   jude '), 'hey jude')
-  check('...never with a type filter - that is about albums', Q.songSearchQuery('hey jude', Q.searchQuery('hey jude', artists, Q.typeFilter({ primary: ['Album'] }))), 'hey jude')
+  //? (2.1.78 - James, 7 Dec: "lights and music" by Cut Copy, "go time" by Digitalism, neither artist in his library)
+  //? words that are no title beside an artist you have: every split into a title and an artist, lifted over the words loose
+  const heyJude = '(recording:"hey jude" OR (recording:"hey" AND (artist:"jude" OR artistname:"jude")) OR (recording:"jude" AND (artist:"hey" OR artistname:"hey")))^8 OR ("hey" "jude")'
+  check('anything else: every split of the words into a title and an artist, lifted over the words loose - one question, spaces closed up', [song('  hey   jude '), song('hey jude')], [heyJude, heyJude])
+  check('...never with a type filter - that is about albums', Q.songSearchQuery('hey jude', Q.searchQuery('hey jude', artists, Q.typeFilter({ primary: ['Album'] }))), heyJude)
+  check('...one word has nothing to split: the word typed, as before', [song('roads'), Q.songSplitQuery('roads'), Q.songSplitQuery('  ')], ['roads', null, null])
+  const splits = Q.songSplitQuery('lights and music cut copy')
+  check('the splits: the words as one title, then each cut both ways round - the title by the artist, the artist by the title',
+    splits.split(' OR (recording:').length, 1 + 2 * 4)
+  check('...its first clause the one title, and among the rest the song by its artist',
+    [splits.startsWith('recording:"lights and music cut copy" OR (recording:"lights" AND (artist:"and music cut copy" OR artistname:"and music cut copy")) OR (recording:"and music cut copy" AND (artist:"lights" OR artistname:"lights"))'),
+      splits.includes(' OR (recording:"lights and music" AND (artist:"cut copy" OR artistname:"cut copy")) OR (recording:"cut copy" AND (artist:"lights and music" OR artistname:"lights and music"))'),
+      splits.endsWith(' OR (recording:"copy" AND (artist:"lights and music cut" OR artistname:"lights and music cut"))')],
+    [true, true, true])
+  check('...what is sent: the splits in brackets, lifted, OR the words each a quoted term', song('lights and music cut copy'), `(${splits})^${Q.SONG_SPLIT_BOOST} OR ("lights" "and" "music" "cut" "copy")`)
+  check('...quotes and backslashes escaped in every clause and in the loose words',
+    song('say "hi"'), '(recording:"say \\"hi\\"" OR (recording:"say" AND (artist:"\\"hi\\"" OR artistname:"\\"hi\\"")) OR (recording:"\\"hi\\"" AND (artist:"say" OR artistname:"say")))^8 OR ("say" "\\"hi\\"")')
+  //? the route's bound (SONG_SEARCH_QUERY_MAX): a box whose splits would pass it is asked as before, never refused
+  const long = Array.from({ length: 32 }, (_, i) => `w${i}x`).join(' ')
+  check('...words whose splits would pass the route\'s bound: the words typed, as before - and no split query at all',
+    [long.length <= 200, Q.songSplitQuery(long), song(long), Q.SONG_QUERY_MAX], [true, null, long, 3000])
+  const eleven = 'everything in its right place live in paris radiohead kid a'
+  check('...eleven words fit, the lift and the loose words with them', [Q.songSplitQuery(eleven).length < Q.SONG_QUERY_MAX, song(eleven).length <= Q.SONG_QUERY_MAX, song(eleven).startsWith('(recording:"everything in its right place live in paris radiohead kid a" OR ')], [true, true, true])
   check('an artist\'s name alone: nothing asked', [song('portishead'), song('PINK FLOYD')], [null, null])
   check('...nor for nothing typed', [Q.songSearchQuery('', null), Q.songSearchQuery('   ', Q.searchQuery('   ', artists))], [null, null])
-  //? (review) what a title beside an artist falls back to, finding no song by them: the words typed as ONE title -
-  //? never loose, which matched strangers' songs titled after the artist ("Tame Impala") above an album's words
-  check('the fallback: the words typed as one title, spaces closed up, quotes escaped; nothing for nothing',
+  //? (2.1.78) what a title beside an artist you have asks again, finding no song by them: every split of the words
+  //? typed, the one title first - "go time digitalism" beside an artist called Go finds Digitalism's - never loose
+  const again = (text, known = artists) => Q.songSearchAgain(text, Q.searchQuery(text, known))
+  check('asked again, for a title beside an artist you have alone: the splits of the words typed - never the words loose',
+    [again('the slow rush pink floyd'), again('go time digitalism', ['Go']), again('hey jude'), again('portishead'), Q.songSearchAgain('roads portishead', null)],
+    [Q.songSplitQuery('the slow rush pink floyd'), Q.songSplitQuery('go time digitalism'), null, null, null])
+  check('...the first question was the reading, the second is not it',
+    [Q.songSearchQuery('go time digitalism', Q.searchQuery('go time digitalism', ['Go'])), again('go time digitalism', ['Go']).includes('(recording:"go time" AND (artist:"digitalism" OR artistname:"digitalism"))')],
+    ['recording:"time digitalism" AND (artist:"Go" OR artistname:"Go")', true])
+  check('...past the bound, the one title', [again(`pink floyd ${long}`.slice(0, 200)).startsWith('recording:"pink floyd w0x '), again(`pink floyd ${long}`.slice(0, 200)).includes(' OR ')], [true, false])
+  //? (review) the one title: never loose, which matched strangers' songs titled after the artist ("Tame Impala") above an album's words
+  check('the one title: the words typed as one title, spaces closed up, quotes escaped; nothing for nothing',
     [Q.songTitleQuery('  the slow rush   tame impala '), Q.songTitleQuery('prince charming'), Q.songTitleQuery('Say "Hi"'), Q.songTitleQuery('   ')],
     ['recording:"the slow rush tame impala"', 'recording:"prince charming"', 'recording:"Say \\"Hi\\""', null])
 }
