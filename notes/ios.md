@@ -38537,3 +38537,8 @@ on d2fb4e33.
 
 Nothing ran on a Mac: that Escape in a box lets the cursor go and the next is the frame's (1057 asks), and that a Get
 after Album was edited keeps the boxes (1055), are pinned as text and reasoned from MacFrame.escape, not pressed.
+Two more only a Mac can answer (App Design, after reading a969880d): whether `focused != nil` agrees with what
+MacFrame.escape reads as typing (`TextEditing.typing`) - a box with SwiftUI's focus but not first responder would hold
+Escape beside the frame's - and whether ViewThatFits, which draws three toolbars and places one, leaves exactly one
+hidden Escape key live. 1057's last sentence asks both; if Escape misbehaves in a box, that goes to App Design before
+any fix.
