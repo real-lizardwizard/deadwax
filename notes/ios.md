@@ -38120,7 +38120,10 @@ Soulseek's boxes, on a phone (1046-1052)" - **written in the brief as 1006-1012*
   it only while it still shows the search that asked (`results?.id == request.id`).
 - **The words (Q14)**: Core's new `ManualSearch.Words` (artist, album, `searchable`, `ended(got:)`), held as Requests'
   `@State` and handed to the boxes as a binding. `ended(got: false)` (the sheet let go) leaves them, to fix a typo and
-  search again; `ended(got: true)` (a Get) empties them, that search done. Nothing else writes them.
+  search again; `ended(got: true)` (a Get) empties them, that search done. Nothing else writes them. (The fix round) A
+  **Join** empties them too, that search done either way: Requests gives SourcesSheet no `onJoined`, so the page's Join
+  hands over through `(onJoined ?? onQueued)()` - the very `onQueued` a Get calls. Whether a manual search's sheet ever
+  shows Join This Download hasn't been seen; 1049 asks.
 - **As it was (U8e)**: a manual Get still has no hold, no notice, no Join of its own, no `onJoined` - Requests is where
   it lands, and its refusals are said by its row (RequestWords.refusalSaid's `manual`).
 
@@ -38146,8 +38149,11 @@ VoiceOver label, and the Mac's toolbar), `offline` (Search's hint; its doc says 
 
 ### Left alone, for others
 
-- **SourcesSheet.swift**: its comments at :98 and :234 still speak of the form pushing the page, and `pushed` has no
-  caller passing true - App Design's Q17 leaves `pushed` for U10, which takes dead code out last. Not a U8c file.
+- **SourcesSheet.swift**: its comments at :98 and :234, `pushed`'s own doc at :119 ("Pushed from Search Soulseek's
+  form: no Cancel - Back is there.") and SourcesSheet's doc at :764-766 (the ruling's :763-765: "exactly as it was
+  before the page was split out for Requests' Search Soulseek", where the phone's manual search now opens that very
+  sheet) still speak of the form; and `pushed` has no caller passing true - App Design's Q17 leaves `pushed` for U10,
+  which takes dead code out last. Not a U8c file.
 - **Q14 on the Mac**: MacRequestsPage's Get (`getting = nil`, :110-111) leaves the toolbar's words - U8d's.
 - **The guide's Mac sentence** in Requests ("On the Mac, Tab and Shift-Tab move between the two fields, and Escape
   closes the form while both are empty.") - stale since R8 put the fields in the toolbar, and U8d's by the brief, as
@@ -38225,3 +38231,35 @@ names the button's words ("Search Soulseek, button", and the offline hint); "Dea
 Nothing ran on a phone, a Mac or a Simulator: how the boxes look beside the drawing, the keyboard's Next and Search
 keys, the sheet over Requests, the words kept and emptied, the stacked layout at the accessibility sizes and VoiceOver
 are 1046-1052's. That a typed letter redraws the boxes and not the board is assumed from the binding, not measured.
+
+### The fix round, after the review of e8dc01ed (9 Dec)
+
+As App Design ruled ("U8c's fix round", deadwax-plans/u8-build.md): one commit on e8dc01ed, docs/, notes/ and tests/
+only - nothing under ios/ changed, so e8dc01ed's Swift tests and builds stand.
+
+1. **Check 642** still had the form's "large purple button across the page": corrected in place, "(Since 1046 …)".
+2. **A keystroke never runs Requests' body** (test_ios_manual_search.py's `test_a_keystroke_never_runs_requests_body`,
+   in the shape of test_ios_edit_look.py's): in RequestsScreen's body - the sheet's two closures aside - and in
+   `content(_:)` the words appear only as `$words`, handed to the boxes; they're read (`words.`) only in `search()`
+   (three) and the two closures (one `ended(got:)` each). The review's mutation, `.scrollDisabled(words.artist ==
+   "never")` on the board's ScrollView, passed every test at e8dc01ed.
+3. **`.scrollDismissesKeyboard(.interactively)` stays**, as Search, Sources, Sign in, People and Edit have it: pinned
+   once on the board's ScrollView (`test_a_drag_on_requests_puts_the_keyboard_away`), and the guide says a drag on
+   the list puts the keyboard away.
+4. **No cursor on its own** now refuses `defaultFocus` (and `prefersDefaultFocus`) anywhere in RequestsScreen, beside
+   the boxes' `.task` and `onAppear`.
+5. **1048** adds "no keyboard, and the cursor in neither box" after Close. No code: should the phone show the cursor
+   coming back, that fix goes to App Design first.
+6. **A Join empties the boxes too** (see The words above), said in the guide's keep-and-empty sentence and in 1049,
+   and pinned: no `onJoined` in RequestsScreen, and SourcesPage's `(onJoined ?? onQueued)()`.
+7. test_ios_search_look.py's comment on the phone's manual search (it said "Requests' own Search Soulseek… row, as it
+   was") now names the boxes; the stale SourcesSheet lines above are complete with :119 and :764-766.
+
+**Known, no code**: a tap on Search while the old sheet is still sliding away sets a new item - `results` is nil as
+the dismissal begins, so `search()`'s guard lets it through and the new sheet follows the old one. Inherited from
+GroupView's Get the Album and A1's row alike; not seen on a device.
+
+Mutations - 4/4 caught, RequestsScreen.swift put back each time (sha 7b12887c, e8dc01ed's): the review's
+`.scrollDisabled(words.artist == "never")` on the board (failing the keystroke test); `content(_:)` reading
+`words.album` (failing it too); `.scrollDismissesKeyboard(.interactively)` removed (failing the drag test);
+`.defaultFocus($focused, .artist)` on the boxes (failing the boxes' test).

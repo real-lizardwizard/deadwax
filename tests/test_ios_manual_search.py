@@ -52,6 +52,11 @@ def _app():
     return {name: reader.views(text)[0] for name, text in app_sources().items()}
 
 
+def _app_text(name: str) -> str:
+    """One of the app's sources as it is."""
+    return app_sources()[name]
+
+
 def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     """The album page's Get is as it was: SourcesSheet is SourcesPage in a NavigationStack with its Cancel - and (U8c)
     the phone's manual search presents that very sheet, where A1's form pushed the page without a stack of its own."""
@@ -143,8 +148,10 @@ def test_requests_has_search_soulseeks_boxes_at_its_top():
     search = boxes[boxes.index("Button(ManualSearch.search.titled"):]
     assert (".disabled(!online || !words.searchable) .accessibilityLabel(ManualSearch.title) "
             '.accessibilityHint(online ? "" : ManualSearch.offline)') in search
-    # no cursor put in a box on its own (App Design's Q15): only a tap, Return in Artist, or Search taking it away
+    # no cursor put in a box on its own (App Design's Q15): only a tap, Return in Artist, or Search taking it away -
+    # (U8c's fix round) nor by a default focus, on the boxes or anywhere on Requests
     assert ".task" not in boxes and "onAppear" not in boxes
+    assert "defaultFocus" not in requests and "prefersDefaultFocus" not in requests
     assert re.findall(r"focused = [^\s]+", boxes) == ["focused = .album", "focused = nil"]
     # the words are Requests' (a binding): kept there, so a typed letter never draws the board again
     assert "@Binding var words: ManualSearch.Words" in boxes and "@State private var words = ManualSearch.Words()" in requests
@@ -177,14 +184,51 @@ def test_return_in_the_boxes_moves_on_or_searches_and_nothing_else():
                                                                       "struct SourcesPage: View {")
 
 
+def test_a_keystroke_never_runs_requests_body():
+    """(U8c's fix round, App Design) A letter typed in a box redraws the boxes alone: Requests holds the words but its
+    body and content(_:) hand them on only as `$words`, never reading them - read there, every letter would draw the
+    whole board again. They're read (`words.`) only in search() and the sheet's two closures, which run on a tap or the
+    sheet going, never in a body. As test_ios_edit_look.py's test_a_keystroke_never_runs_the_pages_body holds Edit's."""
+    whole = reader.views(_app_text("Requests/RequestsScreen.swift"))[1]
+    screen = whole[:whole.index("private struct SearchSoulseekBoxes: View {")]
+    read = re.compile(r"(?<![$\w.])words\b(?!\s*:)")
+    body = _body(screen, "    var body: some View {")
+    setter = _body(body, "set: { (next: GetRequest?) in")
+    got = _body(body, "SourcesSheet(request: request) {")
+    drawn = body.replace(setter, "").replace(got, "")
+    content = _body(screen, "@ViewBuilder private func content(_ board: RequestsView) -> some View {")
+    for name, part in (("body", drawn), ("content", content)):
+        assert not read.findall(part), f"Requests' {name} reads the boxes' words"
+    assert "$words" not in drawn and content.count("$words") == 1, "the boxes' binding, handed on in content alone"
+    # every read of them: search()'s three, and each closure's ended(got:)
+    search = _body(screen, "private func search() {")
+    reads = re.compile(r"(?<![$\w.])words\.")
+    assert [len(reads.findall(part)) for part in (screen, search, setter, got)] == [5, 3, 1, 1]
+
+
+def test_a_drag_on_requests_puts_the_keyboard_away():
+    """(U8c's fix round) The boxes' keyboard goes as the list is dragged, as Search's, Sources', Sign in's, People's and
+    Edit's does: once, on the board's ScrollView, beside its scroll-to-top."""
+    requests = _flat(reader.views(_app_text("Requests/RequestsScreen.swift"))[1])
+    assert requests.count(".scrollDismissesKeyboard(") == 1
+    board = requests[requests.index("ScrollViewReader { proxy in ScrollView {"):]
+    assert board.index(".scrollDismissesKeyboard(.interactively) .onChange(of: navigation.requestsScrollToTop)") < \
+        board.index("withAnimation { proxy.scrollTo(topRow(board), anchor: .top) }")
+
+
 def test_the_boxes_keep_their_words_until_a_get_empties_them():
     """(U8c - App Design's Q14) Close, Cancel or a swipe leaves the words, to fix a typo and search again; a card's Get
-    empties them, that search done - Core's ManualSearch.Words, ended once on each path and written nowhere else."""
+    empties them, that search done - Core's ManualSearch.Words, ended once on each path and written nowhere else.
+    (U8c's fix round) A Join empties them too, that search done either way: Requests gives the sheet no `onJoined`, so a
+    Join hands over through the very `onQueued` a Get does."""
     requests = _flat(_app()["Requests/RequestsScreen.swift"])
     assert requests.count("words.ended(") == 2
     # the Get's: inside the sheet's own hand-over, after its guard, before it closes
     assert ("SourcesSheet(request: request) { guard results?.id == request.id else { return } words.ended(got: true) "
             "results = nil }") in requests
+    # a Join through that same hand-over: no onJoined of Requests' own, and the page's Join falls back to onQueued
+    assert "onJoined" not in requests
+    assert "(onJoined ?? onQueued)()" in _flat(_app()["Get/SourcesSheet.swift"])
     # the sheet let go: its words as they were
     assert "if next == nil { results?.search.close() words.ended(got: false) }" in requests
     # nothing else writes them: the boxes' two fields through the binding alone

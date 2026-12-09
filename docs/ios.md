@@ -2730,12 +2730,12 @@ glyphs.
 headings, and there with nothing requested yet - gets an album by its name rather than by MusicBrainz's pressing: one
 MusicBrainz doesn't have, or one you'd rather find by name. It's there only with **Get albums** (with logins on, an
 admin gives it). Tap a box to type in it - nothing puts the cursor there for you. Return in Artist goes to Album, and
-Return in Album searches, as **Search** beside them does once both have words; until then Search is dimmed. The boxes
-scroll with the list, and tapping the Requests tab again brings them back to the top. At the largest text sizes they
-stand one over the other, with Search under them. Offline the boxes stay and Search is dimmed and does nothing -
-VoiceOver says "Getting albums works once deadwax is back." on it. VoiceOver reads the boxes as "Artist" and "Album",
-and Search as "Search Soulseek". (Before 1046 the row was **Search Soulseek…**, which opened a form with the two
-boxes.)
+Return in Album searches, as **Search** beside them does once both have words; until then Search is dimmed. A drag
+on the list puts the keyboard away. The boxes scroll with the list, and tapping the Requests tab again brings them
+back to the top. At the largest text sizes they stand one over the other, with Search under them. Offline the boxes
+stay and Search is dimmed and does nothing - VoiceOver says "Getting albums works once deadwax is back." on it.
+VoiceOver reads the boxes as "Artist" and "Album", and Search as "Search Soulseek". (Before 1046 the row was **Search
+Soulseek…**, which opened a form with the two boxes.)
 
 Search opens **Choose a Source** over Requests - the sheet an album's Get the album opens (see [Getting an
 album](#getting-an-album)) - for "Your own search · filed by its own tags": "Looking for “OK Computer” by
@@ -2745,15 +2745,15 @@ no tracklist to check against, so its tracks read "12 files". There's no **Compl
 Best Source for Me** picks nothing here: you choose. **Search Again** works as it does there. **Close**, or the sheet
 swiped away, leaves your words in the boxes, to change one and search again. **Get** on a card closes it, and the
 download is in Requests at once as "OK Computer · manual search"; on a phone the boxes are emptied then, that search
-done. It's filed by the files' own tags, never into a pressing you've matched (see
-[Organizing](organizing.md#filed-by-its-own-tags)), and its Done row says so: "Filed by its own tags. Edit album >
-Release can match it to a pressing." - or, without **Edit albums**, "Filed by its own tags, not matched to a
-pressing." Once it's filed, the row is titled as the tags name the album - "OK Computer OKNOTOK 1997 2017 · manual
-search", say, whatever you typed - and, as any Done row, a tap opens the album and ▶ plays it from its first song
-(with **deadwax 2.1.40 or later**; before that, find it in the Library). **It needs deadwax 2.1.38 or later**: on an
-older server the cards' Gets are off and the page says "This needs a newer deadwax - ask whoever runs it." (whoever
-runs deadwax reads "This needs deadwax 2.1.38 or later on the server."). On the Mac, Tab and Shift-Tab move between
-the two fields, and Escape closes the form while both are empty.
+done - and the same if the sheet shows **Join This Download** and you join it. It's filed by the files' own tags,
+never into a pressing you've matched (see [Organizing](organizing.md#filed-by-its-own-tags)), and its Done row says
+so: "Filed by its own tags. Edit album > Release can match it to a pressing." - or, without **Edit albums**, "Filed by
+its own tags, not matched to a pressing." Once it's filed, the row is titled as the tags name the album - "OK Computer
+OKNOTOK 1997 2017 · manual search", say, whatever you typed - and, as any Done row, a tap opens the album and ▶ plays
+it from its first song (with **deadwax 2.1.40 or later**; before that, find it in the Library). **It needs deadwax
+2.1.38 or later**: on an older server the cards' Gets are off and the page says "This needs a newer deadwax - ask
+whoever runs it." (whoever runs deadwax reads "This needs deadwax 2.1.38 or later on the server."). On the Mac, Tab
+and Shift-Tab move between the two fields, and Escape closes the form while both are empty.
 
 - **Downloading**: the pressing's cover, the album and its edition ("Mezzanine · 1998 CD"), the artist and who
   it's coming from ("Massive Attack · from mellotron", with "2nd try" once it's on another source), its quality and
@@ -8611,7 +8611,9 @@ is the same.
   dark sunken box, square on both (the Mac's since 1 Dec), its edge purple while you type; a
   tap anywhere on the box puts the cursor in it. **Search Again** under the cards is the app's own button.
 - **642 Manual search and the Mac's pop-ups.** **Not done yet.** Search > Search Soulseek by hand: **Search** is the
-  large purple button across the page, dimmed until both fields are filled. On the Mac, Settings > Manage > Server
+  large purple button across the page, dimmed until both fields are filled. (Since 1046 on a phone there's no such
+  page: **Search** is a flat button beside Requests' Artist and Album boxes, still dimmed until both are filled -
+  see 1046-1047.) On the Mac, Settings > Manage > Server
   settings: a setting with choices is the Mac's own pop-up, its value at the left with a small triangle; choose
   another and the setting is drafted exactly as before. On the Mac, Settings > **Downloading and Downloaded…**:
   **Storage limit** and **Download over** are the same pop-ups, and choosing does what it did.
@@ -10966,9 +10968,11 @@ the boxes.
   Type "dummy" and press Return (or tap **Search**): Choose a Source comes up, "Your own search · filed by its own
   tags", searching. **Search** is off until both boxes have words.
 - **1048 Close, and again.** (Needs a phone.) **Not done yet.** **Close** the sheet (or swipe it down): you're on
-  Requests, with the words still in the boxes. Change Album and Search: a new search.
+  Requests, with the words still in the boxes - no keyboard, and the cursor in neither box. Change Album and Search: a
+  new search.
 - **1049 A Get.** (Needs a phone.) **Not done yet.** Get a source: the sheet goes, the new row is in Requests, and the
-  boxes are empty.
+  boxes are empty. (Should the sheet show **Join This Download** instead, joining empties them the same way - say if
+  you see one.)
 - **1050 Offline, and without Get albums.** (Needs a phone.) **Not done yet.** WireGuard off: the boxes stay, and
   **Search** is dimmed and does nothing. Signed in as someone without Get albums: no boxes.
 - **1051 The largest text.** (Needs a phone.) **Not done yet.** At the largest accessibility size, the boxes stack

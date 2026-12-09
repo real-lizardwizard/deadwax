@@ -333,7 +333,8 @@ def test_search_soulseek_by_hand_is_requests_toolbar():
             "guard wanted, which == .artist else { return } defer { navigation.manualSearchTaken() } "
             "focused = .artist }") in field
     assert requests.count("manualSearchWanted") == 1 and "Task.sleep" not in requests
-    # the phone's is Requests' own Search Soulseek… row, as it was: nothing here asks for it
+    # the phone's is Requests' own Artist and Album boxes (U8c), at the top of its list, where A1's Search Soulseek… row
+    # was: nothing on the phone's Search or an album's page asks for them
     assert "manualSearch" not in bare(source(SCREEN)) and "manualSearch" not in bare(source(GROUP))
 
 
