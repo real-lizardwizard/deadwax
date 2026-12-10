@@ -230,8 +230,11 @@ def test_musicbrainzs_artist_page_has_the_box_on_both_devices_and_escape_on_the_
     box = flat(member(code(PARTS), "struct ArtistFindBox: View {"))
     assert (".background { if Platform.mac { Button(action: escape) { Color.clear } .escapeCloses(focused.wrappedValue) "
             ".focusable(false) .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true) } }") in box
-    # (A4b, App Design's Q2 (b)) and ⌘F through a page of its own
-    assert ".modifier(ArtistFindCommandF(focused: focused))" in box
+    # (A4b, App Design's Q2 (b)) and ⌘F through a page of its own - (A4b's fix round, moved by intent) registered by
+    # the page outside its lazy stack, not by the box, a line of it gone once scrolled away
+    # (tests/test_ios_artist_find_mac.py)
+    assert "ArtistFindCommandF" not in box
+    assert ".modifier(ArtistFindCommandF(focused: $findFocused) { proxy.scrollTo(ArtistFindAnchor.box) })" in page
     assert flat(member(code(PARTS), "private func escape() {")) == (
         "if find.text.isEmpty { focused.wrappedValue = false } else { find.clear() }")
     # their every album and single and EP, Studio Only off, under the session's own questions

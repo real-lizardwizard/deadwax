@@ -80,6 +80,9 @@ struct MBArtistView: View {
         .onChange(of: finding) { (_: Bool, now: Bool) -> Void in
             if now { proxy.scrollTo(ArtistFindAnchor.box, anchor: .top) }
         }
+        // (A4b's fix round) ⌘F on the Mac, registered by the page - the box is a line of the lazy stack, gone once
+        // scrolled away: the box brought into view, then the cursor in it
+        .modifier(ArtistFindCommandF(focused: $findFocused) { proxy.scrollTo(ArtistFindAnchor.box) })
         }
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)

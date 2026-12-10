@@ -394,7 +394,10 @@ def test_the_macs_band_toolbar_and_status():
     #? folds them into its ••• (tests/test_ios_artist_find_mac.py)
     assert "if let theirs = desk.theirs, fit != .tight { MacGroove() DWSegmented(options: [true, false]," in tools
     assert "set: { (studio: Bool) -> Void in desk.studio(studio) }), spoken: ArtistPageFacts.Words.studioLabel" in tools
-    assert "ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) tools(.tight) }" in mac
+    #? (A4b's fix round, moved by intent - App Design's Q3 re-ruled (a)) the three fits in an HStack with the artist's
+    #? own search box, one, after them (tests/test_ios_artist_find_mac.py)
+    assert ("HStack(spacing: 6) { ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) tools(.tight) } "
+            "if boxShown { MacArtistFindBox(") in mac
     # (U5c's review) and the discography's order while nothing else names it (test_ios_mac_columns.py's
     # test_an_order_out_of_sight_is_named_after_the_status_bars_own_items) - (A4b, moved by intent) what the box found
     # in their place while it holds words
@@ -556,19 +559,27 @@ def test_the_macs_toolbar_folds_to_every_page():
     assert ("DWCheckbox(words: ArtistPageFacts.Words.singlesAndEPs.titled, on: Binding(get: { theirs.singlesOn }, "
             "set: { (_: Bool) -> Void in desk.singles() })) .fixedSize() .padding(.leading, 6)") in tools
     parts["singles"] = 6 + 13 + 6 + fonts.words(singles_words, 13, "regular")
-    #? (A4b, moved by intent) and the artist's own search's box before what folds, in every fit: its 250 whole
+    #? (A4b, moved by intent) and the artist's own search's box, its 250 whole - (A4b's fix round, App Design's Q3
+    #? re-ruled (a)) one, after the fits in the toolbar's HStack, 6 apart: each fit is offered the toolbar less the box
+    #? and its gap, so the toolbar's whole is the fit's plus the box's, the same totals as with the box in each fit
     find = flat(bare(source("Mac/Artist/MacArtistFind.swift")))
     assert "static let box: CGFloat = 250" in find and ".frame(width: MacArtistFindDrawn.box) }" in find
     parts["box"] = 250
+    assert ("MacPage { HStack(spacing: 6) { ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) tools(.tight) } "
+            "if boxShown { MacArtistFindBox(") in flat(bare(source(MAC_PAGE)))
+    assert "MacArtistFindBox" not in tools
 
-    def toolbar(fit: str, singles: bool = True, box: bool = True) -> float:
-        # (A4b, App Design's third fit) the tightest: Play, Shuffle, the box and the •••, the switches in it
+    def fit_width(fit: str, singles: bool = True) -> float:
+        # (A4b, App Design's third fit) the tightest: Play, Shuffle and the •••, the switches in it
         drawn = [parts["play"], parts["shuffle"]]
         if fit != "tight":
             drawn += [parts["groove"], parts["segments"]] + ([parts["singles"]] if singles else [])
-        drawn += [parts["box"]] if box else []
         drawn += [parts["tools"] if fit == "full" else parts["more"]]
-        return sum(drawn) + 6 * (len(drawn) - 1) + 2 * 12
+        return sum(drawn) + 6 * (len(drawn) - 1)
+
+    def toolbar(fit: str, singles: bool = True, box: bool = True) -> float:
+        # the fit, then (while the box shows) its gap and the box; 12 in either side
+        return fit_width(fit, singles) + ((6 + parts["box"]) if box else 0) + 2 * 12
 
     look, frame = core("MacLook.swift"), core("MacFrame.swift")
     sidebar, dock = number(look, "sidebarWidth"), number(look, "panelWidth")

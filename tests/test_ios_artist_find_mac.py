@@ -4,8 +4,8 @@ The artist's own search, on the Mac (A4b) - notes/ios.md "The artist's own searc
 
 The search's rules, words and status are DeadwaxCore's (ArtistFind, ArtistFindWords - ArtistFindMacTests run them); the
 find model, its kept session and the song doors are A4a's, untouched. What only the Mac's page decides is read here from
-the Swift source: the box in the toolbar's three fits with a page's Find's keys (Escape's two steps, Return asking
-first), the switches dimmed by one rule in the toolbar and the •••, the two found tables in place of the page, the songs'
+the Swift source: the box one, last in the toolbar after its three fits (the fix round's Q3 (a)), with a page's Find's
+keys (Escape's two steps, Return asking first), the switches dimmed by one rule in the toolbar and the •••, the two found tables in place of the page, the songs'
 Album in Search's Kind slot (never its Artist cell, never what VoiceOver reads), the status, the keys and MBArtistView's
 ⌘F.
 """
@@ -21,6 +21,7 @@ FIND = APP / "Mac" / "Artist" / "MacArtistFind.swift"
 VIEW = APP / "Artist" / "ArtistView.swift"
 PARTS = APP / "Artist" / "ArtistFindParts.swift"
 SEARCH_PAGE = APP / "Mac" / "Search" / "MacSearchPage.swift"
+MB_ARTIST = APP / "Search" / "MBArtistView.swift"
 SEVEN = ("Mac/Library/MacAlbumsPage.swift", "Mac/Library/MacArtistsPage.swift", "Mac/Library/MacPlaylistsPage.swift",
          "Mac/Settings/MacDownloadedPage.swift", "Mac/Manage/MacEventLogPage.swift",
          "Mac/Manage/MacLibraryCarePage.swift", "Mac/Edit/MacFolderList.swift")
@@ -92,17 +93,27 @@ def test_the_box_is_a_pages_find_with_escapes_two_steps():
             "return true }") in hooks
 
 
-def test_the_box_stands_before_what_folds_in_all_three_fits():
+#? (A4b's fix round, App Design's Q3 re-ruled (a)) The box one instance, last, after the ViewThatFits - the •••
+#? inside the fits: the toolbar folds when who they are arrives (the switches drawn only then), not only at a resize, and
+#? a box inside the fits was made again at each fold, its cursor lost mid-word. Its 250 and its gap are taken from what
+#? the fits are offered; nothing reads which fit was chosen. One find model, one @FocusState, one FindKeys.
+def test_the_box_is_one_and_last_after_what_folds():
     mac = flat(code(MAC))
-    assert "ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) tools(.tight) }" in mac
+    assert ("MacPage { HStack(spacing: 6) { ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) tools(.tight) } "
+            "if boxShown { MacArtistFindBox(find: desk.find, name: desk.model.name, hooks: hooks, focused: $boxHere) "
+            "} } } content: {") in mac
+    assert mac.count("MacArtistFindBox(") == 1 and mac.count("@FocusState private var boxHere: Bool") == 1
+    assert mac.count("$boxHere") == 1
     tools = flat(member(code(MAC), "@ViewBuilder private func tools(_ fit: Fit) -> some View {"))
-    box = tools.index("if boxShown { MacArtistFindBox(find: desk.find, name: desk.model.name, hooks: hooks, "
-                      "focused: $boxHere) }")
-    assert tools.index("Spacer(minLength: 0)") < box < tools.index("switch fit {")
-    assert tools.count("MacArtistFindBox(") == 1
-    # (R5) shown while the page is whole, or it holds words
+    assert "MacArtistFindBox" not in tools and "boxShown" not in tools
+    assert flat(code(FIND)).count(".findKeys(") == 1
+    # nothing reads which fit was drawn: no preference, no geometry written back from the toolbar
+    for read in ("PreferenceKey", "onGeometryChange", "GeometryReader", "anchorPreference"):
+        assert read not in tools, read
+    # (R5) shown while the page is whole, or it holds words - (the fix round) or has the cursor, so one Escape never both
+    # empties it and lets it go: the escape hook only empties, and the box stays while it has the cursor
     assert flat(member(code(MAC), "private var boxShown: Bool {")) == (
-        "if case .theirs = standing { return true } return !desk.find.text.isEmpty")
+        "if case .theirs = standing { return true } return !desk.find.text.isEmpty || boxHere")
 
 
 def test_the_switches_are_off_by_one_rule_in_the_toolbar_and_the_more_menu():
@@ -120,7 +131,8 @@ def test_the_switches_are_off_by_one_rule_in_the_toolbar_and_the_more_menu():
     assert items.startswith("if let theirs = desk.theirs { Group { Picker(ArtistPageFacts.Words.studioLabel,")
     assert "Text(ArtistPageFacts.Words.studioOnly.titled).tag(true) Text(ArtistPageFacts.Words.everything.titled).tag(false)" in items
     assert ".pickerStyle(.inline) Toggle(ArtistPageFacts.Words.singlesAndEPs.titled," in items
-    assert items.endswith("} .disabled(switchesOff) Divider() }")
+    # (the fix round) a line only over the •••'s own items - none left hanging where only the switches are offered
+    assert items.endswith("} .disabled(switchesOff) if desk.offered.any || pinTarget != nil { Divider() } }")
     # the rule read nowhere else: no other `searching` dims anything
     assert flat(text).count(".disabled(switchesOff)") == 3 and flat(text).count("desk.find.searching") == 2
 
@@ -129,7 +141,7 @@ def test_the_switches_are_off_by_one_rule_in_the_toolbar_and_the_more_menu():
 
 def test_what_was_found_stands_in_for_the_page_under_the_band():
     page = flat(member(code(MAC), "@ViewBuilder private var page: some View {"))
-    found = page.index("case .theirs where desk.found != nil: if let found = desk.found { foundTables(found) }")
+    found = page.index("case .theirs where foundDrawn != nil: if let found = foundDrawn { foundTables(found) }")
     # the three states first; then the page's own
     assert page.index("case .outOfReach:") < page.index("case .gone:") < page.index("case .failed(") < found
     assert found < page.index("case .theirs: if !desk.line.isEmpty")
@@ -184,10 +196,10 @@ def test_the_songs_are_searchs_own_rows_their_album_in_the_kind_slot():
     assert "ArtistFindSongsFoot(find: find, reading: found.reading, personal: found.marks.personal," in table
 
 
-def test_voiceover_reads_the_album_as_the_album_and_never_the_artist():
-    # (App Design's Q4 condition) the album's words ride in the Kind slot alone: the Artist cell - which a cover's
-    # viewer names its artist from (MacSearchTableRow's coverArtist) - is Search's, and what VoiceOver reads is the row's
-    # own line, made by Search, untouched
+def test_the_songs_rows_keep_search_artist_cell_and_spoken_line_one_element():
+    # (App Design's Q4 condition; renamed in the fix round for what it pins) the album's words ride in the Kind slot
+    # alone: `cells.artist` untouched - a cover's viewer names its artist from it (MacSearchTableRow's coverArtist) -
+    # `spoken` copied as Search made it, and the row one element reading that line alone
     album = flat(member(code(FIND), "static func album(_ row: SearchTableRow, _ album: String?) -> SearchTableRow {"))
     assert "cells: SearchTable.Cells(kind: album, artist: made.artist, year: made.year, place: made.place," in album
     assert album.count("artist:") == 1 and "spoken: row.spoken," in album
@@ -199,9 +211,15 @@ def test_voiceover_reads_the_album_as_the_album_and_never_the_artist():
 
 def test_the_status_says_what_was_found_instead():
     mac = flat(code(MAC))
-    assert (".macStatus(MacStatusItems.Items(leading: desk.found.map { (found: ArtistFound) -> [String] in "
+    # (the fix round) only while the found tables are drawn - the page whole: while it stands in a state (out of reach,
+    # gone, failed) with words in the box, the page's own status, as under the band
+    assert (".macStatus(MacStatusItems.Items(leading: foundDrawn.map { (found: ArtistFound) -> [String] in "
             "ArtistFind.macStatus(found.rows, songs: found.reading.rows.count, mine: found.reading.mine, "
             "personal: desk.personal) } ?? ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))") in mac
+    assert flat(member(code(MAC), "private var foundDrawn: ArtistFound? {")) == (
+        "guard case .theirs = standing else { return nil } return desk.found")
+    assert "case .theirs where foundDrawn != nil: if let found = foundDrawn { foundTables(found) }" in mac
+    assert "desk.found.map" not in mac
 
 
 def test_the_two_found_tables_take_the_keys_as_the_pages_lists():
@@ -213,9 +231,12 @@ def test_the_two_found_tables_take_the_keys_as_the_pages_lists():
     # wherever the page moves them itself - rows coming, going or moving, and a row brought into view (keys, Row Size)
     assert (".onChange(of: ids(.songs)) { (_: [String], now: [String]) -> Void in songs.pointer.clear() "
             "keep(.songs, in: now) }") in mac
+    # (the fix round) the albums found over them changing moves them too
+    assert (".onChange(of: ids(.found)) { (_: [String], now: [String]) -> Void in songs.pointer.clear() "
+            "keep(.found, in: now) }") in mac
     assert ("guard let id else { return } if table == .songs { songs.pointer.clear() } "
             "proxy.scrollTo(MacListFlow.key(table.rawValue, id))") in flat(member(code(MAC), "private func bring("))
-    assert mac.count("pointer.clear()") == 2
+    assert mac.count("pointer.clear()") == 3
     assert ".onChange(of: songs.clicks) { (_: Int, _: Int) -> Void in flow(.songs).clicked() }" in mac
     assert ".onChange(of: keysAsked) { (_: Int, _: Int) -> Void in keysHere = true }" in mac
     assert "case .songs: return ArtistFind.songLines(desk.found?.reading.rows ?? [])" in mac
@@ -229,13 +250,26 @@ def test_the_two_found_tables_take_the_keys_as_the_pages_lists():
 
 
 def test_musicbrainzs_artist_page_takes_command_f_through_a_page_of_its_own():
-    # (App Design's Q2 (b)) MBArtistView's box: ⌘F through MacRefresh, A4a's Return and Escape untouched
+    # (App Design's Q2 (b)) MBArtistView's box: ⌘F through MacRefresh, A4a's Return and Escape untouched - (the fix
+    # round) registered by the PAGE, outside its lazy stack: the box is a line of it, gone from the tree once scrolled
+    # away, and its registration went with it. ⌘F brings the box into view, then the cursor goes in it.
     box = flat(member(code(PARTS), "struct ArtistFindBox: View {"))
-    assert ".modifier(ArtistFindCommandF(focused: focused))" in box
+    assert "ArtistFindCommandF" not in box
     assert ".onSubmit { find.submit() focused.wrappedValue = false }" in box and "findKeys" not in box
-    command = flat(member(code(PARTS), "private struct ArtistFindCommandF: ViewModifier {"))
-    assert "page.find = { () -> Void in focused.wrappedValue = true Platform.selectAllSoon() } page.level = level" in command
-    assert ".onAppear { if Platform.mac { MacRefresh.shared.appeared(page) } } .onDisappear { MacRefresh.shared.went(page) }" in command
+    command = flat(member(code(PARTS), "struct ArtistFindCommandF: ViewModifier {"))
+    assert ("page.find = { () -> Void in bring() Task { @MainActor in await Task.yield() focused.wrappedValue = true "
+            "Platform.selectAllSoon() } } page.level = level") in command
+    assert (".onAppear { if Platform.mac { MacRefresh.shared.appeared(page) } } "
+            ".onDisappear { if Platform.mac { MacRefresh.shared.went(page) } }") in command
+    view = code(MB_ARTIST)
+    page = flat(block(view, view.index("{", view.index("ScrollViewReader { (proxy: ScrollViewProxy) in"))))
+    stack = flat(member(view, "LazyVStack(alignment: .leading, spacing: 0) {"))
+    assert "ArtistFindCommandF" not in stack
+    assert flat(code(MB_ARTIST)).count("ArtistFindCommandF") == 1
+    assert (".onChange(of: finding) { (_: Bool, now: Bool) -> Void in if now { proxy.scrollTo(ArtistFindAnchor.box, "
+            "anchor: .top) } } .modifier(ArtistFindCommandF(focused: $findFocused) { "
+            "proxy.scrollTo(ArtistFindAnchor.box) })") in page
+    assert page.endswith(".modifier(ArtistFindCommandF(focused: $findFocused) { proxy.scrollTo(ArtistFindAnchor.box) })")
 
 
 def test_the_songs_foot_moved_whole_and_the_phone_draws_it_as_before():

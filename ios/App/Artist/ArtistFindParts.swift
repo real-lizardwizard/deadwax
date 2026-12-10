@@ -7,7 +7,8 @@ import SwiftUI
 /// `type`; the keyboard's Search key both halves asked at once and the keyboard put away; ✕ empties the words and keeps
 /// the keyboard. No correcting, no capitals. On the Mac (MBArtistView's) Escape empties the words while the box has
 /// the cursor and holds some, else lets the cursor go (U8d's rule, as the sidebar's search and Requests' boxes) - a
-/// hidden button's, as theirs is - and (A4b, App Design's Q2 (b)) ⌘F puts the cursor in it (ArtistFindCommandF).
+/// hidden button's, as theirs is - and (A4b, App Design's Q2 (b)) ⌘F puts the cursor in it (ArtistFindCommandF, its
+/// page's).
 struct ArtistFindBox: View {
     let find: ArtistFindModel
     let name: String?
@@ -64,7 +65,6 @@ struct ArtistFindBox: View {
                 .accessibilityHidden(true)
             }
         }
-        .modifier(ArtistFindCommandF(focused: focused))
     }
 
     /// Escape, while the box has the cursor: words empty, else the cursor let go.
@@ -77,24 +77,32 @@ struct ArtistFindBox: View {
     }
 }
 
-/// (A4b, App Design's Q2 (b)) ⌘F on the Mac, MBArtistView's box: the cursor put in it, its words selected, while its
-/// page is in front - a page of its own on MacRefresh, as FindKeys registers one, not FindKeys itself, so A4a's Return
-/// and Escape stay the box's alone. Nothing on the phone.
-private struct ArtistFindCommandF: ViewModifier {
+/// (A4b, App Design's Q2 (b)) ⌘F on the Mac, MBArtistView's box: the box brought into view (`bring`), then the cursor
+/// put in it, its words selected, while its page is in front - a page of its own on MacRefresh, as FindKeys registers
+/// one, not FindKeys itself, so A4a's Return and Escape stay the box's alone. (The fix round) Registered by the page,
+/// outside its lazy stack: the box is a line of it, gone from the tree once scrolled away, and its ⌘F with it. The
+/// cursor a moment after the scroll - the focus can only go to a box that is there. Nothing on the phone.
+struct ArtistFindCommandF: ViewModifier {
     let focused: FocusState<Bool>.Binding
+    let bring: @MainActor () -> Void
     @Environment(\.macSheetLevel) private var level
     @State private var page = MacRefresh.Page()
 
     func body(content: Content) -> some View {
         let focused = self.focused
+        let bring = self.bring
         page.find = { () -> Void in
-            focused.wrappedValue = true
-            Platform.selectAllSoon()
+            bring()
+            Task { @MainActor in
+                await Task.yield()
+                focused.wrappedValue = true
+                Platform.selectAllSoon()
+            }
         }
         page.level = level
         return content
             .onAppear { if Platform.mac { MacRefresh.shared.appeared(page) } }
-            .onDisappear { MacRefresh.shared.went(page) }
+            .onDisappear { if Platform.mac { MacRefresh.shared.went(page) } }
     }
 }
 
@@ -257,10 +265,11 @@ private struct ArtistFindTrouble: View {
 }
 
 /// (A4a) A page's hooks for its search: the app's models bound and the page as it stands seen (`context` - nil leaves
-/// it unbound; (A4b) every page that draws a box gives one, the Mac's artist page too); their every album and single and EP asked as words come
-/// (`every`, keyed by `everyKey`); a song's album asking the id bridge let go once the page stops showing (another
-/// tab, Now Playing, the page gone) - it opens only where it was tapped; and (fix round) the page showing again, a page
-/// come back to (`appeared`): in reach, what Try Again would offer asked again, anything out left alone.
+/// it unbound; (A4b) every page that draws a box gives one, the Mac's artist page too); their every album and single
+/// and EP asked as words come (`every`, keyed by `everyKey`); a song's album asking the id bridge let go once the page
+/// stops showing (another tab, Now Playing, the page gone) - it opens only where it was tapped; and (fix round) the
+/// page showing again, a page come back to (`appeared`): in reach, what Try Again would offer asked again, anything out
+/// left alone.
 struct ArtistFindHooks: ViewModifier {
     let find: ArtistFindModel
     let context: ArtistFindModel.Context?

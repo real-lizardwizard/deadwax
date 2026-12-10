@@ -557,9 +557,10 @@ menus and keys, and these differences.
   Singles & EPs ticked and their answer in, "16 albums", "58 singles and EPs", and "in your library" counts every row
   listed, as the band's chips do. Columns you've resized or hidden on a Mac before Type came are kept, and Type is
   shown after Year.
-  **Search their albums and songs**, the box in the toolbar before the managers' three and Pin (or the •••), searches
-  this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and **Studio
-  Only | Everything** and **Singles & EPs** dim - the search looks through all of theirs whatever they say - and under
+  **Search their albums and songs**, the box last in the toolbar, after the managers' three and Pin (or the •••),
+  searches this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and
+  **Studio Only | Everything** and **Singles & EPs** dim - the search looks through all of theirs whatever they say -
+  and under
   the band, in place of Top Songs, the discography and the rest: **Albums, Singles and EPs for “back”** (your words as
   you typed them), the discography's own table - its columns, widths and hidden columns shared with it, no order of
   its own - then **Songs for “back”**, Search's own rows under **Song**, **Album**, **Year** and **In Your Library**
@@ -11268,13 +11269,15 @@ The Mac's artist page has the search in its toolbar, **Search their albums and s
 and ⌘F reaches the box on Search's page for an artist you don't have. Still app 0.13 (13); deadwax 2.1.79 or later, as
 the phone's. **Not verified anywhere yet.**
 
-- **1092 The box.** (The Mac.) **Not done yet.** Open AC/DC in a window at the size it first opens. At the toolbar's
-  end there is a box, "Search their albums and songs", with the magnifying glass, then •••: Artist Images…, Move
-  Albums…, Which Artist Is This? and Pin are in it. Widen the window: they stand in the toolbar again, after the box.
-  Narrow it again while typing in the box: the words and the cursor stay. ⌘F puts the cursor in the box, its words
-  selected. On Albums or Artists, ⌘F is theirs as before. With Now Playing's panel open beside an artist, in a window
-  as it opens, the toolbar shows Play, Shuffle, the box and •••. Studio Only, Everything and Singles & EPs are in the
-  ••• and work from there. Close the panel and they stand in the toolbar again, with what was chosen.
+- **1092 The box.** (The Mac.) **Not done yet.** Open AC/DC in a window at the size it first opens. The toolbar
+  ends with •••, holding Artist Images…, Move Albums…, Which Artist Is This? and Pin, then the box, "Search their
+  albums and songs", with the magnifying glass - the box always last. Widen the window: the managers' three and Pin
+  stand in the toolbar again, before the box. Narrow it again while typing in the box: the words and the cursor stay.
+  Open an artist not opened since the app started and type at once, while Studio Only | Everything and Singles & EPs
+  arrive: the cursor stays in the box, and every letter is in it. ⌘F puts the cursor in the box, its words selected.
+  On Albums or Artists, ⌘F is theirs as before. With the side panel open beside an artist, in a window as it opens,
+  the toolbar shows Play, Shuffle, ••• and the box. Studio Only, Everything and Singles & EPs are in the ••• and work
+  from there. Close the panel and they stand in the toolbar again, with what was chosen.
 - **1093 Finding.** (The Mac.) **Not done yet.** Type "back". Studio Only | Everything and Singles & EPs dim, and
   clicking them does nothing (beside the panel, the same three dimmed in the •••); the band stays as it was, and the
   page is at its top. Under it is "Albums, Singles and EPs for “back”": the discography's columns, Type among them;
@@ -11320,10 +11323,13 @@ the phone's. **Not verified anywhere yet.**
   the ✕ as "Clear text". Each song is read as Search's table reads it, never with its album called the artist: a song
   of yours as "Back in Black, AC/DC · Back in Black · in your library", with Play and Open as its actions; a song you
   don't have as its title, then who it's by, its length, its album and whether it's held, then "Shows the albums it's
-  on.", with its album's Get (or Open) and the triangle's action; an album under it as "Powerage, AC/DC · 1978" (then
-  where it's held, if it is), with Get (or Open). A cover's viewer names the artist, never the album.
+  on.", with its album's Get (or Open) and the triangle's action; an album under it as its title, then its kind, its
+  status if it isn't official, its credit if it isn't the song's, its year, its length if it's another version of the
+  song, and where it's held, if it is - "Powerage, Album · 1978", or for a bootleg of another length its title then
+  "Live album · Bootleg · 2008 · 6:06" - with Get (or Open). A cover's viewer names the artist, never the album.
 - **1104 Search's artist page on the Mac.** (The Mac.) **Not done yet.** Search for an artist you don't have and open
-  them: ⌘F puts the cursor in the box under their name, its words selected. Return and Escape are 1083's, as before.
+  them: ⌘F puts the cursor in the box under their name, its words selected. Scroll down first, so the box is out of
+  sight: ⌘F brings it back into view with the cursor in it. Return and Escape are 1083's, as before.
 
 ## What it can't do yet
 

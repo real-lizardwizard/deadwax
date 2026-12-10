@@ -1,11 +1,11 @@
 import DeadwaxCore
 import SwiftUI
 
-/// (A4b - notes/ios.md "The artist's own search on the Mac, A4b (10 Dec)") The artist page's box on the Mac, in its
-/// toolbar before what folds (ArtistSearch): DWField's well, 250 wide in every fit, the magnifying glass, "Search their
-/// albums and songs" - "Search AC/DC's albums and songs" to VoiceOver - and ✕ while it holds words. Each keystroke the
-/// find's `type`; its keys a page's Find's (FindKeys, through the page's `hooks`): ⌘F, Return asking both halves and
-/// handing the keyboard to what was found, ↓ the same, and Escape's two steps (App Design's Q1, B).
+/// (A4b - notes/ios.md "The artist's own search on the Mac, A4b (10 Dec)") The artist page's box on the Mac, last in its
+/// toolbar after what folds (one, outside the fits): DWField's well, 250 wide in every fit, the magnifying glass,
+/// "Search their albums and songs" - "Search AC/DC's albums and songs" to VoiceOver - and ✕ while it holds words. Each
+/// keystroke the find's `type`; its keys a page's Find's (FindKeys, through the page's `hooks`): ⌘F, Return asking both
+/// halves and handing the keyboard to what was found, ↓ the same, and Escape's two steps (App Design's Q1, B).
 struct MacArtistFindBox: View {
     let find: ArtistFindModel
     let name: String

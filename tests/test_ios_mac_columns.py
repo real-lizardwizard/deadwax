@@ -650,7 +650,9 @@ def test_the_pop_ups_foot_item_is_under_a_line_and_only_with_a_mac_only_order():
     #? line over the •••'s own items
     artist = flat(code(ARTIST_PAGE))
     assert artist.count("Divider()") == 2 and artist.count("Toggle(") == 2
-    assert "Toggle(ArtistPageFacts.Words.singlesAndEPs.titled," in artist and "} .disabled(switchesOff) Divider() }" in artist
+    #? (A4b's fix round) the line only over the •••'s own items
+    assert "Toggle(ArtistPageFacts.Words.singlesAndEPs.titled," in artist and (
+        "} .disabled(switchesOff) if desk.offered.any || pinTarget != nil { Divider() } }") in artist
     assert "Divider()" not in code(APP / "Artist" / "AlbumOrderMenu.swift")
 
 

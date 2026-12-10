@@ -59,9 +59,10 @@ import SwiftUI
 /// - The status bar: "16 albums", (A2) "58 singles and EPs" once the switch is on and answered, "6 in your library"
 ///   (every row listed), "59 songs". The drawing's "MusicBrainz asked 4 minutes ago" is left out (the page keeps no time
 ///   for its answer).
-/// - (A4b - notes/ios.md "The artist's own search on the Mac, A4b (10 Dec)") The page's own search: its box in the toolbar
-///   before what folds (MacArtistFindBox); with words in it the switches dimmed (`switchesOff`) and, under the band, what
-///   it found in place of the page - the discography's own table, then Search's song rows (MacArtistFoundSongs).
+/// - (A4b - notes/ios.md "The artist's own search on the Mac, A4b (10 Dec)") The page's own search: its box last in the
+///   toolbar, after what folds (MacArtistFindBox); with words in it the switches dimmed (`switchesOff`) and, under the
+///   band, what it found in place of the page - the discography's own table, then Search's song rows
+///   (MacArtistFoundSongs).
 struct MacArtistPage: View {
     let desk: ArtistDesk
 
@@ -184,10 +185,18 @@ struct MacArtistPage: View {
     var body: some View {
         let counts = ArtistPageFacts.counts(desk.rows, personal: desk.personal)
         MacPage {
-            ViewThatFits(in: .horizontal) {
-                tools(.full)
-                tools(.folded)
-                tools(.tight)
+            // (A4b's fix round, App Design's Q3 re-ruled (a)) the box one, last, after what folds: its 250 and its gap
+            // taken from what the fits are offered, so a fit changing - the switches arriving with who they are, a
+            // resize - never makes it again and the cursor and the words stay. Nothing reads which fit was chosen.
+            HStack(spacing: 6) {
+                ViewThatFits(in: .horizontal) {
+                    tools(.full)
+                    tools(.folded)
+                    tools(.tight)
+                }
+                if boxShown {
+                    MacArtistFindBox(find: desk.find, name: desk.model.name, hooks: hooks, focused: $boxHere)
+                }
             }
         } content: {
             ScrollViewReader { (proxy: ScrollViewProxy) in
@@ -249,8 +258,12 @@ struct MacArtistPage: View {
         .onChange(of: ids(.discography)) { (_: [String], now: [String]) -> Void in keep(.discography, in: now) }
         .onChange(of: ids(.top)) { (_: [String], now: [String]) -> Void in keep(.top, in: now) }
         .onChange(of: ids(.most)) { (_: [String], now: [String]) -> Void in keep(.most, in: now) }
-        .onChange(of: ids(.found)) { (_: [String], now: [String]) -> Void in keep(.found, in: now) }
-        // (A4b, as Search's table - U6c-2) the songs' rows coming, going or moving under a still pointer: its light lets go
+        // (A4b, as Search's table - U6c-2) the songs' rows coming, going or moving under a still pointer - the albums
+        // found over them changing moves them too: its light lets go
+        .onChange(of: ids(.found)) { (_: [String], now: [String]) -> Void in
+            songs.pointer.clear()
+            keep(.found, in: now)
+        }
         .onChange(of: ids(.songs)) { (_: [String], now: [String]) -> Void in
             songs.pointer.clear()
             keep(.songs, in: now)
@@ -258,8 +271,9 @@ struct MacArtistPage: View {
         // (A4b) the box handing the keyboard over, and a song's click taking it, as the page's other lists'
         .onChange(of: keysAsked) { (_: Int, _: Int) -> Void in keysHere = true }
         .onChange(of: songs.clicks) { (_: Int, _: Int) -> Void in flow(.songs).clicked() }
-        // (U5c's review) and the discography's order, while nothing else names it - (A4b) what the box found instead
-        .macStatus(MacStatusItems.Items(leading: desk.found.map { (found: ArtistFound) -> [String] in
+        // (U5c's review) and the discography's order, while nothing else names it - (A4b) what the box found instead,
+        // while its tables are drawn
+        .macStatus(MacStatusItems.Items(leading: foundDrawn.map { (found: ArtistFound) -> [String] in
             ArtistFind.macStatus(found.rows, songs: found.reading.rows.count, mine: found.reading.mine,
                                  personal: desk.personal)
         } ?? ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))
@@ -427,10 +441,6 @@ struct MacArtistPage: View {
                     .opacity(switchesOff ? DWPalette.off : 1)
             }
             Spacer(minLength: 0)
-            // (A4b) the box, before what folds - while the page is drawn whole, or it holds words
-            if boxShown {
-                MacArtistFindBox(find: desk.find, name: desk.model.name, hooks: hooks, focused: $boxHere)
-            }
             switch fit {
             case .full:
                 if desk.offered.images {
@@ -485,7 +495,8 @@ struct MacArtistPage: View {
                        isOn: Binding(get: { theirs.singlesOn }, set: { (_: Bool) -> Void in desk.singles() }))
             }
             .disabled(switchesOff)
-            Divider()
+            // a line only over the •••'s own items
+            if desk.offered.any || pinTarget != nil { Divider() }
         }
     }
 
@@ -493,10 +504,18 @@ struct MacArtistPage: View {
     /// all of theirs whatever they say.
     private var switchesOff: Bool { desk.find.searching }
 
-    /// (A4b, R5) The box: while the page is drawn whole (none of the three states standing in for it), or it holds words.
+    /// (A4b, R5) The box: while the page is drawn whole (none of the three states standing in for it), or it holds words
+    /// - (the fix round) or has the cursor, so one Escape never both empties it and lets it go.
     private var boxShown: Bool {
         if case .theirs = standing { return true }
-        return !desk.find.text.isEmpty
+        return !desk.find.text.isEmpty || boxHere
+    }
+
+    /// (A4b) What the box found while its tables are drawn: the page whole and words in the box - the status bar's, as
+    /// the page's.
+    private var foundDrawn: ArtistFound? {
+        guard case .theirs = standing else { return nil }
+        return desk.found
     }
 
     /// (A4b) The box's keys (FindKeys): Return asks both halves at once and, as ↓, hands the keyboard to the albums found,
@@ -633,9 +652,9 @@ struct MacArtistPage: View {
                     .buttonStyle(DWButtonStyle())
             }
             .padding(Drawn.side)
-        case .theirs where desk.found != nil:
+        case .theirs where foundDrawn != nil:
             // (A4b) what the box found, in place of all under the band while it holds words
-            if let found = desk.found { foundTables(found) }
+            if let found = foundDrawn { foundTables(found) }
         case .theirs:
             if !desk.line.isEmpty || (desk.online && model.asks.someMissing) {
                 HStack(spacing: 10) {
