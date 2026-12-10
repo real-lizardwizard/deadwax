@@ -23,27 +23,40 @@ A FIXED LIST, as the player's Subsonic calls are: `login`, `list_users`, `get_us
 admin flag is set by sending the record back whole) and `delete_user`. Each builds its method and path from
 the constants below and an id checked against ID_PATTERN; nothing the page sends becomes a path or a
 method. tests/test_people.py holds the list (test_the_native_api_is_a_fixed_list), and that only
-src/routes/people.py, src/routes/own_password.py and src/auth.py import this module.
+src/routes/people.py, src/routes/own_password.py, src/auth.py and (3.0.1) src/native_key.py import this module.
 
 (2.0.2) Changing your OWN password (src/routes/own_password.py, You > Change password) asks through the same three of
 the six - `login` as yourself with your current password (key None: nothing is held), `get_user` of your own record,
 `save_user` of it whole with `password` and `currentPassword` - adding no operation.
 
+(3.0.1) FOUR MORE, BY INTENT, for a playlist's picture (src/native_key.py is their one caller, with the key deadwax
+keeps for each signed-in person - never an unlock held here): `set_playlist_image` (`POST /api/playlist/{id}/image`,
+a multipart form deadwax builds, its one field `image`), `remove_playlist_image` (`DELETE` of the same),
+`playlist_has_image` (`GET /api/playlist/{id}`, for its `uploadedImage` alone - Subsonic says nothing of it) and
+`keepalive` (`GET /api/keepalive/keepalive`, which does nothing but answer - so the answer's refreshed JWT renews the
+key). Read from Navidrome's source at v0.65.0 and v0.61.0 (server/nativeapi/native_api.go, image_upload.go,
+playlists.go), never watched against a real one. The playlist's id is held to ID_PATTERN as an account's is; the file
+name and type sent are deadwax's own, from the picture's bytes.
+
 THE LOGIN BUDGET IS SHARED. Navidrome limits `/auth/login` to 5 requests per 20 s per client address,
 successful ones too, and every one of deadwax's comes from deadwax's one address - every admin unlocking,
-and every sign-in that reads an account's id for its permissions. So deadwax holds itself to LOGIN_GATE
-per LOGIN_WINDOW, one under, and says so (`held_off`) with nothing sent; nothing is ever retried.
+and (3.0.1) every sign-in, which keeps its login's JWT as the person's key. So deadwax holds itself to LOGIN_GATE
+per LOGIN_WINDOW, one under, and says so (`held_off`) with nothing sent; nothing is ever retried. A login made ONLY
+for a kept key (`key_only`: a sign-in by someone with no grant, the one after a password change, You's ask for a key)
+takes a slot only while KEY_ONLY_SPARE would be left after it - half the gate at most - so a family signing in never
+shuts an admin out of People or a grant holder out of their permissions; without room the sign-in goes on with no key.
 
 NEVER LOGGED OR ANSWERED: a password, a JWT, a token - Navidrome's login answer also carries
 `subsonicToken` and `subsonicSalt`, password-equivalent, which are dropped unread - or a request body.
 `str(NativeError)` is its words alone. No redirect is followed (a 3xx is "not Navidrome").
 """
 
+import asyncio
 import re
 import threading
 import time
 from collections import OrderedDict, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -53,6 +66,12 @@ from src.config import Config, describe_navidrome_url
 #? Navidrome's native API, as 0.64 has it (server/server.go, server/nativeapi/native_api.go)
 LOGIN_PATH = "/auth/login"
 USERS_PATH = "/api/user"
+#? (3.0.1) a playlist's record and its picture, and the route that only answers (addKeepAliveRoute: `/keepalive/*`)
+PLAYLISTS_PATH = "/api/playlist"
+KEEPALIVE_PATH = "/api/keepalive/keepalive"
+#? the name and type a picture is sent under, by what its first bytes say it is (src/retag.py picture_type)
+IMAGE_NAMES = {"image/jpeg": "picture.jpg", "image/png": "picture.png", "image/webp": "picture.webp",
+               "image/gif": "picture.gif"}
 #? the header the JWT goes in, and its refreshed one comes back in (consts.UIAuthorizationHeader)
 AUTH_HEADER = "X-ND-Authorization"
 
@@ -66,6 +85,12 @@ UNLOCKS_KEPT = 300
 #? deadwax's own gate on /auth/login: one under Navidrome's 5 per 20 s (AuthRequestLimit, AuthWindowLength)
 LOGIN_GATE = 4
 LOGIN_WINDOW = 20.0
+#? (3.0.1) A login made ONLY for a person's kept key (src/native_key.py) - a sign-in by someone with no grant, the one
+#? after a password change, You's ask for a key - takes a slot only while this many would still be spare after it: such
+#? logins never hold more than half the gate, so an admin's unlock and a grant holder's sign-in keep their room. And
+#? the two nobody is waiting on by choice give Navidrome this long, whole, never holding up the answer they ride on.
+KEY_ONLY_SPARE = 2
+KEY_ONLY_SECONDS = 3.0
 
 #? A read is given 10 s; a PUT or a DELETE 30 s - a write that times out, or loses its connection once it may have
 #? been sent, is an unknown outcome (`timed_out`)
@@ -91,6 +116,13 @@ WORDS = {
                       "and the interface it uses can change between versions - use Navidrome's own Users page "
                       "meanwhile."),
     "timed_out": "Navidrome didn't answer in time.",
+    #? (3.0.1) the picture calls' own (src/routes/navidrome.py says each in a listener's words)
+    "upload_off": "Navidrome's EnableArtworkUpload is off, so it lets only its admins change pictures.",
+    "not_owner": "Navidrome says only the playlist's owner can change its picture.",
+    "no_images": "Navidrome has no such address: a playlist's picture needs Navidrome 0.61 or later.",
+    "too_large": "Navidrome (its MaxImageUploadSize), or a proxy in front of it, takes no picture that large.",
+    "not_image": "Navidrome couldn't read that as a JPEG, a PNG, a WebP or a GIF.",
+    "image_failed": "Navidrome answered {} to the picture.",
 }
 
 #? ...and what to do about them, where there is something
@@ -125,15 +157,18 @@ class Unlock:
     """People unlocked in one session: whose (the session's own name, lowercased), their Navidrome account's id
     and whether Navidrome said they are its admin, the JWT (replaced by each answer's refreshed one), the
     address it was got from, and when it was last used. `key` is the session's id hash it is held under -
-    None for a login made only to read an account's id (src/auth.py), which nothing holds."""
+    None for a login nothing here holds: a sign-in's (src/auth.py), and (3.0.1) the key deadwax keeps sealed for
+    each signed-in person and opens for one call at a time (src/native_key.py)."""
 
     key: str | None
     user: str
     navidrome_id: str
     admin: bool
-    jwt: str
+    jwt: str = field(repr=False)
     base: str
     last_used: float
+    #? (3.0.1) when the login that gave it answered, by the wall clock: a kept key never replaces a newer login's
+    got: float = 0.0
 
 
 #? The failures that mean no request ever left deadwax: no connection made, or none to be had from the pool
@@ -237,34 +272,38 @@ def _hold(unlock: Unlock) -> None:
             _unlocked.popitem(last=False)
 
 
-def _gate() -> None:
-    """One more /auth/login from deadwax, if the gate has room - else `held_off`, with nothing sent."""
-    now = _clock()
+def _gate(spare: int = 0) -> None:
+    """One more /auth/login from deadwax, if the gate has room - and `spare` more after it - else `held_off`, with
+    nothing sent, saying how long until it would."""
+    now, room = _clock(), LOGIN_GATE - spare
     with _lock:
         while _logins and now - _logins[0] >= LOGIN_WINDOW:
             _logins.popleft()
-        if len(_logins) >= LOGIN_GATE:
-            wait = max(1, int(LOGIN_WINDOW - (now - _logins[0]) + 0.999))
+        if len(_logins) >= room:
+            wait = max(1, int(LOGIN_WINDOW - (now - _logins[len(_logins) - room]) + 0.999))
             raise _error("held_off", wait, status=429, retry_after=wait)
         _logins.append(now)
 
 
 # ----------------------------------------------------------------- the six
 
-async def login(name: str, password: str, expect: str, key: str | None = None) -> Unlock:
+async def login(name: str, password: str, expect: str, key: str | None = None, key_only: bool = False,
+                quick: bool = False) -> Unlock:
     """
     `POST /auth/login` as `name` (the name the session signed in with, as typed then), through deadwax's own
     gate: the answer's `id`, `isAdmin` and `token` (the JWT) - nothing else of it is read. Its `username` must
     be `expect`'s, whatever the case. With `key`, and Navidrome saying they are its admin, the unlock is held
     for that session. NativeError: `login_gone` for Navidrome's 401 (the login no longer stands), `held_off`
-    for the gate or Navidrome's 429, `unreachable`, `unknown_shape`.
+    for the gate or Navidrome's 429, `unreachable`, `unknown_shape`. (3.0.1) `key_only`: a login made only for
+    a kept key, which leaves the gate KEY_ONLY_SPARE slots; `quick`: the whole ask gets KEY_ONLY_SECONDS.
     """
     base = _base()
-    _gate()
+    _gate(KEY_ONLY_SPARE if key_only else 0)
     client = await _native.get(base)
     try:
-        response = await client.post(LOGIN_PATH, json={"username": name, "password": password})
-    except httpx.TransportError as e:
+        response = await asyncio.wait_for(client.post(LOGIN_PATH, json={"username": name, "password": password}),
+                                          KEY_ONLY_SECONDS if quick else None)
+    except (httpx.TransportError, asyncio.TimeoutError) as e:
         raise _error("unreachable", status=503) from e
     except httpx.HTTPError as e:
         raise _error("unknown_shape", type(e).__name__) from e
@@ -284,14 +323,14 @@ async def login(name: str, password: str, expect: str, key: str | None = None) -
         raise _error("unknown_shape", "its sign-in's answer")
     if body["username"].strip().lower() != expect.strip().lower():
         raise _error("not_you", status=409)
-    unlock = Unlock(key, expect.strip().lower(), body["id"], body["isAdmin"], body["token"], base, _clock())
+    unlock = Unlock(key, expect.strip().lower(), body["id"], body["isAdmin"], body["token"], base, _clock(), time.time())
     if key is not None and unlock.admin:
         _hold(unlock)
     return unlock
 
 
 def _checked_id(navidrome_id: str) -> str:
-    if not isinstance(navidrome_id, str) or not ID_PATTERN.match(navidrome_id):
+    if not isinstance(navidrome_id, str) or not ID_PATTERN.fullmatch(navidrome_id):
         raise _error("not_found", status=404)
     return navidrome_id
 
@@ -305,9 +344,11 @@ def _errors(response: httpx.Response) -> dict:
     return errors if isinstance(errors, dict) else {}
 
 
-async def _ask(unlock: Unlock, method: str, path: str, body: dict | None = None, write: bool = False):
-    """One native API call with this unlock's JWT - its answer's JSON, the refreshed JWT kept. The base is checked
-    first: a JWT is only ever sent to the address it was got from."""
+async def _send(unlock: Unlock, method: str, path: str, body: dict | None = None, write: bool = False,
+                files: dict | None = None) -> httpx.Response:
+    """One native API request with this unlock's JWT - its answer, whatever its status but 401 (`locked`), the
+    refreshed JWT kept on the unlock. The base is checked first: a JWT is only ever sent to the address it was got
+    from. `files` (3.0.1) goes as a multipart form httpx builds."""
     base = _base()
     if unlock.base != base:
         if unlock.key is not None:
@@ -316,7 +357,7 @@ async def _ask(unlock: Unlock, method: str, path: str, body: dict | None = None,
     client = await _native.get(base)
     timeout = httpx.Timeout(WRITE_TIMEOUT_SECONDS if write else TIMEOUT_SECONDS)
     try:
-        response = await client.request(method, path, json=body, timeout=timeout,
+        response = await client.request(method, path, json=body, files=files, timeout=timeout,
                                         headers={AUTH_HEADER: f"Bearer {unlock.jwt}"})
     except NOTHING_SENT as e:
         #? no connection was ever made, so nothing reached Navidrome: a write too is plainly "not answering"
@@ -327,8 +368,7 @@ async def _ask(unlock: Unlock, method: str, path: str, body: dict | None = None,
         raise (_error("timed_out", status=504) if write else _error("unreachable", status=503)) from e
     except httpx.HTTPError as e:
         raise _error("unknown_shape", type(e).__name__) from e
-    status = response.status_code
-    if status == 401:
+    if response.status_code == 401:
         #? the JWT is dead - their password changed (each password write bumps the account's token epoch), or
         #? the account went - and there is no password here to ask for another: locked
         if unlock.key is not None:
@@ -338,6 +378,13 @@ async def _ask(unlock: Unlock, method: str, path: str, body: dict | None = None,
     if refreshed:
         unlock.jwt = refreshed.removeprefix("Bearer ").strip()
     unlock.last_used = _clock()
+    return response
+
+
+async def _ask(unlock: Unlock, method: str, path: str, body: dict | None = None, write: bool = False):
+    """One native API call (_send) - its answer's JSON, or NativeError for any status but 200."""
+    response = await _send(unlock, method, path, body, write)
+    status = response.status_code
     if status == 403:
         raise _error("not_admin", status=403)
     if status == 404:
@@ -405,3 +452,48 @@ async def save_user(unlock: Unlock, navidrome_id: str, record: dict) -> dict:
 async def delete_user(unlock: Unlock, navidrome_id: str) -> None:
     """`DELETE /api/user/{id}`: the account, and in Navidrome everything of it (its plays, stars, playlists...)."""
     await _ask(unlock, "DELETE", f"{USERS_PATH}/{_checked_id(navidrome_id)}", write=True)
+
+
+# ----------------------------------------------------------------- a playlist's picture, and the renewal (3.0.1)
+
+async def keepalive(unlock: Unlock) -> None:
+    """`GET /api/keepalive/keepalive`: nothing but an answer - whose refreshed JWT is the point (JWTRefresher)."""
+    await _ask(unlock, "GET", KEEPALIVE_PATH)
+
+
+async def playlist_has_image(unlock: Unlock, playlist_id: str) -> bool | None:
+    """`GET /api/playlist/{id}`: whether the playlist has a picture of its own (`uploadedImage`, a file name or '') -
+    None from a Navidrome that says nothing of one (older than 0.61)."""
+    found = await _ask(unlock, "GET", f"{PLAYLISTS_PATH}/{_checked_id(playlist_id)}")
+    image = found.get("uploadedImage") if isinstance(found, dict) else None
+    return bool(image) if isinstance(image, str) else None
+
+
+def _image_answer(response: httpx.Response) -> None:
+    """What an image handler answered, as a kind. Navidrome's refusals there are plain words (http.Error,
+    server/nativeapi/image_upload.go), told apart by exactly those words and never passed on: a 404 that isn't its
+    own "not found" is the router's, from a Navidrome with no such path."""
+    status, said = response.status_code, response.text[:200].strip().lower()
+    if status == 200:
+        return
+    kinds = {(403, "artwork upload is disabled"): "upload_off", (403, "not authorized"): "not_owner",
+             (404, "not found"): "not_found", (400, "file too large or invalid form"): "too_large",
+             (400, "invalid image file"): "not_image", (400, "could not determine image type"): "not_image"}
+    kind = kinds.get((status, said)) or {404: "no_images", 413: "too_large"}.get(status)
+    if kind is None:
+        raise _error("image_failed", status)
+    raise _error(kind, status=status)
+
+
+async def set_playlist_image(unlock: Unlock, playlist_id: str, data: bytes, mime: str) -> None:
+    """`POST /api/playlist/{id}/image`: the picture, byte for byte, as the form's one field `image` - under the name
+    and type IMAGE_NAMES has for `mime`, which Navidrome reads past (it decodes the bytes to tell what they are)."""
+    if mime not in IMAGE_NAMES:
+        raise _error("not_image", status=415)
+    _image_answer(await _send(unlock, "POST", f"{PLAYLISTS_PATH}/{_checked_id(playlist_id)}/image", write=True,
+                              files={"image": (IMAGE_NAMES[mime], data, mime)}))
+
+
+async def remove_playlist_image(unlock: Unlock, playlist_id: str) -> None:
+    """`DELETE /api/playlist/{id}/image`: the playlist's own picture gone - it shows its albums' covers again."""
+    _image_answer(await _send(unlock, "DELETE", f"{PLAYLISTS_PATH}/{_checked_id(playlist_id)}/image", write=True))

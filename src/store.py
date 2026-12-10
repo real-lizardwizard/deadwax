@@ -351,6 +351,22 @@ CREATE TABLE IF NOT EXISTS library_membership (
 CREATE INDEX IF NOT EXISTS idx_membership_album ON library_membership(album_id);
 CREATE INDEX IF NOT EXISTS idx_membership_due ON library_membership(state, next_try);
 
+CREATE TABLE IF NOT EXISTS native_keys (
+    -- (3.0.1) Each signed-in person's key to Navidrome's NATIVE API - the JWT one login as them gave at their
+    -- sign-in, which a playlist's picture is set with (src/native_key.py; Subsonic has no upload). `sealed` is it
+    -- with their name, their account's id, whether Navidrome said admin and the address it was got from, ENCRYPTED
+    -- with DEADWAX_SECRET_KEY under a purpose of its own (src/auth.py seal_native_key): for an admin it can manage
+    -- Navidrome's accounts. `updated_at`: when the login that gave it answered (a keep never replaces a later
+    -- login's); `renewed_at`: when it was last used or renewed (each answer's refreshed JWT replaces it). Kept only
+    -- while the person is signed in somewhere - the keep and the last-session drop are each ONE statement against
+    -- `sessions` - and gone when Navidrome refuses it, and with the person (PERSON_TABLES). Its writes overwrite
+    -- what they free (_secure).
+    user        TEXT PRIMARY KEY,
+    sealed      TEXT NOT NULL,
+    updated_at  REAL NOT NULL,
+    renewed_at  REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS user_credentials (
     -- (2.0.0-player.51) Each user's Navidrome login as they last signed in with it - the same sealed
     -- token and salt a session keeps (src/auth.py seal_credential, encrypted with DEADWAX_SECRET_KEY) -
@@ -618,7 +634,7 @@ SESSION_COLUMNS = {
 #? name, which People's removal and Forget clear in one transaction (forget_person), sessions FIRST so
 #? live_credentials can't copy a session's login back in. The value: what of it is a "live" row, counted.
 PERSON_TABLES = ("sessions", "user_credentials", "library_membership", "pins", "user_prefs", "job_requests",
-                 "permissions", "play_queue", "play_history")
+                 "permissions", "play_queue", "play_history", "native_keys")
 
 #? (2.1.14) A play_history row's columns but `user`, in the order they are written - src/play_history.py's
 PLAY_HISTORY_COLUMNS = play_history_rules.COLUMNS
@@ -3452,6 +3468,66 @@ class JobStore:
             return [dict(row) for row in connection.execute(
                 "SELECT * FROM user_credentials WHERE dead_at IS NULL ORDER BY user")]
 
+    # ----- each person's kept key to Navidrome's native API (3.0.1, src/native_key.py; SYNCHRONOUS; they raise)
+
+    def _secure(self) -> sqlite3.Connection:
+        """A connection for native_keys' writes: whatever a delete or a rewrite frees is overwritten with zeros in
+        the database file (SQLite's secure_delete, a setting of the connection), so a dropped key isn't left in a
+        free page. The journal SQLite writes beside the file during the write, and deletes after it, is the
+        filesystem's - docs/configuration.md says so."""
+        connection = self._connect()
+        connection.execute("PRAGMA secure_delete = ON")
+        return connection
+
+    def keep_native_key(self, user: str, sealed: str, got: float, now: float) -> bool:
+        """The key a login as `user` gave at `got` - ONE statement: written only while a session of theirs is live
+        at `now` (a keep that lands after their last sign-out writes nothing), and never over a key a LATER login
+        gave. Whether a row was written."""
+        with self._secure() as connection:
+            return connection.execute(
+                "INSERT INTO native_keys (user, sealed, updated_at, renewed_at) SELECT ?, ?, ?, ? "
+                "WHERE EXISTS (SELECT 1 FROM sessions WHERE user = ? AND expires_at > ?) "
+                "ON CONFLICT(user) DO UPDATE SET sealed = excluded.sealed, updated_at = excluded.updated_at, "
+                "renewed_at = excluded.renewed_at WHERE excluded.updated_at >= native_keys.updated_at",
+                (user, sealed, got, got, user, now)).rowcount > 0
+
+    def native_key(self, user: str) -> dict | None:
+        with self._connect() as connection:
+            row = connection.execute("SELECT * FROM native_keys WHERE user = ?", (user,)).fetchone()
+        return dict(row) if row is not None else None
+
+    def native_keys(self) -> list[dict]:
+        with self._connect() as connection:
+            return [dict(row) for row in connection.execute("SELECT * FROM native_keys ORDER BY renewed_at")]
+
+    def native_key_used(self, user: str, was: str, sealed: str, now: float) -> bool:
+        """`user`'s key was used just now, and `sealed` holds the refreshed one - only while the row is still `was`:
+        a key a newer login gave meanwhile stands."""
+        with self._secure() as connection:
+            return connection.execute("UPDATE native_keys SET sealed = ?, renewed_at = ? WHERE user = ? AND sealed = ?",
+                                      (sealed, now, user, was)).rowcount > 0
+
+    def drop_native_key(self, user: str, sealed: str | None = None) -> bool:
+        """`user`'s key gone - with `sealed`, only if it is still that one. Whether a row went."""
+        with self._secure() as connection:
+            if sealed is None:
+                return connection.execute("DELETE FROM native_keys WHERE user = ?", (user,)).rowcount > 0
+            return connection.execute("DELETE FROM native_keys WHERE user = ? AND sealed = ?",
+                                      (user, sealed)).rowcount > 0
+
+    def drop_native_key_signed_out(self, user: str, now: float) -> bool:
+        """`user`'s key gone if no session of theirs is live at `now` - ONE statement, so a sign-in between a look
+        at the sessions and the delete can't lose the key it has just kept. Whether a row went."""
+        with self._secure() as connection:
+            return connection.execute(
+                "DELETE FROM native_keys WHERE user = ? AND NOT EXISTS "
+                "(SELECT 1 FROM sessions WHERE user = ? AND expires_at > ?)", (user, user, now)).rowcount > 0
+
+    def empty_native_keys(self) -> int:
+        """Every kept key gone (logins off: nobody is signed in as anybody). How many there were."""
+        with self._secure() as connection:
+            return connection.execute("DELETE FROM native_keys").rowcount
+
     # ----- people (2.0.0-player.61, People - src/routes/people.py; SYNCHRONOUS; they raise)
 
     def people_facts(self, now: float | None = None) -> dict[str, dict]:
@@ -3543,14 +3619,15 @@ class JobStore:
         """Whether deadwax keeps anything at all under `user` - People's Create refuses such a name, so a new
         person never inherits someone else's library, pins or permissions."""
         with self._connect() as connection:
+            #? (3.0.1) but a kept key to Navidrome: it is no record of a person, and a stray one refuses nobody
             return any(connection.execute(f"SELECT 1 FROM {table} WHERE user = ? LIMIT 1", (user,)).fetchone()
-                       for table in PERSON_TABLES)
+                       for table in PERSON_TABLES if table != "native_keys")
 
     def forget_person(self, user: str) -> dict[str, int]:
         """
         Everything deadwax keeps under `user`, gone - sessions first (so live_credentials can't copy one's login
         back in), then their kept login, library, pins, Getting albums settings, requests, permissions,
-        (2.0.0-player.64) play queue and (2.1.14) the songs they played - in
+        (2.0.0-player.64) play queue, (2.1.14) the songs they played and (3.0.1) their key to Navidrome - in
         ONE immediate transaction: all of it or none. How many rows of each. Never for a reserved name
         (ValueError): `local` is logins-off's user, and `deadwax` the break-glass admin's. The store's albums,
         the jobs (a download only they wanted carries on and files for nobody) and library_flags' history stay.
@@ -3559,7 +3636,7 @@ class JobStore:
         if not user or user in RESERVED_NAMES:
             raise ValueError(f"'{user}' is a name deadwax keeps for itself - nothing kept for it is forgotten")
         counts: dict[str, int] = {}
-        with self._connect() as connection:
+        with self._secure() as connection:
             connection.execute("BEGIN IMMEDIATE")
             for table in PERSON_TABLES:
                 counts[table] = connection.execute(f"DELETE FROM {table} WHERE user = ?", (user,)).rowcount

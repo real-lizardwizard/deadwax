@@ -167,7 +167,7 @@ Navidrome fact below was read in Navidrome 0.64.2's source (ND), not run.
   their gaps and a speed's chip), the transport still fitting at 1024; 320px from 1280 as before.
 - **Covers**: a playlist's `coverArt` (`pl-<id>_<hash>`, Navidrome's 2x2 of random albums, made in a background
   worker when the songs change - ND `core/artwork/resolve.go`) through the existing `/cover/{id}` route; an empty
-  playlist has none and shows the glyph. No cover upload.
+  playlist has none and shows the glyph. No cover upload (until 3.0.1, on the server alone - "A playlist's picture" below).
 - **Constants** held equal by a test: PLAYLIST_NAME_MAX 200, PLAYLIST_COMMENT_MAX 1000, PLAYLIST_SONGS_MAX 2000.
   No new setting.
 
@@ -306,3 +306,108 @@ getPlaylist works it out. Tests: test_playlists.py - the shape gains `smart`; a 
 until opened, then smart in the list and in its own answer; synced and shared ones never; a blank or stray
 `validUntil` is no smart playlist. The web's `Playlist` type gains `smart` and shows nothing new. Verified against
 the fake and Navidrome's source as read, not a real Navidrome: the real `validUntil` is phone check 84's.
+
+### A playlist's picture (3.0.1)
+
+James asked (7 Dec): "let's also plan for the ability to upload custom playlist and album art", (8 Dec) "iPhone and
+Mac only", and for the playlist half chose **"Navidrome, keep a key"**, told what it costs. This is P2 of that plan
+(`deadwax-plans/custom-art.md` Part 2, way 1): the server's routes. The apps' button is P3, on `ios`; there is no
+web page for it and no function for it in `ui/src/api`. The key itself is written up in notes/logins.md "A key kept
+for each signed-in person (3.0.1)".
+
+**Why Navidrome and not deadwax's own.** A playlist is Navidrome's, shown by every app; a picture kept in deadwax
+would show in deadwax's apps alone. Navidrome 0.61 gave playlists an uploaded image - but only through its NATIVE
+API, which wants a JWT only a password gets. Hence the kept key.
+
+**The routes** (`src/routes/navidrome.py`, users' routes, in ROUTES and the fixed lists):
+
+- `POST /deadwax/navidrome/playlists/{id}/picture` - **the picture is the request's body**, as P1's route takes one
+  (the reader moved to `src/api/picture_body.py read_picture`, shared; `routes/library.py _read_picture` is a thin
+  wrapper with P1's words). A JPEG, a PNG, a WebP or a GIF **by its first bytes** (`src/retag.py picture_type`, which
+  adds GIF87a/GIF89a and RIFF....WEBP to P1's `uploaded_picture_type`; P1's route still takes its two), never by a
+  Content-Type or a name. Capped at `PICTURE_MAX_BYTES` counted as it arrives. Sent to Navidrome byte for byte as a
+  multipart form httpx builds, its one field `image`, under deadwax's own name (`picture.jpg`, `.png`, `.webp`,
+  `.gif`) and the type the bytes say.
+- `POST .../picture/remove` - the playlist's own picture gone; one with none is no error (Navidrome's isn't).
+- `GET .../picture` -> `{"has_picture": true | false | null}`, `Cache-Control: no-store`. A FOURTH native call, because
+  no Subsonic answer says (below). null when deadwax can't tell: no key kept, Navidrome not answering that one
+  question, or one older than 0.61 (its record has no `uploadedImage`).
+- **Order**: no account of one's own refused first (409, nothing read or sent); the body read and judged BEFORE the
+  playlist's lock (a slow phone holds nobody's); then under `_playlist_lock`: the playlist read **as the asker**,
+  `_writable` (GONE / NOT_YOURS / FROM_FILE, the playlist writes' own words), and only then the one native call
+  through the kept key (`src/native_key.py`). Then the playlist read again as the asker.
+- **The answer** of set and remove: the playlist as its own route answers it (`{playlist, songs, hidden}`), plus
+  `has_picture` and **`picture_rev`** (16 hex, new with every change). The rev is there because **the cover id
+  can't be relied on to change** (below): an app keys the picture it shows on `coverArt` AND the rev.
+
+**Refusals**, each its own status:
+
+| what | status | how it is said |
+| --- | --- | --- |
+| logins off / break-glass | 409 | `people.Refused`: `kind: off` / `break_glass` |
+| no key, or Navidrome's 401 with it (the key then dropped) | 409 | `kind: needs_password` - **the apps' mark**: ask for the password once, POST it to `/deadwax/me/navidrome_key`, send the picture again |
+| not there / not yours / from a file | 404 / 403 / 403 | `rules.GONE`, `NOT_YOURS`, `FROM_FILE`, before anything native |
+| empty body / not one of the four / past the cap | 400 / 415 / 413 | plain `detail` |
+| `EnableArtworkUpload` off and not an admin | 403 | `auth.Explained`, the setting in `why` |
+| Navidrome older than 0.61 | 501 | `Explained`, the version in `why` |
+| Navidrome's own size refusal (`MaxImageUploadSize` set lower, a proxy's 413) | 413 | `Explained` |
+| Navidrome can't decode it | 415 | plain |
+| Navidrome's own "not authorized" / "not found" | 403 `NOT_THE_OWNER` / 404 `GONE` | plain |
+| nothing sent (no connection) | 503 | "nothing changed" |
+| **sent and not answered** | 504 | an unknown outcome - "can't tell whether the picture changed", never "nothing changed" |
+| anything else (a 500 from the save) | 502 | `Explained`, the status in `why`; **never Navidrome's own words** |
+| deadwax's database unreadable | 503 | `auth.no_database()` |
+
+**The key route's own answers, for the apps** (`POST /deadwax/me/navidrome_key`, notes/logins.md): `{"kept": true}`
+when a key is kept (this login's, or a later login's already there); 409 `not_your_password` (counted in the sign-in throttle); **429 `held_off` with
+`Retry-After`** when half of deadwax's login budget is already taken - a login for a key never takes the other half
+- so wait those seconds and send the password again; 429 `busy` past five asks a minute; 503 `unreachable`; 500
+`not_kept` when Navidrome took the password and no key is kept (try again); 401 when the session itself ended.
+
+**The same-origin guard** covers all three writes with nothing added: `SameOriginWrites` (src/api/same_origin.py)
+is plain ASGI middleware in front of every non-GET, whatever its path. An app sends no Origin and passes.
+
+**Navidrome's facts, each read from its source** (raw files at tags v0.65.0 - the newest release, 29 Nov 2026 - and
+v0.61.0; a few at 0.60.3, 0.61.1, 0.61.2, 0.62.0, 0.63.0, 0.64.2). **None was watched against a real Navidrome.**
+
+- `server/nativeapi/native_api.go addPlaylistRoute`: `POST` and `DELETE /api/playlist/{id}/image`, at 0.61.0 and
+  0.65.0; absent at 0.60.3. Inside the group behind `server.Authenticator` and `JWTRefresher`.
+- `server/nativeapi/image_upload.go handleImageUpload`, in its order: 403 "artwork upload is disabled"
+  (`!EnableArtworkUpload && !user.IsAdmin`); `http.MaxBytesReader` over the WHOLE body, then `ParseMultipartForm` -
+  400 "file too large or invalid form"; `FormFile("image")` - 400 "missing image file"; `image.DecodeConfig` with
+  gif, jpeg, png and golang.org/x/image/webp registered - 400 "invalid image file"; the extension from the DECODED
+  format (the file name only a fallback); the save's `ErrNotAuthorized` 403 "not authorized", `ErrNotFound` 404 "not
+  found", else 500 with Go's error text; `{"status":"ok"}`. **Every refusal is plain text (`http.Error`), not JSON** -
+  so `navidrome_admin._image_answer` tells them apart by those exact words and passes none on.
+- **The size bound differs from the brief's "10 MB"**: 0.61.0 and 0.61.1 `maxImageSize = 10 << 20` (10,485,760);
+  from 0.61.2 `MaxImageUploadSize`, default "10MB" read by go-humanize as 10,000,000 - and on the whole form, not the
+  picture. So `PICTURE_MAX_BYTES = 10_000_000 - 1024`: the form's own lines are some 200 bytes
+  (test_the_cap_is_under_ten_megabytes... sends one of exactly the cap through httpx and holds the form to 10,000,000).
+- `conf/configuration.go`: `EnableArtworkUpload` default true; `SessionTimeout` default 48 h.
+- `core/playlists/playlists.go SetImage` / `RemoveImage` -> `checkWritable`: the playlist as the user may see it
+  (else `ErrNotFound`), then the owner **or an admin**. **Smart and file-synced playlists are NOT excluded** - so
+  deadwax is stricter twice over, by choice: `_writable` refuses a from-file playlist (the app's Edit, where the
+  button lives, isn't offered for one) and an admin changing somebody else's. Either can be loosened.
+- **A 404 from an older Navidrome**: no custom NotFound in server/server.go or nativeapi, so the unmatched path
+  answers chi's "404 page not found" (after the Authenticator), where the handler's own is "not found". That is how
+  `no_images` (501) is told from `not_found` (404).
+- **Subsonic says nothing of an uploaded picture** (`server/subsonic/responses/responses.go`: readonly and validUntil
+  alone) - hence the fourth call, `GET /api/playlist/{id}`, for `uploadedImage` (`model/playlist.go`, no omitempty:
+  "" for none; absent before 0.61).
+- **The cover id** (`model/artwork_id.go`, `model/playlist.go CoverArtID`): 0.61.0-0.63.0 `pl-<id>_<hex of UpdatedAt
+  in seconds>` - new with each set or remove, to the second; 0.64.2 and 0.65.0 `pl-<id>_<ImageHash>`, the hash read
+  from `item_artwork` as the playlist is queried (`persistence/artwork_hydration.go`), which `SetImage`'s
+  `EnqueueArtwork` clears and a background worker fills again (`core/artwork/housekeeping.go`) - so the playlist
+  read back right after a change may answer the hashless `pl-<id>`. Hence `picture_rev`.
+
+**Tests**: tests/test_playlist_pictures.py (53) on `pics` - the player's fixture with
+tests/navidrome_native_fake.py's `FakeNavidromePictures` beside it over the same playlists, each answer shaped from
+the source above. The fixed lists moved by intent: `test_there_is_no_general_proxy` and its twin in
+test_turntable_disc_art.py, ROUTES, the player walk (its Navidrome has no native API, so the two writes answer 409
+there - KEYLESS says so), `test_the_native_api_is_a_fixed_list`. Forty deliberate breakages, each failing a test.
+
+**Not verified**: anything against a real Navidrome - above all what Go's decoders make of a picture whose first
+bytes are right and whose rest isn't, what `getCoverArt` serves for the hashless id in the moment after a change,
+whether a rescan keeps a file-synced playlist's `uploadedImage` (moot while FROM_FILE refuses), and what httpx
+raises when Navidrome closes the connection part-way through a large upload (mapped as any transport error: 504
+for a write).

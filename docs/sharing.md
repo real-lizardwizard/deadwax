@@ -302,6 +302,10 @@ admin's job, give it under their **Permissions** instead ([below](#admins-permis
   A few tries a minute at most; three wrong current passwords hold the name off for the rest of the minute,
   as at the sign-in. If Navidrome is set not to let people change their own details (`EnableUserEditing`
   off - it's on unless someone turned it off), it says so, and an admin can reset it for you in People.
+- **What deadwax keeps while you're signed in**: beside your sign-in, a key Navidrome gives for changing
+  [your playlists' pictures](player.md#playlists) - kept encrypted, used for that alone, and deleted when
+  you sign out of your last device, when your password changes or is reset, and when you're removed.
+  [Configuration](configuration.md#logins-environment-only) has the whole of it.
 - **A forgotten password**: in People, **Reset password…** on their row - the new one typed twice. They
   are signed out of deadwax on every device at once, and sign in with the new password; their other
   music apps need it too. Their library stays. (You can't reset your own there - change it in

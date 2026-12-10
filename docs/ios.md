@@ -86,6 +86,12 @@ someone who can **Edit albums**. The server takes one from 2.1.81; the apps' but
 [The library's guide](library.md#a-picture-of-your-own) says what it takes and what it does. Nothing changes for
 the web app, which doesn't offer it.
 
+deadwax 3.0.1 adds the routes the apps will set **a playlist's picture** with: a JPEG, a PNG, a WebP or a GIF
+under 10 MB on a playlist of yours, kept in Navidrome (0.61 or later) so every app that shows the playlist shows
+it, and taken away again. It needs logins on, and may ask for your password once. The server takes one from
+3.0.1; the apps' button comes in a later build of each. [The player's guide](player.md#playlists) says what it
+takes. Nothing changes for the web app, which doesn't offer it.
+
 ## What you need
 
 - **A Mac with Xcode.** Xcode 16 or later opens the project. An iPhone on iOS 27 needs **Xcode 27**,

@@ -288,6 +288,14 @@ def test_there_is_no_general_proxy():
     asker with the id alone, bounded, and deadwax's own shape of what it answers (src/lyrics.py song_lyrics());
     nothing else the page sends is passed on - see test_navidrome_lyrics.py.
 
+    `/playlists/{playlist_id}/picture` (GET and POST) and its `/remove` joined it in 3.0.1, deliberately: a picture
+    of your own on a playlist of yours. Not Subsonic calls at all but three of Navidrome's NATIVE ones, each fixed
+    (src/api/navidrome_admin.py - its own fixed list, test_people.py), asked with the key deadwax keeps for the
+    signed-in person (src/native_key.py) after the playlist is read as the asker and found theirs, as every playlist
+    write. The id is the bounded path parameter, held to a pattern before it is part of an address; the picture is
+    the request's body, capped and told by its first bytes; no name or type the app sends is passed on - see
+    test_playlist_pictures.py.
+
     (2.0.13) Not a route here, on purpose: the artist and album descriptions (src/routes/describe.py) are deadwax's
     own answers, which ask getArtistInfo2 / getAlbumInfo2 as the asker with the id alone - see test_describe.py
     and test_player_as_you.py.
@@ -298,7 +306,8 @@ def test_there_is_no_general_proxy():
         "/album_index", "/albums", "/albums/{album_id}", "/artists", "/artists/{artist_id}", "/cover/{cover_id}",
         "/level/album/{album_id}", "/level/{song_id}", "/loudness/album/{album_id}", "/lyrics/{song_id}", "/playlists",
         "/playlists", "/playlists/{playlist_id}", "/playlists/{playlist_id}/add",
-        "/playlists/{playlist_id}/delete", "/playlists/{playlist_id}/edit", "/queue", "/queue", "/queue/at",
+        "/playlists/{playlist_id}/delete", "/playlists/{playlist_id}/edit", "/playlists/{playlist_id}/picture",
+            "/playlists/{playlist_id}/picture", "/playlists/{playlist_id}/picture/remove", "/queue", "/queue", "/queue/at",
         "/scrobble/{song_id}", "/scrub/{song_id}", "/search", "/shuffle", "/shuffle/{token}", "/songs/{song_id}",
         "/status", "/stream/{song_id}",
     ]

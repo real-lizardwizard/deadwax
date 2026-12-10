@@ -244,6 +244,55 @@ def unseal_credential(sealed: str) -> tuple[str, str, str] | None:
         return None
 
 
+def seal_native_key(unlock: navidrome_admin.Unlock) -> str:
+    """(3.0.1) What the database keeps of a person's key to Navidrome's native API (store.py native_keys): their
+    name, the JWT, their account's id, whether Navidrome said admin, and the address it was got from - encrypted
+    under a purpose of its own, so the Fernet that opens a kept login never opens this."""
+    return _fernet("navidrome native key").encrypt(json.dumps(
+        {"u": unlock.user, "j": unlock.jwt, "i": unlock.navidrome_id, "a": unlock.admin, "b": unlock.base}
+    ).encode()).decode("ascii")
+
+
+def unseal_native_key(sealed: str) -> navidrome_admin.Unlock | None:
+    """The key back out, as an unlock nothing holds - None when it won't open (another key) or isn't one."""
+    try:
+        held = json.loads(_fernet("navidrome native key").decrypt(sealed.encode("ascii")))
+        return navidrome_admin.Unlock(None, str(held["u"]), str(held["i"]), held["a"] is True, str(held["j"]),
+                                      str(held["b"]), 0.0)
+    except (InvalidToken, ValueError, KeyError, TypeError, UnicodeError):
+        return None
+
+
+def keep_native_key(store, unlock: navidrome_admin.Unlock, now: float | None = None) -> bool:
+    """(3.0.1) The key a login as this person just gave, kept sealed - at a sign-in, You's ask for one, a change of
+    their own password. In place of any an earlier login gave, never a later one's; and only while a session of
+    theirs is live (store.keep_native_key, one statement), so a keep that lands after People removed them or they
+    signed out everywhere writes nothing. SYNCHRONOUS and best effort: whether a row was WRITTEN; a failure is logged
+    (never the key) and refuses nothing."""
+    now = time.time() if now is None else now
+    try:
+        return store.keep_native_key(unlock.user, seal_native_key(unlock), unlock.got or now, now)
+    except Exception as e:
+        logger.error(f"could not keep {unlock.user}'s key to Navidrome ({type(e).__name__}) - a playlist's picture "
+                     f"asks for their password once")
+        return False
+
+
+def drop_native_key(store, user: str, why: str, sealed: str | None = None, signed_out: bool = False) -> bool:
+    """(3.0.1) `user`'s kept key gone, `why` said in the log - with `sealed`, only if the row is still that one (a
+    newer login's stands); with `signed_out`, only if no session of theirs is live, decided by the delete itself.
+    SYNCHRONOUS and best effort: whether a row went."""
+    try:
+        dropped = (store.drop_native_key_signed_out(user, time.time()) if signed_out
+                   else store.drop_native_key(user, sealed))
+    except Exception as e:
+        logger.warning(f"could not drop {user}'s key to Navidrome ({type(e).__name__}: {e})")
+        return False
+    if dropped:
+        logger.info(f"dropped {user}'s key to Navidrome: {why}", extra={"frontend": True})
+    return dropped
+
+
 def subsonic_token(password: str, salt: str) -> str:
     """Subsonic's token: md5(password + salt), as every Subsonic client makes it (src/api/navidrome_endpoint.py)."""
     return hashlib.md5((password + salt).encode("utf-8")).hexdigest()
@@ -504,11 +553,13 @@ def end_user_sessions(store, user: str, reason: str) -> int:
     """
     (2.0.0-player.61) End every session of `user` at once - in memory first, then the database - with
     `reason` told to the next request of each (People's reset: PASSWORD_RESET). How many sessions there
-    were. SYNCHRONOUS; raises on a database error (the sessions are ended in memory by then).
+    were. SYNCHRONOUS; raises on a database error (the sessions are ended in memory by then). (3.0.1) Their
+    kept key to Navidrome goes with them: nobody is signed in as them any more.
     """
     keys = store.session_keys(user)
     ended = end_held_sessions(user, keys, reason)
     store.delete_user_sessions(user)
+    drop_native_key(store, user, "every session of theirs was ended")
     return ended
 
 
@@ -1191,8 +1242,9 @@ async def sign_in(store, typed: str, password: str, address: str | None = None) 
     `adminRole` is the role: kept on the session, and every other session of theirs brought into line.
     A Navidrome admin's first sign-in takes over what `local` saved while logins were off (adopt_local)
     - for every admin who signs in, which after the first finds nothing left to take. And someone an
-    admin gave a permission to has their Navidrome account's id read once (_account_id), so the grant is
-    honoured only for the account it was given to.
+    admin gave a permission to has their Navidrome account's id read once (_native_login), so the grant is
+    honoured only for the account it was given to. (3.0.1) That one login is made for everyone now, and its JWT
+    kept as their key to Navidrome's native API (_native_login, keep_native_key) - never for break-glass.
     """
     name = typed.strip().lower()
     #? (2.0.0-player.65, the 2.0.0 release review) the break-glass name is public, so counted per name alone anyone's
@@ -1256,8 +1308,9 @@ async def sign_in(store, typed: str, password: str, address: str | None = None) 
         #? sealed once: the session keeps it, and (2.0.0-player.51) so does the user - the same string, so
         #? the re-check refusing this session's login knows it is the user's latest one dying
         sealed = seal_credential(typed.strip(), token, salt)
-        #? (2.0.0-player.61) the Navidrome account's id, only for someone an admin gave a permission to
-        navidrome_id = await _account_id(store, user, typed.strip(), password)
+        #? (2.0.0-player.61) the Navidrome account's id, only for someone an admin gave a permission to - and
+        #? (3.0.1) from the same one login, everyone's key to Navidrome's native API
+        navidrome_id, native = await _native_login(store, user, typed.strip(), password)
         try:
             await asyncio.to_thread(store.create_session, id_hash(raw), user, sealed, now, now + SESSION_IDLE_SECONDS,
                                     admin, navidrome_id)
@@ -1272,6 +1325,9 @@ async def sign_in(store, typed: str, password: str, address: str | None = None) 
         #? in the thread pool, as every write here is: SQLite waiting on another writer's lock must not
         #? hold the event loop - and every request and stream with it (review)
         await asyncio.to_thread(_keep_for_library, store, user, sealed, now)
+        #? (3.0.1) kept once the session is: a key is only ever on disk for someone signed in
+        if native is not None:
+            await asyncio.to_thread(keep_native_key, store, native, now)
 
         #? (2.0.0-player.61) a Navidrome admin, as getUser has just said - the first one takes over what
         #? `local` saved, and the store goes into their library once ever
@@ -1287,38 +1343,52 @@ async def sign_in(store, typed: str, password: str, address: str | None = None) 
         return user, raw, COOKIE_MAX_AGE, admin
 
 
-async def _account_id(store, user: str, typed: str, password: str) -> str | None:
+async def _native_login(store, user: str, typed: str, password: str) -> tuple[str | None, navidrome_admin.Unlock | None]:
     """
-    (2.0.0-player.61) The Navidrome account's id for `user`, read once at a sign-in - only when an admin
-    has given them a permission (a grant row, src/permissions.py), whose rows hold the id of the account
-    they were given to. One `/auth/login` as them, through deadwax's own login gate
-    (src/api/navidrome_admin.py) - the password is in hand and getUser has just taken it - its JWT thrown
-    away. Another id than the grants': the account was removed and made again, so the grants are dropped
-    (logged). Anything that stops the ask - the gate full, Navidrome's 429, unreachable - leaves the id
-    unread: their grants are then not honoured on this session (fail closed), never the sign-in refused.
+    One `/auth/login` as `user` at their sign-in, through deadwax's own login gate (src/api/navidrome_admin.py) -
+    the password is in hand and getUser has just taken it - serving two things, never two logins:
+
+    (2.0.0-player.61) the Navidrome account's id, only for someone an admin has given a permission (a grant row,
+    src/permissions.py), whose rows hold the id of the account they were given to. Another id than the grants': the
+    account was removed and made again, so the grants are dropped (logged). The id unread - the login stopped, or
+    the grants unreadable - their grants are not honoured on this session (fail closed).
+
+    (3.0.1) and, for everyone, the login itself: its JWT is their key to Navidrome's native API, which the caller
+    keeps (keep_native_key). Anything that stops the ask - the gate full, Navidrome's 429, unreachable, a shape it
+    doesn't know - leaves (None, None): no id, no key, and never the sign-in refused. For someone with no grant the
+    login is made ONLY for the key, so it takes a slot of the gate only while KEY_ONLY_SPARE would be left after it
+    (People's unlock and a grant holder's sign-in keep their room) and gets KEY_ONLY_SECONDS, never holding the
+    sign-in up; a grant holder's is asked exactly as before. Grants unreadable: asked as a grant holder's.
     """
     try:
-        if not await asyncio.to_thread(permissions.has_grants, store, user):
-            return None
+        granted = await asyncio.to_thread(permissions.has_grants, store, user)
     except Exception as e:
         logger.error(f"could not tell whether an admin gave {user} any permission ({type(e).__name__}: {e})")
-        return None
+        granted = None
     try:
-        found = await navidrome_admin.login(typed, password, expect=user)
+        if granted is False:
+            found = await navidrome_admin.login(typed, password, expect=user, key_only=True, quick=True)
+        else:
+            found = await navidrome_admin.login(typed, password, expect=user)
     except navidrome_admin.NativeError as e:
-        logger.warning(f"could not read {user}'s Navidrome account as they signed in ({e.kind}), so the permissions "
-                       f"an admin gave them are off until they sign in again", extra={"frontend": True})
-        return None
+        if granted:
+            logger.warning(f"could not read {user}'s Navidrome account as they signed in ({e.kind}), so the "
+                           f"permissions an admin gave them are off until they sign in again", extra={"frontend": True})
+        logger.info(f"no key to Navidrome kept for {user} at this sign-in ({e.kind}) - changing a playlist's picture "
+                    f"asks for their password once")
+        return None, None
+    if not granted:
+        return None, found
     navidrome_id = found.navidrome_id
     try:
         dropped = await asyncio.to_thread(permissions.drop_other_accounts, store, user, navidrome_id)
     except Exception as e:
         logger.error(f"could not check {user}'s permissions against their account ({type(e).__name__}: {e})")
-        return None
+        return None, found
     if dropped:
         logger.warning(f"{user}'s account isn't the one those permissions were given to - it was removed and made "
                        f"again - so deadwax dropped them ({dropped})", extra={"frontend": True})
-    return navidrome_id
+    return navidrome_id, found
 
 
 def _keep_for_library(store, user: str, sealed: str, now: float) -> None:
@@ -1362,7 +1432,8 @@ def _seed_library(store, user: str) -> None:
 
 def sign_out(store, raw: str | None) -> None:
     """End the session this cookie names, if it names one: from the database and memory, or - for a
-    break-glass cookie - remembered as signed out. SYNCHRONOUS; raises on a database error."""
+    break-glass cookie - remembered as signed out. SYNCHRONOUS; raises on a database error. (3.0.1) Their
+    last session ending takes their kept key to Navidrome with it."""
     if not raw:
         return
     if raw.startswith("b."):
@@ -1371,7 +1442,17 @@ def sign_out(store, raw: str | None) -> None:
     key = id_hash(raw)
     _note_ended(key, SIGNED_OUT)
     if store is not None and getattr(store, "available", False):
+        try:
+            row = store.session(key)
+        except Exception:
+            row = None
         store.delete_session(key)
+        #? (3.0.1) with no session of theirs left their key to Navidrome goes too - it has no use while nobody is
+        #? signed in as them, and for an admin it can manage accounts. A device still signed in keeps it: the delete
+        #? itself looks at the sessions, so a sign-in meanwhile keeps the key it has just kept. Best effort - the
+        #? renewal's pass (src/native_key.py) drops what this misses, as it does for a session that ran out
+        if row is not None:
+            drop_native_key(store, row["user"], "they signed out of their last device", signed_out=True)
 
 
 # ===== the re-check =================================================================================

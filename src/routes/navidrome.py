@@ -29,16 +29,19 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from starlette.background import BackgroundTask
 
-from src import index_keep, library_ledger, lyrics, player_cache
+from src import auth, index_keep, library_ledger, lyrics, native_key, player_cache
 from src import play_queue as queue_rules
 from src import playlists as playlist_rules
 from src.api.json_etag import answer_packed, json_with_etag, pack
+from src.api.picture_body import read_picture
 from src.api.navidrome_endpoint import (CLIENT_NAME, NOT_CONFIGURED, NavidromeError, SignedOut, UserClient, asks_as_shared,
                                         client_for)
 from src.config import Config
 from src.logger import logger
 from src.auth import Explained
+from src.retag import picture_type
 from src.routes.download import ClientGone, unless_abandoned
+from src.routes.people import Refused
 from src.users import current_user
 
 router = APIRouter()
@@ -1546,6 +1549,156 @@ async def delete_playlist(playlist_id: PlaylistIdPath, request: Request):
         _writable(found, asked_as(client))
         await _write(client, "deletePlaylist", {"id": playlist_id})
         return {"deleted": True}
+
+
+# ---------------------------------------------------------------- a playlist's picture (3.0.1)
+#
+# A picture of your own on a playlist of yours, kept IN NAVIDROME (so every app that shows playlists shows it), set
+# through its native API with the key deadwax keeps for each signed-in person (src/native_key.py) - Subsonic has no
+# upload. Three routes, their order every playlist write's: the body judged, then - under the playlist's lock - the
+# playlist read AS THE ASKER and found theirs to change (_writable, the same refusals in the same words), and only
+# then the one native call. Nothing the app sends becomes a path, a method or a file name: the id is the checked path
+# parameter, the type what the first bytes say. notes/playlists.md "A playlist's picture".
+
+#? deadwax's cap, counted as the picture arrives: Navidrome's default bound (MaxImageUploadSize, "10MB" = 10,000,000
+#? bytes since 0.61.2; 10 MiB at 0.61.0) is on the WHOLE form it is sent in, so the picture gets that less the form's
+#? own lines (some 200 bytes - tests/test_playlist_pictures.py holds httpx's to the room)
+PICTURE_MAX_BYTES = 10_000_000 - 1024
+PICTURE_TOO_LARGE = "That picture is too large - a playlist's picture has to be under 10 MB."
+PICTURE_EMPTY = "No picture arrived - send the picture as the request's body."
+PICTURE_NOT_ONE = "That isn't a JPEG, a PNG, a WebP or a GIF, the four kinds of picture a playlist takes."
+PICTURE_LOGINS_OFF = ("Logins are off, so there is no Navidrome account of your own to change a playlist's picture "
+                      "as - set it in Navidrome.")
+PICTURE_BREAK_GLASS = ("The break-glass sign-in has no Navidrome account, so it can't change a playlist's picture - "
+                       "set it in Navidrome.")
+#? the mark the apps act on - `kind: needs_password`: ask for the password once, POST it to /deadwax/me/navidrome_key,
+#? send the picture again
+PICTURE_NEEDS_PASSWORD = "Type your password once more, and deadwax can change this playlist's picture."
+PICTURE_UPLOAD_OFF = "Navidrome is set to let only its admins change pictures."
+PICTURE_UPLOAD_OFF_WHY = "EnableArtworkUpload is off in Navidrome - turn it on to let everyone set a playlist's picture."
+PICTURE_TOO_OLD = "This Navidrome is too old to keep a playlist's picture."
+PICTURE_TOO_OLD_WHY = "Navidrome has no address for a playlist's picture - it needs Navidrome 0.61 or later."
+PICTURE_TOO_LARGE_THERE = "Navidrome says that picture is too large for it."
+PICTURE_TOO_LARGE_WHY = ("Navidrome's MaxImageUploadSize is set under 10 MB, or a proxy in front of Navidrome takes "
+                         "less.")
+PICTURE_UNREADABLE = "Navidrome couldn't read that picture - it may be damaged. Try another, or save it again as a JPEG."
+PICTURE_UNREACHABLE = "Navidrome isn't answering, so the picture can't be changed right now - nothing changed."
+PICTURE_TIMED_OUT = ("Navidrome didn't answer in time, so deadwax can't tell whether the picture changed - look at "
+                     "the playlist, and try again if it didn't.")
+PICTURE_UNKNOWN = "Navidrome answered in a way deadwax doesn't know, so it can't tell whether the picture changed."
+
+
+def _own_account(request: Request) -> str:
+    """Who the asker is in Navidrome, as themselves - or 409 in words: logins off and the break-glass sign-in have
+    no Navidrome account of their own to do it as (nothing is read or sent)."""
+    if not Config.logins_on():
+        raise Refused(409, PICTURE_LOGINS_OFF, "off")
+    login = getattr(request.state, auth.LOGIN_STATE, None)
+    if not isinstance(login, auth.PlayerLogin):
+        raise Refused(409, PICTURE_BREAK_GLASS, "break_glass")
+    return login.user
+
+
+def _picture_fail(error: Exception) -> Exception:
+    """What stopped a picture call, as this route's refusal - each its own status, and never Navidrome's words."""
+    if isinstance(error, native_key.NeedsPassword):
+        return Refused(409, PICTURE_NEEDS_PASSWORD, "needs_password")
+    if isinstance(error, native_key.NoDatabase):
+        return auth.no_database()
+    kind = getattr(error, "kind", None)
+    if kind == "upload_off":
+        return Explained(403, PICTURE_UPLOAD_OFF, PICTURE_UPLOAD_OFF_WHY)
+    if kind == "not_owner":
+        return HTTPException(status_code=403, detail=playlist_rules.NOT_THE_OWNER)
+    if kind == "not_found":
+        return HTTPException(status_code=404, detail=playlist_rules.GONE)
+    if kind == "no_images":
+        return Explained(501, PICTURE_TOO_OLD, PICTURE_TOO_OLD_WHY)
+    if kind == "too_large":
+        return Explained(413, PICTURE_TOO_LARGE_THERE, PICTURE_TOO_LARGE_WHY)
+    if kind == "not_image":
+        return HTTPException(status_code=415, detail=PICTURE_UNREADABLE)
+    if kind == "unreachable":
+        return HTTPException(status_code=503, detail=PICTURE_UNREACHABLE)
+    if kind == "timed_out":
+        #? sent, and then no answer: it may have landed - never "nothing changed"
+        return HTTPException(status_code=504, detail=PICTURE_TIMED_OUT)
+    return Explained(502, PICTURE_UNKNOWN, str(error))
+
+
+async def _change_picture(request: Request, playlist_id: str, change, has: bool) -> dict:
+    """One change to a playlist's picture, as every playlist write goes: under its lock, read as the asker and found
+    theirs to change, then `change(store, user)` - the one native call. Answers the playlist as it now reads, with
+    `has_picture` and `picture_rev`: Navidrome's cover id for it may not have changed yet (0.64 and later name it by
+    a hash made behind the answer; 0.61-0.63 by the second), so `picture_rev`, new with every change, is what an app
+    keys the picture it shows on."""
+    user = _own_account(request)
+    store = request.app.state.store
+    async with _playlist_lock(playlist_id):
+        client = client_for(request)
+        asker = asked_as(client)
+        _writable(await _read_playlist(client, playlist_id), asker)
+        try:
+            await change(store, user)
+        except (native_key.NeedsPassword, native_key.NoDatabase, native_key.NativeError) as e:
+            raise _picture_fail(e) from None
+        try:
+            found, counter = await _read_with_counter(client, playlist_id)
+        except HTTPException as e:
+            if e.status_code == 404 or isinstance(e, Explained):
+                raise
+            raise Explained(502, playlist_rules.SAVED_UNREAD, str(e.detail))
+        return {**_answer(found, counter, asker), "has_picture": has, "picture_rev": secrets.token_hex(8)}
+
+
+@router.post("/playlists/{playlist_id}/picture")
+async def set_playlist_picture(playlist_id: PlaylistIdPath, request: Request):
+    """
+    A picture of your own on a playlist of yours. The request's BODY is the picture, as it is - a JPEG, a PNG, a WebP
+    or a GIF by its first bytes (never by a Content-Type or a name sent with it), under PICTURE_MAX_BYTES counted as
+    it arrives - passed to Navidrome byte for byte. Judged before the playlist's lock is taken, so a slow phone holds
+    nobody's.
+    """
+    _own_account(request)
+    data = await read_picture(request, PICTURE_MAX_BYTES, PICTURE_TOO_LARGE)
+    if not data:
+        raise HTTPException(status_code=400, detail=PICTURE_EMPTY)
+    mime = picture_type(data)
+    if mime is None:
+        raise HTTPException(status_code=415, detail=PICTURE_NOT_ONE)
+    return await _change_picture(
+        request, playlist_id, lambda store, user: native_key.set_picture(store, user, playlist_id, data, mime), True)
+
+
+@router.post("/playlists/{playlist_id}/picture/remove")
+async def remove_playlist_picture(playlist_id: PlaylistIdPath, request: Request):
+    """The playlist's own picture taken away - it shows its albums' covers again. One with none is no error."""
+    return await _change_picture(
+        request, playlist_id, lambda store, user: native_key.remove_picture(store, user, playlist_id), False)
+
+
+@router.get("/playlists/{playlist_id}/picture")
+async def playlist_picture(playlist_id: PlaylistIdPath, request: Request):
+    """
+    Whether a playlist of yours has a picture of its own: {"has_picture": true | false | null} - asked as the app's
+    Edit opens, since nothing Subsonic answers says. null when deadwax can't tell: no key kept for you (the change
+    itself then asks for your password), Navidrome not answering that one question, or older than 0.61.
+    """
+    user = _own_account(request)
+    client = client_for(request)
+    _writable(await _read_playlist(client, playlist_id), asked_as(client))
+    try:
+        has = await native_key.has_picture(request.app.state.store, user, playlist_id)
+    except native_key.NeedsPassword:
+        has = None
+    except native_key.NoDatabase as e:
+        raise _picture_fail(e) from None
+    except native_key.NativeError as e:
+        if e.kind == "not_found":
+            raise HTTPException(status_code=404, detail=playlist_rules.GONE) from None
+        logger.info(f"could not ask Navidrome whether a playlist has a picture of its own ({e.kind})")
+        has = None
+    return JSONResponse({"has_picture": has}, headers={"Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------- resume what was playing (2.0.0-player.64)

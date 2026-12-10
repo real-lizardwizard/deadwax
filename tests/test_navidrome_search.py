@@ -243,10 +243,14 @@ def test_every_navidrome_route_asks_through_client_for(upstream, client, monkeyp
     #? as the stream's wrap=mp4 does - one MP4 serves every phone - or since 2.0.0-player.23 from ranges
     #? of the FLAC read for it, so like that path it asks Navidrome through the cache's own client, and
     #? step 6 checks a user's access at the route. And /shuffle/{token} (2.0.0-player.57) asks Navidrome nothing: it
-    #? pages deadwax's own order of what /shuffle read through the seam
-    assert {"/scrub/{song_id}", "/shuffle/{token}"} <= {route.path for route in navidrome_routes.router.routes}
-    #? (2.1.5: 25, with /lyrics/{song_id})
-    assert len({route.path for route in navidrome_routes.router.routes}) == 25
+    #? pages deadwax's own order of what /shuffle read through the seam. And (3.0.1) a playlist's picture -
+    #? /playlists/{playlist_id}/picture and .../picture/remove - is not walked here either: with logins off, as they
+    #? are in this walk, both answer their 409 before anything is asked. They read the playlist through the seam as its
+    #? owner once someone is signed in, which tests/test_player_as_you.py holds (its WALK, and getPlaylist asked as ethan)
+    pictures = {"/playlists/{playlist_id}/picture", "/playlists/{playlist_id}/picture/remove"}
+    assert {"/scrub/{song_id}", "/shuffle/{token}"} | pictures <= {route.path for route in navidrome_routes.router.routes}
+    #? (2.1.5: 25, with /lyrics/{song_id}; 3.0.1: 27, with the picture's two)
+    assert len({route.path for route in navidrome_routes.router.routes}) == 27
 
 
 def test_the_turntables_internal_call_asks_through_client_for(monkeypatch, tmp_path, configured):

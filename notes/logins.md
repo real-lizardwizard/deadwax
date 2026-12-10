@@ -1846,3 +1846,128 @@ Needs a look, the admin's queue, which is Look after the library's call, not an 
   after the library) to "fix it, or to mark it fine as it is" - neither of which they can, right above NEEDS_EDIT
   saying so (since 2.0.0-player.61). Without Edit albums it now says `NEEDS_LOOK_LINE_NO_EDIT`: "Open one to see what
   it has, or to delete it." (needslook.sim.cjs).
+
+### A key kept for each signed-in person (3.0.1)
+
+For a playlist's picture (notes/playlists.md "A playlist's picture (3.0.1)"; `deadwax-plans/custom-art.md` Part 2).
+Navidrome's native API sets one, and it takes a JWT only a password gets; deadwax keeps no password. James chose
+(8 Dec 2026) **"Navidrome, keep a key"**, told its cost: **for an admin, the kept key can manage Navidrome's
+accounts.** Everything here follows from keeping it no longer and using it no wider than the picture needs.
+
+- **Made at sign-in, from ONE login.** `auth._native_login` (was `_account_id`): the single `/auth/login` a sign-in
+  made only for someone with a grant is now made for everyone who signs in through Navidrome, through the same gate,
+  and serves both - the account's id for the grants, exactly as before (only for someone with a grant row; another
+  id drops them; unread, the grants are off for the session: fail closed), and the JWT. Never two logins. Not for
+  break-glass (it returns before), not with logins off. Whatever stops the login - the gate full, Navidrome's 429,
+  unreachable, another account's answer, an unknown shape - leaves no key, and the sign-in stands. For someone with
+  NO grant the login is made only for the key, so it is a **key-only** one (below): half the gate at most, and 3 s
+  at most, never holding the sign-in up. A grant holder's - and one whose grants couldn't be read - is asked exactly
+  as before.
+- **Kept sealed, per person**: table `native_keys` (`user` PK, `sealed`, `updated_at` - when the login that gave
+  it answered, `Unlock.got` - and `renewed_at`), in `PERSON_TABLES` (so `forget_person` takes it) but **not counted by
+  `keeps_anything`**: a key is no record of a person, and a stray row must never refuse People's Create. Sealed by `auth.seal_native_key` with `_fernet("navidrome native key")` - a purpose of its own, so
+  neither Fernet opens the other's token (tested at the Fernet, not only by shape). Inside: the name, the JWT, the
+  account's id, whether Navidrome said admin, and **the base address it was got from**.
+- **Used for exactly this** (`src/native_key.py`, the one new importer of `navidrome_admin` and the one reader of a
+  kept key): `set_picture`, `remove_picture`, `has_picture`, and the renewal. It is opened into an `Unlock` with
+  `key=None` for one call and never put in `_unlocked`; People and Change password go on asking for the password
+  (a test holds People locked for an admin with a key).
+- **Only ever sent where it was got**: `native_key._opened` drops it unsent when `NAVIDROME_URL` is another address
+  (and says so in the log), and `navidrome_admin._send` - `_ask`'s body, now shared with the image calls - checks
+  again before any request.
+- **Kept alive**: every answer's refreshed `X-ND-Authorization` is written back (`store.native_key_used`), **only
+  over the row as it was read**, so a newer login's key is never overwritten by an older call's answer. Unused for
+  `RENEW_AFTER_SECONDS` (8 h), `run_renewals` - a lifespan task beside `run_session_checks`, logins on only, a pass
+  every 5 minutes - makes one `GET /api/keepalive/keepalive` as the person, a second apart from the next person's;
+  Navidrome not answering leaves the key for the next pass, and one person's failure never stops the rest.
+- **Dropped** - the row deleted, the reason logged, never the key: Navidrome's 401 with it; a seal that won't open
+  or holds another name; another address; **the person's last session gone** - `auth.sign_out` at once (a second
+  device keeps it), `end_user_sessions` (People's reset), and the pass for a session that ran out or was ended one
+  at a time by the re-check; their own password changed (`routes/own_password.py`: dropped as soon as the change
+  took, then `_rekey` - one more key-only login with the new password, best effort, catching everything so the
+  change's answer and its new cookie always go out); their removal (`forget_person`); and all of them at a start
+  with logins off (`native_key.forget_all`, from the lifespan: one line saying how many).
+- **Only for someone signed in, decided by the database** (after review). The keep is ONE statement,
+  `INSERT ... SELECT ... WHERE EXISTS (a session of theirs with expires_at > now) ON CONFLICT DO UPDATE ... WHERE
+  excluded.updated_at >= native_keys.updated_at` (`store.keep_native_key`, which answers whether a row was written);
+  the last-session drop is ONE statement, `DELETE ... WHERE user = ? AND NOT EXISTS (such a session)`
+  (`drop_native_key_signed_out`), used by sign-out and by the pass. Neither reads first, so neither can cross a
+  sign-in or a sign-out: the first build read the key, looked at the sessions, then deleted "where sealed is what I
+  read", and a picture call's refreshed key written between the two left a key for nobody; and a keep that landed
+  after People removed someone wrote a key for nobody. `end_user_sessions` ends the sessions first and drops the
+  key after, so a keep already on its way finds no session (and one that lands just before the sessions go is taken
+  by the drop that follows). The compare-and-delete `drop_native_key(user, sealed)` stays for the one case that
+  wants it: dropping the key Navidrome just refused, never a newer one.
+- **A keep never replaces a later login's key** - `updated_at` is the login's own time, and the upsert's `WHERE`
+  holds it. Not ordered: a login made with the OLD password just before a change of password, whose keep lands
+  after the change's drop and while `_rekey` gets nothing. That key then stays; Navidrome's JWTs don't die with a
+  password, so it goes on working, and it goes with the last session like any other.
+- **A dropped key's bytes** (after review). `store._secure()` opens native_keys' writers (the keep, the write-back,
+  every drop, `forget_person`, `empty_native_keys`) with `PRAGMA secure_delete = ON`, a setting of the connection:
+  what a delete or a rewrite frees is zeroed in the database file. This SQLite (3.53) has it off unasked, and
+  tests/test_native_key.py holds it against the file's bytes - with a control showing a plain delete does leave
+  them. `store.py` never sets a journal mode, so it is SQLite's default rollback journal, not WAL (the test asserts
+  `delete`): the page's old contents are written to `deadwax.db-journal` during the write and that file is
+  unlinked at commit, its blocks the filesystem's to reuse. Nothing here can overwrite those, nor a backup or
+  snapshot taken meanwhile; docs/configuration.md says both. (Someone who set WAL on the file by hand would have
+  the old page in the `-wal` until its checkpoint - not a state deadwax makes.)
+- **Got again without signing out**: `POST /deadwax/me/navidrome_key`, body `{password}` (`own_password.key_router`,
+  a user's route). Refused for logins off and break-glass (409, `off` / `break_glass`); the password checked against
+  the session's sealed login first, in constant time, under the sign-in throttle's lock for the name and counted in
+  it (409 `not_your_password`; three and it is the sign-in's "Too many tries"), sharing Change password's five tries
+  a minute; then ONE gated, key-only login (the person chose to wait, so it keeps the client's own timeout) and
+  the key kept. It answers `{"kept": true}` and nothing else - **only when a key is kept**: a row written, or (a
+  keep that wrote none because a later login's key was already there) that later key standing, read back before
+  answering. A keep that wrote none and left none (their session ended meanwhile, the database failing) is the 500
+  `not_kept`, "try again". Its 422 is
+  `own_password.FORM`, echoing nothing. `NAVIDROME_USER`'s own account, signed in as itself, may have a key (Change
+  password refuses that account for another reason: deadwax's own way in).
+- **Never logged or answered**: a JWT, a password. `str(NativeError)` is its words. A test walks the routes and
+  greps every answer and the log for every token the fake issued.
+
+**Navidrome's facts, read from its source at v0.65.0 and v0.61.0, never watched against a real one:**
+
+- `server/auth.go`: `doLogin` answers `{id, name, username, isAdmin, token, subsonicSalt, subsonicToken}`;
+  `Authenticator` answers 401 JSON for a token it doesn't take (at 0.65 `tokenAllowed` too); `JWTRefresher` puts a
+  new token, bare (no "Bearer"), in `X-ND-Authorization` on every authenticated answer; `tokenFromHeader` wants
+  `Bearer <token>`.
+- `core/auth/auth.go TouchToken`: a refreshed token expires `SessionTimeout` from now; `conf/configuration.go`:
+  `SessionTimeout` default `consts.DefaultSessionTimeout`, **48 h** - so 8 hours renews a key six times inside it,
+  and a deadwax down for a day loses none.
+- `server/nativeapi/native_api.go addKeepAliveRoute`: `GET /keepalive/*` answers `{"response":"ok","id":"keepalive"}`,
+  inside the authenticated group, at 0.60.3, 0.61.0 and 0.65.0 - the cheapest harmless authenticated GET, so the
+  renewal's. The group also runs `UpdateLastAccessMiddleware`: **a renewal moves the account's "last access"** in
+  Navidrome (docs/configuration.md says so).
+- `AuthRequestLimit` 5 per `DefaultAuthWindowLength` 20 s per address, successful logins too (as People found).
+
+**What it costs, beside the key on disk - and the key-only rule** (after review). The first build spent one of
+deadwax's four logins per 20 seconds (`LOGIN_GATE`) on every sign-in, so four sign-ins by anyone shut an admin out
+of People and switched a grant holder's permissions off for their session. Now a login made ONLY for the key -
+`login(..., key_only=True)`: a sign-in by someone with no grant row, `_rekey`, the key route - takes a slot only
+while `KEY_ONLY_SPARE` (2) would still be spare after it, so such logins never hold more than half the gate
+(`_gate(spare)`; its wait is until enough have left the window for that, not until the oldest has). No room: the
+sign-in goes on with no key (the app asks once, later), `_rekey` leaves none, the key route answers its `held_off`
+429 with the wait. A grant holder's sign-in, People's unlock and Change password's own login take slots exactly as
+before. And the two key-only logins nobody chose to wait on (`quick=True`: the sign-in's, `_rekey`'s) give
+Navidrome `KEY_ONLY_SECONDS` (3 s) for the whole ask - `asyncio.wait_for` around the POST, `unreachable` past it -
+where a grant holder's keeps the client's 10 s.
+
+**Also after review**: an id is held to `ID_PATTERN` with `fullmatch` (`match` and `$` let a trailing newline
+by); `Unlock.jwt` is `field(repr=False)`, so an unlock in a traceback or a log never shows it (it has no password
+field).
+
+**Tests**: tests/test_native_key.py (the review's own under "after review": the gate's half, who asks how, the
+3 s, `_rekey`'s catch, both races, the ordering, the stray row, the file's bytes, the logins-off start) and
+tests/test_playlist_pictures.py; tests/test_navidrome_search.py counts the Navidrome router's 27 paths and says why
+the picture's aren't in its logins-off walk; the lifespan's start of the worker
+with logins on alone is held beside the starring worker's (test_personal_libraries.py). tests/conftest.py builds
+any native client a test didn't wire on a transport that refuses to connect, since every logins-on test's sign-in
+now reaches for it. By intent: test_people.py's sign-in helper leaves the sign-in's own login out of the fake's
+record (and `acting`) so People's counts stay People's; its account-id test counts one login for everyone; its
+fixed-list test gains the four operations, the importer and the module's four addresses; test_own_password.py's
+call sequence gains the last login.
+
+**Not verified**: a real Navidrome's JWT across its restart (the secret is kept in its database, so it should
+stand), or with `SessionTimeout` set under 8 hours (the key then dies between renewals, and the password is asked
+for once each time - nothing is offered for it; no new setting was added).
+

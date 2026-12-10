@@ -303,6 +303,42 @@ they aren't signed in (see [your library](player.md#your-library-with-logins-on)
 replaces it, and a changed Navidrome password makes it stop working. Keep the file as private as the
 key: a copy of both is as good as the passwords on Navidrome's API until they change.
 
+**And, from 3.0.1, a key for each person who is signed in.** Navidrome lets only you change [your
+playlist's picture](player.md#playlists), through the part of it its own web page uses, which wants a key
+(a token) that only your password gets. So as you sign in, deadwax asks Navidrome for that key once, and
+keeps it - encrypted with `DEADWAX_SECRET_KEY`, separately from the tokens above, in the same database -
+for **as long as you're signed in somewhere**. deadwax uses it for a playlist's picture and to keep the
+key itself alive (one quiet request to Navidrome when it has gone 8 hours unused, which also shows as
+your account's "last access" there), and for nothing else: People and Change password still ask for your
+password each time. **For a Navidrome admin this key could manage Navidrome's accounts**, which is why it
+is kept no longer than it's useful, and only ever for someone who is signed in: it is written only
+while a sign-in of yours stands. It is deleted:
+
+- when you sign out of your last device, or your last sign-in runs out (within five minutes) - a second
+  device still signed in keeps it;
+- when Navidrome stops taking it: your password changed, your account was removed, or Navidrome's own
+  secret was made anew;
+- when you change your password in deadwax (a new one is got with the new password, if Navidrome
+  answers), when an admin resets it in People, and when you're removed;
+- when `NAVIDROME_URL` is changed - it is only ever sent to the address it was got from - or
+  `DEADWAX_SECRET_KEY` is;
+- every one of them, when deadwax starts with logins turned off.
+
+**What deleted means here.** The key's row is removed and the place it took in the database file is
+overwritten with zeros, there and then, so it isn't left in the file's free space; the same goes for the
+old key each time a newer one replaces it. One copy deadwax can't overwrite: while SQLite makes any
+change it writes the old contents of that part of the file - the encrypted key among them - to a
+journal beside the database (`deadwax.db-journal`), and deletes that journal when the change is done.
+Like any deleted file, its bytes stay on the disk until something else is written over them. So do
+copies made while the key was kept - a backup or a snapshot of `/config`. All of it is encrypted with
+`DEADWAX_SECRET_KEY`, and useless without it.
+
+The break-glass `deadwax` has no such key, and none is kept with logins off. Not every sign-in gets
+one: Navidrome takes only a few sign-ins from deadwax every 20 seconds, and deadwax spends at most half
+of those on keys, so when several people sign in in the same few seconds some are signed in without
+one. With none kept, changing a playlist's picture asks for your password once. The event log says when
+a key is dropped, and why; neither the key nor a password is ever written to it.
+
 **Your library**: with logins on, each person's library is their starred albums
 in Navidrome - every download they asked for is added and starred as them, an album the collection holds can
 be added without a download, and starring or unstarring in Amperfy is read back every five minutes. No

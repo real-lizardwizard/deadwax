@@ -327,6 +327,19 @@ def uploaded_picture_type(data: bytes) -> str | None:
     return None
 
 
+def picture_type(data: bytes) -> str | None:
+    """
+    (3.0.1) What a playlist's picture may be, by its first bytes as uploaded_picture_type tells an album's cover -
+    the same JPEG and PNG, and the two more Navidrome decodes: a GIF's "GIF87a" or "GIF89a", a WebP's "RIFF", four
+    bytes of length, "WEBP". None for anything else. Pure, and says no more than what the bytes begin as.
+    """
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return uploaded_picture_type(data)
+
+
 def plan_cover_upload(album_path: str, library_root: str, replace: bool = False, mime: str | None = None) -> dict:
     """
     Whether a picture of your own could be saved as this album's cover, and what that would do. Writes nothing.

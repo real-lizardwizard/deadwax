@@ -15,7 +15,7 @@ from src.routes import play_history
 from src.routes import lastfm as lastfm_route
 from src.routes import credits as credits_route
 from src.routes import auth as auth_routes, coverart, describe, eq, held, my_library, own_password, people
-from src import auth, lastfm_kept, permissions, player_cache, stars
+from src import auth, lastfm_kept, native_key, permissions, player_cache, stars
 from src.api import navidrome_admin
 from src.musicbrainz_cache import saved_answers
 from src.users import current_user, require
@@ -167,6 +167,7 @@ async def lifespan(app: FastAPI):
     #? logins (2.0.0-player.48): each session's login put to Navidrome again every few minutes - only
     #? with them on, and a database to keep sessions in (without one, every protected route is a 503)
     session_checks = None
+    key_renewals = None
     #? (2.0.0-player.51) each user's library starred as them in Navidrome, and their stars read back - the
     #? same terms: logins on, and a database to keep the ledger in
     library_worker = None
@@ -175,12 +176,17 @@ async def lifespan(app: FastAPI):
         #? read again by the first request a minute on - nobody but an admin can do anything meanwhile)
         await asyncio.to_thread(permissions.load, app.state.store)
         session_checks = asyncio.create_task(auth.run_session_checks(app.state.store))
+        #? (3.0.1) each signed-in person's key to Navidrome kept alive, and dropped with their last session
+        key_renewals = asyncio.create_task(native_key.run_renewals(app.state.store))
         library_worker = asyncio.create_task(stars.run_library_worker(app.state.store))
+    elif app.state.store.available:
+        #? (3.0.1) logins off: nobody is signed in as anybody, so no key kept while they were on stays on disk
+        await asyncio.to_thread(native_key.forget_all, app.state.store)
 
     yield
     logger.info("Shutting down API server...")
 
-    for task in (poller_task, session_checks, library_worker, library_scan, shuffle_sweeps):
+    for task in (poller_task, session_checks, key_renewals, library_worker, library_scan, shuffle_sweeps):
         if task is None:
             continue
         task.cancel()
@@ -477,6 +483,8 @@ def start() -> FastAPI:
     app.include_router(play_history.router, prefix="/deadwax/me/history", tags=["me"], dependencies=signed_in)
     #? (2.0.2) your own Navidrome password, changed as you - see routes/own_password.py
     app.include_router(own_password.router, prefix="/deadwax/me/password", tags=["me"], dependencies=signed_in)
+    #? (3.0.1) the key deadwax keeps for your playlists' pictures, got again with your password - the same file's
+    app.include_router(own_password.key_router, prefix="/deadwax/me/navidrome_key", tags=["me"], dependencies=signed_in)
     app.include_router(held.router, prefix="/deadwax/library/held", tags=["library"], dependencies=[Depends(require("library"))])
     #? (2.0.0-player.61) People: Navidrome's accounts, managed as the signed-in Navidrome admin - see routes/people.py
     app.include_router(people.router, prefix="/deadwax/people", tags=["people"], dependencies=[Depends(require("people"))])
@@ -529,7 +537,8 @@ def start() -> FastAPI:
         if request.url.path.startswith("/deadwax/people"):
             return JSONResponse(status_code=422, content={"detail": PEOPLE_FORM})
         #? (2.0.2) nor a change of your own password's - its three fields are passwords
-        if request.url.path.startswith("/deadwax/me/password"):
+        #? (3.0.1) nor the ask for a key to Navidrome's: its one field is a password too
+        if request.url.path.startswith(("/deadwax/me/password", "/deadwax/me/navidrome_key")):
             return JSONResponse(status_code=422, content={"detail": own_password.FORM})
         #? (2.0.0-player.65, the 2.0.0 release review) nor a sign-in's: an over-long one echoed the password
         if request.url.path.startswith("/deadwax/auth"):
