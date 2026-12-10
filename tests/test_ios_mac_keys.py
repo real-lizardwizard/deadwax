@@ -267,8 +267,9 @@ def test_type_to_select_moves_the_selection_as_the_arrows_do():
     assert ("case .top: return desk.top.map(\\.title) case .discography: return rows.map { (row: ArtistJoin.Row) -> "
             "String in ArtistPageFacts.title(row) } case .most: return desk.mostPlayed.map(\\.title)") in artist
     #? (A4b) and the two its own search found: an album's title as the discography's, a song's as Search's table's
-    assert ("case .found: return (desk.found?.rows ?? []).map { (row: ArtistJoin.Row) -> String in "
-            "ArtistPageFacts.title(row) } case .songs: return (desk.found?.reading.rows ?? []).map(\\.title)") in artist
+    #? (A4b's second round, moved by intent) read as they are drawn (foundDrawn) - tests/test_ios_artist_find_mac.py
+    assert ("case .found: return (foundDrawn?.rows ?? []).map { (row: ArtistJoin.Row) -> String in "
+            "ArtistPageFacts.title(row) } case .songs: return (foundDrawn?.reading.rows ?? []).map(\\.title)") in artist
     # the phone: nothing
     assert re.search(r"func typeSelects\(_ typed: @escaping \(String, MacMenu\.Modifiers\) -> KeyPress\.Result\) -> "
                      r"some View \{\s*self\s*\}", phone)

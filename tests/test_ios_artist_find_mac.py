@@ -5,9 +5,9 @@ The artist's own search, on the Mac (A4b) - notes/ios.md "The artist's own searc
 The search's rules, words and status are DeadwaxCore's (ArtistFind, ArtistFindWords - ArtistFindMacTests run them); the
 find model, its kept session and the song doors are A4a's, untouched. What only the Mac's page decides is read here from
 the Swift source: the box one, last in the toolbar after its three fits (the fix round's Q3 (a)), with a page's Find's
-keys (Escape's two steps, Return asking first), the switches dimmed by one rule in the toolbar and the •••, the two found tables in place of the page, the songs'
-Album in Search's Kind slot (never its Artist cell, never what VoiceOver reads), the status, the keys and MBArtistView's
-⌘F.
+keys (Escape's two steps, Return asking first), the switches dimmed by one rule in the toolbar and the •••, the two
+found tables in place of the page, the songs' Album in Search's Kind slot (never its Artist cell, never what VoiceOver
+reads), the status, the keys and MBArtistView's ⌘F.
 """
 
 import re
@@ -222,6 +222,23 @@ def test_the_status_says_what_was_found_instead():
     assert "desk.found.map" not in mac
 
 
+#? (A4b's second round) The keys read what is drawn: `desk.found` is read only inside `foundDrawn`, so the found
+#? tables' ids (↑ ↓ Home End, `keep`, and through them the box's Return and ↓), Return's row and type-to-select never
+#? reach a table that isn't drawn - the page fallen into a state (their answer failed with words kept) while rows were
+#? found: the ids go empty, the selections let go and Return keeps the cursor in the box
+def test_the_keys_reach_only_the_tables_drawn():
+    mac = flat(code(MAC))
+    assert mac.count("desk.found") == 1
+    assert "desk.found" in flat(member(code(MAC), "private var foundDrawn: ArtistFound? {"))
+    assert "case .found: return foundDrawn?.rows.map(\\.id) ?? []" in mac
+    assert "let listed = table == .found ? foundDrawn?.rows ?? [] : rows" in mac
+    assert "case .found: return (foundDrawn?.rows ?? []).map {" in mac
+    assert "case .songs: return (foundDrawn?.reading.rows ?? []).map(\\.title)" in mac
+    # the box's Return and ↓ find their table through those same ids
+    hooks = flat(member(code(MAC), "private var hooks: FindHooks {"))
+    assert "guard let table = [Table.found, .songs].first(where: { (table: Table) -> Bool in !ids(table).isEmpty })" in hooks
+
+
 def test_the_two_found_tables_take_the_keys_as_the_pages_lists():
     mac = flat(code(MAC))
     assert "private enum Table: String { case top, discography, most, found, songs }" in mac
@@ -239,7 +256,7 @@ def test_the_two_found_tables_take_the_keys_as_the_pages_lists():
     assert mac.count("pointer.clear()") == 3
     assert ".onChange(of: songs.clicks) { (_: Int, _: Int) -> Void in flow(.songs).clicked() }" in mac
     assert ".onChange(of: keysAsked) { (_: Int, _: Int) -> Void in keysHere = true }" in mac
-    assert "case .songs: return ArtistFind.songLines(desk.found?.reading.rows ?? [])" in mac
+    assert "case .songs: return ArtistFind.songLines(foundDrawn?.reading.rows ?? [])" in mac
     assert "case .songs: songs.open(id)" in mac
     # a song's line keyed in the page's scroll view as the lists' rows are, so `bring` finds it
     assert "var id: String { flow.key(SearchTable.lineID(row, top: false)) }" in flat(code(FIND))

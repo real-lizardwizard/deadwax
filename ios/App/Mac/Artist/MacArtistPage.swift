@@ -298,8 +298,8 @@ struct MacArtistPage: View {
         case .top: return desk.top.map { (row: TopSongs.Row) -> String in TopLine(row: row).id }
         case .discography: return rows.map(\.id)
         case .most: return desk.mostPlayed.map(\.id)
-        case .found: return desk.found?.rows.map(\.id) ?? []
-        case .songs: return ArtistFind.songLines(desk.found?.reading.rows ?? [])
+        case .found: return foundDrawn?.rows.map(\.id) ?? []
+        case .songs: return ArtistFind.songLines(foundDrawn?.reading.rows ?? [])
         }
     }
 
@@ -338,7 +338,7 @@ struct MacArtistPage: View {
                 else { return .ignored }
                 openTop(row)
             case .discography, .found:
-                let listed = table == .found ? desk.found?.rows ?? [] : rows
+                let listed = table == .found ? foundDrawn?.rows ?? [] : rows
                 guard let row = listed.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })
                 else { return .ignored }
                 open(row)
@@ -370,8 +370,8 @@ struct MacArtistPage: View {
         case .top: return desk.top.map(\.title)
         case .discography: return rows.map { (row: ArtistJoin.Row) -> String in ArtistPageFacts.title(row) }
         case .most: return desk.mostPlayed.map(\.title)
-        case .found: return (desk.found?.rows ?? []).map { (row: ArtistJoin.Row) -> String in ArtistPageFacts.title(row) }
-        case .songs: return (desk.found?.reading.rows ?? []).map(\.title)
+        case .found: return (foundDrawn?.rows ?? []).map { (row: ArtistJoin.Row) -> String in ArtistPageFacts.title(row) }
+        case .songs: return (foundDrawn?.reading.rows ?? []).map(\.title)
         }
     }
 
@@ -512,7 +512,9 @@ struct MacArtistPage: View {
     }
 
     /// (A4b) What the box found while its tables are drawn: the page whole and words in the box - the status bar's, as
-    /// the page's.
+    /// the page's, and (the second round) the keys': the only read of `desk.found`, so ↑ ↓, Return and type-to-select
+    /// never reach a table that isn't drawn - the page fallen into a state with rows found, their ids go empty, the
+    /// selections let go (`keep`) and Return keeps the cursor in the box.
     private var foundDrawn: ArtistFound? {
         guard case .theirs = standing else { return nil }
         return desk.found

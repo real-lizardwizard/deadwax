@@ -716,8 +716,9 @@ def test_every_list_is_sorted_once_and_everything_reads_the_one_sorted_list():
     # the discography's keys (↑ ↓ Home End), Return's row and the selection kept read the same rows as the list
     artist = flat(code(ARTIST_PAGE))
     assert "case .discography: return rows.map(\\.id)" in artist
-    #? (A4b, moved by intent) Return's row: the albums found's own, read as they are drawn (desk.found)
-    assert ("case .discography, .found: let listed = table == .found ? desk.found?.rows ?? [] : rows guard let row = "
+    #? (A4b, moved by intent) Return's row: the albums found's own, read as they are drawn - (the second round)
+    #? `foundDrawn`, the page whole, never rows of a table not drawn
+    assert ("case .discography, .found: let listed = table == .found ? foundDrawn?.rows ?? [] : rows guard let row = "
             "listed.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })") in artist
     assert "let rows = self.rows if !rows.isEmpty || desk.theirs != nil { albumsHead }" in artist
     assert "desk.rows.first(" not in artist and "desk.rows.map(" not in artist

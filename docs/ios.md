@@ -560,19 +560,18 @@ menus and keys, and these differences.
   **Search their albums and songs**, the box last in the toolbar, after the managers' three and Pin (or the •••),
   searches this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and
   **Studio Only | Everything** and **Singles & EPs** dim - the search looks through all of theirs whatever they say -
-  and under
-  the band, in place of Top Songs, the discography and the rest: **Albums, Singles and EPs for “back”** (your words as
-  you typed them), the discography's own table - its columns, widths and hidden columns shared with it, no order of
-  its own - then **Songs for “back”**, Search's own rows under **Song**, **Album**, **Year** and **In Your Library**
-  (a song you don't have opens onto the albums it is on, each with its kind in the Album column), then "Their albums,
-  singles and EPs are searched whatever Studio Only and Singles & EPs say. Clear the box and the page is as it was."
-  (only the second sentence for an artist deadwax can't find on MusicBrainz, whose page says first that only what you
-  have of theirs is searched). The status bar says what was found: "3 albums, singles and EPs", "3 songs", "2 in your
-  library". Return asks at once and, as ↓, takes you into the albums found (else the songs) to move with ↑ and ↓;
-  **Escape** with words in the box empties it and keeps the cursor, and with none lets the box go; **✕** empties it.
-  Beside a side panel, where the toolbar is tightest, Studio Only, Everything and Singles & EPs move into the **•••**
-  too, above its other items (dimmed there as well while the box holds words), and stand in the toolbar again once the
-  panel closes.
+  and under the band, in place of Top Songs, the discography and the rest: **Albums, Singles and EPs for “back”**
+  (your words as you typed them), the discography's own table - its columns, widths and hidden columns shared with it,
+  no order of its own - then **Songs for “back”**, Search's own rows under **Song**, **Album**, **Year** and **In Your
+  Library** (a song you don't have opens onto the albums it is on, each with its kind in the Album column), then
+  "Their albums, singles and EPs are searched whatever Studio Only and Singles & EPs say. Clear the box and the page
+  is as it was." (only the second sentence for an artist deadwax can't find on MusicBrainz, whose page says first that
+  only what you have of theirs is searched). The status bar says what was found: "3 albums, singles and EPs", "3
+  songs", "2 in your library". Return asks at once and, as ↓, takes you into the albums found (else the songs) to move
+  with ↑ and ↓; **Escape** with words in the box empties it and keeps the cursor, and with none lets the box go; **✕**
+  empties it. Beside a side panel, where the toolbar is tightest, Studio Only, Everything and Singles & EPs move into
+  the **•••** too, above its other items (dimmed there as well while the box holds words), and stand in the toolbar
+  again once the panel closes.
   **Downloaded** is the Mac's own since the new look: **Albums | Playlists**, **Remove All…** (which asks first) and
   **Find** in its toolbar, the phone's **Download your library?** question over the albums until it's answered, then
   the columns **Album** (or **Playlist**), **Artist**, **Songs** ("7 of 13" while only some are
@@ -11329,7 +11328,8 @@ the phone's. **Not verified anywhere yet.**
   "Live album · Bootleg · 2008 · 6:06" - with Get (or Open). A cover's viewer names the artist, never the album.
 - **1104 Search's artist page on the Mac.** (The Mac.) **Not done yet.** Search for an artist you don't have and open
   them: ⌘F puts the cursor in the box under their name, its words selected. Scroll down first, so the box is out of
-  sight: ⌘F brings it back into view with the cursor in it. Return and Escape are 1083's, as before.
+  sight: ⌘F brings it back into view with the cursor in it - if the cursor doesn't land the first time, a second ⌘F
+  gives it. Return and Escape are 1083's, as before.
 
 ## What it can't do yet
 

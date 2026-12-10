@@ -39730,6 +39730,9 @@ Nothing ran on a Mac or a simulator; every claim of look and keys is read from t
 - ⌘F reaching the artist's box over the sidebar's search, its words selected; and MBArtistView's - (the fix round)
   with its box scrolled out of the lazy stack: the cursor reaching a box the stack has only just made (the focus is
   set a moment after the scroll, `await Task.yield()`).
+- (The second round) If ⌘F on MBArtistView ever leaves the cursor out of a box the stack has only just made, a second
+  ⌘F gives it (check 1104). The form for whoever meets it, not built: a pending flag the page sets with the scroll and
+  the box reads as it appears, taking the cursor then.
 - (The fix round, no guard - App Design) Top Songs after a search: Last.fm answering only after the box is cleared,
   while the reader is still deep where the found tables were (clearing doesn't scroll), can leave T1's `topAbove`
   stale, so Top Songs eases in above the reader and the rows on screen move down once. It is T1's "The Mac, after a
@@ -39823,7 +39826,7 @@ MacArtistFind 5/5, MacArtistPage 39/20, MBArtistView 3/0, MacCommands 5/4. The s
 | the status bar's found counts while the page stands in a state (`desk.found.map`) | MacArtistPage | test_ios_artist_find_mac `test_the_status_says_what_was_found_instead` |
 | the songs' pointer not let go on `ids(.found)` | MacArtistPage | test_ios_artist_find_mac `test_the_two_found_tables_take_the_keys_as_the_pages_lists` |
 
-**The gate**, from the worktree on 4e443517 with the round:
+**The gate**, from the worktree on 4e443517 with the round (6e11e022):
 
 - swift test (through build-locked.sh, its own scratch path): `Test run with 12 tests in 1 suite passed`, `Test run
   with 2972 tests in 293 suites passed`, `Test run with 170 tests in 21 suites passed … with 6 known issues`
@@ -39835,3 +39838,33 @@ MacArtistFind 5/5, MacArtistPage 39/20, MBArtistView 3/0, MacCommands 5/4. The s
 - pytest: 7284 passed, 1 skipped.
 - Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
 - The five mutations above, each caught and its files put back to their shas.
+
+### The second round, after the review of 6e11e022 (10 Dec)
+
+No blocker; one should-fix, as App Design ruled, in one more commit.
+
+- **The keys read what is drawn.** The found tables' ids (`ids(.found)`, `ids(.songs)` - so ↑ ↓ Home End, `keep`, and
+  the box's Return and ↓ through `hooks`' enter), Return's row (`pressed`'s `listed`) and type-to-select's names read
+  `foundDrawn`, not `desk.found`; `desk.found` is read only inside `foundDrawn` (pinned:
+  test_ios_artist_find_mac `test_the_keys_reach_only_the_tables_drawn`). The case it closes: words typed while
+  MusicBrainz's answer for the artist was out, and that answer failing (or the artist reopened while it fails, the
+  words kept) - the page draws the failure, but `desk.found` still had rows, and Return selected in, and handed the
+  keyboard to, a table not drawn. Now, the page falling into a state with rows found, their ids go empty: the
+  `onChange(of: ids(...))` → `keep` lets each selection go (none in its place), the songs' pointer lets go with them,
+  and Return and ↓ find no table with rows, so the cursor stays in the box.
+- **Nits**: test_ios_artist_find_mac's docstring line wrapped; the guide's search paragraph reflowed (no short line);
+  check 1104 gains "if the cursor doesn't land the first time, a second ⌘F gives it" (the pending flag in Not verified
+  above, not built).
+- **Pins moved, by intent**: test_ios_mac_keys (type-to-select's names) and test_ios_mac_columns (Return's `listed`)
+  read `foundDrawn`; test_ios_artist_find_mac's songs' ids the same, and its new test.
+- **Size**: +8 -6 = 14 changed Swift lines outside tests (MacArtistPage: five reads, three doc lines); the slice
+  against b2b0c898 +541 -73 = 614.
+- **Mutation**: by script, the file put back from a copy and its sha checked - Return's row (`listed`) read from
+  `desk.found` again: caught by `test_the_keys_reach_only_the_tables_drawn` and test_ios_mac_columns
+  `test_every_list_is_sorted_once_and_everything_reads_the_one_sorted_list`; `ids(.found)` read from `desk.found`
+  again: caught by `test_the_keys_reach_only_the_tables_drawn`.
+- **Checks** (the worktree, 6e11e022 with the round): the touched pins and the notes' and guide's readers (15 files):
+  206 passed; pyflakes over src and tests: nothing; unsigned Release builds, iOS and Mac Catalyst arm64: `** BUILD
+  SUCCEEDED **` each, the one appintentsmetadataprocessor warning as before, their derived data removed after;
+  check_project.py: ok; every sim on Node 22.23.4: 100 run, 0 failed. swift test not run (no Core change); the full
+  pytest is the coordinator's, on the tip.
