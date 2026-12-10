@@ -1433,6 +1433,8 @@ TEXT_INPUTS = {
     # (R20) Artist images' search and Which artist is this?'s (ArtistMoveSheet's file) on the look's wells: HoldoutField
     # (DebugView's), DWWellField's on the phone - no List round them now
     "Artist/ArtistImagesSheet.swift": [WELL], "Artist/ArtistMoveSheet.swift": [WELL],
+    # (A4a) an artist's own search's box, Search's field on the look's well
+    "Artist/ArtistFindParts.swift": [WELL],
     # (R17) the EQ's three on the look's wells (HoldoutField): Correction's search where `.searchable`'s was, a filter's
     # numbers out of the Form (one helper), and a name in a sheet of the look's where iOS's alert was
     "EQ/EQCorrectionScreen.swift": [WELL], "EQ/EQFilterEditor.swift": [WELL], "EQ/EQNameAlert.swift": [WELL],
@@ -1812,9 +1814,12 @@ PINS_PAGES = {"Library/LibraryPinned.swift", "Shared/PinControls.swift"}
 #? (iLibraryPull's): its words in the phone's type, its cover in the look's corners, on the row's hairline
 #? (tests/test_ios_random_pull.py holds what it draws)
 RANDOM_PULL_PAGES = {"Library/RandomPullBandView.swift"}
+#? (the artist's own search, A4a - iArtistFind, iArtistSearch) its box Search's field on the look's well, its ✕ in the
+#? phone's type as Search's is - tests/test_ios_artist_find.py holds what it draws
+ARTIST_FIND_PAGES = {"Artist/ArtistFindParts.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
-          | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES | RANDOM_PULL_PAGES)
+          | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES | RANDOM_PULL_PAGES | ARTIST_FIND_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",

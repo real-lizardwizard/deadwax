@@ -20,6 +20,12 @@ import SwiftUI
 /// (2026-11-27)") In the look's type and colours on both devices (the Mac borrows this page): no old palette, corners or
 /// system text styles, no shadow under the picture (as the artist page's hero), Studio only and Try again the look's
 /// buttons, each row's line a hairline. Every word, row and action is as it was.
+///
+/// (A4a - notes/ios.md "The artist's own search, A4a (9 Dec)") Under the top, the artist's own search's box
+/// (ArtistFindBox), kept for the session by their MusicBrainz id: with words in it, Albums - their every album and
+/// single and EP, the switches aside - then Songs, in place of the albums. On the iPhone the box with the cursor folds
+/// the top away as the library's artist page does, Cancel at the bar's end; on the Mac the top stays, and Escape empties
+/// the words, then lets the cursor go.
 struct MBArtistView: View {
     let route: MBArtistRoute
 
@@ -27,9 +33,13 @@ struct MBArtistView: View {
     @Environment(SearchModel.self) private var search
     @Environment(Reachability.self) private var reachability
     @Environment(AppNavigation.self) private var navigation
+    @Environment(ArtistsModel.self) private var artists
     @State private var model: MBArtistModel
     /// The hero's name has scrolled away: the bar shows it.
     @State private var nameInBar = false
+    /// (A4a) The page's own search, and whether its box has the cursor.
+    @State private var find: ArtistFindModel
+    @FocusState private var findFocused: Bool
 
     private static let pictureSide: CGFloat = 200
     private static let edge: CGFloat = 16
@@ -37,22 +47,39 @@ struct MBArtistView: View {
     init(route: MBArtistRoute) {
         self.route = route
         _model = State(initialValue: MBArtistModel(route: route))
+        _find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(mbid: route.mbid)))
     }
 
     /// Who and which artist: a new person asks everything again.
     private var taskKey: String { "\(server.person)|\(route.mbid)" }
 
     var body: some View {
+        // (A4a) the phone's box with the cursor, or words in it: the top folds away
+        let finding = !Platform.mac && (findFocused || !find.text.isEmpty)
+        ScrollViewReader { (proxy: ScrollViewProxy) in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                hero
-                    .onAppear { nameInBar = false }
-                    .onDisappear { nameInBar = true }
-                albumsHead
-                albums
+                if !finding {
+                    hero
+                        .onAppear { nameInBar = false }
+                        .onDisappear { nameInBar = true }
+                }
+                ArtistFindBox(find: find, name: route.name, focused: $findFocused)
+                    .padding(.top, finding ? 8 : 16)
+                    .id(ArtistFindAnchor.box)
+                if find.searching {
+                    findResults
+                } else {
+                    albumsHead
+                    albums
+                }
             }
             .padding(.horizontal, Self.edge)
             .padding(.bottom, 24)
+        }
+        .onChange(of: finding) { (_: Bool, now: Bool) -> Void in
+            if now { proxy.scrollTo(ArtistFindAnchor.box, anchor: .top) }
+        }
         }
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -67,7 +94,28 @@ struct MBArtistView: View {
                     .opacity(nameInBar ? 1 : 0)
                     .accessibilityHidden(!nameInBar)
             }
+            if finding {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        find.clear()
+                        findFocused = false
+                    } label: {
+                        Text(LibrarySwitchWords.cancelFind.titled)
+                            .font(Typeface.Phone.text(.back))
+                            .foregroundStyle(DWPalette.acc)
+                            .contentShape(DWTarget(face: Rectangle()))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
+        // (A4a) the search: who they are, your songs by them kept to their id in the library - and their every album
+        // asked as words come (the library's artists with them, to find that id)
+        .modifier(ArtistFindHooks(find: find, context: findContext,
+                                  everyKey: "\(find.searching)|\(reachability.online)") {
+            model.searchEvery(client: server.client, online: reachability.online)
+            if reachability.online && artists.list == nil { Task { await artists.ask() } }
+        })
         .task(id: taskKey) {
             search.refreshOwned()
             await model.load(client: server.client, online: reachability.online)
@@ -82,6 +130,55 @@ struct MBArtistView: View {
             if shown { model.standDown() }
         }
         .onDisappear { model.standDown() }
+    }
+
+    // MARK: the search (A4a)
+
+    private var findContext: ArtistFindModel.Context {
+        let held = SearchAlbums.libraryArtist(artists.list ?? [], mbid: route.mbid, index: search.ownedIndex,
+                                              name: route.name)
+        return ArtistFindModel.Context(mbid: route.mbid, libraryId: held?.id, name: route.name,
+                                       online: reachability.online, navidromeOk: search.navidromeAway == nil,
+                                       settled: true)
+    }
+
+    /// What the search found: their every album and single and EP for the words - the page's rows, what was drawn kept
+    /// in its place - and what it says under them; then Songs, then the quiet line. Offline, nothing of theirs.
+    @ViewBuilder private var findResults: some View {
+        let personal = server.access.hasLibrary
+        let font = Platform.mac ? Typeface.Look.text(.field) : Typeface.Phone.text(.row)
+        if !reachability.online {
+            ShelfNote(MBArtistPage.offline)
+        } else {
+            let rows = find.found(MBArtistPage.rows(model.every(.albums)?.groups ?? (model.shown ?? model.albums)?.groups ?? [],
+                                                    more: model.every(.singles)?.groups ?? model.singles,
+                                                    index: search.ownedIndex))
+            let counts = ArtistPageFacts.counts(rows.map(ArtistJoin.Row.theirs), personal: personal)
+            ArtistSectionHead(words: ArtistWords.albumsHeading, count: rows.isEmpty ? nil : ArtistPageFacts.heading(counts),
+                              spoken: ArtistPageFacts.headingSpoken(counts, singles: true)) { EmptyView() }
+                .padding(.top, 8)
+            ForEach(rows) { (row: MBArtistPage.Row) in
+                MBArtistAlbumRow(row: row, line: MBArtistPage.line(row, personal: personal),
+                                 marked: MBArtistPage.marked(row, personal: personal),
+                                 busy: model.opening == row.key) {
+                    model.open(row, client: server.client, online: reachability.online, navigation: navigation)
+                }
+            }
+            ArtistFindAlbumsFoot(foot: ArtistFind.albumsFoot(find.words, busy: !model.everySettled,
+                                                             albums: model.everyTrouble(.albums),
+                                                             singles: model.everyTrouble(.singles), found: rows.count,
+                                                             known: true, personal: personal,
+                                                             cutAlbums: model.every(.albums)?.truncated == true,
+                                                             cutSingles: model.every(.singles)?.truncated == true),
+                                 font: font) {
+                model.searchEvery(client: server.client, online: reachability.online, again: true)
+            }
+        }
+        ArtistFindSongs(find: find, reading: find.reading(index: search.ownedIndex),
+                        marks: SearchMarks(personal: personal, index: search.ownedIndex, known: find.doors.ready,
+                                           evidence: find.evidence),
+                        font: font)
+        ArtistFindWhatever(font: font)
     }
 
     // MARK: the hero

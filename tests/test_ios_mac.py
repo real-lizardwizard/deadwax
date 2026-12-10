@@ -812,6 +812,8 @@ ESCAPES = {
     "Root/DesktopFrame.swift": 1, "Shared/MacKeyStores.swift": 1,
     #? (U8d's fix round) the Mac's Requests' toolbar boxes: Escape lets the cursor go, FindKeys' way
     "Mac/Requests/MacRequestsPage.swift": 1,
+    #? (A4a) an artist's own search's box (MusicBrainz's artist page on the Mac): words emptied, then the cursor let go
+    "Artist/ArtistFindParts.swift": 1,
 }
 
 
@@ -843,6 +845,8 @@ GUARDED_ESCAPES = {
     "Shared/MacKeyStores.swift": ["focused.wrappedValue)"],
     #? (U8d's fix round) and the Mac's Requests' boxes let the cursor go only while one has it, the words kept
     "Mac/Requests/MacRequestsPage.swift": ["focused != nil)"],
+    #? (A4a) and an artist's own search's box only while it has the cursor
+    "Artist/ArtistFindParts.swift": ["focused.wrappedValue)"],
 }
 
 

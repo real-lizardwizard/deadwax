@@ -24,6 +24,8 @@ Album/MineBlock.swift | Whose.placeholderButton | table: Whose.placeholderButton
 Album/MineBlock.swift | words | table: Whose.button
 Album/MineBlock.swift | words | table: Whose.button
 Artist/AlbumOrderMenu.swift | order.words | table: AlbumOrder.words
+Artist/ArtistFindParts.swift | ArtistPageFacts.Words.songs | table: ArtistPageFacts.Words.songs
+Artist/ArtistFindParts.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
 Artist/ArtistImagesSheet.swift | ArtistManageWords.imagesTitle | table: ArtistManageWords.imagesTitle
 Artist/ArtistImagesSheet.swift | ArtistManageWords.imagesTitle | table: ArtistManageWords.imagesTitle
 Artist/ArtistImagesSheet.swift | ArtistManageWords.inFolder | table: ArtistManageWords.inFolder
@@ -56,7 +58,9 @@ Artist/ArtistMoveSheet.swift | EditWords.close | table: EditWords.close
 Artist/ArtistMoveSheet.swift | flow.applying ? ArtistManageWords.moving : ArtistManage.moveButton(flow.view?.moves.count ?? 0) | table: ArtistManageWords.moving
 Artist/ArtistView.swift | ArtistPageFacts.Words.get | table: ArtistPageFacts.Words.get
 Artist/ArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
+Artist/ArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
 Artist/ArtistView.swift | LastfmWords.serverSettings | table: LastfmWords.serverSettings
+Artist/ArtistView.swift | LibrarySwitchWords.cancelFind | table: LibrarySwitchWords.cancelFind
 Artist/ArtistView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Artist/ArtistView.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Artist/ArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
@@ -837,6 +841,8 @@ Search/GroupView.swift | Pressings.tryAgain | table: Pressings.tryAgain
 Search/GroupView.swift | SourcesWords.getTheAlbum | table: SourcesWords.getTheAlbum
 Search/GroupView.swift | words | component
 Search/MBArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
+Search/MBArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
+Search/MBArtistView.swift | LibrarySwitchWords.cancelFind | table: LibrarySwitchWords.cancelFind
 Search/MBArtistView.swift | MBArtistPage.singlesAndEPs | table: MBArtistPage.singlesAndEPs
 Search/MBArtistView.swift | MBArtistPage.studioOnly | table: MBArtistPage.studioOnly
 Search/MBArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain

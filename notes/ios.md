@@ -38839,3 +38839,250 @@ On the final tree (75409b5c plus this round), disk 7.1 GiB free before the first
   chip overflowing it), not measured on a Catalyst window.
 - The plays rule trusts that the albums' answer holds no Single or EP group (the route's `type=album`), as the singles'
   key does; a row of yours a single claims carries `single` from that claim.
+
+## The artist's own search, A4a (9 Dec)
+
+deadwax-plans/artist-search-singles.md's A4, the apps' half of main's 2.1.80 (the web artist page's search box), split by
+App Design at its start into A4a (this: Core, the find model and its kept session, the SongDoors move, the phone's page
+and MBArtistView's box) and A4b (the Mac's own artist page: its toolbar box, its two tables, the status bar, ⌘F - not
+built here; ⌘F untouched). James, 7 Dec: **"let's plan to implement a search on the artist page so it will only return
+results from that artist."**; 8 Dec, asked what it looks through: **"Albums and songs"**; 9 Dec, asked "shall I draw
+the switch and the search box for the iPhone and Mac on the canvas now?": **"Yeah go for it"**; shown the four drawings
+(`iArtistFind`, `iArtistSearch` for the phone) and three readings he might overrule - among them a song of yours
+playing from its tap and the box saying "Search their albums and songs": **"Looks good"**; asked whether that meant
+build them as drawn: **"Yeah"**. Built on ios at f4fae7a5
+(A2's notes correction). No server change, no route; `__version__` untouched, the app 0.13 (13). The checks are
+docs/ios.md's "The artist's own search, on the iPhone (1073-1084)".
+
+### App Design's rulings at A4's start, and where each is held
+
+1. **The split** - A4a is this; MacArtistPage.swift has no diff (git diff f4fae7a5 -- it is empty), and on the Mac's
+   own artist page the find is never paced or drawn: ArtistView hands ArtistFindHooks a nil context on the desk
+   (`onDesk ? nil : findContext`), and `finding` is `!onDesk && …` (test_ios_artist_find
+   `test_the_macs_artist_page_is_untouched_and_draws_no_search`).
+2. **⌘F is A4b's** - nothing registers a Find (no FindHooks, no MacRefresh page); test_ios_mac_keys' seven finds stand.
+3. **The SongDoors move** - see "The SongDoors move" below.
+4. **Kept** - `ArtistFind.Session` in Core (ArtistFind.swift), the shape and limit of `MBArtistPage.Session`'s (20
+   artists, the oldest let go): keyed `navidrome:<id>` on ArtistView, `mb:<mbid>` on MBArtistView
+   (`ArtistFind.Session.page`); keeps the words, both halves (their asks' answers, failures and the question out), the
+   songs and folds open, and both lists' laying; MusicBrainz's songs kept with the question that asked, so the `arid:`
+   guard (`isTheirs`) reads them only for this artist; a box emptied lets the artist's go (`keep(nil, for:)`). The page
+   reads it in the model's init (the first frame draws the results), writes it as it changes (each keystroke, each
+   answer, each song or fold opened, each laying), and the first pacing after it asks only what wasn't in hand
+   (`cameBack`: a half that failed, or was still out, asked again at once - MusicBrainz's only when the question is this
+   artist's and these words'). A new person lets every artist's search go (DeadwaxApp's `whenPersonChanges`,
+   `ArtistFindModel.reset()`) - the session isn't keyed by person, so this is what keeps one person's library songs
+   from another's page.
+
+### What was traced
+
+- The web's 2.1.80 (ui/src/app/ArtistPage.tsx lines 920-1160, 1528-1725; lib/artistPage.ts's `titleWords`,
+  `titleHolds`, `rowsCalled`, `rowPlace`, `rowsInPlace`, `songsBy`, the words; lib/searchQuery.ts's `artistSongQuery`):
+  two wide browses (`wide`, `wideMore`) Studio Only off, asked once on the first words and never let go; the rows found
+  by title from every album and single and EP (the page's own rows while those are out); `foundLaid` keeping what was
+  drawn for the words in its place; the albums' foot (`findBusy`, `wideTrouble`, none found, the cut at 500); the songs'
+  two halves, each its own latestOnly (`askYours` with CHIP_LIBRARY_COUNTS.songs, kept to the artist by `songsBy`;
+  `askSongs` through Search's kept answers, one page of SONG_SEARCH_LIMIT); the pacing effect (LIBRARY_SETTLE_MS,
+  LIBRARY_LATE_MS, MUSICBRAINZ_SETTLE_MS with MUSICBRAINZ_MIN_CHARS, a kept answer taken at once, `sameBox`, `resumed`);
+  Enter (`submitFind`: both at once, the last word whole, blur); `laid` (yours under MusicBrainz's for words the
+  library was late for); the songs' foot in its order (asking; MusicBrainz away never "no songs", busy said as Search
+  says it; a 422 with no Try again; type more; more songs; on no album; none).
+- The apps': SearchModel's song doors (`opening`, `openSongs`/`openFolds`, `open`, `openGroup`, `openSongAlbum`,
+  `toggleSong`/`toggleFold`, `askingHeld`, `prefetching`, `songAlbumKey`) and every pin reading them
+  (test_ios_row_get.py, test_ios_search_look.py); Presenting.swift's empty environment for Mac sheets and
+  test_ios_mac's root `.environment` list == AppModels (so the doors are handed where Search's list is drawn, never the
+  root); MBArtistModel's A2 pins (`ask`, `change`, `init`, the toggles exact; no `answers[` but the session's) - so the
+  wide lists are new members beside them; ArtistView's phone branch pins (About at the top, the toolbar's ••• and Pin).
+- **The estimate before building**: about 1,400 changed Swift lines outside tests. See "Size" below for what it came to.
+
+### What was built
+
+- **Core** (ArtistFind.swift): the web's rules mirrored - `titleWords` (NFKD, marks off, JS lower case, apostrophes
+  dropped, "&" the word "and"), `titleHolds`, `rowsCalled`, `rowPlace`, `rowsInPlace` (a place drawn twice goes by its
+  last, as `new Map` does; a stable sort), `songsBy` (Navidrome's id when a song carries one, else the folded name),
+  `songQuery` (`artistSongQuery`: `arid:<id> AND recording:(…)`, the last word a `*` prefix while typed), `isTheirs`;
+  `found` (the laying kept per words) for the library's rows and MusicBrainz's; `albumsFoot`; `Halves` (yours and theirs,
+  each latest-only by ask number; `take` with no ask number for a kept answer, superseding any out; `cameBack`; `step`
+  for the box changing); `Reading` (the songs for the box as it stands: yours first, then MusicBrainz's less those -
+  SearchList.newSongs - yours under them when late, the laying kept; `SongsFoot`); `Kept` and `Session`;
+  `ArtistFindWords` (the web's words, and the apps' own: the asking lines, the quiet line, the Songs count "3 · 1
+  yours" and its VoiceOver "3 songs, 1 yours").
+- **Vectors**: ios/scripts/export-artist-vectors.cjs compiles lib/searchQuery.ts too and writes a `find` section from
+  the web's own functions (seed 8080, ASCII-escaped as before; `--check` passes): titleWords 89 cases, holds 767 (60
+  true), called 76 (65 finding something), places 59, inPlace 160, songsBy 7 artists over 13 songs, artistSongQuery 144,
+  and the words (placeholder, labels, onlyHeld, noAlbums, noSongs, onNoAlbum, typeMore, the three aways, moreSongs, the
+  cuts). ArtistFindTests replays every one.
+- **ArtistFindModel** (App/Models): the find - the box (`type`, clamped as Search's; `submit`; `clear`), the pacing
+  (`pace`, the web's effect: library after `librarySettleMs`, late after `libraryLateMs`, MusicBrainz after
+  `musicBrainzSettleMs` with three letters or more, a question Search's session has answered taken at once from
+  `SearchModel.kept`), the halves' asks (`askYours`: search3 with Songs' counts, kept to the artist, their albums
+  prefetched so a tap plays; `askTheirs`: `SearchModel.keptSongs`, so an answer is Search's session's both ways), the
+  reading and the albums' laying, the session. Nothing is paced until who they are is settled (their answer or its
+  failure in hand, or deadwax out of reach); nothing asked offline; yours not without their library id or with
+  Navidrome known away (`search.navidromeAway`).
+- **MBArtistModel**: `everyAlbum`, `everySingle` (two more `MBArtistPage.List`s), `everyKey` (`MBArtistPage.key(mbid,
+  studio: false, kinds:)` - the page's own question with Studio Only off, so one answer serves both), `every` (the
+  list's answer, else the session's from the first frame), `everyTrouble`, `everySettled`, `searchEvery` (asked once,
+  a failed one again with `again`), `askEvery`. A2's pinned members untouched.
+- **The views** (App/Artist/ArtistFindParts.swift): `ArtistFindBox` (Search's phone field: the sunken box, 40 tall,
+  the glass, ✕ while words; Return asks both and drops the keyboard; ✕ empties and keeps it; VoiceOver's label
+  `findLabel`; on the Mac a hidden button's Escape: words emptied, else the cursor let go), `ArtistFindAlbumsFoot`,
+  `ArtistFindSongs` (the heading with its count, Search's own `SearchRowView`s through the find's doors, yours' failure
+  with Try Again, the foot; offline every foot but the quiet one is Search's "Search works once deadwax is back."),
+  `ArtistFindWhatever` (the quiet line), `ArtistFindHooks` (bind, see the page's context, ask the wide lists as words
+  come, stand the doors down where the page stops showing), `ArtistFindAnchor`.
+- **ArtistView (the phone)**: `finding` = the box with the cursor or holding words (never on the Mac's desk). While
+  finding, the hero and Play and Shuffle fold away (`if !finding`), so the hero's own onDisappear puts the name in the
+  bar - the bar's title, as drawn; the bar's ••• and Pin give way to **Cancel** (LibraryView's Find's own look:
+  `.back` type in the accent), which empties the box, drops the keyboard and puts the page back; the scroll goes to the
+  box (a ScrollViewReader), which stays where it was in the tree so it keeps the cursor. The box sits under Play and
+  Shuffle, above About (About at the top, 2 Dec, sits where the drawing had nothing) - the drawing's "under Play and
+  Shuffle". With words, About, Top Songs, the strip, the albums, Similar Artists and the Last.fm foot give way to
+  `findResults`: Albums (the page's own rows - ArtistAlbumRow, ArtistTheirRow - from `ArtistJoin.rows` over every
+  album and single and EP, else the page's own lists while those are out; found by title, laid out with what was drawn
+  kept in place once the page's rows can be drawn; the heading's count ArtistPageFacts.heading, spoken with "singles
+  and EPs"), the albums' foot with Try Again asking the failed list again, Songs, and the quiet line (with a
+  MusicBrainz id). "Only what you have of theirs is searched…" under the box for an artist with no id, once their
+  answer and the owned index are in.
+- **MBArtistView (both devices)**: the box under the top; with words, the results in place of the albums (theirs every
+  kind, MBArtistAlbumRow as the page's own; offline "Their albums show once deadwax is back."). On the phone the top
+  folds and Cancel shows as on ArtistView. On the Mac the top stays (no keyboard to make room for), no Cancel; Escape
+  (`ArtistFindBox`'s hidden button, `.escapeCloses(focused.wrappedValue)`): words in the box empty it and keep the
+  cursor; an empty box lets the cursor go; nothing while the box doesn't have the cursor, so the window's other Escape
+  owners stand. Typing is the TextField's; Return asks both halves at once and lets the cursor go. Your songs are kept
+  to their library id from `SearchAlbums.libraryArtist` over the library's artists (asked as words come, if not in hand)
+  - none found, none of yours asked.
+
+### The SongDoors move (App Design's ruling 3), and every pin it moved
+
+`SongDoors` (App/Models/SongDoors.swift, `@MainActor @Observable`) is what SearchModel held for a song's doors, moved
+whole: `opening`, `openSongs`, `openFolds`, `open(_:get:)`, `openGroup`, `openSongAlbum`, `toggleSong`, `toggleFold`,
+`standDown`, the id bridge's task (`askingHeld`), the prefetches (`prefetching`), `songAlbumKey`; and `closeSongs`
+(what askSongs and takeKept did by hand), `letGo` (SearchModel.letGo's share), `reopen` (the find's session).
+Differences from the code as it was, each with its reason:
+- The doors open on the stack they were made for (`stack`): Search's `navigation.search`, exactly the old guard; the
+  find's `navigation.shownStack`. The app's models are bound after making (`bind`) - Search's in its init, the find's
+  as its page appears (an artist page's @State is made before its environment) - each door returning if unbound.
+- The albums a song plays from: Search's stay its state's (`readyIn` reads `state.ready`; `prefetch`'s `landed`
+  hands each to `state.albumReady` with its ask's tokens, as before), so SearchTests' token rules are untouched; the
+  find's are the doors' own.
+- Its epoch moves only for a new person (`letGo(person: true)` from SearchModel.reset), as SearchModel's did for these.
+SearchModel keeps `let doors`, and `open(_:get:)` and `standDown()` hand on to it; `type` stands the doors down where it
+cancelled `askingHeld` and cleared `opening`; askSongs and takeKept call `doors.closeSongs()`; `letGo` calls
+`doors.letGo()`; `kept` and `keptSongs` lose `private` so the find shares Search's session of answers. SearchContent
+hands `search.doors` to its list (`.environment(search.doors)`) - not the root, which test_ios_mac holds to AppModels
+and which Mac sheets don't get; SearchRowView, SongDisclosure and SongAlbumRow read `@Environment(SongDoors.self)`. A
+song of yours plays as before: `tapped` -> `playable` -> `album(of:)` reads `doors.ready[id]`, in the tap, nothing
+awaited.
+
+Pins edited for code that moved (each now reads where the code is; nothing they hold changed):
+- tests/test_ios_row_get.py `test_search_model_wishes_only_where_it_opens_the_album_you_dont_have`: reads
+  Models/SongDoors.swift (DOORS) for `open`, `openSongAlbum`, `openGroup` and the counts of `navigation.open(.group(`,
+  `wantGet(`, `wantGetAgain(`; `openGroup`'s exact body now begins `guard let navigation else { return }` (the bound
+  models); and two new lines: SearchModel's `open` hands on to `doors.open(group, get: get)`, and SearchModel opens no
+  page but a MusicBrainz artist's.
+- tests/test_ios_row_get.py `test_the_macs_get_button_carries_the_wish_and_the_rows_own_action_opens`:
+  `search.openSongAlbum(` -> `doors.openSongAlbum(` (three places) and `search.toggleSong(` -> `doors.toggleSong(`.
+- tests/test_ios_row_get.py `test_the_phones_get_is_its_own_button_over_the_row_its_look_and_height_as_before`: the
+  song album's opens and gets, and SongAlbumRow's button, read `doors.openSongAlbum(`.
+- tests/test_ios_search_look.py (the Mac's table rows' calls): `doors.openSongAlbum(song, album, get: action ==
+  .get) })` (two forms) and `disclosure: (open, { doors.toggleSong(song.key) })`.
+Pins edited for the page's own change (not the move):
+- tests/test_ios_lastfm_a4.py `test_about_is_at_the_top_of_both_pages_on_both_devices`: the contiguous phone sequence
+  now reads `} else { if !finding { plays(…) } findBox(online: online, personal: personal) if find.searching {
+  findResults(…) } else { AboutSection(slot: about) if !arrival.holding {`.
+
+### Pins
+
+- **Swift** (DeadwaxCoreTests/ArtistFindTests.swift, 11 tests): theRulesAreTheWebs (every vector: titleWords,
+  titleHolds, rowsCalled, rowPlace, rowsInPlace, songsBy, artistSongQuery), theWordsAreTheWebs, eachHalfIsLatestOnly,
+  onlyThisArtistsQuestionIsDrawn (the `arid:` guard: another artist's kept answer, a question for the old words),
+  yoursComeFirstAndALateLibraryGoesUnder, theSongsFootSaysWhatEachHalfHas (MusicBrainz away never "no songs"; busy;
+  a 422 with no Try again; type more; more; on no album; none), theBoxChangingStepsMusicBrainzsHalf,
+  thePageComeBackToAsksOnlyWhatWasntInHand, albumsFoundKeepTheirPlaceAsListsLand, theAlbumsFootSaysWhatWasLookedThrough,
+  theSessionKeepsTwentyArtistsAndAnEmptiedBoxLetsGo.
+- **Python** (tests/test_ios_artist_find.py, 9 tests): the doors moved whole and Search holds one; Search's rows read
+  them from the environment (handed in SearchContent, never the root); a song of yours plays in the tap from the
+  albums its doors hold (`tapped` -> `album(of:)` -> `doors.ready`, nothing awaited, Search's `readyIn` its state's
+  ready); the find paces as Search (the settle constants, Songs' chip counts, Search's kept answers both ways); the
+  session keyed by the page's artist and let go with the person; the phone's top folds away and Cancel puts the page
+  back (empties, drops the keyboard; the toolbar's ••• and Pin otherwise exactly as before); the Mac's artist page
+  untouched and drawing no search; MusicBrainz's artist page's box on both devices and Escape on the Mac; the web
+  writes the vectors the Core replays. And the pins listed under the move, each still holding what it held.
+- And pins the search's new code joined, each told of it: test_ios_artist_look.py's Get pin (the search's albums found
+  call `offersGet` as the page's list does - four calls now, each saying who asks); test_ios_flat_bars.py (Cancel in
+  the artist's and MusicBrainz's artist's bars: 3 -> 4 and 1 -> 2 items, the Pin still last); test_ios_get_look.py
+  (MusicBrainz's artist page's words 13 -> 14, Cancel); test_ios_phone_look.py (the search's box a well among the
+  places you type; ArtistFindParts.swift among the slices' pages); test_ios_mac.py (the Escape, registered and
+  guarded); tests/fixtures/ios_titled_sites.txt (six sites: Cancel and the Albums heading on each page, the Songs heading and Try
+  Again in the parts).
+
+### Size
+
+Traced before building at about 1,400 changed Swift lines outside tests; it came to 1,733 added and 202 removed
+(`git diff --stat f4fae7a5 -- ios/App ios/DeadwaxKit/Sources`) - over the estimate, and over the brief's 1,500 by
+the added lines alone. Of the 1,733: 304 comment lines and 152 blank, so 1,277 lines of code; SongDoors' 239 are
+mostly SearchModel's moved (SearchModel lost 187, SearchScreen's rows changed 44). Core is 550 of it.
+
+### Mutations
+
+Each made by a script on one line, the file put back after and its sha checked; Core's run against ArtistFindTests,
+the app's against the artist, Search, Get, bars, Mac and Last.fm pins.
+
+1. `rowsInPlace` putting rows not drawn before ABOVE those drawn (`?? -1` for `?? drawn.count`) - theRulesAreTheWebs
+   (28 of the web's 160 `rowsInPlace` vectors) and albumsFoundKeepTheirPlaceAsListsLand.
+2. `songsBy`'s artist guard gone (any song carrying an artist id is theirs) - theRulesAreTheWebs (7 issues, the web's
+   `songsBy` vectors).
+3. The `arid:` guard reading any artist's question as this one's (`hasPrefix("arid:")`) -
+   onlyThisArtistsQuestionIsDrawn and thePageComeBackToAsksOnlyWhatWasntInHand.
+4. The session keeping 21 artists (`kept + 1`) - theSessionKeepsTwentyArtistsAndAnEmptiedBoxLetsGo.
+5. SongDoors' `ready` ignoring Search's (`own` alone - a song of yours in Search's list would find no album to play
+   from in the tap, and open its album instead) - test_a_song_of_yours_plays_in_the_tap_from_the_albums_its_doors_hold
+   alone: the doors are app code, outside the package, so no Swift test reads them.
+6. Cancel keeping the words (`find.clear()` dropped) - test_the_phones_top_folds_away_and_cancel_puts_the_page_back.
+7. The top folding only while the box has the cursor (`findFocused` alone - words left in it would bring the top back
+   over the results) - the same pin.
+
+### The gate (the builder's worktree, 9 Dec)
+
+On the final tree, in the worktree (f4fae7a5 plus this change), disk 7.5 GiB free before the first build and 6.1 GiB
+at its least:
+
+- `swift test` (DeadwaxKit, through build-locked.sh): "Test run with 2962 tests in 292 suites passed", "Test run with
+  170 tests in 21 suites passed … with 6 known issues" (StreamingATaggedCopyTests' own, as before) and "Test run with
+  12 tests in 1 suite passed"; the EQ's "real-time render, no unit" line 0 of the 1,000 silent.
+- Two unsigned builds as ios.yml's macos job: iOS Release (generic/platform=iOS) and Mac Catalyst Release (arm64) -
+  each BUILD SUCCEEDED, its one warning appintentsmetadataprocessor's "Metadata extraction skipped".
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- pytest (TMPDIR the user's temp, the worktree's src): 7266 passed, 1 skipped. (The first run of the iOS pins found six this
+  slice had moved - the Get call count, the bars' items, MusicBrainz's artist page's words, the places you type, the
+  slices' pages, the titled sites - each fixed above and run again.)
+- Every sim with Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
+- The seven mutations above, each file put back to its sha.
+
+### Not verified
+
+- Nothing ran on a phone, a simulator or a Mac; every claim of look, focus and VoiceOver is read from the code and
+  pinned as text. docs/ios.md's 1073-1084 ask each on a device.
+- **Back on a phone.** What is held by code: the find model is the page's @State, so while the artist page is in the
+  stack under an album opened from it, the model and its words are the page's own (nothing is asked again); and a page
+  made afresh for the same artist (a new push, the tab's stack rebuilt) reads the session in the model's init, so its
+  first frame has the words, both halves' answers, the songs open and both lists' laying, and its first pacing asks
+  only a half that failed or was still out. What is not seen: whether SwiftUI keeps the page's @State across that push
+  and pop on a real phone (it is the same identity in the stack, as every other page's state relies on), whether the
+  ScrollView comes back at the place it was left, and whether the box keeps the cursor when the page comes back (it
+  doesn't ask for it: the top stays folded only while the box holds words, so it shows folded with the keyboard down).
+- The top folding: the hero leaves the tree (`if !finding`), and its own onDisappear (R6's) puts the name in the bar;
+  that this fires for a view leaving a LazyVStack, rather than only for one scrolled off, is SwiftUI as read. The box
+  keeps its place in the tree so the TextField keeps the cursor as the views above it go; ScrollViewReader's scroll to
+  the box (`anchor: .top`) puts it under the bar. Neither is seen.
+- A song of yours playing in the tap on a locked phone: the tap's path is Search's own (`tapped` -> `playable` ->
+  `player.play`), the album from `doors.ready` - the find's own prefetch, asked as your songs land - and is pinned as
+  Search's is; not run.
+- MBArtistView on the Mac: the box drawn in the page's column under the top, Return asking and letting the cursor go,
+  Escape's two steps (`.escapeCloses` only while the box has the cursor, so the window's other Escape owners stand) -
+  read and pinned, not run on a Catalyst window. The box's look on the Mac is the phone's field (the drawings have no
+  Mac drawing of MusicBrainz's artist page's box; A4b draws the Mac's own artist page).
+- Search's tab unchanged: held by its pins (each passing unchanged but the moved-code reads listed above) and SearchTests;
+  the moved code's behaviour on a device is not re-run.
+- The pacing's times are Search's constants; how they feel on a phone with a slow MusicBrainz is not seen.

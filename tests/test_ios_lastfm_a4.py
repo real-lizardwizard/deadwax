@@ -101,8 +101,11 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
     in_order(page, "phoneHero(managing,", "plays(rows: mine, online: online, personal: personal)",
              "AboutSection(slot: about)", "if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }",
              "albumsList(shown,", "if similar.shows { similarArtists(similar) }", "if let foot = lastfm.foot {")
-    assert ("} else { plays(rows: mine, online: online, personal: personal) AboutSection(slot: about) if "
-            "!arrival.holding {") in page
+    #? (A4a) the page's own search's box between them, its results in place of About and all under it while it holds
+    #? words - Play and Shuffle folded away with the top while it is up
+    assert ("} else { if !finding { plays(rows: mine, online: online, personal: personal) } findBox(online: online, "
+            "personal: personal) if find.searching { findResults(albums: albums, online: online, personal: personal) "
+            "} else { AboutSection(slot: about) if !arrival.holding {") in page
     # the album page: the hero (its Play and Shuffle in it), then - the album in hand - About, then the songs. (App
     # Design's amendment, 2 Dec) Short there (AboutShort); its place the same whatever the page says beside the hero
     album = body(code(ALBUM), "private func page(download: AlbumDownload,")

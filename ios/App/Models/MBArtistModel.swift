@@ -43,6 +43,11 @@ final class MBArtistModel {
     private(set) var singlesOn: Bool
     /// The row asking the id bridge (its key) - nil when none is.
     private(set) var opening: String?
+    /// (A4a) The artist's own search's two lists - every album, and every single and EP, Studio Only off whatever the
+    /// page's switches say (the web's `wide`, `wideMore`) - each under its own question in the session, as the page's
+    /// own are: one the page holds already is the same answer.
+    private(set) var everyAlbum = MBArtistPage.List()
+    private(set) var everySingle = MBArtistPage.List()
 
     /// The session's: who each artist is, each list's answer by its question, and the two switches as each page left
     /// them - `MBArtistPage.kept` artists.
@@ -184,6 +189,66 @@ final class MBArtistModel {
             return
         }
         if !drawKept(.singles) { Task { await browseSingles(client: client, online: online) } }
+    }
+
+    // MARK: the artist's own search (A4a)
+
+    /// The question each of the search's lists answers.
+    func everyKey(_ kinds: MBArtistPage.Kinds) -> String { MBArtistPage.key(route.mbid, studio: false, kinds: kinds) }
+
+    /// Their every album, or single and EP, for the search: the answer to its question - the session's from the first
+    /// frame (the page's own, Studio Only off, is the same answer) - nil while it isn't in hand.
+    func every(_ kinds: MBArtistPage.Kinds) -> Albums? {
+        let key = everyKey(kinds)
+        return (kinds == .albums ? everyAlbum : everySingle).shown(key) ?? Self.session.answers[key]
+    }
+
+    /// A list of theirs the search couldn't have - read only for this artist's question.
+    func everyTrouble(_ kinds: MBArtistPage.Kinds) -> Trouble? {
+        let list = kinds == .albums ? everyAlbum : everySingle
+        guard every(kinds) == nil, list.state(everyKey(kinds)) == .failed else { return nil }
+        return list.trouble
+    }
+
+    /// Both lists answered, or failed (the web's `wideSettled`).
+    var everySettled: Bool {
+        MBArtistPage.Kinds.allCases.allSatisfy { (kinds: MBArtistPage.Kinds) -> Bool in
+            every(kinds) != nil || everyTrouble(kinds) != nil
+        }
+    }
+
+    /// The search's first words (the web's `browseWide`, `browseWideMore`): both lists - the session's at once, else
+    /// asked, once - never let go as the box empties. `again`: a failed one asked again (the albums' Try again).
+    func searchEvery(client: DeadwaxClient?, online: Bool, again: Bool = false) {
+        for kinds in MBArtistPage.Kinds.allCases where every(kinds) == nil {
+            let key = everyKey(kinds)
+            let state = (kinds == .albums ? everyAlbum : everySingle).state(key)
+            guard state == .idle || (again && state == .failed) else { continue }
+            Task { await askEvery(kinds, key: key, client: client, online: online) }
+        }
+    }
+
+    private func askEvery(_ kinds: MBArtistPage.Kinds, key: String, client: DeadwaxClient?, online: Bool) async {
+        let mbid = route.mbid
+        guard MBID.isOne(mbid) else {
+            changeEvery(kinds) { (list: inout MBArtistPage.List) -> Void in list.none(key: key) }
+            return
+        }
+        guard online, let client else { return }
+        var asked = 0
+        changeEvery(kinds) { (list: inout MBArtistPage.List) -> Void in asked = list.begin(key) }
+        do {
+            let found = try await client.discography(mbid: mbid, studioOnly: false, kinds: kinds)
+            var answer: Albums?
+            changeEvery(kinds) { (list: inout MBArtistPage.List) -> Void in answer = list.answered(asked, found, key: key) }
+            if let answer { Self.session.keep(answer, key: key, for: mbid) }
+        } catch {
+            changeEvery(kinds) { (list: inout MBArtistPage.List) -> Void in list.failed(asked, error, key: key) }
+        }
+    }
+
+    private func changeEvery(_ kinds: MBArtistPage.Kinds, _ edit: (inout MBArtistPage.List) -> Void) {
+        if kinds == .albums { edit(&everyAlbum) } else { edit(&everySingle) }
     }
 
     // MARK: a row's tap

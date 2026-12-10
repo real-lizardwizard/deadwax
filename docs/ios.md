@@ -2085,6 +2085,24 @@ album** to open its page.
   albums alone; pulling the page down asks both again. With deadwax older than 2.1.79 that's what you'll see. The
   heading counts every row listed, and VoiceOver reads it as "74 albums, singles and EPs, 7 yours"; it reads Singles &
   EPs as a switch, on or off.
+- **Search their albums and songs**, the box under Play and Shuffle, looks through this artist alone, as the web app's
+  artist page does (VoiceOver calls it "Search AC/DC's albums and songs"). Tap into it and the top folds away: the
+  artist's name is the bar's title, **Cancel** at its end, the box under the bar. Type, and everything under the box
+  gives way to **Albums** then **Songs**. Albums are the page's own rows - yours open (›), one nobody holds has
+  **Get** - found by title among every album, single and EP of theirs, whatever Studio Only and Singles & EPs say
+  (said in a quiet line under the results); what you have shows at once, and their others join under it as MusicBrainz
+  answers, so nothing drawn moves. Songs are Search's own rows: yours first, each playing from its tap (▶) with its
+  **•••**; then theirs from MusicBrainz you don't have, each opening onto the albums it is on, as in Search. Your
+  songs are asked a moment after you stop typing; MusicBrainz's once you stop with three characters or more, or at once
+  when you tap the keyboard's **Search**, which also puts the keyboard away; one page of them, "More songs match than
+  are shown - add a word to narrow it." when there are more. The **✕** empties the box and keeps the keyboard;
+  **Cancel** empties it, puts the keyboard away and the page back as it was. The search is kept for the artist while
+  the app runs - Back from an album you opened from it shows it as you left it - for the last 20 artists. For an artist
+  deadwax can't find on MusicBrainz, only what you have is searched, and it says so; with MusicBrainz away the songs
+  say "Their other songs can't be searched right now - try again in a few minutes." with **Try Again**, never that
+  there are none; while deadwax can't be reached nothing new is looked for ("Search works once deadwax is back.").
+  Search's page for an artist you don't have has the box too, under the top - on the Mac as well, where the top stays
+  and Escape empties the box, then lets it go.
 - deadwax finds the artist on MusicBrainz by Navidrome's MusicBrainz id for them, or else by the
   MusicBrainz tags in their albums' folders. For an artist it can't find, or while deadwax can't be
   reached, the page lists only your albums and says nothing about the rest.
@@ -11114,6 +11132,57 @@ in with **Get albums**. **Not verified anywhere yet.**
   7 yours"; a single's row as "Realize, 2020 · Single · not in your library". On the Mac, the checkbox as "Singles &
   EPs", a toggle, and a row as "Realize, 2020, Single, not in your library". On Green Anole, then on Ethan's phone (or
   "not done yet"): 1064-1068.
+
+#### The artist's own search, on the iPhone (1073-1084)
+
+An artist's page has a box under Play and Shuffle, **Search their albums and songs** (see [Artists](#artists)), and
+Search's page for an artist you don't have has it under its top, on the Mac too. deadwax 2.1.79 or later (an older
+one can't list their singles and EPs, and says so under the albums). **Not verified anywhere yet.**
+
+- **1073 The box.** (Needs a phone.) **Not done yet.** Open AC/DC (an artist you have, with songs you don't). Under
+  Play and Shuffle a sunken box, 16 in from both edges, reads "Search their albums and songs"; Top Songs and the strip
+  are under it as before. Tap into it: the picture, name, Play and Shuffle fold away, "AC/DC" is the bar's title,
+  **Cancel** at its end where the ••• and the pin were, the box just under the bar, the page under it as it was.
+- **1074 Finding.** (Needs a phone.) **Not done yet.** Type "back". About, Top Songs, the strip and the albums give way
+  to **Albums** - "Back in Black" yours with ›, theirs you don't have with **Get** (singles and compilations among
+  them, whatever Studio Only and Singles & EPs say), a count at the heading's end - then **Songs** ("3 · 1 yours"),
+  then "Their albums, singles and EPs are searched whatever Studio Only and Singles & EPs say." While MusicBrainz
+  answers, "Searching their albums…" and "Searching their songs…" sit under the rows, and no row already drawn moves.
+- **1075 A song of yours plays.** (Needs a phone.) **Not done yet.** Tap a song of yours (▶): it plays at once, from
+  its album, with no wait - lock the phone and the music carries on. Its **•••** is Search's, and a swipe right adds
+  it to the queue, as in Search.
+- **1076 A song you don't have.** (Needs a phone.) **Not done yet.** Tap one: the albums it is on open under it,
+  indented by a cover's width, as Search draws them; tap one of those: the album you don't have's page, the song
+  marked - or yours, if you have the song on it (the row spins a moment while that is asked).
+- **1077 Return, ✕ and Cancel.** (Needs a phone.) **Not done yet.** Type "ba" (two letters): "Type a little more, or
+  press Search, to find their songs you don't have yet." Tap the keyboard's **Search**: the keyboard goes and their
+  songs come. Tap **✕**: the box empties, the keyboard stays, the page is back under the box. Type again, then
+  **Cancel**: the box empties, the keyboard goes, the page is back as it was - top, Play, About and all.
+- **1078 Back from a found album.** (Needs a phone.) **Not done yet.** Search "back", open an album from it, then go
+  Back: the box still says "back", the same rows in the same places, the songs you had opened still open, and nothing
+  loads again. Open another artist, search there, go back twice: each artist's search is its own. Empty the box, open
+  an album, go Back: the page as it was, nothing in the box.
+- **1079 No MusicBrainz id.** (Needs a phone.) **Not done yet.** On an artist deadwax can't find on MusicBrainz (the
+  page lists only your albums), type a word from one of their titles: "Only what you have of theirs is searched -
+  their other albums and songs can't be found." under the box (in the collection, with a library of your own); your
+  albums and songs found, and no "Searching their songs…".
+- **1080 Offline.** (Needs a phone.) **Not done yet.** With deadwax out of reach (WireGuard off), open an artist and
+  search: your albums on this phone are found; under Songs "Search works once deadwax is back." and nothing spins.
+  Back in reach, the songs come without typing again.
+- **1081 MusicBrainz away.** (Needs a phone.) **Not done yet.** If MusicBrainz is away (or slow to the point of
+  failing): your albums and songs still show; under Albums "Their other albums can't be searched right now - try again
+  in a few minutes." and under Songs "Their other songs can't be searched right now - try again in a few minutes.",
+  each with **Try Again** - never "No songs of theirs".
+- **1082 VoiceOver.** (Needs a phone.) **Not done yet.** VoiceOver reads the box as "Search AC/DC's albums and songs",
+  the ✕ as "Clear text", Cancel as "Cancel", the Songs heading's count as "3 songs, 1 yours", and each song,
+  yours or not, as Search reads it - one you don't have with "Shows the albums it's on."
+- **1083 Search's artist page, and the Mac.** (A phone, then the Mac.) **Not done yet.** Search for an artist you
+  don't have and open them: the box under the top. On the phone it folds the top away as 1073 does, with Cancel; type
+  a word: Albums (theirs, every kind), Songs, the quiet line. On the Mac the same page: the box under the name, the
+  top staying; type, and the albums give way to the results; Return asks at once; **Escape** with words in the box
+  empties it, Escape again lets the box go. ⌘F does nothing new here.
+- **1084 Both phones.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"):
+  1073-1078.
 
 ## What it can't do yet
 

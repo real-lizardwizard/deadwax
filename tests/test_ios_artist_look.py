@@ -297,8 +297,12 @@ def test_get_is_only_on_an_album_nobody_holds_and_opens_the_album_you_dont_have(
     # Requests hide Get without it: on the phone the row's chevron, on the Mac its Open, and the band's "10 more to get"
     # with it; every call of the rule, on both devices, says who is asking
     assert "mayGet: server.access.can(.request), rows: shown.rows," in body(view, "private func artistDesk(")
+    # (A4a) and the page's own search's albums found, the same rows with the same rule
+    found = body(view, "private func findResults(")
+    assert ("get: ArtistPageFacts.offersGet(other, mayGet: server.access.can(.request)), "
+            "busy: theirs?.opening == other.key)") in found
     calls = re.findall(r"offersGet\(([^()]*(?:\([^()]*\))?[^()]*)\)", view + mac)
-    assert len(calls) == 3 and all("mayGet: " in call and "mayGet: true" not in call for call in calls), calls
+    assert len(calls) == 4 and all("mayGet: " in call and "mayGet: true" not in call for call in calls), calls
     assert "ArtistPageFacts.chips(counts, mayGet: desk.mayGet)" in body(mac, "private func band(")
     assert "let get = ArtistPageFacts.offersGet(other, mayGet: desk.mayGet)" in body(mac, "private func voice(")
     assert "case .theirs(let other): desk.openTheirs(other)" in body(mac, "private func open(_ row: ArtistJoin.Row) {")

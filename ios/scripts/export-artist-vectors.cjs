@@ -34,6 +34,11 @@
  *              row with every album of yours it claims (the fix round: not only the one it opens - claimedAlbums)
  *   mbids      artistMbid over an artist's answer and the library's folders: their own id, the folders agreeing or
  *              not, a collaboration, by name, none
+ *   find       (A4a, 9 Dec - ArtistFind.swift) the artist page's own search (2.1.80): titleWords and titleHolds over
+ *              awkward titles and words typed, rowsCalled and rowsInPlace over rows (a place drawn twice, rows new since),
+ *              rowPlace, songsBy (Navidrome's id, a name another shares, none), artistSongQuery (lib/searchQuery.ts:
+ *              typing, a space after, Return, accents, other scripts, quotes, an id in capitals, none) and the words -
+ *              fixed ones, and seeded ones on a seed of their own
  *
  * The rows' ties are ICU's localeCompare on the web (foldName(title), then the row's key), which nothing on Linux has:
  * the phone compares folded titles by code unit and keys as ASCII collates. Every row vector here is checked to be one
@@ -60,7 +65,7 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-artist-vectors-'))
 
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
   'src/lib/shelves.ts', 'src/lib/artistPage.ts', 'src/lib/yourLibrary.ts', 'src/lib/appFrame.ts', 'src/lib/whose.ts',
-  '--rootDir', 'src', '--outDir', OUT, '--module', 'commonjs', '--target', 'es2022',
+  'src/lib/searchQuery.ts', '--rootDir', 'src', '--outDir', OUT, '--module', 'commonjs', '--target', 'es2022',
   '--skipLibCheck', '--moduleResolution', 'node', '--lib', 'es2022,dom,dom.iterable',
 ], { cwd: UI, stdio: 'inherit' })
 
@@ -72,6 +77,8 @@ const W = require(path.join(OUT, 'lib/whose.js'))
 const owned = require(path.join(OUT, 'lib/owned.js'))
 //? (A2) groupKind, for the Mac's Type column - lib/artistPage.ts's own import, so it is compiled with it
 const R = require(path.join(OUT, 'lib/searchResults.js'))
+//? (A4a) artistSongQuery, the artist page's own search's question to MusicBrainz
+const Q = require(path.join(OUT, 'lib/searchQuery.js'))
 
 /** One constant out of a component's source, which the exporter can't compile without Preact: `export const NAME = …`. */
 function sourceConst(file, name) {
@@ -762,6 +769,125 @@ function mbidVectors() {
   }))
 }
 
+/* ===== (A4a) the artist page's own search ===== */
+
+const FIND_TITLES = ['Dummy', 'Glory Box', 'Roseland NYC Live (Deluxe)', 'Sour Times', "It's a Fire", 'It’s a Fire',
+  'Mysterons', 'Hoppípolla', 'Ágætis byrjun', 'Simon & Garfunkel', 'Rock & Roll', 'AC/DC: Back in Black', 'Back',
+  'back in black', 'BACK IN BLACK', 'Ｆｕｌｌ Moon', cp(0xfb01) + 'nale', 'Ⅳ', 'カネコアヤノ', 'Кино', '坂本龍一 Live', '',
+  '  ', 'Third', 'The Third', '1979', '99 Problems', "Don't Stop", 'Do´nt `Stop`', 'Ἀφροδίτη', 'É.P.', 'Live!',
+  'Snow (Hey Oh) - Single', 'Realize EP', null]
+const FIND_TYPED = ['', '  ', 'd', 'du', 'dummy', 'DUMMY', 'glory', 'glory b', 'box glory', 'glory  box', 'sour t', 't s',
+  'its', 'it s', "it's", 'it’s a', 'hopp', 'hoppi', 'agaet', 'ágæ', 'simon and', 'simon &', '&', 'and', 'rock & r',
+  'ac dc', 'ac/dc back', 'back', 'black in', 'full', 'fin', 'iv', 'カネコ', 'кин', '坂本', 'third', 'the', '1', '19',
+  '99 p', 'dont', 'don', 'do nt', 'afro', 'αφρο', 'e p', 'ep', 'live', 'single', 'hey oh', 'snow hey', '(hey']
+const MBID_A = 'b1a9c0e9-d987-4042-ae91-78d6a3267d69'
+
+function randomTitle() {
+  const words = Array.from({ length: between(1, 4) }, () => pick(WORDS.concat(SCRIPTS, ['&', "'", 'Live', '(Remix)', 'Ö'])))
+  return words.join(pick([' ', '  ', '-', ' / ', "'"]))
+}
+
+function randomTyped(title) {
+  const words = A.titleWords(title)
+  if (!words.length || rand() < 0.2) return pick(FIND_TYPED)
+  const from = between(0, words.length - 1)
+  const typed = words.slice(from, from + between(1, 2))
+  const last = typed[typed.length - 1]
+  typed[typed.length - 1] = last.slice(0, between(1, last.length))
+  return (rand() < 0.3 ? typed.reverse() : typed).join(pick([' ', '  ', ' & '])).toUpperCase()
+}
+
+function findVectors() {
+  seed = 8080
+  const titles = [...FIND_TITLES, ...Array.from({ length: 24 }, randomTitle)]
+  const typed = [...FIND_TYPED, ...titles.slice(FIND_TITLES.length).map(randomTyped)]
+  //? the rows the page holds: an album of yours (an albumId), one of theirs (a group's key), each titled
+  const rows = titles.map((title, at) => (at % 3 === 0
+    ? { key: `album:al-${at}`, albumId: `al-${at}`, title: title ?? '' }
+    : { key: `group:gr-${at}`, albumId: at % 5 === 1 ? `al-${at}` : null, title: title ?? '' }))
+  const holds = []
+  for (const title of titles) {
+    for (const text of [...FIND_TYPED.slice(2, 8), ...typed.filter((_, at) => at % 13 === 6)]) {
+      holds.push({ title, typed: A.titleWords(text), holds: A.titleHolds(title, A.titleWords(text)) })
+    }
+    //? and words typed from the title itself, so most of these hold
+    const own = A.titleWords(randomTyped(title))
+    holds.push({ title, typed: own, holds: A.titleHolds(title, own) })
+  }
+  const called = typed.map((text) => ({ text, keys: A.rowsCalled(rows, text).map((row) => row.key) }))
+  const places = rows.map((row) => ({ key: row.key, albumId: row.albumId, place: A.rowPlace(row) }))
+  const drawnLists = [[], ['album:al-0'], ['group:gr-1', 'album:al-0'], ['nowhere', 'album:al-3', 'group:gr-2'],
+    ['album:al-0', 'group:gr-2', 'album:al-0'], rows.map(A.rowPlace).reverse()]
+  for (let at = 0; at < 10; at++) {
+    drawnLists.push(Array.from({ length: between(0, 8) }, () => A.rowPlace(pick(rows))))
+  }
+  const inPlace = []
+  for (const drawn of drawnLists) {
+    for (const text of ['', 'back', 'd', 'live', ...typed.filter((_, at) => at % 16 === 4)]) {
+      const found = A.rowsCalled(rows, text)
+      inPlace.push({ text, drawn, keys: A.rowsInPlace(found, drawn).map((row) => row.key) })
+    }
+    inPlace.push({ text: null, drawn, keys: A.rowsInPlace(rows, drawn).map((row) => row.key) })
+  }
+  const songs = [
+    { id: 's1', artistId: 'ar-1', artist: 'Portishead' },
+    { id: 's2', artistId: 'ar-2', artist: 'Portishead' },
+    { id: 's3', artist: 'Portishead' },
+    { id: 's4', artist: 'portishead' },
+    { id: 's5', artist: 'The Portishead' },
+    { id: 's6', artist: 'Portishead (Live)' },
+    { id: 's7', artist: 'Beth Gibbons' },
+    { id: 's8', artistId: '', artist: 'Portishead' },
+    { id: 's9' },
+    { id: 's10', artistId: 'ar-1' },
+    { id: 's11', artist: 'Sigur Rós' },
+    { id: 's12', artist: 'sigur ros' },
+    { id: 's13', artistId: 'AR-1', artist: 'Portishead' },
+  ]
+  const artists = [{ id: 'ar-1', name: 'Portishead' }, { id: null, name: 'Portishead' }, { id: 'ar-1', name: null },
+    { id: 'ar-3', name: '' }, { id: 'ar-9', name: 'Sigur Rós' }, { id: null, name: null }, { id: 'ar-2', name: 'PORTISHEAD' }]
+  const by = artists.map((artist) => ({ artist, ids: A.songsBy(songs, artist).map((song) => song.id) }))
+  const mbids = [MBID_A, MBID_A.toUpperCase(), `  ${MBID_A} `, 'not-an-id', '', null, MBID_A.slice(1)]
+  const texts = ['', '  ', 'glory', 'glory ', 'glory b', 'glory box', 'sour tim', 'Sour Tim', 'hoppíp', 'HOPPÍ', 'bjö',
+    'ágæ', 'カネコ', 'кин', 'Ἀφρ', "it's", 'it’s', 'roseland (live', 'rock-n', 'say "hi', 'back\\slash', 'a AND b',
+    'NOT or', 'x*', '99', 'a\tb', 'ﬁn', 'Ｆｕｌ', 'é', '.', ...typed.slice(FIND_TYPED.length, FIND_TYPED.length + 12)]
+  const queries = []
+  for (const mbid of mbids) {
+    for (const text of texts) {
+      if (mbid !== MBID_A && texts.indexOf(text) > 4) continue
+      for (const entered of [false, true]) queries.push({ mbid, text, entered, query: Q.artistSongQuery(mbid, text, entered) })
+    }
+  }
+  const named = ['Portishead', 'Sigur Rós', '', null, "Guns N' Roses"]
+  return {
+    titleWords: titles.concat(typed.slice(0, 30)).map((text) => ({ text, words: A.titleWords(text) })),
+    holds,
+    called,
+    places,
+    inPlace,
+    songs,
+    by,
+    queries,
+    words: {
+      placeholder: A.FIND_PLACEHOLDER,
+      labels: named.map((name) => ({ name, label: A.findLabel(name) })),
+      onlyHeld: [false, true].map((personal) => ({ personal, text: A.findOnlyHeld(personal) })),
+      noAlbums: [[false, false], [false, true], [true, false], [true, true]].map(([known, personal]) => ({
+        known, personal, text: A.noAlbumsFor('back “in”', known, personal) })),
+      noSongs: [[false, false], [false, true], [true, false], [true, true]].map(([known, personal]) => ({
+        known, personal, text: A.noSongsFor('back “in”', known, personal) })),
+      onNoAlbum: A.songsOnNoAlbum('glory'),
+      typeMore: A.FIND_TYPE_MORE,
+      albumsAway: A.FIND_ALBUMS_AWAY,
+      singlesAway: A.FIND_SINGLES_AWAY,
+      songsAway: A.FIND_SONGS_AWAY,
+      moreSongs: A.FIND_MORE_SONGS,
+      cuts: [[false, false], [false, true], [true, false], [true, true]].map(([albums, singles]) => ({
+        albums, singles, text: A.findCut(albums, singles) })),
+    },
+  }
+}
+
 /* ===== the words ===== */
 
 function wordVectors() {
@@ -805,7 +931,7 @@ function wordVectors() {
 
 async function vectors() {
   return {
-    made_from: 'ui/src/lib/shelves.ts, lib/artistPage.ts, lib/yourLibrary.ts, lib/appFrame.ts and lib/whose.ts (compiled); LibrarySection.tsx, ArtistPage.tsx and persisted.ts (read)',
+    made_from: 'ui/src/lib/shelves.ts, lib/artistPage.ts, lib/yourLibrary.ts, lib/appFrame.ts, lib/whose.ts and lib/searchQuery.ts (compiled); LibrarySection.tsx, ArtistPage.tsx and persisted.ts (read)',
     words: wordVectors(),
     lists: listVectors(),
     yours: yourVectors(),
@@ -816,6 +942,8 @@ async function vectors() {
     //? last, so the seeded draws before them are as they were
     joined: joinedVectors(),
     mbids: mbidVectors(),
+    //? (A4a) last again, on a seed of its own
+    find: findVectors(),
   }
 }
 

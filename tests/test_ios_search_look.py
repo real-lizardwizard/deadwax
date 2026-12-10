@@ -672,12 +672,13 @@ def test_the_macs_table_draws_search_screens_own_rows():
     assert "if let table, Platform.mac { table.heading(title) } else {" in screen
     # what each does is the phone's tap's own call - (U8a) an album you don't have's Get its Get's, with the wish
     # (tests/test_ios_row_get.py)
+    #? (A4a) a song's through the song's doors (SongDoors), moved out of SearchModel whole
     for call in ("search.open(group, get: action == .get) })", "search.openArtist(match) })",
-                 "search.openSongAlbum(song, album, get: action == .get) })", "navigation.open(route) })"):
+                 "doors.openSongAlbum(song, album, get: action == .get) })", "navigation.open(route) })"):
         assert call in screen, call
-    assert "disclosure: (open, { search.toggleSong(song.key) })" in screen
+    assert "disclosure: (open, { doors.toggleSong(song.key) })" in screen
     assert ("indented: true) { (action: SearchTable.Action) -> Void in "
-            "search.openSongAlbum(song, album, get: action == .get) })") in screen
+            "doors.openSongAlbum(song, album, get: action == .get) })") in screen
 
 
 def test_the_macs_table_keys_clicks_stripes_and_top():

@@ -130,6 +130,7 @@ struct DeadwaxApp: App {
             artists.reset()
             songs.reset()
             search.reset()
+            ArtistFindModel.reset()
             requests.reset()
             getSettings.reset()
             queueCount.reset()

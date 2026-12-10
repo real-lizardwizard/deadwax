@@ -115,9 +115,9 @@ def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
         assert not flattened(text), f"{name}: a ToolbarItem with its glass, at {flattened(text)}"
     # the album's title, Edit, its ••• and (pins, 27 Nov) its Pin; the artist's name, its ••• and Pin; the album you
     # don't have's title and Pin; a playlist's name, Cancel and Done while it edits, else Edit and its •••; an artist
-    # found on MusicBrainz's name
-    assert counts == {"Album/AlbumView.swift": 4, "Artist/ArtistView.swift": 3, "Search/GroupView.swift": 2,
-                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 1}, counts
+    # found on MusicBrainz's name - and (A4a) the artist's and MusicBrainz's artist's Cancel while their search is up
+    assert counts == {"Album/AlbumView.swift": 4, "Artist/ArtistView.swift": 4, "Search/GroupView.swift": 2,
+                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 2}, counts
     # (pins) the Pin a bare glyph in the bar, the last item of the album's, the artist's and Get's
     for name in ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift"):
         text = code(source(name))

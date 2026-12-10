@@ -38,6 +38,8 @@ reader = _load("test_ios_no_web_app")
 
 SCREEN = "Search/SearchScreen.swift"
 MODEL = "Models/SearchModel.swift"
+#? (A4a) a song's doors - the album opened, a song's album opened, the Get's wish - moved whole out of SearchModel
+DOORS = "Models/SongDoors.swift"
 GROUP = "Search/GroupView.swift"
 ROUTES = "Shared/Routes.swift"
 MAC_SEARCH = "Mac/Search/MacSearchPage.swift"
@@ -117,13 +119,16 @@ def test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route():
 
 
 def test_search_model_wishes_only_where_it_opens_the_album_you_dont_have():
-    model = code(MODEL)
+    #? (A4a) the doors are SongDoors' now, Search's own model handing its row's open to them
+    model = code(DOORS)
+    assert "func open(_ group: ReleaseGroup, get: Bool = false) { doors.open(group, get: get) }" in code(MODEL)
+    assert "navigation.open(" not in code(MODEL).replace("navigation.open(.mbArtist(", "")
     assert "func open(_ group: ReleaseGroup, get: Bool = false) {" in model
     assert "func openSongAlbum(_ song: FoundSong, _ album: SongAlbum, get: Bool = false) {" in model
     # the push, then the wish (its page already in front); (U8a's fix round) the album's page already in front isn't
     # pushed again, as openAlbum declines - a Get on it wished for the page in front, through wantGetAgain
     assert body(model, "private func openGroup(_ page: GroupRoute, get: Bool) {") == (
-        "private func openGroup(_ page: GroupRoute, get: Bool) { "
+        "private func openGroup(_ page: GroupRoute, get: Bool) { guard let navigation else { return } "
         "if case .group(let shown)? = navigation.shownStack.last, shown.id == page.id { "
         "if get { navigation.wantGetAgain(shown) } return } "
         "navigation.open(.group(page)) if get { navigation.wantGet(page) } }")
@@ -174,13 +179,14 @@ def test_the_page_starts_sources_the_first_moment_it_could_get_by_hand_once_and_
 def test_the_macs_get_button_carries_the_wish_and_the_rows_own_action_opens():
     screen = code(SCREEN)
     assert screen.count("search.open(group, get: action == .get) })") == 1
-    assert screen.count("search.openSongAlbum(song, album, get: action == .get) })") == 2
+    #? (A4a) a song's album opened through the song's doors (SongDoors) the environment hands the rows
+    assert screen.count("doors.openSongAlbum(song, album, get: action == .get) })") == 2
     assert ("indented: true) { (action: SearchTable.Action) -> Void in "
-            "search.openSongAlbum(song, album, get: action == .get) })") in screen
+            "doors.openSongAlbum(song, album, get: action == .get) })") in screen
     # (U8a's fix round) the song's own row on the Mac: its button its named album's Get, with Sources starting
     head = body(screen, "@ViewBuilder private func head(open: Bool) -> some View {")
-    assert ("disclosure: (open, { search.toggleSong(song.key) })) { (action: SearchTable.Action) in "
-            "if let named { search.openSongAlbum(song, named, get: action == .get) } })") in head
+    assert ("disclosure: (open, { doors.toggleSong(song.key) })) { (action: SearchTable.Action) in "
+            "if let named { doors.openSongAlbum(song, named, get: action == .get) } })") in head
     # every Mac row's closure reads its action: none of the four that open an album you don't have ignores it
     assert len(re.findall(r"openSongAlbum\([^)]*\bget: action == \.get\)", screen)) == 3
     row = body(code(MAC_SEARCH), "struct MacSearchRow<Name: View>: View {")
@@ -217,14 +223,14 @@ def test_the_phones_get_is_its_own_button_over_the_row_its_look_and_height_as_be
         assert phone.count("actions()") == 1 and "let first: SearchTable.Action? = actions().first" in phone, phone
     # the row's tap opens the page alone; only Get carries the wish - the album row's and Top results' song album's
     for opens, gets in (("search.open(group)", "search.open(group, get: true)"),
-                        ("search.openSongAlbum(song, album)", "search.openSongAlbum(song, album, get: true)")):
+                        ("doors.openSongAlbum(song, album)", "doors.openSongAlbum(song, album, get: true)")):
         assert f"let opens = Button {{ {opens} }} label: {{" in screen, opens
         assert (f"withGet(opens, first: first, busy: busy, disabled: busy || !reachability.online) {{ {gets} }}"
                 in screen), gets
     assert screen.count("withGet(opens,") == 2 and screen.count("get: true") == 2
     # a song's albums under its triangle draw no Get word on the phone: their tap opens the page alone
     song = body(screen, "private struct SongAlbumRow: View {")
-    assert "Button { search.openSongAlbum(song, album) } label: { phoneFace(line, busy: busy) }" in song
+    assert "Button { doors.openSongAlbum(song, album) } label: { phoneFace(line, busy: busy) }" in song
     assert "withGet" not in song and "get: true" not in song
     # the 44 is the look's target, never a number of its own
     assert re.search(r"\b44\b", get) is None

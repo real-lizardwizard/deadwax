@@ -28,7 +28,9 @@ import Observation
 /// - (Slice 3) A MusicBrainz song's row opens onto the albums it is on (`openSongs`, its fold `openFolds` - both closed
 ///   as a new answer of songs lands); an album it is on opens yours when you hold the song on it, else the album you
 ///   don't have with the song marked (`openSongAlbum`, the web's order); a MusicBrainz artist opens their page
-///   (`AppRoute.mbArtist`). Every late answer that opens a page opens it only on the list it was tapped from.
+///   (`AppRoute.mbArtist`). Every late answer that opens a page opens it only on the list it was tapped from. (A4a) All
+///   of it but the artist's page is the song's doors' (SongDoors, `doors`), with the albums a song plays from - moved
+///   whole, so an artist page's own search has doors of its own.
 /// - (Slice 4) What's saved (`/search_musicbrainz/saved`) asked once per words beside the library, given up after
 ///   `SearchSaved.waitMs` - the library's moment waits for it that long at most; the session's last 24 MusicBrainz
 ///   search answers kept (`kept`, across people: MusicBrainz's data is nobody's), each first page answered from them
@@ -59,12 +61,9 @@ final class SearchModel {
     /// failed: what a page that asked it compares, to know its word is in (the album page's About, which waits for it
     /// rather than for a fixed time).
     private(set) var ownedAnswers = 0
-    /// The MusicBrainz album whose row is asking the id bridge (its busy look) - a group's id, or a song's key and its
-    /// album's id (`songAlbumKey`) - nil when none is.
-    private(set) var opening: String?
-    /// The MusicBrainz songs whose albums are shown (by key), and those whose fold is open - let go as songs land.
-    private(set) var openSongs: Set<String> = []
-    private(set) var openFolds: Set<String> = []
+    /// (A4a) A song's doors: the id bridge's busy row, the songs and folds open, the albums a song plays from (its
+    /// state's `ready`) - what Search's rows read from the environment.
+    let doors: SongDoors
 
     private let server: ServerModel
     private let library: LibraryModel
@@ -82,7 +81,6 @@ final class SearchModel {
     @ObservationIgnored private var askingAlbums: Task<Void, Never>?
     @ObservationIgnored private var askingArtists: Task<Void, Never>?
     @ObservationIgnored private var askingSongs: Task<Void, Never>?
-    @ObservationIgnored private var askingHeld: Task<Void, Never>?
     @ObservationIgnored private var askingSaved: Task<Void, Never>?
     @ObservationIgnored private var savedClock: Task<Void, Never>?
     /// More from MusicBrainz's ask in flight, one for each kind (Search.tsx's latestOnly for each - slice 4's review):
@@ -95,8 +93,7 @@ final class SearchModel {
     @ObservationIgnored private var kindSaid: (key: String, library: Bool, musicBrainz: Bool) = ("", false, false)
     /// The session's MusicBrainz search answers (app/searchAnswers.ts): the last `SearchAnswersKept.count`, kept across
     /// people - MusicBrainz's data is nobody's own.
-    private static var kept = SearchAnswersKept()
-    @ObservationIgnored private var prefetching: [Task<Void, Never>] = []
+    static var kept = SearchAnswersKept()
     @ObservationIgnored private var ownedTag: String?
     @ObservationIgnored private var askingOwned = false
     /// The clocks: the library's late, a kind view's late (for its key), the run's cap (for its run).
@@ -111,6 +108,11 @@ final class SearchModel {
         self.artists = artists
         self.reachability = reachability
         self.navigation = navigation
+        doors = SongDoors { (navigation: AppNavigation) -> [AppRoute] in navigation.search }
+        doors.bind(server: server, reachability: reachability, navigation: navigation)
+        doors.readyIn = { [weak self] in self?.state.ready ?? [:] }
+        doors.indexIn = { [weak self] in self?.ownedIndex }
+        doors.evidenceIn = { [weak self] in self?.evidence ?? .none }
     }
 
     /// With logins on and a library of your own: the library's rows are the collection's, each saying whose it is.
@@ -129,9 +131,6 @@ final class SearchModel {
     var evidence: SongEvidence {
         SongEvidence(heard: state.results?.songs, pressings: GroupPageModel.keptReleases)
     }
-
-    /// A song's album's busy key (`${song.key}\n${album.id}`).
-    static func songAlbumKey(_ song: FoundSong, _ album: SongAlbum) -> String { "\(song.key)\n\(album.id)" }
 
     /// Navidrome known not to be there (the Library's gate, closed): nothing asked of search3.
     var navidromeAway: NavidromeGate.Closed? {
@@ -187,8 +186,7 @@ final class SearchModel {
         lateClock?.cancel()
         settling?.cancel()
         settlingMusicBrainz?.cancel()
-        askingHeld?.cancel()
-        opening = nil
+        doors.standDown()
         //? a kind view's areas for other words let go
         let words = state.query
         kindAreas = kindAreas.filter { (each: (key: String, value: KindArea)) -> Bool in each.key.hasSuffix("\n\(words)") }
@@ -375,116 +373,10 @@ final class SearchModel {
         draw()
     }
 
-    /// A MusicBrainz album's row (Search.tsx `openAnyGroup`): one the library holds opens yours - Navidrome's album for
-    /// a release of it you hold, asked of the id bridge in turn (the row busy meanwhile) - else, or Navidrome not having
-    /// it, or not answering, the album you don't have, which says it is held. The answer opens only on the list it was
-    /// tapped on: the Search tab still shown, its pages as they were, Now Playing not over it - anything else (another
-    /// row opened, another tab, Now Playing) drops it (the web's standDown, which lets its heldRequests go). (U8a) From
-    /// the row's Get (`get`), the album you don't have's page starts Sources once it can - yours never does.
+    /// A MusicBrainz album's row: the song's doors open it (SongDoors.open - the id bridge, the album you don't have, and
+    /// (U8a) Sources from the row's Get).
     func open(_ group: ReleaseGroup, get: Bool = false) {
-        askingHeld?.cancel()
-        let releases = SearchAlbums.heldReleases(ownedIndex, group.id)
-        guard !releases.isEmpty, reachability.online, let client = server.client else {
-            opening = nil
-            openGroup(GroupRoute(group), get: get)
-            return
-        }
-        opening = group.id
-        let epoch = self.epoch
-        let tab = navigation.tab
-        let pages = navigation.search
-        askingHeld = Task { [weak self] in
-            let found = try? await client.navidromeAlbum(releases: releases)
-            guard !Task.isCancelled, let self, epoch == self.epoch, self.opening == group.id else { return }
-            self.opening = nil
-            let navigation = self.navigation
-            guard navigation.tab == tab, navigation.search == pages, !navigation.nowPlayingShown else { return }
-            if let id = found {
-                // drawn with its credited artist, so the album page's artist line holds its place as it loads
-                let artist = Credits.name(group.artistCredit)
-                self.navigation.open(.album(AlbumRoute(id: id, name: group.title, artist: artist.isEmpty ? nil : artist)))
-            } else {
-                self.openGroup(GroupRoute(group), get: get)
-            }
-        }
-    }
-
-    /// (U8a - notes/ios.md "A row's Get starts Sources (U8a) (5 Dec)") The album you don't have's page opened - and, from
-    /// a row's Get (`get`), Sources asked to start on it once it can (AppNavigation.wantGet): only here, where that page
-    /// opens, never where the id bridge opens your own album. The push, then the wish: the push's front moved lets any
-    /// older wish go, and this one is made with its page already in front. (U8a's fix round) The album's page already in
-    /// front isn't pushed again - a quick double tap - as `openAlbum` declines; a Get on it is still wished, for the page
-    /// in front to start, unless Sources has already started there (AppNavigation.wantGetAgain).
-    private func openGroup(_ page: GroupRoute, get: Bool) {
-        if case .group(let shown)? = navigation.shownStack.last, shown.id == page.id {
-            if get { navigation.wantGetAgain(shown) }
-            return
-        }
-        navigation.open(.group(page))
-        if get { navigation.wantGet(page) }
-    }
-
-    /// An album a MusicBrainz song is on (Search.tsx `openSongAlbum`): the album you have when you hold the song on it,
-    /// else the album you don't have, opened on a pressing with the song, the song marked -
-    ///  - a pressing the song was found on, or whose kept tracklist has it: yours, from the id bridge (the row busy);
-    ///  - a pressing the library's own search shows the song on: that album of Navidrome's, at once;
-    ///  - only a pressing nothing vouches for, its pressings not kept: they are asked first (the row busy) and kept for
-    ///    the page - a held pressing with the song opens yours through the bridge; none, the album you don't have.
-    /// Navidrome not having it, the bridge or MusicBrainz failing: the album you don't have. As `open(_:)`, an answer
-    /// opens only on the list it was tapped on - `standDown()` lets it go. (U8a) From the row's Get (`get`), as `open(_:)`.
-    func openSongAlbum(_ song: FoundSong, _ album: SongAlbum, get: Bool = false) {
-        askingHeld?.cancel()
-        let key = Self.songAlbumKey(song, album)
-        let index = ownedIndex
-        let evidence = self.evidence
-        // drawn with the album's credit, so the album page's artist line holds its place as it loads
-        let artist: String? = album.credit.isEmpty ? nil : album.credit
-        func yours(_ id: String) -> AppRoute { .album(AlbumRoute(id: id, name: album.title, artist: artist)) }
-        let releases = SongSearch.heldReleases(index, album, song, evidence)
-        let holding = SongSearch.holding(index, album, song, evidence)
-        guard reachability.online, let client = server.client else {
-            opening = nil
-            openGroup(GroupRoute(album), get: get)
-            return
-        }
-        if releases.isEmpty, let first = holding.albums.first {
-            // the library's own search shows the song on a pressing you hold: that album, at once
-            opening = nil
-            navigation.open(yours(first))
-            return
-        }
-        if releases.isEmpty && (holding.other.isEmpty || GroupPageModel.isKept(album.id)) {
-            // nothing held - or the pressings kept already, and none you hold has the song
-            opening = nil
-            openGroup(GroupRoute(album), get: get)
-            return
-        }
-        opening = key
-        let epoch = self.epoch
-        let tab = navigation.tab
-        let pages = navigation.search
-        askingHeld = Task { [weak self] in
-            var held = releases
-            if held.isEmpty {
-                // only a pressing nothing vouches for: the album's pressings asked, and kept for its page
-                if let found = try? await client.releaseGroup(mbid: album.id) {
-                    GroupPageModel.keep(album.id, found)
-                    let now = self?.ownedIndex ?? index
-                    held = SongSearch.heldReleases(now, album, song,
-                                                   SongEvidence(heard: evidence.heard, pressings: [album.id: found.releases]))
-                }
-            }
-            let id: String? = held.isEmpty ? nil : try? await client.navidromeAlbum(releases: held)
-            guard !Task.isCancelled, let self, epoch == self.epoch, self.opening == key else { return }
-            self.opening = nil
-            let navigation = self.navigation
-            guard navigation.tab == tab, navigation.search == pages, !navigation.nowPlayingShown else { return }
-            if let id {
-                navigation.open(yours(id))
-            } else {
-                self.openGroup(GroupRoute(album), get: get)
-            }
-        }
+        doors.open(group, get: get)
     }
 
     /// A MusicBrainz artist's row: their page.
@@ -493,28 +385,16 @@ final class SearchModel {
         navigation.open(.mbArtist(MBArtistRoute(match)))
     }
 
-    /// A MusicBrainz song's row in a section: its albums shown or hidden.
-    func toggleSong(_ key: String) {
-        if openSongs.contains(key) { openSongs.remove(key) } else { openSongs.insert(key) }
-    }
-
-    /// Its fold ("2 live albums and 1 compilation"): opened or closed.
-    func toggleFold(_ key: String) {
-        if openFolds.contains(key) { openFolds.remove(key) } else { openFolds.insert(key) }
-    }
-
     /// The list a held album's row was tapped on stopped showing (another tab, a page pushed or popped, Now Playing):
-    /// the id bridge's ask let go - a song's album's pressings with it - so its answer opens nothing on whatever shows
-    /// now.
+    /// the doors' ask let go, so its answer opens nothing on whatever shows now.
     func standDown() {
-        askingHeld?.cancel()
-        askingHeld = nil
-        opening = nil
+        doors.standDown()
     }
 
     /// A new person: everything let go.
     func reset() {
         epoch += 1
+        doors.letGo(person: true)
         letGo()
         text = ""
         state = SearchState()
@@ -716,8 +596,7 @@ final class SearchModel {
                 if !kept { await self?.waitForOwned() }
                 guard !Task.isCancelled, let self, epoch == self.epoch else { return }
                 guard self.state.songsAnswered(ask, found, query: query) else { return }
-                self.openSongs = []
-                self.openFolds = []
+                self.doors.closeSongs()
                 self.draw()
             } catch {
                 guard let self, epoch == self.epoch, !APIFailure.isCancellation(error) else { return }
@@ -746,7 +625,7 @@ final class SearchModel {
         return (found, false)
     }
 
-    private static func keptSongs(_ query: String, _ client: DeadwaxClient) async throws -> (SongSearchAnswer, Bool) {
+    static func keptSongs(_ query: String, _ client: DeadwaxClient) async throws -> (SongSearchAnswer, Bool) {
         let key = SearchAnswersKept.songsKey(query)
         if case .songs(let found)? = kept.kept(key, at: Monotonic.seconds()) { return (found, true) }
         let found = try await client.searchSongs(query)
@@ -786,10 +665,7 @@ final class SearchModel {
         guard reachability.online else { return }
         let taken = state.takeKept(words, view: state.view, kept: Self.kept, now: Monotonic.seconds(), index: ownedIndex)
         guard taken.took else { return }
-        if taken.songs {
-            openSongs = []
-            openFolds = []
-        }
+        if taken.songs { doors.closeSongs() }
         askOwned()
     }
 
@@ -865,16 +741,12 @@ final class SearchModel {
     }
 
     /// The albums of songs found, so a song's tap plays - kept for the box's life (the ask they were asked beside the
-    /// newest).
+    /// newest), asked by the doors and landed in the state.
     private func prefetch(_ ids: [String], library token: Int? = nil, kind kindToken: Int? = nil) {
-        guard let client = server.client else { return }
         let epoch = self.epoch
-        for id in ids {
-            prefetching.append(Task { [weak self] in
-                guard let album = try? await client.album(id: id) else { return }
-                guard let self, epoch == self.epoch else { return }
-                self.state.albumReady(album, library: token, kind: kindToken)
-            })
+        doors.prefetch(ids) { [weak self] (album: Album) -> Void in
+            guard let self, epoch == self.epoch else { return }
+            self.state.albumReady(album, library: token, kind: kindToken)
         }
     }
 
@@ -948,7 +820,6 @@ final class SearchModel {
         askingAlbums?.cancel()
         askingArtists?.cancel()
         askingSongs?.cancel()
-        askingHeld?.cancel()
         askingSaved?.cancel()
         savedClock?.cancel()
         cancelMore()
@@ -957,14 +828,10 @@ final class SearchModel {
         kindLateClock = nil
         capClock?.task.cancel()
         capClock = nil
-        for task in prefetching { task.cancel() }
-        prefetching = []
+        doors.letGo()
         failure = nil
         kindFailure = nil
         moreFailure = nil
-        opening = nil
-        openSongs = []
-        openFolds = []
         kindAreas = [:]
         kindSaid = ("", false, false)
     }

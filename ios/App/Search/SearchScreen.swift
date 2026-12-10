@@ -209,12 +209,18 @@ extension SearchScreen where Desk == EmptyView {
 }
 
 /// (R7) Search's list as drawn for its words - the phone's under its strip, the Mac's inside its table (MacSearchPage):
-/// the hint with nothing typed; the gate words; the All view or a kind view.
+/// the hint with nothing typed; the gate words; the All view or a kind view. (A4a) Its rows open and play through
+/// Search's own song doors (SongDoors), handed them here.
 struct SearchContent: View {
     @Environment(SearchModel.self) private var search
     @Environment(Reachability.self) private var reachability
 
     var body: some View {
+        content
+            .environment(search.doors)
+    }
+
+    @ViewBuilder private var content: some View {
         let state = search.state
         let personal = search.personal
         if state.query.isEmpty {
@@ -940,6 +946,8 @@ struct SearchRowView: View {
     let top: Bool
 
     @Environment(SearchModel.self) private var search
+    /// (A4a) The song's doors - Search's own, or an artist page's search's.
+    @Environment(SongDoors.self) private var doors
     @Environment(PlayerModel.self) private var player
     @Environment(DownloadModel.self) private var downloads
     @Environment(Reachability.self) private var reachability
@@ -1021,7 +1029,7 @@ struct SearchRowView: View {
     /// (U8a) Its Get - the Mac's button, the phone's word (`withGet`) - opens the album you don't have with Sources
     /// starting; the rest of the row opens it alone.
     @ViewBuilder private func groupRow(_ group: ReleaseGroup, _ line: SearchList.Line) -> some View {
-        let busy: Bool = search.opening == group.id
+        let busy: Bool = doors.opening == group.id
         if let table, Platform.mac {
             table.row(tableRow(line, picture: .archive(group.id), busy: busy,
                                disabled: busy || !reachability.online) { (action: SearchTable.Action) -> Void in
@@ -1069,17 +1077,17 @@ struct SearchRowView: View {
     /// An album a MusicBrainz song is on, as a row (Top results' song, and its named album): yours when you hold the song
     /// on it, else the album you don't have with the song marked - busy while it asks. (U8a) Its Get, as `groupRow`'s.
     @ViewBuilder private func songAlbumRow(_ song: FoundSong, _ album: SongAlbum, _ line: SearchList.Line) -> some View {
-        let busy: Bool = search.opening == SearchModel.songAlbumKey(song, album)
+        let busy: Bool = doors.opening == SongDoors.songAlbumKey(song, album)
         if let table, Platform.mac {
             table.row(tableRow(line, picture: .archive(album.id), busy: busy,
                                disabled: busy || !reachability.online) { (action: SearchTable.Action) -> Void in
-                search.openSongAlbum(song, album, get: action == .get)
+                doors.openSongAlbum(song, album, get: action == .get)
             })
         } else {
             // (U8a's fix round) worked out once for the draw, as `groupRow`'s
             let first: SearchTable.Action? = actions().first
             let opens = Button {
-                search.openSongAlbum(song, album)
+                doors.openSongAlbum(song, album)
             } label: {
                 archiveFace(album.id, line, busy: busy, first: first)
             }
@@ -1089,7 +1097,7 @@ struct SearchRowView: View {
             .accessibilityLabel(spoken(line))
             .accessibilityValue(busy ? SearchWords.loading : "")
             withGet(opens, first: first, busy: busy, disabled: busy || !reachability.online) {
-                search.openSongAlbum(song, album, get: true)
+                doors.openSongAlbum(song, album, get: true)
             }
         }
     }
@@ -1208,7 +1216,7 @@ struct SearchRowView: View {
     /// phone.
     private func album(of song: Song) -> Album? {
         guard let id = song.albumId, !id.isEmpty else { return nil }
-        if let ready = search.state.ready[id] { return ready }
+        if let ready = doors.ready[id] { return ready }
         return reachability.online ? nil : downloads.keptAlbum(id)
     }
 
@@ -1418,13 +1426,13 @@ private struct SongDisclosure: View {
     let line: SearchList.Line
     let marks: SearchMarks
 
-    @Environment(SearchModel.self) private var search
+    @Environment(SongDoors.self) private var doors
     @Environment(Reachability.self) private var reachability
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.searchTable) private var table
 
     var body: some View {
-        let open: Bool = search.openSongs.contains(song.key)
+        let open: Bool = doors.openSongs.contains(song.key)
         VStack(alignment: .leading, spacing: 0) {
             head(open: open)
             if open {
@@ -1451,14 +1459,14 @@ private struct SongDisclosure: View {
                                      spoken: said + ", " + SongSearch.disclosureHint(open: open),
                                      picture: .archive(named?.id ?? ""),
                                      disabled: !reachability.online,
-                                     disclosure: (open, { search.toggleSong(song.key) })) { (action: SearchTable.Action) in
+                                     disclosure: (open, { doors.toggleSong(song.key) })) { (action: SearchTable.Action) in
                 // (U8a's fix round) its Get button, as any row's: its named album with Sources starting - its
                 // double-click and Return the page alone (MacSearchRow's `main()`, SearchTable.opening)
-                if let named { search.openSongAlbum(song, named, get: action == .get) }
+                if let named { doors.openSongAlbum(song, named, get: action == .get) }
             })
         } else {
             Button {
-                search.toggleSong(song.key)
+                doors.toggleSong(song.key)
             } label: {
                 phoneHead(named?.id ?? "", open: open)
             }
@@ -1502,7 +1510,7 @@ private struct SongDisclosure: View {
     /// them all).
     @ViewBuilder private func albums(indent: CGFloat) -> some View {
         let bands: (listed: [SongAlbum], folded: [SongAlbum]) = SongSearch.bands(song)
-        let foldOpen: Bool = bands.listed.isEmpty || search.openFolds.contains(song.key)
+        let foldOpen: Bool = bands.listed.isEmpty || doors.openFolds.contains(song.key)
         ForEach(bands.listed) { (album: SongAlbum) in
             SongAlbumRow(song: song, album: album, marks: marks)
         }
@@ -1516,7 +1524,7 @@ private struct SongDisclosure: View {
                     .padding(.vertical, 6)
                     .padding(.leading, indent)
             } else {
-                Button(SongSearch.foldLabel(bands.folded).titled) { search.toggleFold(song.key) }
+                Button(SongSearch.foldLabel(bands.folded).titled) { doors.toggleFold(song.key) }
                     .buttonStyle(DWButtonStyle(size: .small))
                     .padding(.vertical, 6)
                     .padding(.leading, indent)
@@ -1540,13 +1548,13 @@ private struct SongAlbumRow: View {
     let album: SongAlbum
     let marks: SearchMarks
 
-    @Environment(SearchModel.self) private var search
+    @Environment(SongDoors.self) private var doors
     @Environment(Reachability.self) private var reachability
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.searchTable) private var table
 
     var body: some View {
-        let busy: Bool = search.opening == SearchModel.songAlbumKey(song, album)
+        let busy: Bool = doors.opening == SongDoors.songAlbumKey(song, album)
         let line: String = SongSearch.albumLine(album, song, marks.index, personal: marks.personal, marks.evidence)
         let said: String = [album.title, line].filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: ", ")
         if let table, Platform.mac {
@@ -1559,11 +1567,11 @@ private struct SongAlbumRow: View {
                                      disabled: busy || !reachability.online,
                                      indented: true) { (action: SearchTable.Action) -> Void in
                 // (U8a) its Get button, as any row's: the album you don't have with Sources starting
-                search.openSongAlbum(song, album, get: action == .get)
+                doors.openSongAlbum(song, album, get: action == .get)
             })
         } else {
             Button {
-                search.openSongAlbum(song, album)
+                doors.openSongAlbum(song, album)
             } label: {
                 phoneFace(line, busy: busy)
             }

@@ -106,12 +106,16 @@ struct ArtistView<Desk: View>: View {
     @State private var factsRoomFor: String?
     /// (About at the top) About's place as drawn - `aboutNow`, each change after the first eased (AboutEasing).
     @State private var aboutShown: AboutBlock.Slot?
+    /// (A4a) The page's own search - kept for the session by the artist's id - and whether its box has the cursor.
+    @State private var find: ArtistFindModel
+    @FocusState private var findFocused: Bool
 
     /// (R6) The Mac's: the artist drawn by `desk` (MacArtistPage).
     init(route: ArtistRoute, desk: @escaping (ArtistDesk) -> Desk) {
         self.route = route
         self.desk = desk
         _model = State(initialValue: ArtistPageModel(route: route))
+        _find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(navidrome: route.id)))
     }
 
     /// Who and which artist: a new person asks everything again.
@@ -208,17 +212,22 @@ struct ArtistView<Desk: View>: View {
                                       choose: { (chosen: AlbumOrder) -> Void in chooseOrder(chosen) })
         let similar = similarShown()
         let about = aboutShown ?? aboutNow
+        // (A4a) the box with the cursor, or words in it: the top folds away, the name the bar's title, Cancel at its end
+        let finding = !onDesk && (findFocused || !find.text.isEmpty)
         Group {
             if let desk, Platform.mac {
                 desk(artistDesk(rows: rows, shown: shown, choice: choice, similar: similar, albums: albums, mine: mine,
                                 managing: managing, offered: offered, lastfm: lastfm, arrival: arrival, online: online,
                                 personal: personal, about: about))
             } else {
+                ScrollViewReader { (proxy: ScrollViewProxy) in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        phoneHero(managing, lastfm: lastfm, factsRoom: factsAsked || factsRoomFor == taskKey)
-                            .onAppear { nameInBar = false }
-                            .onDisappear { nameInBar = true }
+                        if !finding {
+                            phoneHero(managing, lastfm: lastfm, factsRoom: factsAsked || factsRoomFor == taskKey)
+                                .onAppear { nameInBar = false }
+                                .onDisappear { nameInBar = true }
+                        }
                         if model.answer == nil && !online && mine.isEmpty {
                             // nothing of theirs in hand, and deadwax out of reach: a state, not a failure - nothing
                             // was asked
@@ -234,25 +243,37 @@ struct ArtistView<Desk: View>: View {
                             }
                             .padding(.top, 8)
                         } else {
-                            plays(rows: mine, online: online, personal: personal)
-                            // (About at the top) About, under Play and Shuffle - its words, or the room they take
-                            // while they come - over Top Songs and the albums, held or not
-                            AboutSection(slot: about)
-                            if !arrival.holding {
-                                let top = lastfm.topSongs ? topRows(mine, online: online) : []
-                                if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }
-                                strip(managing, offered, online: online)
-                                albumsList(shown, choice: choice, albums: albums, online: online, personal: personal)
-                                // an answer that came once the albums were drawn: after them, for the page's life
-                                if !top.isEmpty && arrival.place != .inPlace { topSongs(top) }
-                                // (A2) Similar Artists, under the albums (and a late Top Songs)
-                                if similar.shows { similarArtists(similar) }
+                            if !finding { plays(rows: mine, online: online, personal: personal) }
+                            // (A4a) the page's own search, under Play and Shuffle - its results in place of all
+                            // under it while it holds words
+                            findBox(online: online, personal: personal)
+                            if find.searching {
+                                findResults(albums: albums, online: online, personal: personal)
+                            } else {
+                                // (About at the top) About, under Play and Shuffle - its words, or the room they take
+                                // while they come - over Top Songs and the albums, held or not
+                                AboutSection(slot: about)
+                                if !arrival.holding {
+                                    let top = lastfm.topSongs ? topRows(mine, online: online) : []
+                                    if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }
+                                    strip(managing, offered, online: online)
+                                    albumsList(shown, choice: choice, albums: albums, online: online, personal: personal)
+                                    // an answer that came once the albums were drawn: after them, for the page's life
+                                    if !top.isEmpty && arrival.place != .inPlace { topSongs(top) }
+                                    // (A2) Similar Artists, under the albums (and a late Top Songs)
+                                    if similar.shows { similarArtists(similar) }
+                                }
+                                if let foot = lastfm.foot { lastfmFoot(foot) }
                             }
-                            if let foot = lastfm.foot { lastfmFoot(foot) }
                         }
                     }
                     .padding(.horizontal, ArtistDrawn.edge)
                     .padding(.bottom, 24)
+                }
+                // (A4a) the top folding away: the box under the bar
+                .onChange(of: finding) { (_: Bool, now: Bool) -> Void in
+                    if now { proxy.scrollTo(ArtistFindAnchor.box, anchor: .top) }
+                }
                 }
             }
         }
@@ -275,8 +296,18 @@ struct ArtistView<Desk: View>: View {
             }
             // (R6) the phone's •••: Which artist is this? - Artist images… and Move albums… are the strip's; on the Mac
             // all three are MacArtistPage's toolbar's. (27 Nov) A bare glyph, with no glass behind it. (Pins, 27 Nov)
-            // Pin or Unpin in it too, and the Pin's bare glyph last
-            if !onDesk {
+            // Pin or Unpin in it too, and the Pin's bare glyph last. (A4a) While the page's search is up, Cancel alone
+            if finding {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: cancelFind) {
+                        Text(LibrarySwitchWords.cancelFind.titled)
+                            .font(Typeface.Phone.text(.back))
+                            .foregroundStyle(DWPalette.acc)
+                            .contentShape(DWTarget(face: Rectangle()))
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else if !onDesk {
                 if offered.who || pinTarget != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         toolsMenu(offered)
@@ -344,6 +375,11 @@ struct ArtistView<Desk: View>: View {
             await asked
         }
         .onAppear { artists.showing(model) }
+        // (A4a) the page's search: who they are now, and their every album asked as words come
+        .modifier(ArtistFindHooks(find: find, context: onDesk ? nil : findContext,
+                                  everyKey: "\(find.searching)|\(model.discography?.route.mbid ?? "")|\(online)") {
+            model.discography?.searchEvery(client: server.client, online: reachability.online)
+        })
         .pullToRefresh {
             // deadwax out of reach: a pull asks whether it is back (the banner says why nothing changes)
             guard reachability.online else {
@@ -799,6 +835,85 @@ struct ArtistView<Desk: View>: View {
         navigation.open(.album(album))
     }
 
+    // MARK: the page's own search (A4a)
+
+    /// What the search goes by: who they are on MusicBrainz, their id in the library, their name - settled once their
+    /// answer (or its failure) is in hand, or deadwax is out of reach.
+    private var findContext: ArtistFindModel.Context {
+        ArtistFindModel.Context(mbid: mbid, libraryId: route.id, name: model.name, online: reachability.online,
+                                navidromeOk: search.navidromeAway == nil,
+                                settled: model.answer != nil || model.failure != nil || !reachability.online)
+    }
+
+    /// The box, 16 from the page's edges - and, words in it for an artist deadwax can't tie to MusicBrainz, that only
+    /// what is here of theirs is looked through.
+    @ViewBuilder
+    private func findBox(online: Bool, personal: Bool) -> some View {
+        ArtistFindBox(find: find, name: model.name, focused: $findFocused)
+            .padding(.vertical, 8)
+            .id(ArtistFindAnchor.box)
+        if find.searching && mbid == nil && model.answer != nil && search.ownedIndex != nil {
+            ShelfNote(ArtistFindWords.onlyHeld(personal: personal))
+        }
+    }
+
+    /// What the search found: Albums - the page's own rows from all of theirs, Studio Only and Singles & EPs aside,
+    /// what was drawn kept in its place as a later list lands - and what it says under them; then Songs; then the quiet
+    /// line that the switches don't narrow it.
+    @ViewBuilder
+    private func findResults(albums: [Album], online: Bool, personal: Bool) -> some View {
+        let words = find.words
+        let draws = ArtistJoin.drawsTheirs(online: online, indexKnown: search.ownedIndex != nil, waited: ownedWaited)
+        let theirs = online ? model.discography : nil
+        let groups = draws ? (theirs?.every(.albums)?.groups ?? theirGroups(online: online)) : nil
+        let more = draws ? (theirs?.every(.singles)?.groups ?? theirSingles(online: online)) : nil
+        let all = ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, more: more)
+        let rows = draws || !online ? find.found(all) : ArtistFind.called(all, words: words)
+        let counts = ArtistPageFacts.counts(rows, personal: personal)
+        let settled = mbid == nil || theirs?.everySettled == true
+        ArtistSectionHead(words: ArtistWords.albumsHeading, count: rows.isEmpty ? nil : ArtistPageFacts.heading(counts),
+                          spoken: ArtistPageFacts.headingSpoken(counts, singles: true)) { EmptyView() }
+            .padding(.top, 4)
+        ForEach(rows) { (row: ArtistJoin.Row) in
+            switch row {
+            case .yours(let mine):
+                ArtistAlbumRow(row: mine, line: ArtistPage.line(mine, personal: personal), lines: 1,
+                               dimmed: !online && !downloads.album(id: mine.albumId).hasSongsHere) {
+                    open(mine, albums: albums)
+                }
+            case .theirs(let other):
+                ArtistTheirRow(row: other, line: MBArtistPage.line(other, personal: personal), lines: 1,
+                               get: ArtistPageFacts.offersGet(other, mayGet: server.access.can(.request)),
+                               busy: theirs?.opening == other.key) {
+                    theirs?.open(other, client: server.client, online: reachability.online, navigation: navigation)
+                }
+            }
+        }
+        ArtistFindAlbumsFoot(foot: ArtistFind.albumsFoot(words, busy: online && (!draws || !settled),
+                                                         albums: theirs?.everyTrouble(.albums),
+                                                         singles: theirs?.everyTrouble(.singles), found: rows.count,
+                                                         known: online && mbid != nil, personal: personal,
+                                                         cutAlbums: theirs?.every(.albums)?.truncated == true,
+                                                         cutSingles: theirs?.every(.singles)?.truncated == true),
+                             font: Typeface.Phone.text(.small)) {
+            theirs?.searchEvery(client: server.client, online: reachability.online, again: true)
+        }
+        let known = Dictionary(albums.map { (album: Album) -> (String, Album) in (album.id, album) },
+                               uniquingKeysWith: { (first: Album, _: Album) -> Album in first })
+        ArtistFindSongs(find: find, reading: find.reading(index: search.ownedIndex),
+                        marks: SearchMarks(personal: personal, index: search.ownedIndex,
+                                           known: known.merging(find.doors.ready) { (mine: Album, _: Album) -> Album in mine },
+                                           evidence: find.evidence),
+                        font: Typeface.Phone.text(.small))
+        if mbid != nil { ArtistFindWhatever(font: Typeface.Phone.text(.small)) }
+    }
+
+    /// Cancel: the box emptied, the keyboard put away - the page as it was.
+    private func cancelFind() {
+        find.clear()
+        findFocused = false
+    }
+
     // MARK: the Mac (R6)
 
     /// What the Mac's page is handed (ArtistDesk): this page's model, its rows, what it draws of Last.fm, the managers'
@@ -899,6 +1014,7 @@ extension ArtistView where Desk == EmptyView {
         self.route = route
         desk = nil
         _model = State(initialValue: ArtistPageModel(route: route))
+        _find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(navidrome: route.id)))
     }
 }
 
