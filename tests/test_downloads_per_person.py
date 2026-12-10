@@ -705,9 +705,14 @@ def test_two_cancels_at_once_from_one_person_leave_once_and_cancel_nothing(on, m
 
 
 class SlowToCancel(Slskd):
-    """slskd taking its time over the transfers a cancel looks up, so a join can try to slip in."""
+    """slskd taking its time over the transfers a cancel looks up, so a join can try to slip in. `looking`, when a
+    test sets one, is set as that look-up begins: the cancel is inside the job's lock by then, its leave made."""
+
+    looking: asyncio.Event | None = None
 
     async def get_downloads(self, usernames=()):
+        if self.looking is not None:
+            self.looking.set()
         await asyncio.sleep(0.2)
         return await super().get_downloads(usernames)
 
@@ -722,9 +727,12 @@ def test_a_join_never_lands_between_the_last_leave_and_the_cancel(on):
         async with clients(transport) as leaving, clients(transport) as joining:
             await sign_in_async(leaving, "sam")
             await sign_in_async(joining, "ethan")
+            #? (3.0.4) The join goes once the cancel is asking slskd - inside the job's lock, sam's leave made. It was
+            #? a 50 ms head start, and on a runner slow enough the join got to the lock first (ios's Tests, 10 Dec).
+            slskd.looking = asyncio.Event()
 
             async def join_late():
-                await asyncio.sleep(0.05)
+                await asyncio.wait_for(slskd.looking.wait(), 30)
                 return await joining.post(f"{JOBS}/{job_id}/join")
             return await asyncio.gather(leaving.post(f"{JOBS}/{job_id}/cancel"), join_late())
 
