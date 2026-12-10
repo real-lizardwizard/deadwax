@@ -19,11 +19,12 @@ import Observation
 ///   MusicBrainz id. Who they are not settled yet (their answer still to come), nothing is asked: a search come back to
 ///   would otherwise let MusicBrainz's half go before its id is known.
 /// - KEPT FOR THE SESSION (ArtistFind.Session, `MBArtistPage.kept` artists): the words, both halves, the songs and folds
-///   open and both lists' laying - written as they change. A page made afresh for the artist reads it as it is made
-///   (each half as the web's `yoursBack` and `theirsBack` have it, ArtistFind.Halves.resume), so its first frame draws
-///   the search and nothing in hand is asked again; a page come back to with this model alive (Back to it, its tab
-///   again - `appeared`) keeps what it has. Either way a half that had failed, or was still out, is asked again at once
-///   as it comes (`cameBack`). The box emptied, the artist's is let go - the words, both halves and both layings.
+///   open and both lists' laying - written as they change. A page made afresh for the artist reads it as it is made,
+///   each half's answer in hand and nothing else (ArtistFind.Halves.resume), so its first frame draws the search and
+///   nothing in hand is asked again: your songs not in hand are asked at once in reach, MusicBrainz's as freshly typed
+///   words. A page shown again with this model alive (`appeared`) asks, in reach, just what Try Again would offer,
+///   anything out left alone (ArtistFind.Halves.tryAgain). `.asking` only ever means a request is out. The box emptied,
+///   the artist's is let go - the words, both halves and both layings.
 /// - A new person (`reset`): every artist's let go, and a page still alive from before writes nothing more to the
 ///   session (`epoch`).
 @MainActor
@@ -54,8 +55,9 @@ final class ArtistFindModel {
     /// How the songs and the albums found were laid out for the words - read and kept as they are drawn.
     @ObservationIgnored private var laid: ArtistFind.Laid?
     @ObservationIgnored private var foundLaid: ArtistFind.Laying?
-    /// The page come back to with its search kept: its first pacing asks only what wasn't in hand.
-    @ObservationIgnored private var back: Bool
+    /// The page come back to with its search kept (made afresh, or shown again): its first pacing in reach asks only
+    /// what wasn't in hand (`Halves.cameBack`).
+    @ObservationIgnored private var back: ArtistFind.Back?
     /// Words in the box as last paced: the box emptied lets everything go once.
     @ObservationIgnored private var live: Bool
     /// The box as last paced (the web's `pacedFind`): the same box stands what was asked for it.
@@ -89,20 +91,20 @@ final class ArtistFindModel {
         doors = SongDoors { (navigation: AppNavigation) -> [AppRoute] in navigation.shownStack }
         if let kept = Self.session.kept(page) {
             text = kept.text
-            // (fix round) as the web's page begins: an answer in hand stands, else asked again as the page comes
+            // answers in hand stand, nothing else (second fix round: nothing out is said to be)
             var halves = kept.halves
             halves.resume()
             self.halves = halves
             laid = kept.laid
             foundLaid = kept.found
             doors.reopen(songs: kept.openSongs, folds: kept.openFolds)
-            back = true
+            back = .made
             live = true
             paced = kept.text
         } else {
             text = ""
             halves = ArtistFind.Halves()
-            back = false
+            back = nil
             live = false
         }
         doors.changed = { [weak self] in self?.keep() }
@@ -134,15 +136,15 @@ final class ArtistFindModel {
         pace()
     }
 
-    /// (fix round) The page showing: its first time, nothing; again, with this model alive (Back to it, its tab again)
-    /// - a page come back to, so a half that failed or was still out is asked again at once (`cameBack`).
+    /// (fix round) The page showing (`onAppear`): its first time, nothing; again, with this model alive - a page shown
+    /// again, which asks in reach just what Try Again would offer (`cameBack(.shown, …)`), anything out left alone.
     func appeared() {
         guard shown else {
             shown = true
             return
         }
         guard searching else { return }
-        back = true
+        if back == nil { back = .shown }
         pace()
     }
 
@@ -186,8 +188,9 @@ final class ArtistFindModel {
         songClock = nil
         for clock in clocks { clock.cancel() }
         clocks = []
-        let wasBack = back
-        back = false
+        // (second fix round) a page come back to waits for deadwax in reach: out of reach nothing can be asked
+        let pending = ArtistFind.pacing(back, online: context.online)
+        back = pending.left
         let sameBox = paced == text
         paced = text
         let words = self.words
@@ -206,10 +209,10 @@ final class ArtistFindModel {
             return
         }
         live = true
-        if wasBack {
-            // the page come back to with its search kept: what was in hand stands; what had failed or was out is
-            // asked again, at once
-            let again = halves.cameBack(words, mbid: context.mbid)
+        if let came = pending.now {
+            // the page come back to with its search kept: what was in hand stands; your songs not in hand (made
+            // afresh), or what Try Again would offer (shown again), asked at once
+            let again = halves.cameBack(came, words, mbid: context.mbid)
             if again.yours { askYours(words, again: true) }
             if let query = again.theirs { askTheirs(words, query: query, again: true) }
         } else {
@@ -222,6 +225,8 @@ final class ArtistFindModel {
             let now = model.halves.yours
             if !(now.text == words && (now.state == .done || now.state == .failed)) { model.lateFor = words }
         })
+        // (second fix round) shown again, a refusal for the words stands: its Try Again offers nothing
+        if pending.now == .shown && halves.refused(words, mbid: context.mbid) { return }
         let query = ArtistFind.songQuery(mbid: context.mbid, text)
         switch halves.step(words, query: query, mbid: context.mbid, sameBox: sameBox) {
         case .drop:
@@ -288,8 +293,8 @@ final class ArtistFindModel {
     }
 
     /// Their songs on MusicBrainz for a question (the web's `askSongs`): one page, the answer kept for the session as
-    /// Search keeps its own. Asked once for a question - again after it failed, or (`again`) still out as the page was
-    /// left.
+    /// Search keeps its own. Asked once for a question - again after it failed, or (`again`) whatever it is. Its
+    /// half is `.asking` only from here, past these guards, the request started at once.
     func askTheirs(_ words: String, query: String, again: Bool = false) {
         guard context?.online == true, let client = server?.client else { return }
         guard let ask = halves.askTheirs(words, query: query, again: again) else { return }

@@ -156,7 +156,7 @@ def test_the_find_paces_as_search_and_takes_searchs_kept_answers():
     # a page come back to asks only what wasn't in hand; nothing paced until who they are is settled
     pace = flat(member(code(FIND), "private func pace() {"))
     assert pace.startswith("guard let context, context.settled else { return }")
-    assert "let again = halves.cameBack(words, mbid: context.mbid)" in pace
+    assert "let again = halves.cameBack(came, words, mbid: context.mbid)" in pace
     # the box as typed is clamped as Search's is
     assert "let typed = SearchModel.clamped(typed)" in find
 
@@ -245,17 +245,47 @@ def test_the_web_writes_the_vectors_the_core_replays():
 
 
 def test_a_page_come_back_to_asks_again_what_failed_or_was_out():
-    # made afresh from the session: as the web's page begins (yoursBack, theirsBack - Core's Halves.resume)
+    # made afresh from the session: answers in hand and nothing else (Core's Halves.resume - ArtistFindTests)
     init = flat(member(code(FIND), "init(page: String) {"))
-    assert "var halves = kept.halves halves.resume() self.halves = halves" in init and "back = true" in init
-    # alive, shown again (Back to it, its tab again): a page come back to as well
+    assert "var halves = kept.halves halves.resume() self.halves = halves" in init and "back = .made" in init
+    # alive, shown again (Back to it, its tab again): a page come back to as well - made afresh stays so
     appeared = flat(member(code(FIND), "func appeared() {"))
-    assert appeared == "guard shown else { shown = true return } guard searching else { return } back = true pace()"
+    assert appeared == ("guard shown else { shown = true return } guard searching else { return } "
+                        "if back == nil { back = .shown } pace()")
     assert ".onAppear { if context != nil { find.appeared() } }" in flat(code(PARTS))
-    # and its first pacing asks each half cameBack names, again
+    # (second fix round) its first pacing IN REACH asks what cameBack names - made afresh, your songs not in hand;
+    # shown again, what Try Again would offer (Core's tryAgain) - out of reach it waits (Core's pacing)
     pace = flat(member(code(FIND), "private func pace() {"))
-    assert ("let again = halves.cameBack(words, mbid: context.mbid) if again.yours { askYours(words, again: true) } "
-            "if let query = again.theirs { askTheirs(words, query: query, again: true) }") in pace
+    assert ("let pending = ArtistFind.pacing(back, online: context.online) back = pending.left let sameBox = paced == text"
+            in pace)
+    assert ("if let came = pending.now { let again = halves.cameBack(came, words, mbid: context.mbid) "
+            "if again.yours { askYours(words, again: true) } "
+            "if let query = again.theirs { askTheirs(words, query: query, again: true) } } else { doors.standDown() }") in pace
+    # and shown again, a refusal for the words (no Try Again, by design) isn't asked by the pacing either (Core's refused)
+    assert ("if pending.now == .shown && halves.refused(words, mbid: context.mbid) { return } "
+            "let query = ArtistFind.songQuery(mbid: context.mbid, text) switch halves.step(") in pace
+
+
+def test_their_songs_are_asking_only_while_a_request_is_out():
+    # (second fix round) Core makes a half `.asking` in askTheirs alone (ArtistFindTests.theirSongsAreAskingOnlyWhile
+    # ARequestIsOut holds every other way out of it); the app calls it only past its guards - deadwax in reach, a
+    # client - and starts the request at once
+    core = flat(code(CORE / "ArtistFind.swift"))
+    assert core.count("Theirs(state: .asking") == 1
+    assert "theirs = Theirs(state: .asking" in flat(member(code(CORE / "ArtistFind.swift"),
+                                                            "public mutating func askTheirs("))
+    assert "public private(set) var theirs = Theirs()" in core
+    find = flat(code(FIND))
+    assert find.count("halves.askTheirs(") == 1
+    asks = flat(member(code(FIND), "func askTheirs(_ words: String, query: String, again: Bool = false) {"))
+    assert asks.startswith("guard context?.online == true, let client = server?.client else { return } "
+                           "guard let ask = halves.askTheirs(words, query: query, again: again) else { return } "
+                           "askingTheirs?.cancel() askingTheirs = Task { [weak self] in")
+    assert "private(set) var halves: ArtistFind.Halves" in find
+    # who they are: nothing paced until it is settled, and Return's question needs their id
+    assert flat(member(code(FIND), "private func pace() {")).startswith("guard let context, context.settled else { return }")
+    assert "if let query = ArtistFind.songQuery(mbid: context?.mbid, text, entered: true) { askTheirs(" in find
+    assert "settled: model.answer != nil || model.failure != nil || !reachability.online)" in flat(code(VIEW))
 
 
 def test_emptying_the_box_lets_both_layings_go():

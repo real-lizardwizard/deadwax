@@ -38868,9 +38868,9 @@ docs/ios.md's "The artist's own search, on the iPhone (1073-1084)".
    songs and folds open, and both lists' laying; MusicBrainz's songs kept with the question that asked, so the `arid:`
    guard (`isTheirs`) reads them only for this artist; a box emptied lets the artist's go (`keep(nil, for:)`). The page
    reads it in the model's init, writes it as it changes (each keystroke, each answer, each song or fold opened, each
-   laying), and the first pacing after it asks only what wasn't in hand (`cameBack`: a half that failed, or was still
-   out, asked again at once - MusicBrainz's only when the question is this artist's and these words'; corrected in the
-   fix round below, which also does it for a page come back to with its model alive). A new person lets every artist's search go (DeadwaxApp's `whenPersonChanges`,
+   laying), and the first pacing after it asks only what wasn't in hand (`cameBack`; as it stands after the second fix
+   round below: made afresh, answers in hand drawn and nothing else - your songs asked at once, MusicBrainz's question
+   as freshly typed words; shown again with the model alive, what Try Again would offer). A new person lets every artist's search go (DeadwaxApp's `whenPersonChanges`,
    `ArtistFindModel.reset()`) - the session isn't keyed by person, so this is what keeps one person's library songs
    from another's page.
 
@@ -39065,17 +39065,21 @@ at its least:
 
 - Nothing ran on a phone, a simulator or a Mac; every claim of look, focus and VoiceOver is read from the code and
   pinned as text. docs/ios.md's 1073-1084 ask each on a device.
-- **Back on a phone.** What is held by code (and the tests named in the fix round): the find model is the page's
+- **Back on a phone.** What is held by code (and the tests named in the fix rounds): the find model is the page's
   @State, so while the artist page is in the stack under an album opened from it, the model and its words are the
-  page's own; shown again, `appeared()` asks again at once a half that failed or was still out, and nothing in hand. A
-  page made afresh for the same artist (a new push - a found album's artist line - or the tab's stack rebuilt) reads
-  the session in the model's init: the words, both halves as the web's `yoursBack`/`theirsBack` have them, the songs
-  open and both lists' laying; its first pacing asks what isn't in hand. What its first frames draw: the words and the
+  page's own; shown again, `appeared()` asks, deadwax in reach, just what Try Again would offer, anything out left
+  alone (the second fix round). A page made afresh for the same artist (a new push - a found album's artist line - or
+  the tab's stack rebuilt) reads the session in the model's init: the words, the answers in hand (`resume()`), the
+  songs open and both lists' laying; its first pacing in reach asks your songs not in hand, and MusicBrainz's as typed
+  words. What its first frames draw: the words and the
   top folded, the name in the bar, your songs (read by the page's context as drawn); on ArtistView MusicBrainz's songs
   and the albums found only once the page's answer is in - its kept answer is applied as the page's task starts, so a
   moment after the first frame, "Searching their albums…" meanwhile (MBArtistView has its id from the first frame).
-  Not seen: that SwiftUI keeps the page's @State across the push and pop, and calls `onAppear` again on the pop (the
-  re-ask rests on it); whether the ScrollView comes back where it was left; the box doesn't take the cursor back - the
+  Not seen: that SwiftUI keeps the page's @State across the push and pop; that it calls `onAppear` again on the pop
+  and as the page's tab comes back, and whether it does as Now Playing's full-screen cover closes over the page
+  (unknown) - `appeared()` rests on each, and where none comes, a failed half waits for its Try Again (or, three
+  letters or more, for the pacing's next ask: deadwax coming back in reach, the box changing); whether the ScrollView
+  comes back where it was left; the box doesn't take the cursor back - the
   top stays folded because the box holds words, keyboard down.
 - The top folding: the hero leaves the tree (`if !finding`), and the name is the bar's title while `finding` (pinned).
   The box keeps one place in the tree (`if whole || finding`) so the TextField keeps the cursor as the views above it
@@ -39105,13 +39109,15 @@ showed the test catches the fix reverted (each made by a script, the file put ba
    changed; and a failed MusicBrainz half was re-asked only after the 700 ms settle (never, for two letters asked by
    Return). **Fix**: the web's own rule - ArtistPage.tsx's `yoursBack` (anything not done is NO_YOURS) and `theirsBack`
    (failed or still out is a question being asked) - as Core's `ArtistFind.yoursBack`, `theirsBack` and
-   `Halves.resume()`; the model applies it to the session's halves as it is made, and `cameBack` applies it first, so
-   each half it names IS asked. **Not in the vectors**: both are file-local functions of the component ArtistPage.tsx
+   `Halves.resume()`; the model applies it to the session's halves as it is made, and `cameBack` applies it first.
+   (Second fix round: not true as written - out of reach `askTheirs` refused, leaving a half `.asking` with nothing out;
+   `theirsBack` is cut, below, and this finding is held now by ArtistFindTests.aRebuiltPageAsksWhatWasOutOrFailedAs
+   FreshlyTypedWords.) **Not in the vectors**: both are file-local functions of the component ArtistPage.tsx
    (not exported, beside its state), which the exporter (it compiles lib/ files alone) can't call - so this rule is
-   held in Swift alone, against the web's code as read. **Test**: ArtistFindTests.aHalfStillOutOrFailedIsAskedAgainAsThe
-   PageComesBack (what is asked after `cameBack` - `askYours`/`askTheirs(again: true)` each give an ask number - for a
-   page made afresh, one alive, and a failed two-letter Return; the two rules state by state). **Mutations**: `cameBack`
-   without `resume()`; `yoursBack` keeping `.asking`; `theirsBack` keeping `.failed` - each caught by that test.
+   held in Swift alone, against the web's code as read. **Test** (then): ArtistFindTests.aHalfStillOutOrFailedIsAsked
+   AgainAsThePageComesBack, rewritten in the second fix round as aRebuiltPageAsksWhatWasOutOrFailedAsFreshlyTypedWords.
+   **Mutations** (then): `cameBack` without `resume()`; `yoursBack` keeping `.asking`; `theirsBack` keeping `.failed` -
+   each caught by that test.
 2. **The name wasn't in the bar on a page opened already searching** (the hero, whose leaving says so, never built).
    **Fix**: the bar's title shows for `nameInBar || finding`, on ArtistView and MBArtistView. **Test**:
    test_ios_artist_find `test_the_name_is_the_bars_title_whenever_the_top_is_folded`. **Mutation**: ArtistView back to
@@ -39124,10 +39130,12 @@ showed the test catches the fix reverted (each made by a script, the file put ba
    **Mutations**: `drawsFound` ignoring `known` (Core) - caught by the Swift test; the view passing `known: true` -
    caught by the pin.
 4. **A Back with the model alive asked nothing again.** **Fix**: `ArtistFindModel.appeared()`, called from
-   ArtistFindHooks' `onAppear`: the first showing nothing, a later one (Back to it, its tab again) a page come back to -
-   `back = true`, paced, so `cameBack` asks again what failed or was out, at once. The model's doc comment and ruling 4
-   above say so now. **Test**: `test_a_page_come_back_to_asks_again_what_failed_or_was_out` (with the Swift test of 1
-   for what `cameBack` then asks). **Mutation**: `appeared()` without `back = true` - caught.
+   ArtistFindHooks' `onAppear`: the first showing nothing, a later one a page come back to - paced, so `cameBack` asks
+   again (second fix round: in reach, just what Try Again would offer, anything out left alone; and only where SwiftUI
+   calls `onAppear` again - Not verified). The model's doc comment and ruling 4 above say no more. **Test**:
+   `test_a_page_come_back_to_asks_again_what_failed_or_was_out` (and, since the second round, ArtistFindTests.aPage
+   ShownAgainAsksWhatTryAgainOffersAndLeavesWhatIsOutAlone for what `cameBack` then asks). **Mutation**: `appeared()`
+   without `back = true` - caught (the second round's, `.shown`, below).
 5. **Found albums could move in the first moments** (drawn unlaid while MusicBrainz's rows couldn't draw yet, so rows
    landing later could sort above them). **Fix**: Core's `ArtistFind.drawsFound(online:theirs:known:)` - offline what is
    here at once; online none until MusicBrainz's rows may draw (`ArtistJoin.drawsTheirs`) and who they are is known -
@@ -39182,3 +39190,91 @@ On the round's tree (the commit's, notes aside), free disk 7.0 GiB before the sw
   19150fa5, the four new pins).
 - Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
 - Fourteen mutations, listed with each finding above, each caught and the file put back to its sha.
+
+### Second fix round, after the review of 8c656670 (9 Dec)
+
+The review of the fix round found a regression its blocker fix brought in. App Design ruled that `.asking` means a
+request is out and nothing else, and chose to cut what a page made afresh resumes (its option A) rather than patch the
+come-back rule a third time. One commit on 8c656670. Each finding, the fix, its test and the mutation that showed the
+test catches the fix reverted (made by a script, the file put back to its sha after):
+
+1. **(Blocker) A page come back to out of reach left MusicBrainz's half on "Searching their songs…" for good.**
+   Out of reach the page's `settled` is true, so `pace()` ran and used up `back`; `cameBack`'s `resume()` made a failed
+   half `.asking`; `askTheirs` refused at its reach guard, so nothing was out; back in reach `step` stood an asking half
+   for the same box. `.asking` has no Try Again, and Return's ask declines the same question: only new words got out.
+   **Fix - the rule: MusicBrainz's half is `.asking` only while a request is out.** Core makes it so in
+   `Halves.askTheirs` alone, and the model calls that only past its guards (deadwax in reach, a client), starting the
+   request at once; nothing is paced until who they are is settled. So `theirsBack` is cut - an answer in hand stands,
+   anything else is nothing (`yoursBack` unchanged) - and `cameBack`'s MusicBrainz branch is gone: a page made afresh
+   names only your songs not in hand, and asks a question that was out or had failed as freshly typed words (after
+   the settle with three letters or more, at once if Search holds its answer; two letters Return had asked wait for
+   Return again). A page come back to waits for deadwax in reach (`ArtistFind.pacing`). **Tests**:
+   ArtistFindTests.theirSongsAreAskingOnlyWhileARequestIsOut (every state a page can keep - idle, out, done, failed
+   with a 500, a 503 and a 422 - through `theirsBack`, `resume()`, `cameBack(.made, …)` and `cameBack(.shown, …)`, who
+   they are known or not: asking afterwards only if it was out; the one way there an ask given a number, and an ask
+   declined leaving the half as it was); the pin `test_their_songs_are_asking_only_while_a_request_is_out` (Core's one
+   `Theirs(state: .asking` inside `askTheirs`; the model's one `halves.askTheirs(`, after `guard context?.online ==
+   true, let client = server?.client`, the Task started next; `pace()`'s settled guard; Return's question needing
+   their id; ArtistView's `settled`). **Mutations**: `.asking` put back into `theirsBack` for a question out or failed
+   - caught by that test and by 2's; the model asking before its guards - caught by the pin; `pace()` without its
+   settled guard - caught by the pin and test_the_find_paces_as_search_and_takes_searchs_kept_answers.
+2. **The first fix round's blocker** (a page made afresh whose half was still out spun for ever) is closed by this
+   rule, not by `resume()` asking, which is gone. **Test**: ArtistFindTests.aRebuiltPageAsksWhatWasOutOrFailedAs
+   FreshlyTypedWords (the first round's aHalfStillOutOrFailedIsAskedAgainAsThePageComesBack, rewritten): Return with both
+   halves out, the page made afresh - your songs asked at once (`cameBack(.made, …)`), MusicBrainz's half nothing and
+   `step` asking it with the box as it was; the same with MusicBrainz's half failed; two letters Return had asked
+   showing "Type a little more…" with nothing asking, then Return asking them; `yoursBack` and `theirsBack` state by
+   state. **Mutation**: 1's first.
+3. **(Nit) A page shown again restarted what was in flight, and asked a refusal again on every return.** **Fix**:
+   `appeared()` sets `back = .shown` (a page made afresh stays `.made`), and a page shown again asks, in reach, just
+   what its Try Again offers - Core's `Halves.tryAgain`: your songs failed for the words; MusicBrainz's failed for them
+   and this artist's, unless it refused the words (`ArtistFind.offersAgain`, which the songs' foot now reads for
+   `.failed(retry:)` too, so the two can't drift). Nothing out is named and nothing changes, so a slow answer still
+   lands. **Beyond the finding's letter**: a refusal was asked again by a second path too - `appeared()` paces, and
+   `step` asks a failed half again after the settle (three letters or more) - so a page shown again stands a refusal for
+   the words before stepping (Core's `Halves.refused`, the same rule). **Tests**: ArtistFindTests.aPageShownAgainAsks
+   WhatTryAgainOffersAndLeavesWhatIsOutAlone (both halves out: nothing asked, both answers still land; failed with a
+   500, a 503 and a 422 against the foot's own Try Again case by case, and `refused` for the 422 alone; other words,
+   another artist; `pacing` in and out of reach); the pin `test_a_page_come_back_to_asks_again_what_failed_or_was_out`.
+   **Mutations**: `tryAgain` ignoring the 422; `tryAgain` naming an ask in flight; `pacing` acting out of reach;
+   `refused` ignoring the 422 - each caught by that test; `appeared()` without `.shown`; the model pacing `back` as if in
+   reach; the pacing's refusal line dropped - each caught by the pin.
+
+**Where the app departs from the web's `theirsBack`.** The web's page makes a question that was out, or had failed,
+one being asked, and asks it in the same pass, with no guard. Here the ask waits on two things - who they are (the
+page's answer, so a question is never let go before their id is known) and deadwax in reach - so an owed question
+would sit as `.asking` with nothing out, and couldn't be told from one that is out. So the app resumes the answers in
+hand alone and asks the rest as typed words. What that costs: a two-letter question Return had asked, out or failed as
+the page was left, isn't asked again until Return (docs/ios.md 1080a); a longer one is asked after the 700 ms settle,
+or at once from Search's kept answers, rather than at once. A page shown again with its model alive keeps everything.
+The web is unchanged.
+
+**docs/ios.md.** 1080's "Back in reach, the songs come without typing again" is held by the context carrying `online`
+(a change paces again - `see`), `step` asking a half idle or failed with the box as it was (the tests of 2 and 3), and a
+page come back to waiting for reach (`pacing`). 1078's case is now one that can happen: a half that failed out of
+reach, then Home and back, then in reach - with a step for a search still under way carrying on. 1080a is new (two
+letters, reopened). The Artists bullet says what a page shown again and one opened afresh each ask.
+
+**Not verified, added**: `appeared()` rests on SwiftUI calling `onAppear` again on the pop and as the page's tab comes
+back, and - unknown - as Now Playing's full-screen cover closes over the page; the bullet "Back on a phone" says so,
+and the model's doc comment and the first round's item 4 claim no more.
+
+Size: Swift outside tests, 82 lines added and 49 removed in three files (ArtistFind.swift 55 and 27, ArtistFindModel.swift
+26 and 21, ArtistFindParts.swift's doc comment 1 and 1) - leaving comments and blank lines out, 35 added and 24
+removed.
+
+### The second fix round's gate (the builder's worktree, 9 Dec)
+
+On the round's tree (the commit's, notes aside), free disk 4.7 GiB before the swift test, 8.6 GiB after the builds (the
+first round's derived data had been let go):
+
+- `swift test` for all of DeadwaxKit: "Test run with 2966 tests in 292 suites passed" (2964 at 8c656670, plus the
+  rule's and the shown-again tests; the rebuilt-page test is the first round's renamed), "Test run with 170 tests in 21
+  suites passed ... with 6 known issues", "Test run with 12 tests in 1 suite passed"; the EQ's no-unit line "0 of the
+  1,000 silent, the first none, the last none".
+- The iPhone Release and Mac Catalyst Release (arm64) unsigned builds: BUILD SUCCEEDED, each with the one
+  appintentsmetadataprocessor warning.
+- check_project.py: ok. pyflakes over src and tests: clean.
+- The full pytest, from the worktree's src: 7271 passed, 1 skipped (7270 at 8c656670, plus the guards' pin).
+- Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
+- Ten mutations, listed with each finding above, each caught on the final tree and the file put back to its sha.

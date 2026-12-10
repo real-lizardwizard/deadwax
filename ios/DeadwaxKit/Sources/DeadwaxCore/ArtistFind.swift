@@ -235,22 +235,36 @@ public enum ArtistFind {
         public var error: (any Error)?
     }
 
-    /// The library's songs as a page come back to begins with them (ArtistPage.tsx's `yoursBack`): an answer in hand,
+    /// The library's songs as a page made afresh begins with them (ArtistPage.tsx's `yoursBack`): an answer in hand,
     /// else nothing - asked again.
     public static func yoursBack(_ was: Yours) -> Yours {
         was.state == .done ? was : Yours()
     }
 
-    /// MusicBrainz's songs as a page come back to begins with them (`theirsBack`): an answer in hand as it was; a
-    /// question that had failed or was still out as one being asked (the page asks it again as it comes); else nothing.
+    /// MusicBrainz's songs as a page made afresh begins with them: an answer in hand as it was, else nothing - a question
+    /// that was out or had failed is asked as freshly typed words are (the pacing). (second fix round) Not the web's
+    /// `theirsBack`, which makes such a question one being asked: the web asks it in the same pass, while here the ask
+    /// waits for who they are and for deadwax in reach, so an owed question couldn't be told from one that is out -
+    /// `.asking` means a request is out (`Halves.askTheirs`), and nothing else.
     public static func theirsBack(_ was: Theirs) -> Theirs {
-        switch was.state {
-        case .idle: return Theirs()
-        case .done: return was
-        case .asking, .failed:
-            return Theirs(state: .asking, text: was.text, query: was.query, songs: was.songs, recordings: was.recordings,
-                          count: was.count)
-        }
+        was.state == .done ? was : Theirs()
+    }
+
+    /// How a page is come back to (the model's `back`): made afresh from the session (`made` - its halves as
+    /// `Halves.resume()` has them, nothing out) or shown again with its model alive (`shown`).
+    public enum Back: String, Sendable, Equatable {
+        case made, shown
+    }
+
+    /// (second fix round) A page come back to, as it is paced: acted on only with deadwax in reach (`now`), else left for
+    /// the first pacing that is (`left`) - out of reach nothing can be asked.
+    public static func pacing(_ back: Back?, online: Bool) -> (now: Back?, left: Back?) {
+        online ? (back, nil) : (nil, back)
+    }
+
+    /// Whether a failure is offered Try Again: every one but MusicBrainz refusing the words (a 422).
+    public static func offersAgain(_ error: (any Error)?) -> Bool {
+        (error as? APIFailure)?.status != 422
     }
 
     /// How the songs were laid out for the words (`laid`): whether yours went under MusicBrainz's - the library late.
@@ -298,7 +312,8 @@ public enum ArtistFind {
         }
 
         /// Their songs asked for a question (`askSongs`): its number - nil when it is out or answered already, unless
-        /// `again`. Words the same keep what was drawn for them meanwhile.
+        /// `again`. Words the same keep what was drawn for them meanwhile. The one way to `.asking`: a number given is a
+        /// request its caller starts at once.
         public mutating func askTheirs(_ text: String, query: String, again: Bool = false) -> Int? {
             if !again && theirs.query == query && (theirs.state == .asking || theirs.state == .done) { return nil }
             theirAsks += 1
@@ -333,25 +348,37 @@ public enum ArtistFind {
             if theirs.state != .idle { theirs = Theirs() }
         }
 
-        /// The halves as a page come back to begins with them (the web's `yoursBack` and `theirsBack`): an answer in
-        /// hand stands; your songs not in hand are nothing, so they are asked again; their question that had failed or
-        /// was still out is one being asked, so it is asked again - each as the page comes (`cameBack`).
+        /// The halves as a page made afresh from the session begins with them (`yoursBack`, `theirsBack`): an answer in
+        /// hand stands, anything else is nothing - nothing is out for the page, so nothing is said to be.
         public mutating func resume() {
             yours = ArtistFind.yoursBack(yours)
             theirs = ArtistFind.theirsBack(theirs)
         }
 
-        /// The page come back to with its search kept (the web's effect, `back`): what was in hand stands and is asked
-        /// for nothing; a half that failed or was still out as the page was left is asked again, at once (`yours`;
-        /// `theirs`, the question to ask) - MusicBrainz's only when it is this artist's and these words', else let go.
-        /// `resume()` first, so `askYours(text, again: true)` and `askTheirs(…, again: true)` each ask.
-        public mutating func cameBack(_ text: String, mbid: String?) -> (yours: Bool, theirs: String?) {
+        /// What a page come back to asks at once, deadwax in reach (`yours`; `theirs`, the question to ask). Made
+        /// afresh (`resume()` first): your songs not in hand - their question, if one was out or had failed, is asked as
+        /// freshly typed words, by the pacing. Shown again with its model alive: what Try Again would offer
+        /// (`tryAgain`), anything out left alone.
+        public mutating func cameBack(_ back: Back, _ text: String, mbid: String?) -> (yours: Bool, theirs: String?) {
+            guard back == .made else { return tryAgain(text, mbid: mbid) }
             resume()
-            let yoursAgain = !(yours.text == text && yours.state == .done)
-            guard theirs.state == .asking else { return (yoursAgain, nil) }
-            if theirs.text == text && ArtistFind.isTheirs(theirs.query, mbid: mbid) { return (yoursAgain, theirs.query) }
-            theirs = Theirs()
-            return (yoursAgain, nil)
+            return (!(yours.text == text && yours.state == .done), nil)
+        }
+
+        /// (second fix round) Just what the songs' Try Again offers for the words: your songs, failed for them;
+        /// MusicBrainz's question, failed for them and this artist's, unless it refused the words (`offersAgain`, as
+        /// the foot has it). Nothing out is named, and nothing changes.
+        public func tryAgain(_ text: String, mbid: String?) -> (yours: Bool, theirs: String?) {
+            let theirsAgain = theirs.text == text && theirs.state == .failed && ArtistFind.isTheirs(theirs.query, mbid: mbid)
+                && ArtistFind.offersAgain(theirs.error)
+            return (yours.text == text && yours.state == .failed, theirsAgain ? theirs.query : nil)
+        }
+
+        /// (second fix round) MusicBrainz refused the words (a 422 - no Try Again, by design): a page shown again asks
+        /// them neither by `tryAgain` nor by its pacing.
+        public func refused(_ text: String, mbid: String?) -> Bool {
+            theirs.text == text && theirs.state == .failed && ArtistFind.isTheirs(theirs.query, mbid: mbid)
+                && !ArtistFind.offersAgain(theirs.error)
         }
 
         /// What MusicBrainz's half does as the box changes (`query`: the box's question): nothing to ask by - let go;
@@ -456,9 +483,10 @@ public enum ArtistFind {
         static func of(asking: Bool, failed: Theirs?, known: Bool, theirsFor: Theirs?, rows: Int, yoursFailed: Bool) -> SongsFoot {
             if asking { return .asking }
             if let failed {
-                let status = (failed.error as? APIFailure)?.status
-                if status == 503 { return .away(busy: (failed.error as? APIFailure)?.busy == true) }
-                return .failed(retry: status != 422)
+                if (failed.error as? APIFailure)?.status == 503 {
+                    return .away(busy: (failed.error as? APIFailure)?.busy == true)
+                }
+                return .failed(retry: ArtistFind.offersAgain(failed.error))
             }
             if known && theirsFor == nil { return .typeMore }
             if rows > 0 {

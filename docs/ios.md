@@ -2097,8 +2097,11 @@ album** to open its page.
   when you tap the keyboard's **Search**, which also puts the keyboard away; one page of them, "More songs match than
   are shown - add a word to narrow it." when there are more. The **✕** empties the box and keeps the keyboard;
   **Cancel** empties it, puts the keyboard away and the page back as it was. The search is kept for the artist while
-  the app runs - Back from an album you opened from it shows it as you left it - for the last 20 artists; what
-  hadn't come yet, or had failed, is asked again as the page comes back. For an artist
+  the app runs - Back from an album you opened from it shows it as you left it - for the last 20 artists. As the page
+  comes back with deadwax in reach, what had failed is asked again (as its **Try Again** would), and a search still
+  under way carries on rather than starting over. Opened afresh (from Search again, or an album's artist line), what
+  had come is there at once; your songs that hadn't are asked at once, and their songs as if you'd just typed the words
+  - a two-letter search you'd sent with **Search** waits for you to send it again. For an artist
   deadwax can't find on MusicBrainz, only what you have is searched, and it says so; with MusicBrainz away the songs
   say "Their other songs can't be searched right now - try again in a few minutes." with **Try Again**, never that
   there are none; while deadwax can't be reached nothing new is looked for ("Search works once deadwax is back.").
@@ -11163,8 +11166,10 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   **Cancel**: the box empties, the keyboard goes, the page is back as it was - top, Play, About and all.
 - **1078 Back from a found album.** (Needs a phone.) **Not done yet.** Search "back", open an album from it, then go
   Back: the box still says "back", the artist's name in the bar, the same rows in the same places, the songs you had
-  opened still open, and nothing loads again. Do it again with Wi-Fi off just before going Back, then on: what had
-  failed is asked again at once ("Searching their songs…", then the songs), without typing. Open an album found, then
+  opened still open, and nothing loads again. Search "glory" and, while "Searching their songs…" still shows, turn
+  WireGuard off: the songs say "Search works once deadwax is back."; go to Home and back to the artist, then turn
+  WireGuard on: what failed is asked again at once ("Searching their songs…", then the songs), without typing. Go to
+  Home and back while "Searching their songs…" shows: it carries on rather than starting over. Open an album found, then
   the artist from its artist line: their page opens already searching, the name in the bar, the box under it. Open another artist, search there, go back twice: each artist's search is its own. Empty the box, open
   an album, go Back: the page as it was, nothing in the box.
 - **1079 No MusicBrainz id.** (Needs a phone.) **Not done yet.** On an artist deadwax can't find on MusicBrainz (the
@@ -11173,8 +11178,14 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   albums and songs found, and nothing left spinning.
 - **1080 Offline.** (Needs a phone.) **Not done yet.** With deadwax out of reach (WireGuard off), open an artist and
   search: your albums on this phone are found; under Songs "Search works once deadwax is back." and nothing spins.
-  Back in reach, the songs come without typing again. If an artist you had searched opens out of reach saying "Only
-  downloaded albums play until deadwax is back.", the box with your words is still under the bar.
+  Back in reach, the songs come without typing again - on an artist you had searched before too. If an artist you had
+  searched opens out of reach saying "Only downloaded albums play until deadwax is back.", the box with your words is
+  still under the bar.
+- **1080a A two-letter search, reopened.** (Needs a phone.) **Not done yet.** On an artist, type "ba", tap the
+  keyboard's **Search** and go Back at once, before their songs come (or while MusicBrainz is away, so they fail).
+  Open the same artist again from Search: the box still says "ba", nothing is searching, and under Songs "Type a little
+  more, or press Search, to find their songs you don't have yet." Tap **Search**: their songs come. (Had they come
+  before you left, they'd be there as you left them.)
 - **1081 MusicBrainz away.** (Needs a phone.) **Not done yet.** If MusicBrainz is away (or slow to the point of
   failing): your albums and songs still show; under Albums "Their other albums can't be searched right now - try again
   in a few minutes." and under Songs "Their other songs can't be searched right now - try again in a few minutes.",

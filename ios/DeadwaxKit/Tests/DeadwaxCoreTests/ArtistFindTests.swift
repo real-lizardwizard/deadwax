@@ -273,70 +273,177 @@ enum ArtistFindVectors {
         #expect(v32)
         let v33 = halves.take("glory", query: query, Self.answer(["Glory Box"]))
         #expect(v33)
-        let inHand = halves.cameBack("glory", mbid: Self.mbid)
-        #expect(!inHand.yours && inHand.theirs == nil)
-        // a half still out as the page was left: asked again - MusicBrainz's only as this artist's and these words'
-        _ = halves.askTheirs("glory", query: query, again: true)
+        for back in [ArtistFind.Back.made, .shown] {
+            var inHand = halves
+            let asks = inHand.cameBack(back, "glory", mbid: Self.mbid)
+            #expect(!asks.yours && asks.theirs == nil && inHand.theirs.state == .done)
+        }
+        // made afresh: your songs not in hand are asked again at once; MusicBrainz's question never is here
         let v34 = halves.askYours("glory b")
         let failed = try #require(v34)
         let v35 = halves.yoursFailed(failed, APIFailure.other("down"))
         #expect(v35)
         var back = halves
-        let again = back.cameBack("glory", mbid: Self.mbid)
-        #expect(again.yours && again.theirs == query)
-        var another = halves
-        let v36 = another.cameBack("glory", mbid: Self.other)
-        #expect(v36.theirs == nil && another.theirs.state == .idle)
+        let again = back.cameBack(.made, "glory", mbid: Self.mbid)
+        #expect(again.yours && again.theirs == nil)
     }
 
-    /// (A4a's fix round) The web's `yoursBack` and `theirsBack` (ArtistPage.tsx - file-local to the component, so not
-    /// in the vectors): what IS asked as a page comes back, not only what `cameBack` says.
-    @Test func aHalfStillOutOrFailedIsAskedAgainAsThePageComesBack() throws {
-        let query = try #require(ArtistFind.songQuery(mbid: Self.mbid, "glory", entered: true))
+    /// (A4a's second fix round) MusicBrainz's half is `.asking` only while a request is out: only `askTheirs` giving a
+    /// number makes it so. Every state a page can keep - made afresh (`theirsBack`, `resume`, `cameBack(.made, …)`) or
+    /// shown again (`cameBack(.shown, …)`), who they are known or not - comes out asking only if it was out.
+    @Test func theirSongsAreAskingOnlyWhileARequestIsOut() throws {
+        let query = try #require(ArtistFind.songQuery(mbid: Self.mbid, "glory"))
+        var idle = ArtistFind.Halves()
+        var out = ArtistFind.Halves()
+        let v50 = out.askTheirs("glory", query: query)
+        #expect(v50 != nil && out.theirs.state == .asking)
+        var done = ArtistFind.Halves()
+        let v51 = done.take("glory", query: query, Self.answer(["Glory Box"]))
+        #expect(v51)
+        var kept: [(name: String, halves: ArtistFind.Halves, out: Bool)] = [("idle", idle, false), ("out", out, true),
+                                                                           ("done", done, false)]
+        for status in [500, 503, 422] {
+            var failed = ArtistFind.Halves()
+            let v52 = failed.askTheirs("glory", query: query)
+            let ask = try #require(v52)
+            let v53 = failed.theirsFailed(ask, APIFailure.answered(.init(status: status, method: "GET", path: "/songs")))
+            #expect(v53)
+            kept.append(("failed \(status)", failed, false))
+        }
+        for one in kept {
+            #expect(ArtistFind.theirsBack(one.halves.theirs).state != .asking, "theirsBack, \(one.name)")
+            var made = one.halves
+            made.resume()
+            #expect(made.theirs.state != .asking, "resume, \(one.name)")
+            for mbid in [Self.mbid, nil] {
+                var back = one.halves
+                let asks = back.cameBack(.made, "glory", mbid: mbid)
+                #expect(back.theirs.state != .asking && asks.theirs == nil, "made, \(one.name)")
+                var shown = one.halves
+                _ = shown.cameBack(.shown, "glory", mbid: mbid)
+                #expect((shown.theirs.state == .asking) == one.out, "shown, \(one.name)")
+            }
+        }
+        // the one way there: an ask given a number - one not given any leaves the half as it was
+        let v54 = idle.askTheirs("glory", query: query)
+        #expect(v54 != nil && idle.theirs.state == .asking)
+        let v55 = done.askTheirs("glory", query: query)
+        #expect(v55 == nil && done.theirs.state == .done)
+    }
+
+    /// (A4a's fix rounds) A page made afresh whose halves were out, or had failed, as it was left never spins: your songs
+    /// asked again at once; MusicBrainz's question let go and asked as freshly typed words are (the pacing: after the
+    /// settle, or at once from Search's kept answers) - two letters Return had asked waiting for Return again. The first
+    /// fix round's blocker, held now by `theirsBack`'s rule rather than by `resume()` asking.
+    @Test func aRebuiltPageAsksWhatWasOutOrFailedAsFreshlyTypedWords() throws {
+        let entered = try #require(ArtistFind.songQuery(mbid: Self.mbid, "glory", entered: true))
+        let typed = try #require(ArtistFind.songQuery(mbid: Self.mbid, "glory"))
         // Return with both halves still out as the page was left
-        var left = ArtistFind.Halves()
-        let v41 = left.askYours("glory", again: true)
+        var made = ArtistFind.Halves()
+        let v41 = made.askYours("glory", again: true)
         #expect(v41 != nil)
-        let v42 = left.askTheirs("glory", query: query)
+        let v42 = made.askTheirs("glory", query: entered)
         #expect(v42 != nil)
-        // a page made afresh from the session begins as the web's does: yours not in hand is nothing, theirs out is asked
-        var made = left
         made.resume()
         #expect(made.yours.state == .idle && made.yours.text.isEmpty)
-        #expect(made.theirs.state == .asking && made.theirs.text == "glory" && made.theirs.query == query)
-        // ...and as it comes, each half IS asked again - your library's and MusicBrainz's alike
-        let back = made.cameBack("glory", mbid: Self.mbid)
-        #expect(back.yours && back.theirs == query)
+        #expect(made.theirs.state == .idle && made.theirs.text.isEmpty)
+        // in reach: yours asked at once...
+        let back = made.cameBack(.made, "glory", mbid: Self.mbid)
+        #expect(back.yours && back.theirs == nil)
         let v43 = made.askYours("glory", again: true)
         #expect(v43 != nil)
-        let v44 = made.askTheirs("glory", query: query, again: true)
+        // ...and MusicBrainz's paced as typed words, the box as it was: asked, never stood
+        #expect(made.step("glory", query: typed, mbid: Self.mbid, sameBox: true) == .ask)
+        let v44 = made.askTheirs("glory", query: typed)
         #expect(v44 != nil)
-        // the page come back to with its model alive (Back to it): cameBack alone does the same
-        var alive = left
-        _ = alive.cameBack("glory", mbid: Self.mbid)
-        let v45 = alive.askYours("glory", again: true)
-        #expect(v45 != nil)
-        // MusicBrainz's half that FAILED - two letters, asked by Return - is asked again at once, its question as it was
-        let short = try #require(ArtistFind.songQuery(mbid: Self.mbid, "gl", entered: true))
+        // the same with MusicBrainz's half failed
         var failed = ArtistFind.Halves()
-        let v46 = failed.askTheirs("gl", query: short)
-        let ask = try #require(v46)
-        let v47 = failed.theirsFailed(ask, APIFailure.other("down"))
-        #expect(v47)
-        let v48 = failed.cameBack("gl", mbid: Self.mbid)
-        #expect(v48.theirs == short && failed.theirs.state == .asking && failed.theirs.error == nil)
-        let v49 = failed.askTheirs("gl", query: short, again: true)
+        let v45 = failed.askTheirs("glory", query: entered)
+        let ask = try #require(v45)
+        let v46 = failed.theirsFailed(ask, APIFailure.other("down"))
+        #expect(v46)
+        failed.resume()
+        #expect(failed.step("glory", query: typed, mbid: Self.mbid, sameBox: true) == .ask)
+        // two letters Return had asked: not asked again - "Type a little more, or press Search", and Return asks them
+        let short = try #require(ArtistFind.songQuery(mbid: Self.mbid, "gl", entered: true))
+        var two = ArtistFind.Halves()
+        let v47 = two.askTheirs("gl", query: short)
+        let twoAsk = try #require(v47)
+        let v48 = two.theirsFailed(twoAsk, APIFailure.other("down"))
+        #expect(v48)
+        two.resume()
+        let read = two.read("gl", mbid: Self.mbid, yoursAsked: false, yoursLate: false, laid: nil, index: nil, pressings: [:])
+        #expect(read.foot == .typeMore && !read.asking)
+        let v49 = two.askTheirs("gl", query: short)
         #expect(v49 != nil)
-        // the web's two rules, state by state
+        // the two rules, state by state
         #expect(ArtistFind.yoursBack(ArtistFind.Yours(state: .failed, text: "x")).state == .idle)
         #expect(ArtistFind.yoursBack(ArtistFind.Yours(state: .asking, text: "x")).text.isEmpty)
         #expect(ArtistFind.yoursBack(ArtistFind.Yours(state: .done, text: "x")).state == .done)
-        #expect(ArtistFind.theirsBack(ArtistFind.Theirs(state: .idle, text: "x")).text.isEmpty)
-        let was = ArtistFind.Theirs(state: .failed, text: "x", query: "q", songs: nil, recordings: 2, count: 5,
-                                    error: APIFailure.other("down"))
-        let now = ArtistFind.theirsBack(was)
-        #expect(now.state == .asking && now.text == "x" && now.query == "q" && now.recordings == 2 && now.count == 5)
-        #expect(ArtistFind.theirsBack(ArtistFind.Theirs(state: .done, text: "x")).state == .done)
+        for state in [ArtistFind.State.idle, .asking, .failed] {
+            let now = ArtistFind.theirsBack(ArtistFind.Theirs(state: state, text: "x", query: "q", recordings: 2, count: 5))
+            #expect(now.state == .idle && now.text.isEmpty && now.query.isEmpty && now.count == nil)
+        }
+        #expect(ArtistFind.theirsBack(ArtistFind.Theirs(state: .done, text: "x", query: "q")).query == "q")
+    }
+
+    /// (A4a's second fix round) A page shown again with its model alive asks, deadwax in reach, just what its Try Again
+    /// offers: a half failed for the words - never MusicBrainz refusing them (422), whose foot offers none, by Try Again
+    /// or by the pacing (`refused`) - and nothing out, whose answer still lands. Out of reach, nothing until it is back.
+    @Test func aPageShownAgainAsksWhatTryAgainOffersAndLeavesWhatIsOutAlone() throws {
+        let query = try #require(ArtistFind.songQuery(mbid: Self.mbid, "glory"))
+        // both out: nothing asked, and their answers still land
+        var out = ArtistFind.Halves()
+        let v60 = out.askYours("glory")
+        let yourAsk = try #require(v60)
+        let v61 = out.askTheirs("glory", query: query)
+        let theirAsk = try #require(v61)
+        let none = out.cameBack(.shown, "glory", mbid: Self.mbid)
+        #expect(!none.yours && none.theirs == nil)
+        let v62 = out.yoursAnswered(yourAsk, [])
+        let v63 = out.take("glory", query: query, Self.answer(["Glory Box"]), ask: theirAsk)
+        #expect(v62 && v63)
+        // failed: as the foot's Try Again has it, case by case
+        for (status, offered) in [(500, true), (503, true), (422, false)] {
+            var halves = ArtistFind.Halves()
+            let v64 = halves.askYours("glory")
+            let yours = try #require(v64)
+            let v65 = halves.yoursFailed(yours, APIFailure.other("down"))
+            #expect(v65)
+            let v66 = halves.askTheirs("glory", query: query)
+            let theirs = try #require(v66)
+            let v67 = halves.theirsFailed(theirs, APIFailure.answered(.init(status: status, method: "GET", path: "/songs")))
+            #expect(v67)
+            let read = halves.read("glory", mbid: Self.mbid, yoursAsked: true, yoursLate: false, laid: nil, index: nil,
+                                   pressings: [:])
+            let footOffers: Bool
+            switch read.foot {
+            case .away, .failed(retry: true): footOffers = true
+            default: footOffers = false
+            }
+            var shown = halves
+            let again = shown.cameBack(.shown, "glory", mbid: Self.mbid)
+            #expect(again.yours && read.yoursFailed != nil, "\(status)")
+            #expect((again.theirs == query) == offered && footOffers == offered, "\(status)")
+            #expect(shown.yours.state == .failed && shown.theirs.state == .failed, "\(status)")
+            // other words, another artist: nothing
+            let words = halves.tryAgain("glory box", mbid: Self.mbid)
+            #expect(!words.yours && words.theirs == nil)
+            #expect(halves.tryAgain("glory", mbid: Self.other).theirs == nil)
+            // the pacing asks a failed half again (three letters or more), so a page shown again stands a refusal first
+            #expect(halves.step("glory", query: query, mbid: Self.mbid, sameBox: true) == .ask)
+            #expect(halves.refused("glory", mbid: Self.mbid) == !offered, "\(status)")
+            #expect(!halves.refused("glory", mbid: Self.other) && !halves.refused("glory box", mbid: Self.mbid))
+        }
+        // deadwax out of reach: a page come back to is left for the first pacing in reach
+        for back in [ArtistFind.Back.made, .shown] {
+            let off = ArtistFind.pacing(back, online: false)
+            #expect(off.now == nil && off.left == back)
+            let on = ArtistFind.pacing(off.left, online: true)
+            #expect(on.now == back && on.left == nil)
+        }
+        let neither = ArtistFind.pacing(nil, online: true)
+        #expect(neither.now == nil && neither.left == nil)
     }
 
     // MARK: the albums

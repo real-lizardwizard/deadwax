@@ -225,7 +225,7 @@ private struct ArtistFindTrouble: View {
 /// search isn't drawn: the Mac's own artist page, A4b's); their every album and single and EP asked as words come
 /// (`every`, keyed by `everyKey`); a song's album asking the id bridge let go once the page stops showing (another
 /// tab, Now Playing, the page gone) - it opens only where it was tapped; and (fix round) the page showing again, a page
-/// come back to (`appeared`): a half that failed or was still out asked again at once.
+/// come back to (`appeared`): in reach, what Try Again would offer asked again, anything out left alone.
 struct ArtistFindHooks: ViewModifier {
     let find: ArtistFindModel
     let context: ArtistFindModel.Context?
