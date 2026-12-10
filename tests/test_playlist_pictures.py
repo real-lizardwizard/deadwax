@@ -309,8 +309,8 @@ def test_a_navidrome_older_than_0_61_is_told_apart_from_a_playlist_that_is_gone(
         assert answer.status_code == 501
         assert answer.json() == {"detail": routes.PICTURE_TOO_OLD, "why": routes.PICTURE_TOO_OLD_WHY}
     assert "0.61" in routes.PICTURE_TOO_OLD_WHY
-    #? and whether it has one can't be told: its record says nothing of a picture
-    assert has(ethan).json() == {"has_picture": None}
+    #? and whether it has one can't be told: its record says nothing of a picture - said as too old (3.0.3)
+    assert has(ethan).json() == {"has_picture": None, "unknown": "too_old"}
     #? gone between deadwax's read and Navidrome's own: its handler's "not found", not the router's
     pics.native.image_routes = True
     seen = pics.native.player
@@ -434,13 +434,22 @@ def test_whether_a_playlist_has_a_picture_is_asked_of_navidrome_for_its_owner(pi
     assert has(ethan).json() == {"has_picture": False}
 
 
-def test_with_no_key_or_no_answer_it_cant_tell_and_says_null(pics):
+def test_with_no_key_or_no_answer_it_cant_tell_and_says_null_and_which(pics):
+    """(3.0.3) A null says why beside it, so the app asks for a password only when that is what's missing: no key
+    kept, Navidrome not answering, and (the test above) a Navidrome too old to say. An answer that IS known carries
+    no `unknown` at all."""
     ethan = keyless(pics)
-    assert has(ethan).json() == {"has_picture": None} and api(pics) == []
+    assert has(ethan).json() == {"has_picture": None, "unknown": "needs_password"} and api(pics) == []
     later(pics)
     assert ethan.post(KEY, json={"password": password_of("ethan")}).status_code == 200
+    assert has(ethan).json() == {"has_picture": False}
     pics.native.timeout.add("GET")
-    assert has(ethan).json() == {"has_picture": None}
+    assert has(ethan).json() == {"has_picture": None, "unknown": "no_answer"}
+    #? a key Navidrome no longer takes is dropped by the ask itself, and the answer says a password is needed
+    pics.native.timeout.discard("GET")
+    pics.native.issued.clear()
+    assert has(ethan).json() == {"has_picture": None, "unknown": "needs_password"}
+    assert pics.store.native_key("ethan") is None
 
 
 # ----------------------------------------------------------------- the key is kept in step
