@@ -420,6 +420,11 @@ def ethans_client(env) -> tuple[navidrome_endpoint.UserClient, str]:
     return navidrome_endpoint.UserClient(navidrome, login, *auth.unseal_credential(held_session.credential)), key
 
 
+#? the first bytes of a PNG: all a picture needs to be to be taken as one
+PICTURE = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(32)
+#? the routes that may answer 409 in the walk (see WALK's own note)
+KEYLESS = {"/playlists/{playlist_id}/picture", "/playlists/{playlist_id}/picture/remove"}
+
 #? Every player route, and how the walk asks it - a route routes/navidrome.py gains without a line here fails
 #? test_the_walk_covers_every_player_route
 WALK = {
@@ -448,6 +453,13 @@ WALK = {
     "/playlists/{playlist_id}": [("get", "/playlists/{mine}")],
     "/playlists/{playlist_id}/add": [("post", "/playlists/{mine}/add", {"song_ids": [SONG], "duplicates": "add"})],
     "/playlists/{playlist_id}/edit": [("post", "/playlists/{mine}/edit", "FRESH")],
+    #? (3.0.1) a playlist's picture: whether it has one, one set (the body the picture itself - PICTURE), one taken
+    #? away. The walk's Navidrome has no native API, so no key was kept at the sign-in: each reads the playlist AS
+    #? THE ASKER, and the two writes then answer 409 `needs_password` (KEYLESS) - and with no account of one's own
+    #? (logins off, break-glass) all three answer 409 before asking anything. tests/test_playlist_pictures.py walks
+    #? them with a key.
+    "/playlists/{playlist_id}/picture": [("get", "/playlists/{mine}/picture"), ("post", "/playlists/{mine}/picture", PICTURE)],
+    "/playlists/{playlist_id}/picture/remove": [("post", "/playlists/{mine}/picture/remove")],
     "/playlists/{playlist_id}/delete": [("post", "/playlists/{mine}/delete")],
     #? (2.0.0-player.62) Normalization: Info's level of a song, and an album page's "measure this album" (a 202)
     "/level/{song_id}": [("get", f"/level/{SONG}?level=track")],
@@ -500,8 +512,12 @@ def walk(env, client: TestClient, asker: str = "ethan") -> dict[str, list[tuple[
             env.fake.forget()
             #? each way asks as if afresh - the access a way before it confirmed isn't carried over
             navidrome_routes.forget_access()
-            response = getattr(client, method)(f"{PLAYER}{asked}", **({"json": sent} if sent is not None else {}))
-            assert response.status_code in (200, 202, 206), (path, response.status_code, response.text[:200])
+            how = {} if sent is None else {"content": sent} if isinstance(sent, bytes) else {"json": sent}
+            response = getattr(client, method)(f"{PLAYER}{asked}", **how)
+            taken = (200, 202, 206, 409) if route in KEYLESS else (200, 202, 206)
+            assert response.status_code in taken, (path, response.status_code, response.text[:200])
+            if response.status_code == 409:
+                assert response.json()["kind"] in ("needs_password", "off", "break_glass"), response.text
             if route == "/shuffle":
                 token = response.json()["token"]
             made[way_key(method, path)] = env.fake.by()
@@ -534,6 +550,9 @@ def test_every_player_route_asks_navidrome_as_the_signed_in_user(player):
     assert made[f"/stream/{SONG}?format=raw"] == [("ethan", "stream")]
     #? his play counted for him alone - never the shared account, never james
     assert player.fake.plays == {("ethan", SONG): 1}
+    #? (3.0.1) a playlist's picture: the playlist read as ethan before anything else, each way
+    for path in ("/playlists/{mine}/picture", "POST /playlists/{mine}/picture", "POST /playlists/{mine}/picture/remove"):
+        assert made[path] == [("ethan", "getPlaylist")], (path, made[path])
     #? (2.0.0-player.64) his queue is his: Navidrome's as ethan, by index, as forms; deadwax's record under his name
     assert [made["/queue"], made["POST /queue"], made["POST /queue/at"]] == [
         [("ethan", "getPlayQueueByIndex")], [("ethan", "savePlayQueueByIndex")], [("ethan", "savePlayQueueByIndex")]]

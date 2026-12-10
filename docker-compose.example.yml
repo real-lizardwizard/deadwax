@@ -1,6 +1,6 @@
 services:
   deadwax:
-    image: ghcr.io/real-lizardwizard/deadwax:latest  # the newest release; :2.0.0 pins one exactly; :experimental is main, rebuilt on every push
+    image: ghcr.io/real-lizardwizard/deadwax:latest  # the newest release; :3.0.0 pins one exactly; :experimental is main, rebuilt on every push
     container_name: deadwax
     restart: unless-stopped
     env_file:  # .env beside this file, for slskd's key, Navidrome's password, PUID/PGID and logins - start from .env.example

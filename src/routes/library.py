@@ -5,7 +5,6 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
-from starlette.requests import ClientDisconnect
 
 from src.config import Config
 from src.artist_art import artist_folder, execute_artist_art, plan_artist_art
@@ -36,6 +35,7 @@ from src.lyrics import fetch_album_lyrics, read_track_lyrics
 from src.retag import (NOT_A_PICTURE, changes_player_ids, execute_retag, hold_back_rename, move_retagged,
                        plan_cover_art, plan_cover_upload, plan_retag, save_cover_art, uploaded_picture_type)
 from src.api.json_etag import answer_packed, json_with_etag, pack
+from src.api.picture_body import read_picture
 from src.api.navidrome_endpoint import NavidromeClient, NavidromeError, SignedOut, client_for, navidrome
 from src.scan_wait import (SCAN_CALL_TIMEOUT_SECONDS, SCAN_MAX_POLLS, SCAN_POLL_SECONDS,
                            SCAN_WAIT_CAP_SECONDS, ScanStatus, WaitState, begin, read_status,
@@ -1190,30 +1190,9 @@ async def upload_cover_art(request: Request, album_path: str = Query(...), repla
 
 
 async def _read_picture(request: Request, most: int) -> bytes:
-    """
-    The request's body, read a piece at a time and given up - a 413 - as soon as it has run past `most` bytes.
-
-    The count of what has arrived is the rule. A Content-Length that already says more is refused before anything
-    is read, which saves a phone the sending; one that says less, or none at all (a chunked body), changes nothing:
-    the pieces are counted either way, and nothing past the cap is kept.
-    """
-    too_large = HTTPException(status_code=413,
-                              detail=COVER_UPLOAD_TOO_LARGE.format(megabytes=most // (1024 * 1024)))
-    declared = request.headers.get("content-length") or ""
-    if declared.isdigit() and int(declared) > most:
-        raise too_large
-
-    pieces, size = [], 0
-    try:
-        async for piece in request.stream():
-            size += len(piece)
-            if size > most:
-                raise too_large
-            pieces.append(piece)
-    except ClientDisconnect:
-        #? whoever was sending it left: nobody reads this answer, and nothing was written
-        raise HTTPException(status_code=400, detail="the picture stopped arriving before all of it was here")
-    return b"".join(pieces)
+    """The request's body, read with a running cap of `most` bytes - src/api/picture_body.py's read_picture
+    (3.0.1: a playlist's picture is read by it too), with this route's words for one past it."""
+    return await read_picture(request, most, COVER_UPLOAD_TOO_LARGE.format(megabytes=most // (1024 * 1024)))
 
 
 async def _save_uploaded_cover(request: Request, album_path: str, replace: bool, art: tuple[bytes, str]):

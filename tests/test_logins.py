@@ -196,6 +196,10 @@ ROUTES = {
     ("POST", "/deadwax/navidrome/playlists/{playlist_id}/add"): "user",
     ("POST", "/deadwax/navidrome/playlists/{playlist_id}/edit"): "user",
     ("POST", "/deadwax/navidrome/playlists/{playlist_id}/delete"): "user",
+    #? (3.0.1) a playlist's picture - the owner's, as every playlist write: tests/test_playlist_pictures.py
+    ("POST", "/deadwax/navidrome/playlists/{playlist_id}/picture"): "user",
+    ("POST", "/deadwax/navidrome/playlists/{playlist_id}/picture/remove"): "user",
+    ("GET", "/deadwax/navidrome/playlists/{playlist_id}/picture"): "user",
     #? (2.0.0-player.64) resume what was playing - each person's own queue, as their plays are
     ("GET", "/deadwax/navidrome/queue"): "user",
     ("POST", "/deadwax/navidrome/queue"): "user",
@@ -234,6 +238,9 @@ ROUTES = {
     ("POST", "/deadwax/me/library/remove"): "user",
     #? (2.0.2) your own Navidrome password, changed as you - tests/test_own_password.py
     ("POST", "/deadwax/me/password"): "user",
+    #? (3.0.1) the key deadwax keeps for your playlists' pictures, got again with your password - yours alone
+    #? (tests/test_native_key.py)
+    ("POST", "/deadwax/me/navidrome_key"): "user",
     ("GET", "/deadwax/library/held"): "library",
     ("POST", "/deadwax/library/held/flags/{flag_id}/add"): "library",
     ("POST", "/deadwax/library/held/flags/{flag_id}/dismiss"): "library",

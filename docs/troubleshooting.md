@@ -789,6 +789,48 @@ shows another picture, it's one embedded in the file
 before an embedded one only while its `CoverArtPriority` is the default. If deadwax said another
 cover *is still shown first*, that's [the section above](#a-replaced-cover-still-shows-the-old-one).
 
+## A playlist's picture can't be set
+
+deadwax 3.0.1 can give a playlist of yours [a picture of your own](player.md#playlists), kept in
+Navidrome, from the iPhone and Mac apps (their button for it comes in a later build of each). When it
+can't, it says why, and nothing changes. deadwax's own words for each, which an app may put its own way:
+
+- *Type your password once more, and deadwax can change this playlist's picture.* Navidrome wants a key
+  for this that only your password gets. deadwax gets one as you sign in and keeps it while you're
+  signed in ([what it keeps](configuration.md#logins-environment-only)); it has none for you when you
+  signed in before 3.0.1, when Navidrome was busy or not answering (within three seconds) as you
+  signed in, when several people signed in in the same few seconds, or when Navidrome stopped taking
+  the one it had. Type your password - the one you signed in to deadwax with - and the
+  picture is sent again. *That isn't the password you signed in to deadwax with* means what it says:
+  if you changed it since, sign out and in again. Three wrong ones in a minute and deadwax holds off,
+  as at the sign-in.
+- *This Navidrome is too old to keep a playlist's picture.* Playlists have pictures from Navidrome
+  **0.61**. Whoever runs deadwax: update Navidrome.
+- *Navidrome is set to let only its admins change pictures.* Navidrome's `EnableArtworkUpload` is off.
+  Whoever runs Navidrome: turn it on (it is on unless someone turned it off), or a Navidrome admin
+  sets the picture.
+- *That picture is too large - a playlist's picture has to be under 10 MB.* Export it smaller, or as a
+  JPEG rather than a PNG. *Navidrome says that picture is too large for it* is Navidrome's own limit,
+  set lower than its usual 10 MB (`MaxImageUploadSize`), or a reverse proxy in front of Navidrome
+  taking less.
+- *That isn't a JPEG, a PNG, a WebP or a GIF, the four kinds of picture a playlist takes.* deadwax
+  looks at the picture itself, not its name: a HEIC from an iPhone's camera renamed `.jpg` is still a
+  HEIC. Export or save it as a JPEG or a PNG. *Navidrome couldn't read that picture* is one that
+  begins as one of the four and is damaged further in: try another, or save it again.
+- *That playlist is ethan's - only they can change it*, and *Navidrome made that playlist from a file…*:
+  a picture goes only on a playlist you can edit.
+- *Logins are off…* and *The break-glass sign-in has no Navidrome account…*: there's no Navidrome
+  account of your own to change it as. Set the picture in Navidrome's own page.
+- *Navidrome didn't answer in time, so deadwax can't tell whether the picture changed.* It may have:
+  look at the playlist, and send it again if it didn't. *Navidrome isn't answering…* means nothing was
+  sent.
+- **Refused before deadwax saw it**, with a page of the proxy's own rather than a sentence: a reverse
+  proxy in front of deadwax has its own limit. nginx takes 1 MB unless `client_max_body_size` says
+  more ([the sample block](sharing.md#turning-logins-on) has 25m, which covers this too).
+
+**It was saved, but the old picture still shows.** Navidrome makes the playlist's new cover a moment
+after it answers, and an app may keep the old one for a while.
+
 ## Lyrics are missing, or land late
 
 - LRCLIB doesn't have every song, and instrumentals get no `.lrc` by design. When LRCLIB is under
@@ -1181,7 +1223,8 @@ applies. An admin opening People also puts it right, from your next tap.
 ### People asks for my password
 
 People changes Navidrome's accounts **as you**, and Navidrome only gives deadwax the key for that in
-exchange for your password - which deadwax doesn't keep from your sign-in. So People opens locked: type your
+exchange for your password - which deadwax doesn't keep from your sign-in. (The key it keeps while you're
+signed in is used for [a playlist's picture](#a-playlists-picture-cant-be-set) alone, never for People.) So People opens locked: type your
 Navidrome password to unlock it, on that device, for 15 minutes since you last use it (**Lock** ends it
 sooner). Signing out, a restart of deadwax, or a change to your password ends it too.
 
@@ -1195,9 +1238,13 @@ sign-in.
 ### "Navidrome only takes a few sign-ins from deadwax every 20 seconds"
 
 Navidrome takes at most five of its own sign-ins per 20 seconds from one address, and every one from deadwax
-- every admin unlocking People, and some sign-ins - comes from deadwax's address. deadwax holds itself to
+- every admin unlocking People, and (from 3.0.1) every sign-in - comes from deadwax's address. deadwax holds itself to
 four, and says so rather than have Navidrome refuse; nothing is retried by itself. Wait the seconds it
-says and try again.
+says and try again. The ones made only to get [the key for a playlist's
+picture](#a-playlists-picture-cant-be-set) - a sign-in by someone no admin gave a permission to, the one
+after you change your password, and typing your password for a picture - take at most two of the four,
+so People and a sign-in that needs its permissions read always have room; a sign-in that finds no room
+goes on without the key, and typing your password for a picture says how long to wait.
 
 ### "Navidrome says you're not one of its admins"
 

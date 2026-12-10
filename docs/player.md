@@ -967,7 +967,7 @@ there. With logins off every playlist is `NAVIDROME_USER`'s - everyone using dea
 share the one library - and so they are for the break-glass admin.
 
 **A playlist's page** is laid out as an album's: its cover (Navidrome's own 2x2 of four of its albums,
-which may take a moment to appear after the songs change), its name, whose it is ("Yours", "Yours ·
+which may take a moment to appear after the songs change - or [a picture of your own](#playlists), below), its name, whose it is ("Yours", "Yours ·
 Shared with everyone", "ethan's · Shared with you"), its description, the count and length, **Play** and
 **Shuffle**, and its songs, each with its own cover and "Artist · Album". Tap a song to play the playlist
 from there. A song's **•••** has Play Next, Play Last and Add to a playlist…, and the **•••** in the bar
@@ -977,6 +977,30 @@ by name, and they come back by themselves if the files do. (Somebody else's play
 don't say.) A playlist deleted in another app says so. Info knows a little less about a song played from
 a playlist than from its album's page: its track number without "of", and no disc title, label or the
 album's song count - unless you've played that album from its own page, whose facts it keeps.
+
+**A picture of your own.** From deadwax 3.0.1 the server can give a playlist of yours a picture of your
+own in place of the 2x2 - **for the iPhone and Mac apps, whose button for it comes in a later build of each**;
+the web app doesn't offer it. The picture is kept **in Navidrome**, as the playlist is, so Amperfy and
+every other app that shows the playlist shows it too.
+
+- **What it takes**: a JPEG, a PNG, a WebP or a GIF, under 10 MB (Navidrome's own limit). deadwax tells
+  which it is from the picture itself, never from its name or the type sent with it, and passes it to
+  Navidrome exactly as it was sent - nothing is resized or re-encoded.
+- **Whose**: a playlist you can edit - one of yours, not one shared with you, and not one of the
+  **From files** group. Taking the picture away brings the 2x2 back.
+- **It needs Navidrome 0.61 or later**, and Navidrome's `EnableArtworkUpload` left on (it is unless
+  someone turned it off - off, only Navidrome's admins can change pictures).
+- **It needs logins on**, and your own Navidrome account: with logins off, and for the break-glass
+  `deadwax`, there is no account of your own to change it as - set the picture in Navidrome's own page.
+- **It may ask for your password once.** Navidrome lets only *you* change your playlist's picture, with
+  a key it gives in exchange for your password. deadwax gets that key as you sign in and keeps it while
+  you're signed in ([what it keeps, and when it's dropped](configuration.md#logins-environment-only));
+  if it has none - you signed in before deadwax 3.0.1, or Navidrome was busy as you signed in, or
+  several people signed in at the same moment - the app asks for your password once, and carries on.
+- **Where it shows**: Navidrome may take a moment to show the new picture, and an app may keep the old
+  one a while longer.
+
+When it's refused, it says why: [troubleshooting](troubleshooting.md#a-playlists-picture-cant-be-set).
 
 **Adding songs.** **Add to a playlist…** is in a song's **•••** menu (on an album page, Search's songs, the
 Library's Songs and a playlist's page), an album's or a playlist's **•••** in its bar (all its songs),

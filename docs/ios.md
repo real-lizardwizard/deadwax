@@ -179,6 +179,12 @@ location; with a deadwax before 2.1.81 it says the server needs 2.1.81.
 [The library's guide](library.md#a-picture-of-your-own) says what the server takes and what it does. Nothing changes
 for the web app, which doesn't offer it.
 
+deadwax 3.0.1 adds the routes the apps will set **a playlist's picture** with: a JPEG, a PNG, a WebP or a GIF
+under 10 MB on a playlist of yours, kept in Navidrome (0.61 or later) so every app that shows the playlist shows
+it, and taken away again. It needs logins on, and may ask for your password once. The server takes one from
+3.0.1; the apps' button comes in a later build of each. [The player's guide](player.md#playlists) says what it
+takes. Nothing changes for the web app, which doesn't offer it.
+
 <a id="the-words-in-title-case"></a>**The words, in title case.** Both apps, the iPhone's and the Mac's, write their
 headings, buttons and menu items in title case, as Apple's own apps do: **Add to My Library**, **Go to Album**,
 **Repeat Off**, **Needs a Look**, the

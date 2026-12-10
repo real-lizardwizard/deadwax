@@ -281,6 +281,9 @@ async def change_own_password(request: Request, body: OwnPasswordBody, user: str
                 logger.warning(f"Navidrome said it changed {user}'s password, but the new one doesn't work",
                                extra={"frontend": True})
                 raise Refused(502, DIDNT_TAKE, "didnt_take")
+            #? (3.0.1) the key kept for a playlist's picture was got with the old password: gone, as soon as the
+            #? change took - a new one is asked for below
+            await asyncio.to_thread(auth.drop_native_key, store, user, "they changed their password")
             salt = secrets.token_hex(16)
             new_sealed = auth.seal_credential(typed, auth.subsonic_token(body.password, salt), salt)
             try:
@@ -300,6 +303,7 @@ async def change_own_password(request: Request, body: OwnPasswordBody, user: str
                 logger.error(f"{user} changed their Navidrome password, but deadwax couldn't give their device a new "
                              f"sign-in ({type(e).__name__}: {e})", extra={"frontend": True})
     navidrome_admin.forget_user(user)
+    await _rekey(store, user, typed, body.password)
     logger.info(f"{user} changed their Navidrome password (signed out of {ended} other device{'' if ended == 1 else 's'})",
                 extra={"frontend": True})
     warnings = [words for words, said in ((UNCHECKED, took is None), (NOT_RENEWED, not renewed)) if said]
@@ -307,3 +311,96 @@ async def change_own_password(request: Request, body: OwnPasswordBody, user: str
     if raw is not None:
         _set_cookie(response, request, raw, auth.COOKIE_MAX_AGE)
     return response
+
+
+# ----------------------------------------------------------------- the key for a playlist's picture (3.0.1)
+#
+# `POST /deadwax/me/navidrome_key`, body {password}: the key deadwax keeps for each signed-in person (src/native_key.py)
+# got again without signing out - for someone signed in since before 3.0.1, and for a key Navidrome stopped taking.
+# The change above in small: the password checked HERE first against the session's own login, in constant time, under
+# the sign-in throttle's lock for the name and counted in it, so a typo never reaches Navidrome or spends the shared
+# login budget; then ONE gated native login as them, kept sealed. It answers that it worked, and nothing else.
+
+key_router = APIRouter()
+
+KEY_LOGINS_OFF = "Logins are off, so there is no Navidrome account of your own for deadwax to ask as."
+KEY_BREAK_GLASS = "The break-glass sign-in has no Navidrome account, so there is nothing for deadwax to ask as."
+NO_PASSWORD = "Type your password."
+KEY_NOT_YOURS = ("That isn't the password you signed in to deadwax with. If you've changed it since, sign out and "
+                 "in again.")
+KEY_UNREACHABLE = "Navidrome isn't answering, so deadwax can't do that right now - try again in a moment."
+KEY_NOT_KEPT = "Navidrome took your password, but deadwax couldn't keep what it got - try again."
+
+
+class KeyBody(BaseModel):
+    """What the app sends: the password, and nothing else (an extra field is the 422, which echoes nothing)."""
+    model_config = ConfigDict(extra="forbid")
+
+    password: str = ""
+
+
+async def _rekey(store, user: str, typed: str, password: str) -> None:
+    """After a change of password: one more gated native login with the new one, its key kept - best effort, and a
+    key-only login: a slot of the gate only while KEY_ONLY_SPARE would be left after it, KEY_ONLY_SECONDS at most.
+    Stopped by ANYTHING (the gate, Navidrome not answering, a fault here), there is no key, a playlist's picture asks
+    for the password once - and the change's answer, with its new cookie, goes out all the same."""
+    try:
+        found = await navidrome_admin.login(typed, password, expect=user, key_only=True, quick=True)
+        await asyncio.to_thread(auth.keep_native_key, store, found)
+    except Exception as e:
+        why = e.kind if isinstance(e, navidrome_admin.NativeError) else type(e).__name__
+        logger.info(f"no key to Navidrome kept for {user} after their password change ({why})")
+
+
+@key_router.post("")
+async def keep_navidrome_key(request: Request, body: KeyBody, user: str = Depends(current_user)):
+    if not Config.logins_on():
+        raise Refused(409, KEY_LOGINS_OFF, "off")
+    login = getattr(request.state, auth.LOGIN_STATE, None)
+    if user == auth.BREAK_GLASS_USER or not isinstance(login, auth.PlayerLogin):
+        raise Refused(409, KEY_BREAK_GLASS, "break_glass")
+    if not body.password:
+        raise Refused(400, NO_PASSWORD, "form")
+    store = _store(request)
+    _count(user)
+
+    async with auth.throttle.lock(user):
+        wait = auth.throttle.wait(user)
+        if wait:
+            raise auth.too_many(user, wait)
+        row = await asyncio.to_thread(store.session, login.key)
+        if row is None or row.get("user") != user:
+            raise HTTPException(status_code=401, detail=auth.session_ended(login.key) or auth.SIGNED_OUT)
+        sealed = row.get("credential") or ""
+        opened = auth.unseal_credential(sealed)
+        if opened is None:
+            raise HTTPException(status_code=401, detail=auth.KEY_CHANGED)
+        if not auth.password_matches(sealed, body.password):
+            auth.throttle.failed(user)
+            logger.info(f"{user}'s ask for a key to Navidrome was refused: not the password they signed in with",
+                        extra={"frontend": True})
+            raise Refused(409, KEY_NOT_YOURS, "not_your_password")
+        try:
+            found = await navidrome_admin.login(opened[0], body.password, expect=user, key_only=True)
+        except navidrome_admin.NativeError as e:
+            if e.kind == "login_gone":
+                #? the local check passed, so Navidrome no longer takes the login this session signed in with
+                await asyncio.to_thread(auth.player_refused, auth.PlayerLogin(login.key, user, sealed, store,
+                                                                              login.navidrome_id), auth.LOGIN_GONE)
+                raise HTTPException(status_code=401, detail=auth.session_ended(login.key) or auth.LOGIN_GONE) from e
+            if e.kind == "unreachable":
+                raise Refused(503, KEY_UNREACHABLE, "unreachable") from e
+            raise Refused(e.status, e.words, e.kind, e.fix, e.retry_after) from e
+        auth.throttle.succeeded(user)
+    if not await asyncio.to_thread(auth.keep_native_key, store, found):
+        #? Nothing was written. Either a LATER login's key is already there (a sign-in on another device, while this
+        #? one was on its way) - a key is kept, so the answer is yes - or there is none: the database failed, or
+        #? this person's last session ended meanwhile.
+        try:
+            newer = await asyncio.to_thread(store.native_key, user)
+        except Exception:
+            newer = None
+        if newer is None:
+            raise Refused(500, KEY_NOT_KEPT, "not_kept")
+    logger.info(f"{user} typed their password, and deadwax keeps a key to Navidrome for their playlists' pictures again")
+    return {"kept": True}

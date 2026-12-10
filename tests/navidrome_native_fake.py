@@ -35,6 +35,7 @@ says is acting, and an /api request whose JWT is anyone else's - or anything eve
 
 import hashlib
 import json
+import re
 from collections import deque
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
@@ -334,3 +335,139 @@ class FakeNavidromeNative:
                                                                    "play queue", "players", "shares", "scrobbler links"]})
             return answer(200, {})
         return answer(405, {"error": "method not allowed"})
+
+
+#? (3.0.1) Go's image.DecodeConfig formats Navidrome registers (server/nativeapi/image_upload.go: image/gif, jpeg,
+#? png and golang.org/x/image/webp), as this fake tells them: by the first bytes alone
+IMAGE_FORMATS = ((bytes([0xFF, 0xD8, 0xFF]), "jpeg"), (bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "png"),
+                 (b"GIF87a", "gif"), (b"GIF89a", "gif"))
+
+
+class FakeNavidromePictures(FakeNavidromeNative):
+    """
+    The native fake, with what a playlist's picture asks besides (3.0.1) - shaped from Navidrome's SOURCE at
+    v0.65.0 and v0.61.0, never watched against a real one:
+
+      GET /api/keepalive/keepalive  {"response":"ok","id":"keepalive"} (server/nativeapi/native_api.go
+                                    addKeepAliveRoute) - like every authenticated answer, with a refreshed JWT.
+      GET /api/playlist/{id}        the playlist's record, `uploadedImage` among it ('' for none; model/playlist.go) -
+                                    for an admin, its owner, or anyone when it is public; else 404.
+      POST /api/playlist/{id}/image the handler in server/nativeapi/image_upload.go, in its order: 403 "artwork upload
+                                    is disabled" (EnableArtworkUpload off, not an admin); the WHOLE body past
+                                    MaxImageUploadSize, or no form: 400 "file too large or invalid form"; no field
+                                    `image`: 400 "missing image file"; not a gif, jpeg, png or webp: 400 "invalid
+                                    image file"; then core/playlists checkWritable - one it can't see 404 "not
+                                    found", not the owner's nor an admin's 403 "not authorized" (a smart or a
+                                    file-synced one is NOT refused); else the file kept, {"status":"ok"}.
+      DELETE /api/playlist/{id}/image  the same permission and checkWritable; one with no picture is no error.
+
+    Every refusal there is plain text with a new line (http.Error), not JSON. `image_routes` False is a Navidrome
+    older than 0.61: the two image paths answer the router's own "404 page not found", and the record has no
+    `uploadedImage`. The playlists are `player`'s (tests/test_player_as_you.py Player), so Subsonic and the native API
+    answer about the same ones; a picture set or taken away leaves the playlist `unresolved`, as 0.64 and later
+    name its cover by a hash made behind the answer (persistence/artwork_hydration.go).
+    """
+
+    def __init__(self, clock: list[float], player, shared: str = "demo"):
+        super().__init__(clock, shared)
+        self.player = player
+        self.image_routes = True
+        self.enable_artwork_upload = True
+        self.max_image_size = 10_000_000        # MaxImageUploadSize's default, "10MB" (0.61.2 and later)
+        self.cant_decode = False                # image.DecodeConfig fails on a picture whose first bytes are right
+        self.save_fails = False                 # the save itself fails: a 500 with Go's error text
+        self.images: dict[str, dict] = {}       # playlist id -> {"data", "filename", "type", "ext"}
+        self.uploads: list[dict] = []           # every form that arrived: its parts
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if not (path.startswith("/api/keepalive/") or path.startswith("/api/playlist/")):
+            return super().handle(request)
+        self.requests.append({"method": request.method, "path": path, "headers": dict(request.headers),
+                              "body": None, "query": {}, "size": len(request.content)})
+        if self.down:
+            raise httpx.ConnectError("connection refused")
+        if request.method in self.timeout:
+            raise httpx.ReadTimeout("timed out")
+        account = self.caller(request)
+        if account is None:
+            return httpx.Response(401, json={"error": "Not authenticated"})
+        line = self.tokens[request.headers["x-nd-authorization"].removeprefix("Bearer ").strip()]["line"]
+        answer = self.pictures(request, account)
+        answer.headers["X-ND-Authorization"] = self.jwt(account, line)
+        if request.method in self.dropped:
+            raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+        return answer
+
+    def pictures(self, request: httpx.Request, account: dict) -> httpx.Response:
+        def said(status: int, words: str) -> httpx.Response:
+            return httpx.Response(status, text=words + "\n", headers={"Content-Type": "text/plain; charset=utf-8"})
+
+        parts = request.url.path.split("/")
+        if parts[2] == "keepalive":
+            return httpx.Response(200, json={"response": "ok", "id": "keepalive"})
+        held = self.player.playlists.get(parts[3])
+        name, admin = account["userName"].lower(), account["isAdmin"]
+        seen = held is not None and (admin or held["owner"].lower() == name or held["public"])
+        if len(parts) == 4 and request.method == "GET":
+            if not seen:
+                return httpx.Response(404, json={"error": "data not found"})
+            record = {"id": held["id"], "name": held["name"], "comment": held["comment"], "public": held["public"],
+                      "ownerName": held["owner"], "songCount": held["counter"], "sync": held["sync"]}
+            if self.image_routes:
+                record["uploadedImage"] = self.images.get(held["id"], {}).get("filename", "")
+            return httpx.Response(200, json=record)
+        if len(parts) != 5 or parts[4] != "image" or request.method not in ("POST", "DELETE") or not self.image_routes:
+            return said(404, "404 page not found")
+        if not self.enable_artwork_upload and not admin:
+            return said(403, "artwork upload is disabled")
+        ext = None
+        if request.method == "POST":
+            form = self.form(request)
+            if len(request.content) > self.max_image_size or form is None:
+                return said(400, "file too large or invalid form")
+            self.uploads.append(form)
+            image = form.get("image")
+            if image is None:
+                return said(400, "missing image file")
+            data = image["data"]
+            fmt = next((fmt for magic, fmt in IMAGE_FORMATS if data[:len(magic)] == magic), None)
+            if fmt is None and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+                fmt = "webp"
+            if fmt is None or self.cant_decode:
+                return said(400, "invalid image file")
+            ext = "." + fmt
+        if not seen:
+            return said(404, "not found")
+        if not admin and held["owner"].lower() != name:
+            return said(403, "not authorized")
+        if self.save_fails:
+            return said(500, "saving image: no space left on device")
+        if request.method == "POST":
+            self.images[held["id"]] = {**image, "ext": ext, "filename": f"{held['id']}_{held['name']}{ext}", "by": name}
+        else:
+            self.images.pop(held["id"], None)
+        held["changed"], held["unresolved"] = self.player.tick(), True
+        return httpx.Response(200, text='{"status":"ok"}')
+
+    @staticmethod
+    def form(request: httpx.Request) -> dict | None:
+        """The multipart form's parts by field name - {"filename", "type", "data"} - or None for no form at all."""
+        boundary = re.match(r"multipart/form-data; boundary=(\S+)$", request.headers.get("content-type", ""))
+        if boundary is None:
+            return None
+        pieces = request.content.split(b"--" + boundary.group(1).encode())
+        if len(pieces) < 3 or pieces[-1].strip() != b"--":
+            return None
+        fields = {}
+        for piece in pieces[1:-1]:
+            head, _, data = piece.partition(b"\r\n\r\n")
+            head = head.decode("utf-8", "replace")
+            name = re.search(r'\bname="([^"]*)"', head)
+            filename = re.search(r'\bfilename="([^"]*)"', head)
+            kind = re.search(r"(?im)^content-type:\s*(\S+)", head)
+            if name is None:
+                return None
+            fields[name.group(1)] = {"filename": filename.group(1) if filename else None,
+                                     "type": kind.group(1) if kind else None, "data": data[:-2]}
+        return fields

@@ -45,7 +45,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src import auth, library, library_ledger, organizer, poller, stars
+from src import auth, library, library_ledger, native_key, organizer, poller, stars
 from src.api.app import start
 from src.api.musicbrainz_endpoint import ResponseCache
 from src.config import Config
@@ -1294,6 +1294,17 @@ def test_deadwax_starts_the_starring_worker_only_with_logins_on(monkeypatch, tmp
     monkeypatch.setattr(Config, "apply_overrides", lambda stored: None)
     monkeypatch.setattr(Config, "DEADWAX_SECRET_KEY", SECRET)
     monkeypatch.setattr(stars, "run_library_worker", worker)
+    #? (3.0.1) and the kept Navidrome keys' renewals, on the same terms
+    renewing = []
+
+    async def renewals(store):
+        renewing.append(store)
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(native_key, "run_renewals", renewals)
+    #? ...and with logins off, a start empties what was kept while they were on
+    emptied = []
+    monkeypatch.setattr(native_key, "forget_all", lambda store: emptied.append(store))
     logging.getLogger().setLevel(logging.WARNING)
 
     async def lifespan_with(mode):
@@ -1304,10 +1315,10 @@ def test_deadwax_starts_the_starring_worker_only_with_logins_on(monkeypatch, tmp
             return app.state.store
 
     store = run(lifespan_with("on"))
-    assert started == [store]
-    started.clear()
-    run(lifespan_with("off"))
-    assert started == []
+    assert started == [store] and renewing == [store] and emptied == []
+    started.clear(), renewing.clear()
+    store = run(lifespan_with("off"))
+    assert started == [] and renewing == [] and emptied == [store]
 
 
 # ================================================================ after review (2.0.0-player.51)

@@ -131,9 +131,17 @@ def password(nd, name: str) -> str:
     return nd.fake.passwords[nd.fake.id_of(name)]
 
 
-def signed_in(nd, name: str, pw: str | None = None) -> TestClient:
+def signed_in(nd, name: str, pw: str | None = None, counted: bool = False) -> TestClient:
+    """`name` signed in. (3.0.1) A sign-in through Navidrome makes one native login as the person now, for the key
+    deadwax keeps them (src/auth.py _native_login) - as THEM, whoever a test has acting, and unless `counted` left out
+    of the fake's record, so each test here goes on counting what People itself asks. tests/test_native_key.py counts
+    the sign-in's own."""
     client = TestClient(nd.app)
+    acting, nd.fake.acting, seen = nd.fake.acting, None, len(nd.fake.requests)
     answer = client.post(LOGIN, json={"username": name, "password": GLASS if name == auth.BREAK_GLASS_USER else (pw or password(nd, name))})
+    nd.fake.acting = acting
+    if not counted:
+        nd.fake.requests[seen:] = [r for r in nd.fake.requests[seen:] if r["path"] != "/auth/login"]
     assert answer.status_code == 200, answer.text
     return client
 
@@ -908,23 +916,31 @@ def test_permissions_are_saved_as_differences_and_in_force_at_the_next_request(n
 
 
 def test_a_sign_in_reads_the_account_id_only_for_someone_with_a_grant_through_the_gate(nd):
-    signed_in(nd, "james")
-    assert nd.fake.native() == []
+    """(3.0.1, by intent) The one native login is made for EVERYONE now - its JWT is the key deadwax keeps them
+    (tests/test_native_key.py) - and still exactly one; the account's id goes on a session only for someone with a
+    grant, as before."""
+    signed_in(nd, "james", counted=True)
+    [login] = nd.fake.native()
+    assert login["path"] == "/auth/login" and login["body"]["username"] == "james"
+    with sqlite3.connect(nd.path) as connection:
+        assert connection.execute("SELECT navidrome_id FROM sessions WHERE user = 'james'").fetchall() == [(None,)]
     permissions.set_for(nd.store, "ethan", nd.fake.id_of("ethan"), {"request": True, "edit": True, "library": False,
                                                                    "downloads": False, "server": False}, "admin")
-    ethan = signed_in(nd, "ethan")
-    [login] = nd.fake.native()
+    ethan = signed_in(nd, "ethan", counted=True)
+    [_, login] = nd.fake.native()
     assert login["path"] == "/auth/login" and login["body"]["username"] == "ethan"
+    with sqlite3.connect(nd.path) as connection:
+        assert connection.execute("SELECT navidrome_id FROM sessions WHERE user = 'ethan'").fetchall() == [(nd.fake.id_of("ethan"),)]
     assert ethan.get(ME).json()["permissions"] == ["request", "edit"]
     #? the gate full: the sign-in goes on, the grant isn't honoured, a restriction still is
     for _ in range(navidrome_admin.LOGIN_GATE):
         navidrome_admin._logins.append(nd.clock[0])
     permissions.set_for(nd.store, "ethan", nd.fake.id_of("ethan"), {"request": False, "edit": True, "library": False,
                                                                    "downloads": False, "server": False}, "admin")
-    held = signed_in(nd, "ethan")
+    held = signed_in(nd, "ethan", counted=True)
     me = held.get(ME).json()
     assert me["permissions"] == [] and me["permissions_unverified"] is True
-    assert len(nd.fake.native()) == 1
+    assert len(nd.fake.native()) == 2
 
 
 def test_a_grant_for_an_account_removed_and_made_again_is_dropped_at_the_sign_in(nd, caplog):
@@ -1153,15 +1169,28 @@ def test_the_native_api_is_a_fixed_list(nd):
     """Every request the fake sees across this module is one of six shapes (each test's own walk here, and every
     test's in the `nd` fixture's teardown); the module's public names are the six
     operations and the few around them; only routes/people.py, routes/own_password.py (2.0.2) and auth.py import it;
-    nothing a page sends becomes a path or a method (only an id that matched ID_PATTERN does)."""
+    nothing a page sends becomes a path or a method (only an id that matched ID_PATTERN does).
+
+    (3.0.1, by intent) Four more operations, for a playlist's picture and the kept key's renewal, and one more
+    importer, src/native_key.py - their one caller. People's own walk is still the six; the four's shapes are held
+    by tests/test_playlist_pictures.py's walk. The addresses the module can ask are its four constants and no other."""
     tree = ast.parse((ROOT / "src/api/navidrome_admin.py").read_text())
     public = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
               and not node.name.startswith("_")}
     assert public == {"login", "list_users", "get_user", "create_user", "save_user", "delete_user", "Unlock",
-                      "NativeError", "forget", "forget_all", "forget_user", "unlocked", "close_client"}
+                      "NativeError", "forget", "forget_all", "forget_user", "unlocked", "close_client",
+                      "set_playlist_image", "remove_playlist_image", "playlist_has_image", "keepalive"}
+    source = (ROOT / "src/api/navidrome_admin.py").read_text()
+    assert set(re.findall(r'^(\w+_PATH) = "(/[^"]+)"$', source, re.M)) == {
+        ("LOGIN_PATH", "/auth/login"), ("USERS_PATH", "/api/user"), ("PLAYLISTS_PATH", "/api/playlist"),
+        ("KEEPALIVE_PATH", "/api/keepalive/keepalive")}
+    #? every request goes to one of them: no other address is written anywhere in the module's code
+    assert set(re.findall(r'"(/(?:api|auth|rest)[^"]*)"', source)) == {"/auth/login", "/api/user", "/api/playlist",
+                                                                         "/api/keepalive/keepalive"}
     importers = sorted(str(path.relative_to(ROOT)) for path in (ROOT / "src").rglob("*.py")
                        if re.search(r"navidrome_admin", path.read_text()) and path.name != "navidrome_admin.py")
-    assert importers == ["src/api/app.py", "src/auth.py", "src/routes/own_password.py", "src/routes/people.py"]
+    assert importers == ["src/api/app.py", "src/auth.py", "src/native_key.py", "src/routes/own_password.py",
+                         "src/routes/people.py"]
     #? app.py only closes it, in the lifespan
     assert re.findall(r"navidrome_admin\.\w+", (ROOT / "src/api/app.py").read_text()) == ["navidrome_admin.close_client"]
     #? a walk through every route, then every request the fake saw

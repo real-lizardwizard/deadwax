@@ -19,7 +19,7 @@ inside a route; notes/logins.md has the inventory, route by route.
 
   BOUND TO THE ACCOUNT, NOT THE NAME: a row keeps the Navidrome account's id as People's list showed it. A
   GRANT is honoured only for a session whose sign-in read that same id (sessions.navidrome_id - src/auth.py
-  _account_id); a RESTRICTION (`request` taken away) by name, always - taking away is never bypassed by an
+  _native_login); a RESTRICTION (`request` taken away) by name, always - taking away is never bypassed by an
   id that couldn't be read. A deleted-and-remade account (the same name, another id) inherits no grant.
 
   WRITTEN DATABASE FIRST, then memory, so a change is in force at the person's next request - no sign-in.

@@ -203,10 +203,13 @@ def test_it_is_three_calls_as_you_the_record_put_back_whole_and_proved(own):
     answer = change(own, ethan, "ethan")
     assert answer.status_code == 200 and answer.json() == {"changed": True, "signed_out": 0, "warning": None}
     sent = own.fake.requests[seen:]
+    #? (3.0.1, by intent) and one more login at the end, with the NEW password: the key deadwax keeps for a
+    #? playlist's picture was got with the old one, so it is dropped and got again (tests/test_native_key.py)
     assert [(r["method"], r["path"]) for r in sent] == [
         ("POST", "/auth/login"), ("GET", f"/api/user/{before['id']}"), ("PUT", f"/api/user/{before['id']}"),
-        ("GET", "/rest/getUser")]
+        ("GET", "/rest/getUser"), ("POST", "/auth/login")]
     assert sent[0]["body"] == {"username": "ethan", "password": old}
+    assert sent[4]["body"] == {"username": "ethan", "password": NEW}
     assert sent[2]["body"] == {**before, "password": NEW, "currentPassword": old}
     #? the proof: Subsonic, as them, with the new password
     assert sent[3]["query"]["u"] == "ethan" and sent[3]["query"]["t"] == auth.subsonic_token(NEW, sent[3]["query"]["s"])
