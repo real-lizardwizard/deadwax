@@ -23,7 +23,7 @@ import Observation
 ///   each half's answer in hand and nothing else (ArtistFind.Halves.resume), so its first frame draws the search and
 ///   nothing in hand is asked again: your songs not in hand are asked at once in reach, MusicBrainz's as freshly typed
 ///   words. A page shown again with this model alive (`appeared`) asks, in reach, just what Try Again would offer,
-///   anything out left alone (ArtistFind.Halves.tryAgain). `.asking` only ever means a request is out. The box emptied,
+///   anything out left alone (ArtistFind.Halves.tryAgain). `.asking` exactly while a request is out. The box emptied,
 ///   the artist's is let go - the words, both halves and both layings.
 /// - A new person (`reset`): every artist's let go, and a page still alive from before writes nothing more to the
 ///   session (`epoch`).

@@ -289,8 +289,9 @@ enum ArtistFindVectors {
     }
 
     /// (A4a's second fix round) MusicBrainz's half is `.asking` only while a request is out: only `askTheirs` giving a
-    /// number makes it so. Every state a page can keep - made afresh (`theirsBack`, `resume`, `cameBack(.made, …)`) or
-    /// shown again (`cameBack(.shown, …)`), who they are known or not - comes out asking only if it was out.
+    /// number makes it so. Every state a page can keep - made afresh (`theirsBack`, `resume`) - comes out not asking;
+    /// come back to (`cameBack(.made, …)`, `cameBack(.shown, …)`), who they are known or not, asking exactly if it was
+    /// out. This holds it for Core; the model's ends of a request are test_ios_artist_find's pins.
     @Test func theirSongsAreAskingOnlyWhileARequestIsOut() throws {
         let query = try #require(ArtistFind.songQuery(mbid: Self.mbid, "glory"))
         var idle = ArtistFind.Halves()
@@ -315,10 +316,12 @@ enum ArtistFindVectors {
             var made = one.halves
             made.resume()
             #expect(made.theirs.state != .asking, "resume, \(one.name)")
+            // the model never hands `cameBack` the kept halves raw (its init resumes them), so a request out here is
+            // one this page asked - Return before its answer is in - and it is kept, not wiped
             for mbid in [Self.mbid, nil] {
                 var back = one.halves
                 let asks = back.cameBack(.made, "glory", mbid: mbid)
-                #expect(back.theirs.state != .asking && asks.theirs == nil, "made, \(one.name)")
+                #expect((back.theirs.state == .asking) == one.out && asks.theirs == nil, "made, \(one.name)")
                 var shown = one.halves
                 _ = shown.cameBack(.shown, "glory", mbid: mbid)
                 #expect((shown.theirs.state == .asking) == one.out, "shown, \(one.name)")

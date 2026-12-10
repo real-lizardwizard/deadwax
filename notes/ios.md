@@ -39202,7 +39202,8 @@ test catches the fix reverted (made by a script, the file put back to its sha af
    Out of reach the page's `settled` is true, so `pace()` ran and used up `back`; `cameBack`'s `resume()` made a failed
    half `.asking`; `askTheirs` refused at its reach guard, so nothing was out; back in reach `step` stood an asking half
    for the same box. `.asking` has no Try Again, and Return's ask declines the same question: only new words got out.
-   **Fix - the rule: MusicBrainz's half is `.asking` only while a request is out.** Core makes it so in
+   **Fix - the rule: MusicBrainz's half is `.asking` only while a request is out** (stated two-sided after the second
+   review, below). Core makes it so in
    `Halves.askTheirs` alone, and the model calls that only past its guards (deadwax in reach, a client), starting the
    request at once; nothing is paced until who they are is settled. So `theirsBack` is cut - an answer in hand stands,
    anything else is nothing (`yoursBack` unchanged) - and `cameBack`'s MusicBrainz branch is gone: a page made afresh
@@ -39278,3 +39279,40 @@ first round's derived data had been let go):
 - The full pytest, from the worktree's src: 7271 passed, 1 skipped (7270 at 8c656670, plus the guards' pin).
 - Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
 - Ten mutations, listed with each finding above, each caught on the final tree and the file put back to its sha.
+
+### After the second review (10 Dec)
+
+The second review found no blocker; App Design ruled one more small commit, on 9c2a831e. **The rule, two-sided: the
+half says `.asking` exactly while a request is out** - never asking with nothing out, never a request out with the half
+idle.
+
+1. **`cameBack(.made, …)` resumed the halves a second time.** The model's init already resumes them (the only place
+   `.made` is set), so the second `resume()` could only wipe what the page had itself asked since - Return on a page
+   made afresh before its answer is in, their id known from `artists.chosen` - leaving a request out with the half
+   idle. **Fix**: `cameBack` changes nothing; `askYours` declines a live ask for the same words even `again`, and `step`
+   stands a live half with the box as it was, so Return's requests carry on. **Test**: theirSongsAreAskingOnlyWhileA
+   RequestIsOut's made-afresh case now expects a request out kept, with a line saying the model never hands `cameBack`
+   the kept halves raw. **Mutation**: `resume()` put back - caught.
+2. **docs/ios.md 1080a**: "once your songs are in, nothing is searching" - the page made afresh asks yours at once, so
+   "Searching their songs…" shows until they land.
+3. **The rule's other end, pinned.** A request called off with the half unchanged would leave it asking with nothing
+   out (`theirsFailed` ignores a cancellation), so `test_their_songs_are_asking_only_while_a_request_is_out` now holds
+   the model's three `askingTheirs?.cancel()` each paired with a change to the half - a kept answer taken, a new ask,
+   the half let go (`dropTheirs`) - and no fourth. The Swift test's doc says it holds the rule for Core. **Mutation**:
+   an unpaired `askingTheirs?.cancel()` added (in `standDown()`) - caught.
+4. **Known, accepted (App Design), not a fix**: a pacing that isn't a return - deadwax back in reach with the page on
+   screen, the box unchanged - asks a question MusicBrainz refused (a 422) once more after the settle, through `step()`.
+   One request; it predates this round and is the web's behaviour too.
+5. **Check 1043 marked** "Passed, 9 Dec" from James's words relayed by App Design ("the testflight build worked", of
+   13.1046 on Green Anole), the finer points said to be still untold, the section's intro reworded and 1044 next - the
+   coordinator's marking (its script, its anchors held), not this slice's.
+
+Size: Swift outside tests, 5 lines added and 6 removed (ArtistFind.swift 4 and 5, ArtistFindModel.swift's doc comment 1
+and 1).
+
+The gate on the commit's tree (notes aside), free disk 7.6 GiB before the swift test and 4.8 GiB after the builds:
+`swift test` "Test run with 2966 tests in 292 suites passed", "Test run with 170 tests in 21 suites passed ... with 6
+known issues", "Test run with 12 tests in 1 suite passed", the EQ's no-unit line "0 of the 1,000 silent, the first none,
+the last none"; the iPhone and Mac Catalyst (arm64) Release unsigned builds BUILD SUCCEEDED, each with the one
+appintentsmetadataprocessor warning; check_project.py ok; pyflakes clean; the full pytest from the worktree's src 7271
+passed, 1 skipped; every sim on Node 22.23.4 100 run, 0 failed; the two mutations caught, each file put back to its sha.

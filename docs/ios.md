@@ -10999,7 +10999,8 @@ encryption answer), and `ios/scripts/testflight.sh` to send a build - see [Getti
 TestFlight](#getting-the-app-by-testflight). install.sh's "runs until" says the year when the date is more than a week
 off. Any deadwax; the phones and the Mac. **Not verified anywhere yet**: both builds were made on James's Mac without
 signing, and the icon came out of the catalog there with no Simulator, but no phone or Mac has shown it, and nothing has
-been archived, exported or sent to Apple. 1041 and 1042 come with the next cable installs; 1043 waits for James's go.
+been archived, exported or sent to Apple. 1041 and 1042 come with the next cable installs. 1043 passed on 9 Dec
+(13.1046, the first build sent).
 
 - **1041 The icon on the phones.** (Needs a phone.) **Not done yet.** After a cable install of this build, on Green
   Anole, then on Ethan's phone (or "not done yet"): deadwax's icon on the Home Screen looks as it did - the record, its
@@ -11009,7 +11010,9 @@ been archived, exported or sent to Apple. 1041 and 1042 come with the next cable
 - **1042 The Mac's icon.** (Mac only.) **Not done yet.** After install-mac.sh: the icon in the Dock, in the app
   switcher (⌘-Tab) and in Finder's Applications is the record on macOS's rounded square, as before - not the phone's
   square edge to edge.
-- **1043 TestFlight on James's phone.** (Needs a phone.) **Not done yet.** After James's go and the first
+- **1043 TestFlight on James's phone.** (Needs a phone.) **Passed, 9 Dec.** James, of 13.1046 on Green Anole: "the
+  testflight build worked". He didn't say what the finer points below showed (Downloads' size, the EQ, the queue, the
+  Debug line), so they're still to be told. As written: after James's go and the first
   `testflight.sh`: TestFlight on Green Anole shows deadwax with its build number (`13.` and a number), and **Install**
   puts it over the app. Then the app opens as signed in, its downloads still there (Settings > Downloads says the same
   size), the EQ as it was, and the queue as it was left; Settings > About says `0.13 (13.` and the same number. Say if
@@ -11017,8 +11020,9 @@ been archived, exported or sent to Apple. 1041 and 1042 come with the next cable
   Debug**'s install line shows: a TestFlight build carries no `embedded.mobileprovision` for the app to read, so it
   very likely says "No install date to show: this build wasn't signed for a phone." - which isn't so of a TestFlight
   build, and a later app build will say it better once we know what the phone shows.
-- **1044 TestFlight on Ethan's phone.** (Needs Ethan's phone.) **Not done yet.** Only once 1043 has passed: the same on
-  Ethan's phone - his invitation accepted in TestFlight, deadwax installed over his app, his sign-in and downloads kept.
+- **1044 TestFlight on Ethan's phone.** (Needs Ethan's phone.) **Not done yet.** Next, now 1043 has passed: the same
+  on Ethan's phone - his invitation accepted in TestFlight, deadwax installed over his app, his sign-in and downloads
+  kept.
 - **1045 A cable install after TestFlight.** (Needs a phone.) **Not done yet.** On Green Anole after 1043:
   `ios/scripts/install.sh`. Say whether it installs over the TestFlight build (and the app keeps its sign-in and
   downloads, About back to `0.13 (13)`), or what it says if iOS refuses. If iOS refuses, the phones are TestFlight's
@@ -11183,9 +11187,9 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   still under the bar.
 - **1080a A two-letter search, reopened.** (Needs a phone.) **Not done yet.** On an artist, type "ba", tap the
   keyboard's **Search** and go Back at once, before their songs come (or while MusicBrainz is away, so they fail).
-  Open the same artist again from Search: the box still says "ba", nothing is searching, and under Songs "Type a little
-  more, or press Search, to find their songs you don't have yet." Tap **Search**: their songs come. (Had they come
-  before you left, they'd be there as you left them.)
+  Open the same artist again from Search: the box still says "ba"; once your songs are in, nothing is searching, and
+  under Songs "Type a little more, or press Search, to find their songs you don't have yet." Tap **Search**: their
+  songs come. (Had they come before you left, they'd be there as you left them.)
 - **1081 MusicBrainz away.** (Needs a phone.) **Not done yet.** If MusicBrainz is away (or slow to the point of
   failing): your albums and songs still show; under Albums "Their other albums can't be searched right now - try again
   in a few minutes." and under Songs "Their other songs can't be searched right now - try again in a few minutes.",

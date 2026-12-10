@@ -268,8 +268,8 @@ def test_a_page_come_back_to_asks_again_what_failed_or_was_out():
 
 def test_their_songs_are_asking_only_while_a_request_is_out():
     # (second fix round) Core makes a half `.asking` in askTheirs alone (ArtistFindTests.theirSongsAreAskingOnlyWhile
-    # ARequestIsOut holds every other way out of it); the app calls it only past its guards - deadwax in reach, a
-    # client - and starts the request at once
+    # ARequestIsOut holds that for Core, every other way in and out of it); the app calls it only past its guards -
+    # deadwax in reach, a client - and starts the request at once
     core = flat(code(CORE / "ArtistFind.swift"))
     assert core.count("Theirs(state: .asking") == 1
     assert "theirs = Theirs(state: .asking" in flat(member(code(CORE / "ArtistFind.swift"),
@@ -286,6 +286,15 @@ def test_their_songs_are_asking_only_while_a_request_is_out():
     assert flat(member(code(FIND), "private func pace() {")).startswith("guard let context, context.settled else { return }")
     assert "if let query = ArtistFind.songQuery(mbid: context?.mbid, text, entered: true) { askTheirs(" in find
     assert "settled: model.answer != nil || model.failure != nil || !reachability.online)" in flat(code(VIEW))
+    # (after the second review) the request's other end: a request called off with no change to the half would leave it
+    # asking with nothing out (Core's theirsFailed ignores a cancellation), so each of the three calls-off is paired -
+    # with a kept answer taken, a new ask, or the half let go
+    assert find.count("askingTheirs?.cancel()") == 3
+    assert "askingTheirs?.cancel() if halves.take(words, query: query, found) { doors.closeSongs() }" in find
+    assert "guard let ask = halves.askTheirs(words, query: query, again: again) else { return } askingTheirs?.cancel()" in find
+    assert flat(member(code(FIND), "private func dropTheirs() {")) == ("askingTheirs?.cancel() songClock?.cancel() "
+                                                                      "songClock = nil halves.dropTheirs()")
+    assert "guard ask == theirAsks, !APIFailure.isCancellation(error) else { return false }" in core
 
 
 def test_emptying_the_box_lets_both_layings_go():

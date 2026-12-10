@@ -355,13 +355,12 @@ public enum ArtistFind {
             theirs = ArtistFind.theirsBack(theirs)
         }
 
-        /// What a page come back to asks at once, deadwax in reach (`yours`; `theirs`, the question to ask). Made
-        /// afresh (`resume()` first): your songs not in hand - their question, if one was out or had failed, is asked as
-        /// freshly typed words, by the pacing. Shown again with its model alive: what Try Again would offer
-        /// (`tryAgain`), anything out left alone.
+        /// What a page come back to asks at once, deadwax in reach (`yours`; `theirs`, the question to ask), changing
+        /// nothing. Made afresh (its halves resumed as it was made - the model's init): your songs not in hand - their
+        /// question, if one was out or had failed, is asked as freshly typed words, by the pacing. Shown again with its
+        /// model alive: what Try Again would offer (`tryAgain`). Either way anything this page has out is left alone.
         public mutating func cameBack(_ back: Back, _ text: String, mbid: String?) -> (yours: Bool, theirs: String?) {
             guard back == .made else { return tryAgain(text, mbid: mbid) }
-            resume()
             return (!(yours.text == text && yours.state == .done), nil)
         }
 
