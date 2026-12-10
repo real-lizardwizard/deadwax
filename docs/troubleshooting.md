@@ -716,14 +716,15 @@ is said about it: the new cover is shown before it anyway.
 ## A picture of my own isn't taken as an album's cover
 
 deadwax 2.1.81 takes [a picture of your own](library.md#a-picture-of-your-own) as an album's cover,
-from the iPhone and Mac apps (their button for it comes in a later build of each). When it refuses
-one it says why, and writes nothing. deadwax's own words for each, which an app may put its own way:
+from the iPhone and Mac apps (Edit album → Artwork → Choose a Picture…). When it refuses one it says
+why, and writes nothing. deadwax's own words for each, which an app may put its own way:
 
 - *That isn't a JPEG or a PNG, the two kinds of picture deadwax takes.* The picture is something
   else: a HEIC from an iPhone's camera, a GIF, a WebP, a PDF. deadwax looks at the picture itself,
-  not its name, so renaming `sleeve.heic` to `sleeve.jpg` changes nothing. Export or save it as a
-  JPEG or a PNG (Preview's **File → Export…** on a Mac, **Save as** in most picture editors) and
-  choose that one.
+  not its name, so renaming `sleeve.heic` to `sleeve.jpg` changes nothing. The iPhone and Mac apps
+  turn a HEIC, or any other kind of picture, into a JPEG or a PNG themselves before sending it, so
+  exporting is only for anything else that sends one: export or save it as a JPEG or a PNG
+  (Preview's **File → Export…** on a Mac, **Save as** in most picture editors) and send that one.
 - *That picture is larger than 25 MB, the most deadwax takes.* Export it smaller, or as a JPEG
   rather than a PNG - a scan at 600 dpi saved as a PNG is often past it, and the same scan as a JPEG
   rarely is. Nothing of it was kept.
@@ -741,6 +742,23 @@ one it says why, and writes nothing. deadwax's own words for each, which an app 
 - **Refused before deadwax saw it**, with a page of the proxy's own rather than a sentence: a
   reverse proxy in front of deadwax has its own limit. nginx takes 1 MB unless
   `client_max_body_size 25m;` says more ([the sample block](sharing.md#turning-logins-on) has it).
+- **A dropped connection instead**: the app says *deadwax may have finished this - looking again*,
+  then shows the old cover. Behind a reverse proxy with no `client_max_body_size`, a picture over
+  the proxy's limit can come back that way rather than as a refusal - it hasn't been seen, but
+  nothing rules it out - and the app can't tell it from a save that went ahead, so it reads the
+  folder again and shows what's there. The fix is the same line in the proxy.
+
+The iPhone and Mac apps can also stop before sending anything, in words of their own:
+
+- *Couldn't take the location out of that picture, so it wasn't sent.* The apps never send a
+  location, and this picture still carried a sign of one after being drawn again without it. Export
+  it as a plain JPEG, with no location, from Photos or Preview, and choose that one.
+- *Couldn't read that picture.* The file couldn't be opened as a picture, or no JPEG or PNG could
+  be made of it: it may be damaged, cut short, or not a picture at all. If it opens in Preview or
+  Photos, export it from there as a JPEG and choose that one.
+- *Couldn't get that picture from your photo library.* The iPhone's photo library didn't hand it
+  over - most often a picture kept in iCloud and not yet downloaded to the phone. Open it in Photos,
+  let it download, then choose it again.
 
 **It was saved, but the old cover still shows.** Navidrome shows the new cover once it has next
 scanned the album's folder, and an app may keep the old one for a while after that. If a song still

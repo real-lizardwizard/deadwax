@@ -79,11 +79,13 @@ deadwax 2.1.64 sends every track a source on Soulseek is missing, where it sent 
 still name three and count the rest ('Missing “Mysterons”, “Sour Times”, “Strangers” and 7 more'), and an app built
 before it says exactly what it said before.
 
-deadwax 2.1.81 adds the route the app's **Edit album → Artwork** will send a picture of your own to, on the
+deadwax 2.1.81 adds the route the app's **Edit Album → Artwork** sends a picture of your own to, on the
 iPhone and the Mac: a JPEG or a PNG of up to 25 MB, saved into the album's folder as its cover exactly as it was
 sent, in place of the one there when a replace is asked for, with nothing else about the album changed. Only for
-someone who can **Edit albums**. The server takes one from 2.1.81; the apps' button comes in a later build of each.
-[The library's guide](library.md#a-picture-of-your-own) says what it takes and what it does. Nothing changes for
+someone who can **Edit albums**. The apps' button for it is **Choose a Picture…** (from app 0.13, build 13.1071; on the Mac a picture
+can also be dropped on the cover), which turns a HEIC or any other kind of picture into a JPEG or a PNG first and
+never sends a location; with a deadwax before 2.1.81 it says the server needs 2.1.81.
+[The library's guide](library.md#a-picture-of-your-own) says what the server takes and what it does. Nothing changes for
 the web app, which doesn't offer it.
 
 deadwax 3.0.1 adds the routes the apps will set **a playlist's picture** with: a JPEG, a PNG, a WebP or a GIF
