@@ -580,7 +580,9 @@ phone's sheet.
   see the image-tag note below. Bump the version as you go; tag when you mean to ship.
 - Versions: `v0.x` tags until **1.0.0, released on 2026-09-27** when James called it polished,
   as the first release on `main`. The patch bump per commit carries on from there; the MINOR
-  moves when James says so - 1.1.0 (2026-09-29, disc titles) was "push it as 1.1".
+  moves when James says so - 1.1.0 (2026-09-29, disc titles) was "push it as 1.1". The MAJOR too: **3.0.0
+  (2026-12-10)** was "let's get the server tagged as 3.0.0" - main as it stood at 2.1.81, the number alone; the
+  iPhone and Mac apps keep their own version (0.13), by the same message.
 - Image tags: `:experimental` = main, rebuilt on every push (the experimental branch's until
   1.0.5); `:latest` = the newest real release. `:latest` only ever moves for a real release, never a branch or prerelease —
   the workflow enforces this by skipping `:latest` for any version containing a hyphen.
