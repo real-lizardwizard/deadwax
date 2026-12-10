@@ -112,6 +112,10 @@ import Testing
         #expect(OwnPicture.facts(Self.scans()) == OwnPicture.Facts(), "a progressive's scans and the DHT between, clean")
         #expect(OwnPicture.facts(Self.scans(between: (0xEB, Array("GPS".utf8)))).location, "an APP11 after the first scan")
         #expect(OwnPicture.facts(Self.scans() + Data([1])).location, "a byte after a progressive's end")
+        // (the review's) what was read before the end is kept: a turned photo with a trailer goes straight to the redraw
+        let turned = Self.jpeg([(0xE1, Self.exif([(Self.orientation, 6)]))]) + Data("ftypmp42".utf8)
+        #expect(OwnPicture.facts(turned) == OwnPicture.Facts(location: true, orientation: 6))
+        #expect(OwnPicture.plan(turned) == .convert, "drawn upright, never stripped first")
         #expect(!OwnPicture.facts(Self.jpeg([]) + Data(count: 64)).location, "zeros after the end are no place")
         #expect(OwnPicture.facts(Self.jpeg([]) + Data(Self.xmpHead + Array("GPS".utf8))).location, "a trailer with a place")
         #expect(OwnPicture.facts(Self.jpeg([]) + Data("ftypmp42".utf8)).location, "any trailer at all")
@@ -142,6 +146,10 @@ import Testing
         #expect(OwnPicture.facts(Self.png([("eXIf", Array(Self.exif([(Self.orientation, 8)]).dropFirst(6)))]))
                 .orientation == 8)
         #expect(OwnPicture.facts(Self.png([("IHDR", [0])], ends: false)).location, "no IEND: cut short")
+        // (the review's) after IEND as after a JPEG's EOI: zeros are no place, anything else is - drawn again, a PNG still
+        let clean = Self.png([("IHDR", Array(repeating: 0, count: 13))])
+        #expect(OwnPicture.plan(clean) == .asIs && OwnPicture.plan(clean + Data(count: 32)) == .asIs, "zeros after IEND")
+        #expect(OwnPicture.facts(clean + Data("GPS".utf8)).location && OwnPicture.plan(clean + Data([1])) == .convert)
         let raw = Self.text("Raw profile type exif", "\nexif\n 12\n4578696600004d4d002a00000008")
         #expect(OwnPicture.facts(Self.png([("tEXt", raw)])).location && OwnPicture.plan(Self.png([("tEXt", raw)])) == .convert,
                 "ImageMagick's EXIF in hex: unreadable here")
@@ -387,6 +395,18 @@ import ImageIO
             #expect(OwnPicture.facts(input) == OwnPicture.Facts() && OwnPicture.plan(input) == .asIs)
             #expect(Self.ready(input)?.bytes == input)
         }
+    }
+
+    /// (The review's) A PNG with bytes after IEND - past the walk's chunks until then - is drawn again: a PNG still, its
+    /// see-through parts kept, passing the last word.
+    @Test func aPNGWithBytesAfterItsEndIsDrawnAgainAsAPNG() throws {
+        let png = try #require(Self.encoded(Self.image(alpha: true), as: "public.png"))
+        let input = png + Data("GPS 50.82N 0.14W".utf8)
+        #expect(OwnPicture.plan(png) == .asIs && OwnPicture.plan(input) == .convert)
+        let ready = try #require(Self.ready(input))
+        #expect(ready.kind == .png && ready.bytes != input && OwnPicture.sendable(ready.bytes) == .send(.png))
+        #expect(Self.properties(ready.bytes)[kCGImagePropertyHasAlpha] as? Bool == true)
+        #expect(ready.width == 64 && ready.height == 48 && !ready.bytes.contains("GPS".utf8))
     }
 
     /// (The review's) Bytes after a JPEG's end - a second picture, as an iPhone's gain map sits; a motion photo's video -

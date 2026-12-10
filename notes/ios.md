@@ -40219,3 +40219,10 @@ a Get runs; `elsewhere()` on a device (a folder renamed while a picture is asked
   sheet's part, `-k ios` alone had found the four (1690 passed, 4 failed).
 - The five sims that read the guides (debug, discs, player, settings, vocabulary), Node 22.23.4, a scratch TMPDIR:
   all ok (ui/node_modules a link to the main checkout's, removed after).
+
+**Its last two (App Design, reading 684d84cb's walk whole)**: a PNG's end has the JPEG's rule - anything but zeros
+after IEND is a place, so such a PNG is drawn again (a PNG still, its see-through parts kept: macOS-pinned) where it was
+sent byte for byte; and the JPEG trailer's return sets the place on what was read rather than a fresh Facts, so a
+turned photo with a trailer plans `.convert` straight off, not a strip that came out upright only because ImageIO's
+strip kept the trailer. Each mutation caught (the IEND trailer ignored: the PNG pure test and
+`aPNGWithBytesAfterItsEndIsDrawnAgainAsAPNG`; the orientation dropped: `aJPEGIsWalkedScanByScanToItsEnd`). 713 lines.

@@ -69,7 +69,7 @@ public enum OwnPicture {
     static func jpeg(_ b: [UInt8]) -> Facts {
         var facts = Facts(), at = 2
         while true {
-            if b[at...].starts(with: [0xFF, 0xD9]) { return b[(at + 2)...].contains { $0 != 0 } ? Facts(location: true) : facts }
+            if b[at...].starts(with: [0xFF, 0xD9]) { facts.location = facts.location || b[(at + 2)...].contains { $0 != 0 }; return facts }
             guard at + 4 <= b.count, b[at] == 0xFF else { return Facts(location: true) }
             let marker = b[at + 1]
             if marker == 0xFF { at += 1; continue }
@@ -92,7 +92,8 @@ public enum OwnPicture {
     }
 
     /// A PNG's chunks: eXIf as a JPEG's EXIF, and its words (tEXt, iTXt) for a place's. zTXt, a compressed iTXt and a raw
-    /// profile (ImageMagick's EXIF or IPTC, in hex) can't be read here, so each counts as one.
+    /// profile (ImageMagick's EXIF or IPTC, in hex) can't be read here, so each counts as one - and, as after a JPEG's
+    /// EOI, anything but zeros after IEND.
     static func png(_ b: [UInt8]) -> Facts {
         var facts = Facts(), at = 8
         while at + 12 <= b.count {
@@ -101,7 +102,7 @@ public enum OwnPicture {
             guard at + 12 + length <= b.count else { break }
             let body = b[(at + 8)..<(at + 8 + length)]
             switch type {
-            case "IEND": return facts
+            case "IEND": facts.location = facts.location || b[(at + 12 + length)...].contains { $0 != 0 }; return facts
             case "eXIf":
                 guard let exif = exif(Array(body)) else { return Facts(location: true) }
                 facts.location = facts.location || exif.gps
