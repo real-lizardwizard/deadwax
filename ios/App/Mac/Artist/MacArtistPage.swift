@@ -23,9 +23,10 @@ import SwiftUI
 ///   its rows made only as they come into view - and only then their covers asked, so Everything's hundreds ask a
 ///   screenful, never past the relay's 64 under way. The page hears ↑ ↓ Home End and Return for the list a click last
 ///   went to, and brings the row selected into its own view (`pressed`, `keep`).
-/// - Top Songs (560): A1's, all ten, in a list of the Mac's own (MacColumnList: #, Title with its cover, Album) - under
-///   the band when Last.fm answered in time, after the discography for an answer later than that (LastfmPage.placeOf),
-///   as the phone's page has it; "From Last.fm" under it. A double-click or Return plays every top song you have from
+/// - Top Songs (560): A1's, all ten, in a list of the Mac's own (MacColumnList: #, Title with its cover, Album) - (T1,
+///   10 Dec) first under the band, always: an answer later than the wait goes in there too, eased, once its place is
+///   on screen (TopSongsMark, read back to the page through `desk.placeAbove`), as the phone's page has it; "From
+///   Last.fm" under it. A double-click or Return plays every top song you have from
 ///   that one, as TopSongRow's tap (ArtistView's playTop) - or, for one you don't have, opens the album you don't have
 ///   (openTop, the spinner in its row while it's asked); a right-click on one you have is the song's •••. A row whose
 ///   songs aren't in hand waits, doing nothing; one not on this Mac while deadwax can't be reached is dimmed.
@@ -544,10 +545,10 @@ struct MacArtistPage: View {
                 .padding(.top, 12)
             }
             if !desk.arrival.holding {
-                if !desk.top.isEmpty && desk.arrival.place == .inPlace { topSongs }
+                // (T1) Top Songs' one place, its rows handed once in; the scroll view starts under the toolbar
+                TopSongsMark(top: 0, above: desk.placeAbove)
+                if !desk.top.isEmpty { topSongs }
                 discography
-                // an answer that came once the albums were drawn: after them, for the page's life
-                if !desk.top.isEmpty && desk.arrival.place != .inPlace { topSongs }
                 if !desk.mostPlayed.isEmpty { mostPlayed }
                 // (A2) Similar Artists, at the foot
                 if desk.similar.shows { similarArtists }

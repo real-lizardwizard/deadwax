@@ -46,7 +46,7 @@ public enum AlbumOrder: String, Sendable, Equatable, CaseIterable {
 /// - **Most played** (`ordered`): the rows with plays first, most first; ties, and the rows with none, in the order
 ///   given (newest first).
 /// - **The visit** (`Visit`): the albums the page orders by are the answer in hand as the albums are first drawn -
-///   inside the page's wait (LastfmPage.Arrival) whenever Top Songs comes in place. An answer later than that leaves
+///   inside the page's wait (LastfmPage.Arrival) whenever Top Songs comes with the page. A later answer leaves
 ///   the visit newest first, and so it stays; a pull to refresh takes the next answer, and choosing Most played in the
 ///   menu the answer in hand at once (the person asked for the rows to move).
 public enum AlbumPlays {
@@ -234,27 +234,34 @@ public enum AlbumPlays {
 }
 
 /// (A2's review) An artist page's visit as Last.fm's answer comes, event by event - what ArtistPageModel drives: A1's
-/// arrival (LastfmPage.Arrival: whether what lies below Play waits, where Top Songs goes) and the albums' order judged
-/// with it (AlbumPlays.Visit), so the order's timing is Core's and tested here, not only read in the model's source.
+/// arrival (LastfmPage.Arrival: whether what lies below Play waits), (T1) whether Top Songs is in, and the albums'
+/// order judged with it (AlbumPlays.Visit), so the order's timing is Core's and tested here, not only read in the
+/// model's source.
 ///
 /// - Begun with nothing to wait for (an answer the session keeps): the albums drawn at once, by it.
 /// - No ask can be made (Last.fm not on, deadwax out of reach): released, the albums drawn by what is in hand.
 /// - An ask begins: a pull's reopens the visit (judged again by the answer it brings); any other ask doesn't.
-/// - An answer lands: placed (A1's rule), then the albums drawn by it - if they weren't yet: inside the wait it orders
-///   them, after the wait nothing moves.
+/// - An answer lands: the albums drawn by it - if they weren't yet: inside the wait it orders them, after the wait
+///   nothing moves.
+/// - (T1) Top Songs in with the page if its answer has songs as the page is drawn; a later one the page puts in
+///   (`goIn`, LastfmPage.entry). In, it stays.
 /// - The wait is over: released, the albums drawn by what is in hand - an answer after this leaves them as drawn.
 /// - Most played chosen: the answer in hand at once.
 public struct LastfmVisit: Sendable, Equatable {
     public private(set) var arrival: LastfmPage.Arrival
     public private(set) var albums = AlbumPlays.Visit()
+    /// (T1) Top Songs is drawn, in its one place.
+    public private(set) var topIn = false
 
     public init(arrival: LastfmPage.Arrival, answer: LastfmArtist?) {
         self.arrival = arrival
         if arrival.released { albums.drawn(answer) }
+        topIn = arrival.released && LastfmPage.present(answer)
     }
 
     /// No ask can be made: everything drawn now, by `answer` (the one in hand).
     public mutating func unasked(_ answer: LastfmArtist?) {
+        if arrival.holding { topIn = LastfmPage.present(answer) }
         arrival.release()
         albums.drawn(answer)
     }
@@ -266,15 +273,20 @@ public struct LastfmVisit: Sendable, Equatable {
 
     /// An answer landed (`answer`: the page's answer now, the landed one kept part by part over the one before).
     public mutating func answered(_ answer: LastfmArtist?) {
-        arrival.answered(present: LastfmPage.present(answer))
+        if arrival.holding { topIn = LastfmPage.present(answer) }
+        arrival.answered()
         albums.drawn(answer)
     }
 
     /// `LastfmPage.waitMs` passed: everything drawn now, by `answer` (the one in hand).
     public mutating func waited(_ answer: LastfmArtist?) {
+        if arrival.holding { topIn = LastfmPage.present(answer) }
         arrival.release()
         albums.drawn(answer)
     }
+
+    /// (T1) A late answer's Top Songs put in by the page.
+    public mutating func goIn() { topIn = true }
 
     /// Most played chosen in the menu.
     public mutating func chose(_ answer: LastfmArtist?) {

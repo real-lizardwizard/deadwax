@@ -6,8 +6,9 @@ import Foundation
 /// - With Last.fm on, deadwax in reach and no answer kept for the artist this session, everything below Play and Shuffle
 ///   waits - for the answer, or `waitMs` after the artist's own answer is in hand, whichever comes first - with no
 ///   spinner (`Arrival`).
-/// - Top Songs goes where it belongs, above the albums, when its answer came within that wait; one later goes after the
-///   albums for the page's life (`placeOf`, judged once - describe.ts's).
+/// - Top Songs has one place, above the albums (T1, 10 Dec - notes/ios.md "Top Songs keeps its place (9 Dec)"):
+///   drawn with the page for an answer inside the wait; one later goes in there too, as `entry` says - eased, or not
+///   until its place is on screen, so the rows being read never move.
 /// - The hero's listeners line keeps its height from the first frame whenever it may be drawn at all (`Shown`), so Play
 ///   never moves as it fills.
 /// - The session's answers (`Kept`): the last `kept` artists', so a page opened again draws at once, in place - an
@@ -21,52 +22,46 @@ public enum LastfmPage {
     /// How long an answer not had whole is kept, in ms (describe.ts UNSURE_KEPT_MS).
     public static let unsureKeptMs: Double = 60_000
 
-    /// Where Top Songs goes: in its place, between Play and the albums - or after the albums, for an answer that came
-    /// once they were drawn.
-    public enum Place: Sendable, Equatable {
-        case inPlace, afterAlbums
-    }
-
-    /// describe.ts `placeOf`: where it was put already, else - the first time there is something to draw - in place
-    /// while the albums aren't drawn yet, after them once they are. Nil while there is nothing.
-    public static func placeOf(was: Place?, present: Bool, albumsDrawn: Bool) -> Place? {
-        if let was { return was }
-        guard present else { return nil }
-        return albumsDrawn ? .afterAlbums : .inPlace
-    }
-
-    /// What the page waits for, and where Top Songs went - one per page and artist.
+    /// What the page waits for - one per page and artist.
     public struct Arrival: Sendable, Equatable {
         /// Everything below Play and Shuffle is drawn.
         public private(set) var released: Bool
-        public private(set) var place: Place?
 
-        /// A page opening: it waits only with Last.fm on, deadwax in reach and no answer kept (`kept`: whether the
-        /// session's answer has songs to draw - nil for none kept). One kept draws at once, in place.
-        public init(state: LastfmState, online: Bool, kept: Bool?) {
-            if let kept {
-                released = true
-                place = LastfmPage.placeOf(was: nil, present: kept, albumsDrawn: false)
-            } else {
-                released = !(state == .on && online)
-                place = nil
-            }
+        /// A page opening: it waits only with Last.fm on, deadwax in reach and no answer kept (`kept`: the session
+        /// keeps one, with songs or none). One kept draws at once.
+        public init(state: LastfmState, online: Bool, kept: Bool) {
+            released = kept || !(state == .on && online)
         }
 
         /// The page is holding what lies below Play.
         public var holding: Bool { !released }
 
-        /// An answer came (`present`: it has songs to draw): where they go judged first, then everything drawn.
-        public mutating func answered(present: Bool) {
-            place = LastfmPage.placeOf(was: place, present: present, albumsDrawn: released)
+        /// An answer came: everything drawn.
+        public mutating func answered() {
             released = true
         }
 
         /// `waitMs` passed, deadwax went out of reach or Last.fm isn't on any more: everything drawn, the answer (if
-        /// it comes) after the albums.
+        /// it comes) late.
         public mutating func release() {
             released = true
         }
+    }
+
+    /// (T1) How Top Songs goes in: `withPage` - with everything below Play (the answer inside the wait, the session's),
+    /// or in already; `unseen` - at once, under the search's results, in its place when the box is cleared; `eased` -
+    /// once, what lies under it moving down; `later` - not while its place is above the top the reader sees, eased once
+    /// it is next on screen. Nothing is written to the scroll, so the rows being read never move.
+    public enum Entry: Sendable, Equatable {
+        case withPage, unseen, eased, later
+    }
+
+    /// (T1) `late`: an answer with songs came once the page was drawn, and Top Songs isn't in. `searching`: the page's
+    /// search shows its results. `above`: Top Songs' place is above the top the reader sees.
+    public static func entry(late: Bool, searching: Bool, above: Bool) -> Entry {
+        guard late else { return .withPage }
+        if searching { return .unseen }
+        return above ? .later : .eased
     }
 
     // MARK: what the page draws
@@ -115,7 +110,7 @@ public enum LastfmPage {
         state == .on && (online || answer?.enabled == true)
     }
 
-    /// Whether an answer has songs to draw - what `placeOf` calls present.
+    /// Whether an answer has songs to draw.
     public static func present(_ answer: LastfmArtist?) -> Bool {
         answer?.enabled == true && !(answer?.topSongs ?? []).isEmpty
     }

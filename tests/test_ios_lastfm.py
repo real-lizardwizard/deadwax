@@ -4,7 +4,7 @@ The iPhone and Mac app's Last.fm on an artist's page, slice A1 (notes/ios.md "La
 
 Read from the Swift source, as the other ios tests read theirs: what the page draws of Last.fm's is LastfmPage.shown's
 alone (the hero's line, Top Songs, the foot line for whoever runs deadwax) and what lies below Play waits on the arrival
-(LastfmPage.Arrival: Top Songs where it belongs, or after the albums for an answer that came late); the Top Songs page
+(LastfmPage.Arrival; since T1 Top Songs in one place, over the albums, whenever its answer comes); the Top Songs page
 draws no foot line; a waiting row does nothing; a song you have plays in the tap, nothing awaited; a song you don't
 have asks nothing offline, and its album opens only where it was tapped; each page lets that ask go. Core's rules
 (LastfmPage, TopSongs, LastfmMatch, LastfmWords) are held by the Swift tests under DeadwaxKit.
@@ -65,24 +65,23 @@ def test_the_artist_page_draws_only_what_lastfm_page_shown_says():
     body = block(artist, "var body: some View {")
     held = block(body, "if !arrival.holding {")
     assert "let top = lastfm.topSongs ? topRows(mine, online: online) : []" in held
-    first, albums, after = (held.index("if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }"),
-                            held.index("albumsList("),
-                            held.index("if !top.isEmpty && arrival.place != .inPlace { topSongs(top) }"))
-    assert first < albums < after
-    assert held.count("topSongs(top)") == 2
+    # (T1) one place over the albums, its mark at it: in with the page, or a later answer's as the page puts it in
+    mark, first, albums = (held.index("TopSongsMark(top: barInset) { (above: Bool) -> Void in topAbove = above }"),
+                           held.index("if !top.isEmpty && topIn { topSongs(top) }"), held.index("albumsList("))
+    assert mark < first < albums
+    assert held.count("topSongs(top)") == 1
     assert body.index("plays(rows: mine") < body.index("if !arrival.holding {")
     # the foot line: LastfmPage.shown's, and its button to Server settings > Connections, where LASTFM_API_KEY is
     assert "if let foot = lastfm.foot { lastfmFoot(foot) }" in body
     foot = block(artist, "private func lastfmFoot(")
     assert "Button(LastfmWords.serverSettings.titled) {\n                navigation.open(.serverSettingsGroup(ServerSettings.connectionsGroup))" in foot
-    # (R6) the Mac's page the same: Top Songs where it belongs, or after the discography for a late answer, waiting on
-    # the arrival; the foot line its own, to the same place
+    # (R6) the Mac's page the same: (T1) Top Songs in its one place, over the discography, waiting on the arrival; the
+    # foot line its own, to the same place
     page = block(mac, "@ViewBuilder private var page: some View {")
     held = block(page, "if !desk.arrival.holding {")
-    first, table, after = (held.index("if !desk.top.isEmpty && desk.arrival.place == .inPlace { topSongs }"),
-                           held.index("discography"),
-                           held.index("if !desk.top.isEmpty && desk.arrival.place != .inPlace { topSongs }"))
-    assert first < table < after and held.count("topSongs") == 2
+    mark, first, table = (held.index("TopSongsMark(top: 0, above: desk.placeAbove)"),
+                          held.index("if !desk.top.isEmpty { topSongs }"), held.index("discography"))
+    assert mark < first < table and held.count("topSongs") == 1
     assert "if let foot = desk.lastfm.foot { lastfmFoot(foot) }" in page
     assert "navigation.open(.serverSettingsGroup(ServerSettings.connectionsGroup))" in block(mac, "struct MacLastfmFoot: View {")
     # its credit the phone's own LastfmCredit (opened beside the app), in the Mac's face - no copy of its own
@@ -91,9 +90,46 @@ def test_the_artist_page_draws_only_what_lastfm_page_shown_says():
     credit = block(code(SECTION), "struct LastfmCredit: View {")
     assert "if let page = LastfmLink.url(lastfmPage) {" in credit and "Link(LastfmWords.credit.titled, destination: page)" in credit
     assert "var font = Typeface.Phone.text(.small)" in credit and ".font(font)" in credit
-    # what the desk hands it: Top Songs' rows only once nothing waits, by the same rule
+    # what the desk hands it: Top Songs' rows only once nothing waits and (T1) it is in, by the same rule
     desk = block(artist, "private func artistDesk(")
-    assert "top: lastfm.topSongs && !arrival.holding ? topRows(mine, online: online) : []," in desk
+    assert "top: lastfm.topSongs && !arrival.holding && topIn ? topRows(mine, online: online) : []," in desk
+
+
+def test_a_late_top_songs_waits_for_its_place_and_writes_no_scroll():
+    # (T1, 10 Dec - notes/ios.md "Top Songs keeps its place (9 Dec)") Core's LastfmPage.entry says how a late answer's
+    # Top Songs goes in (LastfmPageTests holds every combination); the pages only read the place and ease it in
+    flat = lambda text: re.sub(r"\s+", " ", text)
+    section, artist, mac = code(SECTION), code(ARTIST), code(MAC_PAGE)
+    mark = flat(block(section, "struct TopSongsMark: View {"))
+    # read in the scroll view's space as a Bool against the top the reader sees - never as it appears
+    assert ("Color.clear .frame(height: 0) .onGeometryChange(for: Bool.self) { [top] (mark: GeometryProxy) -> Bool in "
+            "Double(mark.frame(in: .scrollView).minY) < top } action: { (now: Bool) -> Void in above(now) }") in mark
+    assert "onAppear" not in mark and "onDisappear" not in mark
+    easing = flat(block(section, "struct TopSongsEasing: ViewModifier {"))
+    assert "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in easing
+    assert ("content.onChange(of: [late, searching, above], initial: true) { (_: [Bool], now: [Bool]) -> Void in "
+            "switch LastfmPage.entry(late: now[0], searching: now[1], above: now[2]) { case .withPage, .later: break "
+            "case .unseen: goIn() case .eased: withAnimation(reduceMotion ? nil : AboutDrawn.settle) { goIn() } }") in easing
+    # the phone: once, on the page, late meaning released with songs and not in; the top the reader sees the scroll
+    # view's own inset
+    assert flat(artist).count(".modifier(TopSongsEasing(") == 1
+    assert (".modifier(TopSongsEasing(late: !arrival.holding && lastfm.topSongs && !topIn, searching: find.searching, "
+            "above: topAbove) { model.topSongsIn(page: taskKey) })") in flat(artist)
+    assert ("} .onGeometryChange(for: Double.self) { (view: GeometryProxy) -> Double in Double(view.safeAreaInsets.top) "
+            "} action: { (now: Double) -> Void in barInset = now }") in flat(artist)
+    assert "let topIn = model.topIn(page: taskKey)" in artist
+    # the Mac reads its place back through the desk
+    assert "placeAbove: { (above: Bool) -> Void in topAbove = above }, similar: similar," in artist
+    assert "let placeAbove: (Bool) -> Void" in block(artist, "struct ArtistDesk {")
+    # Top Songs in is the visit's, kept with the arrival per page and artist
+    model = code(PAGE_MODEL)
+    assert "func topIn(page: String) -> Bool { arrival?.page == page && arrival?.visit.topIn == true }" in model
+    assert "func topSongsIn(page: String) { if arrival?.page == page { arrival?.visit.goIn() } }" in model
+    # nothing writes to a scroll: no scroll position, no phase, no iOS-18-only path, no UIKit
+    for text in (section, artist, mac, model):
+        for never in ("ScrollPosition", "scrollPosition(", "onScrollPhaseChange", "onScrollGeometryChange",
+                      "#available", "UIScrollView", "import UIKit", "defaultScrollAnchor"):
+            assert never not in text, never
 
 
 def test_the_top_songs_page_is_the_artist_pages_own_rows():

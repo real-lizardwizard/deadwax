@@ -1,8 +1,8 @@
 import Testing
 @testable import DeadwaxCore
 
-/// How Last.fm's answer comes onto an artist page (lastfm.md 3.1): the wait, the place judged once, what is drawn with
-/// Last.fm on, off or refused and for whom, and what the session keeps.
+/// How Last.fm's answer comes onto an artist page (lastfm.md 3.1): the wait, (T1) how Top Songs goes in, what is drawn
+/// with Last.fm on, off or refused and for whom, and what the session keeps.
 @Suite struct LastfmPageTests {
     static let songs = LastfmArtist(listeners: 2_345_678, topSongs: [LastfmTrack(title: "Let It Happen")])
     static let none = LastfmArtist(listeners: 10, topSongs: [])
@@ -15,61 +15,65 @@ import Testing
         #expect(TopSongs.most == 10)
     }
 
-    @Test func thePlaceIsJudgedOnceAsDescribeTsJudgesIt() {
-        #expect(LastfmPage.placeOf(was: nil, present: false, albumsDrawn: false) == nil)
-        #expect(LastfmPage.placeOf(was: nil, present: false, albumsDrawn: true) == nil)
-        #expect(LastfmPage.placeOf(was: nil, present: true, albumsDrawn: false) == .inPlace)
-        #expect(LastfmPage.placeOf(was: nil, present: true, albumsDrawn: true) == .afterAlbums)
-        // once put somewhere it stays there, whatever comes after
-        #expect(LastfmPage.placeOf(was: .inPlace, present: true, albumsDrawn: true) == .inPlace)
-        #expect(LastfmPage.placeOf(was: .afterAlbums, present: false, albumsDrawn: false) == .afterAlbums)
-    }
-
-    @Test func anAnswerInsideTheWaitGoesInPlace() {
-        var arrival = LastfmPage.Arrival(state: .on, online: true, kept: nil)
-        #expect(arrival.holding)
-        #expect(arrival.place == nil)
-        arrival.answered(present: true)
-        #expect(!arrival.holding)
-        #expect(arrival.place == .inPlace)
-    }
-
-    @Test func aLateAnswerGoesAfterTheAlbumsForThePagesLife() {
-        var arrival = LastfmPage.Arrival(state: .on, online: true, kept: nil)
+    @Test func aPageWithNoKeptAnswerHoldsUntilTheWaitIsOver() {
+        var arrival = LastfmPage.Arrival(state: .on, online: true, kept: false)
+        #expect(arrival.holding && !arrival.released)
         arrival.release()
-        #expect(!arrival.holding)
-        arrival.answered(present: true)
-        #expect(arrival.place == .afterAlbums)
-        // a pull that brings another answer leaves it where it went
-        arrival.answered(present: true)
-        #expect(arrival.place == .afterAlbums)
+        #expect(!arrival.holding && arrival.released)
     }
 
-    @Test func anAnswerWithNothingToDrawReleasesThePageAndPlacesNothing() {
-        var arrival = LastfmPage.Arrival(state: .on, online: true, kept: nil)
-        arrival.answered(present: false)
+    @Test func anAnswerInsideTheWaitReleasesThePage() {
+        var arrival = LastfmPage.Arrival(state: .on, online: true, kept: false)
+        arrival.answered()
         #expect(!arrival.holding)
-        #expect(arrival.place == nil)
-        // songs that come later (a pull) come after the albums
-        arrival.answered(present: true)
-        #expect(arrival.place == .afterAlbums)
+    }
+
+    @Test func anAnswerAfterTheReleaseIsStillAnAnswer() {
+        var arrival = LastfmPage.Arrival(state: .on, online: true, kept: false)
+        arrival.release()
+        arrival.answered()
+        #expect(arrival.released && !arrival.holding)
+        // a pull's answer after it: the page never holds again
+        arrival.answered()
+        arrival.release()
+        #expect(arrival.released)
     }
 
     @Test func aPageWaitsOnlyWithLastfmOnAndDeadwaxInReach() {
-        #expect(LastfmPage.Arrival(state: .on, online: true, kept: nil).holding)
+        #expect(LastfmPage.Arrival(state: .on, online: true, kept: false).holding)
         for state in [LastfmState.off, .refused, .absent] {
-            #expect(!LastfmPage.Arrival(state: state, online: true, kept: nil).holding, "\(state)")
+            #expect(!LastfmPage.Arrival(state: state, online: true, kept: false).holding, "\(state)")
         }
-        #expect(!LastfmPage.Arrival(state: .on, online: false, kept: nil).holding)
+        #expect(!LastfmPage.Arrival(state: .on, online: false, kept: false).holding)
     }
 
-    @Test func aKeptAnswerDrawsAtOnceInPlace() {
-        let kept = LastfmPage.Arrival(state: .on, online: true, kept: true)
-        #expect(!kept.holding)
-        #expect(kept.place == .inPlace)
-        let keptEmpty = LastfmPage.Arrival(state: .on, online: true, kept: false)
-        #expect(!keptEmpty.holding)
-        #expect(keptEmpty.place == nil)
+    @Test func aKeptAnswerDrawsAtOnce() {
+        // the session keeps one - with songs or with none: nothing waits for it
+        #expect(!LastfmPage.Arrival(state: .on, online: true, kept: true).holding)
+        #expect(!LastfmPage.Arrival(state: .on, online: false, kept: true).holding)
+    }
+
+    /// (T1) Every combination of the three facts, each outcome named - never a formula restated.
+    @Test func topSongsGoesInAsTheThreeFactsSay() {
+        let table: [(late: Bool, searching: Bool, above: Bool, entry: LastfmPage.Entry)] = [
+            // not late - the answer inside the wait, the session's, or in already: with the page, whatever else holds
+            (false, false, false, .withPage), (false, false, true, .withPage),
+            (false, true, false, .withPage), (false, true, true, .withPage),
+            // late, its place on screen: eased in, once
+            (true, false, false, .eased),
+            // late, its place above the top the reader sees: not yet
+            (true, false, true, .later),
+            // late while the search's results cover the page: at once, unseen - wherever its place is
+            (true, true, false, .unseen), (true, true, true, .unseen),
+        ]
+        for row in table {
+            #expect(LastfmPage.entry(late: row.late, searching: row.searching, above: row.above) == row.entry,
+                    "\(row)")
+        }
+        // all four outcomes are reached
+        #expect(Set(table.map { (row: (late: Bool, searching: Bool, above: Bool, entry: LastfmPage.Entry)) -> String in
+            "\(row.entry)"
+        }).count == 4)
     }
 
     @Test func nothingOfLastfmsIsDrawnUnlessItIsOn() {

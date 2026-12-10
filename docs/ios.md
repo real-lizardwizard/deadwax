@@ -536,8 +536,8 @@ menus and keys, and these differences.
   Wikidata's line and three lines of the words, no wider than 640 points, the band growing down to hold them - their
   picture, name and chips stay where they are as About comes in; **More** opens the rest where they are. VoiceOver
   reads their name and its lines, then the chips, then About. Then **Top Songs** (all ten, with **From Last.fm**
-  under them - after the albums when Last.fm answered late), **Albums** - at its heading's end the order, a pop-up of
-  **Newest First** and **Most
+  under them - here even when Last.fm answers late, as on the phone), **Albums** - at its heading's end the order, a
+  pop-up of **Newest First** and **Most
   Played** ([from Last.fm](#artists): in Most played order an album's plays end its In your library, "4.1M plays" -
   in the narrowest window, with Type shown, cut short: hover for them whole, or hide Type) - the discography in
   columns: **Album**, **Year**, **Type** (MusicBrainz's word for it - "Album", "Single", "EP", "Live album" - and blank
@@ -2138,8 +2138,11 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
 - Last.fm's "Let It Happen - 2015 Remaster" and "Lost in Yesterday (feat. X)" are your "Let It Happen" and "Lost in
   Yesterday"; a remix, an edit, a demo or a live take Last.fm names as one is a song of its own.
 - Until the songs of your albums are in, the rows show their titles and do nothing. The first time an artist is
-  opened, what's below Play waits a moment (0.8 s at most) for Last.fm, so nothing jumps; an answer later than that
-  puts Top Songs under the albums instead, for as long as the page is open. Last.fm's answer is kept while the app
+  opened, what's below Play waits a moment (0.8 s at most) for Last.fm, so nothing jumps. An answer later than that
+  still puts Top Songs in its place under About, and it stays there for as long as the page is open: it slides in,
+  the albums moving down once (at once with Reduce Motion) - or, if you've already scrolled past its place, it waits
+  until you scroll back up to it, so the rows you're reading never move. If you're searching the artist's albums and
+  songs when it comes, it's in its place when you cancel. Last.fm's answer is kept while the app
   runs, so an artist opened again draws it at once (one deadwax could only partly get, or not at all, is asked for
   again when the artist is opened a minute or more later). Pulling the page down asks Last.fm again. Once the
   listeners line has its place under the name it keeps it, blank if need be, for as long as the page is open - if
@@ -2158,7 +2161,7 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
 **Similar Artists, and the albums by Most played** (with the key, and **deadwax 2.1.43 or later** - on 2.1.41 and
 2.1.42 neither is there, and nothing is drawn in their place):
 
-- **Similar Artists**, under the albums (after a late Top Songs; on the Mac at the page's foot, after Your most
+- **Similar Artists**, under the albums (on the Mac at the page's foot, after Your most
   played): up to 12 of the artists Last.fm calls similar, in its order, as round pictures in one row - a finger
   scrolls it sideways, and on the Mac two fingers on a trackpad do. Past four, **See All** at the heading's end opens
   them as a grid on a page titled Similar Artists (on the Mac, how a mouse reaches every one). **From Last.fm** under
@@ -7997,6 +8000,7 @@ with Last.fm on.
   menu. Top Songs shows all ten, with "From Last.fm" under it, and comes after the discography when Last.fm answered
   late. Your most played lists each song once - a song on two pressings is one row, its number the most-played copy's, the number its album's
   page shows under **Plays**. A song you have never played isn't listed.)
+  (Superseded on 10 Dec by T1, see 1085-1089: a late Top Songs now goes first under the band, never after.)
 - **561 The discography.** **Not done yet.** Each album shows its format; Play, Open and Get work. (Columns: Album,
   Year, Songs, In your library - the chip, then the album's format, "FLAC · 24-bit / 96 kHz", once its songs have come,
   or "2 pressings" for one of theirs you hold twice, or "not in your library" - and the buttons. An album of yours has
@@ -11204,6 +11208,38 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   empties it, Escape again lets the box go. ⌘F does nothing new here.
 - **1084 Both phones.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"):
   1073-1078.
+
+#### Top Songs keeps its place (1085-1091)
+
+Top Songs has one place on an artist's page now, whenever Last.fm answers: on the phone under About, over the strip
+and the albums; on the Mac first under the band, over the discography (see [Artists](#artists)). Nothing changes for
+an answer that comes in time. Still app 0.13 (13); deadwax 2.1.41 or later with the Last.fm key. None of this needs a
+setting. **Not verified anywhere yet.** An answer only comes late when Last.fm is slow: open artists you haven't
+opened since the app was last started (the app keeps each answer while it runs), and if none comes late, say so -
+the late path has then been seen only in tests.
+
+- **1085 Late, on the phone.** (Needs a phone.) **Not done yet.** Open an artist not opened since the app started,
+  and stay at the top. Top Songs comes in under About, over the strip and the albums - even when it takes a second or
+  two: the strip and the albums slide down once, smoothly, and never jump. It never shows under the albums.
+- **1086 Scrolled past it.** (Needs a phone.) **Not done yet.** Open another such artist and scroll down into the
+  albums at once, before Top Songs comes. The rows you're reading don't move at all - nothing jumps when Last.fm
+  answers. Scroll back up: as About's foot comes on screen, Top Songs slides in under it, and it stays there for as
+  long as the page is open.
+- **1087 While searching.** (Needs a phone.) **Not done yet.** Open another such artist and tap into **Search their
+  albums and songs** at once; type a word. Nothing of Top Songs shows among the results. **Cancel**: Top Songs is in
+  its place under About, already there - it doesn't slide in.
+- **1088 Opened again.** (Needs a phone.) **Not done yet.** Open an artist you opened a moment ago: Top Songs is
+  under About at once, as before this change - nothing slides.
+- **1089 The Mac.** (The Mac.) **Not done yet.** Open an artist not opened since the app started: Top Songs is first
+  under the band, never after the discography, even when it takes a second or two. Again, scrolled down into the
+  discography before it comes: the rows you're reading don't move at all; scroll back up, and Top Songs slides in
+  under the band as its place comes on screen, and stays.
+- **1090 The albums' order.** (A phone, then the Mac.) **Not done yet.** With **Most Played** chosen at the Albums
+  heading, open an artist whose Top Songs came late: the albums stay Newest First for that visit, as before; pull
+  down (on the Mac, **View > Refresh**, ⌘R) and they're in Most played order. An artist whose answer came in time is
+  in Most played order at once, as before.
+- **1091 Both phones.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"):
+  1085-1088.
 
 ## What it can't do yet
 

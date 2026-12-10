@@ -703,8 +703,16 @@ def test_the_librarys_row_is_placed_by_the_window_one_way():
             assert not re.search(rf"\b{gone}\b", code), (path.name, gone)
     app = {path.relative_to(APP).as_posix(): code for path, code in swift.items() if APP in path.parents}
     # the top inset is read in two places: the Mac's desktop frame, for its title strip, and the Library's window reader
+    # - and (T1, 10 Dec) a third, the phone's artist page: its scroll view's own top inset, the top its reader sees,
+    # read only into the Bool of whether Top Songs' place is above it (TopSongsMark). Nothing it reads is laid out by
+    # it: the inset moves no view, so it can't loop
     top_reads = sorted(name for name, code in app.items() if re.search(r"safeAreaInsets\.top|safeAreaInsetsDidChange", code))
-    assert top_reads == ["Library/LibraryTop.swift", "Root/DesktopFrame.swift"], top_reads
+    assert top_reads == ["Artist/ArtistView.swift", "Library/LibraryTop.swift", "Root/DesktopFrame.swift"], top_reads
+    artist = _flat(app["Artist/ArtistView.swift"])
+    assert artist.count("safeAreaInsets") == 1 and artist.count("barInset") == 3
+    assert ("onGeometryChange(for: Double.self) { (view: GeometryProxy) -> Double in Double(view.safeAreaInsets.top) } "
+            "action: { (now: Double) -> Void in barInset = now }") in artist
+    assert "TopSongsMark(top: barInset) { (above: Bool) -> Void in topAbove = above }" in artist
     top = app["Library/LibraryTop.swift"]
     library = app["Library/LibraryView.swift"]
     view = library[:library.index("extension LibraryView where Desk == EmptyView")]

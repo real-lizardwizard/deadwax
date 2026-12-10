@@ -39316,3 +39316,175 @@ known issues", "Test run with 12 tests in 1 suite passed", the EQ's no-unit line
 the last none"; the iPhone and Mac Catalyst (arm64) Release unsigned builds BUILD SUCCEEDED, each with the one
 appintentsmetadataprocessor warning; check_project.py ok; pyflakes clean; the full pytest from the worktree's src 7271
 passed, 1 skipped; every sim on Node 22.23.4 100 run, 0 failed; the two mutations caught, each file put back to its sha.
+
+## Top Songs keeps its place (9 Dec)
+
+Slice T1, built 10 Dec on ios at ede43fd3 (A4a landed), from App Design's brief
+(deadwax-plans/top-songs-top-build.md) and its ruling on the start note.
+
+### What James asked
+
+9 Dec: "Let's put the top songs at the top of an artist page on iOS". Asked where, with the order as it stood and
+the late rule put to him, he chose **"Under About, never lower"** (the order stays; a slow Last.fm answer no longer
+drops Top Songs under the albums) and **"Yes, the Mac too"** (Top Songs first under the band, always). The same fault
+he named on 2 Dec for About ("sometimes the description is at the top and sometimes at the bottom"), now for Top
+Songs.
+
+### The order, before and after
+
+- **Before** (A1's rule, `LastfmPage.placeOf`, describe.ts's): everything below Play waits `LastfmPage.waitMs` (800
+  ms) for Last.fm. An answer inside the wait put Top Songs in place - on the phone Play and Shuffle, the search box,
+  About, **Top Songs**, the strip, the albums, Similar Artists; on the Mac the band, **Top Songs**, the discography,
+  Your most played, Similar Artists. An answer after the wait put it after the albums (the phone: the albums, **Top
+  Songs**, Similar Artists; the Mac: the discography, **Top Songs**, Your most played) for the page's life.
+- **After**: the in-time order above, always. A late answer goes in the same place.
+- **Unchanged**: the wait and the hold, the hero's listeners line, the albums' order (LastfmVisit still judges Most
+  played once, as the albums are first drawn - a late answer leaves the visit Newest first, a pull takes the next),
+  About, Similar Artists, Your most played, the foot line, the Top Songs page, every tap. The web has no such rule
+  (its describe.ts `placeOf` was removed in 2.1.52, ecee07c4, and its artist page has no Top Songs).
+
+### What a late answer does (App Design's ruling: it waits, it is never held)
+
+iOS 17 (the target) can't move a scroll view by points without UIKit, and iOS 18's route writes to the scroll position
+- the family of API that froze the Library under a visible bar (LibraryTop.swift:17-20; MomentumStop.swift:9-15
+measured scrollTo dropped in 3 of 7 flings). So nothing is ever written to the scroll: no `ScrollPosition`, no
+`scrollPosition(id:)`, no `onScrollPhaseChange`, no `#available`, no UIKit.
+
+- **Core** (LastfmPage.swift): `Place`, `placeOf` and `Arrival.place` are gone (nothing else read them). `Arrival`
+  keeps `released`/`holding`, `release()`, and `answered()` - narrowed from `answered(present:)` - and is made with
+  `kept: Bool` (the session keeps an answer, with songs or none) for the old `Bool?`. The pure
+  **`LastfmPage.entry(late:searching:above:)`** gives one of four outcomes:
+  - not late - the answer inside the wait, the session's, or in already: **`withPage`** (nothing to do);
+  - late while the page's own search shows its results (A4a's `find.searching`): **`unseen`** - in at once, under the
+    results, so it is in its place when the box is cleared (not eased);
+  - late, its place not above the top the reader sees: **`eased`** - once, over About's settle (`AboutDrawn.settle`,
+    0.28 s ease-out; at once with Reduce Motion), what lies under it moving down once;
+  - late, its place above the top the reader sees: **`later`** - nothing now; it goes in, eased, when its place is
+    next on screen (the reader scrolling back up, a pull, Cancel).
+- **"Top Songs is in"** is `LastfmVisit.topIn` (AlbumPlays.swift), kept with the arrival per page and artist
+  (ArtistPageModel's `LastfmArrival`, its text unchanged): set as the page is drawn - by the visit's init for a
+  released arrival, and by `unasked`/`answered`/`waited` only while the arrival holds - to whether that answer has
+  songs. After that only the page puts it in (`goIn()`, the model's `topSongsIn(page:)`). In, it stays for the page's
+  life: no later answer, wait or pull takes it out.
+- **"On screen"** is **TopSongsMark** (TopSongsSection.swift): a zero-height Color.clear where Top Songs goes, read
+  with `onGeometryChange(for: Bool.self)` in the scroll view's space (`.scrollView`, iOS 17): above while its minY is
+  less than the top the reader sees. A Bool, so the page is drawn again only as it crosses. Never its onAppear (a lazy
+  stack makes what is just below the screen too). Unmade by the lazy stack, its last reading (above, scrolled past)
+  stands. The top the reader sees: on the phone the scroll view's own top inset (the bar's), read with
+  `onGeometryChange` off the ScrollView's `safeAreaInsets.top` into `barInset`; on the Mac 0 (its scroll view starts
+  under the toolbar, in the page's VStack).
+- **TopSongsEasing** (TopSongsSection.swift), on ArtistView's outer Group beside AboutEasing - a sibling, never
+  AboutEasing generalised (its pins stand) - reads Reduce Motion, and on each change of `[late, searching, above]`
+  (and once at first) asks `LastfmPage.entry` and calls `goIn` at once (`unseen`), in `withAnimation(reduceMotion ?
+  nil : AboutDrawn.settle)` (`eased`), or not at all. `late` is `!arrival.holding && lastfm.topSongs && !topIn`.
+- **The phone** (ArtistView.swift): the held block has the mark, then the one `if !top.isEmpty && topIn {
+  topSongs(top) }`, then the strip and the albums; the late line after the albums and its comment are gone. While
+  searching nothing of the held block is in the tree, as before.
+- **The Mac** (MacArtistPage.swift): the page's held block has `TopSongsMark(top: 0, above: desk.placeAbove)`, then
+  `if !desk.top.isEmpty { topSongs }`, the discography, Your most played, Similar Artists. The desk's `top` is handed
+  only once Top Songs is in (`lastfm.topSongs && !arrival.holding && topIn`), and `placeAbove` writes the phone page's
+  own `topAbove`, so one TopSongsEasing serves both.
+
+### Pins moved (each only as far as the code moved)
+
+- test_ios_lastfm.py: the phone's held order (now mark < Top Songs < albums, `topSongs(top)` once, not twice); the
+  Mac's (mark < Top Songs < discography, once); the desk's `top:` line gaining `&& topIn`; the module's docstring.
+  New: `test_a_late_top_songs_waits_for_its_place_and_writes_no_scroll` - the mark's reading (and no onAppear), the
+  easing's switch on `LastfmPage.entry`, its one use on the page with `late` as above, the inset read, the model's two
+  members, and no scroll-writing API in the four files.
+- test_ios_lastfm_a2.py `test_similar_artists_sits_under_the_albums_on_both`: the late Top Songs line out of its
+  order (albums, then Similar Artists).
+- test_ios_lastfm_a4.py: the phone's order through About reads the one Top Songs line.
+- test_ios_artist_look.py: the phone's order (the late line out) and the Mac's (Top Songs, discography, Most played).
+- test_ios_palette.py `test_the_librarys_row_is_placed_by_the_window_one_way`: the top inset was read in two places
+  (the Mac's desktop frame, the Library's window reader - the 26 Nov freeze's guard); it is now read in a third, the
+  phone's artist page, the threshold App Design ruled ("on the phone, the bar's inset"). The pin names it and holds it
+  to one read, written only to `barInset`, used only as TopSongsMark's `top`: it moves no view, so nothing loops.
+- Standing, unmoved: About adjacent to the held block's `if` (a4 :110), AboutEasing's body and its one use per file,
+  the Mac's `ScrollView(.vertical) { LazyVStack ... { band(counts) page }` and no VStack in its held block, the
+  `let top = ...` line, the model's arrival functions and `LastfmArrival`'s text, AlbumPlays.Visit's bodies.
+
+### Tests
+
+- LastfmPageTests: `placeOf`'s and `.afterAlbums`' cases out; in their place what `Arrival` still holds - a page with
+  no kept answer holds until the wait is over, an answer inside the wait releases it, an answer after the release is
+  still an answer (and the page never holds again), it waits only with Last.fm on and deadwax in reach, a kept answer
+  (with songs or none) draws at once - and `topSongsGoesInAsTheThreeFactsSay`: all eight combinations of late,
+  searching and above, each outcome named in a table, never the formula restated, all four outcomes reached.
+- AlbumPlaysTests: the in-time answer's visit has Top Songs in (for `.inPlace`); the late answer's hasn't, the albums
+  not moved, and once `goIn()` it is, the albums still not moved (for `.afterAlbums`); a kept answer's is in at once.
+  New, `topSongsIsInWithThePageOrPutInByIt`: in with the page by `waited` and `unasked` with songs; not for a kept
+  answer with none or an answer inside the wait with none; songs after the page was drawn (a pull's) not in until
+  `goIn`; in, it stays through an empty answer, the wait, another pull and `unasked`; an answer after the release
+  never puts it in by itself. The test that a late answer leaves the albums Newest first stands as it was.
+
+### Size
+
+Expected about +60-90 / -45 Swift lines outside tests, comments included; it came to **+131 / -65** (`git diff
+--numstat ede43fd3 -- ios/App ios/DeadwaxKit/Sources`), under the ~150 to stop at. Of the 131 added, 55 are comment
+lines and 10 blank, so 66 lines of code; of the 65 removed, 33 are comments and 3 blank. The two new structs (TopSongsMark,
+TopSongsEasing) are 38 of the added, Entry and `entry` 16.
+
+### Mutations
+
+Each made by a script (one literal replace that must match once), the file put back from a copy after and its sha
+checked. Core's run against LastfmPageTests and AlbumPlaysTests, the app's against test_ios_lastfm, _a2, _a4 and
+test_ios_artist_look.
+
+1. `entry` putting a late answer under the search's results only while its place is on screen (`searching &&
+   !above`) - topSongsGoesInAsTheThreeFactsSay.
+2. `entry` never holding back (`return .eased` for `above ? .later : .eased`) - the same.
+3. `entry` asking `searching` before `late` (a not-late page searching would be `unseen`) - the same.
+4. `Arrival` ignoring a kept answer (`released = !(state == .on && online)`) - aKeptAnswerDrawsAtOnce and
+   aKeptAnswerOrNoAskDrawsTheAlbumsAtOnce.
+5. A late answer putting Top Songs in by itself (`answered` setting `topIn` whatever the arrival) -
+   anAnswerAfterTheWaitLeavesThemNewestFirst and topSongsIsInWithThePageOrPutInByIt.
+6. A later answer taking Top Songs out once in (`if arrival.holding || topIn`) - topSongsIsInWithThePageOrPutInByIt.
+7. A kept answer with no songs putting Top Songs in (`topIn = arrival.released`) - the same.
+8. The ease gone (`goIn()` for `withAnimation(reduceMotion ? nil : AboutDrawn.settle) { goIn() }`) -
+   test_a_late_top_songs_waits_for_its_place_and_writes_no_scroll.
+9. The page never holding back (`above: false` for `above: topAbove`) - the same.
+10. A late answer drawn at once, uneased (`if !top.isEmpty { topSongs(top) }`) - test_the_artist_page_draws_only_
+    what_lastfm_page_shown_says, test_about_is_at_the_top_of_both_pages_on_both_devices,
+    test_the_phones_page_runs_top_to_foot_as_drawn.
+11. The Mac handed Top Songs' rows before it is in (the desk's `&& topIn` gone) - test_the_artist_page_draws_only_
+    what_lastfm_page_shown_says.
+12. The mark read in the screen's space (`.global` for `.scrollView`) - test_a_late_top_songs_waits_for_its_place_and_
+    writes_no_scroll.
+
+### Not verified
+
+Nothing ran on a phone, a simulator or a Mac; the late path has been seen only in tests. Every claim of look and
+motion is read from the code and pinned as text; docs/ios.md's 1085-1091 ask each on a device.
+
+- **Where "on screen" falls for the mark under the flat bar.** The phone's top is read as the ScrollView's own
+  `safeAreaInsets.top`, on the reading that its `.scrollView` space starts at the scroll view's top, under the bar. If
+  the scroll view doesn't run under the bar its inset is 0 and its space starts at the bar's foot - the same line. If
+  the two disagree in practice, erring high only holds Top Songs back a little longer (`later` where `eased` was
+  meant); erring low lets it go in while its place is just under the bar, the rows under it moving.
+- **The ease as the reader arrives mid-scroll.** `later` turns to `eased` as the mark crosses the top while the
+  reader scrolls back up: Top Songs eases in at the top edge with the scroll still moving. Not seen.
+- **The Mac's**: its top read as 0 (the scroll view under the toolbar, not under it); the ease and the held-back case
+  on the Mac, unseen.
+- That `onGeometryChange` reports the mark's first reading as well as its changes (a status-bar tap to the top while
+  `later`, the mark made again by the lazy stack already on screen). If it reported only changes, a late Top Songs could
+  stay held back until the mark next crosses.
+- `withAnimation` around the model's change easing the LazyVStack's insertion as AboutEasing eases About - read from
+  AboutEasing's working, not seen for Top Songs.
+
+### The gate (the builder's worktree, 10 Dec)
+
+On the commit's tree (notes aside), free disk 5.9 GiB before the swift test and 4.6 GiB at its least seen:
+
+- `swift test` (DeadwaxKit, through build-locked.sh, its own scratch path): "Test run with 2967 tests in 292 suites
+  passed" (2966 at ede43fd3, plus topSongsIsInWithThePageOrPutInByIt; LastfmPageTests six for six), "Test run with
+  170 tests in 21 suites passed … with 6 known issues" (StreamingATaggedCopyTests' own, as before) and "Test run with
+  12 tests in 1 suite passed"; the EQ's no-unit line "0 of the 1,000 silent, the first none, the last none".
+- Two unsigned builds as ios.yml's macos job, each its own derived data: iOS Release (generic/platform=iOS) and Mac
+  Catalyst Release (arm64) - each BUILD SUCCEEDED, its one warning appintentsmetadataprocessor's "Metadata extraction
+  skipped".
+- ios/scripts/check_project.py: ok. pyflakes over src and tests: clean.
+- The full pytest from the worktree's src: 7272 passed, 1 skipped. (Its first run found test_ios_palette's top-inset
+  pin - see "Pins moved" - moved, and run again.)
+- Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
+- The twelve mutations above, each caught and its file put back to its sha.

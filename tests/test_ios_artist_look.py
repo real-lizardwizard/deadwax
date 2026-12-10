@@ -161,9 +161,9 @@ def test_the_phones_page_runs_top_to_foot_as_drawn():
     order = [phone.index(part) for part in (
         "phoneHero(managing, lastfm: lastfm, factsRoom: factsAsked || factsRoomFor == taskKey)",
         "plays(rows: mine, online: online, personal: personal)",
-        "if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }", "strip(managing, offered, online: online)",
+        "if !top.isEmpty && topIn { topSongs(top) }", "strip(managing, offered, online: online)",
         "albumsList(shown, choice: choice, albums: albums, online: online, personal: personal)",
-        "if !top.isEmpty && arrival.place != .inPlace { topSongs(top) }", "if let foot = lastfm.foot { lastfmFoot(foot) }")]
+        "if let foot = lastfm.foot { lastfmFoot(foot) }")]
     assert order == sorted(order), order
     # the top: who they are on MusicBrainz under the name, for everyone now - their facts asked whoever looks
     hero = body(view, "private func phoneHero(")
@@ -394,9 +394,9 @@ def test_the_macs_band_toolbar_and_status():
     # test_an_order_out_of_sight_is_named_after_the_status_bars_own_items)
     assert (".macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + "
             "unseenOrder))") in mac
-    # the page's order under the band: Top Songs (in place), the discography, Top Songs (late), Most played
+    # the page's order under the band: (T1) Top Songs in its one place, the discography, Most played
     page = body(mac, "@ViewBuilder private var page: some View {")
-    order = [page.index(part) for part in ("== .inPlace { topSongs }", "discography", "!= .inPlace { topSongs }",
+    order = [page.index(part) for part in ("if !desk.top.isEmpty { topSongs }", "discography",
                                            "if !desk.mostPlayed.isEmpty { mostPlayed }")]
     assert order == sorted(order)
 

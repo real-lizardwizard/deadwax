@@ -99,7 +99,7 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
     view = code(ARTIST)
     page = body(view, "var body: some View {")
     in_order(page, "phoneHero(managing,", "plays(rows: mine, online: online, personal: personal)",
-             "AboutSection(slot: about)", "if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }",
+             "AboutSection(slot: about)", "if !top.isEmpty && topIn { topSongs(top) }",
              "albumsList(shown,", "if similar.shows { similarArtists(similar) }", "if let foot = lastfm.foot {")
     #? (A4a) the page's own search's box between them, its results in place of About and all under it while it holds
     #? words - Play and Shuffle folded away with the top while it is up. (A4a's fix round) Play, Shuffle and the box

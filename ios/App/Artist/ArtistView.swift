@@ -41,10 +41,12 @@ import SwiftUI
 /// a list of the 10 most popular songs for the artist page?"): with deadwax's Last.fm on, "2.3M listeners" under their
 /// name - its line kept from the first frame, so Play never moves as it fills - and Top Songs (TopSongsSection) between
 /// Play and the albums: its first five, See All for the ten, "From Last.fm" under them. Asked once their own answer is in
-/// hand (ArtistPageModel.askLastfm), everything below Play waits for it `LastfmPage.waitMs` at most, with no spinner; an
-/// answer later than that puts Top Songs after the albums for the page's life (LastfmPage.placeOf); the session's answer
-/// draws at once, in place. With Last.fm off or refused nothing of it is drawn - and for whoever runs deadwax the page's
-/// foot says so, with Server settings to open its Connections.
+/// hand (ArtistPageModel.askLastfm), everything below Play waits for it `LastfmPage.waitMs` at most, with no spinner;
+/// the session's answer draws at once. (T1, 10 Dec - notes/ios.md "Top Songs keeps its place (9 Dec)") One place, under
+/// About, for the page's life: an answer later than the wait goes in there too, eased, once its place is on screen -
+/// never while it is above the top the reader sees, so the rows being read never move (LastfmPage.entry,
+/// TopSongsEasing). With Last.fm off or refused nothing of it is drawn - and for whoever runs deadwax the page's foot
+/// says so, with Server settings to open its Connections.
 ///
 /// LAST.FM (slice A2 - lastfm.md 3.3, 3.4; notes/ios.md "Last.fm, slice A2"): with Last.fm on, the Albums heading's
 /// order menu - "Newest first" or "Most played", chosen per device (ArtistsModel.albumOrder), Most played offered only
@@ -66,7 +68,7 @@ import SwiftUI
 /// THE REDESIGN (slice R6 - notes/ios.md "The redesign, slice R6: an artist"; iArtist.dc.html, Artist.dc.html): on the
 /// phone flat, as iArtist draws it - the top as R1c drew it (the round picture beside the name) with who they are on
 /// MusicBrainz under the name ("Group · Sydney · since 1973", MBArtistPage.factsLine) and the listeners; Play and
-/// Shuffle, the album page's pair (AlbumPlayPair); Top Songs where A1 puts it; the strip (PhoneStrip): Studio only and
+/// Shuffle, the album page's pair (AlbumPlayPair); Top Songs under About; the strip (PhoneStrip): Studio only and
 /// Everything once their discography is asked, then the managers' Artist images… and Move albums… - each by its
 /// permission, as the ••• offered them (ArtistManage.offered); the Albums heading with its count ("16 · 6 yours",
 /// ArtistPageFacts.heading), and the rows on their hairlines, Get on an album nobody holds. The bar's ••• keeps Which
@@ -106,6 +108,9 @@ struct ArtistView<Desk: View>: View {
     @State private var factsRoomFor: String?
     /// (About at the top) About's place as drawn - `aboutNow`, each change after the first eased (AboutEasing).
     @State private var aboutShown: AboutBlock.Slot?
+    /// (T1) Top Songs' place is above the top the reader sees (TopSongsMark): the scroll view's own inset, the bar's.
+    @State private var topAbove = false
+    @State private var barInset: Double = 0
     /// (A4a) The page's own search - kept for the session by the artist's id - and whether its box has the cursor.
     @State private var find: ArtistFindModel
     @FocusState private var findFocused: Bool
@@ -203,6 +208,7 @@ struct ArtistView<Desk: View>: View {
                                       reserved: model.lineKept(page: taskKey))
         let kept = artists.keptLastfm(route.id)
         let arrival = model.arrival(page: taskKey, state: server.access.lastfm, online: online, kept: kept)
+        let topIn = model.topIn(page: taskKey)
         let factsAsked = ArtistPageFacts.holdsFacts(mbid: mbid, online: online, facts: model.facts)
         // (Last.fm, slice A2) the albums in the order the menu has drawn, its menu, and Similar Artists
         let order = albumOrder(lastfm, kept: kept)
@@ -220,8 +226,8 @@ struct ArtistView<Desk: View>: View {
         Group {
             if let desk, Platform.mac {
                 desk(artistDesk(rows: rows, shown: shown, choice: choice, similar: similar, albums: albums, mine: mine,
-                                managing: managing, offered: offered, lastfm: lastfm, arrival: arrival, online: online,
-                                personal: personal, about: about))
+                                managing: managing, offered: offered, lastfm: lastfm, arrival: arrival, topIn: topIn,
+                                online: online, personal: personal, about: about))
             } else {
                 ScrollViewReader { (proxy: ScrollViewProxy) in
                 ScrollView {
@@ -258,12 +264,12 @@ struct ArtistView<Desk: View>: View {
                             AboutSection(slot: about)
                             if !arrival.holding {
                                 let top = lastfm.topSongs ? topRows(mine, online: online) : []
-                                if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }
+                                // (T1) Top Songs' one place
+                                TopSongsMark(top: barInset) { (above: Bool) -> Void in topAbove = above }
+                                if !top.isEmpty && topIn { topSongs(top) }
                                 strip(managing, offered, online: online)
                                 albumsList(shown, choice: choice, albums: albums, online: online, personal: personal)
-                                // an answer that came once the albums were drawn: after them, for the page's life
-                                if !top.isEmpty && arrival.place != .inPlace { topSongs(top) }
-                                // (A2) Similar Artists, under the albums (and a late Top Songs)
+                                // (A2) Similar Artists, under the albums
                                 if similar.shows { similarArtists(similar) }
                             }
                             if let foot = lastfm.foot { lastfmFoot(foot) }
@@ -272,6 +278,10 @@ struct ArtistView<Desk: View>: View {
                     .padding(.horizontal, ArtistDrawn.edge)
                     .padding(.bottom, 24)
                 }
+                // (T1) the top the reader sees: the scroll view's own inset, under the bar
+                .onGeometryChange(for: Double.self) { (view: GeometryProxy) -> Double in
+                    Double(view.safeAreaInsets.top)
+                } action: { (now: Double) -> Void in barInset = now }
                 // (A4a) the top folding away: the box under the bar
                 .onChange(of: finding) { (_: Bool, now: Bool) -> Void in
                     if now { proxy.scrollTo(ArtistFindAnchor.box, anchor: .top) }
@@ -285,6 +295,9 @@ struct ArtistView<Desk: View>: View {
         }
         // (About at the top) About's place drawn eased as it changes - the room closing, the words fading in
         .modifier(AboutEasing(now: aboutNow, shown: $aboutShown))
+        // (T1) a late answer's Top Songs put in as Core's LastfmPage.entry says
+        .modifier(TopSongsEasing(late: !arrival.holding && lastfm.topSongs && !topIn, searching: find.searching,
+                                 above: topAbove) { model.topSongsIn(page: taskKey) })
         .navigationTitle(model.name)
         .navigationBarTitleDisplayMode(.inline)
         // (27 Nov - notes/ios.md "No circles in the bars (27 Nov)") with no glass behind its items on iOS 26 and later
@@ -929,7 +942,7 @@ struct ArtistView<Desk: View>: View {
     private func artistDesk(rows: [ArtistJoin.Row], shown: AlbumPlays.Shown, choice: AlbumOrderChoice,
                             similar: SimilarShown, albums: [Album], mine: [ArtistPage.Row], managing: ArtistManaged,
                             offered: ArtistManage.Offered, lastfm: LastfmPage.Shown, arrival: LastfmPage.Arrival,
-                            online: Bool, personal: Bool, about: AboutBlock.Slot) -> ArtistDesk {
+                            topIn: Bool, online: Bool, personal: Bool, about: AboutBlock.Slot) -> ArtistDesk {
         let order = ArtistPage.playOrder(mine)
         let offlineAlbums = online ? [] : offlinePlayable(order)
         let theirs = online ? model.discography : nil
@@ -939,7 +952,8 @@ struct ArtistView<Desk: View>: View {
             theirs: theirs, holding: !ArtistJoin.drawsTheirs(online: online, indexKnown: search.ownedIndex != nil,
                                                               waited: ownedWaited),
             lastfm: lastfm, arrival: arrival,
-            top: lastfm.topSongs && !arrival.holding ? topRows(mine, online: online) : [], similar: similar,
+            top: lastfm.topSongs && !arrival.holding && topIn ? topRows(mine, online: online) : [],
+            placeAbove: { (above: Bool) -> Void in topAbove = above }, similar: similar,
             about: about,
             mostPlayed: mostPlayed(mine, online: online),
             songs: albums.reduce(0) { (count: Int, album: Album) -> Int in count + max(album.songCount ?? 0, 0) },
@@ -1047,10 +1061,11 @@ struct ArtistDesk {
     /// whether its rows wait a moment for the library.
     let theirs: MBArtistModel?
     let holding: Bool
-    /// What of Last.fm's is drawn, whether it is still waited for and where Top Songs goes - and its rows.
+    /// What of Last.fm's is drawn, whether it is still waited for - and its rows, (T1) once in, and its place read.
     let lastfm: LastfmPage.Shown
     let arrival: LastfmPage.Arrival
     let top: [TopSongs.Row]
+    let placeAbove: (Bool) -> Void
     /// (A2) Similar Artists: whether it is listed, its tiles and whether they are drawn.
     let similar: SimilarShown
     /// (A4) About for the page - (About at the top) what its place holds, as the page draws it: its words, the room

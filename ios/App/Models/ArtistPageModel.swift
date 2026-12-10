@@ -24,8 +24,9 @@ import Observation
 /// And (Last.fm, slice A1 - deadwax-plans/lastfm.md 3.1-3.3, notes/ios.md "Last.fm, slice A1") their Last.fm answer:
 /// the session's kept one (ArtistsModel, beside their own) drawn at once, else asked once their own answer is in hand,
 /// under the page and artist and who they are (`askLastfm`); what lies below Play waiting for it `LastfmPage.waitMs` at
-/// most (`arrival`), Top Songs going where Core's LastfmPage.placeOf puts it; and its rows met with the albums' songs
-/// (`topRows`). A top song you don't have opens its album through `opener`.
+/// most (`arrival`), Top Songs in with the page or, for a later answer, put in by the page (`topIn`, `topSongsIn`:
+/// Core's LastfmVisit and LastfmPage.entry); and its rows met with the albums' songs (`topRows`). A top song you don't
+/// have opens its album through `opener`.
 ///
 /// And (Last.fm, slice A2 - lastfm.md 3.3) the albums' Most played order: the albums by plays the visit orders by, judged
 /// once as the albums are first drawn - the arrival's LastfmVisit, Core's, driven event by event (the session's answer
@@ -72,8 +73,8 @@ final class ArtistPageModel {
     /// (Last.fm, slice A1) Last.fm's answer for the artist - the session's kept one at once, then deadwax's; nil before
     /// either.
     private(set) var lastfm: LastfmArtist?
-    /// What lies below Play waiting for it, where Top Songs went, and (A2) the albums the visit orders by - for one page
-    /// and artist (`page`, the view's taskKey).
+    /// What lies below Play waiting for it, (T1) whether Top Songs is in, and (A2) the albums the visit orders by - for
+    /// one page and artist (`page`, the view's taskKey).
     private(set) var arrival: LastfmArrival?
     /// A top song you don't have, opening its album.
     let opener = TopSongOpener()
@@ -315,8 +316,12 @@ final class ArtistPageModel {
 
     private static func firstArrival(state: LastfmState, online: Bool,
                                      kept: LastfmPage.Kept.Entry?) -> LastfmPage.Arrival {
-        LastfmPage.Arrival(state: state, online: online, kept: kept.map { LastfmPage.present($0.held.answer) })
+        LastfmPage.Arrival(state: state, online: online, kept: kept != nil)
     }
+
+    /// (T1) Top Songs in for the page and artist (LastfmVisit.topIn, kept with its arrival) - and a late one put in.
+    func topIn(page: String) -> Bool { arrival?.page == page && arrival?.visit.topIn == true }
+    func topSongsIn(page: String) { if arrival?.page == page { arrival?.visit.goIn() } }
 
     /// A page and artist begun (once): the session's answer drawn, the arrival as its first frame drew it.
     private func beginLastfm(page: String, state: LastfmState, online: Bool, artists: ArtistsModel) {

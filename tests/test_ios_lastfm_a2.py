@@ -408,8 +408,7 @@ def test_see_all_pushes_the_grid_past_four():
 def test_similar_artists_sits_under_the_albums_on_both():
     view = flat(phone_look.bare(source(VIEW)))
     held = body(body(view, "var body: some View {"), "if !arrival.holding {")
-    order = [held.index(part) for part in ("albumsList(shown,", "if !top.isEmpty && arrival.place != .inPlace { topSongs(top) }",
-                                           "if similar.shows { similarArtists(similar) }")]
+    order = [held.index(part) for part in ("albumsList(shown,", "if similar.shows { similarArtists(similar) }")]
     assert order == sorted(order) and held.rstrip().endswith("if similar.shows { similarArtists(similar) } }")
     mac = code(MAC_PAGE)
     held = body(body(mac, "@ViewBuilder private var page: some View {"), "if !desk.arrival.holding {")

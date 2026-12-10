@@ -237,7 +237,7 @@ import Testing
                                           topAlbums: [album("Currents", 900)])
 
     static func waiting() -> LastfmVisit {
-        LastfmVisit(arrival: LastfmPage.Arrival(state: .on, online: true, kept: nil), answer: nil)
+        LastfmVisit(arrival: LastfmPage.Arrival(state: .on, online: true, kept: false), answer: nil)
     }
 
     @Test func anAnswerInsideTheWaitOrdersTheAlbums() {
@@ -245,8 +245,8 @@ import Testing
         #expect(visit.arrival.holding && !visit.albums.judged)
         visit.asking(pulled: false)
         visit.answered(Self.withAlbums)
-        // placed in place (A1's), then judged by it
-        #expect(visit.arrival.released && visit.arrival.place == .inPlace)
+        // (T1) Top Songs in with the page, then the albums judged by it
+        #expect(visit.arrival.released && visit.topIn)
         #expect(visit.albums.albums == Self.withAlbums.topAlbums)
         // the wait running out after it changes nothing
         visit.waited(Self.otherAlbums)
@@ -259,9 +259,11 @@ import Testing
         visit.waited(nil)
         #expect(visit.arrival.released && visit.albums.judged && visit.albums.albums == nil)
         visit.answered(Self.withAlbums)
-        // placed after the albums (A1's), and the albums not moved
-        #expect(visit.arrival.place == .afterAlbums)
+        // (T1) late: Top Songs not in with the page - the page's to put in (LastfmPage.entry) - and the albums not moved
+        #expect(!visit.topIn)
         #expect(visit.albums.albums == nil)
+        visit.goIn()
+        #expect(visit.topIn && visit.albums.albums == nil)
         // offered, so Most played can be chosen - then ordered at once
         #expect(visit.albums.offers(Self.withAlbums))
         visit.chose(Self.withAlbums)
@@ -291,6 +293,7 @@ import Testing
     @Test func aKeptAnswerOrNoAskDrawsTheAlbumsAtOnce() {
         // the session's answer: nothing waits, the albums drawn by it as the visit begins
         let kept = LastfmVisit(arrival: LastfmPage.Arrival(state: .on, online: true, kept: true), answer: Self.withAlbums)
+        #expect(kept.topIn)
         #expect(kept.arrival.released && kept.albums.judged && kept.albums.albums == Self.withAlbums.topAlbums)
         // waiting: nothing judged as it begins
         #expect(!Self.waiting().albums.judged)
@@ -301,6 +304,41 @@ import Testing
         var none = Self.waiting()
         none.unasked(nil)
         #expect(none.albums.judged && none.albums.albums == nil)
+    }
+
+    /// (T1) Top Songs is in with the page only as the page is drawn; after that only the page puts it in - and once in,
+    /// nothing takes it out.
+    @Test func topSongsIsInWithThePageOrPutInByIt() {
+        let none = LastfmArtist(topSongs: [])
+        // the wait over with songs in hand, or no ask to be made with songs in hand: in with the page
+        var waited = Self.waiting()
+        waited.waited(Self.withAlbums)
+        #expect(waited.topIn)
+        var unasked = Self.waiting()
+        unasked.unasked(Self.withAlbums)
+        #expect(unasked.topIn)
+        // the session's answer with none, or an answer inside the wait with none: not in
+        #expect(!LastfmVisit(arrival: LastfmPage.Arrival(state: .on, online: true, kept: true), answer: none).topIn)
+        var empty = Self.waiting()
+        empty.answered(none)
+        #expect(!empty.topIn)
+        // songs after the page was drawn (a pull's): late, not in until the page puts them in
+        empty.asking(pulled: true)
+        empty.answered(Self.withAlbums)
+        #expect(!empty.topIn)
+        empty.goIn()
+        // in, it stays: a later answer with none, the wait running out, another pull
+        empty.answered(none)
+        empty.waited(none)
+        empty.asking(pulled: true)
+        empty.unasked(nil)
+        #expect(empty.topIn)
+        // an answer after the release never puts it in by itself, whatever it holds
+        var late = Self.waiting()
+        late.waited(nil)
+        late.answered(Self.otherAlbums)
+        late.unasked(Self.otherAlbums)
+        #expect(!late.topIn)
     }
 
     /// (A2's review, finding 6) The answer asked by name has its albums; the one asked by MusicBrainz id after it lost

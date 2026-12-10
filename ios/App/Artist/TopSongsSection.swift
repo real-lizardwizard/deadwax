@@ -303,3 +303,41 @@ private struct NoteCover: View {
         }
     }
 }
+
+/// (T1, 10 Dec - notes/ios.md "Top Songs keeps its place (9 Dec)") Top Songs' place on both devices' artist page: a
+/// mark of no size, read in the scroll view's space as a Bool - above `top`, the top the reader sees - so the page is
+/// drawn again only as it crosses; unmade by the lazy stack, its last reading stands. Never its appearing: a lazy stack
+/// makes what is just below the screen too.
+struct TopSongsMark: View {
+    let top: Double
+    let above: (Bool) -> Void
+
+    var body: some View {
+        Color.clear
+            .frame(height: 0)
+            .onGeometryChange(for: Bool.self) { [top] (mark: GeometryProxy) -> Bool in
+                Double(mark.frame(in: .scrollView).minY) < top
+            } action: { (now: Bool) -> Void in above(now) }
+    }
+}
+
+/// (T1) A late answer's Top Songs put in (`goIn`) as LastfmPage.entry says - eased over About's settle (at once with
+/// Reduce Motion), or at once under the search's results; while its place is above the screen, not yet.
+struct TopSongsEasing: ViewModifier {
+    let late: Bool
+    let searching: Bool
+    let above: Bool
+    let goIn: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.onChange(of: [late, searching, above], initial: true) { (_: [Bool], now: [Bool]) -> Void in
+            switch LastfmPage.entry(late: now[0], searching: now[1], above: now[2]) {
+            case .withPage, .later: break
+            case .unseen: goIn()
+            case .eased: withAnimation(reduceMotion ? nil : AboutDrawn.settle) { goIn() }
+            }
+        }
+    }
+}
