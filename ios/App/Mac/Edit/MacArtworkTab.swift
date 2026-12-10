@@ -26,9 +26,10 @@ struct MacArtworkTab: View {
     /// Main.dc.html: the cover and the disc at 150.
     private static let side: CGFloat = 150
 
-    /// (P3a) Choose a Picture…'s Open panel, and a picture held over the cover (its accent edge).
+    /// (P3a) Choose a Picture…'s Open panel, and a picture held over the cover: lit only when the drop would be taken.
     @State private var files = false
     @State private var over = false
+    private var lit: Bool { over && model.canChoosePicture }
 
     var body: some View {
         Group {
@@ -124,13 +125,13 @@ struct MacArtworkTab: View {
             Rectangle().fill(DWPalette.card)
                 .frame(width: Self.side, height: Self.side)
                 .clipShape(DWCorners.coverShape)
-                .overlay(DWCorners.coverShape.strokeBorder(over ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1))
+                .overlay(DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
         } else {
             FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 360)
                 .frame(width: Self.side, height: Self.side)
                 .clipShape(DWCorners.coverShape)
-                .overlay(DWCorners.coverShape.strokeBorder(over ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1))
+                .overlay(DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1))
                 .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
                                album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
         }

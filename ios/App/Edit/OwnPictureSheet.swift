@@ -94,11 +94,12 @@ private struct OwnPictureQuestion: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text((asked.replaces ? OwnPicture.Words.replaceTitle : OwnPicture.Words.useTitle).titled)
-                    .font(Platform.mac ? Typeface.Mac.text(.h3) : Typeface.headline)
+                    .font(Platform.mac ? Typeface.Look.text(.field).weight(.semibold) : Typeface.headline)
                 HStack(alignment: .top, spacing: 14) {
                     if asked.replaces {
                         column(OwnPicture.Words.coverNow, size: nowSize) {
                             FolderCover(path: asked.path, mtime: model.album?.artMtime ?? 0, hasArt: true, pixels: 360)
+                                .frame(width: Self.side, height: Self.side).clipShape(DWCorners.coverShape)
                         }
                     }
                     column(OwnPicture.Words.yourPicture,
@@ -107,6 +108,7 @@ private struct OwnPictureQuestion: View {
                             Rectangle().fill(Palette.coverEmpty)
                             if let mine { Image(uiImage: mine).resizable().scaledToFill() }
                         }
+                        .frame(width: Self.side, height: Self.side).clipShape(DWCorners.coverShape)
                     }
                 }
                 Text(OwnPicture.Words.body(ready.kind, replaces: asked.replaces))
@@ -134,7 +136,7 @@ private struct OwnPictureQuestion: View {
                     .disabled(sending || model.pictureRefused != nil || !model.canGet)
                 }
             }
-            .font(Platform.mac ? Typeface.Mac.text(.base) : Typeface.Phone.text(.small))
+            .font(Platform.mac ? Typeface.Look.text(.field) : Typeface.Phone.text(.small))
             .foregroundStyle(DWPalette.text)
             .padding(20)
         }
@@ -160,14 +162,12 @@ private struct OwnPictureQuestion: View {
     private func column(_ title: String, size: String?, @ViewBuilder picture: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.titled)
-                .font(Platform.mac ? Typeface.Mac.text(.small) : Typeface.Phone.text(.extraSmall))
+                .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.extraSmall))
                 .foregroundStyle(DWPalette.t2)
             picture()
-                .frame(width: Self.side, height: Self.side)
-                .clipShape(DWCorners.coverShape)
                 .accessibilityHidden(true)
             Text(size ?? " ")
-                .font(Platform.mac ? Typeface.Mac.mono(.label) : Typeface.Phone.mono(.extraSmall))
+                .font(Platform.mac ? Typeface.Look.mono(.chip) : Typeface.Phone.mono(.extraSmall))
                 .foregroundStyle(DWPalette.t3)
         }
     }

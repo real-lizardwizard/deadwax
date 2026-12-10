@@ -39931,8 +39931,8 @@ in that one file), so Linux builds Core without it and ios.yml's ubuntu job runs
   only in `prepare` after `sendable` passed; the App sends only `asked.ready.bytes` - the one `uploadCover(` in the
   App (pinned).
 - **What counts as a place** (the walks, fail closed - a walk that can't finish counts):
-  - a JPEG, up to its picture data: APP1's EXIF (IFD0's GPS pointer 0x8825; its orientation 0x0112, either byte
-    order), APP1's XMP and a PNG's tEXt and iTXt for the words GPS, Location, City, State, Country; a PNG's eXIf as a
+  - a JPEG, to its end since the fix round (below - until then up to its picture data): APP1's EXIF (IFD0's GPS
+    pointer 0x8825; its orientation 0x0112, either byte order), APP1's XMP and a PNG's tEXt and iTXt for the words GPS, Location, City, State, Country; a PNG's eXIf as a
     JPEG's EXIF; a zTXt, a compressed iTXt and a raw profile (`Raw profile type …`, ImageMagick's EXIF or IPTC in hex)
     because they can't be read here;
   - **IPTC, in APP13 alone** (the review's question, answered): record 2's seven datasets naming a place - 2:26 and
@@ -40096,3 +40096,126 @@ worktree, so its own src):
 - Every sim on Node 22.23.4 with a scratch TMPDIR: 100 run, 0 failed (ui/node_modules a link to the main checkout's,
   removed after); the five that read the guides (debug, discs, player, settings, vocabulary) again after the last
   docs edit: all ok.
+
+### The fix round (App Design's review, 10 Dec)
+
+App Design set the stop at 715 for it; one commit on top of 1c265d19, none amended.
+
+**1. The JPEG walk goes to the picture's end.** It stopped at the first SOS, so anything after the first scan was
+never read: a progressive JPEG's later segments, and every byte after the picture's EOI - where an iPhone's own JPEG
+keeps its gain map (MPF's second picture), a motion photo its video, a Samsung phone its trailer. Now:
+
+- **Scan by scan**: after each SOS the walk steps over the scan's data to the next marker - `FF 00` (a stuffed byte)
+  and `FF D0`-`FF D7` (a restart) are the data's own - and goes on through what follows (a progressive JPEG's DHT, DQT
+  and DRI between its scans) to EOI. It was chosen over the other way App Design offered (a macOS test that the first
+  `FF D9` is the real end on an ImageIO progressive JPEG): the first `FF D9` can sit inside a thumbnail in EXIF, and
+  the walk already reads every segment's length, so going on costs a few lines.
+- **After EOI, anything but zeros is a place.** Zero padding is no place (pinned); a byte of anything else is,
+  whatever it is - a second JPEG, `ftyp…`, a trailer with a place word. The walk doesn't try to read what's there.
+- **A place's words in any APPn, APP1 to APP15**, an APP2 `ICC_PROFILE` aside (a profile's own text is no place):
+  APP11's C2PA/JUMBF, APP13's XMP (Photoshop's resource 0x0424, which the IPTC rule never looked at), anything a
+  maker puts in APP3-APP15. APP1's EXIF is still read by its tags and APP13's IPTC by its seven datasets, as before.
+- **The words in any case**: DJI writes `drone-dji:GpsLatitude`. The compare is `$0 | 0x20 == $1 | 0x20`, which
+  folds letters alone (every byte of the five words is a letter).
+
+**What ImageIO's strip does with bytes after the end** (asked for, seen on macOS 27.2.1): it keeps them.
+`CGImageDestinationCopyImageSource` copies the trailer byte for byte after the picture - a whole second JPEG
+appended, and 35 bytes of `ftypmp42…` alike (pinned: `stripped.suffix(after.count) == after`). So the strip still
+trips the walk, and the picture is **drawn again** - pinned as `ready.bytes == OwnPicture.drawn(source, from:
+.jpeg)`. Before this round the same picture would have been sent as chosen, trailer and all. A real iPhone JPEG with a
+gain map in MPF isn't in the tests (none is made here); it is the same case to the walk, and
+whether ImageIO's strip keeps a real MPF's second picture isn't known - either way the walk sends no picture with one.
+
+**2. docs/troubleshooting.md** (main's file, changed on ios's side): the cover-upload entry gained the three refusals
+the apps say before sending (location, unreadable, photo library), each with what to do; its HEIC bullet says the apps
+convert a HEIC themselves; and a bullet for a dropped connection behind a proxy with no `client_max_body_size`
+("can", not seen).
+
+**3. The nits:**
+
+- docs/ios.md's "sent exactly as it is" now says when: a JPEG or a PNG with one picture in it, nothing after it, not
+  marked as turned and no location - and that an iPhone's own JPEG often carries a gain map, so it's stripped or drawn
+  again rather than sent as chosen. "Each says what went wrong … with Try Again" is the Gets'; the picture says a
+  refusal in its question, with no Try Again.
+- MacArtworkTab: the accent edge only when the drop would be taken, `lit: over && model.canChoosePicture` - while a
+  picture is made ready or a Get runs, the edge stays as it is (check 1115 says so).
+- EditAlbumModel: a picture made ready for a folder no longer shown (`choose`, after the detached prepare), or asked
+  about once the folder has moved (`sendPicture`'s first guard), was dropped without a word - the question left up
+  with a Replace that did nothing. Both now call `elsewhere()`: the question put down and "The album's folder changed,
+  so that picture wasn't used - choose it again." under the shown album's button, read out.
+- tests/test_ios_own_picture.py `test_the_apps_limits_are_the_servers`: `OwnPicture.mostBytes`, `Words.tooLarge` and
+  `Words.notAPicture` against src/routes/library.py's `COVER_UPLOAD_MAX_BYTES` and `COVER_UPLOAD_TOO_LARGE` and
+  src/retag.py's `NOT_A_PICTURE` (each sentence-cased with its full stop).
+- The ImageIO tests: the HEIC is checked to carry GPS before it's converted; the IPTC city and the EXIF cut short are
+  each `stripped(source)`'s bytes (stripped, not drawn again); the test picture has a blue block at its top left, and
+  the turned JPEG's is found at the top right once upright (orientation 6, a quarter turn clockwise; 8 would put it
+  bottom left, 3 bottom right) - `blue(_:_:_:)` reads a pixel, the stored picture checked first so the reading is
+  proved too.
+
+**4. The four the coordinator's full gate found** (all OwnPictureSheet.swift's, from 1c265d19 - files the P3a gate
+hadn't run): test_ios_mac_reach's two (`Typeface.Mac` named from a file both devices draw), test_ios_phone_look's
+drawn-nowhere-yet (the phone's type and the look's pieces outside a slice's file - its first assertion hid its second,
+DWButtonStyle, DWCorners and DWPalette) and test_ios_square_mac's cover shape (`DWCorners.coverShape` on `column()`'s
+`picture()`, no cover's chain). App Design ruled (a), the house's way for a new page drawn in the look:
+
+- **`P3A_PAGES = {"Edit/OwnPictureSheet.swift"}`** in test_ios_phone_look.py, listed as every slice's pages are
+  (A2_PAGES, RANDOM_PULL_PAGES, A4a's ARTIST_FIND_PAGES) - a new page, not a pin moved;
+  test_ios_own_picture.py `test_the_question_is_drawn_in_the_look_on_both_devices` holds what it draws.
+- **The Mac's type through the look's roles**, as SheetLook's: the words `Typeface.Look.text(.field)` (13, as before),
+  the columns' titles `.smallButton` (12), the sizes `mono(.chip)` (11.5) - and the title `.field` semibold, 13 where
+  it was 18: no role is 18, and the Mac's sheets share one title (SheetLook.title's). The phone's type is as it was.
+- **Each cover's corner in its own chain**: the cover now's on FolderCover's (a cover view), your picture's on its
+  frame - a `COVER_FRAMES` entry in test_ios_square_mac.py, as MacTagsTab's embedded picture has (677f1d3e) -
+  `column()` no longer clips. No line more: 712 still.
+
+**Tests added**: `aJPEGIsWalkedScanByScanToItsEnd` (pure: a progressive shape - two scans, a DHT between, `FF 00`, a
+restart and "GPS" in the data - clean; an APP11 after the first scan; a byte after a progressive's end; zeros after
+the end no place; a trailer with a place; any trailer; MPF's index alone no place, with a second picture after the end
+a place; C2PA's APP11, an APP13's XMP, an APP15; DJI's case; an ICC profile's word no place);
+`aCleanJPEGBaselineOrProgressiveIsSentByteForByte` (macOS: ImageIO's baseline and progressive - JFIF's IsProgressive
+read back, more than one SOS - each `.asIs`, the very bytes sent); `aJPEGWithBytesAfterItsEndIsNeverSentAsChosen`
+(macOS: above). The line that pinned "a place after the picture's data is past the walk's end" is turned round.
+
+**Size**: +694 / -18 = **712** (stop 715): OwnPicture.swift +11 (the walk +5, the case-blind compare, `elsewhere`'s
+words), EditAlbumModel +9, MacArtworkTab +2.
+
+**Mutations** (the same script):
+
+All seventeen caught - Core's by swift test filtered to OwnPicture, the App's and the limits by the Python pins:
+
+| mutation | where | caught by |
+| --- | --- | --- |
+| a trailer kept (nothing after EOI read) | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd`, `aJPEGWithBytesAfterItsEndIsNeverSentAsChosen` |
+| APP11 skipped | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd` |
+| MPF missed (a second JPEG after the end let through) | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd`, `aJPEGWithBytesAfterItsEndIsNeverSentAsChosen` |
+| the walk stops at the first SOS (progressive) | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd`, `aJPEGWithBytesAfterItsEndIsNeverSentAsChosen` |
+| FF 00 in a scan read as a marker | OwnPicture | `aCleanJPEGBaselineOrProgressiveIsSentByteForByte`, `aHEICIsSentAsCoverJPGWithNoLocation`, `aJPEGIsWalkedScanByScanToItsEnd`, `aJPEGWithBytesAfterItsEndIsNeverSentAsChosen`, `aLocatedJPEGIsStrippedItsProfileAndSizeKept`, `aPlaceInIPTCOrAnEXIFTheWalkCantReadIsStrippedThenSent` |
+| a restart in a scan read as a marker | OwnPicture | `aCleanJPEGBaselineOrProgressiveIsSentByteForByte`, `aHEICIsSentAsCoverJPGWithNoLocation`, `aJPEGIsWalkedScanByScanToItsEnd`, `aJPEGWithBytesAfterItsEndIsNeverSentAsChosen`, `aLocatedJPEGIsStrippedItsProfileAndSizeKept`, `aPlaceInIPTCOrAnEXIFTheWalkCantReadIsStrippedThenSent` |
+| zeros after the end count | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd`, `onlyAPictureDeadwaxTakesWithNoPlaceAndNoLargerThan25MBIsSent` |
+| an ICC profile read for words | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd` |
+| words matched in one case | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd` |
+| APPn words stop before APP13 | OwnPicture | `aJPEGIsWalkedScanByScanToItsEnd` |
+| choose: a moved folder dropped without a word | EditAlbumModel | `test_the_send_is_a_write_as_a_get_is` |
+| sendPicture: a moved folder leaves Replace doing nothing | EditAlbumModel | `test_the_send_is_a_write_as_a_get_is` |
+| elsewhere() leaves the question up | EditAlbumModel | `test_the_send_is_a_write_as_a_get_is` |
+| the Mac's edge lit when the drop wouldn't be taken | MacArtworkTab | `test_a_picture_comes_from_the_phones_menu_the_open_panel_or_the_macs_drop` |
+| the app's limit off the server's (26 MB) | OwnPicture | `test_the_apps_limits_are_the_servers` |
+| notAPicture's words off the server's | OwnPicture | `test_the_apps_limits_are_the_servers` |
+| a strip never kept (always drawn again) | OwnPicturePreparing | `aLocatedJPEGIsStrippedItsProfileAndSizeKept`, `aPlaceInIPTCOrAnEXIFTheWalkCantReadIsStrippedThenSent` |
+
+**Not verified**: a real iPhone HDR JPEG (MPF and its gain map), a Samsung or Pixel motion photo, a DJI file and a
+C2PA-signed picture - each made by hand in the pure tests, not taken from a device; the Mac's edge staying dark while
+a Get runs; `elsewhere()` on a device (a folder renamed while a picture is asked about is hard to arrange by hand).
+
+**The gate (10 Dec)**: from the p3a worktree on 1c265d19 with the round's changes, the sheet's included.
+
+- swift test (through build-locked.sh, its own scratch path): `Test run with 2990 tests in 295 suites passed` (2987
+  and the three new), `Test run with 170 tests in 21 suites passed … with 6 known issues` (DamagedCopyTests' own), `Test
+  run with 12 tests in 1 suite passed`.
+- xcodebuild, unsigned, each with its own derived data: iOS Debug and Mac Catalyst Release arm64 `** BUILD
+  SUCCEEDED **`, one warning each (appintentsmetadataprocessor's, as before).
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- pytest `-k "ios or cover_upload"` (every test_ios_* and test_cover_upload): 1832 passed, 1 skipped. Before the
+  sheet's part, `-k ios` alone had found the four (1690 passed, 4 failed).
+- The five sims that read the guides (debug, discs, player, settings, vocabulary), Node 22.23.4, a scratch TMPDIR:
+  all ok (ui/node_modules a link to the main checkout's, removed after).

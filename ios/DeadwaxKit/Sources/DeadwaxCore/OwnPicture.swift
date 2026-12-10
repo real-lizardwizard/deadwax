@@ -63,15 +63,16 @@ public enum OwnPicture {
         }
     }
 
-    /// A JPEG's segments, up to its picture's data: APP1's EXIF (a GPS pointer, the orientation) and XMP (a place's
-    /// words), and APP13's IPTC (`iptcPlace` - ImageIO writes an empty one into every JPEG it makes).
+    /// A JPEG to its end, scan by scan: EXIF (a GPS pointer, the orientation), a place's words in APP1-15 (an ICC
+    /// profile aside), APP13's IPTC (`iptcPlace` - ImageIO writes an empty one into every JPEG it makes), and after EOI
+    /// nothing but zeros - a second picture there (an iPhone's gain map, a motion photo's video) counts as a place.
     static func jpeg(_ b: [UInt8]) -> Facts {
         var facts = Facts(), at = 2
         while true {
+            if b[at...].starts(with: [0xFF, 0xD9]) { return b[(at + 2)...].contains { $0 != 0 } ? Facts(location: true) : facts }
             guard at + 4 <= b.count, b[at] == 0xFF else { return Facts(location: true) }
             let marker = b[at + 1]
             if marker == 0xFF { at += 1; continue }
-            if marker == 0xDA || marker == 0xD9 { return facts }
             if (0xD0...0xD7).contains(marker) || marker == 0x01 { at += 2; continue }
             let length = Int(b[at + 2]) << 8 | Int(b[at + 3])
             guard length >= 2, at + 2 + length <= b.count else { return Facts(location: true) }
@@ -83,7 +84,10 @@ public enum OwnPicture {
             } else if marker == 0xE1 || marker == 0xED {
                 facts.location = facts.location || (marker == 0xE1 ? names(body) : iptcPlace(body))
             }
+            if (0xE2...0xEF).contains(marker), !body.starts(with: "ICC_PROFILE".utf8), names(body) { facts.location = true }
             at += 2 + length
+            // a scan's data, to the next marker: FF 00 and a restart (FF D0-D7) are its own - a progressive JPEG has many
+            while marker == 0xDA, at + 1 < b.count, b[at] != 0xFF || b[at + 1] == 0 || b[at + 1] & 0xF8 == 0xD0 { at += 1 }
         }
     }
 
@@ -148,7 +152,7 @@ public enum OwnPicture {
     static func names(_ body: ArraySlice<UInt8>) -> Bool {
         placeWords.contains { (word: [UInt8]) -> Bool in
             body.count >= word.count && (body.startIndex...(body.endIndex - word.count)).contains { (at: Int) -> Bool in
-                body[at..<(at + word.count)].elementsEqual(word)
+                body[at..<(at + word.count)].elementsEqual(word) { $0 | 0x20 == $1 | 0x20 }   // any case: DJI's GpsLatitude
             }
         }
     }
@@ -214,6 +218,7 @@ public enum OwnPicture {
         public static let unreadable = "Couldn't read that picture."
         public static let notFromLibrary = "Couldn't get that picture from your photo library."
         public static let locationStayed = "Couldn't take the location out of that picture, so it wasn't sent."
+        public static let elsewhere = "The album's folder changed, so that picture wasn't used - choose it again."
 
         public static func tooOld(runs: Bool) -> String {
             runs ? "This needs deadwax 2.1.81 or later on the server." : "This needs a newer deadwax - ask whoever runs it."

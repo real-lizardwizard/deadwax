@@ -606,7 +606,7 @@ final class EditAlbumModel {
                 return OwnPicture.prepare(data)
             }.value
             preparingPicture = false
-            guard self.album?.path == path else { return }
+            guard self.album?.path == path else { return elsewhere() }
             switch prepared {
             case .ready(let ready):
                 pictureRefused = nil
@@ -626,12 +626,20 @@ final class EditAlbumModel {
         pictureRefused = nil
     }
 
+    /// (The review's) A picture for a folder no longer shown: put down, never sent - said under the shown one's button.
+    private func elsewhere() {
+        putPictureDown()
+        guard let shown = album?.path else { return }
+        pictureLine = (shown, OwnPicture.Words.elsewhere)
+        AccessibilityNotification.Announcement(OwnPicture.Words.elsewhere).post()
+    }
+
     /// Replace Cover / Save as Cover (`POST /library/art/upload`): a write as a Get's - held in the background, the folder
     /// read again and the page beneath told after it. A refusal is said in the question (a 400 reads the folder again);
     /// one that may have gone ahead puts it down, said as maybe finished.
     func sendPicture() async {
-        guard let asked = ownPicture, pictureRefused == nil, canGet, let client, let before = album,
-              before.path == asked.path else { return }
+        guard let asked = ownPicture, pictureRefused == nil, canGet, let client, let before = album else { return }
+        guard before.path == asked.path else { return elsewhere() }
         following += 1
         defer { following -= 1 }
         sendingPicture = true

@@ -1803,18 +1803,22 @@ loaded), then what saving does ("Your picture is saved in the album's folder as 
 is deleted. Nothing else about the album changes. There is no undo."). **Cancel** puts it down. **Replace Cover**
 (**Save as Cover** with no cover there) saves it - "Saving the Cover…" while it does, when neither Cancel nor a
 swipe puts it down - and once the folder has been read again the new cover shows here and at the sheet's top, and
-on the album page once Navidrome has scanned the folder, as with Get Cover. A JPEG or a PNG is sent as it is,
-unless it's a photo its camera only marked as turned, which is drawn upright first; anything else - a HEIC from the
-camera, say - is sent as a JPEG (a picture with see-through parts as a PNG). It must be 25 MB or less once that's
-done: "That picture is larger than 25 MB, the most deadwax takes." (nothing is made smaller). **A picture with no
-location in it is sent exactly as it is - its camera and date stay; a location never does**: a picture with one has
-it taken out first, with everything else its camera wrote, and one it can't be taken out of isn't sent ("Couldn't
-take the location out of that picture, so it wasn't sent."). When the picture there before is kept - one not named
-as a cover, like `scan001.jpg` - it's said under the button: "Saved your picture as cover.jpg. The picture there
-before, scan001.jpg, was left in the folder." A deadwax older than 2.1.81 is said in the question ("This needs
-deadwax 2.1.81 or later on the server.", or "This needs a newer deadwax - ask whoever runs it." to anyone else), as
-is a reverse proxy in front of deadwax with a smaller limit ("A proxy in front of deadwax refused a picture this size
-- see Troubleshooting." - [troubleshooting](troubleshooting.md#a-picture-of-my-own-isnt-taken-as-an-albums-cover)).
+on the album page once Navidrome has scanned the folder, as with Get Cover. A JPEG or a PNG is sent exactly as it
+is - its camera and date with it - only when it holds one picture and nothing after it, isn't marked as turned, and
+has no location in it. An iPhone's own JPEG often carries a second picture after the first (its gain map, for HDR),
+so it's stripped or drawn again rather than sent as chosen; a photo its camera only marked as turned is drawn upright;
+anything else - a HEIC from the camera, say - is sent as a JPEG (a picture with see-through parts as a PNG). It must
+be 25 MB or less once that's done: "That picture is larger than 25 MB, the most deadwax takes." (nothing is made
+smaller). **A location never leaves the device**: a picture with one has it taken out first, with everything else its
+camera wrote, and one it can't be taken out of isn't sent ("Couldn't take the location out of that picture, so it
+wasn't sent."). When the picture there before is kept - one not named as a cover, like `scan001.jpg` - it's said under
+the button: "Saved your picture as cover.jpg. The picture there before, scan001.jpg, was left in the folder." If the
+album's folder is found renamed while a picture is made ready or asked about, the picture isn't used: "The album's
+folder changed, so that picture wasn't used - choose it again." under the button. A deadwax older than 2.1.81 is said
+in the question ("This needs deadwax 2.1.81 or later on the server.", or "This needs a newer deadwax - ask whoever
+runs it." to anyone else), as is a reverse proxy in front of deadwax with a smaller limit ("A proxy in front of
+deadwax refused a picture this size - see Troubleshooting." -
+[troubleshooting](troubleshooting.md#a-picture-of-my-own-isnt-taken-as-an-albums-cover)).
 
 **Lyrics** is the web app's Lyrics tab: "8 of 12 tracks have lyrics saved beside them, as a .lrc.", then **Get
 Lyrics** while any track has none, beside "Nothing saved is replaced." It asks LRCLIB for each track without a .lrc -
@@ -1826,7 +1830,8 @@ moves them to a new lead.
 
 **The Gets are writes**, like Apply - and so is saving a picture of your own: one at a time, never while Release or
 Edit tags applies (and those are dimmed while a Get runs), and off until the folder has been read again after any of
-them. Each says what went wrong under its button, with **Try Again**. A Get can take minutes when LRCLIB or the Cover
+them. Each Get says what went wrong under its button, with **Try Again**; a picture of your own says a refusal in its
+question instead, with no Try Again - **Cancel**, and choose it again. A Get can take minutes when LRCLIB or the Cover
 Art Archive is slow, and the phone waits as long as that album could take at worst: for lyrics at least ten minutes,
 more for each track without them (23 for twelve), and for CD art at least seven, more for each disc. If its answer
 never comes, it's said as an Apply's is (below): the folder is read again, so whatever deadwax saved meanwhile shows.
@@ -11417,7 +11422,8 @@ beside the album). **Not verified anywhere yet.**
 - **1115 The Mac's drop.** (Mac only.) **Not done yet.** Drag a picture from Finder over the cover: its edge turns
   the accent while it's held there, and back when it's taken away. Drop it: the question, as for Choose a Picture….
   The same with a photo dragged out of Photos, and a picture dragged out of a page in Safari. On an album with no
-  cover, the same over the empty square. Dropping a text file or a PDF does nothing.
+  cover, the same over the empty square. Dropping a text file or a PDF does nothing. While **Get Lyrics** runs, the
+  edge stays as it is under a picture held over the cover, and dropping it does nothing.
 - **1116 Without Edit albums, and VoiceOver.** (A phone, then the Mac.) **Not done yet.** Signed in as someone without
   Edit albums, there's no Edit Album to reach Artwork from. With VoiceOver on, Choose a Picture… is read as a button
   on both (on the phone, then Photo Library and Choose File…), the two pictures in the question aren't read, and a

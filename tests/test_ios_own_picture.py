@@ -10,7 +10,9 @@ OwnPictureTests' (Swift); this holds, from the source, what they can't:
   - the send is a write as a Get is: off beside any other, holding every other off, held in the background, the folder
     read again and the page beneath told after it, a refusal said in the question, one that may have gone ahead said
     as maybe finished;
-  - where a picture comes from: the phone's menu (Photo Library, Choose File…), the Mac's Open panel and its drop.
+  - where a picture comes from: the phone's menu (Photo Library, Choose File…), the Mac's Open panel and its drop;
+  - (the fix round) the app's limits are 2.1.81's own, and what the question draws: a slice's page (P3A_PAGES), the
+    Mac's type through the look's roles, each cover's corner in its own chain.
 """
 
 import json
@@ -110,8 +112,14 @@ def test_the_send_is_a_write_as_a_get_is():
     assert "var canChoosePicture: Bool { canGet && !preparingPicture }" in model
     send_ = body(model, "func sendPicture()")
     assert send_.lstrip().startswith("guard let asked = ownPicture, pictureRefused == nil, canGet, let client, "
-                                     "let before = album,")
-    assert "before.path == asked.path else { return }" in send_
+                                     "let before = album else { return }\n        guard before.path == asked.path else "
+                                     "{ return elsewhere() }")
+    # (the review's) a picture for a folder no longer shown - the folder moved while it was made ready, or the album
+    # stepped while it was asked about - is put down and said, never left as a Replace that does nothing
+    choose = body(model, "func choose(failed: String")
+    assert "preparingPicture = false\n            guard self.album?.path == path else { return elsewhere() }" in choose
+    away = body(model, "private func elsewhere()")
+    assert away.index("putPictureDown()") < away.index("pictureLine = (shown, OwnPicture.Words.elsewhere)")
     assert 'BackgroundHold(named: "Edit album: \\(OwnPicture.Words.replace)")' in send_ and "defer { hold.end() }" in send_
     assert send_.index("retag?.folderChanged()") < send_.index("guard samePerson else { return }") \
         < send_.index("await lookUp()\n        wrote(before: before)")
@@ -141,6 +149,52 @@ def test_a_picture_comes_from_the_phones_menu_the_open_panel_or_the_macs_drop():
     assert ".choosesOwnPicture(model, photos: .constant(false), files: $files)" in mac
     assert re.search(r"cover\s*\.pictureDrop\(over: \$over\) \{ \(data: Data\) -> Bool in\s*"
                      r"model\.choose\(failed: OwnPicture\.Words\.unreadable\) \{ data \}", mac)
-    assert mac.count("strokeBorder(over ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1)") == 2
+    # lit only when the drop would be taken (the review's): not while a picture is made ready or a Get runs
+    assert "private var lit: Bool { over && model.canChoosePicture }" in mac
+    assert mac.count("strokeBorder(lit ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1)") == 2
     # paste left out (notes/ios.md): it needs the keyboard's focus, which the folder list beside it holds
     assert "paste" not in mac.lower() and "Or drop a picture on the cover. JPEG or PNG." in code(CORE / "OwnPicture.swift")
+
+
+def test_the_apps_limits_are_the_servers():
+    # (the review's) the most the app sends, and its words for too large and not a picture, are 2.1.81's own: a limit
+    # changed on one side alone would refuse what the other takes, or send what it refuses
+    from src import retag
+    from src.routes import library
+
+    pure = code(CORE / "OwnPicture.swift")
+    assert "public static let mostBytes = 25 * 1024 * 1024" in pure
+    assert library.COVER_UPLOAD_MAX_BYTES == 25 * 1024 * 1024
+
+    def said(words: str) -> str:
+        return words[0].upper() + words[1:] + "."
+
+    megabytes = library.COVER_UPLOAD_MAX_BYTES // (1024 * 1024)
+    too_large = said(library.COVER_UPLOAD_TOO_LARGE.format(megabytes=megabytes))
+    assert re.search(r'static let tooLarge = "(.*)"$', pure, re.M).group(1) \
+        == too_large.replace(str(megabytes), "\\(mostBytes / (1024 * 1024))")
+    assert f'public static let notAPicture = "{said(retag.NOT_A_PICTURE)}"' in pure
+
+
+def test_the_question_is_drawn_in_the_look_on_both_devices():
+    # (P3a's fix round, App Design's (a)) a slice's page (test_ios_phone_look.py's P3A_PAGES), both devices': the
+    # phone's type, the Mac's through the look's roles - a file both draw names no Mac type (test_ios_mac_reach.py) -
+    # its title 13 semibold as SheetLook's, the Mac's sheets' one title; the look's buttons and the panel's ground
+    sheet = re.sub(r"\s+", " ", code(SHEET))
+    question = sheet[sheet.index("private struct OwnPictureQuestion: View {"):]
+    fonts = re.findall(r"\.font\((Platform\.mac \? [^:]+ : Typeface\.[\w.]+\([^)]*\)|Platform\.mac \? [^:]+ : "
+                       r"Typeface\.\w+)\)", question)
+    assert fonts == ["Platform.mac ? Typeface.Look.text(.field).weight(.semibold) : Typeface.headline",
+                     "Platform.mac ? Typeface.Look.text(.field) : Typeface.Phone.text(.small)",
+                     "Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.extraSmall)",
+                     "Platform.mac ? Typeface.Look.mono(.chip) : Typeface.Phone.mono(.extraSmall)"], fonts
+    assert "Typeface.Mac" not in sheet and question.count(".font(") == 4
+    assert question.count(".buttonStyle(DWButtonStyle(") == 2
+    assert ".buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))" in question
+    assert ".presentationBackground(DWPalette.panel)" in question
+    # each cover its own corner, in its own chain: the cover now's FolderCover, your picture's frame (COVER_FRAMES)
+    assert question.count(".frame(width: Self.side, height: Self.side).clipShape(DWCorners.coverShape)") == 2
+    assert ("FolderCover(path: asked.path, mtime: model.album?.artMtime ?? 0, hasArt: true, pixels: 360) "
+            ".frame(width: Self.side, height: Self.side).clipShape(DWCorners.coverShape)") in question
+    column = question[question.index("private func column("):]
+    assert "clipShape" not in column and "picture() .accessibilityHidden(true)" in column

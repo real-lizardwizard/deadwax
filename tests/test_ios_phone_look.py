@@ -1817,9 +1817,14 @@ RANDOM_PULL_PAGES = {"Library/RandomPullBandView.swift"}
 #? (the artist's own search, A4a - iArtistFind, iArtistSearch) its box Search's field on the look's well, its ✕ in the
 #? phone's type as Search's is - tests/test_ios_artist_find.py holds what it draws
 ARTIST_FIND_PAGES = {"Artist/ArtistFindParts.swift"}
+#? (a picture of your own, P3a - iEditArtworkReplace) Replace the Cover? / Use This Picture?, both devices': the look's
+#? buttons and colours, the phone's type and the Mac's through the look's roles (tests/test_ios_own_picture.py holds
+#? what it draws)
+P3A_PAGES = {"Edit/OwnPictureSheet.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
-          | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES | RANDOM_PULL_PAGES | ARTIST_FIND_PAGES)
+          | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES | RANDOM_PULL_PAGES | ARTIST_FIND_PAGES
+          | P3A_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",

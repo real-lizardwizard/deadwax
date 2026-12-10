@@ -88,11 +88,45 @@ import Testing
             let elsewhere = Self.jpeg([(0xE1, Self.xmpHead + iptc(place)), (0xFE, iptc(place)), (0xE2, iptc(place))])
             #expect(!OwnPicture.facts(elsewhere).location, "outside APP13: XMP's APP1, a comment, APP2")
         }
-        // a place after the picture's data is past the walk's end; a walk that can't finish counts as a place
-        #expect(!OwnPicture.facts(Self.jpeg([]) + Data(Self.xmpHead + Array("GPS".utf8))).location)
+        // a walk that can't finish counts as a place
         #expect(OwnPicture.facts(Self.jpeg([(0xFE, Array("a comment".utf8))], cut: 9)).location)
         #expect(OwnPicture.facts(Data([0xFF, 0xD8, 0xFF, 0xFE, 0x40, 0x00, 0x20])).location)
         #expect(OwnPicture.facts(Self.jpeg([(0xE1, Array(Self.exif([]).prefix(10)))])).location, "EXIF cut short")
+    }
+
+    /// A progressive JPEG's shape: two scans with a segment between (a DHT unless said), each scan's data holding a
+    /// stuffed FF 00, a restart and "GPS" - picture data, never read as words.
+    static func scans(between: (UInt8, [UInt8]) = (0xC4, [0x00, 0x01])) -> Data {
+        func segment(_ marker: UInt8, _ body: [UInt8]) -> [UInt8] {
+            [0xFF, marker, UInt8((body.count + 2) >> 8), UInt8((body.count + 2) & 0xFF)] + body
+        }
+        let data: [UInt8] = [0x12, 0xFF, 0x00, 0x34, 0xFF, 0xD3, 0x56] + Array("GPS".utf8)
+        return Data([0xFF, 0xD8] + segment(0xDA, [1]) + data + segment(between.0, between.1) + segment(0xDA, [1]) + data
+                    + [0xFF, 0xD9])
+    }
+
+    /// (The review's) The walk goes scan by scan to the picture's real end, reads a place's words in any APPn (an ICC
+    /// profile aside) and in any case, and anything but zeros after the end counts as a place: a trailer, a motion
+    /// photo's video, an MPF's second picture (an iPhone's gain map).
+    @Test func aJPEGIsWalkedScanByScanToItsEnd() {
+        #expect(OwnPicture.facts(Self.scans()) == OwnPicture.Facts(), "a progressive's scans and the DHT between, clean")
+        #expect(OwnPicture.facts(Self.scans(between: (0xEB, Array("GPS".utf8)))).location, "an APP11 after the first scan")
+        #expect(OwnPicture.facts(Self.scans() + Data([1])).location, "a byte after a progressive's end")
+        #expect(!OwnPicture.facts(Self.jpeg([]) + Data(count: 64)).location, "zeros after the end are no place")
+        #expect(OwnPicture.facts(Self.jpeg([]) + Data(Self.xmpHead + Array("GPS".utf8))).location, "a trailer with a place")
+        #expect(OwnPicture.facts(Self.jpeg([]) + Data("ftypmp42".utf8)).location, "any trailer at all")
+        let mpf = (UInt8(0xE2), Array("MPF".utf8) + [0, 0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 8])
+        #expect(!OwnPicture.facts(Self.jpeg([mpf])).location, "MPF's index alone is no place")
+        #expect(OwnPicture.facts(Self.jpeg([mpf]) + Self.jpeg([])).location, "MPF and its second picture after the end")
+        // C2PA's APP11, an APP13's XMP (no IPTC), an APP15: a place's words in any APPn, and in any case (DJI's)
+        let c2pa = Array("JP".utf8) + [0, 0, 0, 0, 0, 1] + Array("jumbc2pa stds.exif:GPSLatitude".utf8)
+        let xmpInIRB = Array("Photoshop 3.0".utf8) + [0] + Array("8BIM".utf8) + [4, 0x24, 0, 0] + Self.xmpHead
+            + Array("photoshop:City=\"Brighton\"".utf8)
+        for (marker, body) in [(0xEB, c2pa), (0xED, xmpInIRB), (0xEF, Array("location".utf8))] as [(UInt8, [UInt8])] {
+            #expect(OwnPicture.facts(Self.jpeg([(marker, body)])).location, "APP\(marker - 0xE0)")
+        }
+        #expect(OwnPicture.facts(Self.jpeg([(0xE1, Self.xmpHead + Array("drone-dji:GpsLatitude=\"50.82\"".utf8))])).location)
+        #expect(!OwnPicture.facts(Self.jpeg([(0xE2, Array("ICC_PROFILE".utf8) + [0, 1, 1] + Array("Country".utf8))])).location)
     }
 
     @Test func aPNGsChunksAreReadForAPlaceAndItsTurn() {
@@ -187,6 +221,8 @@ import Testing
                 + "the cover there now is deleted. Nothing else about the album changes. There is no undo.")
         #expect(OwnPicture.Words.body(.png, replaces: false)
                 == "Your picture is saved in the album's folder as cover.png. Nothing else about the album changes.")
+        // (the review's) a picture made ready, or asked about, for a folder no longer shown: put down, and said
+        #expect(OwnPicture.Words.elsewhere == "The album's folder changed, so that picture wasn't used - choose it again.")
         #expect(OwnPicture.Words.size(width: 3000, height: 3000, bytes: 2_400_000) == "3000 × 3000 · 2 MB")
         #expect(OwnPicture.Words.size(width: 600, height: 600, bytes: 62_000) == "600 × 600 · 61 KB")
     }
@@ -206,7 +242,25 @@ import ImageIO
                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.setFillColor(red: 0.9, green: 0.2, blue: 0.1, alpha: alpha ? 0.5 : 1)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        // a blue block at its top left (CG counts y up from the bottom), so a turn's direction shows
+        context.setFillColor(red: 0.1, green: 0.2, blue: 0.9, alpha: 1)
+        context.fill(CGRect(x: 0, y: height - 16, width: 16, height: 16))
         return context.makeImage()!
+    }
+
+    /// Whether a picture is blue at (x, y), counted from its top left as stored - no turn applied.
+    static func blue(_ data: Data, _ x: Int, _ y: Int) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return false }
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        return pixels.withUnsafeMutableBytes { raw -> Bool in
+            let context = CGContext(data: raw.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                                    bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.displayP3)!,
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let at = (y * image.width + x) * 4
+            return Int(raw[at + 2]) > Int(raw[at]) + 100
+        }
     }
 
     static func encoded(_ image: CGImage, as type: String, _ properties: [CFString: Any] = [:]) -> Data? {
@@ -256,8 +310,13 @@ import ImageIO
     @Test func aTurnedJPEGIsDrawnUprightWithNoTagItsColoursKept() throws {
         let input = try #require(Self.encoded(Self.image(), as: "public.jpeg", [kCGImagePropertyOrientation: 6]))
         #expect(OwnPicture.facts(input).orientation == 6 && OwnPicture.plan(input) == .convert)
+        #expect(Self.blue(input, 8, 8) && !Self.blue(input, 56, 8) && !Self.blue(input, 8, 40), "stored: blue at top left")
         let ready = try #require(Self.ready(input))
         #expect(ready.kind == .jpeg && ready.width == 48 && ready.height == 64)
+        // orientation 6 is a quarter turn clockwise: the stored top left ends top right (8 would put it bottom left, 3
+        // bottom right)
+        #expect(Self.blue(ready.bytes, 40, 8))
+        #expect(!Self.blue(ready.bytes, 8, 8) && !Self.blue(ready.bytes, 8, 56) && !Self.blue(ready.bytes, 40, 56))
         let after = Self.properties(ready.bytes)
         #expect(after[kCGImagePropertyOrientation] == nil && OwnPicture.facts(ready.bytes).orientation == 1)
         #expect(after[kCGImagePropertyProfileName] as? String == "Display P3")
@@ -265,6 +324,7 @@ import ImageIO
 
     @Test(.enabled(if: OwnPicturePreparingTests.encodesHEIC)) func aHEICIsSentAsCoverJPGWithNoLocation() throws {
         let input = try #require(Self.encoded(Self.image(), as: "public.heic", Self.gps))
+        #expect(Self.properties(input)[kCGImagePropertyGPSDictionary] != nil, "made with a location")
         #expect(OwnPicture.kind(of: input) == nil && OwnPicture.plan(input) == .convert)
         let ready = try #require(Self.ready(input))
         #expect(OwnPicture.fileName(ready.kind) == "cover.jpg" && ready.width == 64 && ready.height == 48)
@@ -301,12 +361,50 @@ import ImageIO
         #expect(OwnPicture.facts(located).location && OwnPicture.plan(located) == .strip, "ImageIO's own IPTC, read")
         let ready = try #require(Self.ready(located))
         #expect(Self.properties(ready.bytes)[kCGImagePropertyIPTCDictionary] == nil && !OwnPicture.facts(ready.bytes).location)
+        #expect(ready.bytes == OwnPicture.stripped(try #require(CGImageSourceCreateWithData(located as CFData, nil))),
+                "stripped, not drawn again")
         // an EXIF cut short (a guess, not a place) is stripped all the same, and sent
         var bytes = [UInt8](try #require(Self.encoded(Self.image(), as: "public.jpeg")))
         bytes.insert(contentsOf: [0xFF, 0xE1, 0, 12, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 42], at: 2)
         let guessed = Data(bytes)
         #expect(OwnPicture.facts(guessed).location && OwnPicture.plan(guessed) == .strip)
-        #expect(Self.ready(guessed).map { OwnPicture.sendable($0.bytes) } == .send(.jpeg))
+        let sent = try #require(Self.ready(guessed))
+        #expect(OwnPicture.sendable(sent.bytes) == .send(.jpeg))
+        #expect(sent.bytes == OwnPicture.stripped(try #require(CGImageSourceCreateWithData(guessed as CFData, nil))),
+                "stripped, not drawn again")
+    }
+
+    /// (The review's) A clean JPEG as ImageIO makes it, baseline and progressive, is sent as it is: the walk goes scan by
+    /// scan to each one's end and finds nothing after.
+    @Test func aCleanJPEGBaselineOrProgressiveIsSentByteForByte() throws {
+        for progressive in [false, true] {
+            let asked = [kCGImagePropertyJFIFDictionary: [kCGImagePropertyJFIFIsProgressive: progressive]]
+            let input = try #require(Self.encoded(Self.image(), as: "public.jpeg", asked))
+            let jfif = Self.properties(input)[kCGImagePropertyJFIFDictionary] as? [CFString: Any] ?? [:]
+            #expect(jfif[kCGImagePropertyJFIFIsProgressive] as? Bool ?? false == progressive)
+            let scans = zip(input, input.dropFirst()).filter { $0 == (0xFF, 0xDA) }.count
+            #expect(progressive ? scans > 1 : scans == 1, "\(scans) scans")
+            #expect(OwnPicture.facts(input) == OwnPicture.Facts() && OwnPicture.plan(input) == .asIs)
+            #expect(Self.ready(input)?.bytes == input)
+        }
+    }
+
+    /// (The review's) Bytes after a JPEG's end - a second picture, as an iPhone's gain map sits; a motion photo's video -
+    /// are a place to the walk, and taken off before it is sent.
+    @Test func aJPEGWithBytesAfterItsEndIsNeverSentAsChosen() throws {
+        let plain = try #require(Self.encoded(Self.image(), as: "public.jpeg"))
+        for after in [plain, Data("....ftypmp42 a motion photo's video".utf8)] {
+            let input = plain + after
+            #expect(OwnPicture.facts(input).location && OwnPicture.plan(input) == .strip)
+            let ready = try #require(Self.ready(input))
+            #expect(OwnPicture.sendable(ready.bytes) == .send(.jpeg) && ready.bytes != input)
+            #expect(ready.width == 64 && ready.height == 48)
+            // drawn again: ImageIO's strip copies the bytes after the end along with the picture (seen on macOS 27)
+            let source = try #require(CGImageSourceCreateWithData(input as CFData, nil))
+            let stripped = try #require(OwnPicture.stripped(source))
+            #expect(stripped.suffix(after.count) == after && OwnPicture.facts(stripped).location)
+            #expect(ready.bytes == OwnPicture.drawn(source, from: .jpeg))
+        }
     }
 
     @Test func aPlainPictureIsSentByteForByteAndAnythingUnreadableIsSaidSo() throws {
