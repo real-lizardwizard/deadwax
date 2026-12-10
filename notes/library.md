@@ -568,6 +568,109 @@ stay, and had a retag's plan say all of it with the cover off too. As it stands:
   **Assumed**: OpenMediaVault's disks behave as the
   case-sensitive image did; the Archive's thumbnails stay JPEGs; not run against James's library.
 
+### A cover from a picture of your own (2.1.81)
+
+James asked (7 Dec): "let's also plan for the ability to upload custom playlist and album art", and (8 Dec)
+"iPhone and Mac only". This is P1 of that plan (`deadwax-plans/custom-art.md`, Part 1): the album half's server
+route. The apps' **Choose a picture…** (Edit album > Artwork) is P3, on `ios`; there is no web page for it, and
+no function for it in `ui/src/api`.
+
+- **The route**: `POST /deadwax/library/art/upload?album_path=…&replace=…` (`upload_cover_art`, beside
+  `/art/fetch`). **The picture is the request's body, as it is**: the image has no form parser
+  (python-multipart) and none was added - no new dependency of any kind. So `album_path` and `replace` (off
+  unless sent) are query parameters, declared with `Query` (an undeclared one is read by nothing; the tests
+  send `removes`, `existing`, `mime`, `name` and `action` beside them, and nothing changes).
+- **The same conditions as `/art/fetch`**: `dependencies=EDIT`; `LIBRARY_PATH` set (400); the album's
+  `_apply_lock`; and the same-origin guard, which needed nothing done - `SameOriginWrites` is the outermost
+  middleware of the whole app and judges every request that isn't GET, HEAD or OPTIONS by its Origin (or
+  Referer), whatever its path. The iPhone and Mac apps send neither header, which the guard lets through (as
+  it does curl); a page elsewhere that makes a browser send the POST is refused with nothing read.
+- **What it takes**: a JPEG or a PNG, told by the body's first bytes (`retag.uploaded_picture_type`: `FF D8 FF`,
+  or PNG's eight-byte signature) and by nothing sent about it - not the Content-Type, not a file name. The
+  type names a file written into the library (`cover.jpg` / `cover.png`, through `extension_for`), so it is
+  never the sender's word. Anything else is a 415 (`retag.NOT_A_PICTURE`); an empty body a 400. It says what
+  the bytes begin as, not that the picture is whole: there is no imaging library (no Pillow), so nothing can
+  be decoded, and nothing is resized or re-encoded - saved byte for byte.
+- **The size**: `COVER_UPLOAD_MAX_BYTES`, 25 MB (25 * 1024 * 1024 - a full-size scan fits), counted as
+  `request.stream()`'s pieces arrive (`_read_picture`). One byte past it the reading stops and the answer is a
+  413 ("that picture is larger than 25 MB, the most deadwax takes" - the number worked out from the constant).
+  A Content-Length is only what the sender says: one already over the cap is refused before anything is read
+  (it saves a phone the sending), and one that says less, or none (a chunked body), changes nothing. A sender
+  that leaves midway (`ClientDisconnect`) is a 400 nobody reads, not a logged 500.
+- **The body is read BEFORE the lock is taken**, and judged (empty, type) before anything on disk is looked
+  at: `/art/fetch` holds the album's lock through its Archive fetch, but a phone sending 25 MB over WireGuard
+  can take much longer, and an Apply of the album would wait on it. The plan and the write are under the lock.
+  So a refusal the plan makes (no `replace`, not in the library) comes after the whole picture has arrived -
+  the app shows the two covers side by side first, so it knows which to send.
+- **Plan/execute**: `retag.plan_cover_upload(album_path, library_root, replace, mime)` is pure and writes
+  nothing; the route makes it from the folder and the picture's own bytes, and nothing of a plan comes over
+  the wire. `save_cover_art` (unchanged but for a constant) is handed it, as it is plan_cover_art's - the
+  third writer gained a second source, not a ninth writer.
+  - The part both cover-alone plans share is now `_cover_folder()`: inside LIBRARY_PATH and a folder, readable,
+    and `replace` asked when a cover is there ("this album already has folder.jpg" - the very words, one
+    line of code). plan_cover_art calls it and answers exactly what it did.
+  - Two guards of its own, beside the shared ones (never the library itself among them - see below): a `mime`
+    that is one of the two; and **the name it will write not a link** (`cover.jpg … is a link to somewhere else, which deadwax won't write through`).
+    save_cover_art already refuses that at the write (2.0.0-player.65), where it is the route's 500; here the
+    name is known at the plan, so the plan says it first and the route answers 400. A link made after the
+    plan is still the write's 500.
+  - `plan_cover_removal`'s fields are laid on it with a new optional `written_name`. The fetch's plan knows
+    the new cover's name only at a thumbnail size (a JPEG); an upload's is known from its bytes. With it,
+    `also_covers` leaves out the file that IS that name (for a PNG, `cover.png` - and a `cover.jpg` then
+    stays, and sorts before it) and `still_shown_first` is always a list. Without it the function answers as
+    before, with one exception found by the new prediction test on the Mac's disk: `listed_as` looked only at
+    `existing` for the name the write lands on, so with three covers on a disk that folds case (`COVER.GIF`
+    shown, `COVER.jpg`, `COVER.png`) it predicted `COVER.png` still shown first when the JPEG lands on
+    `COVER.jpg`, keeps that name and comes first itself. It now looks among the folder's entries for the one
+    that is that name. That changes the fetch's plan too, in that one case, and only on a case-folding disk -
+    on a case-sensitive one (James's server, CI) the only entry that is `cover.jpg` is `cover.jpg`.
+- **After a save**: `forget_cached_album` and `_persist_cache`, as `_save_cover_alone` does - a cover replacing
+  one of the same name doesn't move the folder's mtime. The answer is `/art/fetch`'s shape (`written`,
+  `replaced`, `removed`, `problems`), so the apps read one answer for a cover saved either way. Plan problems
+  are 400, a failed save 500, anything else logged and 500 ("Error saving the cover: …").
+- **Not touched**: tags, the folder's name, the audio (nothing is embedded - deliberately not built), any other
+  picture. `test_nothing_else_in_the_folder_changes` holds every other file's bytes and mtime.
+- **A fault found beside it, and closed in the same change**: `plan_cover_art` and `save_cover_art` took
+  `album_path="."`, which is inside the library by `is_within` and is a folder - so `/art/fetch` with
+  `release_mbid` sent could write a `cover.jpg` into LIBRARY_PATH itself (the builder ran it in a scratch folder).
+  It removed nothing there (`not_an_album` unless audio sits loose in the root). The guard the upload's plan
+  needed is therefore the shared one: `_cover_folder` refuses the library itself (`_is_the_library`: `.`, `A/..`,
+  a link inside the library that leads back to it, and a path that can't be resolved) for both plans, in the
+  same words as a folder outside it, and `save_cover_art` re-checks it at the write as it re-checks containment.
+  An album's page never sends `.` (the scan's paths are folders in the library), so nothing a person does changes.
+- **Docs**: docs/library.md "A picture of your own" (what it takes and does, that the apps' button comes in a
+  later build, Navidrome's `CoverArtPriority`), docs/troubleshooting.md "A picture of my own isn't taken as an
+  album's cover" (each refusal, and a reverse proxy's own limit), docs/sharing.md's sample nginx block
+  (`client_max_body_size 25m` - nginx takes 1 MB unless told), docs/ios.md, the README's iPhone paragraph.
+- **Verified**: tests/test_cover_upload.py - the type by bytes (and a Content-Type lying both ways, names sent
+  every way); 415s for a GIF, a WebP, a HEIC, text and cut-short signatures; the cap at, over, with no
+  Content-Length, with one that lies either way, and the reading stopping at the piece that crosses it; the
+  plan's guards; `still_shown_first` against what the write then finds for both types over fourteen folders;
+  the replace's order (the new cover on disk with every byte, and synced, when the old one is unlinked); a
+  failed write; links before and after the plan; the lock, and that a refused picture never takes it; the
+  cache forgotten and saved, and a real scan then seeing the cover; the guard through `start()`. In
+  tests/test_logins.py: the route decided (`edit`), the walk's 401 and 403, and nothing written for a person
+  without Edit albums. Run on the Mac's case-folding disk and on a case-sensitive APFS image. Sixteen
+  deliberate breakages each failed them (the running cap dropped, off by one, the Content-Length shortcut
+  dropped, the type read from the Content-Type, no forget, no lock, the plan not handed to the write,
+  `replace` always on, the library itself allowed, the plan's link check dropped, `written_name` ignored,
+  the landed name not looked up - caught only on the case-folding disk, as it only matters there - each
+  signature shortened, an empty body let through, the route no longer Edit's).
+- **Sent for real, once, by curl**: the library router with `SameOriginWrites` in front of it, under uvicorn on
+  this Mac, a scratch folder as the library (the test client hands a body over whole; uvicorn hands it over in
+  pieces). A 3 MB JPEG saved byte for byte under a lying Content-Type; a second refused without `replace`; a
+  PNG replacing it and the `cover.jpg` deleted; the same chunked (no Content-Length); a GIF 415; an empty body
+  400; 25 MB and four bytes 413, with its length sent and chunked - curl got the sentence both times, and
+  nothing in the folder had changed; exactly 25 MB saved; another site's Origin 403; `album_path=.` 400.
+- **Not verified**: no upload has been sent to a running deadwax - the whole app with its lifespan and
+  logins, on James's server, with a real library - and none from an app (URLSession's body, a phone's
+  connection dropping midway). Navidrome's side is unseen: that it shows the new cover after its
+  next scan (an overwritten `cover.jpg` moves the file's mtime, not the folder's - whether its scanner
+  notices was not looked at), and that its default `CoverArtPriority` puts `cover.*` before `embedded` is from
+  its documentation as remembered, not from a running 0.64. What a reverse proxy does with a 25 MB body
+  beyond nginx's documented 1 MB default. Memory: the body is held whole (up to 25 MB, twice for a moment as
+  the pieces are joined) - fine for one person's upload, not measured under several at once.
+
 ### Looking at a cover close up (v0.6.12)
 
 Asked for: the zoom "doesn't follow the cursor at all. and it doesn't move either".

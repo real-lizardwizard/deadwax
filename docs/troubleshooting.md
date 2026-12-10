@@ -735,6 +735,42 @@ editor after **Apply**, and in the **Event log** either way:
 A folder's only picture under another name (`scan001.jpg`, `cdart.png`) is never deleted, and nothing
 is said about it: the new cover is shown before it anyway.
 
+## A picture of my own isn't taken as an album's cover
+
+deadwax 2.1.81 takes [a picture of your own](library.md#a-picture-of-your-own) as an album's cover,
+from the iPhone and Mac apps (their button for it comes in a later build of each). When it refuses
+one it says why, and writes nothing. deadwax's own words for each, which an app may put its own way:
+
+- *That isn't a JPEG or a PNG, the two kinds of picture deadwax takes.* The picture is something
+  else: a HEIC from an iPhone's camera, a GIF, a WebP, a PDF. deadwax looks at the picture itself,
+  not its name, so renaming `sleeve.heic` to `sleeve.jpg` changes nothing. Export or save it as a
+  JPEG or a PNG (Preview's **File → Export…** on a Mac, **Save as** in most picture editors) and
+  choose that one.
+- *That picture is larger than 25 MB, the most deadwax takes.* Export it smaller, or as a JPEG
+  rather than a PNG - a scan at 600 dpi saved as a PNG is often past it, and the same scan as a JPEG
+  rarely is. Nothing of it was kept.
+- *No picture was sent.* The request arrived empty. Choose the picture again.
+- *This album already has cover.jpg* (or `folder.jpg`, or whichever it has). A cover that's there is
+  never replaced unless the replace is asked for. Choose to replace it; the old file is then deleted,
+  and that can't be undone.
+- *cover.jpg is a link to somewhere else, which deadwax won't write through.* The album's folder
+  has a `cover.jpg` (or `cover.png`) that is a symbolic link. deadwax never writes through one.
+  Remove the link from the folder yourself, then send the picture again.
+- *That album is not inside the library.* The album's folder isn't where deadwax last saw it - it
+  was renamed or moved since. **Library care → Rescan**, open the album again, and send it again.
+- *That needs Edit albums, which an admin hasn't given you.* See
+  [signing in](#a-button-says-that-needs-edit-albums-which-an-admin-hasnt-given-you).
+- **Refused before deadwax saw it**, with a page of the proxy's own rather than a sentence: a
+  reverse proxy in front of deadwax has its own limit. nginx takes 1 MB unless
+  `client_max_body_size 25m;` says more ([the sample block](sharing.md#turning-logins-on) has it).
+
+**It was saved, but the old cover still shows.** Navidrome shows the new cover once it has next
+scanned the album's folder, and an app may keep the old one for a while after that. If a song still
+shows another picture, it's one embedded in the file
+([below](#a-song-shows-a-different-picture-from-its-album)), and Navidrome shows the folder's cover
+before an embedded one only while its `CoverArtPriority` is the default. If deadwax said another
+cover *is still shown first*, that's [the section above](#a-replaced-cover-still-shows-the-old-one).
+
 ## Lyrics are missing, or land late
 
 - LRCLIB doesn't have every song, and instrumentals get no `.lrc` by design. When LRCLIB is under

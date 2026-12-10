@@ -133,6 +133,8 @@ ROUTES = {
     ("POST", "/deadwax/library/retag/preview"): "edit",
     ("POST", "/deadwax/library/retag/apply"): "edit",
     ("POST", "/deadwax/library/art/fetch"): "edit",
+    #? (2.1.81) a picture of your own as an album's cover, for the iPhone and Mac apps - tests/test_cover_upload.py
+    ("POST", "/deadwax/library/art/upload"): "edit",
     ("POST", "/deadwax/library/lyrics/fetch"): "edit",
     ("GET", "/deadwax/library/lyrics"): "user",
     ("GET", "/deadwax/library/tracks/picture"): "user",
@@ -664,6 +666,34 @@ def test_the_artist_picture_relay_is_edit_albums_and_nothing_is_asked_for_anyone
         answer = who.get(path, params=params)
         assert answer.status_code == 200 and answer.headers["content-type"] == "image/jpeg"
     assert asked == ["r2.theaudiodb.com"] * 3
+
+
+def test_a_cover_of_your_own_is_edit_albums_and_nothing_is_written_for_anyone_else(on, tmp_path):
+    """(2.1.81) POST /deadwax/library/art/upload with logins on: a 401 signed out, a 403 in NEEDS' words to a person
+    without Edit albums - each with nothing written into the album - and the picture saved for one given it, for a
+    Navidrome admin and for break-glass (tests/test_cover_upload.py holds the rest, logins off)."""
+    album = tmp_path / "library" / "Portishead" / "Dummy (1994)"
+    album.mkdir(parents=True)
+    (album / "01 - Mysterons.flac").write_bytes(b"fLaC not really")
+    picture = bytes([0xFF, 0xD8, 0xFF, 0xE0]) + b" a sleeve of your own"
+    path = "/deadwax/library/art/upload"
+    params = {"album_path": "Portishead/Dummy (1994)", "replace": "true"}
+
+    assert on.client.post(path, params=params, content=picture).status_code == 401
+    #? every category but Edit albums, given before he signs in (as the walk's)
+    give(on, "ethan", {category: category != "edit" for category in CATEGORIES})
+    ethan = signed_in(on, "ethan")
+    refused = ethan.post(path, params=params, content=picture)
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == NEEDS.format(label=LABELS["edit"], user="ethan")
+    assert sorted(p.name for p in album.iterdir()) == ["01 - Mysterons.flac"]
+
+    give(on, "ethan", {"request": True, "edit": True})
+    for who in (ethan, signed_in(on, "james"), signed_in(on, auth.BREAK_GLASS_USER)):
+        answer = who.post(path, params=params, content=picture)
+        assert answer.status_code == 200 and answer.json()["written"] == "cover.jpg"
+        assert (album / "cover.jpg").read_bytes() == picture
+        (album / "cover.jpg").unlink()
 
 
 def test_an_admin_reaches_the_admin_routes(on):
