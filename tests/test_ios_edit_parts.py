@@ -273,7 +273,8 @@ def test_a_get_says_its_words_and_is_on_only_as_the_model_says():
     for part in ("online", "album != nil", "!writing", "!marking", "!scan.reading", "retag?.flow.needsRead != true"):
         assert part in can, part
     assert "var applying: Bool { retag?.flow.applying == true || tagsApplying || getting || deleting }" in edit
-    assert "var getting: Bool { runs.values.contains { $0.state == .working } }" in edit
+    # (P3a) and a picture of your own being sent: a write as a Get is
+    assert "var getting: Bool { sendingPicture || runs.values.contains { $0.state == .working } }" in edit
     # another folder's run is never shown
     assert "guard let run = runs[kind], run.path == album?.path else { return nil }" in body(edit, "func run(")
     for name in ("func apply()", "func saveCoverOnly()"):

@@ -39868,3 +39868,231 @@ No blocker; one should-fix, as App Design ruled, in one more commit.
   SUCCEEDED **` each, the one appintentsmetadataprocessor warning as before, their derived data removed after;
   check_project.py: ok; every sim on Node 22.23.4: 100 run, 0 failed. swift test not run (no Core change); the full
   pytest is the coordinator's, on the tip.
+
+## A cover from a picture of your own, P3a (10 Dec)
+
+The custom-art plan's P3a (deadwax-plans/custom-art.md; the start note deadwax-plans/p3a-start-note.md and App
+Design's rulings at its foot): Edit Album → Artwork's **Choose a Picture…** on both devices, and on the Mac a picture
+dropped on the cover, sent to 2.1.81's `POST /deadwax/library/art/upload` (main's 2.1.81, merged into ios at
+88f0f57d, which this is built on). No server change; `__version__` untouched, the app 0.13 (13). The checks are
+docs/ios.md's "A cover from a picture of your own (1105-1116)".
+
+### What it does
+
+- **Where a picture comes from.** The phone's Choose a Picture… is a menu, **Photo Library** (PhotosPicker, out of
+  the app's process: no permission asked; `preferredItemEncoding: .current`, so a HEIC arrives as a HEIC) and
+  **Choose File…** (`fileImporter`, Files, read with its security scope). The Mac's is a button opening the Open
+  panel (the same `fileImporter`), and the cover - the picture or its empty square - takes a drop (Platform's
+  `pictureDrop`, the Mac half's `dropDestination` of `DroppedPicture`: a file where the system put it, else the
+  picture's own bytes, a browser's), its edge the accent while one is held over it (App Design's Q6: 1 pt, square).
+  "Or drop a picture on the cover. JPEG or PNG." under the Mac's buttons. All three call `EditAlbumModel.choose`.
+- **Made ready, off the main thread** (`Task.detached`, Core's `OwnPicture.prepare`), then asked about: **Replace the
+  cover?** with The Cover Now beside Your Picture when the scan says a cover file is there (`album.art == "file"`),
+  else **Use this picture?** with yours alone (Q12) - each with its size: yours `TrackInspector`'s pixels and bytes
+  ("3000 × 3000 · 2 MB", Q8), the cover now's pixels alone, read from `/library/art` once loaded and nothing before
+  (Q1). Then the board's words (Q3), the refusal in red, Cancel and Replace Cover / Save as Cover ("Saving the
+  Cover…" while it sends). One sheet (`appSheet`, `.macSheet()`, sized 520 × 470 on the Mac), put down by Cancel,
+  Escape or a swipe - never while it sends.
+- **The send is a write as a Get is**: `getting` includes `sendingPicture`, so no other write starts beside it and
+  it starts beside none (`canGet`); a background hold; the other parts told the folder changed, then the folder read
+  again and the page beneath told (`wrote(before:)`) - the album page follows Navidrome's scan, as Get Cover's (Q10).
+  A refusal (4xx) is said in the question, its action off, and a 400 (a cover there since the read, say) reads the
+  folder again so the next question asks as it stands. One that may have gone ahead (no answer, a 5xx without words)
+  puts the question down and is said over the tab as maybe finished (`unansweredGet = .cover`), as a Get's.
+- **What a save says.** Nothing under the button when the new cover says it all; VoiceOver hears "Saved your picture
+  as cover.jpg.". The answer's problems (another cover still shown first) in RetagWords' words. And Q3's one line
+  after the fact: a replace whose answer names a replaced file, no removed one, no problem, and a written name that
+  isn't the replaced one (case aside: written over on a disk that doesn't tell case apart) - a picture not named as a
+  cover, which 2.1.81 keeps without a word - says "Saved your picture as cover.jpg. The picture there before,
+  scan001.jpg, was left in the folder." Pinned against 2.1.81's real answers: tests/test_ios_own_picture.py sends a
+  JPEG through the real route into five folders and writes Fixtures/edit/own-picture-answers.json
+  (`DEADWAX_OWN_PICTURE_WRITE=1`), which OwnPictureTests reads.
+- **The words that aren't the editor's**: a 404 or 405 is a server before 2.1.81 ("This needs deadwax 2.1.81 or
+  later on the server." to whoever runs it, "This needs a newer deadwax - ask whoever runs it." to anyone else -
+  the route itself raises neither); a 413 with no words of deadwax's is a proxy's own (Q4's two sentences); the rest
+  `EditWords.writeFailure` with "Couldn't save the cover.".
+
+### What is done to a picture (Core)
+
+`OwnPicture.swift` is pure, Foundation alone; `OwnPicturePreparing.swift` is ImageIO's half, wholly inside `#if
+canImport(ImageIO)` (App Design's: in DeadwaxKit, not DeadwaxAudio; tests/test_ios_mac.py allows that one condition
+in that one file), so Linux builds Core without it and ios.yml's ubuntu job runs the pure tests alone.
+
+- **The plan**, from the bytes: not a JPEG or a PNG (told by the first bytes, as the server tells them) → drawn
+  again; turned by an EXIF orientation other than 1 → drawn again, upright (Q7); a place in a JPEG → stripped; a
+  place in a PNG → drawn again (lossless); else sent byte for byte (Q9) - its camera and date with it.
+- **Stripped**: `CGImageDestinationCopyImageSource` with an empty metadata set, no merge, GPS and XMP excluded - the
+  compressed picture copied, no pixel drawn again. Everything the camera wrote goes with the place (its model and its
+  date included - pinned), the colour profile stays.
+- **Drawn again**: a thumbnail at the picture's full size with its transform (upright), encoded as a JPEG at 0.92 or,
+  from a PNG or a picture with see-through parts, a PNG - no metadata passed.
+- **The last word, `sendable`**, read on the very bytes to be sent: a JPEG or a PNG, at most 25 MB after all that
+  (Q11: refused, never made smaller), and no place. `Ready` (bytes, kind, pixel size) has no public init and is made
+  only in `prepare` after `sendable` passed; the App sends only `asked.ready.bytes` - the one `uploadCover(` in the
+  App (pinned).
+- **What counts as a place** (the walks, fail closed - a walk that can't finish counts):
+  - a JPEG, up to its picture data: APP1's EXIF (IFD0's GPS pointer 0x8825; its orientation 0x0112, either byte
+    order), APP1's XMP and a PNG's tEXt and iTXt for the words GPS, Location, City, State, Country; a PNG's eXIf as a
+    JPEG's EXIF; a zTXt, a compressed iTXt and a raw profile (`Raw profile type …`, ImageMagick's EXIF or IPTC in hex)
+    because they can't be read here;
+  - **IPTC, in APP13 alone** (the review's question, answered): record 2's seven datasets naming a place - 2:26 and
+    2:27 (content location code and name), 2:90 city, 2:92 sublocation, 2:95 province or state, 2:100 country code,
+    2:101 country name - found as their tag bytes (0x1C 0x02 and the number) anywhere in an APP13 segment, never
+    parsed. Never outside APP13: XMP's APP1, a comment and APP2 holding the same bytes are no place (pinned, each of
+    the seven, and seven datasets that name none).
+- **Why IPTC is read by dataset**, not "any APP13 is a place": ImageIO writes an APP13 into every JPEG it makes (an
+  empty IPTC record and its digest). Counting any APP13 refused every redrawn JPEG - a turned one, a HEIC - with
+  "Couldn't take the location out" until the macOS tests caught it.
+- **A wrong guess fails safe.** A picture the walk thinks located, rightly or not, is stripped (a JPEG) or drawn
+  again (a PNG); a strip that fails or still trips the walk falls to the redraw, never to the bytes as chosen (pinned
+  as text: `var bytes = how == .asIs ? input : nil`). What the redraw makes carries no GPS pointer, no place dataset
+  and no place word - only ImageIO's own JFIF, EXIF's pixel size, the empty IPTC record and its fixed digest, and the
+  colour profile (APP2 or iCCP, never read) - so it always passes `sendable`: pinned on macOS for the rotated JPEG's,
+  the HEIC's and the PNG's output, and for a JPEG with ImageIO's own IPTC city and one with an EXIF cut short (both
+  stripped, then sent). **If a redrawn picture ever did trip the walk**, that one picture would be refused - "Couldn't
+  take the location out of that picture, so it wasn't sent." under the button - each time it was chosen, and nothing
+  of it sent; exporting it as a plain JPEG elsewhere would be the way round, and the walk's rule would want a look.
+
+### The macOS ImageIO tests (App Design's four): the strip stands
+
+Each picture made by ImageIO in the test, in Display P3, so a profile lost would show:
+
+| picture | result |
+| --- | --- |
+| a JPEG with GPS, a camera model and a date | stripped - the bytes are the strip's own (nothing drawn again): no GPS, no model, no date; profile "Display P3"; 64 × 48 as it was |
+| a JPEG with orientation 6 | drawn upright: 48 × 64, no orientation tag, "Display P3" kept |
+| a HEIC with GPS (run, not skipped: this Mac encodes HEIC) | cover.jpg, no GPS, its size kept |
+| a PNG with see-through parts and "Location: Brighton" in its text | a PNG, its alpha kept, no place |
+
+So the strip kept the profile and stays; a located JPEG is not drawn again. Beside them: a plain JPEG with a camera
+and a date sent byte for byte; anything ImageIO can't read refused ("Couldn't read that picture.").
+
+### Paste, left out
+
+The board's "or paste one" on the Mac: left out (App Design's ruling, the drop-only line used). Paste needs the
+keyboard's focus for a receiver, and the Mac editor's folder list (MacColumnList - focusable, its own keys,
+type-to-select) beside the Artwork tab holds it: a paste receiver would fight that table. **Judged from the code, not
+tried on a Mac** - it can come back if James asks for it.
+
+### Titles
+
+TitleCase never titles a question, so the sheet's titles draw as "Replace the cover?" and "Use this picture?", as
+"Delete this album?" (App Design's ruling 1); the buttons are titled - Choose a Picture…, Photo Library, Choose File…,
+Replace Cover, Save as Cover, Cancel - and The Cover Now and Your Picture.
+
+### Pins moved, each with its reason
+
+- test_ios_mac `test_core_takes_the_device_as_a_value`: ` canImport(ImageIO)` allowed in OwnPicturePreparing.swift
+  alone - App Design's ruling put ImageIO in Core behind it.
+- test_ios_mac ESCAPES and SHEET_ROOTS: OwnPictureSheet 1 each - the question's Cancel (off while it sends) and the
+  question's root (`.macSheet()`).
+- test_ios_mac FILE_PANELS: `fileImporter` gains OwnPictureSheet 1 (Files on the phone, the Open panel on the Mac,
+  as EQ's Import… is), `dropDestination` Platform 1 → 2 (`pictureDrop`, still in the Mac half alone).
+- test_ios_mac's sized-sheet test: OwnPictureSheet's `.sizedSheet(MacFrame.Size(width: 520, height: 470))` - a
+  sheet of its own size, like the EQ's name sheet.
+- test_ios_edit_parts: `getting` includes `sendingPicture` - a send is a write, as a Get is.
+- test_ios_contract ROUTE_COUNT and ClientTests' `Routes.all.count` 118 → 119; ClientTests' timeouts table gains
+  `artUpload: 120` (Get Cover's `artFetch`'s).
+- Title case: TitleCaseTableTests gains OwnPicture.Words' ten titled words, Fixtures/words/titlecase.md written
+  again (`DEADWAX_WORDS_WRITE=titlecase`); tests/fixtures/ios_titled_sites.txt written again
+  (`DEADWAX_TITLED_SITES_WRITE=1`), its two sites whose words are chosen at run time given their sources by hand
+  (the action's three, the columns' two).
+
+### Tests
+
+- OwnPictureTests (Core, everywhere): what deadwax takes and the names and types; the JPEG walk (EXIF in both byte
+  orders, XMP, IPTC's seven and seven others, APP13 alone, a walk cut short); the PNG walk (text, iTXt's XMP, zTXt, a
+  compressed iTXt, eXIf, a raw profile, no IEND); `sendable` (25 MB exactly and a byte over, not a picture, a place);
+  the request (the body as it is, its type, `replace` only to replace, 120 s); every failure's words; Q3 on 2.1.81's
+  answers; the question's words.
+- OwnPicturePreparingTests (Core, macOS - inside `#if canImport(ImageIO)`): the four above, the redraw's output
+  passing `sendable` (rotated JPEG, HEIC, PNG), IPTC's city and a cut-short EXIF stripped then sent, a plain picture
+  byte for byte, an unreadable one.
+- tests/test_ios_own_picture.py (new): the answers fixture from the real route; no location leaves the device (one
+  send, `Ready` made in one place after `sendable`, the fallback to the redraw); Core builds without ImageIO (the pure
+  file's one import, the other wholly inside its condition); the send is a write as a Get is; where a picture comes
+  from.
+
+### Size
+
+The stop was 600 changed Swift lines outside tests, comments included; the start note estimated ~563 with paste. It
+came to 691 with paste out, and App Design raised the stop to 700; with the raw-profile rule and Package.swift's
+account of Core kept true it is **+680 / -18 = 698** (`git diff --numstat 88f0f57d -- '*.swift'
+':!ios/DeadwaxKit/Tests'`, new files included):
+
+| file | + | - | estimate |
+| --- | --- | --- | --- |
+| DeadwaxCore/OwnPicture.swift (new) | 233 | 0 | ~205 |
+| DeadwaxCore/OwnPicturePreparing.swift (new) | 77 | 0 | ~175 with the sheet |
+| App/Edit/OwnPictureSheet.swift (new) | 174 | 0 | (above) |
+| App/Edit/EditAlbumModel.swift | 98 | 2 | ~55 |
+| App/Mac/Edit/MacArtworkTab.swift | 38 | 11 | ~35 |
+| App/Edit/ArtworkLyricsPages.swift | 28 | 0 | ~40 |
+| App/Shared/Platform.swift | 16 | 0 | ~38 with paste |
+| DeadwaxCore/EditClient.swift, Routes.swift | 13 | 2 | ~15 |
+| DeadwaxKit/Package.swift (its comment: ImageIO alone, behind its condition) | 3 | 3 | - |
+
+Of the 680 added, 536 are code, 88 comments and 56 blank. Over the estimate: the question sheet and the model (each
+about double), the IPTC rule (7) and the Mac's button row re-indented to draw always (about 20). Moving ImageIO into
+DeadwaxKit cost about ten (the public `Ready` and `Prepared`, the condition).
+
+### Mutations
+
+By script (one literal replace each, the file put back and its sha checked): the App's against the Python pins, Core's
+against swift test filtered to OwnPicture. All fourteen caught, two only after a test was added for them:
+
+| mutation | where | caught by |
+| --- | --- | --- |
+| a send no longer a write (`getting` without `sendingPicture`) | EditAlbumModel | test_ios_edit_parts `test_a_get_says_its_words_and_is_on_only_as_the_model_says`, test_ios_own_picture `test_the_send_is_a_write_as_a_get_is` |
+| the question swiped away while it sends | OwnPictureSheet | test_ios_own_picture `test_the_send_is_a_write_as_a_get_is` |
+| Escape no longer Cancel | OwnPictureSheet | test_ios_mac `test_escape_presses_close_and_return_never_confirms`, test_ios_own_picture |
+| the other parts' previews not told the folder changed | EditAlbumModel | test_ios_own_picture `test_the_send_is_a_write_as_a_get_is` |
+| the Mac's drop moved off the cover | MacArtworkTab | test_ios_own_picture `test_a_picture_comes_from_the_phones_menu_the_open_panel_or_the_macs_drop` |
+| a 400 no longer reads the folder again | EditAlbumModel | test_ios_own_picture `test_the_send_is_a_write_as_a_get_is` |
+| a place dataset forgotten (2:27) | OwnPicture | `aJPEGsEXIFAndXMPAreReadForAPlaceAndItsTurn` |
+| IPTC read in XMP's APP1 too | OwnPicture | `aJPEGsEXIFAndXMPAreReadForAPlaceAndItsTurn` - once its "outside APP13" case gained an APP1 |
+| any APP13 a place again | OwnPicture | five, `whatARedrawMakesAlwaysPassesTheLastWord` among them |
+| a raw profile read as plain words | OwnPicture | `aPNGsChunksAreReadForAPlaceAndItsTurn` |
+| a cover written over said as left (no case-blind compare) | OwnPicture | `aSaveSaysWhatItLeftOnlyWhenItLeftSomething` |
+| `sendable` skips the place | OwnPicture | `onlyAPictureDeadwaxTakesWithNoPlaceAndNoLargerThan25MBIsSent` |
+| a failed strip falls to the bytes as chosen | OwnPicturePreparing | test_ios_own_picture `test_no_location_leaves_the_device` - pinned as text once it survived: a strip that fails can't be made to in a test |
+| the turn kept as a tag (no transform) | OwnPicturePreparing | `aTurnedJPEGIsDrawnUprightWithNoTagItsColoursKept` |
+
+### Not verified
+
+Nothing ran on a phone, a simulator or the Mac app; every claim of look and behaviour is read from the code and pinned
+as text, and the ImageIO half ran in swift test on this Mac only. Checks 1105-1116 ask each.
+
+- What PhotosPicker hands over with `.current` (a HEIC original, with its location) and `loadTransferable(Data)` on a
+  large photo; the phone's Files import; a 48 MP photo drawn again (about 195 MB for the decode) and whether its JPEG
+  comes in under 25 MB.
+- The Mac's drop from Finder, Photos (a file promise, through `FileRepresentation`) and Safari (`DataRepresentation`);
+  the accent edge following `isTargeted`; the Open panel over the editor's sheet.
+- That paste would have fought the folder list - reasoned, not tried.
+- `DWButtonStyle` on the phone's `Menu`; the question's layout at the largest text size.
+- A 25 MB upload over WireGuard: 120 s is URLRequest's idle timeout, not a total.
+- A real 2.1.81's 413 and 415 bodies through a real proxy; a 404 or 405 from a real older server.
+- The IPTC rule finds the seven datasets' tag bytes without parsing the record: a byte run 0x1C 0x02 and a place
+  number inside another resource of APP13 is a place too - a wrong guess, failing safe (stripped, then sent).
+- Linux: there is no swift.org toolchain on this Mac (`~/.local/swift`), so Core without ImageIO is first compiled by
+  ios.yml's ubuntu job; checked here only as text (the pure file's one import, the other file wholly inside its
+  condition) - and whether `TrackInspector.pictureBytes`' "2 MB" reads the same there.
+
+### The gate (the builder's worktree, 10 Dec)
+
+All from the p3a worktree on 88f0f57d with P3a's changes (pytest with the main checkout's .venv, run from the
+worktree, so its own src):
+
+- swift test (through build-locked.sh, its own scratch path): `Test run with 12 tests in 1 suite passed`, `Test run
+  with 2987 tests in 295 suites passed`, `Test run with 170 tests in 21 suites passed … with 6 known issues` (the
+  known issues DamagedCopyTests' own).
+- xcodebuild, unsigned, each with its own derived data: iOS Debug `** BUILD SUCCEEDED **`, Mac Catalyst Release arm64
+  `** BUILD SUCCEEDED **` - one warning each, appintentsmetadataprocessor's "no AppIntents.framework dependency" (as
+  before).
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- pytest, the touched files with title case and the contract (test_ios_own_picture, test_ios_mac, test_ios_edit_parts,
+  test_ios_edit, test_ios_title_case, test_ios_edit_parts_look, test_ios_edit_parts_contract, test_cover_upload,
+  test_ios_contract): 494 passed.
+- Every sim on Node 22.23.4 with a scratch TMPDIR: 100 run, 0 failed (ui/node_modules a link to the main checkout's,
+  removed after); the five that read the guides (debug, discs, player, settings, vocabulary) again after the last
+  docs edit: all ok.

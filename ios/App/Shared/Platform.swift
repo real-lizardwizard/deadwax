@@ -373,6 +373,17 @@ extension View {
         }
     }
 
+    /// (P3a) A picture dropped here - Artwork's cover: its bytes to `dropped` (DroppedPicture), which says whether it took
+    /// them; `over` while one is held over it. Nothing else is taken.
+    func pictureDrop(over: Binding<Bool>, _ dropped: @escaping (Data) -> Bool) -> some View {
+        dropDestination(for: DroppedPicture.self) { (pictures: [DroppedPicture], _: CGPoint) -> Bool in
+            guard let picture = pictures.first else { return false }
+            return dropped(picture.data)
+        } isTargeted: { (now: Bool) -> Void in
+            over.wrappedValue = now
+        }
+    }
+
     /// (Slice 6) Export…'s Save items (EQExportMenu): the Mac's Save panel for `file` while it is set - a plain-text
     /// file, named as the share names it (`<output name> EQ.txt`), written where the person saves it. Saved or
     /// cancelled, `file` is let go.
@@ -940,6 +951,11 @@ extension View {
 
     /// The Mac's alone: the phone's Export… shares, as before.
     func eqSavePanel(_ file: Binding<EQExportFile?>) -> some View {
+        self
+    }
+
+    /// (P3a) The Mac's alone: nothing is dropped on the phone's Artwork - its Choose a Picture… is the way in.
+    func pictureDrop(over: Binding<Bool>, _ dropped: @escaping (Data) -> Bool) -> some View {
         self
     }
 }

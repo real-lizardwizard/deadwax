@@ -203,6 +203,9 @@ Edit/ArtworkLyricsPages.swift | GetResults.cover | table: GetResults.cover
 Edit/ArtworkLyricsPages.swift | GetResults.discArt | table: GetResults.discArt
 Edit/ArtworkLyricsPages.swift | GetResults.label(kind, run, trackCount: trackCount) | table: GetResults.label
 Edit/ArtworkLyricsPages.swift | GetResults.lyrics | table: GetResults.lyrics
+Edit/ArtworkLyricsPages.swift | OwnPicture.Words.choose | table: OwnPicture.Words.choose
+Edit/ArtworkLyricsPages.swift | OwnPicture.Words.chooseFile | table: OwnPicture.Words.chooseFile
+Edit/ArtworkLyricsPages.swift | OwnPicture.Words.photoLibrary | table: OwnPicture.Words.photoLibrary
 Edit/ChooseFolderView.swift | EditWords.chooseFolder | table: EditWords.chooseFolder
 Edit/ChooseFolderView.swift | EditWords.chooseFolder | table: EditWords.chooseFolder
 Edit/ChooseFolderView.swift | EditWords.chooseFolder | table: EditWords.chooseFolder
@@ -227,6 +230,10 @@ Edit/EditAlbumSheet.swift | RetagWords.askAgain | table: RetagWords.askAgain
 Edit/EditAlbumSheet.swift | RetagWords.fine | table: RetagWords.fine
 Edit/EditAlbumSheet.swift | RetagWords.markingFine | table: RetagWords.markingFine
 Edit/EditAlbumSheet.swift | nav.forward | table: NeedsLookWords.nextAlbum, NeedsLookWords.skip
+Edit/OwnPictureSheet.swift | (asked.replaces ? OwnPicture.Words.replaceTitle : OwnPicture.Words.useTitle) | table: OwnPicture.Words.replaceTitle
+Edit/OwnPictureSheet.swift | OwnPicture.Words.cancel | table: OwnPicture.Words.cancel
+Edit/OwnPictureSheet.swift | action(sending) | table: EditWords.savingCover, OwnPicture.Words.replace, OwnPicture.Words.save
+Edit/OwnPictureSheet.swift | title | table: OwnPicture.Words.coverNow, OwnPicture.Words.yourPicture
 Edit/ReleasePage.swift | (retag.savingCover ? EditWords.savingCover : RetagWords.coverOnly(retag.currentPlan, art: album.art)) | table: EditWords.savingCover
 Edit/ReleasePage.swift | AlbumInfoWords.done | table: AlbumInfoWords.done
 Edit/ReleasePage.swift | EditAlbumPage.Words.compare | table: EditAlbumPage.Words.compare
@@ -440,6 +447,7 @@ Mac/Edit/MacArtworkTab.swift | EditAlbumPage.Words.compareWithPressing | table: 
 Mac/Edit/MacArtworkTab.swift | EditAlbumPage.Words.openRelease | table: EditAlbumPage.Words.openRelease
 Mac/Edit/MacArtworkTab.swift | GetResults.cover | table: GetResults.cover
 Mac/Edit/MacArtworkTab.swift | GetResults.discArt | table: GetResults.discArt
+Mac/Edit/MacArtworkTab.swift | OwnPicture.Words.choose | table: OwnPicture.Words.choose
 Mac/Edit/MacDeleteTab.swift | DeleteWords.title | table: DeleteWords.title
 Mac/Edit/MacDeleteTab.swift | EditWords.lookAgain | table: EditWords.lookAgain
 Mac/Edit/MacEditFooter.swift | (model.marking ? RetagWords.markingFine : RetagWords.fine) | table: RetagWords.markingFine

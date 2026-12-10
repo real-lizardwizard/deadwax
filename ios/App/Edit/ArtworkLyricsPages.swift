@@ -23,6 +23,9 @@ struct ArtworkPage: View {
     let showRelease: () -> Void
 
     @State private var full: FullCover?
+    /// (P3a) Photo Library and Choose File…, from Choose a Picture…'s menu.
+    @State private var photos = false
+    @State private var files = false
 
     /// iEditArtwork: the cover and the disc at 112.
     private static let side: CGFloat = 112
@@ -49,6 +52,7 @@ struct ArtworkPage: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         coverButtons
+                        choosePicture
                     }
                 }
             }
@@ -65,6 +69,7 @@ struct ArtworkPage: View {
             FullCoverView(cover: cover)
                 .macSheet()
         }
+        .choosesOwnPicture(model, photos: $photos, files: $files)
     }
 
     /// The folder's cover, a tap full screen - or its empty face, a picture's, while it has none.
@@ -109,6 +114,29 @@ struct ArtworkPage: View {
         if !compares, let pointer = EditAlbumPage.coverPointer(album, compare: ArtworkLooks.releaseCompares(model)
                                                                ? EditAlbumPage.Words.compare : nil) {
             pointerLine(pointer)
+        }
+    }
+
+    /// (P3a) Choose a Picture… (iEditArtworkOwn): Photo Library or Choose File…, the question after it - off as a Get is,
+    /// and while a picture is made ready - and what came of the last one under it.
+    @ViewBuilder private var choosePicture: some View {
+        Menu {
+            Button(OwnPicture.Words.photoLibrary.titled) { photos = true }
+            Button(OwnPicture.Words.chooseFile.titled) { files = true }
+        } label: {
+            HStack(spacing: 8) {
+                if model.preparingPicture { ProgressView().controlSize(.small) }
+                Text(OwnPicture.Words.choose.titled)
+            }
+        }
+        .menuStyle(.button)
+        .buttonStyle(DWButtonStyle(kind: .on, fills: true))
+        .disabled(!model.canChoosePicture)
+        if let said = model.pictureSaid {
+            Text(said)
+                .font(Typeface.Phone.text(.extraSmall))
+                .foregroundStyle(DWPalette.t2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

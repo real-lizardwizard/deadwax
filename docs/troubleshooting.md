@@ -738,8 +738,8 @@ is said about it: the new cover is shown before it anyway.
 ## A picture of my own isn't taken as an album's cover
 
 deadwax 2.1.81 takes [a picture of your own](library.md#a-picture-of-your-own) as an album's cover,
-from the iPhone and Mac apps (their button for it comes in a later build of each). When it refuses
-one it says why, and writes nothing. deadwax's own words for each, which an app may put its own way:
+from the iPhone and Mac apps (Edit album → Artwork → Choose a Picture…). When it refuses one it says
+why, and writes nothing. deadwax's own words for each, which an app may put its own way:
 
 - *That isn't a JPEG or a PNG, the two kinds of picture deadwax takes.* The picture is something
   else: a HEIC from an iPhone's camera, a GIF, a WebP, a PDF. deadwax looks at the picture itself,

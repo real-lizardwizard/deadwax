@@ -361,6 +361,16 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | OwnPassword.change | Change | Change |
 | OwnPassword.changing | Changing… | Changing… |
 | OwnPassword.title | Change password | Change Password |
+| OwnPicture.Words.cancel | Cancel | Cancel |
+| OwnPicture.Words.choose | Choose a picture… | Choose a Picture… |
+| OwnPicture.Words.chooseFile | Choose file… | Choose File… |
+| OwnPicture.Words.coverNow | The cover now | The Cover Now |
+| OwnPicture.Words.photoLibrary | Photo library | Photo Library |
+| OwnPicture.Words.replace | Replace cover | Replace Cover |
+| OwnPicture.Words.replaceTitle | Replace the cover? | Replace the cover? |
+| OwnPicture.Words.save | Save as cover | Save as Cover |
+| OwnPicture.Words.useTitle | Use this picture? | Use this picture? |
+| OwnPicture.Words.yourPicture | Your picture | Your Picture |
 | People.addTitle | Add a person | Add a Person |
 | People.cancel | Cancel | Cancel |
 | People.changing | Changing… | Changing… |

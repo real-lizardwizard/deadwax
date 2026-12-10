@@ -310,9 +310,10 @@ said in a line **under the button** - on a phone too, which shows no tooltips.
 #### A picture of your own
 
 From deadwax 2.1.81 the server takes a picture of your own as an album's cover: a sleeve you scanned
-or photographed, or one the Cover Art Archive doesn't have. **It's for the iPhone and Mac apps, and
-their button for it (Edit album → Artwork → Choose a picture…) comes in a later build of each.** The
-web app doesn't offer it. It needs **Edit albums**, like every other change to a cover.
+or photographed, or one the Cover Art Archive doesn't have. **It's for the iPhone and Mac apps: Edit
+album → Artwork → Choose a Picture… (or, on the Mac, a picture dropped on the cover), which turns a
+HEIC or any other kind of picture into a JPEG or a PNG first and never sends a location.** The web
+app doesn't offer it. It needs **Edit albums**, like every other change to a cover.
 
 - **What it takes**: a JPEG or a PNG, of up to 25 MB. deadwax tells which it is from the picture
   itself, never from the file's name or the type sent with it, so a renamed file is still what it

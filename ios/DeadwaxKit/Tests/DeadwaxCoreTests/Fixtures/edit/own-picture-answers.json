@@ -1,0 +1,37 @@
+{
+  "source": "tests/test_ios_own_picture.py: POST /library/art/upload's answers (2.1.81), each a JPEG sent into a folder holding the covers it names",
+  "answers": {
+    "none": {
+      "written": "cover.jpg",
+      "replaced": null,
+      "removed": null,
+      "problems": []
+    },
+    "removed": {
+      "written": "cover.jpg",
+      "replaced": "folder.jpg",
+      "removed": "folder.jpg",
+      "problems": []
+    },
+    "over": {
+      "written": "cover.jpg",
+      "replaced": "cover.jpg",
+      "removed": null,
+      "problems": []
+    },
+    "left": {
+      "written": "cover.jpg",
+      "replaced": "scan001.jpg",
+      "removed": null,
+      "problems": []
+    },
+    "shown first": {
+      "written": "cover.jpg",
+      "replaced": "cover.gif",
+      "removed": "cover.gif",
+      "problems": [
+        "saved cover.jpg, but cover.jpeg is still shown first - another cover in the album's folder, left as it was"
+      ]
+    }
+  }
+}

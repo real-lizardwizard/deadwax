@@ -170,12 +170,14 @@ deadwax 2.1.64 sends every track a source on Soulseek is missing, where it sent 
 still name three and count the rest ('Missing “Mysterons”, “Sour Times”, “Strangers” and 7 more'), and an app built
 before it says exactly what it said before.
 
-deadwax 2.1.81 adds the route the app's **Edit Album → Artwork** will send a picture of your own to, on the
-iPhone and the Mac: a JPEG or a PNG of up to 25 MB, saved into the album's folder as its cover exactly as it was
-sent, in place of the one there when a replace is asked for, with nothing else about the album changed. Only for
-someone who can **Edit albums**. The server takes one from 2.1.81; the apps' button comes in a later build of each.
-[The library's guide](library.md#a-picture-of-your-own) says what it takes and what it does. Nothing changes for
-the web app, which doesn't offer it.
+deadwax 2.1.81 adds the route the app's **Edit Album → Artwork** sends a picture of your own to, on the iPhone and
+the Mac: a JPEG or a PNG of up to 25 MB, saved into the album's folder as its cover exactly as it was sent, in place
+of the one there when a replace is asked for, with nothing else about the album changed. Only for someone who can
+**Edit albums**. The apps' button for it is **Choose a Picture…** ([Edit album](#edit-album) on the phone, its
+Artwork tab on the Mac), which turns a HEIC or any other kind of picture into a JPEG or a PNG first and never sends a
+location; with a deadwax before 2.1.81 it says the server needs 2.1.81.
+[The library's guide](library.md#a-picture-of-your-own) says what the server takes and what it does. Nothing changes
+for the web app, which doesn't offer it.
 
 <a id="the-words-in-title-case"></a>**The words, in title case.** Both apps, the iPhone's and the Mac's, write their
 headings, buttons and menu items in title case, as Apple's own apps do: **Add to My Library**, **Go to Album**,
@@ -918,7 +920,10 @@ The rest of the differences:
     (**Deselect All** once they all are). A right-click or a ⌃-click on a track ticks nothing. The row you
     last clicked, or reached with ↑ ↓, keeps an edge round it; a double-click opens nothing, and Space is still Play or
     Pause. "Tick tracks to edit only those." says so under them. **Artwork** the Cover box
-    (**Get Cover**, **Compare with This Pressing…**) and the CD art box (**Get CD Art**); **Lyrics** the count and **Get
+    (**Get Cover**, **Compare with This Pressing…**, and **Choose a Picture…**, which opens the Open panel; or drop
+    a picture from Finder, Photos or Safari on the cover, its edge lit while one is held over it - "Or drop a
+    picture on the cover. JPEG or PNG." says so under them) and the CD art box (**Get CD Art**) - a picture of your
+    own is asked about and saved as on the phone ([Edit album](#edit-album)); **Lyrics** the count and **Get
     Lyrics**; **Delete** what goes, with **Delete Permanently** at the foot and the same question as on the phone.
     While it has changes, or an Apply runs, there's no Back, and another folder, another album's Edit or a tick that
     changes which tracks Tags edits asks **Discard changes?** first - once for a ⇧-click's run, or for Select All.
@@ -1789,6 +1794,28 @@ CD art deadwax saved itself (a `disc` picture), **Get CD Art** saves a picture o
 else fanart.tv's when deadwax has its key - and after it "deadwax never replaces CD art it saved.": a second Get is
 never offered.
 
+**Choose a Picture…**, under the cover's buttons, makes a picture of your own the album's cover - a sleeve you
+scanned or photographed, or one the Cover Art Archive doesn't have (deadwax 2.1.81 or later; the web app doesn't
+offer it). It offers **Photo Library** and **Choose File…** (Files), and asks before anything is saved: **Replace
+the cover?**, **The Cover Now** beside **Your Picture**, when a cover is saved beside the tracks, or **Use this
+picture?** with yours alone when none is - each with its size ("3000 × 3000 · 2 MB"; the cover now's once it has
+loaded), then what saving does ("Your picture is saved in the album's folder as cover.jpg, and the cover there now
+is deleted. Nothing else about the album changes. There is no undo."). **Cancel** puts it down. **Replace Cover**
+(**Save as Cover** with no cover there) saves it - "Saving the Cover…" while it does, when neither Cancel nor a
+swipe puts it down - and once the folder has been read again the new cover shows here and at the sheet's top, and
+on the album page once Navidrome has scanned the folder, as with Get Cover. A JPEG or a PNG is sent as it is,
+unless it's a photo its camera only marked as turned, which is drawn upright first; anything else - a HEIC from the
+camera, say - is sent as a JPEG (a picture with see-through parts as a PNG). It must be 25 MB or less once that's
+done: "That picture is larger than 25 MB, the most deadwax takes." (nothing is made smaller). **A picture with no
+location in it is sent exactly as it is - its camera and date stay; a location never does**: a picture with one has
+it taken out first, with everything else its camera wrote, and one it can't be taken out of isn't sent ("Couldn't
+take the location out of that picture, so it wasn't sent."). When the picture there before is kept - one not named
+as a cover, like `scan001.jpg` - it's said under the button: "Saved your picture as cover.jpg. The picture there
+before, scan001.jpg, was left in the folder." A deadwax older than 2.1.81 is said in the question ("This needs
+deadwax 2.1.81 or later on the server.", or "This needs a newer deadwax - ask whoever runs it." to anyone else), as
+is a reverse proxy in front of deadwax with a smaller limit ("A proxy in front of deadwax refused a picture this size
+- see Troubleshooting." - [troubleshooting](troubleshooting.md#a-picture-of-my-own-isnt-taken-as-an-albums-cover)).
+
 **Lyrics** is the web app's Lyrics tab: "8 of 12 tracks have lyrics saved beside them, as a .lrc.", then **Get
 Lyrics** while any track has none, beside "Nothing saved is replaced." It asks LRCLIB for each track without a .lrc -
 never replacing one that's there - "Getting Lyrics…" while it does, and then says what it came to ("Saved lyrics for 3
@@ -1797,12 +1824,12 @@ track done, "Every track has lyrics." Lyrics saved show on Now Playing once Navi
 it, where to re-time synced lyrics - Lyrics in [Server settings](#server-settings), whose **Re-Time Saved Lyrics**
 moves them to a new lead.
 
-**The Gets are writes**, like Apply: one at a time, never while Release or Edit tags applies (and those are dimmed
-while a Get runs), and off until the folder has been read again after any of them. Each says what went wrong under
-its button, with **Try Again**. A Get can take minutes when LRCLIB or the Cover Art Archive is slow, and the phone
-waits as long as that album could take at worst: for lyrics at least ten minutes, more for each track without them
-(23 for twelve), and for CD art at least seven, more for each disc. If its answer never comes, it's said as an
-Apply's is (below): the folder is read again, so whatever deadwax saved meanwhile shows.
+**The Gets are writes**, like Apply - and so is saving a picture of your own: one at a time, never while Release or
+Edit tags applies (and those are dimmed while a Get runs), and off until the folder has been read again after any of
+them. Each says what went wrong under its button, with **Try Again**. A Get can take minutes when LRCLIB or the Cover
+Art Archive is slow, and the phone waits as long as that album could take at worst: for lyrics at least ten minutes,
+more for each track without them (23 for twelve), and for CD art at least seven, more for each disc. If its answer
+never comes, it's said as an Apply's is (below): the folder is read again, so whatever deadwax saved meanwhile shows.
 
 **Delete** is the web app's Delete tab: it removes the album's folder from deadwax's library, with everything in
 it, for good. Each time it shows, deadwax reads the folder as it is now ("Checking what's in there…"). Under **Delete
@@ -11337,6 +11364,64 @@ the phone's. **Not verified anywhere yet.**
   them: ⌘F puts the cursor in the box under their name, its words selected. Scroll down first, so the box is out of
   sight: ⌘F brings it back into view with the cursor in it - if the cursor doesn't land the first time, a second ⌘F
   gives it. Return and Escape are 1083's, as before.
+
+#### A cover from a picture of your own (1105-1116)
+
+Edit Album → Artwork's **Choose a Picture…** on both, and on the Mac a picture dropped on the cover (see
+[Edit album](#edit-album) and [The Mac app](#the-mac-app)). Still app 0.13 (13); deadwax 2.1.81 or later. Each
+replaces a real album's cover, so choose one whose cover you can put back (**Get Cover**, or the old file kept
+beside the album). **Not verified anywhere yet.**
+
+- **1105 A JPEG from Photos.** (Needs a phone.) **Not done yet.** On an album with a cover beside its tracks, Edit
+  Album → Artwork → **Choose a Picture…** → **Photo Library**, and pick a JPEG (a picture saved from Safari, say). "Replace the cover?" shows The Cover Now and Your Picture side by side, each with its size
+  under it ("600 × 600" for the cover now, once it has loaded; "1200 × 1200 · 412 KB" for yours), and the words say
+  it's saved as cover.jpg and the cover there now deleted. **Replace Cover**: "Saving the Cover…", then the sheet
+  goes, and the new cover is on Artwork and at the sheet's top at once, and on the album's page once Navidrome has
+  scanned the folder. Nothing is said under the button.
+- **1106 A HEIC from the camera.** (Needs a phone.) **Not done yet.** Take a photo of a sleeve with the phone held
+  upright, then choose it: Your Picture is the right way up, and its size its own ("3024 × 4032 · 3 MB" or so).
+  Save it, and the cover is cover.jpg, the right way up on the phone and in the web app's Edit panel.
+- **1107 A PNG from Files.** (Needs a phone.) **Not done yet.** Put a PNG in Files (save a screenshot there), then
+  **Choose a Picture…** → **Choose File…** on an album whose cover is cover.jpg. The words say cover.png. Replace
+  it: the album's folder has cover.png and no cover.jpg (if you can reach the folder; Artwork says "A cover is saved
+  beside the tracks." either way).
+- **1108 Over 25 MB.** (Needs a phone.) **Not done yet.** Choose a picture over 25 MB (a large PNG in Files): "That
+  picture is larger than 25 MB, the most deadwax takes." under the button, no question, and nothing in deadwax's
+  log.
+- **1109 A picture with a location.** (A phone, then the Mac.) **Not done yet.** With Location Services on for the
+  Camera, take a photo and save it as an album's cover. On the Mac, open deadwax's web app in Safari, open the
+  album's Edit panel → Artwork, and drag its cover to the desktop - deadwax serves the saved file as it is (or open
+  cover.jpg from the album's folder, if the Mac can reach it). Open it in Preview, then **Tools → Show Inspector**:
+  there's no GPS tab, and no camera make, model or date taken in it. Or, with a terminal on anything that can reach
+  the file, `exiftool -gps:all cover.jpg` prints nothing.
+- **1110 With and without a cover.** (Needs a phone.) **Not done yet.** On an album with no cover ("No cover is saved
+  with the album."), and one whose cover is only inside its files ("The cover is inside the files, with none beside
+  them."), choosing a picture asks "Use this picture?" with Your Picture alone, and the button says **Save as
+  Cover**. On an album with a cover beside its tracks, it asks "Replace the cover?" with **Replace Cover**.
+- **1111 A picture there before.** (Needs a phone.) **Not done yet.** On an album whose only picture beside the
+  tracks is named neither cover, folder nor front (`scan001.jpg`, say - rename one in an album's folder if none is),
+  "Replace the cover?" asks; replace it. Under the button: "Saved your picture as cover.jpg. The picture there
+  before, scan001.jpg, was left in the folder." - and both are in the folder, if you can reach it. Another album's
+  Artwork has no such line.
+- **1112 Cancel.** (Needs a phone.) **Not done yet.** Choose a picture, then **Cancel**: nothing is saved, and the
+  cover is as it was. Choose again and save: while "Saving the Cover…" shows, Cancel is dimmed and a swipe down
+  doesn't put the question away.
+- **1113 Offline.** (Needs a phone.) **Not done yet.** With WireGuard off, Choose a Picture… is dimmed under the
+  banner. Turn it on, choose a picture, then turn WireGuard off as you tap Replace Cover: the question goes, and
+  "deadwax may have finished this - looking again" stays over Artwork, in amber, until the folder has been read again
+  (turn WireGuard back on); then the cover is whichever deadwax ended with.
+- **1114 Choose a Picture… on the Mac.** (Mac only.) **Not done yet.** In Edit Album's Artwork tab, **Choose a
+  Picture…** is the last of the Cover box's buttons, with "Or drop a picture on the cover. JPEG or PNG." under them.
+  It opens the Open panel; choose a JPEG, a PNG and a HEIC in turn: each asks as on the phone, over
+  the editor, and Escape is Cancel. Save one: the new cover is on the tab and in the editor's header at once.
+- **1115 The Mac's drop.** (Mac only.) **Not done yet.** Drag a picture from Finder over the cover: its edge turns
+  the accent while it's held there, and back when it's taken away. Drop it: the question, as for Choose a Picture….
+  The same with a photo dragged out of Photos, and a picture dragged out of a page in Safari. On an album with no
+  cover, the same over the empty square. Dropping a text file or a PDF does nothing.
+- **1116 Without Edit albums, and VoiceOver.** (A phone, then the Mac.) **Not done yet.** Signed in as someone without
+  Edit albums, there's no Edit Album to reach Artwork from. With VoiceOver on, Choose a Picture… is read as a button
+  on both (on the phone, then Photo Library and Choose File…), the two pictures in the question aren't read, and a
+  save is read out as "Saved your picture as cover.jpg." (or the line about the picture left in the folder).
 
 ## What it can't do yet
 

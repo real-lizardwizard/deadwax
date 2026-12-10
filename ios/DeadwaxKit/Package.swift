@@ -2,9 +2,9 @@
 //
 // DeadwaxKit: the iPhone app's logic, apart from its views.
 //
-//   DeadwaxCore   pure Swift and Foundation - no Apple-only import - so it builds and is tested on
-//                 Linux (tokay-gecko, and ios.yml's ubuntu job) as well as on a Mac. Its download store reads
-//                 SQLite through CSQLite (libsqlite3-dev on Linux).
+//   DeadwaxCore   pure Swift and Foundation - ImageIO alone, behind `#if canImport(ImageIO)` - so it builds and is
+//                 tested on Linux (tokay-gecko, and ios.yml's ubuntu job) as well as on a Mac. Its download store
+//                 reads SQLite through CSQLite (libsqlite3-dev on Linux).
 //   DeadwaxAudio  the audio engine: AVAudioEngine and AudioToolbox. Every file is inside
 //                 `#if canImport(AVFAudio)`, so on Linux it compiles to nothing; it is built and its
 //                 offline-render tests run on ios.yml's macOS job.

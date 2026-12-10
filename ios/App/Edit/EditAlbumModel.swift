@@ -190,8 +190,8 @@ final class EditAlbumModel {
     /// A tag edit's Apply is under way: no other write starts.
     var tagsApplying: Bool { tags?.flow.applying == true }
 
-    /// A Get is under way: no other write starts - nor another Get.
-    var getting: Bool { runs.values.contains { $0.state == .working } }
+    /// A Get is under way - or (P3a) a picture of your own being sent: no other write starts - nor another Get.
+    var getting: Bool { sendingPicture || runs.values.contains { $0.state == .working } }
 
     /// This folder's last run of `kind` - another folder's is never shown.
     func run(_ kind: GetResults.Kind) -> GetRun? {
@@ -572,6 +572,102 @@ final class EditAlbumModel {
             AccessibilityNotification.Announcement(said).post()
         }
         guard run.wrote else { return }
+        await lookUp()
+        wrote(before: before)
+    }
+
+    // MARK: A picture of your own (P3a)
+
+    /// The question up: a picture made ready, for the folder it was chosen for (OwnPictureSheet).
+    private(set) var ownPicture: OwnPictureAsk?
+    /// A picture chosen being read and made ready.
+    private(set) var preparingPicture = false
+    /// The picture being sent: a write, as a Get is (`getting`).
+    private(set) var sendingPicture = false
+    /// The question's refusal (a 4xx), said in it - its action off.
+    private(set) var pictureRefused: String?
+    /// What came of the last picture, under the button - for its folder alone.
+    private var pictureLine: (path: String, words: String)?
+    var pictureSaid: String? { pictureLine.flatMap { $0.path == album?.path ? $0.words : nil } }
+    /// Choose a Picture… is on as a Get is, with no picture being made ready.
+    var canChoosePicture: Bool { canGet && !preparingPicture }
+
+    /// A picture chosen (`read` its bytes - nil when they couldn't be had, said as `failed`): made ready off the main
+    /// thread, then asked about - or why not, under the button. False when it couldn't start.
+    @discardableResult
+    func choose(failed: String, _ read: @escaping @Sendable () async -> Data?) -> Bool {
+        guard canChoosePicture, let album else { return false }
+        preparingPicture = true
+        pictureLine = nil
+        let path = album.path, replaces = album.art == "file"
+        Task {
+            let prepared = await Task.detached(priority: .userInitiated) { () async -> OwnPicture.Prepared in
+                guard let data = await read() else { return .refused(failed) }
+                return OwnPicture.prepare(data)
+            }.value
+            preparingPicture = false
+            guard self.album?.path == path else { return }
+            switch prepared {
+            case .ready(let ready):
+                pictureRefused = nil
+                ownPicture = OwnPictureAsk(ready: ready, path: path, replaces: replaces)
+            case .refused(let words):
+                pictureLine = (path, words)
+                AccessibilityNotification.Announcement(words).post()
+            }
+        }
+        return true
+    }
+
+    /// The question put down (Cancel, Escape, a swipe) - never while it sends.
+    func putPictureDown() {
+        guard !sendingPicture else { return }
+        ownPicture = nil
+        pictureRefused = nil
+    }
+
+    /// Replace Cover / Save as Cover (`POST /library/art/upload`): a write as a Get's - held in the background, the folder
+    /// read again and the page beneath told after it. A refusal is said in the question (a 400 reads the folder again);
+    /// one that may have gone ahead puts it down, said as maybe finished.
+    func sendPicture() async {
+        guard let asked = ownPicture, pictureRefused == nil, canGet, let client, let before = album,
+              before.path == asked.path else { return }
+        following += 1
+        defer { following -= 1 }
+        sendingPicture = true
+        let hold = BackgroundHold(named: "Edit album: \(OwnPicture.Words.replace)")
+        defer { hold.end() }
+        let outcome: RetagFlow.Outcome, said: String?, heard: String
+        var readAgain = false
+        do {
+            let fetched = try await client.uploadCover(path: asked.path, picture: asked.ready.bytes, kind: asked.ready.kind,
+                                                       replace: asked.replaces)
+            outcome = .applied
+            said = OwnPicture.said(after: fetched)
+            heard = said ?? OwnPicture.Words.saved(fetched.written ?? OwnPicture.fileName(asked.ready.kind))
+        } catch {
+            outcome = RetagFlow.outcome(of: error)
+            said = OwnPicture.failure(error, admin: admin)
+            heard = outcome == .refused ? said ?? "" : EditWords.mayHaveFinished
+            readAgain = OwnPicture.readsAgain(error)
+        }
+        sendingPicture = false
+        if outcome == .refused {
+            pictureRefused = said
+        } else {
+            ownPicture = nil
+            pictureLine = said.map { (asked.path, $0) }
+            // the other parts' previews describe the folder as it was: they wait for the read too
+            retag?.folderChanged()
+            tags?.folderChanged()
+        }
+        guard samePerson else { return }
+        if outcome == .unanswered { unansweredGet = .cover }
+        AccessibilityNotification.Announcement(heard).post()
+        guard outcome != .refused else {
+            if readAgain { await lookUp() }
+            return
+        }
         await lookUp()
         wrote(before: before)
     }

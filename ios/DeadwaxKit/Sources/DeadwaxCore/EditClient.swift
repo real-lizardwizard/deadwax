@@ -70,6 +70,15 @@ extension DeadwaxClient {
         try await call(Routes.artFetch, sending: body)
     }
 
+    /// (P3a) A picture of your own as the cover (`POST /library/art/upload`, 2.1.81): the body its bytes as they are,
+    /// never JSON, `replace` sent only to replace the cover there.
+    public func uploadCover(path: String, picture: Data, kind: OwnPicture.Kind, replace: Bool) async throws -> CoverFetched {
+        var built = request(Routes.artUpload, query: [("album_path", path)] + (replace ? [("replace", "true")] : []))
+        built.body = picture
+        built.headers["Content-Type"] = OwnPicture.mime(kind)
+        return try decode(CoverFetched.self, try await answer(built))
+    }
+
     /// The folder's cover (`/library/art?album=`): the file beside the tracks, else a picture inside them.
     public func libraryArtRequest(path: String) -> HTTPRequest {
         var built = request(Routes.libraryArt, query: [("album", path)])

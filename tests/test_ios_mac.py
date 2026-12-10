@@ -101,8 +101,10 @@ def test_core_takes_the_device_as_a_value():
     for path in sorted(CORE.rglob("*.swift")):
         code = bare(path.read_text(encoding="utf-8"))
         conditions = re.findall(r"^\s*#(?:if|elseif)\b(.*)$", code, re.M)
-        # DeckMaths' libc for its maths, on each platform the package builds - no rule depends on it
-        allowed = {" canImport(Darwin)", " canImport(Glibc)", " canImport(Musl)"} if path.name == "DeckMaths.swift" else set()
+        # DeckMaths' libc for its maths, on each platform the package builds - no rule depends on it; (P3a, App Design's)
+        # ImageIO's strip and redraw of a picture of your own, the Apple half of OwnPicture's pure rules
+        allowed = {"DeckMaths.swift": {" canImport(Darwin)", " canImport(Glibc)", " canImport(Musl)"},
+                   "OwnPicturePreparing.swift": {" canImport(ImageIO)"}}.get(path.name, set())
         assert set(conditions) <= allowed, f"{path.name}: {conditions} - Core takes the device as a value (Device)"
     device = (CORE / "Device.swift").read_text(encoding="utf-8")
     assert "public enum Device: String, Sendable, CaseIterable {" in device
@@ -814,6 +816,8 @@ ESCAPES = {
     "Mac/Requests/MacRequestsPage.swift": 1,
     #? (A4a) an artist's own search's box (MusicBrainz's artist page on the Mac): words emptied, then the cursor let go
     "Artist/ArtistFindParts.swift": 1,
+    #? (P3a) Replace the Cover?'s Cancel (a picture of your own) - none while it sends
+    "Edit/OwnPictureSheet.swift": 1,
 }
 
 
@@ -1044,6 +1048,8 @@ SHEET_ROOTS = {
     "Mac/Edit/MacAlbumEditor.swift": 1, "Mac/Edit/MacTagsTab.swift": 1,
     #? (the redesign, R14) the Mac's People: Add a person, Reset password and Remove - the flow's one sheet, each its root
     "Mac/Manage/MacPeoplePage.swift": 3,
+    #? (P3a) Replace the Cover? / Use This Picture?, a picture of your own asked about - the phone's Artwork and the Mac's
+    "Edit/OwnPictureSheet.swift": 1,
 }
 
 
@@ -1795,9 +1801,11 @@ def _raw_halves() -> tuple[str, str]:
 #? the App's file panels and drops, by file: the EQ page's own Import… (Files on the phone, the Open panel on a Mac), and
 #? Platform's Mac half's three - nothing else asks the system for a file, writes one out, or takes a drop
 FILE_PANELS = {
-    "fileImporter": {"EQ/EQImport.swift": 1, PLATFORM: 1},
+    #? (P3a) Choose File… / Choose a Picture…, a picture of your own: Files on the phone, the Open panel on the Mac, as
+    #? EQ's Import… is - and the Mac's drop on Artwork's cover, Platform's pictureDrop
+    "fileImporter": {"EQ/EQImport.swift": 1, PLATFORM: 1, "Edit/OwnPictureSheet.swift": 1},
     "fileExporter": {PLATFORM: 1},
-    "dropDestination": {PLATFORM: 1},
+    "dropDestination": {PLATFORM: 2},
     "onDrop": {},
     "onPasteCommand": {},
     "pasteDestination": {},
@@ -2165,8 +2173,11 @@ def test_edit_albums_sheet_is_sized_by_the_window_and_managings_pages_are_readab
     # sheet of its own size (EQMacPage.nameSheet), never the window's height
     assert {name: bare(text).count(".sizedSheet(") for name, text in app.items()
             if name != PLATFORM and ".sizedSheet(" in bare(text)} == {"Root/DesktopFrame.swift": 1,
-                                                                      "EQ/EQNameAlert.swift": 1}
+                                                                      "EQ/EQNameAlert.swift": 1,
+                                                                      "Edit/OwnPictureSheet.swift": 1}
     assert ".sizedSheet(EQMacPage.nameSheet)" in bare(app["EQ/EQNameAlert.swift"])
+    # (P3a) and a picture of your own's question, a sheet of its own size over the editor's
+    assert ".sizedSheet(MacFrame.Size(width: 520, height: 470))" in bare(app["Edit/OwnPictureSheet.swift"])
     mac, phone = _halves()
     sized = _body(mac, "@ViewBuilder func sizedSheet(_ size: MacFrame.Size) -> some View {")
     assert re.search(r"if #available\(iOS 18\.0, \*\) \{\s*presentationSizing\(WindowSheetSizing\(size: size\)\)\s*\} else \{\s*"

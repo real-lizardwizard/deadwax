@@ -374,7 +374,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
     }
 
     @Test func everyRouteIsDeadwaxsOwn() {
-        #expect(Routes.all.count == 118)
+        #expect(Routes.all.count == 119)
         #expect(Set(Routes.all).count == Routes.all.count)
         for endpoint in Routes.all {
             #expect(endpoint.path.hasPrefix("/deadwax/"))
@@ -458,7 +458,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
                                           Routes.joinJob: 60, Routes.libraryAdd: 60, Routes.libraryTracks: 30,
                                           Routes.libraryAlbums: 120, Routes.releases: 60, Routes.release: 60,
                                           Routes.retagPreview: 60, Routes.retagApply: 480, Routes.artFetch: 120,
-                                          Routes.libraryArt: 30, Routes.queueIgnore: 20, Routes.queueUnignore: 20,
+                                          Routes.libraryArt: 30, Routes.artUpload: 120, Routes.queueIgnore: 20, Routes.queueUnignore: 20,
                                           Routes.tagsPreview: 60, Routes.tagsApply: 120, Routes.trackPicture: 30,
                                           Routes.lyricsFetch: 600, Routes.discArtFetch: 360, Routes.libraryDiscArt: 30,
                                           Routes.deletionSummary: 60, Routes.deleteAlbum: 120,

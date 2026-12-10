@@ -26,6 +26,10 @@ struct MacArtworkTab: View {
     /// Main.dc.html: the cover and the disc at 150.
     private static let side: CGFloat = 150
 
+    /// (P3a) Choose a Picture…'s Open panel, and a picture held over the cover (its accent edge).
+    @State private var files = false
+    @State private var over = false
+
     var body: some View {
         Group {
             if twoColumns {
@@ -45,6 +49,7 @@ struct MacArtworkTab: View {
         .font(Typeface.Mac.text(.base))
         .foregroundStyle(DWPalette.text)
         .padding(EdgeInsets(top: 22, leading: 16, bottom: 16, trailing: 16))
+        .choosesOwnPicture(model, photos: .constant(false), files: $files)
     }
 
     // MARK: Cover
@@ -54,7 +59,11 @@ struct MacArtworkTab: View {
         return MacGroupBox(legend: GetResults.cover) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 14) {
+                    // (P3a) a picture dropped on it asked about as one chosen
                     cover
+                        .pictureDrop(over: $over) { (data: Data) -> Bool in
+                            model.choose(failed: OwnPicture.Words.unreadable) { data }
+                        }
                     VStack(alignment: .leading, spacing: 6) {
                         Text(GetResults.coverNote(album.art))
                             .foregroundStyle(DWPalette.t2)
@@ -67,17 +76,35 @@ struct MacArtworkTab: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if GetResults.offersCover(album) || compares {
-                    HStack(alignment: .top, spacing: 6) {
-                        if GetResults.offersCover(album) {
-                            GetButton(model: model, kind: .cover, trackCount: album.trackCount,
-                                      saidFont: Typeface.Mac.text(.small))
-                        }
-                        if compares {
-                            Button(EditAlbumPage.Words.compareWithPressing.titled, action: compare)
-                                .buttonStyle(DWButtonStyle())
+                HStack(alignment: .top, spacing: 6) {
+                    if GetResults.offersCover(album) {
+                        GetButton(model: model, kind: .cover, trackCount: album.trackCount,
+                                  saidFont: Typeface.Mac.text(.small))
+                    }
+                    if compares {
+                        Button(EditAlbumPage.Words.compareWithPressing.titled, action: compare)
+                            .buttonStyle(DWButtonStyle())
+                    }
+                    // (P3a, MacArtworkOwn) the Open panel, then the question (choosesOwnPicture)
+                    Button {
+                        files = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            if model.preparingPicture { ProgressView().controlSize(.small) }
+                            Text(OwnPicture.Words.choose.titled)
                         }
                     }
+                    .buttonStyle(DWButtonStyle())
+                    .disabled(!model.canChoosePicture)
+                }
+                Text(OwnPicture.Words.drop)
+                    .font(Typeface.Mac.text(.small))
+                    .foregroundStyle(DWPalette.t3)
+                if let said = model.pictureSaid {
+                    Text(said)
+                        .font(Typeface.Mac.text(.small))
+                        .foregroundStyle(DWPalette.t2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 // (R11's review) Compare full size… named only while Release shows it: never here, where the pressing
                 // has no cover to compare (compares is false) - the words alone
@@ -97,13 +124,13 @@ struct MacArtworkTab: View {
             Rectangle().fill(DWPalette.card)
                 .frame(width: Self.side, height: Self.side)
                 .clipShape(DWCorners.coverShape)
-                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .overlay(DWCorners.coverShape.strokeBorder(over ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1))
                 .accessibilityHidden(true)
         } else {
             FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 360)
                 .frame(width: Self.side, height: Self.side)
                 .clipShape(DWCorners.coverShape)
-                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .overlay(DWCorners.coverShape.strokeBorder(over ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1))
                 .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
                                album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
         }
