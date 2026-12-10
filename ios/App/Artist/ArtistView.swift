@@ -44,9 +44,10 @@ import SwiftUI
 /// hand (ArtistPageModel.askLastfm), everything below Play waits for it `LastfmPage.waitMs` at most, with no spinner;
 /// the session's answer draws at once. (T1, 10 Dec - notes/ios.md "Top Songs keeps its place (9 Dec)") One place, under
 /// About, for the page's life: an answer later than the wait goes in there too, eased, once its place is on screen -
-/// never while it is above the top the reader sees, so the rows being read never move (LastfmPage.entry,
-/// TopSongsEasing). With Last.fm off or refused nothing of it is drawn - and for whoever runs deadwax the page's foot
-/// says so, with Server settings to open its Connections.
+/// not while it is above the top the reader sees, so the rows being read don't move while the reader is below it; when
+/// they scroll back up to it, what's under it slides down once (LastfmPage.entry, TopSongsEasing). With Last.fm off or
+/// refused nothing of it is drawn - and for whoever runs deadwax the page's foot says so, with Server settings to open
+/// its Connections.
 ///
 /// LAST.FM (slice A2 - lastfm.md 3.3, 3.4; notes/ios.md "Last.fm, slice A2"): with Last.fm on, the Albums heading's
 /// order menu - "Newest first" or "Most played", chosen per device (ArtistsModel.albumOrder), Most played offered only

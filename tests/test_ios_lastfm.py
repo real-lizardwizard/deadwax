@@ -125,6 +125,10 @@ def test_a_late_top_songs_waits_for_its_place_and_writes_no_scroll():
     model = code(PAGE_MODEL)
     assert "func topIn(page: String) -> Bool { arrival?.page == page && arrival?.visit.topIn == true }" in model
     assert "func topSongsIn(page: String) { if arrival?.page == page { arrival?.visit.goIn() } }" in model
+    # one scrollTo( on each page, the one before T1 (A4a's box on the phone, `bring`'s selected row on the Mac): a
+    # second - one making up for Top Songs going in, say - would break "writes no scroll"
+    assert artist.count("scrollTo(") == 1 and "proxy.scrollTo(ArtistFindAnchor.box, anchor: .top)" in artist
+    assert mac.count("scrollTo(") == 1 and "proxy.scrollTo(MacListFlow.key(table.rawValue, id))" in mac
     # nothing writes to a scroll: no scroll position, no phase, no iOS-18-only path, no UIKit
     for text in (section, artist, mac, model):
         for never in ("ScrollPosition", "scrollPosition(", "onScrollPhaseChange", "onScrollGeometryChange",

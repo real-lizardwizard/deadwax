@@ -39366,6 +39366,9 @@ measured scrollTo dropped in 3 of 7 flings). So nothing is ever written to the s
   released arrival, and by `unasked`/`answered`/`waited` only while the arrival holds - to whether that answer has
   songs. After that only the page puts it in (`goIn()`, the model's `topSongsIn(page:)`). In, it stays for the page's
   life: no later answer, wait or pull takes it out.
+  "In, it stays" is the flag, not the section: a pull that answers with no songs, or Last.fm off or refused, still
+  hides the section (the answer's `[]` is its own - `LastfmArtist.keeping`, Lastfm.swift:116-121 - and `shown` then
+  has no Top Songs); songs that come back after that are drawn at once, not eased.
 - **"On screen"** is **TopSongsMark** (TopSongsSection.swift): a zero-height Color.clear where Top Songs goes, read
   with `onGeometryChange(for: Bool.self)` in the scroll view's space (`.scrollView`, iOS 17): above while its minY is
   less than the top the reader sees. A Bool, so the page is drawn again only as it crosses. Never its onAppear (a lazy
@@ -39464,6 +39467,14 @@ motion is read from the code and pinned as text; docs/ios.md's 1085-1091 ask eac
   meant); erring low lets it go in while its place is just under the bar, the rows under it moving.
 - **The ease as the reader arrives mid-scroll.** `later` turns to `eased` as the mark crosses the top while the
   reader scrolls back up: Top Songs eases in at the top edge with the scroll still moving. Not seen.
+- **The Mac, after a jump.** On the Mac, after a jump down the discography before Last.fm has answered - type-select,
+  End, a thumb drag: `bring`'s unanimated `proxy.scrollTo`, or the scroller's - a late Top Songs can go in above and
+  slide the rows on screen down once. The jump can take the mark out of the lazy stack without a last reading (it
+  never read itself above), so `above` stays false and the answer eases in. Whether a dropped lazy row gets a last
+  reading is believed, not seen. Check 1089 asks for it (End at once). For whoever meets it: the fix is to judge by
+  the stack's own frame in the scroll view plus the mark's last place within the stack, which a dropped mark can't
+  make stale - not by a disappearance (onDisappear also fires when an album or Now Playing covers the page, so Top
+  Songs would be held while visible after Back), and not by writing a scroll.
 - **The Mac's**: its top read as 0 (the scroll view under the toolbar, not under it); the ease and the held-back case
   on the Mac, unseen.
 - That `onGeometryChange` reports the mark's first reading as well as its changes (a status-bar tap to the top while
@@ -39488,3 +39499,24 @@ On the commit's tree (notes aside), free disk 5.9 GiB before the swift test and 
   pin - see "Pins moved" - moved, and run again.)
 - Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
 - The twelve mutations above, each caught and its file put back to its sha.
+
+### After the review of 3b63a153 (10 Dec)
+
+The review found no blocker; App Design ruled on all of it, and one more commit made it so. The Swift is comments
+only, and one pin; no code line changed.
+
+1. **The Mac after a jump (finding 1)**: left, and said - see "The Mac, after a jump" under Not verified, with the
+   fix for whoever meets it, and check 1089's End at once.
+2. **The wording**: T1's first words promised the rows being read stay still for good - too strong. In the
+   reviewer's words now, at ArtistView's LAST.FM paragraph, LastfmPage.swift's header and `Entry`'s doc, and
+   docs/ios.md's Artists bullet: the rows you're reading don't move while you're below it; when you scroll back up to
+   it, what's under it slides down once. A grep for the old phrase finds none of T1's words (A1's line about Play
+   stands, as before).
+3. **"In, it stays" is the flag**, said under "What a late answer does": a pull with no songs, or Last.fm off or
+   refused, still hides the section, and songs after that are drawn at once.
+4. **One `scrollTo(` on each page**, pinned in test_a_late_top_songs_waits_for_its_place_and_writes_no_scroll: the
+   phone's (A4a's box) and the Mac's (`bring`'s selected row), with the reason beside it - a second, say one making
+   up for Top Songs going in, would break "writes no scroll". **Mutation**: a second `scrollTo(` added to each file in
+   turn - each caught, the file put back from a copy and its sha checked.
+5. **Check 1087**: type straight away; and what is seen if the answer lands while the box has the cursor and no words
+   (Top Songs slides in under About then, rather than being already there on Cancel).

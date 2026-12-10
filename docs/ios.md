@@ -2140,9 +2140,10 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
 - Until the songs of your albums are in, the rows show their titles and do nothing. The first time an artist is
   opened, what's below Play waits a moment (0.8 s at most) for Last.fm, so nothing jumps. An answer later than that
   still puts Top Songs in its place under About, and it stays there for as long as the page is open: it slides in,
-  the albums moving down once (at once with Reduce Motion) - or, if you've already scrolled past its place, it waits
-  until you scroll back up to it, so the rows you're reading never move. If you're searching the artist's albums and
-  songs when it comes, it's in its place when you cancel. Last.fm's answer is kept while the app
+  the albums moving down once (at once with Reduce Motion) - or, if you've already scrolled past its place, it waits:
+  the rows you're reading don't move while you're below it; when you scroll back up to it, what's under it slides
+  down once. If you're searching the artist's albums and songs when it comes, it's in its place when you cancel.
+  Last.fm's answer is kept while the app
   runs, so an artist opened again draws it at once (one deadwax could only partly get, or not at all, is asked for
   again when the artist is opened a minute or more later). Pulling the page down asks Last.fm again. Once the
   listeners line has its place under the name it keeps it, blank if need be, for as long as the page is open - if
@@ -11225,15 +11226,19 @@ the late path has then been seen only in tests.
   albums at once, before Top Songs comes. The rows you're reading don't move at all - nothing jumps when Last.fm
   answers. Scroll back up: as About's foot comes on screen, Top Songs slides in under it, and it stays there for as
   long as the page is open.
-- **1087 While searching.** (Needs a phone.) **Not done yet.** Open another such artist and tap into **Search their
-  albums and songs** at once; type a word. Nothing of Top Songs shows among the results. **Cancel**: Top Songs is in
-  its place under About, already there - it doesn't slide in.
+- **1087 While searching.** (Needs a phone.) **Not done yet.** Open another such artist, tap into **Search their
+  albums and songs** at once and type a word straight away, before Top Songs comes. Nothing of Top Songs shows among
+  the results. **Cancel**: Top Songs is in its place under About, already there - it doesn't slide in. (If it comes
+  while the box has the cursor but no words yet, Top Songs slides in under About there and then, rather than being
+  already there on Cancel.)
 - **1088 Opened again.** (Needs a phone.) **Not done yet.** Open an artist you opened a moment ago: Top Songs is
   under About at once, as before this change - nothing slides.
 - **1089 The Mac.** (The Mac.) **Not done yet.** Open an artist not opened since the app started: Top Songs is first
   under the band, never after the discography, even when it takes a second or two. Again, scrolled down into the
   discography before it comes: the rows you're reading don't move at all; scroll back up, and Top Songs slides in
-  under the band as its place comes on screen, and stays.
+  under the band as its place comes on screen, and stays. Then open another such artist, click a row of the
+  discography and press **End** at once, before Top Songs comes: say whether the rows on screen slide down when it
+  does.
 - **1090 The albums' order.** (A phone, then the Mac.) **Not done yet.** With **Most Played** chosen at the Albums
   heading, open an artist whose Top Songs came late: the albums stay Newest First for that visit, as before; pull
   down (on the Mac, **View > Refresh**, ⌘R) and they're in Most played order. An artist whose answer came in time is

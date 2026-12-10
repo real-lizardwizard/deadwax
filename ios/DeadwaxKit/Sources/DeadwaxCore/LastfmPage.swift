@@ -8,7 +8,8 @@ import Foundation
 ///   spinner (`Arrival`).
 /// - Top Songs has one place, above the albums (T1, 10 Dec - notes/ios.md "Top Songs keeps its place (9 Dec)"):
 ///   drawn with the page for an answer inside the wait; one later goes in there too, as `entry` says - eased, or not
-///   until its place is on screen, so the rows being read never move.
+///   until its place is on screen: the rows being read don't move while the reader is below it; when they scroll back
+///   up to it, what's under it slides down once.
 /// - The hero's listeners line keeps its height from the first frame whenever it may be drawn at all (`Shown`), so Play
 ///   never moves as it fills.
 /// - The session's answers (`Kept`): the last `kept` artists', so a page opened again draws at once, in place - an
@@ -51,7 +52,8 @@ public enum LastfmPage {
     /// (T1) How Top Songs goes in: `withPage` - with everything below Play (the answer inside the wait, the session's),
     /// or in already; `unseen` - at once, under the search's results, in its place when the box is cleared; `eased` -
     /// once, what lies under it moving down; `later` - not while its place is above the top the reader sees, eased once
-    /// it is next on screen. Nothing is written to the scroll, so the rows being read never move.
+    /// it is next on screen. Nothing is written to the scroll: the rows being read don't move while the reader is below
+    /// it; when they scroll back up to it, what's under it slides down once.
     public enum Entry: Sendable, Equatable {
         case withPage, unseen, eased, later
     }
