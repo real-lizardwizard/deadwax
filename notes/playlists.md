@@ -331,7 +331,12 @@ API, which wants a JWT only a password gets. Hence the kept key.
 - `POST .../picture/remove` - the playlist's own picture gone; one with none is no error (Navidrome's isn't).
 - `GET .../picture` -> `{"has_picture": true | false | null}`, `Cache-Control: no-store`. A FOURTH native call, because
   no Subsonic answer says (below). null when deadwax can't tell: no key kept, Navidrome not answering that one
-  question, or one older than 0.61 (its record has no `uploadedImage`).
+  question, or one older than 0.61 (its record has no `uploadedImage`). **(3.0.3) A null says which, in `unknown`
+  beside it**: `"needs_password"` (no key kept, or one Navidrome's 401 just dropped), `"too_old"` (the record names
+  no picture), `"no_answer"` (Navidrome didn't answer). Asked for by the apps' P3b start note: with a bare null the
+  app had to ask for a password before every picture it couldn't ask about, though a password was the trouble in
+  only one of the three. A known answer carries no `unknown`; an app reads a null without one (3.0.1, 3.0.2) as
+  `needs_password`.
 - **Order**: no account of one's own refused first (409, nothing read or sent); the body read and judged BEFORE the
   playlist's lock (a slow phone holds nobody's); then under `_playlist_lock`: the playlist read **as the asker**,
   `_writable` (GONE / NOT_YOURS / FROM_FILE, the playlist writes' own words), and only then the one native call

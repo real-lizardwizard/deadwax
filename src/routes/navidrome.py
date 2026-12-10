@@ -1681,24 +1681,30 @@ async def remove_playlist_picture(playlist_id: PlaylistIdPath, request: Request)
 async def playlist_picture(playlist_id: PlaylistIdPath, request: Request):
     """
     Whether a playlist of yours has a picture of its own: {"has_picture": true | false | null} - asked as the app's
-    Edit opens, since nothing Subsonic answers says. null when deadwax can't tell: no key kept for you (the change
-    itself then asks for your password), Navidrome not answering that one question, or older than 0.61.
+    Edit opens, since nothing Subsonic answers says. null when deadwax can't tell, and (3.0.3) `unknown` beside it
+    says which way: "needs_password" (no key kept for you - the app asks for your password BEFORE it sends a
+    picture, not after), "too_old" (Navidrome's record of the playlist names no picture: older than 0.61) or
+    "no_answer" (Navidrome didn't answer that one question). Nothing but a null carries it.
     """
     user = _own_account(request)
     client = client_for(request)
     _writable(await _read_playlist(client, playlist_id), asked_as(client))
+    unknown = None
     try:
         has = await native_key.has_picture(request.app.state.store, user, playlist_id)
+        if has is None:
+            unknown = "too_old"
     except native_key.NeedsPassword:
-        has = None
+        has, unknown = None, "needs_password"
     except native_key.NoDatabase as e:
         raise _picture_fail(e) from None
     except native_key.NativeError as e:
         if e.kind == "not_found":
             raise HTTPException(status_code=404, detail=playlist_rules.GONE) from None
         logger.info(f"could not ask Navidrome whether a playlist has a picture of its own ({e.kind})")
-        has = None
-    return JSONResponse({"has_picture": has}, headers={"Cache-Control": "no-store"})
+        has, unknown = None, "no_answer"
+    answer = {"has_picture": has} if unknown is None else {"has_picture": has, "unknown": unknown}
+    return JSONResponse(answer, headers={"Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------- resume what was playing (2.0.0-player.64)
