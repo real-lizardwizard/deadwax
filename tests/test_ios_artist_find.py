@@ -109,8 +109,10 @@ def test_searchs_rows_read_the_doors_from_the_environment_never_the_root():
     content = flat(member(code(SCREEN), "struct SearchContent: View {"))
     assert content.startswith("@Environment(SearchModel.self) private var search @Environment(Reachability.self) "
                               "private var reachability var body: some View { content .environment(search.doors) }")
+    # (A4b, moved by intent) and the Mac's songs table hands Search's rows the find's doors where it draws them, as the
+    # phone's ArtistFindSongs does
     for path in APP.rglob("*.swift"):
-        if path.name not in ("SearchScreen.swift", "ArtistFindParts.swift"):
+        if path.name not in ("SearchScreen.swift", "ArtistFindParts.swift", "MacArtistFind.swift"):
             assert ".environment(search.doors)" not in code(path) and ".environment(find.doors)" not in code(path), path
 
 
@@ -198,19 +200,22 @@ def test_the_phones_top_folds_away_and_cancel_puts_the_page_back():
     box = flat(member(code(PARTS), "struct ArtistFindBox: View {"))
     assert "Button { find.clear() } label: {" in box and ".onSubmit { find.submit() focused.wrappedValue = false }" in box
     assert ".accessibilityLabel(ArtistFindWords.label(name))" in box
-    # the albums found are the page's own rows, from all of theirs
+    # the albums found are the page's own rows, from all of theirs - (A4b, moved by intent) worked out in `found`, the
+    # Mac's desk's too, and drawn by findResults as before
+    worked = flat(member(code(VIEW), "private func found(albums: [Album], online: Bool, personal: Bool) -> ArtistFound {"))
+    assert "theirs?.every(.albums)?.groups ?? theirGroups(online: online)" in worked
+    assert "theirs?.every(.singles)?.groups ?? theirSingles(online: online)" in worked
     results = flat(member(code(VIEW), "private func findResults(albums: [Album], online: Bool, personal: Bool) -> some View {"))
-    assert "theirs?.every(.albums)?.groups ?? theirGroups(online: online)" in results
-    assert "theirs?.every(.singles)?.groups ?? theirSingles(online: online)" in results
     assert "ArtistAlbumRow(row: mine," in results and "ArtistTheirRow(row: other," in results
 
 
-def test_the_macs_artist_page_is_untouched_and_draws_no_search():
+def test_the_macs_artist_page_draws_the_search_the_desk_hands_it():
     mac = code(MAC)
-    # (A4b builds the Mac's own) nothing of this search on the Mac's artist page
-    assert "ArtistFind" not in mac and "SongDoors" not in mac
+    # (A4b, replacing A4a's "untouched" pin by intent) the Mac's page draws the phone's search, handed it by the desk:
+    # the same model, what it found, the doors - none of its own (tests/test_ios_artist_find_mac.py)
+    assert "ArtistFindModel(" not in mac and "SongDoors" not in mac and "desk.find" in mac and "desk.found" in mac
     view = flat(code(VIEW))
-    assert ".modifier(ArtistFindHooks(find: find, context: onDesk ? nil : findContext," in view
+    assert ".modifier(ArtistFindHooks(find: find, context: findContext," in view
     assert ("if let desk, Platform.mac { desk(artistDesk(rows: rows, shown: shown, choice: choice, similar: similar, "
             "albums: albums, mine: mine,") in view
     hooks = flat(member(code(PARTS), "struct ArtistFindHooks: ViewModifier {"))
@@ -225,6 +230,8 @@ def test_musicbrainzs_artist_page_has_the_box_on_both_devices_and_escape_on_the_
     box = flat(member(code(PARTS), "struct ArtistFindBox: View {"))
     assert (".background { if Platform.mac { Button(action: escape) { Color.clear } .escapeCloses(focused.wrappedValue) "
             ".focusable(false) .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true) } }") in box
+    # (A4b, App Design's Q2 (b)) and ⌘F through a page of its own
+    assert ".modifier(ArtistFindCommandF(focused: focused))" in box
     assert flat(member(code(PARTS), "private func escape() {")) == (
         "if find.text.isEmpty { focused.wrappedValue = false } else { find.clear() }")
     # their every album and single and EP, Studio Only off, under the session's own questions
@@ -314,7 +321,8 @@ def test_the_name_is_the_bars_title_whenever_the_top_is_folded():
 
 
 def test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone():
-    results = flat(member(code(VIEW), "private func findResults(albums: [Album], online: Bool, personal: Bool) -> some View {"))
+    # (A4b, moved by intent) worked out in `found` for both devices
+    results = flat(member(code(VIEW), "private func found(albums: [Album], online: Bool, personal: Bool) -> ArtistFound {"))
     assert "let known = model.answer != nil || model.failure != nil" in results
     assert "let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)" in results
     assert ("let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, "

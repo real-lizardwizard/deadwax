@@ -381,12 +381,18 @@ Mac/Album/MacPlaylistPage.swift | PlaylistWords.addToAPlaylistRow | table: Playl
 Mac/Album/MacPlaylistPage.swift | PlaylistWords.edit | table: PlaylistWords.edit
 Mac/Album/MacPlaylistPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Album/MacPlaylistPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Artist/MacArtistFind.swift | ArtistFindWords.songColumn | table: ArtistFindWords.songColumn
+Mac/Artist/MacArtistFind.swift | ArtistPageFacts.Words.actions | empty
+Mac/Artist/MacArtistFind.swift | ArtistPageFacts.Words.album | table: ArtistPageFacts.Words.album
+Mac/Artist/MacArtistFind.swift | ArtistPageFacts.Words.inYourLibrary | table: ArtistPageFacts.Words.inYourLibrary
+Mac/Artist/MacArtistFind.swift | ArtistPageFacts.Words.year | table: ArtistPageFacts.Words.year
 Mac/Artist/MacArtistPage.swift | (foot(mac) ?? desk.albumOrder.shown.words) | table: MacListOrders.foot, AlbumOrder.words
 Mac/Artist/MacArtistPage.swift | AboutWords.heading | table: AboutWords.heading
 Mac/Artist/MacArtistPage.swift | ArtistManageWords.imagesItem | table: ArtistManageWords.imagesItem
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.actions | empty
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.album | table: ArtistPageFacts.Words.album
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.album | table: ArtistPageFacts.Words.album
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.everything | table: ArtistPageFacts.Words.everything
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.get | table: ArtistPageFacts.Words.get
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.images | table: ArtistPageFacts.Words.images
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.inYourLibrary | table: ArtistPageFacts.Words.inYourLibrary
@@ -395,7 +401,9 @@ Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.open | table: ArtistPageF
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.open | table: ArtistPageFacts.Words.open
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.play | table: ArtistPageFacts.Words.play
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.singlesAndEPs | table: ArtistPageFacts.Words.singlesAndEPs
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.singlesAndEPs | table: ArtistPageFacts.Words.singlesAndEPs
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.songs | table: ArtistPageFacts.Words.songs
+Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.studioOnly | table: ArtistPageFacts.Words.studioOnly
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.type | table: ArtistPageFacts.Words.type
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.year | table: ArtistPageFacts.Words.year
 Mac/Artist/MacArtistPage.swift | ArtistPageFacts.Words.yourMostPlayed | table: ArtistPageFacts.Words.yourMostPlayed
@@ -411,10 +419,14 @@ Mac/Artist/MacArtistPage.swift | MacAlbumFacts.Words.plays | table: MacAlbumFact
 Mac/Artist/MacArtistPage.swift | MacAlbumFacts.Words.title | table: MacAlbumFacts.Words.title
 Mac/Artist/MacArtistPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Artist/MacArtistPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Artist/MacArtistPage.swift | TitleCase.named(words) { ArtistFindWords.albumsFor($0) } | table: ArtistFindWords.albumsFor
+Mac/Artist/MacArtistPage.swift | TitleCase.named(words) { ArtistFindWords.songsFor($0) } | table: ArtistFindWords.songsFor
 Mac/Artist/MacArtistPage.swift | current) { ArtistManageWords.moveItem($0) } | table: ArtistManageWords.moveItem
-Mac/Artist/MacArtistPage.swift | words | table: MacListOrders.foot
 Mac/Artist/MacArtistPage.swift | words | component
 Mac/Artist/MacArtistPage.swift | words | helper
+Mac/Artist/MacArtistPage.swift | words | table: MacListOrders.foot
+Mac/Artist/MacArtistPage.swift | words) { ArtistFindWords.albumsFor($0) } | table: ArtistFindWords.albumsFor
+Mac/Artist/MacArtistPage.swift | words) { ArtistFindWords.songsFor($0) } | table: ArtistFindWords.songsFor
 Mac/Components/MacColumnHeader.swift | MacMenu.Words.defaultOrder | table: MacMenu.Words.defaultOrder
 Mac/Components/MacColumnHeader.swift | MacMenu.Words.resetColumns | table: MacMenu.Words.resetColumns
 Mac/Components/MacColumnHeader.swift | columns[index].title | component

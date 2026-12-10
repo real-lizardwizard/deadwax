@@ -59,6 +59,9 @@ import SwiftUI
 /// - The status bar: "16 albums", (A2) "58 singles and EPs" once the switch is on and answered, "6 in your library"
 ///   (every row listed), "59 songs". The drawing's "MusicBrainz asked 4 minutes ago" is left out (the page keeps no time
 ///   for its answer).
+/// - (A4b - notes/ios.md "The artist's own search on the Mac, A4b (10 Dec)") The page's own search: its box in the toolbar
+///   before what folds (MacArtistFindBox); with words in it the switches dimmed (`switchesOff`) and, under the band, what
+///   it found in place of the page - the discography's own table, then Search's song rows (MacArtistFoundSongs).
 struct MacArtistPage: View {
     let desk: ArtistDesk
 
@@ -85,10 +88,17 @@ struct MacArtistPage: View {
     /// (U5c) The discography's places in the Mac-only order, made once per rows, their facts in its column and order -
     /// never as the page is drawn.
     @State private var sorting = MacListOrders.Kept<SortedKey, [Int]>()
+    /// (A4b) The box's cursor; the albums found's row selected, and the songs table's - its selection, Return and pointer
+    /// Search's own (MacSearchTable); one more each time the box hands the keyboard over (Return, ↓).
+    @FocusState private var boxHere: Bool
+    @State private var selectedFound: String?
+    @State private var songs = MacSearchTable()
+    @State private var keysAsked = 0
 
-    /// The page's three lists, by name: their rows' keys in the page's scroll view (MacListFlow), and the keys'.
+    /// The page's lists, by name: their rows' keys in the page's scroll view (MacListFlow), and the keys'. (A4b) The
+    /// albums and the songs the box found too.
     private enum Table: String {
-        case top, discography, most
+        case top, discography, most, found, songs
     }
 
     /// (U5c) What the discography's places in a Mac-only order are made from: its rows' keys in the page's order, their
@@ -150,9 +160,10 @@ struct MacArtistPage: View {
         static let actions: Double = 140
     }
 
-    /// The toolbar as drawn, or folded.
+    /// The toolbar as drawn, or folded - (A4b, App Design's third fit) or, where even that won't fit (beside a side
+    /// panel), its switches folded into the ••• too.
     private enum Fit {
-        case full, folded
+        case full, folded, tight
     }
 
     /// What the page has under the band: nothing of theirs in hand and deadwax out of reach (a state, not a failure -
@@ -176,6 +187,7 @@ struct MacArtistPage: View {
             ViewThatFits(in: .horizontal) {
                 tools(.full)
                 tools(.folded)
+                tools(.tight)
             }
         } content: {
             ScrollViewReader { (proxy: ScrollViewProxy) in
@@ -185,6 +197,7 @@ struct MacArtistPage: View {
                         band(counts)
                         page
                     }
+                    .id(ShelfAnchor.top)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     // (U6a, App Design's answer 2) the page's ground beside and under its lists: a plain click there lets
                     // the three lists' selections go, the keyboard the page's - each row's, heading's and button's own
@@ -218,6 +231,13 @@ struct MacArtistPage: View {
                 .onChange(of: selected) { (_: String?, now: String?) -> Void in bring(.discography, now, proxy) }
                 .onChange(of: selectedTop) { (_: String?, now: String?) -> Void in bring(.top, now, proxy) }
                 .onChange(of: selectedMost) { (_: String?, now: String?) -> Void in bring(.most, now, proxy) }
+                .onChange(of: selectedFound) { (_: String?, now: String?) -> Void in bring(.found, now, proxy) }
+                .onChange(of: songs.selected) { (_: String?, now: String?) -> Void in bring(.songs, now, proxy) }
+                // (A4b, R3) words beginning: the page from its top, the band and both tables in view - nothing of Top
+                // Songs is in the tree while they stand (T1's "writes no scroll" holds of it)
+                .onChange(of: desk.find.searching) { (_: Bool, now: Bool) -> Void in
+                    if now { proxy.scrollTo(ShelfAnchor.top, anchor: .top) }
+                }
                 // (the Mac's Row Size) rows taller or shorter move the one selected: brought back into view
                 .onChange(of: rowSize) { (_: MacRowSize, _: MacRowSize) -> Void in
                     guard let table = keysFor else { return }
@@ -229,10 +249,23 @@ struct MacArtistPage: View {
         .onChange(of: ids(.discography)) { (_: [String], now: [String]) -> Void in keep(.discography, in: now) }
         .onChange(of: ids(.top)) { (_: [String], now: [String]) -> Void in keep(.top, in: now) }
         .onChange(of: ids(.most)) { (_: [String], now: [String]) -> Void in keep(.most, in: now) }
-        // (U5c's review) and the discography's order, while nothing else names it
-        .macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))
-        // (U6a, answer 1) the three lists' selections, one Escape lets go
-        .macLetsGo(true, holding: selected != nil || selectedTop != nil || selectedMost != nil) { letGo() }
+        .onChange(of: ids(.found)) { (_: [String], now: [String]) -> Void in keep(.found, in: now) }
+        // (A4b, as Search's table - U6c-2) the songs' rows coming, going or moving under a still pointer: its light lets go
+        .onChange(of: ids(.songs)) { (_: [String], now: [String]) -> Void in
+            songs.pointer.clear()
+            keep(.songs, in: now)
+        }
+        // (A4b) the box handing the keyboard over, and a song's click taking it, as the page's other lists'
+        .onChange(of: keysAsked) { (_: Int, _: Int) -> Void in keysHere = true }
+        .onChange(of: songs.clicks) { (_: Int, _: Int) -> Void in flow(.songs).clicked() }
+        // (U5c's review) and the discography's order, while nothing else names it - (A4b) what the box found instead
+        .macStatus(MacStatusItems.Items(leading: desk.found.map { (found: ArtistFound) -> [String] in
+            ArtistFind.macStatus(found.rows, songs: found.reading.rows.count, mine: found.reading.mine,
+                                 personal: desk.personal)
+        } ?? ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))
+        // (U6a, answer 1) the lists' selections, one Escape lets go
+        .macLetsGo(true, holding: selected != nil || selectedTop != nil || selectedMost != nil || selectedFound != nil
+                   || songs.selected != nil) { letGo() }
     }
 
     // MARK: the keys (R6's review)
@@ -251,6 +284,8 @@ struct MacArtistPage: View {
         case .top: return desk.top.map { (row: TopSongs.Row) -> String in TopLine(row: row).id }
         case .discography: return rows.map(\.id)
         case .most: return desk.mostPlayed.map(\.id)
+        case .found: return desk.found?.rows.map(\.id) ?? []
+        case .songs: return ArtistFind.songLines(desk.found?.reading.rows ?? [])
         }
     }
 
@@ -259,6 +294,8 @@ struct MacArtistPage: View {
         case .top: return selectedTop
         case .discography: return selected
         case .most: return selectedMost
+        case .found: return selectedFound
+        case .songs: return songs.selected
         }
     }
 
@@ -267,6 +304,8 @@ struct MacArtistPage: View {
         case .top: selectedTop = id
         case .discography: selected = id
         case .most: selectedMost = id
+        case .found: selectedFound = id
+        case .songs: songs.selected = id
         }
     }
 
@@ -284,10 +323,14 @@ struct MacArtistPage: View {
                 guard let row = desk.top.first(where: { (row: TopSongs.Row) -> Bool in TopLine(row: row).id == id })
                 else { return .ignored }
                 openTop(row)
-            case .discography:
-                guard let row = rows.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })
+            case .discography, .found:
+                let listed = table == .found ? desk.found?.rows ?? [] : rows
+                guard let row = listed.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })
                 else { return .ignored }
                 open(row)
+            case .songs:
+                // Search's row does its first button's, as Return on Search's table
+                songs.open(id)
             case .most:
                 guard let row = desk.mostPlayed.first(where: { (row: MostPlayedSongs.Row) -> Bool in row.id == id })
                 else { return .ignored }
@@ -313,6 +356,8 @@ struct MacArtistPage: View {
         case .top: return desk.top.map(\.title)
         case .discography: return rows.map { (row: ArtistJoin.Row) -> String in ArtistPageFacts.title(row) }
         case .most: return desk.mostPlayed.map(\.title)
+        case .found: return (desk.found?.rows ?? []).map { (row: ArtistJoin.Row) -> String in ArtistPageFacts.title(row) }
+        case .songs: return (desk.found?.reading.rows ?? []).map(\.title)
         }
     }
 
@@ -321,6 +366,8 @@ struct MacArtistPage: View {
         selected = nil
         selectedTop = nil
         selectedMost = nil
+        selectedFound = nil
+        songs.selected = nil
     }
 
     /// (U6a) A plain click on the page's ground: the selections let go, and the keyboard the page's - for the list a
@@ -333,6 +380,8 @@ struct MacArtistPage: View {
     /// The row selected in a list, brought into the page's view by its key.
     private func bring(_ table: Table, _ id: String?, _ proxy: ScrollViewProxy) {
         guard let id else { return }
+        // (A4b) the songs' rows, Search's, light by the page's MacSearchTable: moved with no scroll event, it lets go first
+        if table == .songs { songs.pointer.clear() }
         proxy.scrollTo(MacListFlow.key(table.rawValue, id))
     }
 
@@ -357,7 +406,7 @@ struct MacArtistPage: View {
             Button(ShuffleWords.shuffle.titled, action: desk.shuffle)
                 .buttonStyle(DWButtonStyle())
                 .disabled(!desk.playable)
-            if let theirs = desk.theirs {
+            if let theirs = desk.theirs, fit != .tight {
                 MacGroove()
                 DWSegmented(options: [true, false],
                             words: { (studio: Bool) -> String in
@@ -366,14 +415,22 @@ struct MacArtistPage: View {
                             chosen: Binding(get: { theirs.studioOnly },
                                             set: { (studio: Bool) -> Void in desk.studio(studio) }),
                             spoken: ArtistPageFacts.Words.studioLabel, large: true)
+                    .disabled(switchesOff)
+                    .opacity(switchesOff ? DWPalette.off : 1)
                 // (A2) their singles and EPs mixed in - off for every artist to begin with; the look's checkbox (R11),
                 // MacCheckbox's box and words on the Mac
                 DWCheckbox(words: ArtistPageFacts.Words.singlesAndEPs.titled,
                            on: Binding(get: { theirs.singlesOn }, set: { (_: Bool) -> Void in desk.singles() }))
                     .fixedSize()
                     .padding(.leading, 6)
+                    .disabled(switchesOff)
+                    .opacity(switchesOff ? DWPalette.off : 1)
             }
             Spacer(minLength: 0)
+            // (A4b) the box, before what folds - while the page is drawn whole, or it holds words
+            if boxShown {
+                MacArtistFindBox(find: desk.find, name: desk.model.name, hooks: hooks, focused: $boxHere)
+            }
             switch fit {
             case .full:
                 if desk.offered.images {
@@ -394,9 +451,10 @@ struct MacArtistPage: View {
                 }
                 // (Pins) Pin, or Pinned lit
                 MacPinButton(target: pinTarget)
-            case .folded:
-                if desk.offered.any || pinTarget != nil {
+            case .folded, .tight:
+                if desk.offered.any || pinTarget != nil || (fit == .tight && desk.theirs != nil) {
                     Menu {
+                        if fit == .tight { switchItems }
                         toolItems
                     } label: {
                         Image(systemName: "ellipsis")
@@ -409,6 +467,54 @@ struct MacArtistPage: View {
                 }
             }
         }
+    }
+
+    /// (A4b, App Design's third fit) The two switches in the •••: Studio Only and Everything a picker, the chosen one
+    /// checked, then Singles & EPs - only where the toolbar would draw them (who they are known on MusicBrainz), off by the
+    /// toolbar's own rule (`switchesOff`) - then a line over the •••'s own.
+    @ViewBuilder private var switchItems: some View {
+        if let theirs = desk.theirs {
+            Group {
+                Picker(ArtistPageFacts.Words.studioLabel,
+                       selection: Binding(get: { theirs.studioOnly }, set: { (studio: Bool) -> Void in desk.studio(studio) })) {
+                    Text(ArtistPageFacts.Words.studioOnly.titled).tag(true)
+                    Text(ArtistPageFacts.Words.everything.titled).tag(false)
+                }
+                .pickerStyle(.inline)
+                Toggle(ArtistPageFacts.Words.singlesAndEPs.titled,
+                       isOn: Binding(get: { theirs.singlesOn }, set: { (_: Bool) -> Void in desk.singles() }))
+            }
+            .disabled(switchesOff)
+            Divider()
+        }
+    }
+
+    /// (A4b) The one rule the switches are off by, in the toolbar and in the •••: words in the box - its search is of
+    /// all of theirs whatever they say.
+    private var switchesOff: Bool { desk.find.searching }
+
+    /// (A4b, R5) The box: while the page is drawn whole (none of the three states standing in for it), or it holds words.
+    private var boxShown: Bool {
+        if case .theirs = standing { return true }
+        return !desk.find.text.isEmpty
+    }
+
+    /// (A4b) The box's keys (FindKeys): Return asks both halves at once and, as ↓, hands the keyboard to the albums found,
+    /// else the songs (R4) - on the row it takes it on (MacTable.entering) - nothing found, the cursor kept; Escape
+    /// empties the words, the cursor kept, and only empty lets it go (App Design's Q1, B).
+    private var hooks: FindHooks {
+        FindHooks(enter: { () -> Bool in
+            guard let table = [Table.found, .songs].first(where: { (table: Table) -> Bool in !ids(table).isEmpty })
+            else { return false }
+            keysFor = table
+            select(table, MacTable.entering(selection(table), in: ids(table)))
+            keysAsked += 1
+            return true
+        }, submit: { desk.find.submit() }, escape: { () -> Bool in
+            guard !desk.find.text.isEmpty else { return false }
+            desk.find.clear()
+            return true
+        })
     }
 
     /// (Pins) What the page's Pin pins - ArtistView's own rule (PinTarget.artistPage).
@@ -527,6 +633,9 @@ struct MacArtistPage: View {
                     .buttonStyle(DWButtonStyle())
             }
             .padding(Drawn.side)
+        case .theirs where desk.found != nil:
+            // (A4b) what the box found, in place of all under the band while it holds words
+            if let found = desk.found { foundTables(found) }
         case .theirs:
             if !desk.line.isEmpty || (desk.online && model.asks.someMissing) {
                 HStack(spacing: 10) {
@@ -613,9 +722,10 @@ struct MacArtistPage: View {
 
     /// A section's heading (.h3): 18 above its list, 8 over it, 22 in - a row, its end where a section's own control
     /// goes (`trailing`: A2's albums order at the Albums heading's, Similar Artists' See All). A header to VoiceOver.
-    private func sectionHead<Trailing: View>(_ words: String, @ViewBuilder trailing: () -> Trailing) -> some View {
+    private func sectionHead<Trailing: View>(_ words: String, asIs: Bool = false,
+                                             @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(words.titled)
+            Text(asIs ? words : words.titled)
                 .font(Typeface.Mac.text(.h3).weight(.semibold))
                 .foregroundStyle(DWPalette.head)
                 .accessibilityAddTraits(.isHeader)
@@ -783,10 +893,7 @@ struct MacArtistPage: View {
                           key: "artist.discography", hideable: true, sort: listSort, selected: $selected,
                           open: { (row: ArtistJoin.Row) -> Void in open(row) },
                           menu: { (row: ArtistJoin.Row) -> ModifiedContent<DiscographyRightClick, FullSizeAction> in
-                              DiscographyRightClick(route: Self.route(row))
-                                  // (U7a) and its cover's VoiceOver action, Show Cover Full Screen
-                                  .concat(FullSizeAction(source: Self.coverSource(row), album: ArtistPageFacts.title(row),
-                                                         artist: desk.model.name))
+                              rightClick(row)
                           }
             ) { (row: ArtistJoin.Row, column: Int) in
                 cell(row, column)
@@ -800,6 +907,43 @@ struct MacArtistPage: View {
         } else if !rows.isEmpty {
             below
         }
+    }
+
+    /// A discography row's right-click (and the albums found's): an album of yours its page's •••, and (U7a) its cover's
+    /// VoiceOver action, Show Cover Full Screen.
+    private func rightClick(_ row: ArtistJoin.Row) -> ModifiedContent<DiscographyRightClick, FullSizeAction> {
+        DiscographyRightClick(route: Self.route(row))
+            .concat(FullSizeAction(source: Self.coverSource(row), album: ArtistPageFacts.title(row),
+                                   artist: desk.model.name))
+    }
+
+    // MARK: what the box found (A4b)
+
+    /// Under the band while the box holds words: (R1) that only what is here of theirs is searched, for an artist with no
+    /// MusicBrainz id; "Albums, Singles and EPs for “back”" - the discography's own table (its columns, cells, buttons
+    /// and right-click; its key, so widths and hidden columns are shared; no order of its own, App Design's Q5) - and what
+    /// is said under it; "Songs for “back”" (MacArtistFoundSongs); the quiet line. Headings titled with the words as typed.
+    @ViewBuilder private func foundTables(_ found: ArtistFound) -> some View {
+        let words = desk.find.words
+        if found.onlyHeld { quiet(ArtistFindWords.onlyHeld(personal: desk.personal)) }
+        sectionHead(TitleCase.named(words) { ArtistFindWords.albumsFor($0) }, asIs: true) { EmptyView() }
+        if !found.rows.isEmpty {
+            MacColumnList(columns: Self.columns, rows: found.rows, controls: [Self.buttonsColumn],
+                          voice: { (row: ArtistJoin.Row) -> MacRowVoice in voice(row) }, flow: flow(.found),
+                          key: "artist.discography", hideable: true, selected: $selectedFound,
+                          open: { (row: ArtistJoin.Row) -> Void in open(row) },
+                          menu: { (row: ArtistJoin.Row) -> ModifiedContent<DiscographyRightClick, FullSizeAction> in
+                              rightClick(row)
+                          }
+            ) { (row: ArtistJoin.Row, column: Int) in
+                cell(row, column)
+            }
+        }
+        ArtistFindAlbumsFoot(foot: found.foot, font: Typeface.Mac.text(.base), again: desk.findAgain)
+            .padding(.horizontal, Drawn.side)
+        sectionHead(TitleCase.named(words) { ArtistFindWords.songsFor($0) }, asIs: true) { EmptyView() }
+        MacArtistFoundSongs(find: desk.find, found: found, table: songs, flow: flow(.songs))
+        quiet(ArtistFindWords.macQuiet(known: desk.mbid != nil))
     }
 
     /// "Albums" over the discography (R6's review), as the phone's Albums heading - and (A2) at its end the albums'

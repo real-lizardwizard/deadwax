@@ -376,7 +376,8 @@ def test_see_all_pushes_the_grid_past_four():
     assert "public static func seesAll(_ tiles: [Tile]) -> Bool { tiles.count > seeAllPast }" in flat(core("SimilarArtists.swift"))
     assert "public static let seeAllPast = 4" in core("SimilarArtists.swift")
     view = code(VIEW)
-    assert "seeAllSimilar: { navigation.open(.similarArtists(route)) })" in view
+    # (A4b, moved by intent) the desk's last arguments its own search's since
+    assert "seeAllSimilar: { navigation.open(.similarArtists(route)) }," in view
     mac = code(MAC_PAGE)
     assert ("sectionHead(LastfmWords.similarArtists) { if similar.seesAll { Button(LastfmWords.seeAll.titled, action: "
             "desk.seeAllSimilar) .buttonStyle(DWButtonStyle(size: .small)) } }") in mac

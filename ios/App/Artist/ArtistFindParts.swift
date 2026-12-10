@@ -7,7 +7,7 @@ import SwiftUI
 /// `type`; the keyboard's Search key both halves asked at once and the keyboard put away; ✕ empties the words and keeps
 /// the keyboard. No correcting, no capitals. On the Mac (MBArtistView's) Escape empties the words while the box has
 /// the cursor and holds some, else lets the cursor go (U8d's rule, as the sidebar's search and Requests' boxes) - a
-/// hidden button's, as theirs is.
+/// hidden button's, as theirs is - and (A4b, App Design's Q2 (b)) ⌘F puts the cursor in it (ArtistFindCommandF).
 struct ArtistFindBox: View {
     let find: ArtistFindModel
     let name: String?
@@ -64,6 +64,7 @@ struct ArtistFindBox: View {
                 .accessibilityHidden(true)
             }
         }
+        .modifier(ArtistFindCommandF(focused: focused))
     }
 
     /// Escape, while the box has the cursor: words empty, else the cursor let go.
@@ -73,6 +74,27 @@ struct ArtistFindBox: View {
         } else {
             find.clear()
         }
+    }
+}
+
+/// (A4b, App Design's Q2 (b)) ⌘F on the Mac, MBArtistView's box: the cursor put in it, its words selected, while its
+/// page is in front - a page of its own on MacRefresh, as FindKeys registers one, not FindKeys itself, so A4a's Return
+/// and Escape stay the box's alone. Nothing on the phone.
+private struct ArtistFindCommandF: ViewModifier {
+    let focused: FocusState<Bool>.Binding
+    @Environment(\.macSheetLevel) private var level
+    @State private var page = MacRefresh.Page()
+
+    func body(content: Content) -> some View {
+        let focused = self.focused
+        page.find = { () -> Void in
+            focused.wrappedValue = true
+            Platform.selectAllSoon()
+        }
+        page.level = level
+        return content
+            .onAppear { if Platform.mac { MacRefresh.shared.appeared(page) } }
+            .onDisappear { MacRefresh.shared.went(page) }
     }
 }
 
@@ -112,10 +134,7 @@ struct ArtistFindSongs: View {
     let marks: SearchMarks
     let font: Font
 
-    @Environment(Reachability.self) private var reachability
-
     var body: some View {
-        let words = find.words
         VStack(alignment: .leading, spacing: 0) {
             ArtistSectionHead(words: ArtistPageFacts.Words.songs,
                               count: ArtistFindWords.songsCount(reading.rows.count, yours: reading.mine),
@@ -123,13 +142,29 @@ struct ArtistFindSongs: View {
             ForEach(reading.rows) { (row: SearchRow) in
                 SearchRowView(row: row, marks: marks, top: false)
             }
-            if let error = reading.yoursFailed {
-                ArtistFindTrouble(note: ErrorNote(error, retry: true)) { find.askYours(words, again: true) }
-            }
-            foot(words)
+            ArtistFindSongsFoot(find: find, reading: reading, personal: marks.personal, font: font)
         }
         .padding(.top, 16)
         .environment(find.doors)
+    }
+}
+
+/// (A4b) What the songs found say under them - under the phone's rows (ArtistFindSongs) and the Mac's table
+/// (MacArtistFoundSongs) alike: your songs' failure with Try Again, then the reading's foot.
+struct ArtistFindSongsFoot: View {
+    let find: ArtistFindModel
+    let reading: ArtistFind.Reading
+    let personal: Bool
+    let font: Font
+
+    @Environment(Reachability.self) private var reachability
+
+    var body: some View {
+        let words = find.words
+        if let error = reading.yoursFailed {
+            ArtistFindTrouble(note: ErrorNote(error, retry: true)) { find.askYours(words, again: true) }
+        }
+        foot(words)
     }
 
     @ViewBuilder private func foot(_ words: String) -> some View {
@@ -161,7 +196,7 @@ struct ArtistFindSongs: View {
         case .onNoAlbum:
             ShelfNote(ArtistFindWords.songsOnNoAlbum(words))
         case .none(let known):
-            ShelfNote(ArtistFindWords.noSongs(words, known: known, personal: marks.personal))
+            ShelfNote(ArtistFindWords.noSongs(words, known: known, personal: personal))
         }
     }
 
@@ -221,8 +256,8 @@ private struct ArtistFindTrouble: View {
     }
 }
 
-/// (A4a) A page's hooks for its search: the app's models bound and the page as it stands seen (`context` - nil where the
-/// search isn't drawn: the Mac's own artist page, A4b's); their every album and single and EP asked as words come
+/// (A4a) A page's hooks for its search: the app's models bound and the page as it stands seen (`context` - nil leaves
+/// it unbound; (A4b) every page that draws a box gives one, the Mac's artist page too); their every album and single and EP asked as words come
 /// (`every`, keyed by `everyKey`); a song's album asking the id bridge let go once the page stops showing (another
 /// tab, Now Playing, the page gone) - it opens only where it was tapped; and (fix round) the page showing again, a page
 /// come back to (`appeared`): in reach, what Try Again would offer asked again, anything out left alone.

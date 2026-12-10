@@ -232,7 +232,9 @@ def test_the_pin_controls_and_the_macs_sidebar():
     get = flat(code("Mac/Search/MacGetPage.swift"))
     assert "MacPinButton(target: PinTarget.release(page.chosenId, title: page.title, artist: page.artist)) } }" in get
     artist = flat(code("Mac/Artist/MacArtistPage.swift"))
-    assert "MacPinButton(target: pinTarget) case .folded: if desk.offered.any || pinTarget != nil {" in artist
+    # (A4b, moved by intent) folded and tightest one case: the tightest's ••• the switches' too (App Design's third fit)
+    assert ("MacPinButton(target: pinTarget) case .folded, .tight: if desk.offered.any || pinTarget != nil || "
+            "(fit == .tight && desk.theirs != nil) {") in artist
     # the menus: an album's ••• and right-click (QueueMenuItems), the artist's •••
     menu = flat(code("Player/QueueMenu.swift"))
     assert "if let pin = request.pin { PinMenuItem(target: pin) }" in menu

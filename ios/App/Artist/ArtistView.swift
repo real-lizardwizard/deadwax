@@ -394,7 +394,7 @@ struct ArtistView<Desk: View>: View {
         }
         .onAppear { artists.showing(model) }
         // (A4a) the page's search: who they are now, and their every album asked as words come
-        .modifier(ArtistFindHooks(find: find, context: onDesk ? nil : findContext,
+        .modifier(ArtistFindHooks(find: find, context: findContext,
                                   everyKey: "\(find.searching)|\(model.discography?.route.mbid ?? "")|\(online)") {
             model.discography?.searchEvery(client: server.client, online: reachability.online)
         })
@@ -870,28 +870,22 @@ struct ArtistView<Desk: View>: View {
         ArtistFindBox(find: find, name: model.name, focused: $findFocused)
             .padding(.vertical, 8)
             .id(ArtistFindAnchor.box)
-        if find.searching && mbid == nil && model.answer != nil && search.ownedIndex != nil {
+        if find.searching && onlyHeld {
             ShelfNote(ArtistFindWords.onlyHeld(personal: personal))
         }
     }
 
+    /// No MusicBrainz id to search their others by, the page's own answered: only what is here is looked through.
+    private var onlyHeld: Bool { mbid == nil && model.answer != nil && search.ownedIndex != nil }
+
     /// What the search found: Albums - the page's own rows from all of theirs, Studio Only and Singles & EPs aside,
     /// what was drawn kept in its place as a later list lands - and what it says under them; then Songs; then the quiet
-    /// line that the switches don't narrow it.
+    /// line that the switches don't narrow it. (A4b) Each worked out in `found`, the Mac's desk's too.
     @ViewBuilder
     private func findResults(albums: [Album], online: Bool, personal: Bool) -> some View {
-        let words = find.words
-        let draws = ArtistJoin.drawsTheirs(online: online, indexKnown: search.ownedIndex != nil, waited: ownedWaited)
+        let found = self.found(albums: albums, online: online, personal: personal)
+        let rows = found.rows
         let theirs = online ? model.discography : nil
-        let groups = draws ? (theirs?.every(.albums)?.groups ?? theirGroups(online: online)) : nil
-        let more = draws ? (theirs?.every(.singles)?.groups ?? theirSingles(online: online)) : nil
-        // (fix round) none drawn until the page's rows may draw, who they are known - then every one laid, so a row a
-        // list brings later goes under those drawn (the web's `drawRows`)
-        let known = model.answer != nil || model.failure != nil
-        let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)
-        let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, more: more))
-            : []
-        let settled = mbid == nil || theirs?.everySettled == true
         ArtistSectionHead(words: ArtistWords.albumsHeading, count: rows.isEmpty ? nil : ArtistFindWords.albumsCount(rows.count),
                           spoken: ArtistFindWords.albumsSpoken(rows.count)) { EmptyView() }
             .padding(.top, 4)
@@ -910,24 +904,43 @@ struct ArtistView<Desk: View>: View {
                 }
             }
         }
-        ArtistFindAlbumsFoot(foot: ArtistFind.albumsFoot(words, busy: ArtistFind.findBusy(online: online, draws: drawn,
-                                                                                           settled: settled),
-                                                         albums: theirs?.everyTrouble(.albums),
-                                                         singles: theirs?.everyTrouble(.singles), found: rows.count,
-                                                         known: online && mbid != nil, personal: personal,
-                                                         cutAlbums: theirs?.every(.albums)?.truncated == true,
-                                                         cutSingles: theirs?.every(.singles)?.truncated == true),
-                             font: Typeface.Phone.text(.small)) {
-            theirs?.searchEvery(client: server.client, online: reachability.online, again: true)
-        }
+        ArtistFindAlbumsFoot(foot: found.foot, font: Typeface.Phone.text(.small)) { findAgain() }
+        ArtistFindSongs(find: find, reading: found.reading, marks: found.marks, font: Typeface.Phone.text(.small))
+        if mbid != nil { ArtistFindWhatever(font: Typeface.Phone.text(.small)) }
+    }
+
+    /// (A4b) What the search found, for the phone's drawing and the Mac's (ArtistFound): moved out of findResults whole.
+    private func found(albums: [Album], online: Bool, personal: Bool) -> ArtistFound {
+        let words = find.words
+        let draws = ArtistJoin.drawsTheirs(online: online, indexKnown: search.ownedIndex != nil, waited: ownedWaited)
+        let theirs = online ? model.discography : nil
+        let groups = draws ? (theirs?.every(.albums)?.groups ?? theirGroups(online: online)) : nil
+        let more = draws ? (theirs?.every(.singles)?.groups ?? theirSingles(online: online)) : nil
+        // (fix round) none drawn until the page's rows may draw, who they are known - then every one laid, so a row a
+        // list brings later goes under those drawn (the web's `drawRows`)
+        let known = model.answer != nil || model.failure != nil
+        let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)
+        let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, more: more))
+            : []
+        let settled = mbid == nil || theirs?.everySettled == true
+        let foot = ArtistFind.albumsFoot(words, busy: ArtistFind.findBusy(online: online, draws: drawn, settled: settled),
+                                         albums: theirs?.everyTrouble(.albums), singles: theirs?.everyTrouble(.singles),
+                                         found: rows.count, known: online && mbid != nil, personal: personal,
+                                         cutAlbums: theirs?.every(.albums)?.truncated == true,
+                                         cutSingles: theirs?.every(.singles)?.truncated == true)
         let here = Dictionary(albums.map { (album: Album) -> (String, Album) in (album.id, album) },
                               uniquingKeysWith: { (first: Album, _: Album) -> Album in first })
-        ArtistFindSongs(find: find, reading: find.reading(index: search.ownedIndex, page: findContext),
-                        marks: SearchMarks(personal: personal, index: search.ownedIndex,
-                                           known: here.merging(find.doors.ready) { (mine: Album, _: Album) -> Album in mine },
-                                           evidence: find.evidence),
-                        font: Typeface.Phone.text(.small))
-        if mbid != nil { ArtistFindWhatever(font: Typeface.Phone.text(.small)) }
+        return ArtistFound(rows: rows, foot: foot, reading: find.reading(index: search.ownedIndex, page: findContext),
+                           marks: SearchMarks(personal: personal, index: search.ownedIndex,
+                                              known: here.merging(find.doors.ready) { (mine: Album, _: Album) -> Album in mine },
+                                              evidence: find.evidence),
+                           onlyHeld: onlyHeld)
+    }
+
+    /// (A4b) The albums found's Try Again: their every album and single and EP asked again.
+    private func findAgain() {
+        (reachability.online ? model.discography : nil)?.searchEvery(client: server.client, online: reachability.online,
+                                                                      again: true)
     }
 
     /// Cancel: the box emptied, the keyboard put away - the page as it was.
@@ -979,7 +992,9 @@ struct ArtistView<Desk: View>: View {
             singlesAgain: { model.singlesAgain(client: server.client, online: reachability.online) },
             reload: { reload() },
             openSimilar: { (tile: SimilarArtists.Tile) -> Void in navigation.open(tile.route) },
-            seeAllSimilar: { navigation.open(.similarArtists(route)) })
+            seeAllSimilar: { navigation.open(.similarArtists(route)) },
+            find: find, found: find.searching ? found(albums: albums, online: online, personal: personal) : nil,
+            findAgain: { findAgain() })
     }
 
     /// (R6, the Mac's Top Songs) A top song you have, in the tap: every top song you have that plays now, in Last.fm's
@@ -1106,6 +1121,22 @@ struct ArtistDesk {
     /// (A2) A similar artist's tile opened (their page, or their MusicBrainz page), and See All's grid.
     let openSimilar: (SimilarArtists.Tile) -> Void
     let seeAllSimilar: () -> Void
+    /// (A4b - notes/ios.md "The artist's own search on the Mac, A4b (10 Dec)") The page's own search, what it found
+    /// while its box holds words (nil while empty), and the albums found's Try Again.
+    let find: ArtistFindModel
+    let found: ArtistFound?
+    let findAgain: () -> Void
+}
+
+/// (A4b) What the page's search found, worked out once (ArtistView's `found`) for the phone's drawing and the Mac's: the
+/// albums found - the page's own rows from all of theirs, laid so a later list goes under those drawn - and what is
+/// said under them; the songs as read and their marks; whether only what is here of theirs is looked through.
+struct ArtistFound {
+    let rows: [ArtistJoin.Row]
+    let foot: ArtistFind.AlbumsFoot
+    let reading: ArtistFind.Reading
+    let marks: SearchMarks
+    let onlyHeld: Bool
 }
 
 /// (R6) The strip's parts (iArtist's .chips): the two tabs - Studio only, Everything - (A2) the Singles & EPs switch, and

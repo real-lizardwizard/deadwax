@@ -371,10 +371,11 @@ def test_escape_in_a_box_lets_the_cursor_go_and_nothing_else():
     assert fields.count(".escapeCloses(") == 1 and fields.count("focused = nil") == 1
     # the page holds no Escape of its own
     assert ".escapeCloses(" not in page[:page.index("private struct RequestSearchFields: View {")]
-    # FindKeys' very way
+    # FindKeys' very way - (A4b) its `escape` hook nil, as every page's Find's (tests/test_ios_artist_find_mac.py)
     keys = _flat(app["Shared/MacKeyStores.swift"])
-    assert ("Button(action: { focused.wrappedValue = false }) { Color.clear } .escapeCloses(focused.wrappedValue) "
-            ".focusable(false) .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true)") in keys
+    assert ("Button(action: { if find.escape?() != true { focused.wrappedValue = false } }) { Color.clear } "
+            ".escapeCloses(focused.wrappedValue) .focusable(false) .frame(width: 0, height: 0) .opacity(0) "
+            ".accessibilityHidden(true)") in keys
     # a field with the cursor first: the selection's and the panel's keys stand aside until it has gone
     frame = _flat(reader.views((CORE / "MacFrame.swift").read_text(encoding="utf-8"))[0])
     assert ("public static func escape(typing: Bool, selected: Bool, panel: Panel) -> Escape { if typing { return .field } "

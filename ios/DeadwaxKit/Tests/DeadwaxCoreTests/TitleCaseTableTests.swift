@@ -24,6 +24,7 @@ struct TitleCaseTableTests {
         ("AddToQueue.words", [AddToQueue.words]),
         ("AlbumInfoWords.done", [AlbumInfoWords.done]),
         ("AlbumInfoWords.title", [AlbumInfoWords.title]),
+        ("ArtistFindWords.songColumn", [ArtistFindWords.songColumn]),
         ("ArtistManage.moveButton", [1, 3].map(ArtistManage.moveButton)),
         ("ArtistManageWords.albumsThatMove", [ArtistManageWords.albumsThatMove]),
         ("ArtistManageWords.albumsThatStay", [ArtistManageWords.albumsThatStay]),
@@ -44,6 +45,7 @@ struct TitleCaseTableTests {
         ("ArtistManageWords.whoTitle", [ArtistManageWords.whoTitle]),
         ("ArtistPageFacts.Words.actions", [ArtistPageFacts.Words.actions]),
         ("ArtistPageFacts.Words.album", [ArtistPageFacts.Words.album]),
+        ("ArtistPageFacts.Words.everything", [ArtistPageFacts.Words.everything]),
         ("ArtistPageFacts.Words.get", [ArtistPageFacts.Words.get]),
         ("ArtistPageFacts.Words.images", [ArtistPageFacts.Words.images]),
         ("ArtistPageFacts.Words.inYourLibrary", [ArtistPageFacts.Words.inYourLibrary]),
@@ -52,6 +54,7 @@ struct TitleCaseTableTests {
         ("ArtistPageFacts.Words.play", [ArtistPageFacts.Words.play]),
         ("ArtistPageFacts.Words.singlesAndEPs", [ArtistPageFacts.Words.singlesAndEPs]),
         ("ArtistPageFacts.Words.songs", [ArtistPageFacts.Words.songs]),
+        ("ArtistPageFacts.Words.studioOnly", [ArtistPageFacts.Words.studioOnly]),
         ("ArtistPageFacts.Words.type", [ArtistPageFacts.Words.type]),
         ("ArtistPageFacts.Words.year", [ArtistPageFacts.Words.year]),
         ("ArtistPageFacts.Words.yourMostPlayed", [ArtistPageFacts.Words.yourMostPlayed]),
@@ -640,6 +643,9 @@ struct TitleCaseTableTests {
 
     /// Drawn with a name in it: the template's words titled around the name, which comes out byte for byte.
     static var named: [(String, String, (String) -> String)] { [
+        // (A4b) the Mac's headings over what the artist's own search found, the words as typed
+        ("ArtistFindWords.albumsFor", "back", { ArtistFindWords.albumsFor($0) }),
+        ("ArtistFindWords.songsFor", "back", { ArtistFindWords.songsFor($0) }),
         ("ArtistManageWords.moveItem", "Wilco", { ArtistManageWords.moveItem($0) }),
         ("EQWords.Picker.suggested", "Sennheiser HD 600", { EQWords.Picker.suggested($0) }),
         ("EQWords.Profile.use", "Sennheiser HD 600", { EQWords.Profile.use($0) }),

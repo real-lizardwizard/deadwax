@@ -243,7 +243,7 @@ def test_the_managers_buttons_only_as_the_page_offers_them():
     assert "let may = Managing.artistManaging(server.access.permissions)" in body(view, "private func managing(")
     mac = flat(bare(source(MAC_PAGE)))
     tools = body(mac, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
-    full = tools[tools.index("case .full:"):tools.index("case .folded:")]
+    full = tools[tools.index("case .full:"):tools.index("case .folded, .tight:")]
     assert "if desk.offered.images { Button(ArtistPageFacts.Words.images.titled) { desk.tool(.images) }" in full
     # (R6's review) Artist images… dimmed until their folder is known - the sheet asks by it - in the toolbar and the •••
     images = body(full, "if desk.offered.images {")
@@ -253,8 +253,11 @@ def test_the_managers_buttons_only_as_the_page_offers_them():
     assert full.count("desk.tool(") == 3
     # (pins, 27 Nov) and Pin last, for anyone - folded, in the ••• (toolItems' first)
     assert full.rstrip().endswith("MacPinButton(target: pinTarget)")
-    folded = tools[tools.index("case .folded:"):]
-    assert "if desk.offered.any || pinTarget != nil { Menu { toolItems }" in folded
+    #? (A4b, moved by intent - App Design's third fit) folded and tightest one case, the tightest's ••• the switches
+    #? first (tests/test_ios_artist_find_mac.py)
+    folded = tools[tools.index("case .folded, .tight:"):]
+    assert "if desk.offered.any || pinTarget != nil || (fit == .tight && desk.theirs != nil) { Menu { if fit == .tight " \
+        "{ switchItems } toolItems }" in folded
     items = body(mac, "@ViewBuilder private var toolItems: some View {")
     assert items.count("if desk.offered.") == 3 and items.count("desk.tool(") == 3
     assert body(items, "if desk.offered.images {").endswith("{ desk.tool(.images) } .disabled(!desk.managing.known) }")
@@ -387,12 +390,15 @@ def test_the_macs_band_toolbar_and_status():
     drawn = flat(body(bare(source(MAC_PAGE)), "    enum Drawn {"))
     assert "static let band: CGFloat = 132" in drawn and "static let picture: CGFloat = 88" in drawn
     tools = body(mac, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
-    assert "if let theirs = desk.theirs { MacGroove() DWSegmented(options: [true, false]," in tools
+    #? (A4b, moved by intent - App Design's third fit) the switches in the toolbar in every fit but the tightest, which
+    #? folds them into its ••• (tests/test_ios_artist_find_mac.py)
+    assert "if let theirs = desk.theirs, fit != .tight { MacGroove() DWSegmented(options: [true, false]," in tools
     assert "set: { (studio: Bool) -> Void in desk.studio(studio) }), spoken: ArtistPageFacts.Words.studioLabel" in tools
-    assert "ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) }" in mac
+    assert "ViewThatFits(in: .horizontal) { tools(.full) tools(.folded) tools(.tight) }" in mac
     # (U5c's review) and the discography's order while nothing else names it (test_ios_mac_columns.py's
-    # test_an_order_out_of_sight_is_named_after_the_status_bars_own_items)
-    assert (".macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + "
+    # test_an_order_out_of_sight_is_named_after_the_status_bars_own_items) - (A4b, moved by intent) what the box found
+    # in their place while it holds words
+    assert ("} ?? ArtistPageFacts.status(counts, songs: desk.songs) + "
             "unseenOrder))") in mac
     # the page's order under the band: (T1) Top Songs in its one place, the discography, Most played
     page = body(mac, "@ViewBuilder private var page: some View {")
@@ -415,7 +421,8 @@ def test_the_macs_discography_takes_the_row_size_and_fits_its_pages():
     assert ("private var albumsHead: some View { let mac = self.mac let choice = macChoice(mac) return "
             "sectionHead(ArtistWords.albumsHeading) { DWPopUp(") in mac
     head = body(mac, "private func sectionHead<")
-    assert "HStack(alignment: .firstTextBaseline, spacing: 8) { Text(words.titled)" in head
+    #? (A4b, moved by intent) a heading titled whole, or (the search's two) titled already with the words as typed
+    assert "HStack(alignment: .firstTextBaseline, spacing: 8) { Text(asIs ? words : words.titled)" in head
     assert "Spacer(minLength: 0) trailing() }" in head
     assert ".frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))" in body(mac, "private func cell(")
     assert "@Environment(\\.macRowSize) private var rowSize" in source(MAC_PAGE)
@@ -549,27 +556,44 @@ def test_the_macs_toolbar_folds_to_every_page():
     assert ("DWCheckbox(words: ArtistPageFacts.Words.singlesAndEPs.titled, on: Binding(get: { theirs.singlesOn }, "
             "set: { (_: Bool) -> Void in desk.singles() })) .fixedSize() .padding(.leading, 6)") in tools
     parts["singles"] = 6 + 13 + 6 + fonts.words(singles_words, 13, "regular")
+    #? (A4b, moved by intent) and the artist's own search's box before what folds, in every fit: its 250 whole
+    find = flat(bare(source("Mac/Artist/MacArtistFind.swift")))
+    assert "static let box: CGFloat = 250" in find and ".frame(width: MacArtistFindDrawn.box) }" in find
+    parts["box"] = 250
 
-    def toolbar(folded: bool, singles: bool = True) -> float:
-        drawn = [parts["play"], parts["shuffle"], parts["groove"], parts["segments"]] + ([parts["singles"]] if singles
-                                                                                        else [])
-        drawn += [parts["more"] if folded else parts["tools"]]
+    def toolbar(fit: str, singles: bool = True, box: bool = True) -> float:
+        # (A4b, App Design's third fit) the tightest: Play, Shuffle, the box and the •••, the switches in it
+        drawn = [parts["play"], parts["shuffle"]]
+        if fit != "tight":
+            drawn += [parts["groove"], parts["segments"]] + ([parts["singles"]] if singles else [])
+        drawn += [parts["box"]] if box else []
+        drawn += [parts["tools"] if fit == "full" else parts["more"]]
         return sum(drawn) + 6 * (len(drawn) - 1) + 2 * 12
 
     look, frame = core("MacLook.swift"), core("MacFrame.swift")
     sidebar, dock = number(look, "sidebarWidth"), number(look, "panelWidth")
     column, web = number(frame, "columnMin"), number(frame, "panelWidth")
     opening = number(frame, "openingWidth")
-    # as drawn in a window as it opens; folded beside a side panel's column - every control in reach on each
-    assert toolbar(False) <= opening - sidebar, toolbar(False)
-    assert toolbar(True) <= column - sidebar - max(dock, web) - 1, toolbar(True)
-    #? the checkbox's 115: the whole toolbar wants 938 where it wanted 823, so the managers' three fold into the ••• in
-    #? windows from about 1043 to 1158 (the sidebar's 220 beside it, no side panel) where they used to show
-    assert (round(toolbar(False)), round(toolbar(True)), round(toolbar(False, singles=False))) == (938, 521, 823)
-    assert (round(toolbar(False, singles=False) + sidebar), round(toolbar(False) + sidebar)) == (1043, 1158)
+    beside = column - sidebar - max(dock, web) - 1
+    # every control in reach on each: (A4b) folded in a window as it opens - as drawn only in a wider one (check 1092) -
+    # and beside a side panel's column the tightest fit, the folded one not fitting there with the box
+    assert toolbar("folded") <= opening - sidebar < toolbar("full"), toolbar("folded")
+    assert toolbar("tight") <= beside < toolbar("folded"), toolbar("tight")
+    #? the checkbox's 115: the whole toolbar wanted 938 where it wanted 823, so the managers' three folded into the •••
+    #? in windows from about 1043 to 1158 (the sidebar's 220 beside it, no side panel) where they used to show - before
+    #? the box
+    assert (round(toolbar("full", box=False)), round(toolbar("folded", box=False)),
+            round(toolbar("full", singles=False, box=False))) == (938, 521, 823)
+    assert (round(toolbar("full", singles=False, box=False) + sidebar), round(toolbar("full", box=False) + sidebar)) == (
+        1043, 1158)
+    #? (A4b) with the box: as drawn 1194 (a window 1414 wide with the sidebar), folded 777, the tightest 460 (beside the
+    #? panel's 589)
+    assert (round(toolbar("full")), round(toolbar("folded")), round(toolbar("tight")), round(beside)) == (
+        1194, 777, 460, 589)
+    assert round(toolbar("full") + sidebar) == 1414
     mac = flat(bare(source(MAC_PAGE)))
-    assert ("case .folded: if desk.offered.any || pinTarget != nil { Menu { toolItems } label: { Image(systemName: \" \") }"
-            ) in mac
+    assert ("case .folded, .tight: if desk.offered.any || pinTarget != nil || (fit == .tight && desk.theirs != nil) { "
+            "Menu { if fit == .tight { switchItems } toolItems } label: { Image(systemName: \" \") }") in mac
     assert ".accessibilityLabel(ArtistManageWords.more)" in mac
 
 
@@ -876,8 +900,9 @@ def test_each_row_is_one_element_and_grows_with_the_text():
     missing = body(section, "private var missing: some View {")
     assert ".accessibilityElement(children: .ignore) .accessibilityLabel(spoken(line))" in missing
     assert ".accessibilityAddTraits(.isButton)" in missing
-    # the Mac's three lists MacColumnList's: a row one element, its cells in order, its action opening it
-    assert mac.count("MacColumnList(columns: Self.") == 3
+    # the Mac's three lists MacColumnList's: a row one element, its cells in order, its action opening it - (A4b) and
+    # the albums its own search found, the discography's columns (its songs are Search's rows)
+    assert mac.count("MacColumnList(columns: Self.") == 4
     have = body(section, "private func have(")
     assert ".addToQueueAction(menu) .addToPlaylistAction(menu)" in have
     # a song row's ••• a finger's 44 on the phone; the rows tall rows at least, growing (lookHeight is a least on the

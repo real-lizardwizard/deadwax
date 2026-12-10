@@ -76,8 +76,10 @@ LISTS = {
     "Mac/Settings/MacDownloadedPage.swift": [("Self.list(tab)", True), ("Self.list(tab)", True)],
     "Mac/Album/MacPlaylistPage.swift": [('"playlist"', True)],
     "Mac/Album/MacAlbumPage.swift": [('"album"', True)],
+    #? (A4b) and the albums its own search found, under the discography's own key (App Design's Q5): its widths and
+    #? hidden columns the discography's, never both in the page at once
     "Mac/Artist/MacArtistPage.swift": [('"artist.top"', False), ('"artist.most"', False),
-                                       ('"artist.discography"', True)],
+                                       ('"artist.discography"', True), ('"artist.discography"', True)],
     "Mac/Edit/MacFolderList.swift": [('"edit.folders"', False)],
     "Mac/Edit/MacTagsTab.swift": [('"edit.tags"', False)],
     "Mac/Edit/MacReleaseTab.swift": [('"edit.release"', False)],
@@ -118,7 +120,8 @@ def test_no_list_that_flows_in_its_page_scrolls_sideways():
             assert not ("flow:" in call and "scrollsAtLeast" in call), name
             flows += [name] if "flow:" in call else []
             scrolls += [name] if "scrollsAtLeast" in call else []
-    assert flows == ["Mac/Artist/MacArtistPage.swift"] * 3
+    #? (A4b) and a fourth, the albums its own search found
+    assert flows == ["Mac/Artist/MacArtistPage.swift"] * 4
     assert scrolls == ["Mac/Requests/MacRequestsPage.swift"]
     said = flat(COLUMN_LIST.read_text(encoding="utf-8"))
     #? (U6c-1's second fix) its doc names the second fix too; the sentence about flowing lists as it was
@@ -153,6 +156,8 @@ def test_every_list_is_keyed_and_the_browsing_lists_hide_their_columns():
     assert ('private static func list(_ tab: MacDownloaded.Tab) -> String { "downloaded.\\(tab.rawValue)" }'
             in files["Mac/Settings/MacDownloadedPage.swift"])
     named = [key for calls in LISTS.values() for key, _ in calls if key.startswith('"')]
+    #? (A4b, by intent) one key named twice: the albums found are the discography's own list (App Design's Q5)
+    named.remove('"artist.discography"')
     assert len(named) == len(set(named))
 
 
@@ -164,8 +169,9 @@ SORTED = {
     "Mac/Library/MacArtistsPage.swift": [('"artists"', "listSort")],
     "Mac/Library/MacPlaylistsPage.swift": [("Self.list", "listSort")],
     "Mac/Settings/MacDownloadedPage.swift": [("Self.list(tab)", "listSort(tab)"), ("Self.list(tab)", "listSort(tab)")],
+    #? (A4b) the albums its own search found: no order of their own (App Design's Q5) - a sort would move rows drawn
     "Mac/Artist/MacArtistPage.swift": [('"artist.top"', None), ('"artist.most"', None),
-                                       ('"artist.discography"', "listSort")],
+                                       ('"artist.discography"', "listSort"), ('"artist.discography"', None)],
     #? (U6c-1, App Design's answer 4 of 5 Dec) and a sixth: Requests, its Album, Artist and From within each heading
     "Mac/Requests/MacRequestsPage.swift": [("Self.list", "listSort")],
 }
@@ -198,6 +204,9 @@ COLUMN_KEYS = {
     #? (SinglesAndEPsTests.columnsSavedBeforeA2ComeBackWithTypeAfterYear)
     "Mac/Artist/MacArtistPage.swift": ["album", "year", "type", "songs", "inYourLibrary", "actions", "number", "title",
                                        "album", "plays"],
+    #? (A4b) the artist's own search's songs table: a header of its own, fixed (no list key - nothing kept), over
+    #? Search's columns, the Kind slot titled Album
+    "Mac/Artist/MacArtistFind.swift": ["song", "album", "year", "inYourLibrary", "actions"],
     "Mac/Edit/MacTagsTab.swift": ["check", "number", "title", "length"],
     "Mac/Edit/MacReleaseTab.swift": ["number", "title", "length", "yourFile", "itsLength", "note"],
 }
@@ -637,8 +646,11 @@ def test_the_pop_ups_foot_item_is_under_a_line_and_only_with_a_mac_only_order():
         "AlbumOrderItems(choice: choice) if let words = foot(mac) { Divider() Toggle(words.titled, isOn: "
         ".constant(true)) } }")
     assert ".accessibilityValue(spoken(mac) ?? desk.albumOrder.shown.words) .albumOrderRoom(desk.albumOrder)" in head
+    #? (A4b, moved by intent - App Design's third fit) and the tightest toolbar's •••: Singles & EPs a toggle, then a
+    #? line over the •••'s own items
     artist = flat(code(ARTIST_PAGE))
-    assert artist.count("Divider()") == 1 and artist.count("Toggle(") == 1
+    assert artist.count("Divider()") == 2 and artist.count("Toggle(") == 2
+    assert "Toggle(ArtistPageFacts.Words.singlesAndEPs.titled," in artist and "} .disabled(switchesOff) Divider() }" in artist
     assert "Divider()" not in code(APP / "Artist" / "AlbumOrderMenu.swift")
 
 
@@ -702,7 +714,9 @@ def test_every_list_is_sorted_once_and_everything_reads_the_one_sorted_list():
     # the discography's keys (↑ ↓ Home End), Return's row and the selection kept read the same rows as the list
     artist = flat(code(ARTIST_PAGE))
     assert "case .discography: return rows.map(\\.id)" in artist
-    assert "guard let row = rows.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })" in artist
+    #? (A4b, moved by intent) Return's row: the albums found's own, read as they are drawn (desk.found)
+    assert ("case .discography, .found: let listed = table == .found ? desk.found?.rows ?? [] : rows guard let row = "
+            "listed.first(where: { (row: ArtistJoin.Row) -> Bool in row.id == id })") in artist
     assert "let rows = self.rows if !rows.isEmpty || desk.theirs != nil { albumsHead }" in artist
     assert "desk.rows.first(" not in artist and "desk.rows.map(" not in artist
     # Downloaded's two tabs: what Find finds, each in its own order, kept apart
@@ -720,10 +734,12 @@ def test_a_sort_in_flow_mode_leaves_the_page_where_it_is():
     artist = code(ARTIST_PAGE)
     assert ('flow: flow(.discography), key: "artist.discography", hideable: true, sort: listSort, selected: $selected,'
             in flat(artist))
-    # the page scrolls for a selection moving alone - never for an order
-    assert len(re.findall(r"proxy\.scrollTo\(", artist)) == 1
-    assert re.findall(r"onChange\(of: (\w+)\) \{[^}]*\bbring\(", flat(artist)) == [
-        "selected", "selectedTop", "selectedMost"]
+    # the page scrolls for a selection moving alone - never for an order - (A4b, moved by intent) and to its top as
+    # words begin in its box (R3), the band and both found tables in view; nothing of Top Songs is in the tree then
+    assert len(re.findall(r"proxy\.scrollTo\(", artist)) == 2
+    assert "if now { proxy.scrollTo(ShelfAnchor.top, anchor: .top) }" in flat(artist)
+    assert re.findall(r"onChange\(of: ([\w.]+)\) \{[^}]*\bbring\(", flat(artist)) == [
+        "selected", "selectedTop", "selectedMost", "selectedFound", "songs.selected"]
     assert not re.search(r"onChange\(of: (?:macOrder|mac\b|rows\b|listSort|sorting)", artist)
 
 
@@ -820,7 +836,8 @@ def test_the_sorted_rows_are_the_signed_in_persons():
 
 #? (finding 3) the three pages whose order can be out of sight with nothing naming it, and their status bars' items
 UNSEEN = {
-    ARTIST_PAGE: ".macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + "
+    #? (A4b) the page's own items while its box is empty, what it found in their place while it holds words
+    ARTIST_PAGE: "} ?? ArtistPageFacts.status(counts, songs: desk.songs) + "
                  "unseenOrder))",
     DOWNLOADED: "return MacStatusItems.Items(leading: said.leading + outOfSight, trailing: said.trailing)",
     LIBRARY / "MacPlaylistsPage.swift": ".macStatus(MacStatusItems.Items(leading: MacAlbumFacts.playlistsStatus(rows) "

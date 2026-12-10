@@ -165,6 +165,11 @@ private struct MacHistoryWatch: ViewModifier {
 /// it (Albums in Grid) - leaves the cursor in the field. ↑ on the list's first row never comes back here.
 struct FindHooks {
     let enter: @MainActor () -> Bool
+    /// (A4b - notes/ios.md "The artist's own search on the Mac, A4b (10 Dec)") A search's own: what Return asks first,
+    /// before `enter` (the artist's box, both halves at once) - and Escape's first step, true while it emptied the
+    /// words, so the cursor stays (App Design's Q1, B: a search, as the sidebar's). nil for every page's Find.
+    var submit: (@MainActor () -> Void)? = nil
+    var escape: (@MainActor () -> Bool)? = nil
 }
 
 /// A page's Find on the Mac (Platform's `findKeys`, DWField's `find`): Return and ↓ through its hooks; Escape lets the
@@ -187,6 +192,7 @@ struct FindKeys: ViewModifier {
         return content
             // the list takes the keyboard (its hook) and the field lets the cursor go; nothing found, and it keeps it
             .onSubmit {
+                find.submit?()
                 focused.wrappedValue = !find.enter()
             }
             .findDown { () -> Bool in
@@ -195,7 +201,7 @@ struct FindKeys: ViewModifier {
                 return true
             }
             .background {
-                Button(action: { focused.wrappedValue = false }) {
+                Button(action: { if find.escape?() != true { focused.wrappedValue = false } }) {
                     Color.clear
                 }
                 .escapeCloses(focused.wrappedValue)

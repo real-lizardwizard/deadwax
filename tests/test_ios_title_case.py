@@ -94,7 +94,7 @@ TITLE_ONCE = [
     ("You/DebugView.swift", "struct HoldoutWords", "Text(words.titled)"),
     ("You/DebugView.swift", "struct HoldoutUnavailable", "Text(title.titled)"),
     ("Artist/TopSongsSection.swift", "struct ArtistSectionHead", "Text(words.titled)"),
-    ("Mac/Artist/MacArtistPage.swift", "func sectionHead<", "Text(words.titled)"),
+    ("Mac/Artist/MacArtistPage.swift", "func sectionHead<", "Text(asIs ? words : words.titled)"),
     ("Search/GroupView.swift", "func heading(", "Text(words.titled)"),
     ("Root/MacSidebarView.swift", "func heading(", "Text(words.titled)"),
     ("Root/MacSidebarView.swift", "func foldHead(", "Text(words.titled)"),
@@ -150,7 +150,12 @@ def test_a_name_reaches_a_template_byte_for_byte():
                                      "TitleCase.named(output.name) { EQWords.Profile.use($0) }"],
         "EQ/EQCorrectionScreen.swift": ["EQPageGroup(legend: TitleCase.named(output.name) { EQWords.Picker.suggested($0) }, "
                                         "asIs: true)"],
-        "Mac/Artist/MacArtistPage.swift": ["TitleCase.named(current) { ArtistManageWords.moveItem($0) }"],
+        "Mac/Artist/MacArtistPage.swift": ["TitleCase.named(current) { ArtistManageWords.moveItem($0) }",
+                                           # (A4b) the headings over what the artist's own search found
+                                           "sectionHead(TitleCase.named(words) { ArtistFindWords.albumsFor($0) }, "
+                                           "asIs: true)",
+                                           "sectionHead(TitleCase.named(words) { ArtistFindWords.songsFor($0) }, "
+                                           "asIs: true)"],
         "Manage/PeopleSheets.swift": ["TitleCase.named(user) { People.resetTitle($0) }",
                                       "TitleCase.named(user) { People.removeButton($0) }"],
         "UpNext/UpNextScreen.swift": ["TitleCase.named(name) { QueuePageWords.heading(\"From \\($0)\"",

@@ -23,6 +23,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | AddToQueue.words | Add to Queue | Add to Queue |
 | AlbumInfoWords.done | Done | Done |
 | AlbumInfoWords.title | Album info | Album Info |
+| ArtistFindWords.songColumn | Song | Song |
 | ArtistManage.moveButton | Move 1 album | Move 1 Album |
 | ArtistManage.moveButton | Move 3 albums | Move 3 Albums |
 | ArtistManageWords.albumsThatMove | Albums that move | Albums That Move |
@@ -43,6 +44,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | ArtistManageWords.whichArtist | Which artist the pictures are of | Which Artist the Pictures Are Of |
 | ArtistManageWords.whoTitle | Which artist is this? | Which artist is this? |
 | ArtistPageFacts.Words.album | Album | Album |
+| ArtistPageFacts.Words.everything | Everything | Everything |
 | ArtistPageFacts.Words.get | Get | Get |
 | ArtistPageFacts.Words.images | Artist images… | Artist Images… |
 | ArtistPageFacts.Words.inYourLibrary | In your library | In Your Library |
@@ -51,6 +53,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | ArtistPageFacts.Words.play | Play | Play |
 | ArtistPageFacts.Words.singlesAndEPs | Singles & EPs | Singles & EPs |
 | ArtistPageFacts.Words.songs | Songs | Songs |
+| ArtistPageFacts.Words.studioOnly | Studio only | Studio Only |
 | ArtistPageFacts.Words.type | Type | Type |
 | ArtistPageFacts.Words.year | Year | Year |
 | ArtistPageFacts.Words.yourMostPlayed | Your most played | Your Most Played |
@@ -832,6 +835,8 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | App: DebugView | Copy | Copy |
 | App: DebugView | Copied | Copied |
 | App: DebugView | Downloads | Downloads |
+| ArtistFindWords.albumsFor | Albums, singles and EPs for “back” | Albums, Singles and EPs for “back” |
+| ArtistFindWords.songsFor | Songs for “back” | Songs for “back” |
 | ArtistManageWords.moveItem | Move albums to Wilco… | Move Albums to Wilco… |
 | EQWords.Picker.suggested | Suggested for Sennheiser HD 600 | Suggested for Sennheiser HD 600 |
 | EQWords.Profile.use | Use for Sennheiser HD 600 | Use for Sennheiser HD 600 |

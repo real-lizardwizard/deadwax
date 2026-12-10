@@ -307,7 +307,8 @@ def test_the_type_is_group_kinds_and_sorts_as_text():
 def test_the_macs_status_bar_and_chips_count_every_row_listed():
     mac = flat(code(MAC))
     assert "let counts = ArtistPageFacts.counts(desk.rows, personal: desk.personal)" in mac
-    assert ".macStatus(MacStatusItems.Items(leading: ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))" in mac
+    # (A4b, moved by intent) while the box is empty - what it found in their place while it holds words
+    assert "} ?? ArtistPageFacts.status(counts, songs: desk.songs) + unseenOrder))" in mac
     assert "ForEach(ArtistPageFacts.chips(counts, mayGet: desk.mayGet))" in mac
     status = flat(member(code(CORE / "ArtistPageFacts.swift"), "public static func status(_ counts: Counts, songs: Int) -> [String] {"))
     assert "let albums = counts.albums - counts.singles" in status

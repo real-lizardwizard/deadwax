@@ -110,10 +110,12 @@ def test_only_a_selection_picked_to_act_on_lets_go():
     # the lists on a page that draws them itself: the artist page's three (one hold for the three, as its keys are one
     # page's) and Search's table - each always
     #? (U6c-1) Requests' table no more: the shared list's own, through `letsGo: true` (LETS_GO)
+    #? (A4b, moved by intent) and the two its own search found, the songs' selection Search's table's
     artist = flat(code(APP / "Mac/Artist/MacArtistPage.swift"))
-    assert (".macLetsGo(true, holding: selected != nil || selectedTop != nil || selectedMost != nil) { letGo() }"
-            in artist)
-    assert "private func letGo() { selected = nil selectedTop = nil selectedMost = nil }" in artist
+    assert (".macLetsGo(true, holding: selected != nil || selectedTop != nil || selectedMost != nil || selectedFound != nil "
+            "|| songs.selected != nil) { letGo() }" in artist)
+    assert ("private func letGo() { selected = nil selectedTop = nil selectedMost = nil selectedFound = nil "
+            "songs.selected = nil }") in artist
     assert ".macLetsGo(true, holding: table.selected != nil) { table.selected = nil }" in flat(
         code(APP / "Mac/Search/MacSearchPage.swift"))
     assert ".macLetsGo(" not in code(APP / "Mac/Requests/MacRequestsPage.swift")
@@ -175,9 +177,11 @@ def test_escape_has_one_owner_field_selection_panel_page():
     playlist = flat(code(APP / "Playlists/PlaylistView.swift"))
     assert ("MacFrame.escape(typing: TextEditing.shared.typing, selected: Platform.selectionLetsGo, "
             "panel: navigation.macPanel) == .page)") in playlist
-    # a page's Find: Escape lets the cursor go while it has it - the field's turn first
+    # a page's Find: Escape lets the cursor go while it has it - the field's turn first - (A4b, moved by intent - App
+    # Design's Q1, B) unless its `escape` hook took it (the artist's search, its words emptied, the cursor kept): nil for
+    # the seven, so theirs as before (tests/test_ios_artist_find_mac.py)
     find = flat(member(code(STORES), "struct FindKeys: ViewModifier {"))
-    assert (".background { Button(action: { focused.wrappedValue = false }) { Color.clear } "
+    assert (".background { Button(action: { if find.escape?() != true { focused.wrappedValue = false } }) { Color.clear } "
             ".escapeCloses(focused.wrappedValue) .focusable(false) .frame(width: 0, height: 0) .opacity(0) "
             ".accessibilityHidden(true) }") in find
     # no list keeps Escape for itself - (U8d's fix round) the Mac's Requests' toolbar boxes are a field: theirs lets the
@@ -262,6 +266,9 @@ def test_type_to_select_moves_the_selection_as_the_arrows_do():
             "{ select(table, now) } return .handled") in artist
     assert ("case .top: return desk.top.map(\\.title) case .discography: return rows.map { (row: ArtistJoin.Row) -> "
             "String in ArtistPageFacts.title(row) } case .most: return desk.mostPlayed.map(\\.title)") in artist
+    #? (A4b) and the two its own search found: an album's title as the discography's, a song's as Search's table's
+    assert ("case .found: return (desk.found?.rows ?? []).map { (row: ArtistJoin.Row) -> String in "
+            "ArtistPageFacts.title(row) } case .songs: return (desk.found?.reading.rows ?? []).map(\\.title)") in artist
     # the phone: nothing
     assert re.search(r"func typeSelects\(_ typed: @escaping \(String, MacMenu\.Modifiers\) -> KeyPress\.Result\) -> "
                      r"some View \{\s*self\s*\}", phone)
@@ -296,7 +303,8 @@ def test_the_seven_finds_and_no_other_field():
     # Return: the list takes the keyboard and the field lets the cursor go; nothing found, and it keeps it; ↓ the same,
     # where SwiftUI hands the field's ↓ over (Platform's findDown)
     keys = flat(member(code(STORES), "struct FindKeys: ViewModifier {"))
-    assert ".onSubmit { focused.wrappedValue = !find.enter() }" in keys
+    #? (A4b, moved by intent - App Design's R2) a search's own ask first, through its `submit` hook - nil for the seven
+    assert ".onSubmit { find.submit?() focused.wrappedValue = !find.enter() }" in keys
     assert (".findDown { () -> Bool in guard find.enter() else { return false } focused.wrappedValue = false "
             "return true }") in keys
     # a list's own: on its selection while listed, else its first (MacTable.entering) - the field's Return only bumps a

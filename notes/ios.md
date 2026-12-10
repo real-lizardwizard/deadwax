@@ -39517,6 +39517,233 @@ only, and one pin; no code line changed.
 4. **One `scrollTo(` on each page**, pinned in test_a_late_top_songs_waits_for_its_place_and_writes_no_scroll: the
    phone's (A4a's box) and the Mac's (`bring`'s selected row), with the reason beside it - a second, say one making
    up for Top Songs going in, would break "writes no scroll". **Mutation**: a second `scrollTo(` added to each file in
-   turn - each caught, the file put back from a copy and its sha checked.
+   turn - each caught, the file put back from a copy and its sha checked. (A4b, App Design's R3) The Mac's page has a
+   second now, each named in the pin: to its top as words begin in its own search's box - nothing of Top Songs is in
+   the tree while the box holds words, so it makes up for nothing of Top Songs.
 5. **Check 1087**: type straight away; and what is seen if the answer lands while the box has the cursor and no words
    (Top Songs slides in under About then, rather than being already there on Cancel).
+
+## The artist's own search on the Mac, A4b (10 Dec)
+
+A4's second half (deadwax-plans/artist-search-singles.md's A4; the brief in artist-apps-build.md, its rulings in that
+file's "Rulings at A4b's start note"): the Mac's own artist page gets the search A4a built for the phone - its box in
+the toolbar, two tables in place of the page, the status bar, ⌘F - and MBArtistView's box takes ⌘F. Built on ios at
+b2b0c898 (T1 landed). No server change; `__version__` untouched, the app 0.13 (13). The checks are docs/ios.md's "The
+artist's own search, on the Mac (1092-1104)", and 1083 rewritten.
+
+### The rulings, and where each is held
+
+- **Q1, Escape: B, the two steps.** With words, Escape empties the box, the cursor stays, the page is as it was; empty,
+  Escape lets the box go. `FindHooks` gains an optional `escape` (nil for the seven Finds, whose FindKeys therefore
+  does as before): FindKeys' hidden button calls it and lets the cursor go only when it didn't take the key. Why B, for
+  whoever asks again: the box is a search - its words put results in place of the page - like the sidebar's search and
+  MBArtistView's box, not a page's Find filtering a list in place (the brief named U8d's rule, which is FindKeys' and
+  is the other one). Pinned in test_ios_artist_find_mac (the hooks, the seven passing neither, `hooks`' escape).
+- **Q2: (b).** MBArtistView's box takes ⌘F through a MacRefresh page of its own (`ArtistFindCommandF` in
+  ArtistFindParts.swift: the cursor in it, its words selected; registered as it shows, gone as it goes, at its sheet
+  level), never FindKeys - A4a's Return (asks, lets go) and two-step Escape there untouched. Check 1104; 1083's "⌘F
+  does nothing new here" rewritten.
+- **Q3: the box before •••, in every fit.** `MacArtistFindBox` sits after the Spacer and before the fit's switch in
+  `tools(_:)`, so each fit draws it, the three bound to the page's one find model and one `@FocusState` (Requests'
+  precedent). One instance outside the fits would have moved the toolbar's pins beyond the box's own (each fit is the
+  whole toolbar, `ViewThatFits { tools(.full) tools(.folded) tools(.tight) }`), and App Design accepted the box in
+  every fit. If check 1092 finds the cursor lost across the fold, the box moves after ••• in a later round.
+- **Q4, amended: the Kind slot.** The songs table hands MacSearchRow the columns `[.name, .kind, .year, .place,
+  .actions]` through the environment's layout (`MacSearchColumns`), `.kind` titled "Album", 260 (MacArtistFindDrawn).
+  A song's album rides in `cells.kind` (`MacArtistFoundSongs.album`, from Core's `ArtistFind.songAlbums`); `cells.artist`
+  is copied as Search made it, never rewritten - so a cover's viewer still names the artist (MacSearchTableRow's
+  `coverArtist` reads `cells.artist`). A sub-row (an album under a song) isn't in `songAlbums`: its Kind is its kind
+  ("Album", "Single", "EP"). (ii) a song you don't have keeps Search's own row buttons (its named album's Get or Open);
+  (iii) no format beside "In your library". Search's code has no diff.
+- **Q4's condition, VoiceOver never calls the album the artist**: held because MacSearchRow is one element
+  (`.accessibilityElement(children: .ignore)`) labelled with the row's own `spoken` line, which Search makes from the
+  row (title, then SearchList.Line's `said`) and the rewrite copies untouched - VoiceOver never reads the cells. Pinned
+  both ways in test_ios_artist_find_mac `test_voiceover_reads_the_album_as_the_album_and_never_the_artist`: the one
+  Cells made in MacArtistFind passes `artist: made.artist` and `spoken: row.spoken`, nothing there writes
+  `cells.artist`, and MacSearchRow's `.ignore` and `coverArtist` read as before. What each row reads as:
+  - **a song of yours**: "Back in Black, AC/DC · Back in Black · in your library" (title; artist · album · where it's
+    held), its actions "Play Back in Black" and "Open Back in Black";
+  - **a song you don't have** (SongDisclosure's head): "Title, credit · length · its named album · where a pressing
+    with it is held, Shows the albums it's on." (or "Hides…" once open), its named album's Get (or Open) and the
+    triangle's action;
+  - **a sub-row**: "Powerage, AC/DC · 1978" then where it's held, if it is (title; credit · year · place), with Get or
+    Open.
+- **Q5.** The albums found: no sort (no arrow, a heading's click does nothing - rows are laid so a later list goes
+  under those drawn); the discography's own key `"artist.discography"`, so widths and hidden columns are shared (both
+  never in the page at once). The songs' header fixed: no key, nothing kept, dragged or hidden.
+- **R1.** "Only what you have of theirs is searched…" is the first line under the band (no id); with no id the quiet
+  line is only "Clear the box and the page is as it was." (`ArtistFindWords.macQuiet(known:)`).
+- **R2.** An explicit `submit` hook: FindKeys' one onSubmit calls `find.submit?()` then `enter()` - Return doesn't rest
+  on two onSubmits.
+- **R3.** Words beginning scroll the page to its top (`.onChange(of: desk.find.searching)` → `proxy.scrollTo(
+  ShelfAnchor.top, anchor: .top)`, the LazyVStack carrying the id - the band's own code, hash-pinned, untouched). T1's
+  pin moves to exactly two `scrollTo(` on the Mac, each named, with the reason beside it: nothing of Top Songs is in the
+  tree while the box holds words. T1's section says so too.
+- **R4.** ↓ and Return land on the albums found, else the songs (`hooks`' enter: the first of `[.found, .songs]` with
+  rows, on the row `MacTable.entering` gives); with nothing found the cursor stays. Headings titled with the typed words
+  as typed: `sectionHead(TitleCase.named(words) { ArtistFindWords.albumsFor($0) }, asIs: true)` ("Albums, Singles and
+  EPs for “back”", "Songs for “back”").
+- **R5.** The box shows while the page is drawn whole (`standing` is `.theirs`) or it holds words; the three states
+  (out of reach, gone, failed) still win under the band.
+- **The third fit (App Design's (a)).** `Fit.tight`, chosen only where the folded fit doesn't fit (beside a side panel):
+  Play, Shuffle, the box and •••. Its ••• holds Studio Only and Everything as an inline picker (the chosen one checked),
+  Singles & EPs as a toggle, a divider, then what the ••• holds today in today's order; the words the toolbar's, titled.
+  Each item only where the toolbar would draw its switch (`if let theirs = desk.theirs` - no id, no items). The items
+  are off with words in the box by the one rule that dims the switches, read from one place (`switchesOff`, which is
+  `desk.find.searching`): the toolbar's two `.disabled(switchesOff)` and the menu's one. The box keeps its 250.
+  - **The three numbers** (test_the_macs_toolbar_folds_to_every_page, the test's fonts): as drawn **1194** (a window
+    1414 wide beside the sidebar; 938 before the box), folded **777** (521 before), the tightest **460** - beside the
+    panel's 589. A window as it opens (1060 beside the sidebar) now shows the folded fit: the managers' three and Pin
+    are in the ••• until the window is wider, as check 1092 says. The pin keeps its promise - every control in reach in
+    each fit - with the folded fit in a window as it opens and the tightest beside a panel (the folded one no longer
+    fitting there).
+
+### What A4b changes in A4a's code (the phone drawing what it drew)
+
+- **ArtistView.swift**: the find's hooks get the page's context on both devices (`context: findContext`, was `onDesk ?
+  nil : …`), so the Mac's page paces, asks their every album as words come and resumes as the phone's; `findResults`'
+  computation moved whole into `found(albums:online:personal:) -> ArtistFound` (rows, the albums foot, the reading, the
+  marks, `onlyHeld`), which the phone's drawing and `artistDesk` both read; `findAgain()` the albums' Try Again; the
+  `onlyHeld` condition named. ArtistDesk gains `find`, `found` (nil while the box is empty) and `findAgain`.
+- **ArtistFindParts.swift**: the songs' foot moved into `ArtistFindSongsFoot` (verbatim, `personal` passed for
+  `marks.personal`), which ArtistFindSongs draws and the Mac's table draws; `ArtistFindCommandF` (Q2); the hooks' doc
+  corrected.
+- **MacKeyStores.swift**: FindHooks' `submit` and `escape`, both nil by default; FindKeys calls them.
+- **No diff**: ArtistFindModel.swift, Core's ArtistFind.swift (A4a's rules) and SongDoors.swift
+  (`git diff --stat b2b0c898 -- ios/App/Models/ArtistFindModel.swift ios/DeadwaxKit/Sources/DeadwaxCore/ArtistFind.swift
+  ios/App/Models/SongDoors.swift` is empty). The Mac's Core additions are in a file of their own,
+  ArtistFindMac.swift.
+
+### The Mac
+
+- **Core** (ArtistFindMac.swift): the two heading templates, `macQuiet`, `clearBox`, `songColumn`; `ArtistFind.macStatus`
+  (the status bar: "3 albums, singles and EPs", "3 songs", "2 in your library" - the albums and songs found that are
+  yours together - each left out at none); `songLines` (the songs table's keys, a song's albums clicked, never moved
+  through, as Search's); `songStripes`; `songAlbums` (the Kind slot's words).
+- **MacArtistFind.swift** (new): `MacArtistFindBox` (DWField's well, 250, the magnifying glass, the placeholder,
+  VoiceOver's "Search AC/DC's albums and songs", ✕ "Clear text", FindKeys through the page's hooks - so ⌘F reaches it as
+  a page's Find), and `MacArtistFoundSongs`: a MacColumnHeader of its own over Search's rows (SearchRowView through a
+  SearchTableDesk drawing MacSearchTableRow), the find's song doors and the page's MacSearchTable in their environment,
+  each line keyed in the page's scroll view (`songs:<line>`), then ArtistFindSongsFoot.
+- **MacArtistPage.swift**: the third fit; the box; the switches dimmed; `case .theirs where desk.found != nil` drawing
+  `foundTables` (the R1 line, the albums heading, the discography's own MacColumnList on `found.rows` with its cells,
+  voice and right-click - `rightClick(_:)` factored from the discography's - the albums' foot, the songs heading, the
+  songs table, the quiet line); two more tables in the keys (`.found`, `.songs`: ids, selection, ↑ ↓ Home End, Return -
+  the songs' Search's own `open`, type to select, `bring`, `keep`, Escape letting go); a song's click taking the
+  keyboard (`songs.clicks`); the songs' pointer let go wherever the page moves their rows itself - rows coming, going
+  or moving, and a row brought into view by the keys or Row Size - as Search's table lets its own go (U6c-2; the start
+  note's "the pointer let go at a scroll"); the status; R3's scroll; `sectionHead`'s `asIs`.
+
+### Pins moved, each with its reason
+
+- test_ios_artist_find: Search's doors also handed in MacArtistFind (the Mac's songs table, as ArtistFindSongs); the
+  `every(...)` and laying strings read from `found(...)`, where they moved; "the Mac's page is untouched" replaced by
+  "draws the search the desk hands it" (context on both devices, no model or doors of its own); MBArtistView's box gains
+  ArtistFindCommandF.
+- test_ios_artist_look: the switches `fit != .tight`; three fits; the status's tail; `sectionHead`'s
+  `Text(asIs ? words : words.titled)`; `case .folded, .tight`; four MacColumnLists; the toolbar's widths (above).
+- test_ios_artist_singles, test_ios_mac_columns' UNSEEN: the status's tail (the found status in its place while the box
+  holds words).
+- test_ios_lastfm: two `scrollTo(` on the Mac, each named (R3).
+- test_ios_lastfm_a2: the desk's `seeAllSimilar` no longer its last argument.
+- test_ios_mac_columns: LISTS and SORTED gain the albums found (the discography's key, no sort), the key-uniqueness
+  check excepts that one key by intent, four flowing lists, MacArtistFind's column keys, the pop-up's Divider and Toggle
+  two (the tightest •••'s), Return's row read through `listed`, two scrolls and the two new `bring`s.
+- test_ios_mac_keys: `macLetsGo` and `letGo` with the two selections; the type-to-select names; FindKeys' Escape button
+  and onSubmit (the hooks). test_ios_manual_search's "FindKeys' very way" the same.
+- test_ios_pins_look: `case .folded, .tight`.
+- test_ios_title_case: TITLE_ONCE's `sectionHead`; the two headings' sites; tests/fixtures/ios_titled_sites.txt
+  regenerated (`DEADWAX_TITLED_SITES_WRITE=1`); the table (TitleCaseTableTests and titlecase.md) gains
+  `ArtistFindWords.songColumn`, `ArtistPageFacts.Words.everything` and `.studioOnly` (titled in the •••) and the two
+  headings as templates with a name.
+
+### Tests
+
+- tests/test_ios_artist_find_mac.py (new): the hooks and the seven; the box (its keys, Escape's two steps, R2, R4);
+  the box in all three fits and R5; one rule for the switches in the toolbar and the •••; the found tables in place of
+  the page, in order, the discography's key and no sort; the desk; Search's rows with the album in the Kind slot;
+  VoiceOver (Q4's condition); the status; the keys, and the songs' pointer let go where the page moves them;
+  MBArtistView's ⌘F; the songs foot moved whole.
+- ArtistFindMacTests (Core): the headings titled around the words as typed; the quiet line with and without an id; the
+  status bar's counts (one and many, none left out); the songs' lines and stripes; the Album words (a song of yours, one
+  you don't have - never its credit - one on no album, a sub-row absent and its own kind).
+
+### Size
+
+The stop was 600 changed Swift lines outside tests, comments included; the start note estimated 410-460 on its
+recommendations. It came to **+497 / -63 = 560** (`git diff --numstat b2b0c898 -- ios/App ios/DeadwaxKit/Sources`,
+the two new files included), counted after each file:
+
+| file | + | - | running |
+| --- | --- | --- | --- |
+| DeadwaxCore/ArtistFindMac.swift (new) | 72 | 0 | 72 |
+| App/Shared/MacKeyStores.swift | 7 | 1 | 80 |
+| App/Artist/ArtistFindParts.swift | 46 | 11 | 137 |
+| App/Artist/ArtistView.swift | 62 | 31 | 230 |
+| App/Mac/Artist/MacArtistFind.swift (new) | 146 | 0 | 376 |
+| App/Mac/Artist/MacArtistPage.swift | 164 | 20 | 560 |
+
+Of the 497 added, 367 are code, 93 comments and 37 blank. Over the estimate: the third fit (the ••• items, the one
+rule, about 30), the explicit `submit` and `escape` hooks, and ArtistFound's factoring, which moved more of findResults
+than the note counted.
+
+### Mutations
+
+By script (one literal replace each, the file put back from a copy and its sha checked), the pins run - the six pin
+files for the text, swift test filtered to ArtistFindMacTests for Core. All eight caught:
+
+| mutation | where | caught by |
+| --- | --- | --- |
+| drop a switch's `.disabled(switchesOff)` | MacArtistPage | test_ios_artist_find_mac `test_the_switches_are_off_by_one_rule_in_the_toolbar_and_the_more_menu` |
+| title the whole heading (`asIs: false`) | MacArtistPage | test_ios_artist_find_mac `test_what_was_found_stands_in_for_the_page_under_the_band`, test_ios_title_case `test_a_name_reaches_a_template_byte_for_byte` |
+| count zeros (`yours >= 0`) | ArtistFindMac (Core) | ArtistFindMacTests `theStatusBarCountsWhatWasFoundAndLeavesOutNone` |
+| hand the hooks a nil context again (`onDesk ? nil : findContext`) | ArtistView | test_ios_artist_find_mac `test_the_desk_hands_the_mac_the_phones_own_search`, test_ios_artist_find `test_the_macs_artist_page_draws_the_search_the_desk_hands_it` |
+| give one of the seven Finds an `escape` (Library care's) | MacLibraryCarePage | test_ios_artist_find_mac `test_a_finds_hooks_gain_a_searchs_return_and_escape_and_the_seven_pass_neither`, test_ios_mac_keys `test_the_seven_finds_and_no_other_field` |
+| make VoiceOver call the album the artist (`artist: album`) | MacArtistFind | test_ios_artist_find_mac `test_voiceover_reads_the_album_as_the_album_and_never_the_artist` |
+| let the •••'s items ignore the words-in-box rule | MacArtistPage | test_ios_artist_find_mac `test_the_switches_are_off_by_one_rule_in_the_toolbar_and_the_more_menu`, test_ios_mac_columns `test_the_pop_ups_foot_item_is_under_a_line_and_only_with_a_mac_only_order` |
+| offer the •••'s items with no id (`desk.theirs ?? …`) | MacArtistPage | test_ios_artist_find_mac `test_the_switches_are_off_by_one_rule_in_the_toolbar_and_the_more_menu` |
+
+### Not verified
+
+Nothing ran on a Mac or a simulator; every claim of look and keys is read from the code and pinned as text. Checks
+1092-1104 ask each on the Mac.
+
+- The toolbar at each width: which fit a window shows at each width (the numbers above are the test's fonts, not
+  measured), the box before the •••, and the tightest fit chosen beside a panel.
+- That a choice made in the •••'s Studio Only, Everything or Singles & EPs shows in the toolbar's switch after a resize
+  (they share `desk.theirs`, so it should).
+- The cursor and the words across a fit change; whether ViewThatFits' unchosen fits register FindKeys pages too (all
+  three focus the same binding, so ⌘F should land either way).
+- ⌘F reaching the artist's box over the sidebar's search, its words selected; and MBArtistView's.
+- Return: the ask, then the hand-over, from one onSubmit (`submit`, then `enter`) - the order on a real field.
+- Escape's two steps, and its order with the found tables' selections and the side panel.
+- DWSegmented and DWCheckbox under `.disabled` refusing clicks and ← →, the dim reading right; the menu's picker and
+  toggle disabled.
+- The songs table's rows lining up under its header inside the page's flow (MacSearchRow assumes Search's side
+  padding; the rows are padded by SearchLook.side as Search's are).
+- The pointer's light: the songs' lets go where the page moves their rows itself (as Search's); at a scroll of the
+  page by hand, as its other lists (flowing in its stack), nothing lets it go - a row lit under a still pointer stays
+  lit until the pointer moves, as the discography's.
+- The scroll to the top on words, and T1's mark reading again on empty.
+- The albums found sharing the discography's kept widths and hidden columns through View > Columns.
+- `bring` finding a song's line by its key in the lazy stack (MacSearchRow sets an `.id` of its own inside it).
+- VoiceOver on the box, both tables and the ✕; the status bar's three items.
+
+### The gate (the builder's worktree, 10 Dec)
+
+All from the a4b-mac worktree (its own src, pytest from outside the repo with `-P`), on b2b0c898 with A4b's changes.
+The builds, check_project, pyflakes, pytest and the sims ran twice, the second time after the songs' pointer was let
+go where the page moves their rows (the App only; the same results); swift test and the mutations ran before it (none
+of their lines moved):
+
+- swift test (through build-locked.sh, its own scratch path): `Test run with 12 tests in 1 suite passed`, `Test run
+  with 2972 tests in 293 suites passed`, `Test run with 170 tests in 21 suites passed … with 6 known issues` (the
+  known issues DamagedCopyTests' own); the EQ "no unit" line: 1,050 blocks, 3000 allocations and 3000 frees in the
+  1,000 counted, peak 0.25, 0 of the 1,000 silent.
+- xcodebuild, unsigned Release, each with its own derived data: iOS `** BUILD SUCCEEDED **`, Mac Catalyst arm64 `**
+  BUILD SUCCEEDED **` - one warning each, appintentsmetadataprocessor's "no AppIntents.framework dependency" (as
+  before).
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- pytest: 7284 passed, 1 skipped.
+- Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed (ui/node_modules a link to the main
+  checkout's, removed after).

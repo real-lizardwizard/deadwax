@@ -557,6 +557,21 @@ menus and keys, and these differences.
   Singles & EPs ticked and their answer in, "16 albums", "58 singles and EPs", and "in your library" counts every row
   listed, as the band's chips do. Columns you've resized or hidden on a Mac before Type came are kept, and Type is
   shown after Year.
+  **Search their albums and songs**, the box in the toolbar before the managers' three and Pin (or the •••), searches
+  this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and **Studio
+  Only | Everything** and **Singles & EPs** dim - the search looks through all of theirs whatever they say - and under
+  the band, in place of Top Songs, the discography and the rest: **Albums, Singles and EPs for “back”** (your words as
+  you typed them), the discography's own table - its columns, widths and hidden columns shared with it, no order of
+  its own - then **Songs for “back”**, Search's own rows under **Song**, **Album**, **Year** and **In Your Library**
+  (a song you don't have opens onto the albums it is on, each with its kind in the Album column), then "Their albums,
+  singles and EPs are searched whatever Studio Only and Singles & EPs say. Clear the box and the page is as it was."
+  (only the second sentence for an artist deadwax can't find on MusicBrainz, whose page says first that only what you
+  have of theirs is searched). The status bar says what was found: "3 albums, singles and EPs", "3 songs", "2 in your
+  library". Return asks at once and, as ↓, takes you into the albums found (else the songs) to move with ↑ and ↓;
+  **Escape** with words in the box empties it and keeps the cursor, and with none lets the box go; **✕** empties it.
+  Beside a side panel, where the toolbar is tightest, Studio Only, Everything and Singles & EPs move into the **•••**
+  too, above its other items (dimmed there as well while the box holds words), and stand in the toolbar again once the
+  panel closes.
   **Downloaded** is the Mac's own since the new look: **Albums | Playlists**, **Remove All…** (which asks first) and
   **Find** in its toolbar, the phone's **Download your library?** question over the albums until it's answered, then
   the columns **Album** (or **Playlist**), **Artist**, **Songs** ("7 of 13" while only some are
@@ -644,7 +659,7 @@ and adds deadwax's:
 | --- | --- |
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
 | **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front - and in Edit album, its foot's own button, named as it is: **Apply** on Release, **Apply to 3 Tracks** on Tags (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
-| **Edit** | **Find** ⌘F: the cursor in the page's own Find, its words selected, on a page that has one - Albums, Artists, Playlists, Downloaded, the Event log, Library care's Narrow to, and Edit album's Find folders; on any other page (Requests too), the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
+| **Edit** | **Find** ⌘F: the cursor in the page's own Find, its words selected, on a page that has one - Albums, Artists, Playlists, Downloaded, the Event log, Library care's Narrow to, Edit album's Find folders, and an artist's Search their albums and songs (Search's page for an artist you don't have too); on any other page (Requests too), the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
 | **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line - and on Requests **Default Order** under that (see Sorting from the headings below): dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there, or another Library page from the sidebar; each section keeps its own, nothing is kept after you quit, sign out or someone else signs in, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front - its album shown or still coming - the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
@@ -2105,8 +2120,9 @@ album** to open its page.
   deadwax can't find on MusicBrainz, only what you have is searched, and it says so; with MusicBrainz away the songs
   say "Their other songs can't be searched right now - try again in a few minutes." with **Try Again**, never that
   there are none; while deadwax can't be reached nothing new is looked for ("Search works once deadwax is back.").
-  Search's page for an artist you don't have has the box too, under the top - on the Mac as well, where the top stays
-  and Escape empties the box, then lets it go.
+  Search's page for an artist you don't have has the box too, under the top - on the Mac as well, where the top stays,
+  ⌘F puts the cursor in it, and Escape empties the box, then lets it go. On the Mac's own artist page the box is in the
+  toolbar ([The Mac app](#the-mac-app)).
 - deadwax finds the artist on MusicBrainz by Navidrome's MusicBrainz id for them, or else by the
   MusicBrainz tags in their albums' folders. For an artist it can't find, or while deadwax can't be
   reached, the page lists only your albums and says nothing about the rest.
@@ -11206,7 +11222,7 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   don't have and open them: the box under the top. On the phone it folds the top away as 1073 does, with Cancel; type
   a word: Albums (theirs, every kind), Songs, the quiet line. On the Mac the same page: the box under the name, the
   top staying; type, and the albums give way to the results; Return asks at once; **Escape** with words in the box
-  empties it, Escape again lets the box go. ⌘F does nothing new here.
+  empties it, Escape again lets the box go. ⌘F puts the cursor in the box (1104).
 - **1084 Both phones.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"):
   1073-1078.
 
@@ -11245,6 +11261,69 @@ the late path has then been seen only in tests.
   in Most played order at once, as before.
 - **1091 Both phones.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"):
   1085-1088.
+
+#### The artist's own search, on the Mac (1092-1104)
+
+The Mac's artist page has the search in its toolbar, **Search their albums and songs** (see [The Mac app](#the-mac-app)),
+and ⌘F reaches the box on Search's page for an artist you don't have. Still app 0.13 (13); deadwax 2.1.79 or later, as
+the phone's. **Not verified anywhere yet.**
+
+- **1092 The box.** (The Mac.) **Not done yet.** Open AC/DC in a window at the size it first opens. At the toolbar's
+  end there is a box, "Search their albums and songs", with the magnifying glass, then •••: Artist Images…, Move
+  Albums…, Which Artist Is This? and Pin are in it. Widen the window: they stand in the toolbar again, after the box.
+  Narrow it again while typing in the box: the words and the cursor stay. ⌘F puts the cursor in the box, its words
+  selected. On Albums or Artists, ⌘F is theirs as before. With Now Playing's panel open beside an artist, in a window
+  as it opens, the toolbar shows Play, Shuffle, the box and •••. Studio Only, Everything and Singles & EPs are in the
+  ••• and work from there. Close the panel and they stand in the toolbar again, with what was chosen.
+- **1093 Finding.** (The Mac.) **Not done yet.** Type "back". Studio Only | Everything and Singles & EPs dim, and
+  clicking them does nothing (beside the panel, the same three dimmed in the •••); the band stays as it was, and the
+  page is at its top. Under it is "Albums, Singles and EPs for “back”": the discography's columns, Type among them;
+  "Back in Black" yours with Play and Open; theirs with Get, singles and compilations among them whatever the two
+  switches say. Then "Songs for “back”" (Song, Album, Year, In Your Library), then "Their albums, singles and EPs are
+  searched whatever Studio Only and Singles & EPs say. Clear the box and the page is as it was." The status bar says
+  "3 albums, singles and EPs", "3 songs", "2 in your library". While MusicBrainz answers, "Searching their albums…"
+  and "Searching their songs…" sit under the tables, and no row already drawn moves.
+- **1094 A song of yours.** (The Mac.) **Not done yet.** Double-click a song of yours, or click its Play: it plays at
+  once, from its album. Open opens the album. A right-click is its •••, as in Search.
+- **1095 A song you don't have.** (The Mac.) **Not done yet.** Its Album column names the album it opens, and its
+  buttons are Search's for it. Click its triangle: the albums it is on open under it, in by a cover's width, each
+  with its kind ("Album", "Single", "EP") under Album, and Get. Get opens the album you don't have with Sources
+  starting. A double-click on one opens its page alone, the song marked.
+- **1096 Return and ↓.** (The Mac.) **Not done yet.** Type "ba": under the songs, "Type a little more, or press
+  Search, to find their songs you don't have yet." Press Return: their songs come at once, and the first album found
+  is selected with the keyboard in the table (↑ and ↓ move, Return opens). Click back into the box and press ↓: the
+  same. With no albums found, the first song is selected instead; with nothing found, Return leaves the cursor in the
+  box.
+- **1097 Escape and ✕.** (The Mac.) **Not done yet.** With words in the box, Escape empties it, the cursor stays in
+  it, and the page is as it was; Escape again lets the box go. Click ✕: the box empties, and the page is as it was,
+  Top Songs first under the band.
+- **1098 Back from a found album.** (The Mac.) **Not done yet.** Search "back", double-click an album found, then go
+  Back: the box still says "back", the same rows are in the same places, the songs you had opened are still open, and
+  nothing loads again. Empty the box, open an album, go Back: the page as it was, nothing in the box.
+- **1099 No MusicBrainz id.** (The Mac.) **Not done yet.** On an artist deadwax can't find on MusicBrainz, type a
+  word from one of their titles: "Only what you have of theirs is searched - their other albums and songs can't be
+  found." first under the band. Your albums and songs are found, nothing is left spinning, there are no switches to
+  dim, and the line at the foot is only "Clear the box and the page is as it was."
+- **1100 Offline, and MusicBrainz away.** (The Mac.) **Not done yet.** With deadwax out of reach, search: your albums
+  on this Mac are found, and under the songs is "Search works once deadwax is back." Back in reach, the songs come
+  without typing again. With MusicBrainz away: "Their other albums can't be searched right now - try again in a few
+  minutes." and "Their other songs can't be searched right now - try again in a few minutes.", each with Try Again.
+  Never "No songs of theirs".
+- **1101 Top Songs while searching.** (The Mac.) **Not done yet.** Open an artist not opened since the app started
+  and type a word at once, before Top Songs comes: nothing of Top Songs shows among the results. Clear the box: Top
+  Songs is first under the band, already there; it doesn't slide in.
+- **1102 Columns.** (The Mac.) **Not done yet.** Drag a rule in the albums found, then clear the box: the
+  discography's column is the same width, and the other way round. A click on a heading of the albums found sorts
+  nothing. Hide Type from View > Columns while searching: it is gone from the discography too. The songs' headings
+  neither drag nor hide.
+- **1103 VoiceOver.** (The Mac.) **Not done yet.** VoiceOver reads the box as "Search AC/DC's albums and songs" and
+  the ✕ as "Clear text". Each song is read as Search's table reads it, never with its album called the artist: a song
+  of yours as "Back in Black, AC/DC · Back in Black · in your library", with Play and Open as its actions; a song you
+  don't have as its title, then who it's by, its length, its album and whether it's held, then "Shows the albums it's
+  on.", with its album's Get (or Open) and the triangle's action; an album under it as "Powerage, AC/DC · 1978" (then
+  where it's held, if it is), with Get (or Open). A cover's viewer names the artist, never the album.
+- **1104 Search's artist page on the Mac.** (The Mac.) **Not done yet.** Search for an artist you don't have and open
+  them: ⌘F puts the cursor in the box under their name, its words selected. Return and Escape are 1083's, as before.
 
 ## What it can't do yet
 
