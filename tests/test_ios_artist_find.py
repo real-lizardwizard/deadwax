@@ -150,7 +150,8 @@ def test_the_find_paces_as_search_and_takes_searchs_kept_answers():
     assert ("askYours(words, again: true) if let query = ArtistFind.songQuery(mbid: context?.mbid, text, entered: true) "
             "{ askTheirs(words, query: query) }") in submit
     # nothing asked offline, yours not without their library id and Navidrome
-    assert "return context.libraryId != nil && context.navidromeOk && context.online" in find
+    assert ("private static func asksYours(_ context: Context) -> Bool { context.libraryId != nil && context.navidromeOk "
+            "&& context.online }") in find
     assert "guard context?.online == true, let client = server?.client else { return }" in find
     # a page come back to asks only what wasn't in hand; nothing paced until who they are is settled
     pace = flat(member(code(FIND), "private func pace() {"))
@@ -167,16 +168,27 @@ def test_the_search_is_kept_by_the_pages_artist_and_let_go_with_the_person():
     init = flat(member(code(FIND), "init(page: String) {"))
     assert "if let kept = Self.session.kept(page) {" in init and "doors.reopen(songs: kept.openSongs, folds: kept.openFolds)" in init
     keep = flat(member(code(FIND), "private func keep() {"))
-    assert keep.startswith("guard searching else { Self.session.keep(nil, for: page) return }")
+    assert keep.startswith("guard current else { return } guard searching else { Self.session.keep(nil, for: page) return }")
     assert "search.reset() ArtistFindModel.reset()" in flat(code(APP / "DeadwaxApp.swift"))
+    # (fix round) a page still alive from the person before writes nothing more, and none of its answers lands
+    find = flat(code(FIND))
+    assert flat(member(code(FIND), "static func reset() {")) == "epoch += 1 session = ArtistFind.Session()"
+    assert "private var current: Bool { epoch == Self.epoch }" in find and "epoch = Self.epoch" in init
+    assert find.count("guard let self, self.current") == 4
 
 
 def test_the_phones_top_folds_away_and_cancel_puts_the_page_back():
     view = flat(code(VIEW))
     assert "let finding = !onDesk && (findFocused || !find.text.isEmpty)" in view
     assert "if !finding { phoneHero(managing, lastfm: lastfm, factsRoom: factsAsked || factsRoomFor == taskKey)" in view
-    assert ("if !finding { plays(rows: mine, online: online, personal: personal) } findBox(online: online, personal: "
-            "personal) if find.searching { findResults(") in view
+    # (fix round) the box in one place - under Play and Shuffle, and under the bar whatever the page holds while folded
+    assert ("let whole = !(model.answer == nil && !online && mine.isEmpty) && !model.gone "
+            "&& !(model.failure != nil && model.answer == nil && online)") in view
+    assert ("if whole && !finding { plays(rows: mine, online: online, personal: personal) } "
+            "if whole || finding { findBox(online: online, personal: personal) } "
+            "if model.answer == nil && !online && mine.isEmpty {") in view
+    assert "} else if find.searching { findResults(albums: albums, online: online, personal: personal) } else {" in view
+    assert view.count("findBox(") == 2
     # the bar: Cancel alone while the search is up, else the page's ••• and Pin as before
     assert ("if finding { ToolbarItem(placement: .topBarTrailing) { Button(action: cancelFind) { "
             "Text(LibrarySwitchWords.cancelFind.titled)") in view
@@ -227,3 +239,54 @@ def test_the_web_writes_the_vectors_the_core_replays():
     assert "'src/lib/searchQuery.ts'" in exporter and "find: findVectors()" in exporter
     for name in ("titleWords", "titleHolds", "rowsCalled", "rowPlace", "rowsInPlace", "songsBy", "artistSongQuery"):
         assert re.search(rf"\b(A|Q)\.{name}\(", exporter), name
+
+
+# ------------------------------------------------------------------------------------------------ the fix round
+
+
+def test_a_page_come_back_to_asks_again_what_failed_or_was_out():
+    # made afresh from the session: as the web's page begins (yoursBack, theirsBack - Core's Halves.resume)
+    init = flat(member(code(FIND), "init(page: String) {"))
+    assert "var halves = kept.halves halves.resume() self.halves = halves" in init and "back = true" in init
+    # alive, shown again (Back to it, its tab again): a page come back to as well
+    appeared = flat(member(code(FIND), "func appeared() {"))
+    assert appeared == "guard shown else { shown = true return } guard searching else { return } back = true pace()"
+    assert ".onAppear { if context != nil { find.appeared() } }" in flat(code(PARTS))
+    # and its first pacing asks each half cameBack names, again
+    pace = flat(member(code(FIND), "private func pace() {"))
+    assert ("let again = halves.cameBack(words, mbid: context.mbid) if again.yours { askYours(words, again: true) } "
+            "if let query = again.theirs { askTheirs(words, query: query, again: true) }") in pace
+
+
+def test_emptying_the_box_lets_both_layings_go():
+    pace = flat(member(code(FIND), "private func pace() {"))
+    empty = pace[pace.index("guard !words.isEmpty else {"):pace.index("live = true")]
+    assert "halves.letGoYours() dropTheirs() doors.letGo() lateFor = nil laid = nil foundLaid = nil return" in empty
+    # ...and the session's copy: the box emptied, the artist's let go
+    assert "func clear() { type(\"\") }" in flat(code(FIND))
+    assert "guard searching else { Self.session.keep(nil, for: page) return }" in flat(member(code(FIND), "private func keep() {"))
+
+
+def test_the_name_is_the_bars_title_whenever_the_top_is_folded():
+    for path in (VIEW, MB_VIEW):
+        page = flat(code(path))
+        assert ".opacity(nameInBar || finding ? 1 : 0) .accessibilityHidden(!(nameInBar || finding))" in page, path
+        assert ".opacity(nameInBar ? 1 : 0)" not in page, path
+
+
+def test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone():
+    results = flat(member(code(VIEW), "private func findResults(albums: [Album], online: Bool, personal: Bool) -> some View {"))
+    assert "let known = model.answer != nil || model.failure != nil" in results
+    assert "let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)" in results
+    assert ("let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, "
+            "more: more)) : []") in results
+    assert "busy: ArtistFind.findBusy(online: online, draws: drawn, settled: settled)" in results
+    assert "ArtistFind.called(" not in results
+    for path in (VIEW, MB_VIEW):
+        page = flat(code(path))
+        assert ("count: rows.isEmpty ? nil : ArtistFindWords.albumsCount(rows.count), "
+                "spoken: ArtistFindWords.albumsSpoken(rows.count))") in page, path
+        # the songs read by the page as it is drawn, its first frame included
+        assert "find.reading(index: search.ownedIndex, page: findContext)" in page, path
+    reading = flat(member(code(FIND), "func reading(index: OwnedIndex?, page now: Context) -> ArtistFind.Reading {"))
+    assert "mbid: now.mbid, yoursAsked: Self.asksYours(now)," in reading

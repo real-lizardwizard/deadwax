@@ -123,6 +123,9 @@ def test_search_model_wishes_only_where_it_opens_the_album_you_dont_have():
     model = code(DOORS)
     assert "func open(_ group: ReleaseGroup, get: Bool = false) { doors.open(group, get: get) }" in code(MODEL)
     assert "navigation.open(" not in code(MODEL).replace("navigation.open(.mbArtist(", "")
+    # (A4a's fix round) and neither model that holds doors wishes for itself, wherever it might: only the doors do
+    for holder in (MODEL, "Models/ArtistFindModel.swift"):
+        assert "wantGet(" not in code(holder) and "wantGetAgain(" not in code(holder), holder
     assert "func open(_ group: ReleaseGroup, get: Bool = false) {" in model
     assert "func openSongAlbum(_ song: FoundSong, _ album: SongAlbum, get: Bool = false) {" in model
     # the push, then the wish (its page already in front); (U8a's fix round) the album's page already in front isn't

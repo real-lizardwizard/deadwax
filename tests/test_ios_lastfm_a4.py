@@ -102,10 +102,13 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
              "AboutSection(slot: about)", "if !top.isEmpty && arrival.place == .inPlace { topSongs(top) }",
              "albumsList(shown,", "if similar.shows { similarArtists(similar) }", "if let foot = lastfm.foot {")
     #? (A4a) the page's own search's box between them, its results in place of About and all under it while it holds
-    #? words - Play and Shuffle folded away with the top while it is up
-    assert ("} else { if !finding { plays(rows: mine, online: online, personal: personal) } findBox(online: online, "
-            "personal: personal) if find.searching { findResults(albums: albums, online: online, personal: personal) "
-            "} else { AboutSection(slot: about) if !arrival.holding {") in page
+    #? words - Play and Shuffle folded away with the top while it is up. (A4a's fix round) Play, Shuffle and the box
+    #? drawn before the page's three stand-in states, each only when the page is drawn whole (the box also while the top
+    #? is folded), so About is still the first thing under them
+    assert ("if whole && !finding { plays(rows: mine, online: online, personal: personal) } if whole || finding { "
+            "findBox(online: online, personal: personal) } if model.answer == nil && !online && mine.isEmpty {") in page
+    assert ("} else if find.searching { findResults(albums: albums, online: online, personal: personal) } else { "
+            "AboutSection(slot: about) if !arrival.holding {") in page
     # the album page: the hero (its Play and Shuffle in it), then - the album in hand - About, then the songs. (App
     # Design's amendment, 2 Dec) Short there (AboutShort); its place the same whatever the page says beside the hero
     album = body(code(ALBUM), "private func page(download: AlbumDownload,")

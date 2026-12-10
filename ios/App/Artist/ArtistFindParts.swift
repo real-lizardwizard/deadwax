@@ -223,8 +223,9 @@ private struct ArtistFindTrouble: View {
 
 /// (A4a) A page's hooks for its search: the app's models bound and the page as it stands seen (`context` - nil where the
 /// search isn't drawn: the Mac's own artist page, A4b's); their every album and single and EP asked as words come
-/// (`every`, keyed by `everyKey`); and a song's album asking the id bridge let go once the page stops showing (another
-/// tab, Now Playing, the page gone) - it opens only where it was tapped.
+/// (`every`, keyed by `everyKey`); a song's album asking the id bridge let go once the page stops showing (another
+/// tab, Now Playing, the page gone) - it opens only where it was tapped; and (fix round) the page showing again, a page
+/// come back to (`appeared`): a half that failed or was still out asked again at once.
 struct ArtistFindHooks: ViewModifier {
     let find: ArtistFindModel
     let context: ArtistFindModel.Context?
@@ -250,6 +251,7 @@ struct ArtistFindHooks: ViewModifier {
             .onChange(of: navigation.nowPlayingShown) { (_: Bool, shown: Bool) -> Void in
                 if shown { find.standDown() }
             }
+            .onAppear { if context != nil { find.appeared() } }
             .onDisappear { find.standDown() }
     }
 }

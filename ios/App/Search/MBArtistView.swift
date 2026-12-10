@@ -91,8 +91,9 @@ struct MBArtistView: View {
                           : Typeface.Phone.text(.topName).weight(.semibold))
                     .foregroundStyle(DWPalette.text)
                     .lineLimit(1)
-                    .opacity(nameInBar ? 1 : 0)
-                    .accessibilityHidden(!nameInBar)
+                    // (A4a's fix round) and whenever the top is folded, a page opened already searching included
+                    .opacity(nameInBar || finding ? 1 : 0)
+                    .accessibilityHidden(!(nameInBar || finding))
             }
             if finding {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -153,9 +154,9 @@ struct MBArtistView: View {
             let rows = find.found(MBArtistPage.rows(model.every(.albums)?.groups ?? (model.shown ?? model.albums)?.groups ?? [],
                                                     more: model.every(.singles)?.groups ?? model.singles,
                                                     index: search.ownedIndex))
-            let counts = ArtistPageFacts.counts(rows.map(ArtistJoin.Row.theirs), personal: personal)
-            ArtistSectionHead(words: ArtistWords.albumsHeading, count: rows.isEmpty ? nil : ArtistPageFacts.heading(counts),
-                              spoken: ArtistPageFacts.headingSpoken(counts, singles: true)) { EmptyView() }
+            ArtistSectionHead(words: ArtistWords.albumsHeading,
+                              count: rows.isEmpty ? nil : ArtistFindWords.albumsCount(rows.count),
+                              spoken: ArtistFindWords.albumsSpoken(rows.count)) { EmptyView() }
                 .padding(.top, 8)
             ForEach(rows) { (row: MBArtistPage.Row) in
                 MBArtistAlbumRow(row: row, line: MBArtistPage.line(row, personal: personal),
@@ -174,7 +175,7 @@ struct MBArtistView: View {
                 model.searchEvery(client: server.client, online: reachability.online, again: true)
             }
         }
-        ArtistFindSongs(find: find, reading: find.reading(index: search.ownedIndex),
+        ArtistFindSongs(find: find, reading: find.reading(index: search.ownedIndex, page: findContext),
                         marks: SearchMarks(personal: personal, index: search.ownedIndex, known: find.doors.ready,
                                            evidence: find.evidence),
                         font: font)

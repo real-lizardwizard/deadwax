@@ -38867,10 +38867,10 @@ docs/ios.md's "The artist's own search, on the iPhone (1073-1084)".
    (`ArtistFind.Session.page`); keeps the words, both halves (their asks' answers, failures and the question out), the
    songs and folds open, and both lists' laying; MusicBrainz's songs kept with the question that asked, so the `arid:`
    guard (`isTheirs`) reads them only for this artist; a box emptied lets the artist's go (`keep(nil, for:)`). The page
-   reads it in the model's init (the first frame draws the results), writes it as it changes (each keystroke, each
-   answer, each song or fold opened, each laying), and the first pacing after it asks only what wasn't in hand
-   (`cameBack`: a half that failed, or was still out, asked again at once - MusicBrainz's only when the question is this
-   artist's and these words'). A new person lets every artist's search go (DeadwaxApp's `whenPersonChanges`,
+   reads it in the model's init, writes it as it changes (each keystroke, each answer, each song or fold opened, each
+   laying), and the first pacing after it asks only what wasn't in hand (`cameBack`: a half that failed, or was still
+   out, asked again at once - MusicBrainz's only when the question is this artist's and these words'; corrected in the
+   fix round below, which also does it for a page come back to with its model alive). A new person lets every artist's search go (DeadwaxApp's `whenPersonChanges`,
    `ArtistFindModel.reset()`) - the session isn't keyed by person, so this is what keeps one person's library songs
    from another's page.
 
@@ -38932,16 +38932,16 @@ docs/ios.md's "The artist's own search, on the iPhone (1073-1084)".
   `ArtistFindWhatever` (the quiet line), `ArtistFindHooks` (bind, see the page's context, ask the wide lists as words
   come, stand the doors down where the page stops showing), `ArtistFindAnchor`.
 - **ArtistView (the phone)**: `finding` = the box with the cursor or holding words (never on the Mac's desk). While
-  finding, the hero and Play and Shuffle fold away (`if !finding`), so the hero's own onDisappear puts the name in the
-  bar - the bar's title, as drawn; the bar's ••• and Pin give way to **Cancel** (LibraryView's Find's own look:
+  finding, the hero and Play and Shuffle fold away (`if !finding`), and the name is the bar's title (since the fix
+  round, `nameInBar || finding`); the bar's ••• and Pin give way to **Cancel** (LibraryView's Find's own look:
   `.back` type in the accent), which empties the box, drops the keyboard and puts the page back; the scroll goes to the
   box (a ScrollViewReader), which stays where it was in the tree so it keeps the cursor. The box sits under Play and
   Shuffle, above About (About at the top, 2 Dec, sits where the drawing had nothing) - the drawing's "under Play and
   Shuffle". With words, About, Top Songs, the strip, the albums, Similar Artists and the Last.fm foot give way to
   `findResults`: Albums (the page's own rows - ArtistAlbumRow, ArtistTheirRow - from `ArtistJoin.rows` over every
   album and single and EP, else the page's own lists while those are out; found by title, laid out with what was drawn
-  kept in place once the page's rows can be drawn; the heading's count ArtistPageFacts.heading, spoken with "singles
-  and EPs"), the albums' foot with Try Again asking the failed list again, Songs, and the quiet line (with a
+  kept in place; since the fix round, none drawn until the page's rows may draw, and the heading's count the rows
+  alone), the albums' foot with Try Again asking the failed list again, Songs, and the quiet line (with a
   MusicBrainz id). "Only what you have of theirs is searched…" under the box for an artist with no id, once their
   answer and the owned index are in.
 - **MBArtistView (both devices)**: the box under the top; with words, the results in place of the albums (theirs every
@@ -39022,7 +39022,8 @@ Pins edited for the page's own change (not the move):
 Traced before building at about 1,400 changed Swift lines outside tests; it came to 1,733 added and 202 removed
 (`git diff --stat f4fae7a5 -- ios/App ios/DeadwaxKit/Sources`) - over the estimate, and over the brief's 1,500 by
 the added lines alone. Of the 1,733: 304 comment lines and 152 blank, so 1,277 lines of code; SongDoors' 239 are
-mostly SearchModel's moved (SearchModel lost 187, SearchScreen's rows changed 44). Core is 550 of it.
+mostly SearchModel's moved (SearchModel 160 lines removed and 27 added; SearchScreen's rows 18 removed and 26
+added). Core is 550 of it.
 
 ### Mutations
 
@@ -39064,18 +39065,24 @@ at its least:
 
 - Nothing ran on a phone, a simulator or a Mac; every claim of look, focus and VoiceOver is read from the code and
   pinned as text. docs/ios.md's 1073-1084 ask each on a device.
-- **Back on a phone.** What is held by code: the find model is the page's @State, so while the artist page is in the
-  stack under an album opened from it, the model and its words are the page's own (nothing is asked again); and a page
-  made afresh for the same artist (a new push, the tab's stack rebuilt) reads the session in the model's init, so its
-  first frame has the words, both halves' answers, the songs open and both lists' laying, and its first pacing asks
-  only a half that failed or was still out. What is not seen: whether SwiftUI keeps the page's @State across that push
-  and pop on a real phone (it is the same identity in the stack, as every other page's state relies on), whether the
-  ScrollView comes back at the place it was left, and whether the box keeps the cursor when the page comes back (it
-  doesn't ask for it: the top stays folded only while the box holds words, so it shows folded with the keyboard down).
-- The top folding: the hero leaves the tree (`if !finding`), and its own onDisappear (R6's) puts the name in the bar;
-  that this fires for a view leaving a LazyVStack, rather than only for one scrolled off, is SwiftUI as read. The box
-  keeps its place in the tree so the TextField keeps the cursor as the views above it go; ScrollViewReader's scroll to
-  the box (`anchor: .top`) puts it under the bar. Neither is seen.
+- **Back on a phone.** What is held by code (and the tests named in the fix round): the find model is the page's
+  @State, so while the artist page is in the stack under an album opened from it, the model and its words are the
+  page's own; shown again, `appeared()` asks again at once a half that failed or was still out, and nothing in hand. A
+  page made afresh for the same artist (a new push - a found album's artist line - or the tab's stack rebuilt) reads
+  the session in the model's init: the words, both halves as the web's `yoursBack`/`theirsBack` have them, the songs
+  open and both lists' laying; its first pacing asks what isn't in hand. What its first frames draw: the words and the
+  top folded, the name in the bar, your songs (read by the page's context as drawn); on ArtistView MusicBrainz's songs
+  and the albums found only once the page's answer is in - its kept answer is applied as the page's task starts, so a
+  moment after the first frame, "Searching their albums…" meanwhile (MBArtistView has its id from the first frame).
+  Not seen: that SwiftUI keeps the page's @State across the push and pop, and calls `onAppear` again on the pop (the
+  re-ask rests on it); whether the ScrollView comes back where it was left; the box doesn't take the cursor back - the
+  top stays folded because the box holds words, keyboard down.
+- The top folding: the hero leaves the tree (`if !finding`), and the name is the bar's title while `finding` (pinned).
+  The box keeps one place in the tree (`if whole || finding`) so the TextField keeps the cursor as the views above it
+  go - that SwiftUI keeps a view's identity there is its drawing, not a test; ScrollViewReader's scroll to the box
+  (`anchor: .top`) puts it under the bar. Neither is seen.
+- "Nothing drawn moves": the rules are tested (the fix round's note on 5 and 6); that the lazy stack draws the kept
+  order without a row jumping, and with no animation between, is SwiftUI's drawing and not seen.
 - A song of yours playing in the tap on a locked phone: the tap's path is Search's own (`tapped` -> `playable` ->
   `player.play`), the album from `doors.ready` - the find's own prefetch, asked as your songs land - and is pinned as
   Search's is; not run.
@@ -39086,3 +39093,92 @@ at its least:
 - Search's tab unchanged: held by its pins (each passing unchanged but the moved-code reads listed above) and SearchTests;
   the moved code's behaviour on a device is not re-run.
 - The pacing's times are Search's constants; how they feel on a phone with a slow MusicBrainz is not seen.
+
+### Fix round, after the review of 19150fa5 (9 Dec)
+
+App Design kept A4a one slice; one commit on top of 19150fa5. Each finding, its fix, its test and the mutation that
+showed the test catches the fix reverted (each made by a script, the file put back to its sha after):
+
+1. **(Blocker) A half still out, or failed, wasn't asked again as a page came back.** `cameBack` said `yours: true` for
+   a library half still `.asking`, but `askYours(text, again: true)` returns nil for `.asking` with the same words - so
+   after Return with the library out, Back and the artist opened again, "Searching their songs…" spun until the words
+   changed; and a failed MusicBrainz half was re-asked only after the 700 ms settle (never, for two letters asked by
+   Return). **Fix**: the web's own rule - ArtistPage.tsx's `yoursBack` (anything not done is NO_YOURS) and `theirsBack`
+   (failed or still out is a question being asked) - as Core's `ArtistFind.yoursBack`, `theirsBack` and
+   `Halves.resume()`; the model applies it to the session's halves as it is made, and `cameBack` applies it first, so
+   each half it names IS asked. **Not in the vectors**: both are file-local functions of the component ArtistPage.tsx
+   (not exported, beside its state), which the exporter (it compiles lib/ files alone) can't call - so this rule is
+   held in Swift alone, against the web's code as read. **Test**: ArtistFindTests.aHalfStillOutOrFailedIsAskedAgainAsThe
+   PageComesBack (what is asked after `cameBack` - `askYours`/`askTheirs(again: true)` each give an ask number - for a
+   page made afresh, one alive, and a failed two-letter Return; the two rules state by state). **Mutations**: `cameBack`
+   without `resume()`; `yoursBack` keeping `.asking`; `theirsBack` keeping `.failed` - each caught by that test.
+2. **The name wasn't in the bar on a page opened already searching** (the hero, whose leaving says so, never built).
+   **Fix**: the bar's title shows for `nameInBar || finding`, on ArtistView and MBArtistView. **Test**:
+   test_ios_artist_find `test_the_name_is_the_bars_title_whenever_the_top_is_folded`. **Mutation**: ArtistView back to
+   `nameInBar` alone - caught.
+3. **"None of their albums…" while the library's artist was still loading** (online, `model.answer == nil`: settled
+   true, busy false). **Fix**: Core's `ArtistFind.findBusy(online:draws:settled:)` (the web's `findBusy`), with `draws`
+   the found albums' own rule (4) - which waits for who they are (`known`: their answer or its failure) as the web's
+   `drawRows` waits for `libraryKnown`. **Tests**: ArtistFindTests.albumsFoundWaitToBeLaidAndTheHeadingCountsThemAlone
+   (the artist loading: the foot is the asking line), and the pin `test_found_albums_wait_to_be_laid_…`.
+   **Mutations**: `drawsFound` ignoring `known` (Core) - caught by the Swift test; the view passing `known: true` -
+   caught by the pin.
+4. **A Back with the model alive asked nothing again.** **Fix**: `ArtistFindModel.appeared()`, called from
+   ArtistFindHooks' `onAppear`: the first showing nothing, a later one (Back to it, its tab again) a page come back to -
+   `back = true`, paced, so `cameBack` asks again what failed or was out, at once. The model's doc comment and ruling 4
+   above say so now. **Test**: `test_a_page_come_back_to_asks_again_what_failed_or_was_out` (with the Swift test of 1
+   for what `cameBack` then asks). **Mutation**: `appeared()` without `back = true` - caught.
+5. **Found albums could move in the first moments** (drawn unlaid while MusicBrainz's rows couldn't draw yet, so rows
+   landing later could sort above them). **Fix**: Core's `ArtistFind.drawsFound(online:theirs:known:)` - offline what is
+   here at once; online none until MusicBrainz's rows may draw (`ArtistJoin.drawsTheirs`) and who they are is known -
+   and every row drawn goes through `find.found` (laid; `ArtistFind.called` unlaid is gone from the page). **Tests**: the
+   Swift test of 3 and the pin `test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone`. **Mutation**:
+   the view drawing `find.found` whatever `drawn` says - caught by the pin.
+6. **Emptying the box kept both layings.** **Fix**: the empty branch of `pace()` lets `laid` and `foundLaid` go with
+   everything else, and `keep()` with no words lets the session's copy go (as it did). **Test**:
+   `test_emptying_the_box_lets_both_layings_go`. **Mutation**: the two lines dropped - caught.
+
+App Design's note on 5 and 6: one promise, "nothing drawn moves". What tests hold: rows found are laid in place
+(`rowsInPlace`, the web's vectors and albumsFoundKeepTheirPlaceAsListsLand), none drawn before they can be laid
+(`drawsFound`), the songs laid with yours under MusicBrainz's when the library was late (yoursComeFirstAndALateLibrary
+GoesUnder), and a box emptied starting afresh (6). That SwiftUI's lazy stack draws a kept order without a row jumping
+is its drawing, in Not verified. docs/ios.md now says only that: drawn once the page's albums can be, a later one
+under those drawn.
+
+The nits:
+- **The box in the page's stand-in states**: ArtistView draws Play and Shuffle and the box before the three stand-in
+  states (offline with nothing, gone, failed), each only when the page is drawn whole (`whole`) - the box also whenever
+  the top is folded - so it has one place in the tree and keeps the cursor. Pin: the phone pin's sequence (and
+  test_ios_lastfm_a4's About sequence, its contiguous assert edited to the new order: About still the first thing under
+  Play, Shuffle and the box). Mutation: the box only when `whole` - caught by both.
+- **The found Albums heading counts the rows alone** ("3", as drawn; VoiceOver "3 albums, singles and EPs"):
+  `ArtistFindWords.albumsCount`/`albumsSpoken`, on both pages. Swift test as 3; mutation: `albumsCount` with a
+  "· 1 yours" - caught.
+- **The sign-out race**: `ArtistFindModel` has an epoch, as SearchModel has: `reset()` moves it; a model made before
+  writes nothing to the session (`keep()`'s `guard current`) and none of its answers lands (four `guard let self,
+  self.current`). Pin: `test_the_search_is_kept_by_the_pages_artist_and_let_go_with_the_person`. Mutation: `keep()`
+  without the guard - caught.
+- **The weaker row-Get pin**: `test_search_model_wishes_only_where_it_opens_the_album_you_dont_have` now also says
+  SearchModel.swift and ArtistFindModel.swift call neither `wantGet(` nor `wantGetAgain(`, wherever they might.
+  Mutation: a `wantGet(` in ArtistFindModel - caught.
+- **docs/ios.md 1079**: "nothing left spinning".
+- **"Size"** above: SearchModel's 160 removed and 27 added.
+- **The rebuilt page's first frame**: the songs are read by the page's context as it is drawn
+  (`reading(index:page:)`), not the one last seen by `onChange(initial:)`, on both pages - so MBArtistView's first frame
+  has its MusicBrainz id. Pin: `test_found_albums_wait_…`; mutation: reading by the stored context - caught.
+
+### The fix round's gate (the builder's worktree, 9 Dec)
+
+On the round's tree (the commit's, notes aside), free disk 7.0 GiB before the swift test, 5.0 GiB after the builds:
+
+- `swift test` for all of DeadwaxKit: "Test run with 2964 tests in 292 suites passed" (the two new ArtistFindTests
+  among them; 2962 at 19150fa5), "Test run with 170 tests in 21 suites passed ... with 6 known issues" (the audio
+  engine's, known), "Test run with 12 tests in 1 suite passed"; the EQ's no-unit line "0 of the 1,000 silent, the
+  first none, the last none".
+- The iPhone Release and Mac Catalyst Release (arm64) unsigned builds: BUILD SUCCEEDED, each with the one
+  appintentsmetadataprocessor warning ("Metadata extraction skipped, no AppIntents.framework dependency found").
+- check_project.py: ok. pyflakes over src and tests: clean.
+- The full pytest, from the worktree's src (`PYTHONPATH` the worktree, `python -P`): 7270 passed, 1 skipped (7266 at
+  19150fa5, the four new pins).
+- Every sim on Node 22.23.4, each with its own TMPDIR: 100 run, 0 failed.
+- Fourteen mutations, listed with each finding above, each caught and the file put back to its sha.

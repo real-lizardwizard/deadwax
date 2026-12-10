@@ -194,6 +194,20 @@ public enum ArtistFind {
         return .said(lines)
     }
 
+    /// (A4a's fix round) Whether the library's artist's albums found are drawn (the web's `drawRows` for the search):
+    /// offline, what is here at once - nothing more lands; online, once the page's rows may draw - MusicBrainz's
+    /// (`ArtistJoin.drawsTheirs`) and who they are known (their answer, or its failure) - and none before. So every row
+    /// drawn is laid (`found`), and one a list brings later goes under it.
+    public static func drawsFound(online: Bool, theirs: Bool, known: Bool) -> Bool {
+        !online || (theirs && known)
+    }
+
+    /// Whether the albums found are still being looked for (the web's `findBusy`): online, until they may be drawn and
+    /// MusicBrainz's every list has answered or failed (`settled`) - never "none of their albums" before.
+    public static func findBusy(online: Bool, draws: Bool, settled: Bool) -> Bool {
+        online && (!draws || !settled)
+    }
+
     // MARK: the songs found
 
     /// A half's state (YourSongs', TheirSongs').
@@ -219,6 +233,24 @@ public enum ArtistFind {
         public var recordings = 0
         public var count: Int?
         public var error: (any Error)?
+    }
+
+    /// The library's songs as a page come back to begins with them (ArtistPage.tsx's `yoursBack`): an answer in hand,
+    /// else nothing - asked again.
+    public static func yoursBack(_ was: Yours) -> Yours {
+        was.state == .done ? was : Yours()
+    }
+
+    /// MusicBrainz's songs as a page come back to begins with them (`theirsBack`): an answer in hand as it was; a
+    /// question that had failed or was still out as one being asked (the page asks it again as it comes); else nothing.
+    public static func theirsBack(_ was: Theirs) -> Theirs {
+        switch was.state {
+        case .idle: return Theirs()
+        case .done: return was
+        case .asking, .failed:
+            return Theirs(state: .asking, text: was.text, query: was.query, songs: was.songs, recordings: was.recordings,
+                          count: was.count)
+        }
     }
 
     /// How the songs were laid out for the words (`laid`): whether yours went under MusicBrainz's - the library late.
@@ -301,10 +333,20 @@ public enum ArtistFind {
             if theirs.state != .idle { theirs = Theirs() }
         }
 
-        /// The page come back to with its search kept: what was in hand stands and is asked for nothing; a half that
-        /// failed or was still out as the page was left is asked again (`yours`; `theirs`, the question still out) -
-        /// MusicBrainz's only when it is this artist's and these words', else let go.
+        /// The halves as a page come back to begins with them (the web's `yoursBack` and `theirsBack`): an answer in
+        /// hand stands; your songs not in hand are nothing, so they are asked again; their question that had failed or
+        /// was still out is one being asked, so it is asked again - each as the page comes (`cameBack`).
+        public mutating func resume() {
+            yours = ArtistFind.yoursBack(yours)
+            theirs = ArtistFind.theirsBack(theirs)
+        }
+
+        /// The page come back to with its search kept (the web's effect, `back`): what was in hand stands and is asked
+        /// for nothing; a half that failed or was still out as the page was left is asked again, at once (`yours`;
+        /// `theirs`, the question to ask) - MusicBrainz's only when it is this artist's and these words', else let go.
+        /// `resume()` first, so `askYours(text, again: true)` and `askTheirs(…, again: true)` each ask.
         public mutating func cameBack(_ text: String, mbid: String?) -> (yours: Bool, theirs: String?) {
+            resume()
             let yoursAgain = !(yours.text == text && yours.state == .done)
             guard theirs.state == .asking else { return (yoursAgain, nil) }
             if theirs.text == text && ArtistFind.isTheirs(theirs.query, mbid: mbid) { return (yoursAgain, theirs.query) }
@@ -532,6 +574,16 @@ public enum ArtistFindWords {
 
     /// (App Design, A4) Under the results: the search looks through all of theirs.
     public static let whatever = "Their albums, singles and EPs are searched whatever Studio Only and Singles & EPs say."
+
+    /// (A4a's fix round) The found Albums heading's count, as drawn: the rows alone ("3"), and VoiceOver's ("3 albums,
+    /// singles and EPs").
+    public static func albumsCount(_ found: Int) -> String {
+        found > 0 ? AlbumInfo.grouped(found) : ""
+    }
+
+    public static func albumsSpoken(_ found: Int) -> String {
+        found > 0 ? ArtistTotals.count(found, one: "album, single or EP", many: "albums, singles and EPs") : ""
+    }
 
     /// The Songs heading's count ("3 · 1 yours") and VoiceOver's ("3 songs, 1 yours").
     public static func songsCount(_ songs: Int, yours: Int) -> String {

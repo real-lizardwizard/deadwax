@@ -289,7 +289,78 @@ enum ArtistFindVectors {
         #expect(v36.theirs == nil && another.theirs.state == .idle)
     }
 
+    /// (A4a's fix round) The web's `yoursBack` and `theirsBack` (ArtistPage.tsx - file-local to the component, so not
+    /// in the vectors): what IS asked as a page comes back, not only what `cameBack` says.
+    @Test func aHalfStillOutOrFailedIsAskedAgainAsThePageComesBack() throws {
+        let query = try #require(ArtistFind.songQuery(mbid: Self.mbid, "glory", entered: true))
+        // Return with both halves still out as the page was left
+        var left = ArtistFind.Halves()
+        let v41 = left.askYours("glory", again: true)
+        #expect(v41 != nil)
+        let v42 = left.askTheirs("glory", query: query)
+        #expect(v42 != nil)
+        // a page made afresh from the session begins as the web's does: yours not in hand is nothing, theirs out is asked
+        var made = left
+        made.resume()
+        #expect(made.yours.state == .idle && made.yours.text.isEmpty)
+        #expect(made.theirs.state == .asking && made.theirs.text == "glory" && made.theirs.query == query)
+        // ...and as it comes, each half IS asked again - your library's and MusicBrainz's alike
+        let back = made.cameBack("glory", mbid: Self.mbid)
+        #expect(back.yours && back.theirs == query)
+        let v43 = made.askYours("glory", again: true)
+        #expect(v43 != nil)
+        let v44 = made.askTheirs("glory", query: query, again: true)
+        #expect(v44 != nil)
+        // the page come back to with its model alive (Back to it): cameBack alone does the same
+        var alive = left
+        _ = alive.cameBack("glory", mbid: Self.mbid)
+        let v45 = alive.askYours("glory", again: true)
+        #expect(v45 != nil)
+        // MusicBrainz's half that FAILED - two letters, asked by Return - is asked again at once, its question as it was
+        let short = try #require(ArtistFind.songQuery(mbid: Self.mbid, "gl", entered: true))
+        var failed = ArtistFind.Halves()
+        let v46 = failed.askTheirs("gl", query: short)
+        let ask = try #require(v46)
+        let v47 = failed.theirsFailed(ask, APIFailure.other("down"))
+        #expect(v47)
+        let v48 = failed.cameBack("gl", mbid: Self.mbid)
+        #expect(v48.theirs == short && failed.theirs.state == .asking && failed.theirs.error == nil)
+        let v49 = failed.askTheirs("gl", query: short, again: true)
+        #expect(v49 != nil)
+        // the web's two rules, state by state
+        #expect(ArtistFind.yoursBack(ArtistFind.Yours(state: .failed, text: "x")).state == .idle)
+        #expect(ArtistFind.yoursBack(ArtistFind.Yours(state: .asking, text: "x")).text.isEmpty)
+        #expect(ArtistFind.yoursBack(ArtistFind.Yours(state: .done, text: "x")).state == .done)
+        #expect(ArtistFind.theirsBack(ArtistFind.Theirs(state: .idle, text: "x")).text.isEmpty)
+        let was = ArtistFind.Theirs(state: .failed, text: "x", query: "q", songs: nil, recordings: 2, count: 5,
+                                    error: APIFailure.other("down"))
+        let now = ArtistFind.theirsBack(was)
+        #expect(now.state == .asking && now.text == "x" && now.query == "q" && now.recordings == 2 && now.count == 5)
+        #expect(ArtistFind.theirsBack(ArtistFind.Theirs(state: .done, text: "x")).state == .done)
+    }
+
     // MARK: the albums
+
+    /// (A4a's fix round) The library's artist's albums found: none drawn until they can be laid, and "Searching their
+    /// albums…" - never "none of their albums" - until then; the heading's count the rows alone, as drawn.
+    @Test func albumsFoundWaitToBeLaidAndTheHeadingCountsThemAlone() {
+        #expect(ArtistFind.drawsFound(online: false, theirs: false, known: false))
+        #expect(!ArtistFind.drawsFound(online: true, theirs: false, known: true))
+        #expect(!ArtistFind.drawsFound(online: true, theirs: true, known: false))
+        #expect(ArtistFind.drawsFound(online: true, theirs: true, known: true))
+        #expect(ArtistFind.findBusy(online: true, draws: false, settled: true))
+        #expect(ArtistFind.findBusy(online: true, draws: true, settled: false))
+        #expect(!ArtistFind.findBusy(online: true, draws: true, settled: true))
+        #expect(!ArtistFind.findBusy(online: false, draws: true, settled: false))
+        // the library's artist still loading: busy, so the foot is the asking line
+        let loading = ArtistFind.drawsFound(online: true, theirs: true, known: false)
+        #expect(ArtistFind.albumsFoot("back", busy: ArtistFind.findBusy(online: true, draws: loading, settled: true),
+                                      albums: nil, singles: nil, found: 0, known: false, personal: false,
+                                      cutAlbums: false, cutSingles: false) == .asking)
+        #expect(ArtistFindWords.albumsCount(3) == "3" && ArtistFindWords.albumsCount(0).isEmpty)
+        #expect(ArtistFindWords.albumsSpoken(3) == "3 albums, singles and EPs")
+        #expect(ArtistFindWords.albumsSpoken(1) == "1 album, single or EP" && ArtistFindWords.albumsSpoken(0).isEmpty)
+    }
 
     @Test func albumsFoundKeepTheirPlaceAsListsLand() {
         let mine = ArtistJoin.Row.yours(ArtistPage.Row(key: "album:al-1", title: "Dummy", year: "1994", albumId: "al-1",

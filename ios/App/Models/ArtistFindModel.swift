@@ -19,9 +19,13 @@ import Observation
 ///   MusicBrainz id. Who they are not settled yet (their answer still to come), nothing is asked: a search come back to
 ///   would otherwise let MusicBrainz's half go before its id is known.
 /// - KEPT FOR THE SESSION (ArtistFind.Session, `MBArtistPage.kept` artists): the words, both halves, the songs and folds
-///   open and both lists' laying - written as they change, read as the page opens, so Back from a found album draws the
-///   search as it was on the first frame and asks nothing in hand. A half that had failed, or was still out, is asked
-///   again (`cameBack`). The box emptied, the artist's is let go.
+///   open and both lists' laying - written as they change. A page made afresh for the artist reads it as it is made
+///   (each half as the web's `yoursBack` and `theirsBack` have it, ArtistFind.Halves.resume), so its first frame draws
+///   the search and nothing in hand is asked again; a page come back to with this model alive (Back to it, its tab
+///   again - `appeared`) keeps what it has. Either way a half that had failed, or was still out, is asked again at once
+///   as it comes (`cameBack`). The box emptied, the artist's is let go - the words, both halves and both layings.
+/// - A new person (`reset`): every artist's let go, and a page still alive from before writes nothing more to the
+///   session (`epoch`).
 @MainActor
 @Observable
 final class ArtistFindModel {
@@ -64,18 +68,31 @@ final class ArtistFindModel {
 
     /// The session's searches (ArtistFind.Session) - every person's let go with them (`reset`).
     private static var session = ArtistFind.Session()
+    /// One more at every reset: a model made before it keeps nothing after, and no answer it asked lands.
+    private static var epoch = 0
+    @ObservationIgnored private let epoch: Int
+    /// The page has been shown once: a later appearance is a page come back to (`appeared`).
+    @ObservationIgnored private var shown = false
 
     /// A new person: no page's search kept.
     static func reset() {
+        epoch += 1
         session = ArtistFind.Session()
     }
 
+    /// Made for the person the app has now.
+    private var current: Bool { epoch == Self.epoch }
+
     init(page: String) {
         self.page = page
+        epoch = Self.epoch
         doors = SongDoors { (navigation: AppNavigation) -> [AppRoute] in navigation.shownStack }
         if let kept = Self.session.kept(page) {
             text = kept.text
-            halves = kept.halves
+            // (fix round) as the web's page begins: an answer in hand stands, else asked again as the page comes
+            var halves = kept.halves
+            halves.resume()
+            self.halves = halves
             laid = kept.laid
             foundLaid = kept.found
             doors.reopen(songs: kept.openSongs, folds: kept.openFolds)
@@ -114,6 +131,18 @@ final class ArtistFindModel {
     func see(_ context: Context) {
         guard context != self.context else { return }
         self.context = context
+        pace()
+    }
+
+    /// (fix round) The page showing: its first time, nothing; again, with this model alive (Back to it, its tab again)
+    /// - a page come back to, so a half that failed or was still out is asked again at once (`cameBack`).
+    func appeared() {
+        guard shown else {
+            shown = true
+            return
+        }
+        guard searching else { return }
+        back = true
         pace()
     }
 
@@ -171,6 +200,9 @@ final class ArtistFindModel {
             dropTheirs()
             doors.letGo()
             lateFor = nil
+            // (fix round) the layings too, as the web's: words typed again are laid afresh
+            laid = nil
+            foundLaid = nil
             return
         }
         live = true
@@ -225,8 +257,11 @@ final class ArtistFindModel {
 
     /// Whether your songs are asked at all: their id in the library, Navidrome there, deadwax in reach.
     var yoursAsked: Bool {
-        guard let context else { return false }
-        return context.libraryId != nil && context.navidromeOk && context.online
+        context.map(Self.asksYours) ?? false
+    }
+
+    private static func asksYours(_ context: Context) -> Bool {
+        context.libraryId != nil && context.navidromeOk && context.online
     }
 
     /// Your songs by them for the words (the web's `askYours`): asked once for the words - again only after it
@@ -239,14 +274,14 @@ final class ArtistFindModel {
         askingYours = Task { [weak self] in
             do {
                 let found = try await client.searchLibrary(words, counts: SearchPacing.chip(.songs))
-                guard let self else { return }
+                guard let self, self.current else { return }
                 let songs = ArtistFind.songsBy(found.songs, id: id, name: name)
                 guard self.halves.yoursAnswered(ask, songs) else { return }
                 // their albums asked, so a song's tap plays
                 self.doors.prefetch(SearchPacing.albumsToPrefetch(songs).filter { self.doors.ready[$0] == nil })
                 self.keep()
             } catch {
-                guard let self, self.halves.yoursFailed(ask, error) else { return }
+                guard let self, self.current, self.halves.yoursFailed(ask, error) else { return }
                 self.keep()
             }
         }
@@ -262,11 +297,11 @@ final class ArtistFindModel {
         askingTheirs = Task { [weak self] in
             do {
                 let (found, _) = try await SearchModel.keptSongs(query, client)
-                guard let self, self.halves.take(words, query: query, found, ask: ask) else { return }
+                guard let self, self.current, self.halves.take(words, query: query, found, ask: ask) else { return }
                 self.doors.closeSongs()
                 self.keep()
             } catch {
-                guard let self, self.halves.theirsFailed(ask, error) else { return }
+                guard let self, self.current, self.halves.theirsFailed(ask, error) else { return }
                 self.keep()
             }
         }
@@ -282,10 +317,12 @@ final class ArtistFindModel {
 
     // MARK: what is drawn
 
-    /// The songs as drawn for the box as it stands (ArtistFind.Reading) - their laying kept for the words.
-    func reading(index: OwnedIndex?) -> ArtistFind.Reading {
+    /// The songs as drawn for the box as it stands (ArtistFind.Reading) - their laying kept for the words. (fix round)
+    /// By the page as it is drawn (`page`), not as last paced: a page made afresh draws its first frame before its
+    /// context is seen.
+    func reading(index: OwnedIndex?, page now: Context) -> ArtistFind.Reading {
         let words = self.words
-        let read = halves.read(words, mbid: context?.mbid, yoursAsked: yoursAsked, yoursLate: lateFor == words,
+        let read = halves.read(words, mbid: now.mbid, yoursAsked: Self.asksYours(now), yoursLate: lateFor == words,
                                laid: laid, index: index, pressings: GroupPageModel.keptReleases)
         if read.laid != laid {
             laid = read.laid
@@ -318,6 +355,7 @@ final class ArtistFindModel {
 
     /// The search written for the session as it changes - the box emptied, the artist's let go.
     private func keep() {
+        guard current else { return }
         guard searching else {
             Self.session.keep(nil, for: page)
             return

@@ -2090,14 +2090,15 @@ album** to open its page.
   artist's name is the bar's title, **Cancel** at its end, the box under the bar. Type, and everything under the box
   gives way to **Albums** then **Songs**. Albums are the page's own rows - yours open (›), one nobody holds has
   **Get** - found by title among every album, single and EP of theirs, whatever Studio Only and Singles & EPs say
-  (said in a quiet line under the results); what you have shows at once, and their others join under it as MusicBrainz
-  answers, so nothing drawn moves. Songs are Search's own rows: yours first, each playing from its tap (▶) with its
+  (said in a quiet line under the results); they're drawn once the page's own albums can be, with "Searching their
+  albums…" until then, and an album MusicBrainz brings later goes under those already drawn. Songs are Search's own rows: yours first, each playing from its tap (▶) with its
   **•••**; then theirs from MusicBrainz you don't have, each opening onto the albums it is on, as in Search. Your
   songs are asked a moment after you stop typing; MusicBrainz's once you stop with three characters or more, or at once
   when you tap the keyboard's **Search**, which also puts the keyboard away; one page of them, "More songs match than
   are shown - add a word to narrow it." when there are more. The **✕** empties the box and keeps the keyboard;
   **Cancel** empties it, puts the keyboard away and the page back as it was. The search is kept for the artist while
-  the app runs - Back from an album you opened from it shows it as you left it - for the last 20 artists. For an artist
+  the app runs - Back from an album you opened from it shows it as you left it - for the last 20 artists; what
+  hadn't come yet, or had failed, is asked again as the page comes back. For an artist
   deadwax can't find on MusicBrainz, only what you have is searched, and it says so; with MusicBrainz away the songs
   say "Their other songs can't be searched right now - try again in a few minutes." with **Try Again**, never that
   there are none; while deadwax can't be reached nothing new is looked for ("Search works once deadwax is back.").
@@ -11145,9 +11146,11 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   **Cancel** at its end where the ••• and the pin were, the box just under the bar, the page under it as it was.
 - **1074 Finding.** (Needs a phone.) **Not done yet.** Type "back". About, Top Songs, the strip and the albums give way
   to **Albums** - "Back in Black" yours with ›, theirs you don't have with **Get** (singles and compilations among
-  them, whatever Studio Only and Singles & EPs say), a count at the heading's end - then **Songs** ("3 · 1 yours"),
-  then "Their albums, singles and EPs are searched whatever Studio Only and Singles & EPs say." While MusicBrainz
-  answers, "Searching their albums…" and "Searching their songs…" sit under the rows, and no row already drawn moves.
+  them, whatever Studio Only and Singles & EPs say), their count at the heading's end ("3") - then **Songs** ("3 · 1
+  yours"), then "Their albums, singles and EPs are searched whatever Studio Only and Singles & EPs say." While
+  MusicBrainz answers, "Searching their albums…" and "Searching their songs…" sit under the rows, and no row already
+  drawn moves. Open an artist and type at once, before the page has settled: "Searching their albums…" until the
+  albums come - never "None of their albums" first.
 - **1075 A song of yours plays.** (Needs a phone.) **Not done yet.** Tap a song of yours (▶): it plays at once, from
   its album, with no wait - lock the phone and the music carries on. Its **•••** is Search's, and a swipe right adds
   it to the queue, as in Search.
@@ -11159,16 +11162,19 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   songs come. Tap **✕**: the box empties, the keyboard stays, the page is back under the box. Type again, then
   **Cancel**: the box empties, the keyboard goes, the page is back as it was - top, Play, About and all.
 - **1078 Back from a found album.** (Needs a phone.) **Not done yet.** Search "back", open an album from it, then go
-  Back: the box still says "back", the same rows in the same places, the songs you had opened still open, and nothing
-  loads again. Open another artist, search there, go back twice: each artist's search is its own. Empty the box, open
+  Back: the box still says "back", the artist's name in the bar, the same rows in the same places, the songs you had
+  opened still open, and nothing loads again. Do it again with Wi-Fi off just before going Back, then on: what had
+  failed is asked again at once ("Searching their songs…", then the songs), without typing. Open an album found, then
+  the artist from its artist line: their page opens already searching, the name in the bar, the box under it. Open another artist, search there, go back twice: each artist's search is its own. Empty the box, open
   an album, go Back: the page as it was, nothing in the box.
 - **1079 No MusicBrainz id.** (Needs a phone.) **Not done yet.** On an artist deadwax can't find on MusicBrainz (the
   page lists only your albums), type a word from one of their titles: "Only what you have of theirs is searched -
   their other albums and songs can't be found." under the box (in the collection, with a library of your own); your
-  albums and songs found, and no "Searching their songs…".
+  albums and songs found, and nothing left spinning.
 - **1080 Offline.** (Needs a phone.) **Not done yet.** With deadwax out of reach (WireGuard off), open an artist and
   search: your albums on this phone are found; under Songs "Search works once deadwax is back." and nothing spins.
-  Back in reach, the songs come without typing again.
+  Back in reach, the songs come without typing again. If an artist you had searched opens out of reach saying "Only
+  downloaded albums play until deadwax is back.", the box with your words is still under the bar.
 - **1081 MusicBrainz away.** (Needs a phone.) **Not done yet.** If MusicBrainz is away (or slow to the point of
   failing): your albums and songs still show; under Albums "Their other albums can't be searched right now - try again
   in a few minutes." and under Songs "Their other songs can't be searched right now - try again in a few minutes.",
