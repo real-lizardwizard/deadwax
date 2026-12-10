@@ -307,6 +307,32 @@ said in a line **under the button** - on a phone too, which shows no tooltips.
   picture of the disc the line under it says so (with, when you haven't set one, that a fanart.tv
   key in Server settings adds another source), and the button reads **Look again**.
 
+#### A picture of your own
+
+From deadwax 2.1.81 the server takes a picture of your own as an album's cover: a sleeve you scanned
+or photographed, or one the Cover Art Archive doesn't have. **It's for the iPhone and Mac apps, and
+their button for it (Edit album → Artwork → Choose a picture…) comes in a later build of each.** The
+web app doesn't offer it. It needs **Edit albums**, like every other change to a cover.
+
+- **What it takes**: a JPEG or a PNG, of up to 25 MB. deadwax tells which it is from the picture
+  itself, never from the file's name or the type sent with it, so a renamed file is still what it
+  was. Anything else - a HEIC, a GIF, a WebP, a PDF - is refused, and so is a picture over 25 MB
+  ([troubleshooting](troubleshooting.md#a-picture-of-my-own-isnt-taken-as-an-albums-cover)).
+- **What it does**: saves the picture into the album's folder as `cover.jpg` or `cover.png`, exactly
+  as it was sent. Nothing is resized or re-encoded: deadwax can't resize a picture, and wouldn't.
+- **Nothing else about the album changes**: not its tags, not its folder's name, not its music
+  files (the picture isn't put inside them), not its other pictures.
+- **With a cover already there**, the picture is saved only when it's sent to replace it. The old
+  cover file is then deleted once yours is saved, by the rules above for [a pressing's cover
+  replacing yours](#release-matching-it-to-a-release) - a file named as a cover goes, a
+  `cover.jpg` under a new `cover.jpg` is overwritten, and a link, a folder's only picture under
+  another name, or a second `cover.*` is left and said. **There's no undo.**
+- **Where it shows**: the web app's Edit panel reads the folder's cover file first, so **Artwork**
+  there shows yours as soon as it's saved. Navidrome, and so the album's page and every other
+  app, shows it after Navidrome next scans the folder - and shows the folder's cover before a
+  picture *embedded in the files* only while its `CoverArtPriority` setting
+  (`ND_COVERARTPRIORITY`) is left at its default, which looks for `cover.*` before `embedded`.
+
 #### Why a song can show a different picture
 
 Some players (Navidrome, and so apps like Amperfy) show a picture *embedded in the file* over the

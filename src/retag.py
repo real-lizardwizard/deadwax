@@ -127,7 +127,8 @@ def _no_removal() -> dict:
 THUMBNAIL_SIZES = ("250", "500", "1200")
 
 
-def plan_cover_removal(entries: list[Path], existing: Path | None, cover_size: str | None = None) -> dict:
+def plan_cover_removal(entries: list[Path], existing: Path | None, cover_size: str | None = None,
+                       written_name: str | None = None) -> dict:
     """
     What replacing this folder's cover would delete, and what would still be there (cover removal, 27 Nov).
 
@@ -152,7 +153,13 @@ def plan_cover_removal(entries: list[Path], existing: Path | None, cover_size: s
       at 250, 500 or 1200 it is `cover.jpg` (listed under the old name when it overwrites `Cover.jpg` on a
       case-insensitive disk), and they are the ones that sort before it. None at `full`, or when the size wasn't
       given: not known until the image is. The check after the write is the final word either way.
+
+    `written_name` (2.1.81) is the name the new cover takes when the caller already knows it - a picture of your
+    own, whose bytes say what it is before anything is planned (plan_cover_upload): `cover.jpg` or `cover.png`.
+    With it, `also_covers` leaves out the file that IS that name (the one the write overwrites) rather than
+    `cover.jpg`'s, and `still_shown_first` is always a list. Without it the name is `cover.jpg`'s, as before.
     """
+    target = written_name or "cover.jpg"
     removes = refused = identity = None
 
     if existing is not None:
@@ -173,15 +180,20 @@ def plan_cover_removal(entries: list[Path], existing: Path | None, cover_size: s
     also_covers = sorted(
         p.name for p in entries
         if p.stem.casefold() == "cover" and file_extension(p.name) in IMAGE_EXTENSIONS and p.name != removes
-        and ((existing is not None and p == existing and refused == "link") or not _same_file(p, p.parent / "cover.jpg"))
+        and ((existing is not None and p == existing and refused == "link") or not _same_file(p, p.parent / target))
     )
 
     still_shown_first = None
     size = None if cover_size is None else str(cover_size or DEFAULT_SIZE)
-    if size is not None and (size in THUMBNAIL_SIZES or size not in COVER_ART_SIZES):
+    if written_name is not None or (size is not None and (size in THUMBNAIL_SIZES or size not in COVER_ART_SIZES)):
         #? (an unknown size is asked as DEFAULT_SIZE, a thumbnail - fetch_front_why)
-        listed_as = existing.name if existing is not None and _same_file(existing, existing.parent / "cover.jpg") \
-            else "cover.jpg"
+        if existing is not None and _same_file(existing, existing.parent / target):
+            listed_as = existing.name
+        else:
+            #? (2.1.81) or another file that IS that name on a disk that folds case - a `COVER.jpg` beside the
+            #? `COVER.GIF` shown: the write lands on it and it keeps the name it has, which is where it then sorts
+            listed_as = next((p.name for p in entries
+                              if p.name.casefold() == target.casefold() and _same_file(p, p.parent / target)), target)
         still_shown_first = [name for name in also_covers if name < listed_as]
 
     return {"removes": removes, "removes_refused": refused, "removes_identity": identity,
@@ -216,25 +228,12 @@ def plan_cover_art(
     choosing anything: it fetches art for the release the album already says it is, so there is
     no judgement being made and nothing to get wrong.
     """
-    root = Path(library_root)
-    directory = root / album_path
-
-    if not album_path or not is_within(directory, root) or not directory.is_dir():
-        return {"release_mbid": None, "existing": None, "action": "", **_no_removal(),
-                "problem": "that album is not inside the library"}
-
-    try:
-        entries = sorted(p for p in directory.iterdir() if p.is_file())
-    except OSError as e:
-        return {"release_mbid": None, "existing": None, "action": "", **_no_removal(),
-                "problem": f"could not read the album folder: {e}"}
-
-    existing = find_cover_file(entries)
+    directory = Path(library_root) / album_path
+    entries, existing, problem = _cover_folder(album_path, library_root, replace)
     existing_name = existing.name if existing else None
 
-    if existing is not None and not replace:
-        return {"release_mbid": None, "existing": existing_name, "action": "", **_no_removal(),
-                "problem": f"this album already has {existing_name}"}
+    if problem:
+        return {"release_mbid": None, "existing": existing_name, "action": "", **_no_removal(), "problem": problem}
 
     #? Normally read from the files: the point of the plain "get art" path is that it needs no
     #? decision from anyone, so it fetches art for the release the album already says it is.
@@ -262,6 +261,115 @@ def plan_cover_art(
     }
 
 
+#? What a cover alone says of a folder it won't write into: outside LIBRARY_PATH, not a folder, or the library itself
+NOT_IN_THE_LIBRARY = "that album is not inside the library"
+
+
+def _is_the_library(directory: Path, root: Path) -> bool:
+    """Whether `directory` is LIBRARY_PATH itself - `.`, `A/..`, a link inside the library that leads back to it.
+    One that can't be resolved counts as it: a cover is never written where that can't be told."""
+    try:
+        return directory.resolve() == root.resolve()
+    except (OSError, RuntimeError):
+        return True
+
+
+def _cover_folder(album_path: str, library_root: str, replace: bool) -> tuple[list[Path], Path | None, str | None]:
+    """
+    The folder a cover alone would be saved into, as both of its plans read it (plan_cover_art, plan_cover_upload):
+    its files, the cover find_cover_file picks among them, and why no cover can be saved there - or None.
+
+    The refusals, in order: a folder that isn't one inside the library, or is the library itself (2.1.81 - an
+    album is a folder in it, and until then /art/fetch could be sent `.` and write a cover.jpg into LIBRARY_PATH);
+    one that can't be read; and a cover already there with no `replace` asked (its `existing` is still answered,
+    so the caller can name it). Writes nothing.
+    """
+    root = Path(library_root)
+    directory = root / album_path
+
+    if not album_path or not is_within(directory, root) or not directory.is_dir() or _is_the_library(directory, root):
+        return [], None, NOT_IN_THE_LIBRARY
+
+    try:
+        entries = sorted(p for p in directory.iterdir() if p.is_file())
+    except OSError as e:
+        return [], None, f"could not read the album folder: {e}"
+
+    existing = find_cover_file(entries)
+    if existing is not None and not replace:
+        return entries, existing, f"this album already has {existing.name}"
+
+    return entries, existing, None
+
+
+#? A picture of your own (2.1.81): what it may be, told by its first bytes and by nothing a request says about it -
+#? and so the name it is saved under, through extension_for: cover.jpg or cover.png.
+UPLOAD_SIGNATURES = (
+    (bytes([0xFF, 0xD8, 0xFF]), "image/jpeg"),
+    (bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "image/png"),
+)
+UPLOAD_MIMES = tuple(mime for _, mime in UPLOAD_SIGNATURES)
+NOT_A_PICTURE = "that isn't a JPEG or a PNG, the two kinds of picture deadwax takes"
+
+
+def uploaded_picture_type(data: bytes) -> str | None:
+    """
+    "image/jpeg" or "image/png" for a picture of your own, by its first bytes - a JPEG's FF D8 FF, a PNG's
+    eight-byte signature - or None for anything else. Pure.
+
+    Never by the Content-Type or a file name sent with it: those are whatever the sender typed, and the type decides
+    the name of a file written into the library. It says what the bytes begin as, not that the picture is whole or
+    sound: deadwax has no imaging library, and saves it byte for byte.
+    """
+    for signature, mime in UPLOAD_SIGNATURES:
+        if data[:len(signature)] == signature:
+            return mime
+    return None
+
+
+def plan_cover_upload(album_path: str, library_root: str, replace: bool = False, mime: str | None = None) -> dict:
+    """
+    Whether a picture of your own could be saved as this album's cover, and what that would do. Writes nothing.
+
+    The cover alone's second source (2.1.81): plan_cover_art fetches the cover of the release the album says it
+    is, and this takes one the person chose themselves - so there is no release to read and nothing to look up.
+    `mime` is uploaded_picture_type's answer for the picture's bytes, which is what names the file
+    (`name`: cover.jpg or cover.png) before anything is written. save_cover_art is handed this plan, as it is
+    plan_cover_art's.
+
+    The guards are plan_cover_art's (_cover_folder: a folder inside LIBRARY_PATH and not the library itself,
+    readable, and `replace` asked when a cover is there, in the same words), and two of its own:
+
+    - a picture that is a JPEG or a PNG (NOT_A_PICTURE otherwise);
+    - `name` not a link to somewhere else (LINK_REFUSED). save_cover_art refuses to write through one, and here
+      the name is known at the plan, so the plan says it rather than the write finding it.
+
+    plan_cover_removal's fields are laid on it with the name known, so `still_shown_first` is always a list here.
+    """
+    refused = {"name": None, "existing": None, "action": "", **_no_removal()}
+    directory = Path(library_root) / album_path
+
+    entries, existing, problem = _cover_folder(album_path, library_root, replace)
+    existing_name = existing.name if existing else None
+    if problem:
+        return {**refused, "existing": existing_name, "problem": problem}
+
+    if mime not in UPLOAD_MIMES:
+        return {**refused, "existing": existing_name, "problem": NOT_A_PICTURE}
+
+    name = f"cover.{extension_for(mime)}"
+    if (directory / name).is_symlink():
+        return {**refused, "existing": existing_name, "problem": f"{name} {LINK_REFUSED}"}
+
+    return {
+        "name": name,
+        "existing": existing_name,
+        "action": "replace" if existing is not None else "download",
+        **plan_cover_removal(entries, existing, written_name=name),
+        "problem": None,
+    }
+
+
 def save_cover_art(album_path: str, library_root: str, art: tuple[bytes, str], plan: dict | None = None) -> dict:
     """
     Write a cover into an album folder, and touch nothing else.
@@ -274,7 +382,8 @@ def save_cover_art(album_path: str, library_root: str, art: tuple[bytes, str], p
     Containment is re-checked here rather than trusted from the plan, for the reason the retag
     endpoint recomputes its plan: a path that arrived over the wire is not evidence.
 
-    `plan` is plan_cover_art's own, made by the caller from the folder (cover removal, 27 Nov): its
+    `plan` is plan_cover_art's own (or plan_cover_upload's, for a picture of your own - 2.1.81), made by the
+    caller from the folder (cover removal, 27 Nov): its
     `removes` is the cover a replace deletes once this one is written - see remove_replaced_cover.
     Without one nothing is removed. `problem` is a save that failed, and wrote nothing; `problems` what
     a save that worked has to say about the old cover.
@@ -282,8 +391,9 @@ def save_cover_art(album_path: str, library_root: str, art: tuple[bytes, str], p
     root = Path(library_root)
     directory = root / album_path
 
-    if not album_path or not is_within(directory, root) or not directory.is_dir():
-        return {"written": None, "removed": None, "problem": "that album is not inside the library", "problems": []}
+    #? (2.1.81) and never the library itself, as the plans refuse it (_cover_folder)
+    if not album_path or not is_within(directory, root) or not directory.is_dir() or _is_the_library(directory, root):
+        return {"written": None, "removed": None, "problem": NOT_IN_THE_LIBRARY, "problems": []}
 
     name = f"cover.{extension_for(art[1])}"
     #? (2.0.0-player.65) a cover.jpg that is a symlink would be written wherever it points

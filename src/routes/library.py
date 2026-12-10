@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
+from starlette.requests import ClientDisconnect
 
 from src.config import Config
 from src.artist_art import artist_folder, execute_artist_art, plan_artist_art
@@ -32,8 +33,8 @@ from src.organizer import is_within
 from src.api.coverart_endpoint import CoverArtClient
 from src.api.lrclib_endpoint import lrclib
 from src.lyrics import fetch_album_lyrics, read_track_lyrics
-from src.retag import (changes_player_ids, execute_retag, hold_back_rename, move_retagged, plan_cover_art,
-                       plan_retag, save_cover_art)
+from src.retag import (NOT_A_PICTURE, changes_player_ids, execute_retag, hold_back_rename, move_retagged,
+                       plan_cover_art, plan_cover_upload, plan_retag, save_cover_art, uploaded_picture_type)
 from src.api.json_etag import answer_packed, json_with_etag, pack
 from src.api.navidrome_endpoint import NavidromeClient, NavidromeError, SignedOut, client_for, navidrome
 from src.scan_wait import (SCAN_CALL_TIMEOUT_SECONDS, SCAN_MAX_POLLS, SCAN_POLL_SECONDS,
@@ -1138,6 +1139,110 @@ async def _save_cover_alone(request: Request, body: "CoverArtRequest"):
     except Exception as e:
         logger.error(f"Exception in /art/fetch endpoint: {e}")
         raise HTTPException(status_code=500, detail=f"Error fetching the cover art: {e}")
+
+
+#? The most a picture of your own may be (2.1.81): a full-size scan of a sleeve fits. Counted as the body arrives,
+#? since a Content-Length is only what the sender says - see _read_picture.
+COVER_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+#? in megabytes for the words, worked out from the number so the two can't disagree
+COVER_UPLOAD_TOO_LARGE = "that picture is larger than {megabytes} MB, the most deadwax takes"
+COVER_UPLOAD_EMPTY = "no picture was sent"
+
+
+@router.post("/art/upload", dependencies=EDIT)
+async def upload_cover_art(request: Request, album_path: str = Query(...), replace: bool = Query(False)):
+    """
+    Save a picture of your own as an album's cover. Changes nothing else about it. (2.1.81)
+
+    /art/fetch's other source: that one asks the Cover Art Archive for the cover of the release the album says it
+    is, and this takes the picture the request carries - a sleeve you scanned, or one the Archive doesn't have.
+    For the iPhone and Mac apps' Edit album > Artwork (their button comes in a later build); the web app has none.
+
+    THE PICTURE IS THE REQUEST'S BODY, as it is: deadwax's image has no form parser, and none is added for this.
+    So `album_path` (relative to LIBRARY_PATH, as the scan reports it) and `replace` are query parameters -
+    declared here, since nothing reads an undeclared one. `replace` is off unless sent, as /art/fetch's is: a
+    cover already there is refused in the same words, and replaced only when asked (the old file then deleted
+    once the new one is on disk - save_cover_art, remove_replaced_cover).
+
+    A JPEG or a PNG, told by its first bytes (uploaded_picture_type) - never by the Content-Type, or any name:
+    the type names a file written into the library. At most COVER_UPLOAD_MAX_BYTES. It is saved byte for byte as
+    cover.jpg or cover.png: nothing here can resize or re-encode a picture, and nothing should.
+
+    The same conditions as /art/fetch otherwise: Edit albums, the same-origin guard in front of it as of every
+    write (src/api/same_origin.py - the apps send no Origin, a web page elsewhere does), and the album's apply
+    lock around the plan and the write.
+    """
+    if not Config.LIBRARY_PATH:
+        raise HTTPException(status_code=400, detail="LIBRARY_PATH is not set")
+
+    #? read before the lock is taken, so an album isn't held from an Apply for as long as a phone takes to send
+    #? 25 MB - and judged before anything is looked at on disk
+    data = await _read_picture(request, COVER_UPLOAD_MAX_BYTES)
+    if not data:
+        raise HTTPException(status_code=400, detail=COVER_UPLOAD_EMPTY)
+    mime = uploaded_picture_type(data)
+    if mime is None:
+        raise HTTPException(status_code=415, detail=NOT_A_PICTURE)
+
+    #? one at a time per album, under the lock an Apply and /art/fetch take: a replace deletes a file
+    async with _apply_lock(album_path):
+        return await _save_uploaded_cover(request, album_path, replace, (data, mime))
+
+
+async def _read_picture(request: Request, most: int) -> bytes:
+    """
+    The request's body, read a piece at a time and given up - a 413 - as soon as it has run past `most` bytes.
+
+    The count of what has arrived is the rule. A Content-Length that already says more is refused before anything
+    is read, which saves a phone the sending; one that says less, or none at all (a chunked body), changes nothing:
+    the pieces are counted either way, and nothing past the cap is kept.
+    """
+    too_large = HTTPException(status_code=413,
+                              detail=COVER_UPLOAD_TOO_LARGE.format(megabytes=most // (1024 * 1024)))
+    declared = request.headers.get("content-length") or ""
+    if declared.isdigit() and int(declared) > most:
+        raise too_large
+
+    pieces, size = [], 0
+    try:
+        async for piece in request.stream():
+            size += len(piece)
+            if size > most:
+                raise too_large
+            pieces.append(piece)
+    except ClientDisconnect:
+        #? whoever was sending it left: nobody reads this answer, and nothing was written
+        raise HTTPException(status_code=400, detail="the picture stopped arriving before all of it was here")
+    return b"".join(pieces)
+
+
+async def _save_uploaded_cover(request: Request, album_path: str, replace: bool, art: tuple[bytes, str]):
+    try:
+        #? the plan is made here, from the folder and the picture's own bytes - nothing of one comes over the wire
+        plan = await asyncio.to_thread(plan_cover_upload, album_path, Config.LIBRARY_PATH, replace, art[1])
+
+        if plan["problem"]:
+            raise HTTPException(status_code=400, detail=plan["problem"])
+
+        results = await asyncio.to_thread(save_cover_art, album_path, Config.LIBRARY_PATH, art, plan)
+
+        if results["problem"]:
+            raise HTTPException(status_code=500, detail=results["problem"])
+
+        #? as _save_cover_alone: a cover replacing one of the same name doesn't move the folder's mtime
+        forget_cached_album(str(Path(Config.LIBRARY_PATH) / album_path))
+        await _persist_cache(request)
+
+        #? /art/fetch's own shape, so the apps read one answer for a cover saved either way
+        return {"written": results["written"], "replaced": plan["existing"],
+                "removed": results["removed"], "problems": results["problems"]}
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        logger.error(f"Exception in /art/upload endpoint: {e}")
+        raise HTTPException(status_code=500, detail=f"Error saving the cover: {e}")
 
 
 class LyricsRequest(BaseModel):

@@ -97,6 +97,7 @@ def test_exactly_the_media_routes_are_named():
 
     #? "/deadwax/library/art" as a prefix caught all of these, and kept their JSON from being gzipped
     for path in ("/deadwax/library/artist", "/deadwax/library/artist/search", "/deadwax/library/art/fetch",
+                 "/deadwax/library/art/upload",
                  "/deadwax/library/disc_art/fetch", "/deadwax/library/tracks", "/deadwax/navidrome/status",
                  "/player/icon-512.png", "/styles/font/noto-sans/latin.woff2"):
         assert not serves_media(path), path

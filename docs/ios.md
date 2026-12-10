@@ -79,6 +79,13 @@ deadwax 2.1.64 sends every track a source on Soulseek is missing, where it sent 
 still name three and count the rest ('Missing “Mysterons”, “Sour Times”, “Strangers” and 7 more'), and an app built
 before it says exactly what it said before.
 
+deadwax 2.1.81 adds the route the app's **Edit album → Artwork** will send a picture of your own to, on the
+iPhone and the Mac: a JPEG or a PNG of up to 25 MB, saved into the album's folder as its cover exactly as it was
+sent, in place of the one there when a replace is asked for, with nothing else about the album changed. Only for
+someone who can **Edit albums**. The server takes one from 2.1.81; the apps' button comes in a later build of each.
+[The library's guide](library.md#a-picture-of-your-own) says what it takes and what it does. Nothing changes for
+the web app, which doesn't offer it.
+
 ## What you need
 
 - **A Mac with Xcode.** Xcode 16 or later opens the project. An iPhone on iOS 27 needs **Xcode 27**,
