@@ -40607,3 +40607,190 @@ By script, each file put back and its diff's sha checked after: 9 mutations, eve
 | window: keptStale by the request alone | PlaylistPicture | `aCoverAskedAgainAfterItsPictureChangedHereIsNeverKeptOnDisk` |
 | window: keptStale by the rev alone | PlaylistPicture | `aCoverAskedAgainAfterItsPictureChangedHereIsNeverKeptOnDisk` |
 | words: the old can't-tell sentence | PlaylistPicture | `anUnansweredSendSaysItCantTell` |
+
+## The Library's foot (11 Dec)
+
+James, 10 Dec: "The play bar at the bottom cuts off the bottom of the library if you scroll all the way down." The
+brief is deadwax-plans/library-player-clearance.md; the start note, with App Design's ruling at its foot, is
+deadwax-plans/library-player-clearance-start-note.md. Built on ios at e956d185 (main's 3.0.5 merged; nothing under
+ios/ differs from 2cd20982). `__version__` untouched, the app 0.13 (13). The checks are docs/ios.md's "The Library's
+foot (1131-1142)", which take over the Library's part of 201, 226, 249 and 250.
+
+### The cause (read, and what is inferred)
+
+Read: every page a tab's stack shows takes its room at its foot from `clearsPlayer()` on itself - TabStack's root,
+and each pushed page through appRoutes - since a `safeAreaInset` on the NavigationStack didn't reach the lists on
+James's iOS 27.2 ("The mini player over the last row", FB23732628). That room is `playerClearance`: the notice's
+height while it shows, plus `tabBarRoom`, the bar's height over the home indicator's. It assumes the page's own safe
+area already holds the home indicator's 34. The Library's pager is the one exception: its pages are each a vertical
+ScrollView (AlbumsScreen, PlaylistsPage, ArtistsScreen, SongsScreen) inside a horizontal ScrollView, sized by
+`containerRelativeFrame`. They had the room only by inheritance, from TabStack's `clearsPlayer()` on LibraryView's
+root, through the VStack, the horizontal ScrollView and the frame. The bottom of that structure hasn't changed since
+the pager came (50f60b62, 14 Nov).
+
+Inferred, not seen on a phone: the inherited room doesn't reach the pages' own ScrollViews - most likely the pager
+takes the bottom safe area into itself and lays its pages its whole height with none passed on, so each list ran to
+the screen's foot (about 110 pt hidden with something playing: two list rows). Half the room lost to centring, or
+the home indicator's 34 missing from the Library's hierarchy (as its top's inset was on 25 Nov, "safe 0"), are the
+other readings; the start note says what each would look like. The fix doesn't depend on which.
+
+History (read): 201 was written after the pager, the same day; it, 226 and 250 were never recorded done; 249 was done
+for its island sentence alone; 652 asks nothing of the foot. No one ever recorded the Library's last row clearing.
+
+### What changed
+
+- **The pager takes none of the stack's foot on the phone** (`pagerToFoot()`, beside `clearsPlayer()` in
+  MainTabs.swift): `ignoresSafeArea(edges: .bottom)` on the pager's horizontal ScrollView, with no region named, so
+  TabStack's room, the home indicator's and the keyboard's all stop at the pager. A `.container` there would let the
+  keyboard's inherited inset back in.
+- **Each page takes its own room, once** (`pageFoot(room)`, beside it): `clearsPlayer()`'s own clear inset, `room`
+  tall, applied in the pager's ForEach between `pageView(…)` and `.containerRelativeFrame(…)`. So whatever `pageView`
+  draws gets it, including a page a new `LibraryPage` case brings, and the page's frame is still the pager's.
+- **The room is the window's numbers**: `room = playerClearance + screenFoot` (LibraryView). `screenFoot` is a new
+  environment value that MainTabs alone sets: `keyboardUp ? max(keyboard, home) : home`. `home` is the window's
+  bottom inset, as before. `keyboard` is how far the keyboard's end frame, converted into the app's window, comes up
+  over the window's foot. It is read at keyboardWillShow and keyboardWillChangeFrame, is 0 when the frame ends off the
+  screen (a hardware keyboard's), and is never less than the home indicator's room (App Design's ruling 2). Line 50
+  (`tabBarRoom`, 0 while the keyboard is up) is untouched.
+- `clearsPlayer()`'s comment names its exception: every page a tab's stack shows, except the pages of the Library's
+  pager, which take `pageFoot`.
+- **The Mac is as it was**: both helpers are `self` there, and `screenFoot` is never set (MainTabs is the phone's
+  alone; the Mac draws DesktopFrame). The Mac's borrowed pager pages (Songs, and Albums or Artists on Downloaded)
+  still inherit MacTabStack's notice room, as before.
+
+Never twice: the pager ignores the bottom safe area, so its pages see none there, and `pageFoot` adds `room` from
+nothing. `pageFoot(` has one caller. No page file calls `clearsPlayer()` or `pageFoot(`, LibraryView calls no
+`clearsPlayer()`, and the pushed pages keep appRoutes' `clearsPlayer()` alone. TabStack's `clearsPlayer()` on
+LibraryView's root stays, for the gate's pages and the row; the pager simply steps out of it.
+
+Side effects (inferred): the pager no longer resizes when the notice comes and goes or the keyboard rises (before,
+its height followed the root's safe area under `scrollPosition`). LibraryView's body now re-runs when
+`playerClearance` or `screenFoot` changes: a body pass, not a layout loop, since nothing it reads is written from its
+own layout. The letter index, the vertical scroll bar and an empty page's words sit in the page's safe area, so they
+get the room the same way a pushed AlbumsScreen's do.
+
+### Debug's Library Foot line
+
+`PageFoot` (MainTabs.swift, `pageFoot`'s phone path - outside LibraryView and LibraryTop, whose pins stand). It is a
+clear background on the page inside its inset, which ignores the bottom safe area so it reaches the page's foot. It
+reads two numbers: `frame(in: .global).maxY` (the page's foot in the window) and `safeAreaInsets.bottom` (the page's
+own bottom safe area, the room its list ends above). It writes "foot A of B · safe C of D" to `DebugModel.libraryFoot`
+only when the line changed: B is the window's height (KeyWindow, MainTabs's alone), D is the room given. Right reads
+A = B and C = D (check 1140).
+
+There is no UIScrollView introspection, and no minX, offset or scroll position, so a swipe or a scroll changes
+nothing it reads. Every page of the pager reads the same pair: the same frame, from the pager, and the same room.
+That includes the page that shows. Knowing which page shows would need a parameter on the pinned chain, and the
+pages read alike by construction. That a view ignoring the safe area still reports the insets it covers is inferred
+from DesktopFrame's title strip, which reads its title bar's height the same way, and from ArtistView's bar inset.
+
+Debug's line sits under the Row line in its own `if !Platform.mac`, so the Row line's pinned block is unchanged.
+
+### Size
+
+Swift outside tests, against e956d185: **+90 −2** (MainTabs.swift +74 −2, LibraryView.swift +8, DebugModel.swift
++3, DebugView.swift +5), comments included. That is under the ruling's stop of 100. The Foot line's share is about
+31 lines: DebugModel's 3, DebugView's 5, and PageFoot's struct and reader less the five-line inset `pageFoot` would
+have had without it - under its 40. No change under DeadwaxKit, ios/Config, ios/scripts or the project file.
+
+### Pins
+
+New: `tests/test_ios_library_foot.py`, 4 tests and 26 assertions:
+- the one `pageView(` caller, chained `.pageFoot(room) .containerRelativeFrame(`;
+- the room, `playerClearance + screenFoot`;
+- one `.pageFoot(` caller, and no page file or LibraryView calling `clearsPlayer()`;
+- one `.pagerToFoot()`, between the pager's `ScrollView(.horizontal)` and `.pagerPhase(`;
+- both helpers' bodies exactly, the Mac's `self` and the phone's - `ignoresSafeArea(edges: .bottom)`, no region named;
+- PageFoot's inset;
+- `screenFoot`'s entry, its one setter in MainTabs, which RootView draws only off the Mac, and its exact expression;
+- `keyboard` written only from `keyboardOverlap`, which reads the end frame in the window;
+- the Foot reader's exact read, with no minX, offset or UIScrollView, inside the inset, and its guarded write
+  (written nowhere else);
+- Debug's line.
+
+One moved: test_ios_palette's `test_every_number_that_ticks_is_in_the_readout_face` counts Debug's measurements
+in the readout face, 19 to 20 with the Foot line (none `words:`). The ones read to stand:
+- test_ios_palette's pager order list (592-599) and `library.count("ignoresSafeArea") == 1` (the helpers live in
+  MainTabs);
+- the `reaching` dict (it skips `edges: .bottom`);
+- line 50's text and `keyboardUp = true` (palette 983 and 1001, sheets_look 377);
+- LibraryView and LibraryTop reading no layout;
+- KeyWindow being MainTabs's alone;
+- the Debug Row line's block;
+- test_ios_mac's AppCarried;
+- pins_look's LIBRARY_PAGES;
+- test_ios_index_strip.
+
+### Mutations
+
+By script, on a scratch copy of ios/App and the pin, one mutation at a time: 29 mutations, every one caught, and each
+of the 26 assertions failed by at least one.
+
+| mutation | caught at |
+| --- | --- |
+| a second `pageView(` caller | the one-caller assertion |
+| `.pageFoot(room)` out of the chain | the chain |
+| `room` without `screenFoot` | the room |
+| the `screenFoot` read out | the environment reads |
+| `.pageFoot(0)` on appRoutes' pages too | one `.pageFoot(` caller |
+| a page calling `clearsPlayer()` | the page files |
+| LibraryView calling `clearsPlayer()` | LibraryView's |
+| `.pagerToFoot()` out | one `.pagerToFoot()` |
+| `.pagerToFoot()` after `.pagerPhase(` | its place |
+| the phone path `ignoresSafeArea(.container, edges: .bottom)` | pagerToFoot's body |
+| pagerToFoot's Mac path not `self` | pagerToFoot's body |
+| pageFoot's Mac path not `self` | pageFoot's body |
+| pageFoot's phone path `self` | pageFoot's body |
+| PageFoot's inset out | the inset (and the reader's order) |
+| the `@Entry` out | the entry |
+| MacTabStack setting `screenFoot` | one setter |
+| `keyboardUp ? keyboard : home` | the expression |
+| RootView drawing MainTabs on the Mac | RootView's split |
+| MainTabs drawn elsewhere | MainTabs' one place |
+| `keyboard = 0` at WillHide | the writes |
+| the begin frame, not the end | keyboardOverlap |
+| `end.minY`, not in the window | keyboardOverlap |
+| the reader inside the safe area | the reader |
+| the reader reading minY | the reader |
+| an `.offset(` in PageFoot | nothing that moves |
+| the reader outside the inset | the order (and the inset's tail) |
+| the write unguarded | the guard |
+| `libraryFoot` written in LibraryView | one writer |
+| Debug's Foot line out | Debug's line |
+
+### Not verified
+
+Nothing ran on a phone, a simulator or the Mac app. Every claim of layout is read from the code and pinned as text;
+the builds say only that it compiles for both. Checks 1131-1142 ask the rest.
+- That the pager, ignoring the bottom safe area, reaches the window's foot. If it falls short, the room overcounts
+  and shows as a gap above the bar, never a cut (1134, and the Foot line's A against B).
+- That a `safeAreaInset` on a page inside the horizontal ScrollView reaches that page's own ScrollView on iOS 27.2,
+  as it does for every pushed page. If James says a pushed page is cut too, or the Foot line reads C = D while a list
+  still runs under, App Design's ruling 1 sends this to the start note's alternative B (`contentMargins`).
+- Which of the start note's readings the old fault was - not needed for the fix, and not read.
+- keyboardWillChangeFrame's and the end frame's values on James's iOS; a hardware keyboard. With one, `keyboardUp`
+  may be true with no keyboard on screen. `screenFoot` is then the home indicator's, but `tabBarRoom` is 0 (line 50,
+  an older matter and not this slice's), so a list's end may sit under the tab bar meanwhile.
+- The Foot line's `safeAreaInsets.bottom` on a view that ignores the bottom safe area (inferred from DesktopFrame's
+  and ArtistView's reads).
+- The letter index's last letter: it gets the room as a pushed AlbumsScreen's does; whether that is above the bar is
+  1132's.
+- The Mac's borrowed pages (1141): no diff in their code path, not run.
+
+### The gate (the builder's worktree, 11 Dec)
+
+From the library-clearance worktree on e956d185, with these changes. pytest used the main checkout's .venv, run as
+`python -P -m pytest <worktree>/tests` from a scratch folder, with `PYTHONPATH=<worktree>` and no TMPDIR.
+
+- swift test (through build-locked.sh, its own scratch path): `Test run with 3009 tests in 297 suites passed`,
+  `Test run with 170 tests in 21 suites passed … with 6 known issues` (DamagedCopyTests' own), and `Test run with 12
+  tests in 1 suite passed`. DeadwaxKit is unchanged.
+- xcodebuild, unsigned, each with its own derived data (dd-ios-clearance, dd-mac-clearance): iOS Debug
+  `generic/platform=iOS` and Mac Catalyst Release arm64 both `** BUILD SUCCEEDED **`, with one warning each
+  (appintentsmetadataprocessor's, as before).
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- pytest `-k ios`: 1712 passed, 1 skipped, 5848 deselected.
+- The five sims that read the guides (debug, discs, player, settings, vocabulary), on Node 22.23.4 with a scratch
+  TMPDIR: all passed. ui/node_modules was a link to the main checkout's, removed after.
+- The pin's mutations: 29 of 29 caught, all 26 assertions failed by at least one (the table above), run again on the
+  final tree.

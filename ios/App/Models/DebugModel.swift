@@ -37,6 +37,9 @@ final class DebugModel {
     /// (LibraryTopRoom.Reading.line), for a phone where the row stands anywhere but just under the island. Written only
     /// when it changed; nil before the Library has drawn, and always on the Mac.
     var libraryRow: LibraryTopRoom.Reading?
+    /// (11 Dec) The phone's Library pager's page as last laid out (MainTabs's PageFoot): its foot in the window against
+    /// the window's height, its bottom safe area against its room - Debug's Library Foot line. Nil on the Mac.
+    var libraryFoot: String?
 
     private let server: ServerModel
     private let player: PlayerModel

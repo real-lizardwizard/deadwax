@@ -32,6 +32,8 @@ struct MainTabs: View {
     @State private var barHeight: CGFloat = 0
     /// The keyboard is up, over the bar: the pages and the player make no room for the bar meanwhile.
     @State private var keyboardUp = false
+    /// (11 Dec) How far the keyboard comes up over the window's foot, as last told: the Library pager's room while up.
+    @State private var keyboard: CGFloat = 0
     /// The home indicator's room at the screen's foot (TabBarFoot): the window's own bottom safe area - 34 on a Face ID
     /// iPhone, 0 with a Home button. A window's rather than a view's, so it never counts the keyboard; read again each
     /// time SwiftUI lays the screen out anew (review, 15 Nov), so a first read before the window has its insets can't
@@ -48,6 +50,8 @@ struct MainTabs: View {
             }
         }
         .environment(\.tabBarRoom, keyboardUp ? 0 : CGFloat(TabBarFoot.room(content: barHeight, home: home)))
+        // (11 Dec) never less than the home indicator's: a hardware keyboard's end frame is off the screen
+        .environment(\.screenFoot, keyboardUp ? max(keyboard, home) : home)
         .overlay(alignment: .bottom) {
             AppTabBar(home: home) { (height: CGFloat) -> Void in
                 barHeight = height
@@ -68,8 +72,13 @@ struct MainTabs: View {
         }
         .onAppear { home = Self.windowHome() }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) {
-            (_: Notification) -> Void in
+            (note: Notification) -> Void in
             keyboardUp = true
+            keyboard = Self.keyboardOverlap(note)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
+            (note: Notification) -> Void in
+            keyboard = Self.keyboardOverlap(note)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) {
             (_: Notification) -> Void in
@@ -124,6 +133,14 @@ struct MainTabs: View {
     /// before there is a window.
     @MainActor private static func windowHome() -> CGFloat {
         KeyWindow.safeArea.bottom
+    }
+
+    /// (11 Dec) How far a keyboard notification's end frame comes up over the app's window's foot: 0 when it ends off
+    /// the screen (a hardware keyboard's), its height before there is a window.
+    @MainActor private static func keyboardOverlap(_ note: Notification) -> CGFloat {
+        guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return 0 }
+        guard let window = KeyWindow.window else { return end.height }
+        return max(0, window.bounds.maxY - window.convert(end, from: window.screen.coordinateSpace).minY)
     }
 
     /// What the app is looking at, as far as downloads go: nothing in the background or under the sign-in; a tab at
@@ -408,15 +425,70 @@ extension EnvironmentValues {
     /// The app's tab bar's height above the home indicator (MainTabs), the play bar's included while something is
     /// queued - 0 while the keyboard is up, over it.
     @Entry var tabBarRoom: CGFloat = 0
+    /// (11 Dec) The window's foot under the Library's pager (MainTabs): the home indicator's room, or the keyboard's over
+    /// the window while it is up and never less - the window's numbers, never a view's safe area. 0 on the Mac.
+    @Entry var screenFoot: CGFloat = 0
 }
 
 extension View {
     /// A tab's page given room at its foot for the player and the tab bar drawn over it: what a `safeAreaInset` of
     /// their height on the page itself gives - a list's or a scroll view's content ends above them, and an overlay on it
     /// (the Library's letter index) stays clear - with nothing there to see or tap. For every page a tab's stack shows:
-    /// its root (TabStack) and each pushed one (appRoutes).
+    /// its root (TabStack) and each pushed one (appRoutes) - except (11 Dec) the pages of the Library's pager, which
+    /// take `pageFoot`.
     func clearsPlayer() -> some View {
         modifier(PlayerClearance())
+    }
+
+    /// (11 Dec) The Library's pager, on the phone laid to the window's foot: none of the stack's bottom safe area -
+    /// TabStack's room, the home indicator's, the keyboard's: no region named - reaches its pages, each of which takes
+    /// its own (`pageFoot`), once. Inherited through the pager, it left the lists' ends under the play bar (James, 10
+    /// Dec; notes/ios.md "The Library's foot"). The Mac's as it was.
+    @ViewBuilder func pagerToFoot() -> some View {
+        if Platform.mac {
+            self
+        } else {
+            ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    /// (11 Dec) A page of the Library's pager given its room at its foot, `room` tall (LibraryView: the notice's and the
+    /// bar's over `screenFoot`) - the only room it has, `pagerToFoot` taking the stack's away. The Mac's as it was.
+    @ViewBuilder func pageFoot(_ room: CGFloat) -> some View {
+        if Platform.mac {
+            self
+        } else {
+            modifier(PageFoot(room: room))
+        }
+    }
+}
+
+/// (11 Dec) `pageFoot`'s inset, clearsPlayer's own, and Debug's Library Foot line: the page's foot in the window against
+/// the window's height, its bottom safe area against `room` - each pair equal when it's right. Every page of the pager
+/// reads the same pair; only a foot and an inset, which no swipe or scroll moves, so it writes when the layout changes.
+private struct PageFoot: ViewModifier {
+    let room: CGFloat
+    @Environment(DebugModel.self) private var debug
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                Color.clear
+                    .ignoresSafeArea(edges: .bottom)
+                    .onGeometryChange(for: [CGFloat].self) { (page: GeometryProxy) -> [CGFloat] in
+                        [page.frame(in: .global).maxY, page.safeAreaInsets.bottom]
+                    } action: { (now: [CGFloat]) -> Void in
+                        let line = String(format: "foot %.0f of %.0f \u{00B7} safe %.0f of %.0f", Double(now[0]),
+                                          Double(KeyWindow.window?.bounds.height ?? 0), Double(now[1]), Double(room))
+                        if debug.libraryFoot != line { debug.libraryFoot = line }
+                    }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: room)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 

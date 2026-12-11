@@ -82,6 +82,11 @@ struct DebugView: View {
             if !Platform.mac {
                 HoldoutFact("Row", model.libraryRow?.line ?? "Not read yet")
             }
+            // (11 Dec) a pager page's foot against the window's height, its bottom safe area against its room: each
+            // pair equal when it's right
+            if !Platform.mac {
+                HoldoutFact("Foot", model.libraryFoot ?? "Not read yet")
+            }
         }
     }
 

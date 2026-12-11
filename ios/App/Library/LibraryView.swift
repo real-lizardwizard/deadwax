@@ -63,6 +63,10 @@ struct LibraryView<Desk: View>: View {
     @Environment(SongsModel.self) private var songs
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// (11 Dec) The phone's pager pages' room at their foot, theirs alone (`pageFoot`): the notice's and the bar's over
+    /// the window's foot - the pager takes none of the stack's (`pagerToFoot`). Unread on the Mac.
+    @Environment(\.playerClearance) private var playerClearance
+    @Environment(\.screenFoot) private var screenFoot
     @State private var shownOnce = false
     /// Which list the Albums page is (Core's rule, kept here: changed only off screen).
     @State private var rootRule = LibraryRoot()
@@ -375,6 +379,7 @@ struct LibraryView<Desk: View>: View {
     private func pager(albums: AlbumList) -> some View {
         let order = shownOrder
         let can = shuffleCan
+        let room = playerClearance + screenFoot
         let shownPage = self.shownPage
         // (R2) All's albums are the collection's - (its review) always, Downloaded being Yours' stand-in alone
         let list = side.albums(albums)
@@ -393,6 +398,7 @@ struct LibraryView<Desk: View>: View {
                         // against its binding's type, LibraryPage
                         ForEach(order, id: \.self) { (each: LibraryPage) in
                             pageView(each, albums: list, can: can, current: each == shownPage)
+                                .pageFoot(room)
                                 .containerRelativeFrame([.horizontal, .vertical])
                         }
                     }
@@ -403,6 +409,8 @@ struct LibraryView<Desk: View>: View {
                 .scrollPosition(id: $scrolled, anchor: .center)
                 // the pager's own indicator only: the pages' lists keep theirs (the environment would carry it to them)
                 .scrollIndicators(.hidden, axes: .horizontal)
+                // (11 Dec) on the phone, to the window's foot: each page's room its own (pageFoot), never the stack's too
+                .pagerToFoot()
                 .pagerPhase(moving: $paging, settled: settled)
                 .onChange(of: scrolled) { (_: LibraryPage?, now: LibraryPage?) -> Void in
                     // at rest - iOS 17 always, iOS 18 a move no finger made (a layout's) - the page follows at once

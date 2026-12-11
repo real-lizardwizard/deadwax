@@ -1369,15 +1369,17 @@ def test_every_number_that_ticks_is_in_the_readout_face():
     # Debug's measurements, every one (`.monospacedDigit()` held them still in Noto Sans)
     # - (R20) the 18 that were Typeface.readout(.footnote) and the three Typeface.mono(.footnote) facts: 19 facts in
     # HoldoutFact's readout (none `words:`) - 18 since the Library's Top went with its measuring (27 Nov), 19 again
-    # with the phone's Library Row (1 Dec: the window's top inset, the container's top, the padding) - the turntable's
-    # as each row says, the clock of what plays and the background runs each a line of its own in M PLUS 1 Code
+    # with the phone's Library Row (1 Dec: the window's top inset, the container's top, the padding), 20 with its Library
+    # Foot (11 Dec: a pager page's foot against the window's height, its bottom safe area against its room) - the
+    # turntable's as each row says, the clock of what plays and the background runs each a line of its own in M PLUS 1
+    # Code
     debug = (APP / "You" / "DebugView.swift").read_text(encoding="utf-8")
     assert "Typeface.readout(" not in debug and "Typeface.mono(" not in debug
     swift = _swift()
     code = swift.code_only(debug)
     calls = [code[match.end() - 1:swift.closer(code, match.end() - 1) + 1]
              for match in re.finditer(r"(?<!struct )\bHoldoutFact\(", code)]
-    assert len([call for call in calls if "words:" not in call]) == 19, calls
+    assert len([call for call in calls if "words:" not in call]) == 20, calls
     #? (Info sorted, 2 Dec) InfoRow's `mono` became `path`: the turntable's rows were never mono, and are no path
     assert [call for call in calls if "words: !" in call] == ["(row.label, row.value, words: !row.path, note: row.note)"]
     assert debug.count(".font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.small))") == 4

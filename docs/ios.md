@@ -4336,7 +4336,13 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   "window 62 · container 0 · down 62": how much of the screen's top the status bar and the Dynamic Island take, where
   the Library's page starts on the screen, and how far the row came down to clear them (the first less the second, or
   0) - or "Not read yet" before the Library has drawn. It changes only when one of those does, never while something
-  is open over the Library (check 652). (The old **Top** line, the top as it was last measured, went on 27 Nov.)
+  is open over the Library (check 652). (The old **Top** line, the top as it was last measured, went on 27 Nov.) On the
+  iPhone, its **Foot** line says where the Library's pages end and the room they leave there, in points -
+  "foot 874 of 874 · safe 135 of 135": where a page ends on the screen against the screen's height, then the room
+  its list ends above against the room it was given (the play bar's and the tabs', the notice's while it shows, and
+  the home indicator's - or the keyboard's while it's up). Each pair is equal when it's right (check 1140); "Not read
+  yet" before a page has been laid out. It changes only when the screen is laid out anew - never as you swipe between
+  the pages or scroll.
 - At the bottom, how long this install runs. In its last two days, it also says to run install.sh
   before then.
 
@@ -6206,7 +6212,8 @@ not 166: Phase 6's checks are being written at the same time and take the number
   Sans: checks 218-228); add a song to the queue: the line above the mini player. Scroll to the end of an album, Your
   albums (grid and list), Playlists, Artists and Settings: the last row clears the mini player and the bar, and the
   letter index's last letter is above them. Nothing playing: the last row clears the bar, with no gap under it. Now
-  Playing opens over everything, the bar included.
+  Playing opens over everything, the bar included. (The Library's own pages - Your albums, Playlists, Artists and
+  their letter index - are checks 1131-1138's since 11 Dec; the rest of this stands.)
 - **202 The keyboard.** In Search, tap the field: the keyboard comes up over the tab bar - the bar doesn't ride
   up on it - and over the mini player with it (until the build after Noto Sans the mini player sat on the
   keyboard). Scroll the results to the end: the last row clears the keyboard, with no gap the bar's height above
@@ -6299,7 +6306,8 @@ follow Noto Sans's.
 - **226 The last row.** Scroll to the end of an album, Your albums (grid and list), Playlists, Artists, Settings and
   Search's results: the last row clears the mini player and the tabs, with no gap. Add a song to the queue: the line above
   the mini player, and the last row clears that too. In Search, tap the field: the keyboard covers the mini player
-  and the tabs, and the last result clears the keyboard alone.
+  and the tabs, and the last result clears the keyboard alone. (The Library's own pages are checks 1131-1138's since
+  11 Dec; the rest of this stands.)
 - **227 The largest text and Reduce Motion.** At the largest text sizes, the mini player grows with its words as
   far as the tab bar's do, the cover with it; hold a finger on Play/Pause: it shows large. With Reduce Motion on, a
   swipe's titles fade instead of sliding. Look at the navigation bars too: a page's small title, **Done**, the
@@ -6445,7 +6453,8 @@ Do 652 instead.
 - **249 Clear of the Dynamic Island.** Open the Library: the magnifying glass, the switch and the ••• sit wholly
   below the Dynamic Island and the status bar's time and battery, none of them touching it, with the bar's colour
   running up behind the status bar and nothing of the pages showing there. The row's foot and the line under it (the
-  count, the order, Yours | All) are whole too, and a page's last row still clears the tab bar. Open Now Playing, close it: the row is
+  count, the order, Yours | All) are whole too, and a page's last row still clears the tab bar (checks 1131-1138's since
+  11 Dec). Open Now Playing, close it: the row is
   still clear, and no lower than when the app opened - do it a few times, closing it each way you can (its control, a
   swipe down), and once with Find open first. Scroll a page up: it goes under the row's foot, never up behind the status bar. Tap the magnifying glass:
   Find's field opens under the row, the keyboard up, and the row stays put; type, Cancel. Swipe between the pages, and tap the switch: as before. Turn off Wi-Fi and
@@ -6467,7 +6476,8 @@ Do 652 instead.
   than before, with clear room between them and the home indicator - the indicator never touches or overlaps a
   word, and the bar's colour still runs down to the very edge. Does the gap look right, or still too much (or now
   too little)? Tap each tab near its foot: it opens. Scroll a long list to its end (an album, Your albums, Search's
-  results): the last row clears the bar, with no gap and nothing under it; add a song to the queue: its notice sits just
+  results): the last row clears the bar, with no gap and nothing under it (Your albums: checks 1131-1138's since 11
+  Dec); add a song to the queue: its notice sits just
   over the bar. In Search, tap the field: the keyboard comes up over the bar, as before, and the bar is back in its
   place once it goes. At the largest text size, the words still clear the home indicator. Swipe deadwax away in the
   app switcher and open it again: from the first frame the tabs are in their place, never over the home indicator,
@@ -11506,6 +11516,48 @@ Picture** brings its albums' covers back). **Not verified anywhere yet.**
   playlists need deadwax 3.0.1 or later on the server." (as an admin), with no buttons.
 - **1130 VoiceOver.** (A phone, then the Mac.) **Not done yet.** Choose a Picture… and Remove Picture are read as
   buttons, the box's picture isn't read, the password is read as a secure field, and Continue as a button.
+
+#### The Library's foot (1131-1142)
+
+James, 10 Dec: "The play bar at the bottom cuts off the bottom of the library if you scroll all the way down." Each of
+the Library's own pages - the ones you swipe between - now leaves its own room at its foot: the play bar's and the
+tabs', a notice's while it shows, and the home indicator's, or the keyboard's while it's up. Pages you open from them
+(an album, ••• > Downloaded) were never cut and are as they were. App 0.13; any deadwax. They replace the Library's
+part of 201, 226, 249 and 250. **Not verified anywhere yet.**
+
+- **1131 Albums' end, in the list.** (Needs a phone.) **Not done yet.** Library > Albums, Yours, in the list, with
+  something playing: scroll to the very end. The last row is whole above the play bar, with the list's own small margin
+  between them, and nothing of it shows under the bar. The scroll bar at the right stops above the play bar too.
+- **1132 Albums' end, in the grid, and the letter index.** (Needs a phone.) **Not done yet.** The same in the grid: the
+  last row of covers is whole above the play bar. The letter index's last letter sits above the bar; tap it: the list
+  goes there. Open ••• > Downloaded and scroll it to its end: the same room as Albums, no more and no less.
+- **1133 Every page.** (Needs a phone.) **Not done yet.** Swipe to Playlists, Artists (its letter index too) and -
+  without a library of your own - Songs, and scroll each to its end; then switch to All and do its pages. Each one's
+  end clears the play bar the same way.
+- **1134 Nothing playing.** (Needs a phone.) **Not done yet.** With nothing queued (the play bar gone, the tabs alone):
+  each page's end clears the tabs, with no gap above them bigger than the list's own small margin.
+- **1135 A notice.** (Needs a phone.) **Not done yet.** Add a song to the queue: while its line shows above the play
+  bar, a Library page scrolled to its end clears the line too.
+- **1136 Find.** (Needs a phone.) **Not done yet.** Tap the magnifying glass, type a few letters, and scroll what's
+  left to its end: the last row is above the keyboard. Cancel: the keyboard goes, the end clears the play bar again,
+  and you're on the same page - nothing jumps.
+- **1137 Swipes, and the largest text.** (Needs a phone.) **Not done yet.** After all that, swipe between the pages
+  and tap the switch: each page lands whole, as before - none stops part way, none jumps. At the largest text size,
+  1131 again.
+- **1138 Downloaded, offline.** (Needs a phone.) **Not done yet.** With Wi-Fi and WireGuard off, the Library shows
+  what's downloaded: scroll its pages to their ends - each clears the play bar. Back online, ••• > Downloaded: its end
+  as before.
+- **1139 The rest as before.** (Needs a phone.) **Not done yet.** An album's end, an artist's, Settings' and Search's
+  results: as before - no bigger gap than they had, and nothing under the bar.
+- **1140 Debug's Foot line.** (Needs a phone.) **Not done yet.** Scroll a Library page to its end, then open Settings >
+  This Phone > Debug: the Library section's **Foot** line reads "foot A of B · safe C of D". **A should equal B**: a
+  Library page reaches the screen's foot (B is the screen's height - 874 on an iPhone 17 Pro). **C should equal D**:
+  the room the page's list ends above is exactly the room it was given (D: about 135 with something playing, about 75
+  with nothing queued, more with a notice showing). Read it with something playing and again with nothing queued. If
+  either pair differs, write the line down, with a screenshot of the page's end.
+- **1141 The Mac.** (Mac only.) **Not done yet.** The Library's Songs page, and Downloaded's pages: their ends as
+  before, above the player bar - no gap, nothing new. Debug's Library section has no Foot line on the Mac.
+- **1142 Both phones.** **Not done yet.** 1131-1140 on Green Anole and on Ethan's phone, or "not done yet" for one.
 
 ## What it can't do yet
 
