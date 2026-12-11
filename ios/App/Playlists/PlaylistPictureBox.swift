@@ -5,24 +5,45 @@ import UIKit
 extension PlaylistPageModel: ChoosesPicture {}
 
 /// (P3b - notes/ios.md "A playlist's picture, P3b") Edit's Picture box, both devices': the cover as Done would leave it
-/// beside Choose a Picture… (the phone's Photo Library and Choose File…, the Mac's Open panel; its drop is owed to the
-/// Mac's two-column Edit), Remove Picture and the line under them - or why this server keeps no picture. Sent by Done.
+/// beside Choose a Picture… (the phone's Photo Library and Choose File…, the Mac's Open panel), Remove Picture and the
+/// line under them - or why this server keeps no picture. Sent by Done.
+///
+/// (The Mac's playlist Edit, as drawn - notes/ios.md) With an `edge`, the box is the Mac's form's Picture group's: no
+/// heading of its own (the group's legend says it), the cover edged and taking a picture dropped on it - P3a's drop,
+/// made ready as a chosen one, its edge lit while one is held over it and Choose a Picture… would take it - and the
+/// board's line saying so. Nothing is pasted.
 struct PlaylistPictureBox: View {
     let model: PlaylistPageModel
     @Binding var photos: Bool
     @Binding var files: Bool
+    /// (The Mac's playlist Edit) The cover's edge, in the Mac's group - nil on the phone.
+    var edge: Color? = nil
 
     @State private var mine: UIImage?
+    /// (The Mac's playlist Edit) A picture held over the cover.
+    @State private var over = false
+
+    /// The edge lit: a picture over the cover, while one would be taken.
+    private var lit: Bool { over && model.canChoose }
 
     private var side: CGFloat { Platform.mac ? 150 : 112 }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            cover
-            VStack(alignment: .leading, spacing: 8) {
-                Text(PlaylistPicture.Words.heading.titled)
-                    .foregroundStyle(DWPalette.t2)
-                    .accessibilityAddTraits(.isHeader)
+            if edge != nil {
+                cover
+                    .pictureDrop(over: $over) { (data: Data) -> Bool in
+                        model.choose(failed: OwnPicture.Words.unreadable) { data }
+                    }
+            } else {
+                cover
+            }
+            VStack(alignment: .leading, spacing: edge == nil ? 8 : 6) {
+                if edge == nil {
+                    Text(PlaylistPicture.Words.heading.titled)
+                        .foregroundStyle(DWPalette.t2)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 if case .unavailable(let words)? = model.picture {
                     line(words)
                 } else {
@@ -32,14 +53,15 @@ struct PlaylistPictureBox: View {
                             .buttonStyle(DWButtonStyle())
                             .disabled(!model.canChoose)
                     }
-                    line(PlaylistPicture.Words.none)
+                    line(edge == nil ? PlaylistPicture.Words.none : PlaylistPicture.Words.dropNone)
+                        .padding(.top, edge == nil ? 0 : 4)
                 }
                 if let said = model.pictureLine { line(said, colour: DWPalette.text) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
-        .padding(.vertical, 6)
+        .padding(.vertical, edge == nil ? 6 : 0)
         .task(id: model.chosen) {
             mine = nil
             guard let ready = model.chosen else { return }
@@ -57,9 +79,11 @@ struct PlaylistPictureBox: View {
                 if let mine { Image(uiImage: mine).resizable().scaledToFill() }
             }
             .frame(width: side, height: side).clipShape(DWCorners.coverShape)
+            .overlay { if let edge { DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : edge, lineWidth: 1) } }
             .accessibilityHidden(true)
         } else {
             PlaylistCover(id: model.removing ? nil : model.playlist?.coverArt, side: side, pixels: CoverSize.hero)
+                .overlay { if let edge { DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : edge, lineWidth: 1) } }
         }
     }
 

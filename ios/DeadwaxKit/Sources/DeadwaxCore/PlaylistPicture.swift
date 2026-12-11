@@ -195,8 +195,9 @@ public enum PlaylistPicture {
     public enum Words {
         public static let heading = "Picture"
         public static let remove = "Remove picture"
-        /// The line under the buttons (iPlaylistEdit; the Mac's board's drop line waits on its drop).
+        /// The line under the buttons (iPlaylistEdit) - and on the Mac, whose cover takes a drop, `dropNone` (its board's).
         public static let none = "With none, it shows its albums' covers."
+        public static let dropNone = "Or drop a picture on it. With none, it shows its albums' covers."
         /// src/routes/navidrome.py PICTURE_TOO_LARGE.
         public static let tooLarge = "That picture is too large - a playlist's picture has to be under 10 MB."
         /// src/routes/navidrome.py PICTURE_TOO_OLD and PICTURE_TOO_OLD_WHY.

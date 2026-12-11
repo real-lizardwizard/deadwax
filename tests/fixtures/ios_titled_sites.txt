@@ -377,6 +377,18 @@ Mac/Album/MacAlbumPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Album/MacAlbumPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
 Mac/Album/MacAlbumPage.swift | Whose.button(action, busy: model.busy) | table: Whose.button
 Mac/Album/MacAlbumPage.swift | choice.label | table: DownloadChoice.label
+Mac/Album/MacPlaylistEdit.swift | "" | empty
+Mac/Album/MacPlaylistEdit.swift | "" | empty
+Mac/Album/MacPlaylistEdit.swift | (model.saving ? PlaylistWords.saving : PlaylistWords.done) | table: PlaylistWords.saving
+Mac/Album/MacPlaylistEdit.swift | MacAlbumFacts.Words.album | table: MacAlbumFacts.Words.album
+Mac/Album/MacPlaylistEdit.swift | MacAlbumFacts.Words.length | table: MacAlbumFacts.Words.length
+Mac/Album/MacPlaylistEdit.swift | MacAlbumFacts.Words.number | table: MacAlbumFacts.Words.number
+Mac/Album/MacPlaylistEdit.swift | MacAlbumFacts.Words.title | table: MacAlbumFacts.Words.title
+Mac/Album/MacPlaylistEdit.swift | PlaylistPicture.Words.heading | table: PlaylistPicture.Words.heading
+Mac/Album/MacPlaylistEdit.swift | PlaylistWords.editPlaylist | table: PlaylistWords.editPlaylist
+Mac/Album/MacPlaylistEdit.swift | PlaylistWords.playlistGroup | table: PlaylistWords.playlistGroup
+Mac/Album/MacPlaylistEdit.swift | PlaylistWords.sharedWithEveryone | table: PlaylistWords.sharedWithEveryone
+Mac/Album/MacPlaylistEdit.swift | PlaylistWords.songsHeading | table: PlaylistWords.songsHeading
 Mac/Album/MacPlaylistPage.swift | AddToQueue.words | table: AddToQueue.words
 Mac/Album/MacPlaylistPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
 Mac/Album/MacPlaylistPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
@@ -815,7 +827,7 @@ Playlists/PlaylistPictureBox.swift | OwnPicture.Words.photoLibrary | table: OwnP
 Playlists/PlaylistPictureBox.swift | PlaylistPicture.Words.heading | table: PlaylistPicture.Words.heading
 Playlists/PlaylistPictureBox.swift | PlaylistPicture.Words.keyTitle | table: PlaylistPicture.Words.keyTitle
 Playlists/PlaylistPictureBox.swift | PlaylistPicture.Words.remove | table: PlaylistPicture.Words.remove
-Playlists/PlaylistView.swift | (model.deleting ? PlaylistWords.deleting : PlaylistWords.deletePlaylist) | table: PlaylistWords.deleting
+Playlists/PlaylistView.swift | (model.deleting ? PlaylistWords.deleting : words) | table: PlaylistWords.deleting
 Playlists/PlaylistView.swift | (model.saving ? PlaylistWords.saving : PlaylistWords.done) | table: PlaylistWords.saving
 Playlists/PlaylistView.swift | PlaylistWords.cancel | table: PlaylistWords.cancel
 Playlists/PlaylistView.swift | PlaylistWords.deletePlaylist | table: PlaylistWords.deletePlaylist

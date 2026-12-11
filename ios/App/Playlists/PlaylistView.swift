@@ -54,7 +54,11 @@ import SwiftUI
 ///   the rows 60 tall with each song's album under its title. The pull and the rows' swipe stay.
 /// - On the Mac (`desk`, from MacAlbum.page(for:)), MacPlaylistPage draws the playlist in the List's place while Edit
 ///   isn't open, handed this page's own model and actions (PlaylistDesk); Edit - the order, the name, Delete playlist -
-///   is this page's form on both. On the iPhone there is no desk (`init(route:)`).
+///   is this page's form on the iPhone. On the iPhone there is no desk (`init(route:)`).
+/// - (The Mac's playlist Edit, as drawn - notes/ios.md) On the Mac, Edit is MacPlaylistEdit, the board's two columns,
+///   handed this page's model, bindings, Cancel, Delete and Done through the same desk (PlaylistEditDesk): Cancel and
+///   Delete drawn by this page's own `cancelButton()` and `deleteButton(_:)`, Done this page's `done(_:)`. The questions,
+///   Escape, Your Password and the pickers stay this page's.
 struct PlaylistView<Desk: View>: View {
     let route: PlaylistRoute
     /// (R5) The Mac's playlist page, drawn in the List's place out of Edit - none on the iPhone.
@@ -91,13 +95,8 @@ struct PlaylistView<Desk: View>: View {
         case name, description
     }
 
-    /// Where VoiceOver's focus goes after a change in Edit - never dropped to the page's top.
-    enum EditFocus: Hashable {
-        case row(String)
-        case toggle
-        case delete
-        case top
-    }
+    /// Where VoiceOver's focus goes after a change in Edit (PlaylistEditFocus, the Mac's form's too).
+    typealias EditFocus = PlaylistEditFocus
 
     /// The scroll places Done's outcomes go to.
     private enum Place: Hashable {
@@ -129,6 +128,9 @@ struct PlaylistView<Desk: View>: View {
                                       playRow: { (row: Int) -> Void in play(row: row) },
                                       row: { (song: Song) -> QueueMenuRequest in rowMenu(song) },
                                       retry: { Task { await model.retry(client: server.client, playlists: playlists) } }))
+                } else if let desk, Platform.mac {
+                    // the Mac's Edit, as drawn: MacPlaylistPage hands it to MacPlaylistEdit
+                    desk(PlaylistDesk(editing: model, form: editDesk(proxy)))
                 } else {
                     page(proxy, online: online, songs: songs, editing: editing, can: can, playable: playable)
                 }
@@ -303,27 +305,17 @@ struct PlaylistView<Desk: View>: View {
                 .accessibilityHidden(!titleInBar)
         }
         if model.editing {
-            // Cancel in Back's place - asking first when Edit holds changes
-            ToolbarItem(placement: .cancellationAction) {
-                Button(PlaylistWords.cancel.titled) {
-                    guard !model.busy else { return }
-                    if model.changed { asksDiscard = true } else { leaveEdit() }
+            // (The Mac's playlist Edit) the phone's bar alone: on the Mac, Cancel and Done are its page's toolbar's
+            if desk == nil || !Platform.mac {
+                // Cancel in Back's place - asking first when Edit holds changes
+                ToolbarItem(placement: .cancellationAction) {
+                    cancelButton()
                 }
-                .disabled(model.busy)
-                // (the Mac app, slice 2) Escape is Cancel: it leaves Edit, or asks first with something changed - (slice
-                // 3's review) only when it is the page's: a field with the cursor, then a side panel's Done, come first
-                .escapeCloses(MacFrame.escape(typing: TextEditing.shared.typing, selected: Platform.selectionLetsGo,
-                                              panel: navigation.macPanel) == .page)
-                .confirmationDialog(PlaylistWords.discardQuestion, isPresented: $asksDiscard, titleVisibility: .visible) {
-                    Button(PlaylistWords.discard.titled, role: .destructive) { leaveEdit() }
-                    Button(PlaylistWords.keepEditing.titled, role: .cancel) { refocus(.toggle) }
-                        .returnCancels()
+                ToolbarItem(placement: .confirmationAction) {
+                    Button((model.saving ? PlaylistWords.saving : PlaylistWords.done).titled) { done(proxy) }
+                        .disabled(model.busy || model.needsName)
+                        .accessibilityFocused($focus, equals: .toggle)
                 }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button((model.saving ? PlaylistWords.saving : PlaylistWords.done).titled) { done(proxy) }
-                    .disabled(model.busy || model.needsName)
-                    .accessibilityFocused($focus, equals: .toggle)
             }
         } else if desk == nil || !Platform.mac {
             // (R5, iPlaylist's top row) Edit, then the ••• - iOS's own menu, holding Download in the control's place
@@ -543,25 +535,59 @@ struct PlaylistView<Desk: View>: View {
             }
 
             Section {
-                Button(role: .destructive) {
-                    guard !model.busy else { return }
-                    asksDelete = true
-                } label: {
-                    Text((model.deleting ? PlaylistWords.deleting : PlaylistWords.deletePlaylist).titled)
-                }
-                .disabled(model.busy)
-                .accessibilityFocused($focus, equals: .delete)
-                .confirmationDialog(PlaylistRules.deleteQuestion(deleteName), isPresented: $asksDelete,
-                                    titleVisibility: .visible) {
-                    Button(PlaylistWords.deletePlaylist.titled, role: .destructive) { deletePlaylist() }
-                    Button(PlaylistWords.keepIt.titled, role: .cancel) { refocus(.delete) }
-                        .returnCancels()
-                }
+                deleteButton(PlaylistWords.deletePlaylist)
                 if let failure = model.deleteFailure {
                     ErrorNote(failure)
                 }
             }
         }
+    }
+
+    /// Edit's Cancel - the phone's bar's, and (The Mac's playlist Edit) the Mac's form's toolbar's, through the desk.
+    private func cancelButton() -> some View {
+        Button(PlaylistWords.cancel.titled) {
+            guard !model.busy else { return }
+            if model.changed { asksDiscard = true } else { leaveEdit() }
+        }
+        .disabled(model.busy)
+        // (the Mac app, slice 2) Escape is Cancel: it leaves Edit, or asks first with something changed - (slice 3's
+        // review) only when it is the page's: a field with the cursor, then a side panel's Done, come first
+        .escapeCloses(MacFrame.escape(typing: TextEditing.shared.typing, selected: Platform.selectionLetsGo,
+                                      panel: navigation.macPanel) == .page)
+        .confirmationDialog(PlaylistWords.discardQuestion, isPresented: $asksDiscard, titleVisibility: .visible) {
+            Button(PlaylistWords.discard.titled, role: .destructive) { leaveEdit() }
+            Button(PlaylistWords.keepEditing.titled, role: .cancel) { refocus(.toggle) }
+                .returnCancels()
+        }
+    }
+
+    /// Delete playlist - Edit's last Section on the phone, and (The Mac's playlist Edit) the Mac's form's foot, its
+    /// `words` "Delete Playlist…" there as it asks first. The question's own button is "Delete Playlist" on both.
+    private func deleteButton(_ words: String) -> some View {
+        Button(role: .destructive) {
+            guard !model.busy else { return }
+            asksDelete = true
+        } label: {
+            Text((model.deleting ? PlaylistWords.deleting : words).titled)
+        }
+        .disabled(model.busy)
+        .accessibilityFocused($focus, equals: .delete)
+        .confirmationDialog(PlaylistRules.deleteQuestion(deleteName), isPresented: $asksDelete,
+                            titleVisibility: .visible) {
+            Button(PlaylistWords.deletePlaylist.titled, role: .destructive) { deletePlaylist() }
+            Button(PlaylistWords.keepIt.titled, role: .cancel) { refocus(.delete) }
+                .returnCancels()
+        }
+    }
+
+    /// (The Mac's playlist Edit) What the Mac's form is handed: this page's Cancel, Delete, Done, bindings, pickers,
+    /// changes and VoiceOver's focus - none of them its own.
+    private func editDesk(_ proxy: ScrollViewProxy) -> PlaylistEditDesk {
+        PlaylistEditDesk(cancel: AnyView(cancelButton()), delete: AnyView(deleteButton(PlaylistWords.deletePlaylistAsks)),
+                         done: { done(proxy) }, name: nameBinding, comment: commentBinding, shared: publicBinding,
+                         photos: $photos, files: $files,
+                         move: { (from: Int, to: Int) -> Void in move(from: from, to: to) },
+                         remove: { (index: Int) -> Void in remove(at: index) }, focus: $focus)
     }
 
     /// A row in Edit (Up Next's, UpNextScreen.editRow): its red (-), which takes it out at once - Cancel puts it back,
@@ -759,6 +785,43 @@ struct PlaylistDesk {
     let row: (Song) -> QueueMenuRequest
     /// Nothing drawn and the first ask failed: asked again.
     let retry: () -> Void
+    /// (The Mac's playlist Edit) Edit open: what the Mac's form draws - nil out of Edit.
+    var form: PlaylistEditDesk? = nil
+}
+
+extension PlaylistDesk {
+    /// (The Mac's playlist Edit) Edit open: the form, the page's model - and nothing played, as Edit plays nothing.
+    init(editing model: PlaylistPageModel, form: PlaylistEditDesk) {
+        self.init(model: model, playable: [], offline: false, menu: nil, edit: nil, canEdit: false, play: {}, shuffle: {},
+                  playRow: { (_: Int) -> Void in },
+                  row: { (song: Song) -> QueueMenuRequest in QueueMenuRequest(pick: PlaylistPlay.pick(song: song), album: nil) },
+                  retry: {}, form: form)
+    }
+}
+
+/// (The Mac's playlist Edit - notes/ios.md "The Mac's playlist Edit, as drawn") What MacPlaylistEdit is handed by
+/// PlaylistView: its Cancel and Delete as it draws them (each with its question), Done, the three fields' bindings, the
+/// Picture box's pickers, a song moved or taken out, and VoiceOver's focus after one. The Mac draws; PlaylistView acts.
+struct PlaylistEditDesk {
+    let cancel: AnyView
+    let delete: AnyView
+    let done: () -> Void
+    let name: Binding<String>
+    let comment: Binding<String>
+    let shared: Binding<Bool>
+    let photos: Binding<Bool>
+    let files: Binding<Bool>
+    let move: (Int, Int) -> Void
+    let remove: (Int) -> Void
+    let focus: AccessibilityFocusState<PlaylistEditFocus?>.Binding
+}
+
+/// Where VoiceOver's focus goes after a change in Edit - never dropped to the page's top.
+enum PlaylistEditFocus: Hashable {
+    case row(String)
+    case toggle
+    case delete
+    case top
 }
 
 /// The top of a playlist's page (PlaylistPage.tsx's hero): the mosaic at the hero's size - or the playlist mark - the

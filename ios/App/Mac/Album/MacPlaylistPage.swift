@@ -18,6 +18,7 @@ import SwiftUI
 ///   from the row; a right-click is the song's own items. While deadwax can't be reached a song not on this Mac is
 ///   dimmed and plays nothing.
 /// - The status bar: the songs, their length, and their size when every song says its own.
+/// - (The Mac's playlist Edit) Edit open - the desk's `form` - MacPlaylistEdit in its place.
 struct MacPlaylistPage: View {
     let desk: PlaylistDesk
 
@@ -65,6 +66,16 @@ struct MacPlaylistPage: View {
     private var id: String { desk.model.route.id }
 
     var body: some View {
+        // (The Mac's playlist Edit, as drawn) Edit open: its form, as its board draws it
+        if let form = desk.form {
+            MacPlaylistEdit(model: desk.model, form: form)
+        } else {
+            page
+        }
+    }
+
+    /// The playlist, out of Edit.
+    @ViewBuilder private var page: some View {
         let model = desk.model
         MacPage {
             ViewThatFits(in: .horizontal) {

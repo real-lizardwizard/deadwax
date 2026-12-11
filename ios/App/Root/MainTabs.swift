@@ -464,8 +464,9 @@ extension View {
 }
 
 /// (11 Dec) `pageFoot`'s inset, clearsPlayer's own, and Debug's Library Foot line: the page's foot in the window against
-/// the window's height, its bottom safe area against `room` - each pair equal when it's right. Every page of the pager
-/// reads the same pair; only a foot and an inset, which no swipe or scroll moves, so it writes when the layout changes.
+/// the window's height, its bottom safe area against `room` - written down as it reads (check 1140): which frame its
+/// reader reports isn't known yet. Every page of the pager reads the same pair; only a foot and an inset, which no
+/// swipe or scroll moves, so it writes when the layout changes.
 private struct PageFoot: ViewModifier {
     let room: CGFloat
     @Environment(DebugModel.self) private var debug

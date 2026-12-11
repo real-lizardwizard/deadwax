@@ -40332,7 +40332,8 @@ App Design's 8: the Picture section in today's shared form; the board's two-colu
 - Its cover 150 on the Mac (112 on the phone), Choose a Picture… a plain button opening the Open panel at once.
 - No drop on the cover, and no lit edge (the second cut) - and so the board's line "Or drop a picture on it. With none,
   it shows its albums' covers." is the phone's "With none, it shows its albums' covers." The drop, and the board's
-  line, are owed to the two-column Edit slice straight after P3b.
+  line, are owed to the two-column Edit slice straight after P3b - paid there: see "The Mac's playlist Edit, as
+  drawn".
 - Your Password is the shared sheet, `.macSheet()` and 420 × 320, its field the Mac's own (`PeopleField`); Escape is
   Cancel.
 
@@ -40675,8 +40676,14 @@ get the room the same way a pushed AlbumsScreen's do.
 clear background on the page inside its inset, which ignores the bottom safe area so it reaches the page's foot. It
 reads two numbers: `frame(in: .global).maxY` (the page's foot in the window) and `safeAreaInsets.bottom` (the page's
 own bottom safe area, the room its list ends above). It writes "foot A of B · safe C of D" to `DebugModel.libraryFoot`
-only when the line changed: B is the window's height (KeyWindow, MainTabs's alone), D is the room given. Right reads
-A = B and C = D (check 1140).
+only when the line changed: B is the window's height (KeyWindow, MainTabs's alone), D is the room given. What it
+reads when the page's end is right isn't known (App Design, 11 Dec, paid with the Mac's playlist Edit): the reader's
+`onGeometryChange` sits outside its own `.ignoresSafeArea(edges: .bottom)`, on a background of `content` inside the
+inset, and nobody has seen which frame that proxy reports. So check 1140 writes the line down as it reads, with whether
+the page's end looked right; the docs, PageFoot's comment and DebugView's no longer promise equal pairs. App Design's
+reading of what comes back: the page's end right - whatever it reads is the baseline; a cut with safe = D - the list
+isn't honouring its inset, alternative B; a cut with safe < D - the inset isn't arriving, B all the same; a gap with
+safe > D - the room counted twice; a gap with safe = D and the foot short - the pager not reaching the window's foot.
 
 There is no UIScrollView introspection, and no minX, offset or scroll position, so a swipe or a scroll changes
 nothing it reads. Every page of the pager reads the same pair: the same frame, from the pager, and the same room.
@@ -40794,3 +40801,251 @@ From the library-clearance worktree on e956d185, with these changes. pytest used
   TMPDIR: all passed. ui/node_modules was a link to the main checkout's, removed after.
 - The pin's mutations: 29 of 29 caught, all 26 assertions failed by at least one (the table above), run again on the
   final tree.
+
+## The Mac's playlist Edit, as drawn (11 Dec)
+
+The slice P3b owed: a playlist's Edit on the Mac drawn as its board has it (deadwax-plans/mac-redesign/
+MacPlaylistEdit.dc.html), and the drop on its picture. The start note, with App Design's ruling at its foot, is
+deadwax-plans/mac-playlist-edit-start-note.md. Built on ios at 866a8ac0. `__version__` untouched, the apps 0.13 (13).
+The checks are docs/ios.md's "The Mac's playlist Edit, as drawn (1143-1151)", with 1125 and 1126 rewritten. The phone's
+Edit is as it was.
+
+### How it's reached
+
+MacPlaylistEdit (App/Mac/Album) is the form: it draws MacPage, MacGroupBox, MacColumnHeader and MacPalette, which only
+App/Mac may name. It is reached through R5's desk, never by splitting `editSections()`:
+- PlaylistView's body has three branches: the Mac's page out of Edit (as before, byte for byte), then `} else if let
+  desk, Platform.mac {` handing the desk `PlaylistDesk(editing: model, form: editDesk(proxy))`, then the phone's
+  `page(...)`. Opening Edit still flips the Group's child, so the load task, `shown` and `pageGone` run as before
+  (App Design's 2).
+- `PlaylistDesk.form` (nil out of Edit) is a `PlaylistEditDesk`: Cancel and Delete as AnyViews, Done's action, the
+  three bindings, the box's pickers, move and remove, and VoiceOver's focus binding. MacPlaylistPage's body draws
+  MacPlaylistEdit when `desk.form` is set, else the page as it was.
+- Cancel and Delete moved word for word out of the phone's toolbar and last Section into `cancelButton()` and
+  `deleteButton(_ words:)`; both devices draw them, so their questions, guards and Escape are written once. Delete's
+  resting words are the only parameter: the phone's "Delete Playlist", the Mac's "Delete Playlist…" (App Design's 6);
+  the question's own button is "Delete Playlist" on both. Done is the Mac's own Button (the board's 72 has to sit on
+  its label) calling PlaylistView's `done(_:)`, dimmed by the phone's rule.
+- `EditFocus` moved to file scope as `PlaylistEditFocus` (a generic's nested type can't ride a plain desk), with a
+  typealias in PlaylistView so no use changed.
+- The phone's two Edit ToolbarItems are under `desk == nil || !Platform.mac`, the gate Edit and the ••• already had:
+  on the Mac, Cancel and Done are the page's toolbar's (App Design's 1). The ToolbarItem count stays 5.
+- Your Password, the pickers (`.choosesPicture`), `keepsWindowOpen` and the Escape rule stay on PlaylistView's Group.
+
+### The form
+
+- The toolbar: Cancel (DWButtonStyle), "Edit Playlist" (small, t2) between two Spacers, Done (pri).
+- Done's refusal across the page under the toolbar; then the top row, 22 down and 16 in: Picture (350, `.group.onbg`)
+  beside Playlist. No Picture group while none is offered - logins off, break-glass - the phone's own gate (App
+  Design's 8).
+- Playlist: Name and Description as DWFieldRow + DWField (the `.field` and `.in` rows), each clamped by
+  `PlaylistEdit.typed` as the phone's; "A playlist needs a name." under Name, in red, at the field's inset; Description
+  one line with "none" as its placeholder (App Design's 7); Sharing, a row drawn as DWFieldRow draws one, with the Mac's
+  own small switch tinted the accent (App Design's 10) - the switch VoiceOver's element, "Shared with Everyone", its
+  hint `sharedNote`, which is also the row's help tag (App Design's 3).
+- Songs, 18 under, taking the rest - and the only part that scrolls: a 1 px `--line` box holding MacColumnHeader with no
+  key (A4b's MacArtistFind way: nothing kept, dragged or hidden; COLUMN_KEYS lists its six) over a List in edit mode
+  (QueueListLook's plain, groundless, unpadded list). Each row: the phone's red `minus.circle.fill` at 16, `#` mono,
+  the title with its artist in t2 (App Design's 5), the album and the length from the page's songs by id, the List's
+  grip in the last 34. Rows at View > Row Size (App Design's 4), striped every other one, on the row line's rule. One
+  VoiceOver element each, Move up, Move down and Remove its actions, as the phone's. No `.onDelete`, so the system
+  draws no delete. The songs not listed just now are a line under the box.
+- The foot, 48 at least: Delete Playlist… (`btn red`), why it failed beside it.
+
+### The narrow page (App Design's 11)
+
+Decided from the page's measured width (`onGeometryChange` on the page's content), not ViewThatFits: the row while the
+Playlist group gets 300 beside Picture - a page of 16 + 350 + 14 + 300 + 16 = **696** - and stacked below it, Picture
+above Playlist, each the page's width. None of the five numbers has a token: they are the board's inline styles and
+App Design's 300, so they live in MacPlaylistEdit's `Drawn`, `stacksBelow` computed from them. The page is 648 at the
+smallest window (stacked) and 578 at the opening 1280 with the side panel open (stacked); 1048 at 1280 with the panel
+shut - by MacFrame's numbers (880 and 1280 less the sidebar's 232 and the panel's 470), not measured. One `AnyLayout` switches between the two, so the fields keep their state across the switch. The header's columns
+are laid over the table's own measured width - a second reading: the page's would have to take the Songs group's
+padding and edge off by number, which MacGroupBox owns. Stacked at the smallest window (600 tall), the table keeps
+about three rows at Small by arithmetic, not seen (1143 reads it).
+
+### The drop, and the line
+
+PlaylistPictureBox takes one `edge: Color?` (App Design's 13): with one, it's the Mac's group's - no heading of its own
+(the legend says Picture), its column's gap 6, the cover edged and taking a drop, the line "Or drop a picture on it.
+With none, it shows its albums' covers." 4 further down (Core's `PlaylistPicture.Words.dropNone`, straight apostrophe,
+paste left out as P3a left it), and none of the box's own 6 above and below. The drop is P3a's: `pictureDrop(over:)`
+(Platform's Mac half, `dropDestination` of DroppedPicture's `.image`; the phone's half `self`), its bytes to
+`model.choose(failed: OwnPicture.Words.unreadable)` - the very call Choose a Picture…'s Open panel makes, so a dropped
+picture is made ready, refused or put down exactly as a chosen one. The edge is lit (`DWPalette.acc`) while a picture
+is held over the cover and `canChoose` - Edit open, nothing busy, the server taking pictures - and is written on both
+of the cover's faces, inside test_ios_square_mac's cover spans. A drop refused while busy or unavailable is silent and
+unlit (App Design's 9). The phone's box is called without an edge and draws as before.
+
+### An untouched description is never sent (App Design's 7)
+
+Guaranteed in deadwax's code, read:
+- `PlaylistPageModel.changed` is `flow.changed || pending != nil`; `flow.changed` is `PlaylistEdit.changed(start:now:)`,
+  which is `body(start:now:) != nil` (PlaylistFlows.swift, PlaylistChanges.swift).
+- `begin` sets `start` and `now` to the same `PlaylistEdit.start(...)`, the description `playlist.comment` as Navidrome
+  gave it, line breaks and all.
+- `body` sends a description only when `WebText.trim(now.comment) != WebText.trim(start.comment)`; nothing changed is
+  `.unchanged`, and Done leaves Edit sending nothing.
+- On the Mac only two things write `edit.comment`: the field's binding (PlaylistView's `commentBinding`, a plain set)
+  and the clamp's onChange, which runs only on a change and writes only when `PlaylistEdit.typed` cut it.
+
+Not guaranteed by reading: whether Catalyst's single-line TextField (DWField's) calls its binding's set without a key
+typed - showing text with a line break, or taking and losing the cursor. That is SwiftUI's, not deadwax's code. If it
+did, and the field had flattened the line breaks, Done would send the flattened description. Check 1148 carries it:
+Done on an untouched description with line breaks, then Navidrome's page read.
+
+### What differs from the board
+
+- The rows carry the phone's two glyphs - the red `minus.circle.fill` and the List's own grip - not the board's
+  outline SVGs (custom-art.md "The boards": the app's Edit is one form on both); #f87171 and #8b889c aren't tokens.
+- Rows at View > Row Size (30 at Small), not 28: no Mac list draws a row at a height of its own (test_ios_mac_rows).
+- The Mac's own switch, small and tinted, for the board's `.sw` at 0.72 (App/Mac can't draw the phone's).
+- The title column carries the artist in t2.
+- The lines the board doesn't draw: Done's refusal under the toolbar, "A playlist needs a name." under Name, the hidden
+  songs under the table, Delete's failure beside it; `sharedNote` as a help tag and VoiceOver's hint, not a line.
+- "or paste one" left out of the line: nothing is pasted (P3a's way).
+- Stacked below a 696 page - the board draws only the row.
+
+### Pins
+
+New: `tests/test_ios_mac_playlist_edit.py`, 7 tests and 49 assertions:
+- the drop: the box's cover takes it with an edge alone, `lit` is `over && model.canChoose`, the edge on both faces,
+  the Mac's call passes `MacPalette.coverEdge`, the phone's call no edge and the only one in PlaylistView, Platform's
+  phone half `self`, nothing pasted in the box or the form;
+- the line: Core's `dropNone` exactly, `none` unchanged, no curled apostrophe beside them, the box's choice of line;
+- the columns: MacPlaylistEdit named only by MacPlaylistPage, its branch, PlaylistView's Edit branch, the four numbers
+  and `stacksBelow`'s sum, the AnyLayout switch, Picture (350 unless stacked) before Playlist, the page's width
+  measured, the songs taking the rest before the foot;
+- the phone's form: its Delete Section, then `editSections()`, `editRow(...)` and QuietLine by digest (editSections
+  differs from 866a8ac0 only by Delete's move - checked by putting the old text back), the phone's bar under its gate;
+- one of each: `cancelButton()` and `deleteButton(_:)` equal to 866a8ac0's Cancel and Delete word for word (Delete's
+  resting words the one parameter), `editDesk(_:)`'s whole call, the form's Cancel and Delete styled, no question,
+  Escape, Return, window-keeping or alert of its own and no call of PlaylistView's actions, the Mac's Done;
+- the table: the header's call (no key) laid over the table, the phone's `.onMove` arithmetic, no `.onDelete`, the
+  (-)'s glyph, palette and guard, the row height, `.moveDisabled`, VoiceOver's label, three actions and focus;
+- an untouched description: Core trims and compares against the start, the Mac's field on `form.comment`, one write of
+  `edit.comment` in the form (the clamp's, on a change), `commentBinding`'s plain set.
+
+Swift: `PlaylistPictureTests.theMacsDropLineEndsWithThePhonesLine` (the words, and `none` its end).
+
+Moved, each with its reason:
+- test_ios_mac_columns `COLUMN_KEYS` + `Mac/Album/MacPlaylistEdit.swift`'s six (a new file making MacListColumns).
+- TitleCaseTableTests + `deletePlaylistAsks`, `editPlaylist`, `playlistGroup` and `sharedWithEveryone` (titled on the
+  Mac now), and Fixtures/words/titlecase.md written again (four rows; "Shared with Everyone").
+- tests/fixtures/ios_titled_sites.txt written again: MacPlaylistEdit's twelve sites, and Delete's label now
+  `(model.deleting ? PlaylistWords.deleting : words)`.
+
+Read to stand, unchanged: test_ios_mac's ESCAPES, GUARDED_ESCAPES, the three page owners of Escape, SHEET_ROOTS, the
+sized sheet, keepsWindowOpen and FILE_PANELS; test_ios_mac_keys's escape rule and its three App/Mac files;
+test_ios_flat_bars's 5 ToolbarItems, `.flatToolbar` and `.appBackHidden`; test_ios_album_look's desk slice;
+test_ios_playlist_picture's box call and order; test_ios_own_picture's drop; test_ios_square_mac's cover spans;
+test_ios_mac_look, test_ios_mac_rows, test_ios_phone_look and test_ios_mac_reach; test_ios_get_look's word count
+(41, unchanged).
+
+### Mutations
+
+By script, on a scratch copy of ios/App, DeadwaxCore and the pin, one mutation at a time: 59 mutations, every one
+caught, and each of the 49 assertions failed by at least one.
+
+| mutation | caught at |
+| --- | --- |
+| the box's drop taken out | the drop on the cover |
+| lit whatever the box takes | `lit` |
+| one face's edge taken out | the edge twice |
+| the Mac's box with no edge | the Mac's call |
+| the phone's box given an edge | the phone's call (and its digest) |
+| a second box on the phone's page | one box in PlaylistView |
+| the phone's half of the drop a drop | Platform's phone half |
+| a paste on the form; on the box | nothing pasted |
+| the line's apostrophe curled; the board's paste put back in it | `dropNone` exactly |
+| the phone's line changed | `none` |
+| a curled apostrophe beside the line | no curled apostrophe |
+| the Mac's line the phone's | the box's choice of line |
+| the form named from the phone's page too; the page's branch taken out | named only by MacPlaylistPage |
+| the form on the page whatever the device | the page's branch |
+| PlaylistView's Edit branch taken out | the Edit branch |
+| the Playlist group's least 280 | the four numbers |
+| the threshold one side short | `stacksBelow`'s sum |
+| never stacked; stacked the other way | the AnyLayout switch |
+| Picture at any width; Playlist before Picture | Picture 350 before Playlist |
+| the page's width not measured | the page measured |
+| the songs not taking the rest | songs before the foot |
+| the phone's Delete its own again | the phone's Delete Section |
+| the phone's row, form or QuietLine changed | the digests |
+| both bars on the Mac | the phone's bar |
+| Cancel not dimmed while busy | `cancelButton()` |
+| Keep It not Return | `deleteButton(_:)` |
+| the Mac's Delete without its ellipsis | `editDesk(_:)` |
+| Cancel unstyled; Delete not red | the form's Cancel; its Delete |
+| a question of the form's own | nothing of its own |
+| the form leaving Edit itself | no call of PlaylistView's actions |
+| Done without its 72; not dimmed without a name | the Mac's Done |
+| the header keyed | the header's call |
+| the header laid over the page | laid over the table |
+| a move taken as the List says it | `.onMove` |
+| a system delete | no `.onDelete` |
+| the (-) another red; live while busy | the glyph; its guard |
+| rows a height of their own | the row height |
+| rows moved while busy | `.moveDisabled` |
+| the row read as its title alone | VoiceOver's label |
+| no Move up; no Move down; no Remove | the three actions |
+| VoiceOver's focus off the Mac's rows | the rows' focus |
+| a description always sent | Core's comparison |
+| the description untrimmed | Core's trim |
+| the form's field its own text | the field on `form.comment` |
+| the description written as it's drawn | one write in the form |
+| the description's clamp writing always | the clamp |
+| the binding's setter flattening | `commentBinding` |
+
+### Size
+
+Swift outside tests, comments included, against 866a8ac0: +445 / −55, under the stop of 460, nothing cut.
+
+| file | + | − |
+| --- | --- | --- |
+| App/Mac/Album/MacPlaylistEdit.swift (new) | 282 | 0 |
+| App/Playlists/PlaylistView.swift | 104 | 41 |
+| App/Playlists/PlaylistPictureBox.swift | 33 | 9 |
+| App/Mac/Album/MacPlaylistPage.swift | 11 | 0 |
+| DeadwaxCore/PlaylistChanges.swift | 8 | 0 |
+| App/Root/MainTabs.swift | 3 | 2 |
+| DeadwaxCore/PlaylistPicture.swift | 2 | 1 |
+| App/You/DebugView.swift | 2 | 2 |
+
+About 40 of PlaylistView's are Cancel and Delete moved into their functions. No change under ios/Config, ios/scripts or
+the project file: the new file is picked up by the App folder's synchronized group, as P3a's and P3b's were.
+
+### Not verified
+
+Nothing here has been seen running; the Mac half is compiled, not run.
+- The List in edit mode under the Mac idiom: whether its grip drags at all (554 and 828 are open), the grip's width
+  against the header's 34 - if it isn't 34, Album and Length sit off their words by the difference (1146) - and the
+  rows at each Row Size.
+- The drop from Finder, Photos and Safari; the edge following `isTargeted`; several pictures at once; a refused drop's
+  animation (the copy badge shows whatever the box will do - `dropDestination` can't refuse ahead).
+- A button style reaching Cancel and Delete through their AnyViews, and Done's 72.
+- The Mac's small switch beside the board's `.sw`; the help tag on the Sharing row.
+- DWField with a description holding line breaks: how it shows, and whether it writes back untyped (1148).
+- The questions anchored to buttons in the page's toolbar and the foot; Escape and Return through them; Your Password
+  over the form.
+- VoiceOver's focus after a move, a remove, Keep Editing and a refused Done, now on the Mac's drawing.
+- The stacking: the page's measured width against MacFrame's arithmetic, the switch at 696, and what's left of the
+  table at the smallest window.
+- That opening Edit behaves as before with the flip kept (`pageGone` mid-Edit on the Mac: an open question, untouched).
+
+### The gate (the builder's worktree, 11 Dec)
+
+From the mac-playlist-edit worktree on 866a8ac0, with these changes. pytest used the main checkout's .venv, run as
+`python -P -m pytest <worktree>/tests` from a scratch folder, with `PYTHONPATH=<worktree>` and no TMPDIR.
+
+- swift test (through build-locked.sh, its own scratch path): `Test run with 3010 tests in 297 suites passed`,
+  `Test run with 170 tests in 21 suites passed … with 6 known issues` (DamagedCopyTests' own), and `Test run with 12
+  tests in 1 suite passed`.
+- xcodebuild, unsigned, each with its own derived data (dd-ios-macedit, dd-mac-macedit): iOS Debug
+  `generic/platform=iOS` and Mac Catalyst Release arm64 both `** BUILD SUCCEEDED **`, with one warning each
+  (appintentsmetadataprocessor's, as before).
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- pytest `-k ios`: 1719 passed, 1 skipped, 5848 deselected.
+- The five sims that read the guides (debug, discs, player, settings, vocabulary), on Node 22.23.4 with a scratch
+  TMPDIR: all passed. ui/node_modules was a link to the main checkout's, removed after.
+- The pin's mutations: 59 of 59 caught, all 49 assertions failed by at least one (the table above).

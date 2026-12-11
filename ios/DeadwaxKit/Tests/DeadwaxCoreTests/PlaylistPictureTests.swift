@@ -134,6 +134,12 @@ import Testing
         #expect(PlaylistPicture.Words.failed("Why.", restSaved: false) == "Why.")
     }
 
+    @Test func theMacsDropLineEndsWithThePhonesLine() {
+        // (The Mac's playlist Edit) the board's line, paste left out, its apostrophe straight - the phone's line its end
+        #expect(PlaylistPicture.Words.dropNone == "Or drop a picture on it. With none, it shows its albums' covers.")
+        #expect(PlaylistPicture.Words.dropNone.hasSuffix(PlaylistPicture.Words.none))
+    }
+
     @Test func aChangesAnswerIsThePlaylistWithItsRev() throws {
         let json = #"{"playlist":{"id":"pl1","name":"Late night","coverArt":"pl-pl1_0a1b"},"songs":[],"hidden":0,"has_picture":true,"picture_rev":"0123456789abcdef"}"#
         let saved = try JSONDecoder().decode(PlaylistPictureSaved.self, from: Data(json.utf8))

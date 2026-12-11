@@ -2005,7 +2005,8 @@ once the page has been brought up to date. In Edit:
 - **Picture** (deadwax 3.0.1 or later, with logins on and a Navidrome sign-in - not `deadwax` - and Navidrome 0.61
   or later): a picture of your own in place of the 2x2 of its albums' covers, kept in Navidrome, so Amperfy and
   every other app shows it too. The box shows the cover as Done would leave it, with **Choose a Picture…** -
-  **Photo Library** or **Choose File…** (Files) - and, while it has a picture of its own, while deadwax can't tell
+  **Photo Library** or **Choose File…** (Files); on the Mac, the Open panel, or drop a picture on its cover from
+  Finder - and, while it has a picture of its own, while deadwax can't tell
   whether it has one, or once you've chosen one, **Remove Picture** (removing a picture it hasn't got is no error);
   under them "With none, it shows its albums' covers." Nothing is sent until **Done**, after the rest of Edit. A
   picture is made ready as [Edit album's](#edit-album) is - a HEIC sent as a JPEG, drawn
@@ -2043,6 +2044,16 @@ once the page has been brought up to date. In Edit:
   leaves Edit.
 - When Navidrome counts songs it isn't listing just now: "2 songs that aren't in the library just now
   will be dropped if you change the songs."
+
+**On the Mac**, Edit is a page of its own. **Cancel** and **Done** are in the page's toolbar, with "Edit Playlist"
+between them; Escape is Cancel. **Picture** is on the left: **Choose a Picture…** opens the Open panel, or drag a
+picture from Finder onto the cover - its edge turns the accent while it's held there, and dropped, it's made ready just
+as a chosen one is ("Or drop a picture on it. With none, it shows its albums' covers."). **Playlist** is on the right:
+**Name**, **Description** (one line, "none" while it's empty) and **Sharing**, the switch for Shared with Everyone -
+hold the pointer over it for what that means. When the page is narrower than 696 points - a small window, or the side
+panel open - Picture sits above Playlist. Under them the songs are a table - #, the title with its artist, Album,
+Length - and the only part that scrolls: the red minus takes a song out, and its grip at the right moves it; its rows
+are as tall as **View > Row Size**. **Delete Playlist…** is at the foot.
 
 **Delete Playlist** is at the bottom of Edit. It asks first: "Delete "Late night"? It goes from
 Navidrome for good - from Amperfy and every other app too, and for everyone it's shared with. The
@@ -4338,10 +4349,10 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   0) - or "Not read yet" before the Library has drawn. It changes only when one of those does, never while something
   is open over the Library (check 652). (The old **Top** line, the top as it was last measured, went on 27 Nov.) On the
   iPhone, its **Foot** line says where the Library's pages end and the room they leave there, in points -
-  "foot 874 of 874 · safe 135 of 135": where a page ends on the screen against the screen's height, then the room
-  its list ends above against the room it was given (the play bar's and the tabs', the notice's while it shows, and
-  the home indicator's - or the keyboard's while it's up). Each pair is equal when it's right (check 1140); "Not read
-  yet" before a page has been laid out. It changes only when the screen is laid out anew - never as you swipe between
+  "foot A of B · safe C of D": where a page ends on the screen against the screen's height, then the room its list
+  ends above against the room it was given (the play bar's and the tabs', the notice's while it shows, and the home
+  indicator's - or the keyboard's while it's up). What it reads when the page's end is right isn't known yet: check
+  1140 writes it down as it reads, with how the page's end looked. "Not read yet" before a page has been laid out. It changes only when the screen is laid out anew - never as you swipe between
   the pages or scroll.
 - At the bottom, how long this install runs. In its last two days, it also says to run install.sh
   before then.
@@ -11502,11 +11513,14 @@ Picture** brings its albums' covers back). **Not verified anywhere yet.**
   under 10 MB." appears under the buttons, and nothing is chosen. Also try a 48-MP camera photo and note what it
   says (Q3). A picture over 10 MB that fits once drawn smaller - a large JPEG, say - is chosen with "Made smaller
   to fit Navidrome's 10 MB limit: 2250 × 3000." (its own size) under the box.
-- **1125 The Mac's Open panel.** (Mac only.) **Not done yet.** The box is above Name with a 150 cover and "With
-  none, it shows its albums' covers." Choose a Picture… opens the Open panel; choose a JPEG, then a HEIC. Escape on
-  Your Password is Cancel.
-- **1126 No drop on the Mac yet.** (Mac only.) **Not done yet.** Drag a picture from Finder over the box's cover:
-  nothing is chosen and nothing lights - the drop is a later build's. Choose a Picture… is the way.
+- **1125 The Mac's Open panel.** (Mac only.) **Not done yet.** The Picture box is at the left, beside Playlist, its
+  cover 150, with "Or drop a picture on it. With none, it shows its albums' covers." Choose a Picture… opens the Open
+  panel; choose a JPEG, then a HEIC. Escape on Your Password is Cancel.
+- **1126 A picture dropped on the Mac.** (Mac only.) **Not done yet.** Drag a JPEG from Finder over the box's cover:
+  its edge turns the accent while it's held there, and back when it's taken away. Let go: it's drawn in the box as
+  Choose a Picture…'s is, and Done sends it. Then a HEIC: it's taken as a JPEG. Then a PDF or a text file: nothing
+  lights, and nothing's chosen. Then drop a picture while the last one is still being made ready: nothing lights,
+  and nothing changes.
 - **1127 Uploads off in Navidrome.** (Needs a phone.) **Not done yet.** As someone who isn't a Navidrome admin, with
   EnableArtworkUpload off: change the name and choose a picture, then Done. "Everything else is saved - not the
   picture. Navidrome is set to let only its admins change pictures." appears, and Edit stays open.
@@ -11550,14 +11564,50 @@ part of 201, 226, 249 and 250. **Not verified anywhere yet.**
 - **1139 The rest as before.** (Needs a phone.) **Not done yet.** An album's end, an artist's, Settings' and Search's
   results: as before - no bigger gap than they had, and nothing under the bar.
 - **1140 Debug's Foot line.** (Needs a phone.) **Not done yet.** Scroll a Library page to its end, then open Settings >
-  This Phone > Debug: the Library section's **Foot** line reads "foot A of B · safe C of D". **A should equal B**: a
-  Library page reaches the screen's foot (B is the screen's height - 874 on an iPhone 17 Pro). **C should equal D**:
-  the room the page's list ends above is exactly the room it was given (D: about 135 with something playing, about 75
-  with nothing queued, more with a notice showing). Read it with something playing and again with nothing queued. If
-  either pair differs, write the line down, with a screenshot of the page's end.
+  This Phone > Debug: the Library section's **Foot** line reads "foot A of B · safe C of D". Write it down as it
+  reads, with whether the page's end looked right - its last row clear of the play bar, no gap under it - with
+  something playing and again with nothing queued, and a screenshot of the page's end each time. Nobody yet knows
+  what it reads when the page is right, so no number is wrong by itself.
 - **1141 The Mac.** (Mac only.) **Not done yet.** The Library's Songs page, and Downloaded's pages: their ends as
   before, above the player bar - no gap, nothing new. Debug's Library section has no Foot line on the Mac.
 - **1142 Both phones.** **Not done yet.** 1131-1140 on Green Anole and on Ethan's phone, or "not done yet" for one.
+
+#### The Mac's playlist Edit, as drawn (1143-1151)
+
+A playlist's Edit on the Mac is now the page its drawing has: Picture beside Playlist, the songs as a table, Delete
+Playlist… at the foot, and Cancel, Edit Playlist and Done in the page's toolbar - and a picture can be dropped on the
+cover. The phone's Edit is as it was. App 0.13; Pictures need deadwax 3.0.1 or later. **Not verified anywhere yet.**
+
+- **1143 As drawn.** (Mac only.) **Not done yet.** Open Edit on a playlist of yours at the opening size (1280): the
+  toolbar's Cancel, Edit Playlist and Done; Picture (its cover edged) beside Playlist; Songs taking the rest, its
+  header's #, Title, Album and Length over the rows; Delete Playlist… at the foot. Then open the side panel, and
+  then make the window as small as it goes: below a page 696 points wide Picture sits above Playlist, each the page's
+  width - write down the window's width when they stack, and how many songs' rows the table still shows at the
+  smallest window. Only the songs scroll.
+- **1144 Cancel.** (Mac only.) **Not done yet.** With nothing changed, Cancel leaves Edit. Change the name: Cancel
+  asks "Discard your changes?" - where it appears, and Keep Editing is Return. Escape is Cancel, and with the cursor in
+  Name the first Escape lets the cursor go. ⌘W is dimmed while there are changes.
+- **1145 Done.** (Mac only.) **Not done yet.** Change the name and Done: "Saving…", then the playlist's page. Empty
+  the name: "A playlist needs a name." under it, and Done is dimmed. A refusal (WireGuard off as you press Done) shows
+  across the top of Edit. With a picture chosen the first time, Your Password still comes first, and Escape is its
+  Cancel.
+- **1146 The songs.** (Mac only.) **Not done yet.** The red minus takes a song out at once. Drag a song by its grip
+  at the right to move it. Album and Length stand under their words (write down how far off they are, if they are).
+  At each View > Row Size the rows are that size. With VoiceOver, each row has Move up, Move down and Remove.
+- **1147 Delete Playlist….** (Mac only.) **Not done yet.** Delete Playlist… asks, Keep It is Return, and Delete
+  Playlist deletes it and closes the page.
+- **1148 Description and Sharing.** (Mac only.) **Not done yet.** An empty Description shows "none". Type a long one:
+  it scrolls within its one line. In Navidrome's own page give a playlist a description with line breaks, then open
+  Edit on it here: write down how it shows, then press Done without touching it and check in Navidrome that the line
+  breaks are still there. Hold the pointer over Sharing: its help tag says who can find the playlist. Turn the switch
+  on and Done: it's shared.
+- **1149 Drops from elsewhere.** (Mac only.) **Not done yet.** Drag a photo out of Photos, and a picture out of a page
+  in Safari, onto the cover: each is taken as from Finder. Drag three pictures at once: the first is taken.
+- **1150 With logins off.** (Mac only.) **Not done yet.** With logins off, or signed in as `deadwax`: no Picture
+  group - Playlist takes the row.
+- **1151 The phone's Edit as before.** (Needs a phone.) **Not done yet.** A playlist's Edit on the phone looks and
+  works as P3b's checks left it: Cancel and Done in the bar, the Picture box above Name, Delete Playlist at the
+  bottom.
 
 ## What it can't do yet
 

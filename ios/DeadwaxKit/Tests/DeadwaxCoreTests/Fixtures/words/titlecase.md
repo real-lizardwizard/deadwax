@@ -417,10 +417,12 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | PlaylistWords.adding | Adding… | Adding… |
 | PlaylistWords.cancel | Cancel | Cancel |
 | PlaylistWords.deletePlaylist | Delete playlist | Delete Playlist |
+| PlaylistWords.deletePlaylistAsks | Delete playlist… | Delete Playlist… |
 | PlaylistWords.deleting | Deleting… | Deleting… |
 | PlaylistWords.discard | Discard | Discard |
 | PlaylistWords.done | Done | Done |
 | PlaylistWords.edit | Edit | Edit |
+| PlaylistWords.editPlaylist | Edit playlist | Edit Playlist |
 | PlaylistWords.files | From files (2) | From Files (2) |
 | PlaylistWords.keepEditing | Keep editing | Keep Editing |
 | PlaylistWords.keepIt | Keep it | Keep It |
@@ -428,8 +430,10 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | PlaylistWords.newPlaylistRow | New playlist… | New Playlist… |
 | PlaylistWords.newPlaylistTitle | New playlist | New Playlist |
 | PlaylistWords.play | Play | Play |
+| PlaylistWords.playlistGroup | Playlist | Playlist |
 | PlaylistWords.saving | Saving… | Saving… |
 | PlaylistWords.shared | Shared with you | Shared with You |
+| PlaylistWords.sharedWithEveryone | Shared with everyone | Shared with Everyone |
 | PlaylistWords.songsHeading | Songs | Songs |
 | PlaylistWords.tryAgain | Try again | Try Again |
 | PlaylistWords.yours | Yours | Yours |

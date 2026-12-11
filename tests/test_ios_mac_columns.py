@@ -199,6 +199,8 @@ COLUMN_KEYS = {
     "Mac/Library/MacAlbumsPage.swift": ["album", "artist", "year", "songs"],
     "Mac/Library/MacArtistsPage.swift": ["artist", "albums", "songs", "plays", "lastPlayed"],
     "Mac/Album/MacPlaylistPage.swift": ["number", "title", "album", "length"],
+    #? (The Mac's playlist Edit) its table's header, with no key: nothing is ever kept under them
+    "Mac/Album/MacPlaylistEdit.swift": ["remove", "number", "title", "album", "length", "move"],
     "Mac/Album/MacAlbumPage.swift": ["number", "title", "plays", "length", "more"],
     #? (A2) Type after Year - a key a Mac kept nothing under before A2, shown at its drawn place and width
     #? (SinglesAndEPsTests.columnsSavedBeforeA2ComeBackWithTypeAfterYear)

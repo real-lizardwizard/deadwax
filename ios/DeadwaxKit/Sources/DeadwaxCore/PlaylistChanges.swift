@@ -506,4 +506,12 @@ extension PlaylistWords {
     public static let newPlaylistTitle = "New playlist"
     /// The heading over Edit's rows.
     public static let songsHeading = "Songs"
+
+    // the Mac's own (MacPlaylistEdit, its board): the toolbar's words, the right-hand group and its Sharing row, the
+    // Description's placeholder, and Delete at the foot - with an ellipsis, as it asks first
+    public static let editPlaylist = "Edit playlist"
+    public static let playlistGroup = "Playlist"
+    public static let sharingField = "Sharing"
+    public static let descriptionNone = "none"
+    public static let deletePlaylistAsks = "Delete playlist…"
 }
