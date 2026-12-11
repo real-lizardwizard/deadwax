@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import DeadwaxCore
 
-/// (P3b - notes/ios.md "A playlist's picture (P3b)") A playlist's picture of your own: where Edit offers it, what
-/// GET .../picture says, every answer a set or a remove can have (the server's own words, src/routes/navidrome.py), what an
-/// unanswered send turned out to be, the key route's answers, the password that says nothing of itself, the client's
+/// (P3b - notes/ios.md "A playlist's picture, P3b") A playlist's picture of your own: where Edit offers it, what
+/// GET .../picture says, every answer a set or a remove can have (the server's own words, src/routes/navidrome.py), Done's
+/// order (the review's 7), a changed cover kept off the disk, the key route's answers, the password that says nothing of itself, the client's
 /// four calls, and the 10 MB limit (tests/test_ios_playlist_picture.py holds the words and numbers to the server's).
 @Suite struct PlaylistPictureTests {
     static let path = "/deadwax/navidrome/playlists/pl1/picture"
@@ -43,9 +43,11 @@ import Testing
         #expect(try known(#"{"has_picture": null, "unknown": "too_old"}"#) == .unavailable(Self.tooOld))
         #expect(try known(#"{"has_picture": null, "unknown": "too_old"}"#, runs: true)
                 == .unavailable("\(Self.tooOld) (\(Self.tooOldWhy))"))
-        // read leniently: a reason this app doesn't know, or one of another type, is no answer; a known answer wins
+        // read leniently: a reason this app doesn't know, or one of another type, is no answer (App Design's 1 - the
+        // review's nit); a null reason is none; a known answer wins
         #expect(try known(#"{"has_picture": null, "unknown": "something_new"}"#) == .noAnswer)
-        #expect(try known(#"{"has_picture": null, "unknown": 7}"#) == .needsPassword)
+        #expect(try known(#"{"has_picture": null, "unknown": 7}"#) == .noAnswer)
+        #expect(try known(#"{"has_picture": null, "unknown": null}"#) == .needsPassword)
         #expect(try known(#"{"has_picture": true, "unknown": "too_old"}"#) == .has(true))
         #expect(try known(#"{"has_picture": "yes"}"#) == .needsPassword)
         // an older deadwax has no route: its own 404; anything else failing is no answer, sent without asking
@@ -180,6 +182,118 @@ import Testing
         } else {
             Issue.record("offline is said, the password kept")
         }
+    }
+
+    // MARK: Done's order (the review's 7)
+
+    /// Done with a picture chosen, the question as Edit opened `known` - `answer` what it comes back as, if still out -
+    /// and the steps it takes, in order, then its outcome. The page's own: an unavailable answer puts the picture down.
+    @MainActor
+    static func done(_ known: PlaylistPicture.Known, answer: PlaylistPicture.Known? = nil,
+                     pending: PlaylistPicture.Change? = .set(Data([1]), .jpeg), restChanged: Bool = false,
+                     online: Bool = true, restSaves: Bool = true) async -> [String] {
+        var now = known
+        var chosen = pending
+        var steps: [String] = []
+        let outcome = await PlaylistPicture.done(
+            known: { now }, pending: { chosen }, restChanged: restChanged, online: online,
+            answered: {
+                steps.append("waited")
+                now = answer ?? now
+                if !now.takes { chosen = nil }
+            },
+            saveRest: { () -> String? in
+                steps.append("rest")
+                return restSaves ? nil : "rest refused"
+            },
+            askPassword: { () -> String in
+                steps.append("password")
+                return "not sent"
+            },
+            refused: { (line: String?) -> String in
+                steps.append("refused \(line ?? "-")")
+                return "picture refused"
+            },
+            send: { (change: PlaylistPicture.Change, restSaved: Bool) -> String in
+                steps.append("sent \(change == .remove ? "remove" : "set")\(restSaved ? " after the rest" : "")")
+                return "sent"
+            })
+        return steps + [outcome]
+    }
+
+    @Test @MainActor func doneWaitsForTheQuestionThenGoesByItsAnswer() async throws {
+        func asked(_ json: String) throws -> PlaylistPicture.Known {
+            try JSONDecoder().decode(PlaylistPicture.Asked.self, from: Data(json.utf8)).known(seesDetail: false)
+        }
+        let sent = ["waited", "sent set", "sent"]
+        #expect(await Self.done(.asking, answer: try asked(#"{"has_picture": true}"#)) == sent)
+        #expect(await Self.done(.asking, answer: try asked(#"{"has_picture": false}"#)) == sent)
+        #expect(await Self.done(.asking, answer: try asked(#"{"has_picture": null, "unknown": "no_answer"}"#)) == sent)
+        // no key kept - a bare null (3.0.1, 3.0.2) too: your password first, nothing sent, the rest neither (`.first`)
+        let password = ["waited", "password", "not sent"]
+        #expect(await Self.done(.asking, answer: try asked(#"{"has_picture": null, "unknown": "needs_password"}"#),
+                                restChanged: true) == password)
+        #expect(await Self.done(.asking, answer: try asked(#"{"has_picture": null}"#), restChanged: true) == password)
+        // (the review's 2) the box can't take it after all - too old, an older deadwax's 404: nothing sent, the rest
+        // neither, Edit left open on the box's words (never closed with the picture dropped)
+        let refused = ["waited", "refused -", "picture refused"]
+        #expect(await Self.done(.asking, answer: try asked(#"{"has_picture": null, "unknown": "too_old"}"#),
+                                restChanged: true) == refused)
+        let older = PlaylistPicture.known(after: Self.answered(404, #"{"detail":"Not Found"}"#), seesDetail: false)
+        #expect(await Self.done(.asking, answer: older, restChanged: true) == refused)
+        #expect(await Self.done(.has(true), pending: nil) == ["refused -", "picture refused"], "put down meanwhile")
+        // and one still held as the box went unavailable (made ready after it) is never sent either
+        #expect(await Self.done(.unavailable(Self.tooOld), restChanged: true) == ["refused -", "picture refused"])
+        #expect(!PlaylistPicture.Known.unavailable(Self.tooOld).takes && PlaylistPicture.Known.asking.takes)
+        // answered already: nothing waited on
+        #expect(await Self.done(.has(true)) == ["sent set", "sent"])
+        #expect(await Self.done(.has(true), pending: .remove) == ["sent remove", "sent"])
+    }
+
+    @Test @MainActor func yourPasswordFirstThenTheRestThenThePicture() async {
+        // `.first`: asked before anything goes; kept, Done again sends the rest, then the picture
+        #expect(await Self.done(.needsPassword, restChanged: true) == ["password", "not sent"])
+        #expect(PlaylistPicture.Known.needsPassword.keyKept == .noAnswer && PlaylistPicture.Known.has(true).keyKept == .has(true))
+        #expect(await Self.done(PlaylistPicture.Known.needsPassword.keyKept, restChanged: true)
+                == ["rest", "sent set after the rest", "sent"])
+        // `.again`: a 409 once the rest was saved asks again; kept, Done sends the picture alone - the rest not twice
+        let again = "Type your password once more, and deadwax can change this playlist's picture."
+        #expect(PlaylistPicture.failed(Self.answered(409, #"{"detail":"\#(again)","kind":"needs_password"}"#),
+                                       seesDetail: false) == .askPassword(again))
+        #expect(await Self.done(PlaylistPicture.Known.noAnswer.keyKept, restChanged: false) == ["sent set", "sent"])
+        // the rest refused: Done ends there, nothing of the picture sent
+        #expect(await Self.done(.has(false), restChanged: true, restSaves: false) == ["rest", "rest refused"])
+    }
+
+    @Test @MainActor func offlineNothingIsSentAndItSaysSo() async {
+        // (the review's 3) deadwax out of reach as Done is pressed: not sent, in ErrorWords' words, nothing else done
+        let offline = "Can't connect to deadwax. Check your connection, then try again."
+        #expect(await Self.done(.has(true), restChanged: true, online: false) == ["refused \(offline)", "picture refused"])
+        #expect(await Self.done(.needsPassword, online: false) == ["refused \(offline)", "picture refused"])
+        // and as it goes: no connection made is not sent - the picture kept, no cover let go; one lost on the way, or
+        // no answer in time, may have landed - can't tell
+        let (deadwax, transport) = client(session: "s1")
+        let codes: [(URLError.Code, Bool)] = [(.notConnectedToInternet, false), (.cannotConnectToHost, false),
+                                              (.networkConnectionLost, true), (.timedOut, true)]
+        for (code, cantTell) in codes {
+            transport.fail(code)
+            do {
+                _ = try await deadwax.setPlaylistPicture(id: "pl1", picture: Data([1]), kind: .jpeg)
+                Issue.record("URLError \(code.rawValue): expected a failure")
+            } catch {
+                let failed = PlaylistPicture.failed(error, seesDetail: false)
+                #expect(failed == (cantTell ? .check : .say(offline, kept: true)), "URLError \(code.rawValue)")
+            }
+        }
+    }
+
+    @Test func aCoverAskedAgainAfterItsPictureChangedHereIsNeverKeptOnDisk() {
+        // (the review's 1) a remove whose answer kept the cover id: the cover asked again is never written to the disk,
+        // where a relaunch would draw Navidrome's old copy of it without asking
+        let (deadwax, _) = client(session: "s1")
+        let same = deadwax.coverRequest(coverID: "pl-pl1_0a1b", size: 400)
+        #expect(!CoverDisk.takes(PlaylistPicture.coverAsked(same, rev: "0123456789abcdef")))
+        #expect(CoverDisk.takes(PlaylistPicture.coverAsked(same, rev: "")), "a cover not changed here is kept as before")
     }
 
     // MARK: the client's four calls

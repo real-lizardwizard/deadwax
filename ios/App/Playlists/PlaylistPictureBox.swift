@@ -4,11 +4,9 @@ import UIKit
 
 extension PlaylistPageModel: ChoosesPicture {}
 
-/// (P3b - notes/ios.md "A playlist's picture (P3b)") Edit's Picture box, both devices' (iPlaylistEdit, MacPlaylistEdit):
-/// the cover as Done would leave it - the picture chosen, the empty square for Remove Picture, else the playlist's own -
-/// beside Choose a Picture… (the phone's Photo Library and Choose File…, the Mac's Open panel - no drop: the stop's
-/// second cut), Remove Picture and the line under them; in their place, why this server keeps no picture. Nothing is
-/// sent before Done (PlaylistPageModel.done).
+/// (P3b - notes/ios.md "A playlist's picture, P3b") Edit's Picture box, both devices': the cover as Done would leave it
+/// beside Choose a Picture… (the phone's Photo Library and Choose File…, the Mac's Open panel; its drop is owed to the
+/// Mac's two-column Edit), Remove Picture and the line under them - or why this server keeps no picture. Sent by Done.
 struct PlaylistPictureBox: View {
     let model: PlaylistPageModel
     @Binding var photos: Bool
@@ -95,10 +93,9 @@ struct PlaylistPictureBox: View {
     }
 }
 
-/// (P3b) Your password, asked once - before the first picture, or again when Navidrome let deadwax's key go - for the key
-/// deadwax keeps to set playlist pictures as you (POST /me/navidrome_key). The password lives in this sheet alone, and
-/// is forgotten as it goes, as the sign-in or Now Playing comes over it; nothing of it is kept on the device. Continue
-/// kept: the sheet goes and Done goes on (`kept`); Cancel: Edit as it was, the picture still chosen.
+/// (P3b) Your password, for the key deadwax sets playlist pictures with as you (POST /me/navidrome_key): in this sheet
+/// alone, forgotten as it goes or the sign-in or Now Playing comes over it. Kept: the sheet goes and Done goes on
+/// (`kept`); Cancel: Edit as it was, the picture still chosen.
 struct PlaylistKeySheet: View {
     let ask: PlaylistPageModel.KeyAsk
     let model: PlaylistPageModel
@@ -171,7 +168,7 @@ struct PlaylistKeySheet: View {
         sending = true
         said = nil
         Task {
-            let failed = await model.keepKey(form)
+            let failed = await model.keepKey(form, client: server.client)
             sending = false
             switch failed {
             case nil:

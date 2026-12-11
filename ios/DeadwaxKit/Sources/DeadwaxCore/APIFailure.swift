@@ -70,6 +70,8 @@ public enum APIFailure: Error, Sendable, Equatable {
         public let reason: String
         /// The device that asked: `words` says what to check on it.
         public let device: Device
+        /// (P3b) The connection dropped on the way (`.networkConnectionLost`), so it may have arrived - else none was made.
+        public var lost = false
 
         public init(server: ServerAddress, method: String, path: String, reason: String, device: Device) {
             self.server = server
@@ -160,13 +162,16 @@ extension APIFailure {
                                 device: Device) -> APIFailure {
         if let failure = error as? APIFailure { return failure }
         let reason = (error as? URLError)?.localizedDescription ?? error.localizedDescription
-        let none = NoAnswer(server: server, method: request.method, path: route(of: request.url), reason: reason,
+        var none = NoAnswer(server: server, method: request.method, path: route(of: request.url), reason: reason,
                             device: device)
         guard let code = (error as? URLError)?.code else {
             return .other(unreachableWords(server, reason: reason, device: device))
         }
         if code == .timedOut { return .timeout(none) }
-        if isOffline(code) { return .offline(none) }
+        if isOffline(code) {
+            none.lost = code == .networkConnectionLost
+            return .offline(none)
+        }
         return .other(unreachableWords(server, reason: reason, device: device))
     }
 

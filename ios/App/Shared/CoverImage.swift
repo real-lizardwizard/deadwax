@@ -175,7 +175,9 @@ final class CoverCache {
     }
 
     private static func key(_ client: DeadwaxClient, _ id: String, _ size: Int) -> String {
-        "\(client.server.key)|\(id)|\(size)"
+        // (P3b) and the rev of a playlist's picture changed here: a fetch from before it lands where nothing looks
+        let rev = CoverRevs.shared.rev(for: id)
+        return "\(client.server.key)|\(id)|\(size)" + (rev.isEmpty ? "" : "|\(rev)")
     }
 
     func cached(client: DeadwaxClient, id: String, size: Int) -> UIImage? {
@@ -278,7 +280,8 @@ final class CoverCache {
                     }
                 } else {
                     do {
-                        data = try await client.cover(coverID: id, size: size)
+                        let request = client.coverRequest(coverID: id, size: size)
+                        data = try await client.answer(PlaylistPicture.coverAsked(request, rev: CoverRevs.shared.rev(for: id))).body
                     } catch APIFailure.answered(_) {
                         // deadwax answered without the cover: a failure that keeps its minute
                     } catch {
@@ -308,11 +311,14 @@ final class CoverCache {
         return image
     }
 
-    /// (P3b) A playlist's picture changed here (`ids`: its cover id before and after): each size of each let go - from
-    /// memory, a fetch out called off, and the disk - and, for a picture set, the picture sent drawn at each size into
-    /// memory under the new id, so this device shows what it sent whatever Navidrome's own cache serves. Then the rev,
-    /// in every CoverImage's key: a cover of it on screen draws again.
+    /// (P3b) A playlist's picture changed here (`ids`: its cover id before and after): a set's picture drawn at each size;
+    /// then, nothing awaited, each size of each id let go (memory, a fetch out, the disk), the rev moved (every key's; off
+    /// the disk) and the drawing put under the new id - this device shows what it sent, whatever Navidrome's cache does.
     func changed(client: DeadwaxClient, ids: [String], picture: Data?, rev: String) async {
+        let drawn = await Task.detached(priority: .userInitiated) { () -> [(Int, UIImage?)] in
+            guard let picture, let source = CGImageSourceCreateWithData(picture as CFData, nil) else { return [] }
+            return CoverSize.steps.map { ($0, Self.thumbnail(source, size: $0)) }
+        }.value
         for id in ids {
             for size in CoverSize.steps {
                 let key = Self.key(client, id, size), flight = Self.flightKey(key, client)
@@ -323,16 +329,10 @@ final class CoverCache {
                 URLSessionTransport.coverCache?.removeCachedResponse(for: request)
             }
         }
-        if let picture, let id = ids.last {
-            let drawn = await Task.detached(priority: .userInitiated) { () -> [(Int, UIImage?)] in
-                guard let source = CGImageSourceCreateWithData(picture as CFData, nil) else { return [] }
-                return CoverSize.steps.map { ($0, Self.thumbnail(source, size: $0)) }
-            }.value
-            for case (let size, let image?) in drawn {
-                images.setObject(image, forKey: Self.key(client, id, size) as NSString, cost: Self.cost(image))
-            }
-        }
         CoverRevs.shared.changed(ids, rev: rev)
+        for case (let size, let image?) in drawn where !ids.isEmpty {
+            images.setObject(image, forKey: Self.key(client, ids[ids.count - 1], size) as NSString, cost: Self.cost(image))
+        }
     }
 
     /// A kept cover decoded at `size` pixels on its longer side (ImageIO's thumbnail, decoded here, not at its first draw).
@@ -487,9 +487,8 @@ final class CoverCache {
     }
 }
 
-/// (P3b) The rev of each playlist cover id whose picture changed on this device this run (deadwax's `picture_rev`, or one
-/// made here): in every CoverImage's key, so the covers of it draw again. Not kept past the run: CoverCache.changed let
-/// the disk's copies go, so the next launch asks.
+/// (P3b) The rev of each playlist cover id whose picture changed here this run (deadwax's `picture_rev`, or one made
+/// here): in every cover key, so the covers of it draw again; not kept, as nothing of it was kept on the disk.
 @MainActor
 @Observable
 final class CoverRevs {

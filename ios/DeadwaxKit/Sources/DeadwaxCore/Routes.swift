@@ -426,11 +426,9 @@ public enum Routes {
     /// bound on the server - so both are given the facts' 120, and nothing waits for them: the block is the page's
     /// foot - tests/test_ios_contract.py holds them there. A song's credits (C2): Navidrome's getSong and getAlbum, then
     /// MusicBrainz waited for 8 s at most (CREDITS_DEADLINE_S) before the answer is `unavailable` - so 20, and nothing
-    /// of Info waits for it - tests/test_ios_credits_contract.py holds it past the deadline. A playlist's picture (P3b):
-    /// whether it has one, a Subsonic read and one native read (10 s, its connection and its read), so 30; a set or a
-    /// remove, the picture's upload, then the playlist's lock, a read, the native write's 30 and 30, and a read - 120, as
-    /// an album's picture is; the key, a sign-in's throttle, a native login and four store calls - 120
-    /// (tests/test_ios_playlist_picture.py holds each to the server's numbers).
+    /// of Info waits for it - tests/test_ios_credits_contract.py holds it past the deadline. A playlist's picture's (P3b):
+    /// whether it has one 30, a set or a remove and the key 120 - each worked out from the server's own waits in
+    /// tests/test_ios_playlist_picture.py.
     public static let timeouts: [Endpoint: Double] = [albumIndex: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
 }
 

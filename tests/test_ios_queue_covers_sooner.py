@@ -256,6 +256,9 @@ def test_the_cache_asks_them_two_at_a_time_behind_everything_else():
         "offline = !online if back, let view = aheadView, let client = aheadClient { for id in schedule.again("
         "QueueCovers.ahead(view, online: true, held: { self.holds(client, $0) })) { callOff(id) } } if online { pump() }")
     assert flat(cache).count("schedule.again(") == 1
-    #? nothing of its own: no fetch, no store, no second cache - the cache's one fetch of a cover
-    assert flat(cover).count("client.cover(coverID: id, size: size)") == 1
+    #? nothing of its own: no fetch, no store, no second cache - the cache's one fetch of a cover (P3b's fix round: sent
+    #? through Core's coverAsked, so one whose playlist picture changed here is kept off the disk)
+    assert flat(cover).count(
+        "data = try await client.answer(PlaylistPicture.coverAsked(request, rev: CoverRevs.shared.rev(for: id))).body") == 1
+    assert "client.cover(coverID:" not in flat(cover)
     assert flat(cache).count("NSCache<") == 1 and "URLSession(" not in flat(cache)

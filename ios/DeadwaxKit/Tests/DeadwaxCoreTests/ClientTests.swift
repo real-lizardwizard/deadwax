@@ -287,6 +287,8 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
                 switch (error, expected) {
                 case (.offline(let none), .offline):
                     #expect(none.path == "/me", "URLError \(code.rawValue)")
+                    // (P3b) a connection lost on the way told from one never made: it may have arrived
+                    #expect(none.lost == (code == .networkConnectionLost), "URLError \(code.rawValue)")
                     #expect(ErrorWords.of(error).said == "Can't connect to deadwax. Check your connection, then try again.")
                 case (.other(let words), .other):
                     #expect(words.hasPrefix("Couldn't reach deadwax at http://192.168.3.20:8090."), "URLError \(code.rawValue)")

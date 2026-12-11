@@ -40232,9 +40232,10 @@ strip kept the trailer. Each mutation caught (the IEND trailer ignored: the PNG 
 The custom-art plan's P3b (deadwax-plans/custom-art.md; the start note deadwax-plans/p3b-start-note.md and App Design's
 rulings at its foot): a playlist of yours gets a picture of your own, kept in Navidrome, from the **Picture** box at
 the top of its Edit, on both devices - through main's 3.0.1 routes (`GET`/`POST /deadwax/navidrome/playlists/{id}/picture`,
-`POST .../picture/remove`, `POST /deadwax/me/navidrome_key`), built on ios at d7192fa7 (main's 3.0.0-3.0.2 merged);
-3.0.3's `unknown` on the GET is read from main's 617181d6, not merged here. No server change; `__version__` untouched, the app 0.13 (13). The checks are docs/ios.md's "A playlist's
-picture (1117-1130)".
+`POST .../picture/remove`, `POST /deadwax/me/navidrome_key`), built on ios at d7192fa7 (main's 3.0.0-3.0.2 merged) and,
+with its fix round, rebased onto 4878320b (main's 3.0.3, whose `unknown` on the GET it reads, and 3.0.4 merged). No
+server change; `__version__` untouched, the app 0.13 (13). The checks are docs/ios.md's "A playlist's picture
+(1117-1130)".
 
 ### What it does
 
@@ -40246,29 +40247,40 @@ picture (1117-1130)".
   without asking; a 409 then asks). A null with no `unknown` (3.0.1, 3.0.2) is needs_password, an `unknown` this app
   doesn't know is no_answer (App Design's 1). An older deadwax's route-less 404 or 405 says "Pictures for playlists
   need deadwax 3.0.1 or later on the server." in the box. Remove Picture shows on has(true), on a null but too_old,
-  and while a picture is chosen (App Design's 2).
+  and while a picture is chosen (App Design's 2) - removing one with none is no error (the route's own words).
 - **Chosen**: the phone's Photo Library and Choose File…, the Mac's Open panel (P3a's `choosesPicture`, now taking
   any `ChoosesPicture` - the album's Artwork and this box). Made ready by P3a's `OwnPicture.prepare`, `within:
   .playlist` - the playlist's `Limit` (PICTURE_MAX_BYTES, PICTURE_TOO_LARGE, a 3,000 px side): over the most once
   converted, it is drawn again at 3,000 px on its longer side and sent if that fits, "Made smaller to fit Navidrome's
   10 MB limit: W × H." under the box; still over, the server's words (App Design's 3). An album's cover is never made
   smaller (`Limit.cover`'s side is nil). The location gate is the same `sendable` on the redrawn bytes.
-- **Done** sends the rest of Edit first (a save that leaves Edit open on what was saved - `PlaylistFlow.saved(keeping:)`
-  - when a picture follows), then the picture: `POST .../picture` with the bytes as the body and their type, or
-  `.../picture/remove` (120 s each). Where the GET said needs_password, Done opens **Your Password** first; its
-  Continue sends `POST /me/navidrome_key {"password"}` (120 s) and, kept, does Done again.
-- **Refused**: `PlaylistPicture.failed` - a 409 needs_password opens the sheet again with the server's words; 501
-  and an older deadwax take the buttons away for the run, remembered per server (App Design's 9); 400/413/415 put the
-  picture down; deadwax's two 502s are told apart by their pinned words (App Design's 7) - SAVED_UNREAD is "it changed,
-  the read after failed" (taken as saved, a rev made here), PICTURE_UNKNOWN and a 504 or no answer at all are "can't
-  tell": "Navidrome didn't answer in time, so deadwax can't tell whether your picture was saved. Choose Done to send it
-  again, or Cancel to look." (App Design's 4), every cover of the playlist asked again, the picture kept. With the rest
-  saved by the same Done, "Everything else is saved - not the picture." heads the line. The page scrolls to the box.
+- **Done**, in Core's order (`PlaylistPicture.done`, the page's steps passed in - the fix round's 7): the GET waited
+  on if still out; nothing sent, Edit open on the box's words (`.pictureRefused`), once the box can't take a picture
+  (too old, an older deadwax) or none is held any more; nothing sent while the page's Reachability says deadwax can't
+  be reached, ErrorWords' "Can't connect to deadwax. Check your connection, then try again." under the box, the
+  picture kept; where the GET said needs_password, **Your Password** first (`.first`); then the rest of Edit when it
+  changed (a save that leaves Edit open on what was saved - `PlaylistEditFlow.saved(keeping:)`), then the picture:
+  `POST .../picture` with the bytes as the body and their type, or `.../picture/remove` (120 s each). The sheet's
+  Continue sends `POST /me/navidrome_key {"password"}` (120 s) and, kept, does Done again - both as `server.client`,
+  whoever is signed in now. Busy, Done sends nothing (`.notSent`).
+- **Refused**: `PlaylistPicture.failed` - a 409 needs_password opens the sheet again with the server's words
+  (`.again`: Continue sends the picture alone); 501 and an older deadwax take the buttons away for the run,
+  remembered per server (App Design's 9); 400/413/415 put the picture down; deadwax's two 502s are told apart by
+  their pinned words (App Design's 7) - SAVED_UNREAD is "it changed, the read after failed" (taken as saved, a rev
+  made here), PICTURE_UNKNOWN, a 504, a timeout or a connection lost on the way (`NoAnswer.lost`,
+  `.networkConnectionLost`) are "can't tell": "Navidrome didn't answer in time, so deadwax can't tell whether your
+  picture was saved. Choose Done to send it again, or Cancel to look." (App Design's 4), every cover of the playlist
+  asked again, the picture kept. No connection made at all (offline but not `lost`) is ErrorWords' offline sentence,
+  the picture kept and no cover let go. With the rest saved by the same Done, "Everything else is saved - not the
+  picture." heads the line. The page scrolls to the box. Every other refusal keeps the picture for Done.
 - **Saved**: before any list hears of the new cover id, `CoverCache.changed` lets each size of the old and new ids go
   (memory, a fetch out, the disk's URLCache) and draws the picture sent into memory under the new id at all three
   sizes (App Design's addition to (b): this device shows what it sent whatever Navidrome's own cache serves); then
-  `CoverRevs` takes the answer's `picture_rev` (or one made here), which is in every CoverImage's view key, so each
-  cover of it on screen draws again. No `changed` in the cover key (App Design's 5). Then the page, the list
+  `CoverRevs` takes the answer's `picture_rev` (or one made here), which is in every CoverImage's view key and (the
+  fix round's 1) CoverCache's memory key, so each cover of it on screen draws again, and a cover asked for with a
+  rev is never kept on the disk (`PlaylistPicture.coverAsked`: `mayKeepOnDisk` false, so CoverDisk neither reads
+  nor writes it) - Navidrome's old copy under an id that didn't move can't come back after a relaunch. No `changed`
+  in the cover key (App Design's 5). Then the page, the list
   (`PlaylistsModel.pictured`) and a downloaded copy: PlaylistDownloads now reads a playlist again when its coverArt
   moves even if `changed` stood (App Design's 6).
 - **The password** lives in the sheet's `@State` alone (`NavidromeKeyForm`, redacted however printed), emptied as the
@@ -40285,8 +40297,10 @@ set answer, the sheet's two onChanges on a line each), then the note's two cuts 
 1. **The 504 check narrowed** to the words and a local rev: no `GET .../picture` and playlist read after an
    unanswered send, so no `afterNoAnswer` (landed / not changed / can't tell) - every unanswered send says it can't
    tell, keeps the picture for Done, and asks every cover of it again.
-2. **The Mac's drop dropped**: no `pictureDrop` on the box's cover, no lit edge, the Mac's line the phone's ("With
-   none, it shows its albums' covers.", not the board's "Or drop a picture on it…"). Check 1126 says there's no drop.
+2. **The Mac's drop cut from P3b, and owed** (App Design's ruling): no `pictureDrop` on the box's cover, no lit
+   edge, the Mac's line the phone's ("With none, it shows its albums' covers."). **The drop is owed to the Mac's
+   two-column Edit slice, straight after P3b**, which brings the board's line with it: "Or drop a picture on it. With
+   none, it shows its albums' covers." Check 1126 says there's no drop yet.
 
 **+851 / -35 = 886** after both (`git diff --numstat -- '*.swift' ':!ios/DeadwaxKit/Tests'`, new files included) -
 66 over; App Design asked before any third.
@@ -40316,7 +40330,8 @@ App Design's 8: the Picture section in today's shared form; the board's two-colu
   refused, above Name), not a column beside Name with the songs as a table.
 - Its cover 150 on the Mac (112 on the phone), Choose a Picture… a plain button opening the Open panel at once.
 - No drop on the cover, and no lit edge (the second cut) - and so the board's line "Or drop a picture on it. With none,
-  it shows its albums' covers." is the phone's "With none, it shows its albums' covers."
+  it shows its albums' covers." is the phone's "With none, it shows its albums' covers." The drop, and the board's
+  line, are owed to the two-column Edit slice straight after P3b.
 - Your Password is the shared sheet, `.macSheet()` and 420 × 320, its field the Mac's own (`PeopleField`); Escape is
   Cancel.
 
@@ -40385,14 +40400,14 @@ each.
 - A 48 MP photo: its JPEG at full size, and the redraw at 3,000 (about 195 MB to decode, as P3a's).
 - The sheet's Mac look (`.macSheet()`, 420 × 320, PeopleField) and Escape; the phone's detents at the largest text
   size; the password manager's offer on the field (`.textContentType(.password)`).
-- A real 3.0.1's 409, 501, 502 and 504 bodies through a real proxy; 3.0.3's `unknown` on a real server (read from
-  main's 617181d6, not merged here).
+- A real 3.0.1's 409, 501, 502 and 504 bodies through a real proxy; 3.0.3's `unknown` on a real server.
 - That nothing of a dropped picture happens on the Mac (1126) - there is no drop modifier on the box at all.
 
 ### The gate (the builder's worktree, 10 Dec)
 
-From the p3b worktree on d7192fa7 with P3b's changes (pytest with the main checkout's .venv, run from the worktree, so
-its own src; no TMPDIR given to it):
+From the p3b worktree on d7192fa7 with P3b's changes (pytest with the main checkout's .venv, `python -m pytest`
+WITHOUT `-P`, run with the worktree as the current folder - so the worktree's own src and tests came first on the path;
+no TMPDIR given to it):
 
 - swift test (through build-locked.sh, its own scratch path): `Test run with 3005 tests in 297 suites passed` (2990 and
   P3b's fifteen, in two new suites), `Test run with 170 tests in 21 suites passed … with 6 known issues`
@@ -40404,3 +40419,114 @@ its own src; no TMPDIR given to it):
 - pytest `-k "ios or playlist_picture or native_key"`: 1817 passed, 1 skipped, 5736 deselected.
 - The five sims that read the guides (debug, discs, player, settings, vocabulary), Node 22.23.4, a scratch TMPDIR: all
   ok (ui/node_modules a link to the main checkout's, removed after).
+
+### The fix round (10 Dec)
+
+The review (deadwax-plans/p3b-review.md) and App Design's ruling on it, up to 930 Swift lines outside tests,
+comments included: one commit on 101e39b4, then both rebased onto 4878320b.
+
+- **4 (blocker): the password as whoever is signed in now.** `keepKey(_:client:)` takes the sheet's
+  `server.client`, and sends nothing once the sheet was let go (`guard keyAsk != nil`); Done takes `server.client`
+  too. `load(key:)`'s branch for another person cancels the question, lets the sheet go (`keyAsk = nil`), puts the
+  picture down and forgets what the box knew (`picture = nil`), so the new person's Edit asks again. The same person
+  signed in again: Continue goes as their new session, so it is kept or says why - never a sheet closing on the old
+  session's 401. Pinned as text (`test_another_person_signing_in_lets_the_last_ones_picture_go`,
+  `test_done_runs_cores_order_as_whoever_is_signed_in_now`): the page model is App code, which swift test can't
+  build; the part that is Core's (`Known.keyKept`) is tested there.
+- **1 (blocker): a cover asked again after its picture changed here never touches the disk.**
+  `PlaylistPicture.coverAsked` (Core) sets `mayKeepOnDisk` to `rev.isEmpty`; CoverCache.load sends a cover through
+  it with `client.answer`, so CoverDisk neither reads nor writes one with a rev (`CoverDisk.takes`).
+  `aCoverAskedAgainAfterItsPictureChangedHereIsNeverKeptOnDisk` is the review's case: a remove whose cover id didn't
+  move, its reload refused by CoverDisk. **The memory key carries the rev too** (`server|id|size`, then `|rev` once
+  one is set - the base test_ios_queue_covers pins is unchanged for every other cover): a fetch begun before the
+  change keeps the key it began with, so it lands where nothing looks (the review's `landed` nit goes with it), and
+  `changed()` now draws the seed first and then, with nothing awaited between, lets the old keys go, moves the rev
+  and puts the seed under the new key. One window is left: an old fetch whose bytes were already in hand as it was
+  called off can still be written to the disk under the plain key after the eviction - and no fetch reads that key
+  again this run, the rev being set.
+- **7: Done's choice in Core.** `PlaylistPicture.done` holds the order, the page's steps passed in (the question
+  waited on, the rest saved, the password asked, refused, sent); the model's `done` is its two guards and the call.
+  Tested on every branch (`doneWaitsForTheQuestionThenGoesByItsAnswer`, `yourPasswordFirstThenTheRestThenThePicture`,
+  `offlineNothingIsSentAndItSaysSo`): the question still out, then true, false and no_answer (sent), needs_password
+  and a bare null (the password first, the rest not sent), too_old and an older deadwax's 404 (refused, Edit open);
+  `.first` then the key kept (the rest, then the picture, told the rest was saved); `.again` (the picture alone); the
+  rest refused (Done ends there, nothing of the picture sent); offline.
+- **2**: after too_old or an older deadwax's 404 put the picture down, Done is `.pictureRefused`, Edit on the box's
+  words, never a save that closes Edit; a picture still held as the box went unavailable isn't sent (`Known.takes`),
+  and `choose`'s finish takes none once the box can't.
+- **3**: offline as Done is pressed (the page's Reachability) sends nothing: ErrorWords' "Can't connect to deadwax.
+  Check your connection, then try again." under the box, the picture kept, no cover let go. A send that made no
+  connection (`APIFailure.offline` with `NoAnswer.lost` false - it is true only for `.networkConnectionLost`) is the
+  same; a connection lost on the way, or a timeout, is still can't tell.
+- **5**: docs/ios.md - 1117 has Remove Picture before the password (deadwax can't tell yet; removing one it hasn't
+  got is no error, the route's own words); 1124 names a PNG no more than 3,000 px on its longer side and says a larger
+  one is drawn smaller first; the Edit section's Remove adds "while deadwax can't tell whether it has one", and "Done
+  sends it again" is only for the refusals that keep the picture (400, 413 and 415 put it down), with the offline and
+  connection-lost words beside it.
+- **6**: the drop owed to the Mac's two-column Edit slice, with the board's line - in "The stop" and "What differs
+  from the Mac board" above.
+- **Nits done**: busy, Done returns `.notSent` (never a save that could close Edit mid-send); a non-string `unknown`
+  is no_answer (PlaylistPictureTests' `7` flipped; a null `unknown` is still none, needs_password);
+  `PlaylistEditFlow`, above.
+- **Nits left, and why.** `CoverRevs` is not reset with `PlaylistsModel.reset()`: the rev is now in the memory key and
+  keeps a changed cover off the disk, so a reset would make those covers' keys plain again and let a later fetch of
+  an id that didn't move be kept on the disk and drawn after a relaunch - the very thing 1 fixes; the revs are this
+  run's alone, and every key carries the server, so another server's covers never meet them. The redraw's gate words:
+  the redraw drops every place, so the gate can't refuse it, and words for it would cost lines over the cap.
+  `.task(id: model.chosen)`: no one-line change is also right - a count or a hash of the start in the id would miss a
+  different picture of the same size - and Data's `==` compares the counts first, so the whole compare runs only for
+  two pictures of one size.
+
+**The count** (`git diff --numstat 4878320b -- '*.swift' ':!ios/DeadwaxKit/Tests'` on the rebased tip, comments
+included): **+889 / -41 = 930**, at the cap; the round alone, against 101e39b4, +124 / -93 = 217. To fit, the slice's
+own comments were trimmed (no code's meaning moved), Done's refusal shares one helper (`refuse`) with the send's, and
+`canChoose` is one line on `Known.takes`.
+
+**Pins moved**: test_ios_queue_covers_sooner.py `test_the_cache_asks_them_two_at_a_time_behind_everything_else` -
+"the cache's one fetch of a cover" was `client.cover(coverID: id, size: size)` and is now the one
+`client.answer(PlaylistPicture.coverAsked(request, …)).body`, with `client.cover(coverID:` gone from the file (the
+review's 1: the fetch has to carry `mayKeepOnDisk`, which `DeadwaxClient.cover` can't); test_ios_playlist_picture.py `test_the_covers_of_a_picture_changed_here_draw_again` (the seed's pin
+rewritten for the new order - drawn first, then the eviction, the rev and the seed's setObject under the new key, with
+no await after the drawing) and `test_no_password_is_logged_kept_or_put_in_an_address` (keepKey's signature, now with
+`client:`); PlaylistPictureTests' `{"unknown": 7}` → no_answer (the nit). Added, not moved: the two tests above, the
+memory key and load's `coverAsked`, ClientTests' `lost`, and - 3.0.3 being merged here now, the pin its message said
+could wait for that - `test_the_reasons_for_a_null_are_the_servers`: the three `unknown`s the GET answers are the
+three Core reads by name, and a known answer carries none.
+
+#### The round's mutations
+
+By script, each file put back and its diff's sha checked after: 30 mutations, every one caught.
+
+| mutation | where | caught by |
+| --- | --- | --- |
+| (4) the question not let go on a person change | PlaylistsModel | `test_another_person_signing_in_lets_the_last_ones_picture_go` |
+| (4) the password sheet left up | PlaylistsModel | `test_another_person_signing_in_lets_the_last_ones_picture_go` |
+| (4) the last person's picture kept | PlaylistsModel | `test_another_person_signing_in_lets_the_last_ones_picture_go` |
+| (4) the last person's answer kept | PlaylistsModel | `test_another_person_signing_in_lets_the_last_ones_picture_go` |
+| (4) Continue sends with no sheet | PlaylistsModel | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| (4) Continue as who began Edit | PlaylistsModel | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| (4) the sheet passes no client | PlaylistPictureBox | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| (4) Done as who began Edit | PlaylistsModel | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| (7) Done's own order, not Core's | PlaylistsModel | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| (nit) busy falls into the save | PlaylistsModel | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| (2) a picture made ready once the box went is chosen | PlaylistsModel | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| (1) the rev out of the cache's key | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| (1) load asks without coverAsked | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again`, `test_the_cache_asks_them_two_at_a_time_behind_everything_else` |
+| (1) the rev moved before the old keys go | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| (1) the seed put under the old key | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| (1) a rev'd cover kept on the disk | PlaylistPicture | `aCoverAskedAgainAfterItsPictureChangedHereIsNeverKeptOnDisk` |
+| (7) the question not waited on | PlaylistPicture | `doneWaitsForTheQuestionThenGoesByItsAnswer` |
+| (7/2) an unavailable box still sends | PlaylistPicture | `doneWaitsForTheQuestionThenGoesByItsAnswer` |
+| (3) offline sent anyway | PlaylistPicture | `offlineNothingIsSentAndItSaysSo` |
+| (7) no password asked first | PlaylistPicture | `doneWaitsForTheQuestionThenGoesByItsAnswer`, `yourPasswordFirstThenTheRestThenThePicture` |
+| (7) the password asked after the rest | PlaylistPicture | `doneWaitsForTheQuestionThenGoesByItsAnswer`, `yourPasswordFirstThenTheRestThenThePicture` |
+| (7) the rest not saved first | PlaylistPicture | `yourPasswordFirstThenTheRestThenThePicture` |
+| (7) a refused rest still sends the picture | PlaylistPicture | `yourPasswordFirstThenTheRestThenThePicture` |
+| (7) the picture not told the rest was saved | PlaylistPicture | `yourPasswordFirstThenTheRestThenThePicture` |
+| (7) keyKept leaves needsPassword | PlaylistPicture | `yourPasswordFirstThenTheRestThenThePicture` |
+| (3) offline said as can't tell | PlaylistPicture | `offlineNothingIsSentAndItSaysSo` |
+| (3) a lost connection said as not sent | PlaylistPicture | `offlineNothingIsSentAndItSaysSo` |
+| (3) lost never set | APIFailure | `offlineNothingIsSentAndItSaysSo`, `whichTransportFailuresAreOffline` |
+| (nit) a non-string unknown is no key | PlaylistPicture | `theAskAsEditOpensSaysWhichOfFourItIs` |
+| (3.0.3) Core reads too_old under another name | PlaylistPicture | `test_the_reasons_for_a_null_are_the_servers` |
+

@@ -1,5 +1,5 @@
 """
-(P3b - notes/ios.md "A playlist's picture (P3b)") The iPhone and Mac apps' playlist Edit: a picture of your own, kept in
+(P3b - notes/ios.md "A playlist's picture, P3b") The iPhone and Mac apps' playlist Edit: a picture of your own, kept in
 Navidrome through deadwax 3.0.1's routes (src/routes/navidrome.py's picture routes, src/routes/own_password.py's
 /me/navidrome_key). Core's rules are PlaylistPictureTests' (Swift); this holds, from the source, what they can't:
 
@@ -10,8 +10,10 @@ Navidrome through deadwax 3.0.1's routes (src/routes/navidrome.py's picture rout
     sheet goes and as the sign-in or Now Playing comes over it, and its form and body say nothing of it;
   - each wait is worked out from the server's own;
   - the box is drawn only where it is offered (a Navidrome sign-in), and the covers of a picture changed here draw
-    again: the rev in every CoverImage's key, each size let go from memory and the disk, the picture sent drawn in -
-    before any list draws the new cover id.
+    again: the rev in every CoverImage's key and the cache's, each size let go from memory and the disk, never kept on
+    the disk after, the picture sent drawn in - before any list draws the new cover id;
+  - (the fix round) Done runs Core's order (PlaylistPicture.done, whose branches PlaylistPictureTests run) as whoever
+    is signed in now, and another person signing in lets the last one's picture and password sheet go.
 """
 
 import re
@@ -56,6 +58,21 @@ def test_the_apps_limit_and_words_are_the_servers():
     assert words("unknown") == navidrome.PICTURE_UNKNOWN
     # the mark the app asks for your password on
     assert 'Refused(409, PICTURE_NEEDS_PASSWORD, "needs_password")' in _source(navidrome._picture_fail)
+
+
+def test_the_reasons_for_a_null_are_the_servers():
+    # (3.0.3, now merged here) GET .../picture's `unknown`: the three the route answers are the three Core reads by name
+    # - no_answer by name too, though anything else falls to it - and a known answer carries none
+    route = _source(navidrome.playlist_picture)
+    sent = set(re.findall(r'unknown = (?:None, )?"(\w+)"', route))
+    assert sent == {"too_old", "needs_password", "no_answer"}
+    assert '{"has_picture": has} if unknown is None else {"has_picture": has, "unknown": unknown}' in route
+    known = PICTURE[PICTURE.index("public func known(seesDetail: Bool) -> Known {"):]
+    known = known[:known.index("\n        }\n")]
+    assert 'case nil, "needs_password": return .needsPassword' in known
+    assert 'case "too_old": return .unavailable(Words.navidromeTooOld(runs: seesDetail))' in known
+    assert "default: return .noAnswer" in known
+    assert set(re.findall(r'"(\w+)"', known)) | {"no_answer"} == sent
     assert 'case 409 where answer.kind == "needs_password":' in _code(PICTURE)
     # the key's body: the password, nothing else
     assert set(KeyBody.model_fields) == {"password"} and KeyBody.model_config["extra"] == "forbid"
@@ -90,7 +107,7 @@ def test_no_password_is_logged_kept_or_put_in_an_address():
     # the field lives in the sheet's state alone - the model holds only why it asks - emptied as it goes, and as the
     # sign-in or Now Playing comes over it
     assert "@State private var form = NavidromeKeyForm()" in sheet()
-    assert "NavidromeKeyForm" not in MODEL.replace("func keepKey(_ form: NavidromeKeyForm)", "")
+    assert "NavidromeKeyForm" not in MODEL.replace("func keepKey(_ form: NavidromeKeyForm, client: DeadwaxClient?)", "")
     assert ".onDisappear { forget() }" in sheet() and "if over { forget() }" in sheet() and "if shown { forget() }" in sheet()
     assert "form = NavidromeKeyForm()" in swift_like(sheet(), "forget")
     form = swift_struct("NavidromeKeyForm")
@@ -137,11 +154,25 @@ def test_the_covers_of_a_picture_changed_here_draw_again():
     assert "images.removeObject(forKey: key as NSString)" in changed
     assert "URLSessionTransport.coverCache?.removeCachedResponse(for: request)" in changed
     assert "client.coverRequest(coverID: id, size: size)" in changed
-    # seeded from the bytes sent (a set's: a remove has none), at every size, under the new id, before the rev moves
-    seed = changed[changed.index("if let picture, let id = ids.last {"):changed.index("CoverRevs.shared.changed")]
-    assert "CGImageSourceCreateWithData(picture as CFData, nil)" in seed
-    assert "CoverSize.steps.map { ($0, Self.thumbnail(source, size: $0)) }" in seed
-    assert "images.setObject(image, forKey: Self.key(client, id, size) as NSString, cost: Self.cost(image))" in seed
+    # seeded from the bytes sent (a set's: a remove has none), at every size, drawn first; then, nothing awaited, the
+    # old keys let go, the rev moved and the drawing put under the new id's key - so no fetch lands between
+    order = [changed.index(step) for step in (
+        "CGImageSourceCreateWithData(picture as CFData, nil)", "CoverSize.steps.map { ($0, Self.thumbnail(source, size: $0)) }",
+        "for id in ids {", "CoverRevs.shared.changed(ids, rev: rev)",
+        "images.setObject(image, forKey: Self.key(client, ids[ids.count - 1], size) as NSString, cost: Self.cost(image))")]
+    assert order == sorted(order)
+    assert "await" not in _code(changed[changed.index("for id in ids {"):])
+    # (the review's 1) the rev in the cache's own key too - a fetch from before the change lands where none looks -
+    # and a cover asked for with one is never kept on the disk (Core's coverAsked: PlaylistPictureTests)
+    key = block(COVERS, COVERS.index("{", COVERS.index("private static func key(_ client: DeadwaxClient")))
+    assert 'let rev = CoverRevs.shared.rev(for: id)' in key
+    assert 'return "\\(client.server.key)|\\(id)|\\(size)" + (rev.isEmpty ? "" : "|\\(rev)")' in key
+    load = COVERS[COVERS.index("private func load(client: DeadwaxClient, id: String, size: Int, againAfter"):
+                  COVERS.index("func changed(client: DeadwaxClient")]
+    assert "client.cover(coverID:" not in load
+    assert "let request = client.coverRequest(coverID: id, size: size)" in load
+    assert "data = try await client.answer(PlaylistPicture.coverAsked(request, rev: CoverRevs.shared.rev(for: id))).body" \
+        in load
     # and before any list hears of the new cover id: the covers first, then the page, the list and a download
     took = swift_like(MODEL, "took")
     assert took.index("await CoverCache.shared.changed(") < took.index("playlists.pictured(route.id, now: saved)")
@@ -151,3 +182,33 @@ def test_the_covers_of_a_picture_changed_here_draw_again():
     # and the CoverCache memory key is as it was (test_ios_queue_covers.py)
     assert '"\\(client.server.key)|\\(id)|\\(size)"' in COVERS
     assert APP.joinpath("Playlists", "PlaylistPictureBox.swift").exists()
+
+
+def test_done_runs_cores_order_as_whoever_is_signed_in_now():
+    done = swift_like(MODEL, "done")
+    # (the review's 7) the order is Core's, run here with the page's steps; busy, nothing is sent at all
+    assert done.lstrip().startswith("guard !busy else { return .notSent }")
+    assert "return await PlaylistPicture.done(" in done and "online: online" in done
+    assert "saveRest: { await self.saveRest(playlists, then: true).unsaved }" in done
+    assert "refused: refuse, send: { await self.send($0, client: client, playlists: playlists, restSaved: $1) })" in done
+    assert "var unsaved: Done? { self == .saved ? nil : self }" in MODEL
+    # (the review's 2) a picture made ready once the box can't take it is never chosen
+    assert "guard editing, picture?.takes == true else { return }" in swift_like(MODEL, "choose")
+    # (the review's 4) Done, and the password's Continue, as the one signed in now - not who began Edit
+    assert "self.client = client" in done
+    assert "model.done(playlists: playlists, client: server.client)" in VIEW
+    key = swift_like(MODEL, "keepKey")
+    assert key.lstrip().startswith("guard keyAsk != nil, let client else { return .signedOut }\n        self.client = client")
+    assert "await model.keepKey(form, client: server.client)" in sheet()
+    assert "picture = picture?.keyKept" in key
+
+
+def test_another_person_signing_in_lets_the_last_ones_picture_go():
+    load = swift_like(MODEL, "load")
+    changed = load[load.index("if key != self.key {"):load.index("// a downloaded playlist's answer kept on this phone")]
+    # the question, the password sheet (its Continue then sends nothing: keepKey's guard), what was chosen, what it knew
+    for step in ("flow.reset()", "asked?.cancel()", "keyAsk = nil", "putPictureDown()", "picture = nil"):
+        assert step in changed, step
+    assert "chosen = nil" in swift_like(MODEL, "putPictureDown") and "removing = false" in swift_like(MODEL, "putPictureDown")
+    # and the sheet is the model's keyAsk's: nil, it goes
+    assert ".appSheet(item: $model.keyAsk) { (ask: PlaylistPageModel.KeyAsk) in" in VIEW

@@ -186,8 +186,7 @@ struct PlaylistView<Desk: View>: View {
             .onChange(of: model.editing) { _, editing in
                 navigation.editing(route.id, editing)
             }
-            // (P3b) Edit's Picture box: its pickers, and your password asked before a picture is sent - Continue does
-            // Done again
+            // (P3b) Edit's Picture box: its pickers, and your password - Continue does Done again
             .choosesPicture(model, photos: $photos, files: $files)
             .appSheet(item: $model.keyAsk) { (ask: PlaylistPageModel.KeyAsk) in
                 PlaylistKeySheet(ask: ask, model: model) { done(proxy) }
@@ -668,7 +667,7 @@ struct PlaylistView<Desk: View>: View {
     /// it was refused.
     private func done(_ proxy: ScrollViewProxy) {
         Task { @MainActor in
-            let outcome = await model.done(playlists: playlists)
+            let outcome = await model.done(playlists: playlists, client: server.client)
             switch outcome {
             case .saved:
                 refocus(.toggle)
@@ -690,7 +689,6 @@ struct PlaylistView<Desk: View>: View {
                     Notice.announce(ErrorWords.of(failure, admin: server.access.seesDetail).said)
                 }
             case .pictureRefused:
-                // (scrolled to the box by the page's onChange of `pictureRefusals`)
                 if let line = model.pictureLine { Notice.announce(line) }
             case .notSent:
                 break

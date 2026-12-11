@@ -2005,9 +2005,10 @@ once the page has been brought up to date. In Edit:
 - **Picture** (deadwax 3.0.1 or later, with logins on and a Navidrome sign-in - not `deadwax` - and Navidrome 0.61
   or later): a picture of your own in place of the 2x2 of its albums' covers, kept in Navidrome, so Amperfy and
   every other app shows it too. The box shows the cover as Done would leave it, with **Choose a Picture…** -
-  **Photo Library** or **Choose File…** (Files) - and, while it has a picture of its own or you've chosen one,
-  **Remove Picture**; under them "With none, it shows its albums' covers." Nothing is sent until **Done**, after
-  the rest of Edit. A picture is made ready as [Edit album's](#edit-album) is - a HEIC sent as a JPEG, drawn
+  **Photo Library** or **Choose File…** (Files) - and, while it has a picture of its own, while deadwax can't tell
+  whether it has one, or once you've chosen one, **Remove Picture** (removing a picture it hasn't got is no error);
+  under them "With none, it shows its albums' covers." Nothing is sent until **Done**, after the rest of Edit. A
+  picture is made ready as [Edit album's](#edit-album) is - a HEIC sent as a JPEG, drawn
   upright, **never with a location** - and one still over Navidrome's 10 MB is drawn again at 3,000 pixels on its
   longer side, saying so under the box ("Made smaller to fit Navidrome's 10 MB limit: 2250 × 3000."); one too large
   even then isn't chosen ("That picture is too large - a playlist's picture has to be under 10 MB."). **The first
@@ -2016,9 +2017,13 @@ once the page has been brought up to date. In Edit:
   picture; **Cancel** leaves Edit as it was, the picture still chosen. Saved, the new picture shows at once on this
   phone - the page, Playlists, Add to a playlist - and on another device once it asks for the playlist again. If the
   picture is refused, Edit stays open with why under the box (after "Everything else is saved - not the picture."
-  when a name or the songs changed too), and **Done** sends it again. If Navidrome doesn't answer in time: "Navidrome
-  didn't answer in time, so deadwax can't tell whether your picture was saved. Choose Done to send it again, or
-  Cancel to look." With a Navidrome before 0.61 or a deadwax before 3.0.1 the box says so in place of its buttons.
+  when a name or the songs changed too). A picture refused for itself - too large, empty, not a picture, or one
+  Navidrome couldn't read - is put down: choose another. For any other refusal it stays chosen, and **Done** sends
+  it again. If deadwax can't be reached as you press Done, nothing is sent - it says "Can't connect to deadwax.
+  Check your connection, then try again." - and the picture stays chosen. If Navidrome doesn't answer in time, or the connection drops on the way:
+  "Navidrome didn't answer in time, so deadwax can't tell whether your picture was saved. Choose Done to send it
+  again, or Cancel to look." With a Navidrome before 0.61 or a deadwax before 3.0.1 the box says so in place of its
+  buttons.
 - **Name** (a playlist needs one: "A playlist needs a name.", and Done waits; up to 200 letters),
   **Description** (up to 1,000), and **Shared with everyone**: everyone with an account on this
   Navidrome can find it and play it - in deadwax, Navidrome and their other apps. Only you can change
@@ -11462,10 +11467,11 @@ Picture** brings its albums' covers back). **Not verified anywhere yet.**
 
 - **1117 The first picture, and the password.** (Needs a phone.) **Not done yet.** Before deadwax has asked for your
   password, Edit a playlist with no picture of its own. The box shows its albums' covers, with **Choose a
-  Picture…**, no Remove Picture, and "With none, it shows its albums' covers." Choose a Picture… → **Photo
-  Library**, and pick a photo: it's in the box at once. Done: **Your Password** asks, with "Your Navidrome password,
-  asked once…". Type it and press **Continue**: the sheet goes, Done shows "Saving…", and Edit closes. The picture
-  is now the cover on the page, in Playlists and in Add to a Playlist…, at once and not the old one.
+  Picture…**, **Remove Picture** (deadwax can't tell yet whether it has a picture: removing one it hasn't got is no
+  error), and "With none, it shows its albums' covers." Choose a Picture… → **Photo Library**, and pick a photo:
+  it's in the box at once. Done: **Your Password** asks, with "Your Navidrome password, asked once…". Type it and
+  press **Continue**: the sheet goes, Done shows "Saving…", and Edit closes. The picture is now the cover on the
+  page, in Playlists and in Add to a Playlist…, at once and not the old one.
 - **1118 A wrong password.** (Needs a phone.) **Not done yet.** As 1117, but type a wrong password: "That isn't the
   password you signed in to deadwax with…" appears under the emptied field. **Cancel**: Edit is as it was, with the
   picture still in the box and nothing saved.
@@ -11480,10 +11486,12 @@ Picture** brings its albums' covers back). **Not verified anywhere yet.**
   the Mac, Playlists shows it after **Refresh** ⌘R. Quit and reopen the phone app: it is still the new picture.
 - **1123 A downloaded playlist.** (Both.) **Not done yet.** With a playlist downloaded on the phone, set its picture
   from the Mac. Open Playlists on the phone: the Downloads row shows the new picture.
-- **1124 Too large.** (Needs a phone.) **Not done yet.** Choose a PNG over 10 MB from Files: "That picture is too
-  large - a playlist's picture has to be under 10 MB." appears under the buttons, and nothing is chosen. Also try a
-  48-MP camera photo and note what it says (Q3). A picture over 10 MB that fits once drawn smaller - a large JPEG,
-  say - is chosen with "Made smaller to fit Navidrome's 10 MB limit: 2250 × 3000." (its own size) under the box.
+- **1124 Too large.** (Needs a phone.) **Not done yet.** Choose from Files a PNG over 10 MB that is no more than
+  3,000 pixels on its longer side (look at its size and pixels on the Mac first: a larger one is drawn again at
+  3,000 before anything is said, and may then fit): "That picture is too large - a playlist's picture has to be
+  under 10 MB." appears under the buttons, and nothing is chosen. Also try a 48-MP camera photo and note what it
+  says (Q3). A picture over 10 MB that fits once drawn smaller - a large JPEG, say - is chosen with "Made smaller
+  to fit Navidrome's 10 MB limit: 2250 × 3000." (its own size) under the box.
 - **1125 The Mac's Open panel.** (Mac only.) **Not done yet.** The box is above Name with a 150 cover and "With
   none, it shows its albums' covers." Choose a Picture… opens the Open panel; choose a JPEG, then a HEIC. Escape on
   Your Password is Cancel.

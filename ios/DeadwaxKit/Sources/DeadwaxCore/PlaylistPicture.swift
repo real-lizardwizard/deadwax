@@ -1,11 +1,10 @@
 import Foundation
 
-/// (P3b - notes/ios.md "A playlist's picture (P3b)") A picture of your own on a playlist of yours, kept in Navidrome:
+/// (P3b - notes/ios.md "A playlist's picture, P3b") A picture of your own on a playlist of yours, kept in Navidrome:
 /// deadwax 3.0.1's POST /navidrome/playlists/{id}/picture (the body the picture), .../picture/remove, GET .../picture
 /// (whether it has one, asked as Edit opens) and POST /me/navidrome_key (your password, once, for the key deadwax sets it
-/// with). Pure: what Edit's Picture box offers, what each answer leaves, what an unanswered send turned out to be, and
-/// the words. The picture is made ready as an album's is (OwnPicture.prepare `within: .playlist`: under 10 MB, drawn
-/// again at 3,000 px when over), and sent with Done after the rest of Edit.
+/// with). Pure: what Edit's Picture box offers, what each answer leaves, Done's order, and the words. The picture is
+/// made ready as an album's is (OwnPicture.prepare `within: .playlist`).
 public enum PlaylistPicture {
     /// Whether Edit has the box at all: logins on and a Navidrome sign-in. Logins off, or break-glass, have no Navidrome
     /// account of their own to set it as (the routes' 409 `off` and `break_glass`).
@@ -22,6 +21,11 @@ public enum PlaylistPicture {
         case noAnswer
         /// No picture here this run, said in the buttons' place: Navidrome before 0.61, deadwax before 3.0.1, logins off.
         case unavailable(String)
+
+        /// A picture may be chosen and sent - all but `unavailable`.
+        public var takes: Bool { if case .unavailable = self { false } else { true } }
+        /// Your password kept for the key: sent without asking again.
+        public var keyKept: Known { self == .needsPassword ? .noAnswer : self }
     }
 
     /// A change Done sends.
@@ -44,7 +48,9 @@ public enum PlaylistPicture {
         public init(from decoder: any Decoder) throws {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             has = fields.looseField(Bool.self, .has)
-            unknown = fields.looseField(String.self, .unknown)
+            // one there that isn't a string is no answer too (App Design's), never no key
+            let there = fields.contains(.unknown) && (try? fields.decodeNil(forKey: .unknown)) == false
+            unknown = fields.looseField(String.self, .unknown) ?? (there ? "" : nil)
         }
 
         public func known(seesDetail: Bool) -> Known {
@@ -79,8 +85,8 @@ public enum PlaylistPicture {
         case say(String, kept: Bool)
         /// The box's buttons gone for the run, these words in their place.
         case unavailable(String)
-        /// Unanswered (a 504, nothing back, deadwax's 502 with no idea): can't tell - said, the picture kept for Done to
-        /// send again, and every cover of it asked again (App Design's cut: no ask after it).
+        /// Unanswered (a 504, a timeout or a connection lost on the way, deadwax's 502 with no idea): can't tell - said,
+        /// the picture kept for Done to send again, and every cover of it asked again (App Design's cut: no ask after it).
         case check
         /// It changed, and only the read after it failed (SAVED_UNREAD): the playlist read again.
         case landed
@@ -91,8 +97,13 @@ public enum PlaylistPicture {
     }
 
     public static func failed(_ error: any Error, seesDetail: Bool) -> Failed {
-        // nothing came back: it may have landed
-        guard case .answered(let answer)? = error as? APIFailure else { return .check }
+        guard case .answered(let answer)? = error as? APIFailure else {
+            // nothing came back: it may have landed - unless no connection was made (the review's 3), said as offline
+            if case .offline(let none)? = error as? APIFailure, !none.lost {
+                return .say(ErrorWords.notice("", error, admin: seesDetail), kept: true)
+            }
+            return .check
+        }
         let detail = ErrorWords.trim(answer.detail ?? "")
         switch answer.status {
         case 401:
@@ -130,6 +141,30 @@ public enum PlaylistPicture {
     /// A rev made here, deadwax's `picture_rev`'s shape (16 hex digits), for a change not answered with one.
     public static func madeRev() -> String {
         String(format: "%016llx", UInt64.random(in: .min ... .max))
+    }
+
+    /// (The review's 1) A cover asked for again: never kept on the disk once its picture changed here (`rev`, CoverRevs'),
+    /// as Navidrome may still send its old copy under an id that didn't move.
+    public static func coverAsked(_ request: HTTPRequest, rev: String) -> HTTPRequest {
+        var asked = request
+        asked.mayKeepOnDisk = rev.isEmpty
+        return asked
+    }
+
+    /// Done with a picture chosen as it was pressed (PlaylistPageModel.done, its steps passed in): the question waited on;
+    /// nothing sent (`refused`) once the box can't take it or deadwax can't be reached; your password first where no key
+    /// is kept (`.first`); then the rest when it changed (`saveRest` nil once saved, else Done ends) and the picture.
+    @MainActor
+    public static func done<Outcome>(known: () -> Known, pending: () -> Change?, restChanged: Bool, online: Bool,
+                                     answered: () async -> Void, saveRest: () async -> Outcome?,
+                                     askPassword: () -> Outcome, refused: (String?) -> Outcome,
+                                     send: (Change, Bool) async -> Outcome) async -> Outcome {
+        if known() == .asking { await answered() }
+        guard known().takes, let change = pending() else { return refused(nil) }
+        guard online else { return refused(ErrorWords.said(text: ErrorWords.offline, advice: ErrorWords.offlineAdvice)) }
+        if known() == .needsPassword { return askPassword() }
+        if restChanged, let ended = await saveRest() { return ended }
+        return await send(change, restChanged)
     }
 
     /// What the key route's refusal leaves the password sheet.

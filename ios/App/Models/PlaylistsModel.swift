@@ -190,8 +190,7 @@ final class PlaylistsModel {
         return saved
     }
 
-    /// (P3b) A picture of your own set on a playlist, or taken away: a write as Edit's is. Told (`pictured`) by the page,
-    /// once the covers of it here have been changed - so no list draws the new cover id before that.
+    /// (P3b) A picture of your own set on a playlist, or taken away: a write as Edit's is (`pictured` told after).
     func picture(_ id: String, _ change: PlaylistPicture.Change) async throws -> PlaylistPictureSaved {
         try await write(nil) { (client: DeadwaxClient) -> PlaylistPictureSaved in
             switch change {
@@ -201,8 +200,7 @@ final class PlaylistsModel {
         }
     }
 
-    /// (P3b) A picture changed: as an edit's answer - the list asked again, a downloaded one read again; with no answer
-    /// (deadwax couldn't read it back), the page asks.
+    /// (P3b) A picture changed, once its covers here were: as an edit's answer - with none, the page asks.
     func pictured(_ id: String, now: PlaylistWithSongs?) {
         changed(id, now: now)
         if let now { wrote(id, .edited(now, removed: [])) }
@@ -289,8 +287,7 @@ final class PlaylistPageModel {
     /// (slice 3) Told each answer deadwax gave this page - nil for its 404 - so a downloaded playlist keeps in step.
     @ObservationIgnored var heard: (PlaylistWithSongs?) -> Void = { _ in }
 
-    // (P3b) Edit's Picture box - PlaylistPicture's rules
-    /// What the box knows as Edit opened (GET .../picture), or since - nil: no box (logins off, break-glass).
+    /// (P3b) What the box knows as Edit opened (GET .../picture), or since - nil: no box (logins off, break-glass).
     private(set) var picture: PlaylistPicture.Known?
     /// A picture chosen, made ready: sent with Done, after the rest.
     private(set) var chosen: OwnPicture.Ready?
@@ -300,7 +297,7 @@ final class PlaylistPageModel {
     private(set) var pictureLine: String?
     /// A picture chosen being read and made ready.
     private(set) var preparing = false
-    /// The picture's part of Done is out: its ask waited on, the send, the check after one unanswered.
+    /// The picture's part of Done is out: its question waited on, and the send.
     private(set) var sendingPicture = false
     /// Your password asked for (the sheet): before the first picture, or again after a 409.
     var keyAsk: KeyAsk?
@@ -344,12 +341,8 @@ final class PlaylistPageModel {
     var changed: Bool { flow.changed || pending != nil }
     /// (P3b) What Done sends of the picture.
     var pending: PlaylistPicture.Change? { chosen.map { .set($0.bytes, $0.kind) } ?? (removing ? .remove : nil) }
-    /// Choose a Picture… and the Mac's drop take a picture now.
-    var canChoose: Bool {
-        guard editing, !busy, let picture else { return false }
-        if case .unavailable = picture { return false }
-        return true
-    }
+    /// Choose a Picture… takes a picture now.
+    var canChoose: Bool { editing && !busy && picture?.takes == true }
     var needsName: Bool { flow.needsName }
     var editFailure: (any Error)? { flow.failure }
     var deleteFailure: (any Error)? { flow.deleteFailure }
@@ -373,6 +366,11 @@ final class PlaylistPageModel {
             answer = nil
             failure = nil
             flow.reset()
+            // (P3b, the review's 4) and the last person's picture: its question, its password asked, what was chosen
+            asked?.cancel()
+            keyAsk = nil
+            putPictureDown()
+            picture = nil
         }
         // a downloaded playlist's answer kept on this phone first (slice 3): the keeper's reads keep it the newest
         if answer == nil, let kept = stored(route.id) ?? playlists.kept(route.id) { answer = kept }
@@ -484,29 +482,35 @@ final class PlaylistPageModel {
         case notSent
         /// (P3b) The picture not sent, or not known to have been: why, under the box, Edit open (the rest saved).
         case pictureRefused
+        /// Done's outcome but a save: what ends a Done with a picture still to send.
+        var unsaved: Done? { self == .saved ? nil : self }
     }
 
     /// Done: the one body Edit's changes make (with `tried`), sent as the person signed in. Drawn only from deadwax's
-    /// answer. (P3b) With a picture to send: the box's ask waited on, your password asked first where deadwax keeps no
-    /// key (the sheet - its Continue does Done again), the rest sent, and then the picture.
-    func done(playlists: PlaylistsModel) async -> Done {
-        guard pending != nil, let client, !busy, editing else { return await saveRest(playlists, then: false) }
+    /// answer. (P3b) With a picture to send, in PlaylistPicture.done's order - your password's sheet's Continue does Done
+    /// again - as `client`, the one signed in now.
+    func done(playlists: PlaylistsModel, client: DeadwaxClient?) async -> Done {
+        guard !busy else { return .notSent }
+        guard pending != nil, let client, editing else { return await saveRest(playlists, then: false) }
+        self.client = client
         sendingPicture = true
         defer { sendingPicture = false }
         pictureLine = nil
-        await asked?.value
-        guard let change = pending else { return await saveRest(playlists, then: false) }
-        if picture == .needsPassword {
-            keyAsk = KeyAsk(words: PlaylistPicture.Words.keyFirst)
-            return .notSent
-        }
-        var restSaved = false
-        if flow.changed {
-            let rest = await saveRest(playlists, then: true)
-            guard case .saved = rest else { return rest }
-            restSaved = true
-        }
-        return await send(change, client: client, playlists: playlists, restSaved: restSaved)
+        return await PlaylistPicture.done(
+            known: { self.picture ?? .noAnswer }, pending: { self.pending }, restChanged: flow.changed, online: online,
+            answered: { await self.asked?.value }, saveRest: { await self.saveRest(playlists, then: true).unsaved },
+            askPassword: { () -> Done in
+                self.keyAsk = KeyAsk(words: PlaylistPicture.Words.keyFirst)
+                return .notSent
+            },
+            refused: refuse, send: { await self.send($0, client: client, playlists: playlists, restSaved: $1) })
+    }
+
+    /// The picture not sent, or not known to have been: `line` under the box, Edit open, scrolled to.
+    private func refuse(_ line: String?) -> Done {
+        pictureLine = line
+        pictureRefusals += 1
+        return .pictureRefused
     }
 
     /// Edit's changes sent - `then`: a picture follows, so a save leaves Edit open on what was saved.
@@ -552,10 +556,8 @@ final class PlaylistPageModel {
             return .notSent
         } catch {
             let refused = { (why: String?) -> Done in
-                self.pictureLine = why.map { PlaylistPicture.Words.failed($0, restSaved: restSaved) }
-                    ?? (restSaved ? PlaylistPicture.Words.savedRest : nil)
-                self.pictureRefusals += 1
-                return .pictureRefused
+                self.refuse(why.map { PlaylistPicture.Words.failed($0, restSaved: restSaved) }
+                    ?? (restSaved ? PlaylistPicture.Words.savedRest : nil))
             }
             switch PlaylistPicture.failed(error, seesDetail: seesDetail) {
             case .askPassword(let words):
@@ -579,15 +581,12 @@ final class PlaylistPageModel {
                 // can't tell: said as it is (never "not the picture"), and every cover of it asked again
                 await CoverCache.shared.changed(client: client, ids: [before].compactMap { $0 }, picture: nil,
                                                 rev: PlaylistPicture.madeRev())
-                pictureLine = PlaylistPicture.Words.cantTell
-                pictureRefusals += 1
-                return .pictureRefused
+                return refuse(PlaylistPicture.Words.cantTell)
             }
         }
     }
 
-    /// Changed: the covers of it on this device first (the picture sent drawn into them), then the page, the list and a
-    /// download - Edit closed.
+    /// Changed: the covers of it here first (the picture sent drawn in), then the page, the list and a download.
     private func took(_ saved: PlaylistWithSongs?, rev: String, before: String?, client: DeadwaxClient,
                       playlists: PlaylistsModel) async -> Done {
         let ids = [before, saved?.playlist.coverArt].compactMap { $0 }
@@ -613,7 +612,7 @@ final class PlaylistPageModel {
                 return OwnPicture.prepare(data, within: .playlist)
             }.value
             preparing = false
-            guard editing else { return }
+            guard editing, picture?.takes == true else { return }
             switch prepared {
             case .ready(let ready):
                 chosen = ready
@@ -634,10 +633,11 @@ final class PlaylistPageModel {
         if chosen != nil { chosen = nil } else { removing = true }
     }
 
-    /// Your password, for the key (the sheet's Continue): nil once kept - the sheet goes, and Done goes on - else what
-    /// the sheet says. Nothing of it kept here.
-    func keepKey(_ form: NavidromeKeyForm) async -> PlaylistPicture.KeyFailed? {
-        guard let client else { return .signedOut }
+    /// Your password, for the key (the sheet's Continue), as the one signed in now: nil once kept - the sheet goes, Done
+    /// goes on - else what the sheet says; none sent once the sheet was let go (another person). Nothing of it kept here.
+    func keepKey(_ form: NavidromeKeyForm, client: DeadwaxClient?) async -> PlaylistPicture.KeyFailed? {
+        guard keyAsk != nil, let client else { return .signedOut }
+        self.client = client
         do {
             try await client.keepNavidromeKey(form)
         } catch {
@@ -647,7 +647,7 @@ final class PlaylistPageModel {
             return failed
         }
         keyAsk = nil
-        if picture == .needsPassword { picture = .noAnswer }
+        picture = picture?.keyKept
         return nil
     }
 
