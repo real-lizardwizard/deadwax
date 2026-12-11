@@ -1,5 +1,6 @@
 import DeadwaxCore
 import ImageIO
+import Observation
 import SwiftUI
 import UIKit
 
@@ -44,9 +45,10 @@ struct CoverImage: View {
 
     private var step: Int { CoverSize.step(for: Int((size * scale).rounded(.up))) }
 
-    /// The server, the session (by its hash: a sign-in again asks again), the cover and the size.
+    /// The server, the session (by its hash: a sign-in again asks again), the cover and the size - and (P3b) the rev of
+    /// a playlist's picture changed here, so a cover of it on screen draws again from what CoverCache.changed left.
     private var key: String {
-        "\(server.address?.key ?? "")|\(server.client?.session?.hashValue ?? 0)|\(id ?? "")|\(step)"
+        "\(server.address?.key ?? "")|\(server.client?.session?.hashValue ?? 0)|\(id ?? "")|\(step)|\(CoverRevs.shared.rev(for: id))"
     }
 
     var body: some View {
@@ -306,9 +308,39 @@ final class CoverCache {
         return image
     }
 
+    /// (P3b) A playlist's picture changed here (`ids`: its cover id before and after): each size of each let go - from
+    /// memory, a fetch out called off, and the disk - and, for a picture set, the picture sent drawn at each size into
+    /// memory under the new id, so this device shows what it sent whatever Navidrome's own cache serves. Then the rev,
+    /// in every CoverImage's key: a cover of it on screen draws again.
+    func changed(client: DeadwaxClient, ids: [String], picture: Data?, rev: String) async {
+        for id in ids {
+            for size in CoverSize.steps {
+                let key = Self.key(client, id, size), flight = Self.flightKey(key, client)
+                images.removeObject(forKey: key as NSString)
+                loading.removeValue(forKey: flight)?.task.cancel()
+                failedAt[flight] = nil
+                let request = URLSessionTransport.coverKey(client.coverRequest(coverID: id, size: size))
+                URLSessionTransport.coverCache?.removeCachedResponse(for: request)
+            }
+        }
+        if let picture, let id = ids.last {
+            let drawn = await Task.detached(priority: .userInitiated) { () -> [(Int, UIImage?)] in
+                guard let source = CGImageSourceCreateWithData(picture as CFData, nil) else { return [] }
+                return CoverSize.steps.map { ($0, Self.thumbnail(source, size: $0)) }
+            }.value
+            for case (let size, let image?) in drawn {
+                images.setObject(image, forKey: Self.key(client, id, size) as NSString, cost: Self.cost(image))
+            }
+        }
+        CoverRevs.shared.changed(ids, rev: rev)
+    }
+
     /// A kept cover decoded at `size` pixels on its longer side (ImageIO's thumbnail, decoded here, not at its first draw).
     nonisolated static func thumbnail(_ url: URL, size: Int) -> UIImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { thumbnail($0, size: size) }
+    }
+
+    nonisolated static func thumbnail(_ source: CGImageSource, size: Int) -> UIImage? {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                         kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceShouldCacheImmediately: true,
@@ -452,5 +484,21 @@ final class CoverCache {
             loading[flight] = nil
             task.cancel()
         }
+    }
+}
+
+/// (P3b) The rev of each playlist cover id whose picture changed on this device this run (deadwax's `picture_rev`, or one
+/// made here): in every CoverImage's key, so the covers of it draw again. Not kept past the run: CoverCache.changed let
+/// the disk's copies go, so the next launch asks.
+@MainActor
+@Observable
+final class CoverRevs {
+    static let shared = CoverRevs()
+    private var revs: [String: String] = [:]
+
+    func rev(for id: String?) -> String { id.flatMap { revs[$0] } ?? "" }
+
+    func changed(_ ids: [String], rev: String) {
+        for id in ids { revs[id] = rev }
     }
 }

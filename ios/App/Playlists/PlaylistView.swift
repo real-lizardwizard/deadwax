@@ -78,6 +78,9 @@ struct PlaylistView<Desk: View>: View {
     @State private var pull = ShufflePull()
     /// On screen - the page on top of its tab: it pulls only then.
     @State private var shown = false
+    /// (P3b) The Picture box's Photo Library and Files (the Mac's Open panel).
+    @State private var photos = false
+    @State private var files = false
     @AccessibilityFocusState private var focus: EditFocus?
     /// (R1c's review) Which of Edit's fields has the cursor - each field's own `.focused`: the phone draws each on the
     /// look's well (DWWellField), its edge the accent's while it has the cursor. On the Mac nothing reads it.
@@ -98,7 +101,7 @@ struct PlaylistView<Desk: View>: View {
 
     /// The scroll places Done's outcomes go to.
     private enum Place: Hashable {
-        case top, problem
+        case top, problem, picture
     }
 
     /// (R5) The Mac's: the playlist drawn by `desk` (MacPlaylistPage) out of Edit.
@@ -174,8 +177,22 @@ struct PlaylistView<Desk: View>: View {
                     withAnimation { proxy.scrollTo(Place.problem, anchor: .top) }
                 }
             }
+            .onChange(of: model.pictureRefusals) { _, _ in
+                // (P3b) the picture not sent, Edit open: to the box, where it says why
+                Task { @MainActor in
+                    withAnimation { proxy.scrollTo(Place.picture, anchor: .top) }
+                }
+            }
             .onChange(of: model.editing) { _, editing in
                 navigation.editing(route.id, editing)
+            }
+            // (P3b) Edit's Picture box: its pickers, and your password asked before a picture is sent - Continue does
+            // Done again
+            .choosesPicture(model, photos: $photos, files: $files)
+            .appSheet(item: $model.keyAsk) { (ask: PlaylistPageModel.KeyAsk) in
+                PlaylistKeySheet(ask: ask, model: model) { done(proxy) }
+                    .macSheet()
+                    .sizedSheet(MacFrame.Size(width: 420, height: 320))
             }
             // (the Mac app, slice 2) Edit's changes aren't lost by closing the window: ⌘W and the close button are off
             // while Cancel would ask
@@ -458,6 +475,10 @@ struct PlaylistView<Desk: View>: View {
                     ErrorNote(failure)
                         .id(Place.problem)
                 }
+                if model.picture != nil {
+                    PlaylistPictureBox(model: model, photos: $photos, files: $files)
+                        .id(Place.picture)
+                }
                 TextField(PlaylistWords.nameField, text: nameBinding)
                     .textInputAutocapitalization(.sentences)
                     .autocorrectionDisabled()
@@ -610,7 +631,7 @@ struct PlaylistView<Desk: View>: View {
     }
 
     private func beginEdit() {
-        model.beginEdit()
+        model.beginEdit(client: server.client, access: server.access)
         guard model.editing else { return }
         refocus(.toggle)
     }
@@ -668,6 +689,9 @@ struct PlaylistView<Desk: View>: View {
                 if let failure = model.editFailure {
                     Notice.announce(ErrorWords.of(failure, admin: server.access.seesDetail).said)
                 }
+            case .pictureRefused:
+                // (scrolled to the box by the page's onChange of `pictureRefusals`)
+                if let line = model.pictureLine { Notice.announce(line) }
             case .notSent:
                 break
             }

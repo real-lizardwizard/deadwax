@@ -229,6 +229,19 @@ private func listed(_ id: String, changed: String = "c1") -> Playlist {
         #expect(PlaylistDownloads.listed([unreadable], list: [listed("p1")], at: t0).toRead == ["p1"])
     }
 
+    @Test func aPlaylistWhoseCoverIdMovedIsReadAgainThoughChangedStood() {
+        // (P3b) a picture of its own set or taken away moves its cover id - perhaps not `changed`: read again, so its
+        // rows draw the new cover
+        func listed(_ id: String, cover: String?) -> Playlist {
+            Playlist(id: id, name: "Late night", changed: "c1", owner: "james", coverArt: cover, mine: true, editable: true)
+        }
+        var pictured = kept(["s1"])
+        pictured.answer = PlaylistWithSongs(playlist: listed("p1", cover: "pl-p1_aaa"), songs: [song("s1")])
+        #expect(PlaylistDownloads.listed([pictured], list: [listed("p1", cover: "pl-p1_bbb")], at: t0).toRead == ["p1"])
+        #expect(PlaylistDownloads.listed([pictured], list: [listed("p1", cover: nil)], at: t0).toRead == ["p1"])
+        #expect(PlaylistDownloads.listed([pictured], list: [listed("p1", cover: "pl-p1_aaa")], at: t0).toRead.isEmpty)
+    }
+
     @Test func aPlaylistMissingFromTwoListsTenMinutesApartIsLetGo() {
         let other = [listed("other")]
         let first = PlaylistDownloads.listed([kept(["s1"])], list: other, at: t0)

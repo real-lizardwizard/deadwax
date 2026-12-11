@@ -374,6 +374,14 @@ public struct PlaylistEditFlow: Sendable {
         close()
     }
 
+    /// (P3b) Done answered, saved, with a picture still to send: Edit stays open, begun again from the answer - so the
+    /// picture's refusal leaves the rest saved and nothing more for the next Done to send but the picture.
+    public mutating func saved(keeping answer: PlaylistWithSongs) {
+        saved()
+        start = PlaylistEdit.start(songs: answer.songs, playlist: answer.playlist)
+        now = start
+    }
+
     /// Done's answer came for someone else (the person changed): nothing of it kept.
     public mutating func notSent() {
         saving = false

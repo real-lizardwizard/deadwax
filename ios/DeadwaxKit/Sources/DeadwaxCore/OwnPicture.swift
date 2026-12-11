@@ -27,6 +27,19 @@ public enum OwnPicture {
     /// A JPEG drawn again (App Design's).
     public static let quality = 0.92
 
+    /// (P3b) Where a picture goes: the most it may be, its words for one larger, and - a playlist's alone (App Design's)
+    /// - the longer side one over the most is drawn again at, sent if that fits. An album's cover is never made smaller.
+    public struct Limit: Sendable, Equatable {
+        public let most: Int
+        public let tooLarge: String
+        public let side: Int?
+
+        /// 2.1.81's album cover.
+        public static let cover = Limit(most: OwnPicture.mostBytes, tooLarge: OwnPicture.Words.tooLarge, side: nil)
+        /// 3.0.1's playlist picture (src/routes/navidrome.py PICTURE_MAX_BYTES and PICTURE_TOO_LARGE).
+        public static let playlist = Limit(most: 10_000_000 - 1024, tooLarge: PlaylistPicture.Words.tooLarge, side: 3000)
+    }
+
     public static func kind(of bytes: Data) -> Kind? {
         if bytes.starts(with: [0xFF, 0xD8, 0xFF]) { return .jpeg }
         if bytes.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return .png }
@@ -47,11 +60,11 @@ public enum OwnPicture {
     /// A picture drawn again: a PNG stays one (no loss), as does one with see-through parts; anything else a JPEG.
     public static func convertsTo(_ source: Kind?, hasAlpha: Bool) -> Kind { source == .png || hasAlpha ? .png : .jpeg }
 
-    /// The last word before a picture is sent: one deadwax takes, at most `mostBytes` (none made smaller: App Design),
-    /// and carrying no place.
-    public static func sendable(_ bytes: Data) -> Checked {
+    /// The last word before a picture is sent: one deadwax takes, at most `limit.most` (an album's: none made smaller -
+    /// App Design), and carrying no place.
+    public static func sendable(_ bytes: Data, within limit: Limit = .cover) -> Checked {
         guard let kind = kind(of: bytes) else { return .refuse(Words.notAPicture) }
-        if bytes.count > mostBytes { return .refuse(Words.tooLarge) }
+        if bytes.count > limit.most { return .refuse(limit.tooLarge) }
         return facts(bytes).location ? .refuse(Words.locationStayed) : .send(kind)
     }
 

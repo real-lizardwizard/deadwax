@@ -807,6 +807,14 @@ Playlists/PlaylistPicker.swift | PlaylistWords.newPlaylistTitle | table: Playlis
 Playlists/PlaylistPicker.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
 Playlists/PlaylistPicker.swift | adding != nil && adding == asked.no.mode ? PlaylistWords.adding : asked.no.label | table: PlaylistWords.adding
 Playlists/PlaylistPicker.swift | adding != nil && adding == asked.yes.mode ? PlaylistWords.adding : asked.yes.label | table: PlaylistWords.adding
+Playlists/PlaylistPictureBox.swift | (sending ? PlaylistPicture.Words.keyChecking : PlaylistPicture.Words.keyContinue) | table: PlaylistPicture.Words.keyChecking
+Playlists/PlaylistPictureBox.swift | OwnPicture.Words.cancel | table: OwnPicture.Words.cancel
+Playlists/PlaylistPictureBox.swift | OwnPicture.Words.choose | table: OwnPicture.Words.choose
+Playlists/PlaylistPictureBox.swift | OwnPicture.Words.chooseFile | table: OwnPicture.Words.chooseFile
+Playlists/PlaylistPictureBox.swift | OwnPicture.Words.photoLibrary | table: OwnPicture.Words.photoLibrary
+Playlists/PlaylistPictureBox.swift | PlaylistPicture.Words.heading | table: PlaylistPicture.Words.heading
+Playlists/PlaylistPictureBox.swift | PlaylistPicture.Words.keyTitle | table: PlaylistPicture.Words.keyTitle
+Playlists/PlaylistPictureBox.swift | PlaylistPicture.Words.remove | table: PlaylistPicture.Words.remove
 Playlists/PlaylistView.swift | (model.deleting ? PlaylistWords.deleting : PlaylistWords.deletePlaylist) | table: PlaylistWords.deleting
 Playlists/PlaylistView.swift | (model.saving ? PlaylistWords.saving : PlaylistWords.done) | table: PlaylistWords.saving
 Playlists/PlaylistView.swift | PlaylistWords.cancel | table: PlaylistWords.cancel

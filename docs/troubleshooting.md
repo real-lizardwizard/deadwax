@@ -792,7 +792,7 @@ cover *is still shown first*, that's [the section above](#a-replaced-cover-still
 ## A playlist's picture can't be set
 
 deadwax 3.0.1 can give a playlist of yours [a picture of your own](player.md#playlists), kept in
-Navidrome, from the iPhone and Mac apps (their button for it comes in a later build of each). When it
+Navidrome, from the iPhone and Mac apps (the Picture box at the top of a playlist's Edit). When it
 can't, it says why, and nothing changes. deadwax's own words for each, which an app may put its own way:
 
 - *Type your password once more, and deadwax can change this playlist's picture.* Navidrome wants a key
@@ -809,8 +809,9 @@ can't, it says why, and nothing changes. deadwax's own words for each, which an 
 - *Navidrome is set to let only its admins change pictures.* Navidrome's `EnableArtworkUpload` is off.
   Whoever runs Navidrome: turn it on (it is on unless someone turned it off), or a Navidrome admin
   sets the picture.
-- *That picture is too large - a playlist's picture has to be under 10 MB.* Export it smaller, or as a
-  JPEG rather than a PNG. *Navidrome says that picture is too large for it* is Navidrome's own limit,
+- *That picture is too large - a playlist's picture has to be under 10 MB.* The apps draw a larger one again
+  at 3,000 pixels on its longer side themselves ("Made smaller to fit Navidrome's 10 MB limit"), so this is
+  one too large even then - a PNG full of fine detail, say: export it smaller, or as a JPEG rather than a PNG. *Navidrome says that picture is too large for it* is Navidrome's own limit,
   set lower than its usual 10 MB (`MaxImageUploadSize`), or a reverse proxy in front of Navidrome
   taking less.
 - *That isn't a JPEG, a PNG, a WebP or a GIF, the four kinds of picture a playlist takes.* deadwax

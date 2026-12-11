@@ -182,8 +182,11 @@ public enum PlaylistDownloads {
                 out.kept.append(smartAlready ? noLongerMissing(entry) : frozen(entry, as: listed, at: at))
             } else if let listed = byID[entry.id] {
                 entry.missingSince = nil
-                // (an answer that couldn't be read has no `changed`: it is read too)
-                if listed.changed != entry.answer?.playlist.changed { out.toRead.append(entry.id) }
+                // (an answer that couldn't be read has no `changed`: it is read too) - (P3b) nor its cover id, which a
+                // picture of its own changes, whether or not `changed` moves with it
+                if listed.changed != entry.answer?.playlist.changed || listed.coverArt != entry.answer?.playlist.coverArt {
+                    out.toRead.append(entry.id)
+                }
                 out.kept.append(entry)
             } else if list.isEmpty {
                 out.toRead.append(entry.id)

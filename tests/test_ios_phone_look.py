@@ -1455,6 +1455,8 @@ TEXT_INPUTS = {
     "Manage/ServerSettingsGroupScreen.swift": [WELL, WELL],
     # (R18) New playlist's name on the look's well (NewPlaylistFields: the picker's, and the Playlists pages' sheet)
     "Playlists/PlaylistPicker.swift": [WELL],
+    # (P3b) Your Password, a playlist's picture's: People's field (PeopleField - FieldLook on the phone)
+    "Playlists/PlaylistPictureBox.swift": [OWN],
     # (R1c's review) Edit's name and description: a plain List's rows draw no box, so the look's wells
     "Playlists/PlaylistView.swift": [WELL, WELL],
     # (R9) the sign-in's one screen: where deadwax is, then who you are; This phone's address - FieldLook, each
@@ -1821,10 +1823,13 @@ ARTIST_FIND_PAGES = {"Artist/ArtistFindParts.swift"}
 #? buttons and colours, the phone's type and the Mac's through the look's roles (tests/test_ios_own_picture.py holds
 #? what it draws)
 P3A_PAGES = {"Edit/OwnPictureSheet.swift"}
+#? (a playlist's picture, P3b - iPlaylistEdit) Edit's Picture box and Your Password, both devices': the look's buttons and
+#? colours, the phone's type and the Mac's through the look's roles (tests/test_ios_playlist_picture.py holds the rest)
+P3B_PAGES = {"Playlists/PlaylistPictureBox.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
           | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES | RANDOM_PULL_PAGES | ARTIST_FIND_PAGES
-          | P3A_PAGES)
+          | P3A_PAGES | P3B_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",

@@ -13,11 +13,13 @@ extension OwnPicture {
         public let kind: Kind
         public let width: Int
         public let height: Int
+        /// (P3b) Drawn again smaller to fit its limit (a playlist's): said under the box, with its size.
+        public var smaller = false
     }
 
     public enum Prepared: Sendable, Equatable { case ready(Ready), refused(String) }
 
-    public static func prepare(_ input: Data) -> Prepared {
+    public static func prepare(_ input: Data, within limit: Limit = .cover) -> Prepared {
         guard let source = CGImageSourceCreateWithData(input as CFData, nil), CGImageSourceGetCount(source) > 0 else {
             return .refused(Words.unreadable)
         }
@@ -28,7 +30,13 @@ extension OwnPicture {
         guard let bytes = bytes ?? drawn(source, from: kind(of: input)), let size = pixelSize(bytes) else {
             return .refused(Words.unreadable)
         }
-        switch sendable(bytes) {
+        // (P3b) over a playlist's most at its full size: drawn again at the limit's side, sent if that passes the last word
+        if bytes.count > limit.most, let side = limit.side, max(size.width, size.height) > side,
+           let made = drawn(source, from: kind(of: input), side: side), let small = pixelSize(made),
+           case .send(let kind) = sendable(made, within: limit) {
+            return .ready(Ready(bytes: made, kind: kind, width: small.width, height: small.height, smaller: true))
+        }
+        switch sendable(bytes, within: limit) {
         case .refuse(let words): return .refused(words)
         case .send(let kind): return .ready(Ready(bytes: bytes, kind: kind, width: size.width, height: size.height))
         }
@@ -56,10 +64,12 @@ extension OwnPicture {
         return CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, nil) ? out as Data : nil
     }
 
-    /// Drawn again, whole and upright, in its own colours, with none of its metadata (`convertsTo` says as what).
-    static func drawn(_ source: CGImageSource, from input: Kind?) -> Data? {
+    /// Drawn again, whole and upright, in its own colours, with none of its metadata (`convertsTo` says as what) - at
+    /// its own size, or `side` on its longer side when that is smaller.
+    static func drawn(_ source: CGImageSource, from input: Kind?, side most: Int? = nil) -> Data? {
         let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
-        let side = max(props[kCGImagePropertyPixelWidth] as? Int ?? 0, props[kCGImagePropertyPixelHeight] as? Int ?? 0)
+        let full = max(props[kCGImagePropertyPixelWidth] as? Int ?? 0, props[kCGImagePropertyPixelHeight] as? Int ?? 0)
+        let side = min(full, most ?? full)
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: side,

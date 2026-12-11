@@ -84,7 +84,10 @@ def test_no_location_leaves_the_device():
     made = {path.name for path in CORE.parent.rglob("*.swift") if re.search(r"\bReady\(", code(path))}
     assert made == {"OwnPicturePreparing.swift"}
     preparing = code(PREPARING)
-    assert "switch sendable(bytes) {" in preparing
+    # (P3b) a playlist's limit: the bytes as they are, or one drawn again smaller - each passed by `sendable` first
+    assert "switch sendable(bytes, within: limit) {" in preparing
+    assert "case .send(let kind) = sendable(made, within: limit) {\n            return .ready(Ready(bytes: made, kind: kind, " \
+        "width: small.width, height: small.height, smaller: true))" in preparing
     assert "case .send(let kind): return .ready(Ready(bytes: bytes, kind: kind, width: size.width, height: size.height))" \
         in preparing
     assert "public init" not in body(preparing, "public struct Ready")

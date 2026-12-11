@@ -113,7 +113,8 @@ def shapes(text: str) -> list[str]:
 #? where a cover drawn elsewhere is given its corner: each expression (a regex ending where it ends, or at the bracket
 #? that opens it), whose modifiers are the cover's - the Mac's album rows on an artist page, Release's two covers, a
 #? top song's cover (its blank note's too), Artwork's empty face, a song file's embedded picture, the playlist picker's
-#? New playlist… square, a playlist's own cover - and (P3a) a picture of your own beside the cover now, in its question
+#? New playlist… square, a playlist's own cover - and (P3a) a picture of your own beside the cover now, in its question,
+#? and (P3b) one chosen for a playlist, in Edit's Picture box
 COVER_FRAMES = [
     ("Mac/Artist/MacArtistPage.swift", r"HStack\(spacing: 8\) \{\s*cover\(row\)"),
     ("Mac/Edit/MacReleaseTab.swift", r"\bpicture\(\)"),
@@ -123,6 +124,7 @@ COVER_FRAMES = [
     ("Playlists/PlaylistPicker.swift", r"ZStack \{(?=\s*Palette\.coverEmpty\s*Image\(systemName: symbol\))"),
     ("Playlists/PlaylistsScreen.swift", r"struct PlaylistCover: View \{.*?Group \{"),
     ("Edit/OwnPictureSheet.swift", r"ZStack \{(?=\s*Rectangle\(\)\.fill\(Palette\.coverEmpty\)\s*if let mine)"),
+    ("Playlists/PlaylistPictureBox.swift", r"ZStack \{(?=\s*Rectangle\(\)\.fill\(Palette\.coverEmpty\)\s*if let mine)"),
     # (U6b) the Mac's selected Grid tile: its cover's edge lit, laid over the cover from outside LibraryTile
     ("Mac/Components/MacPointer.swift",
      r"Color\.clear(?=\s*\.overlay\(DWCorners\.coverShape\.strokeBorder\(DWPalette\.selbd)"),

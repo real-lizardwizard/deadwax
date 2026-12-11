@@ -407,6 +407,11 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | PinWords.pinned | Pinned | Pinned |
 | PinWords.unpin | Unpin | Unpin |
 | PlaylistDownloadWords.place | Downloaded playlists | Downloaded Playlists |
+| PlaylistPicture.Words.heading | Picture | Picture |
+| PlaylistPicture.Words.keyChecking | Checking… | Checking… |
+| PlaylistPicture.Words.keyContinue | Continue | Continue |
+| PlaylistPicture.Words.keyTitle | Your password | Your Password |
+| PlaylistPicture.Words.remove | Remove picture | Remove Picture |
 | PlaylistWords.addToAPlaylist | Add to a playlist | Add to a Playlist |
 | PlaylistWords.addToAPlaylistRow | Add to a playlist… | Add to a Playlist… |
 | PlaylistWords.adding | Adding… | Adding… |

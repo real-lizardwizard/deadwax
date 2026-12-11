@@ -250,6 +250,21 @@ struct PlaylistFlowTests {
         #expect(savedAfter.fresh && savedAfter.canBegin(editable: true, online: true))
     }
 
+    @Test func aSaveWithAPictureToFollowLeavesEditOpenOnWhatWasSaved() throws {
+        // (P3b) the rest saved, the picture still to send: Edit stays open, begun again from the answer - nothing more
+        // for the next Done but the picture, and Cancel asks nothing of the songs
+        var flow = Self.editing()
+        flow.remove(at: 1)
+        flow.now?.name = "Later"
+        _ = try #require(Self.sent(flow.done()))
+        let saved = PlaylistWithSongs(playlist: Playlist(id: "pl1", name: "Later", mine: true, editable: true),
+                                      songs: [Self.songs[0], Self.songs[2]])
+        flow.saved(keeping: saved)
+        #expect(flow.editing && !flow.saving && !flow.busy && flow.fresh && !flow.changed)
+        #expect(flow.now?.name == "Later" && flow.now?.rows.map(\.id) == ["e1", "e3"] && flow.start == flow.now)
+        #expect(flow.done() == .unchanged(askAgain: false) && !flow.editing, "nothing more to send: Done closes")
+    }
+
     @Test func aRefusedDoneLeavesEditOpenAndSendsWhatItTriedNext() throws {
         var flow = Self.editing()
         flow.remove(at: 1)

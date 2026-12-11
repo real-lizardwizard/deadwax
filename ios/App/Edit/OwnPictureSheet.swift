@@ -18,16 +18,37 @@ struct OwnPictureAsk: Identifiable {
     let replaces: Bool
 }
 
+/// (P3b) What a picture chosen is handed to - its bytes read, and made ready - the album's Artwork, a playlist's Edit.
+@MainActor
+protocol ChoosesPicture: AnyObject {
+    @discardableResult
+    func choose(failed: String, _ read: @escaping @Sendable () async -> Data?) -> Bool
+}
+
+extension EditAlbumModel: ChoosesPicture {}
+
 extension View {
     /// Photo Library while `photos` is up, Files (the Open panel) while `files` is, and the question while the model
     /// holds one.
     func choosesOwnPicture(_ model: EditAlbumModel, photos: Binding<Bool>, files: Binding<Bool>) -> some View {
+        choosesPicture(model, photos: photos, files: files)
+            .appSheet(item: Binding(get: { model.ownPicture }, set: { (now: OwnPictureAsk?) -> Void in
+                if now == nil { model.putPictureDown() }
+            })) { (asked: OwnPictureAsk) in
+                OwnPictureQuestion(model: model, asked: asked)
+                    .macSheet()
+                    .sizedSheet(MacFrame.Size(width: 520, height: 470))
+            }
+    }
+
+    /// (P3b) Photo Library and Files for any chooser - with no question of its own (a playlist's Edit is its own).
+    func choosesPicture(_ model: any ChoosesPicture, photos: Binding<Bool>, files: Binding<Bool>) -> some View {
         modifier(OwnPictureChoosing(model: model, photos: photos, files: files))
     }
 }
 
 private struct OwnPictureChoosing: ViewModifier {
-    let model: EditAlbumModel
+    let model: any ChoosesPicture
     @Binding var photos: Bool
     @Binding var files: Bool
     @State private var item: PhotosPickerItem?
@@ -48,13 +69,6 @@ private struct OwnPictureChoosing: ViewModifier {
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                     return try? Data(contentsOf: url)
                 }
-            }
-            .appSheet(item: Binding(get: { model.ownPicture }, set: { (now: OwnPictureAsk?) -> Void in
-                if now == nil { model.putPictureDown() }
-            })) { (asked: OwnPictureAsk) in
-                OwnPictureQuestion(model: model, asked: asked)
-                    .macSheet()
-                    .sizedSheet(MacFrame.Size(width: 520, height: 470))
             }
     }
 }

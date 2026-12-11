@@ -179,11 +179,12 @@ location; with a deadwax before 2.1.81 it says the server needs 2.1.81.
 [The library's guide](library.md#a-picture-of-your-own) says what the server takes and what it does. Nothing changes
 for the web app, which doesn't offer it.
 
-deadwax 3.0.1 adds the routes the apps will set **a playlist's picture** with: a JPEG, a PNG, a WebP or a GIF
+deadwax 3.0.1 adds the routes the apps set **a playlist's picture** with: a JPEG, a PNG, a WebP or a GIF
 under 10 MB on a playlist of yours, kept in Navidrome (0.61 or later) so every app that shows the playlist shows
-it, and taken away again. It needs logins on, and may ask for your password once. The server takes one from
-3.0.1; the apps' button comes in a later build of each. [The player's guide](player.md#playlists) says what it
-takes. Nothing changes for the web app, which doesn't offer it.
+it, and taken away again. It needs logins on, and may ask for your password once. The apps' button for it is the
+**Picture** box at the top of a playlist's **Edit** ([Edit and Delete](#edit-and-delete)), on the iPhone and the
+Mac; with a deadwax before 3.0.1 the box says the server needs 3.0.1. [The player's guide](player.md#playlists)
+says what the server takes. Nothing changes for the web app, which doesn't offer it.
 
 <a id="the-words-in-title-case"></a>**The words, in title case.** Both apps, the iPhone's and the Mac's, write their
 headings, buttons and menu items in title case, as Apple's own apps do: **Add to My Library**, **Go to Album**,
@@ -536,7 +537,8 @@ menus and keys, and these differences.
   the songs, their length and the size.
   **A playlist's page** is drawn the same way: the toolbar (Play, Shuffle, Add to Queue, Add to a playlist…, Download,
   Edit - dimmed for one you can't change), the mosaic, the name, whose it is and when it changed, its songs and length,
-  then the songs in columns - **#**, **Title**, **Album** and **Length**. Its **Edit** is the phone's form, as before.
+  then the songs in columns - **#**, **Title**, **Album** and **Length**. Its **Edit** is the phone's form, as before,
+  its Picture box's cover larger and its **Choose a Picture…** the Open panel.
   There's no Play Next or Play Last (the queue's one item is Add to Queue, as on the phone and in the right-click), and
   no list of the album's other pressings.
   **An artist's page** is the Mac's own too: a toolbar of **Play**, **Shuffle** and - once their albums on MusicBrainz
@@ -2000,6 +2002,23 @@ waiting. If it couldn't be added, it says why over your playlists.
 one from a file, or one of more than 2,000 songs - the page says why instead - and it can be tapped
 once the page has been brought up to date. In Edit:
 
+- **Picture** (deadwax 3.0.1 or later, with logins on and a Navidrome sign-in - not `deadwax` - and Navidrome 0.61
+  or later): a picture of your own in place of the 2x2 of its albums' covers, kept in Navidrome, so Amperfy and
+  every other app shows it too. The box shows the cover as Done would leave it, with **Choose a Picture…** -
+  **Photo Library** or **Choose File…** (Files) - and, while it has a picture of its own or you've chosen one,
+  **Remove Picture**; under them "With none, it shows its albums' covers." Nothing is sent until **Done**, after
+  the rest of Edit. A picture is made ready as [Edit album's](#edit-album) is - a HEIC sent as a JPEG, drawn
+  upright, **never with a location** - and one still over Navidrome's 10 MB is drawn again at 3,000 pixels on its
+  longer side, saying so under the box ("Made smaller to fit Navidrome's 10 MB limit: 2250 × 3000."); one too large
+  even then isn't chosen ("That picture is too large - a playlist's picture has to be under 10 MB."). **The first
+  time**, Done may ask for **Your Password** - the one you sign in to deadwax with, for the key deadwax changes it
+  with in Navidrome ([why](player.md#playlists)); it's never kept on the phone. **Continue** sends it, and then the
+  picture; **Cancel** leaves Edit as it was, the picture still chosen. Saved, the new picture shows at once on this
+  phone - the page, Playlists, Add to a playlist - and on another device once it asks for the playlist again. If the
+  picture is refused, Edit stays open with why under the box (after "Everything else is saved - not the picture."
+  when a name or the songs changed too), and **Done** sends it again. If Navidrome doesn't answer in time: "Navidrome
+  didn't answer in time, so deadwax can't tell whether your picture was saved. Choose Done to send it again, or
+  Cancel to look." With a Navidrome before 0.61 or a deadwax before 3.0.1 the box says so in place of its buttons.
 - **Name** (a playlist needs one: "A playlist needs a name.", and Done waits; up to 200 letters),
   **Description** (up to 1,000), and **Shared with everyone**: everyone with an account on this
   Navidrome can find it and play it - in deadwax, Navidrome and their other apps. Only you can change
@@ -11434,6 +11453,51 @@ beside the album). **Not verified anywhere yet.**
   Edit albums, there's no Edit Album to reach Artwork from. With VoiceOver on, Choose a Picture… is read as a button
   on both (on the phone, then Photo Library and Choose File…), the two pictures in the question aren't read, and a
   save is read out as "Saved your picture as cover.jpg." (or the line about the picture left in the folder).
+
+#### A playlist's picture (1117-1130)
+
+Edit on a playlist of yours, on both: the **Picture** box at its top. App 0.13; deadwax 3.0.1 or later, logins on,
+Navidrome 0.61 or later. Each changes a real playlist's picture in Navidrome, so use one you can put back (**Remove
+Picture** brings its albums' covers back). **Not verified anywhere yet.**
+
+- **1117 The first picture, and the password.** (Needs a phone.) **Not done yet.** Before deadwax has asked for your
+  password, Edit a playlist with no picture of its own. The box shows its albums' covers, with **Choose a
+  Picture…**, no Remove Picture, and "With none, it shows its albums' covers." Choose a Picture… → **Photo
+  Library**, and pick a photo: it's in the box at once. Done: **Your Password** asks, with "Your Navidrome password,
+  asked once…". Type it and press **Continue**: the sheet goes, Done shows "Saving…", and Edit closes. The picture
+  is now the cover on the page, in Playlists and in Add to a Playlist…, at once and not the old one.
+- **1118 A wrong password.** (Needs a phone.) **Not done yet.** As 1117, but type a wrong password: "That isn't the
+  password you signed in to deadwax with…" appears under the emptied field. **Cancel**: Edit is as it was, with the
+  picture still in the box and nothing saved.
+- **1119 No password the second time.** (Needs a phone.) **Not done yet.** Edit again: Remove Picture shows now.
+  Choose File… → a PNG, then Done: it saves with nothing asked.
+- **1120 Name and picture together; Cancel.** (Needs a phone.) **Not done yet.** Change the name and choose a
+  picture, then Done: both are saved. Choose another picture, then Cancel: it asks to discard, and the cover is
+  unchanged.
+- **1121 Remove Picture.** (A phone, then the Mac.) **Not done yet.** Remove Picture: the box shows the empty
+  square, and nothing changes until Done. After Done, its albums' covers are back everywhere.
+- **1122 Another device, and a relaunch.** (A phone and the Mac.) **Not done yet.** Set a picture on the phone. On
+  the Mac, Playlists shows it after **Refresh** ⌘R. Quit and reopen the phone app: it is still the new picture.
+- **1123 A downloaded playlist.** (Both.) **Not done yet.** With a playlist downloaded on the phone, set its picture
+  from the Mac. Open Playlists on the phone: the Downloads row shows the new picture.
+- **1124 Too large.** (Needs a phone.) **Not done yet.** Choose a PNG over 10 MB from Files: "That picture is too
+  large - a playlist's picture has to be under 10 MB." appears under the buttons, and nothing is chosen. Also try a
+  48-MP camera photo and note what it says (Q3). A picture over 10 MB that fits once drawn smaller - a large JPEG,
+  say - is chosen with "Made smaller to fit Navidrome's 10 MB limit: 2250 × 3000." (its own size) under the box.
+- **1125 The Mac's Open panel.** (Mac only.) **Not done yet.** The box is above Name with a 150 cover and "With
+  none, it shows its albums' covers." Choose a Picture… opens the Open panel; choose a JPEG, then a HEIC. Escape on
+  Your Password is Cancel.
+- **1126 No drop on the Mac yet.** (Mac only.) **Not done yet.** Drag a picture from Finder over the box's cover:
+  nothing is chosen and nothing lights - the drop is a later build's. Choose a Picture… is the way.
+- **1127 Uploads off in Navidrome.** (Needs a phone.) **Not done yet.** As someone who isn't a Navidrome admin, with
+  EnableArtworkUpload off: change the name and choose a picture, then Done. "Everything else is saved - not the
+  picture. Navidrome is set to let only its admins change pictures." appears, and Edit stays open.
+- **1128 Logins off, and break-glass.** (A phone.) **Not done yet.** With logins off, or signed in as `deadwax`:
+  Edit has no Picture box.
+- **1129 An older deadwax.** (A phone.) **Not done yet.** Against a deadwax before 3.0.1, the box says "Pictures for
+  playlists need deadwax 3.0.1 or later on the server." (as an admin), with no buttons.
+- **1130 VoiceOver.** (A phone, then the Mac.) **Not done yet.** Choose a Picture… and Remove Picture are read as
+  buttons, the box's picture isn't read, the password is read as a secure field, and Continue as a button.
 
 ## What it can't do yet
 

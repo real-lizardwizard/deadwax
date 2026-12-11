@@ -106,6 +106,11 @@ public enum Routes {
     public static let addToPlaylist = Endpoint(method: "POST", path: "/deadwax/navidrome/playlists/{playlist_id}/add", query: [])
     public static let editPlaylist = Endpoint(method: "POST", path: "/deadwax/navidrome/playlists/{playlist_id}/edit", query: [])
     public static let deletePlaylist = Endpoint(method: "POST", path: "/deadwax/navidrome/playlists/{playlist_id}/delete", query: [])
+    // (P3b) a playlist's picture of your own (3.0.1): whether it has one, asked as Edit opens; set (the body the picture)
+    // and taken away, each answering the playlist with `has_picture` and `picture_rev`
+    public static let playlistPicture = Endpoint(method: "GET", path: "/deadwax/navidrome/playlists/{playlist_id}/picture", query: [])
+    public static let setPlaylistPicture = Endpoint(method: "POST", path: "/deadwax/navidrome/playlists/{playlist_id}/picture", query: [])
+    public static let removePlaylistPicture = Endpoint(method: "POST", path: "/deadwax/navidrome/playlists/{playlist_id}/picture/remove", query: [])
     // slice 3b's (phase4-library.md 2.8): the Library's Shuffle of your whole library - a new order of every song of a
     // scope with its first page (`ShuffleStart`; `playing` the order the last tap played, for deadwax to claim; `claim`
     // the feed's fresh order, played at once), and a page of an order from `offset` (`ShufflePage`; a 404 once deadwax
@@ -255,6 +260,8 @@ public enum Routes {
     // Change password (Phase 8, slice 10 - notes/ios.md "Change password on the phone"): a user's route, for anyone
     // signed in through their own Navidrome account. Its answer's cookie is this phone's new sign-in
     public static let ownPassword = Endpoint(method: "POST", path: "/deadwax/me/password", query: [])
+    // (P3b) your password once more, for the key deadwax keeps to set playlist pictures as you (3.0.1)
+    public static let navidromeKey = Endpoint(method: "POST", path: "/deadwax/me/navidrome_key", query: [])
     // People (Phase 8, slice 11 - notes/ios.md "People on the phone"): People's state and Navidrome's accounts, its
     // unlock and lock, and its six writes - all People's (only Navidrome's admins hold it). A write is answered after
     // Navidrome has been asked, as the unlocked admin; a refusal of kind "locked" means the unlock ran out
@@ -289,6 +296,7 @@ public enum Routes {
         scrub, discArt,
         history, recordHistory,
         playlists, playlist, createPlaylist, addToPlaylist, editPlaylist, deletePlaylist,
+        playlistPicture, setPlaylistPicture, removePlaylistPicture,
         shuffle, shufflePage,
         artists, artist,
         libraryOwned,
@@ -312,7 +320,7 @@ public enum Routes {
         rescan, held, heldAdd, heldDismiss,
         serverSettings, saveServerSettings, savedAnswers, clearSavedAnswers, pingMusicBrainz, pingSlskd,
         recentLog, logStream,
-        ownPassword,
+        ownPassword, navidromeKey,
         people, unlockPeople, lockPeople, createPerson, resetPassword, setAdmin, removePerson, forgetPerson,
         savePermissions,
     ]
@@ -418,8 +426,12 @@ public enum Routes {
     /// bound on the server - so both are given the facts' 120, and nothing waits for them: the block is the page's
     /// foot - tests/test_ios_contract.py holds them there. A song's credits (C2): Navidrome's getSong and getAlbum, then
     /// MusicBrainz waited for 8 s at most (CREDITS_DEADLINE_S) before the answer is `unavailable` - so 20, and nothing
-    /// of Info waits for it - tests/test_ios_credits_contract.py holds it past the deadline.
-    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240]
+    /// of Info waits for it - tests/test_ios_credits_contract.py holds it past the deadline. A playlist's picture (P3b):
+    /// whether it has one, a Subsonic read and one native read (10 s, its connection and its read), so 30; a set or a
+    /// remove, the picture's upload, then the playlist's lock, a read, the native write's 30 and 30, and a read - 120, as
+    /// an album's picture is; the key, a sign-in's throttle, a native login and four store calls - 120
+    /// (tests/test_ios_playlist_picture.py holds each to the server's numbers).
+    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
 }
 
 /// The Cover Art Archive's thumbnail sizes the app asks deadwax's relay for (`Routes.archiveCover`'s `size`, which takes

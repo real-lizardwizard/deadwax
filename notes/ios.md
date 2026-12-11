@@ -40226,3 +40226,181 @@ sent byte for byte; and the JPEG trailer's return sets the place on what was rea
 turned photo with a trailer plans `.convert` straight off, not a strip that came out upright only because ImageIO's
 strip kept the trailer. Each mutation caught (the IEND trailer ignored: the PNG pure test and
 `aPNGWithBytesAfterItsEndIsDrawnAgainAsAPNG`; the orientation dropped: `aJPEGIsWalkedScanByScanToItsEnd`). 713 lines.
+
+## A playlist's picture, P3b (10 Dec)
+
+The custom-art plan's P3b (deadwax-plans/custom-art.md; the start note deadwax-plans/p3b-start-note.md and App Design's
+rulings at its foot): a playlist of yours gets a picture of your own, kept in Navidrome, from the **Picture** box at
+the top of its Edit, on both devices - through main's 3.0.1 routes (`GET`/`POST /deadwax/navidrome/playlists/{id}/picture`,
+`POST .../picture/remove`, `POST /deadwax/me/navidrome_key`), built on ios at d7192fa7 (main's 3.0.0-3.0.2 merged);
+3.0.3's `unknown` on the GET is read from main's 617181d6, not merged here. No server change; `__version__` untouched, the app 0.13 (13). The checks are docs/ios.md's "A playlist's
+picture (1117-1130)".
+
+### What it does
+
+- **Offered** (`PlaylistPicture.offered`) with logins on and a Navidrome sign-in; logins off and break-glass have no
+  Navidrome account to set it as, so no box (the routes' 409 `off` and `break_glass`).
+- **As Edit opens**, `GET .../picture` (30 s) says whether it has one: `{"has_picture": true|false}`, or null with
+  3.0.3's `unknown` - `needs_password` (Done asks for the password first), `too_old` (the box says
+  PICTURE_TOO_OLD, and its why to whoever runs deadwax, with no buttons), `no_answer` (the buttons shown, sent
+  without asking; a 409 then asks). A null with no `unknown` (3.0.1, 3.0.2) is needs_password, an `unknown` this app
+  doesn't know is no_answer (App Design's 1). An older deadwax's route-less 404 or 405 says "Pictures for playlists
+  need deadwax 3.0.1 or later on the server." in the box. Remove Picture shows on has(true), on a null but too_old,
+  and while a picture is chosen (App Design's 2).
+- **Chosen**: the phone's Photo Library and Choose File…, the Mac's Open panel (P3a's `choosesPicture`, now taking
+  any `ChoosesPicture` - the album's Artwork and this box). Made ready by P3a's `OwnPicture.prepare`, `within:
+  .playlist` - the playlist's `Limit` (PICTURE_MAX_BYTES, PICTURE_TOO_LARGE, a 3,000 px side): over the most once
+  converted, it is drawn again at 3,000 px on its longer side and sent if that fits, "Made smaller to fit Navidrome's
+  10 MB limit: W × H." under the box; still over, the server's words (App Design's 3). An album's cover is never made
+  smaller (`Limit.cover`'s side is nil). The location gate is the same `sendable` on the redrawn bytes.
+- **Done** sends the rest of Edit first (a save that leaves Edit open on what was saved - `PlaylistFlow.saved(keeping:)`
+  - when a picture follows), then the picture: `POST .../picture` with the bytes as the body and their type, or
+  `.../picture/remove` (120 s each). Where the GET said needs_password, Done opens **Your Password** first; its
+  Continue sends `POST /me/navidrome_key {"password"}` (120 s) and, kept, does Done again.
+- **Refused**: `PlaylistPicture.failed` - a 409 needs_password opens the sheet again with the server's words; 501
+  and an older deadwax take the buttons away for the run, remembered per server (App Design's 9); 400/413/415 put the
+  picture down; deadwax's two 502s are told apart by their pinned words (App Design's 7) - SAVED_UNREAD is "it changed,
+  the read after failed" (taken as saved, a rev made here), PICTURE_UNKNOWN and a 504 or no answer at all are "can't
+  tell": "Navidrome didn't answer in time, so deadwax can't tell whether your picture was saved. Choose Done to send it
+  again, or Cancel to look." (App Design's 4), every cover of the playlist asked again, the picture kept. With the rest
+  saved by the same Done, "Everything else is saved - not the picture." heads the line. The page scrolls to the box.
+- **Saved**: before any list hears of the new cover id, `CoverCache.changed` lets each size of the old and new ids go
+  (memory, a fetch out, the disk's URLCache) and draws the picture sent into memory under the new id at all three
+  sizes (App Design's addition to (b): this device shows what it sent whatever Navidrome's own cache serves); then
+  `CoverRevs` takes the answer's `picture_rev` (or one made here), which is in every CoverImage's view key, so each
+  cover of it on screen draws again. No `changed` in the cover key (App Design's 5). Then the page, the list
+  (`PlaylistsModel.pictured`) and a downloaded copy: PlaylistDownloads now reads a playlist again when its coverArt
+  moves even if `changed` stood (App Design's 6).
+- **The password** lives in the sheet's `@State` alone (`NavidromeKeyForm`, redacted however printed), emptied as the
+  sheet goes, as the sign-in or Now Playing comes over it; the model holds only why it asks. Never logged, kept, or in
+  an address.
+
+### The stop: two cuts taken, and still over
+
+The stop was 820 changed Swift lines outside tests, comments included. Built as the note had it, it came to 923 +
+35 = 958. Honest tightening first (the padding helper for `String(format:)`, the key's answer read as `[String: Bool]`,
+two memberwise inits only a test used, the key's form and body one struct, the unused `has_picture` field of the
+set answer, the sheet's two onChanges on a line each), then the note's two cuts in order:
+
+1. **The 504 check narrowed** to the words and a local rev: no `GET .../picture` and playlist read after an
+   unanswered send, so no `afterNoAnswer` (landed / not changed / can't tell) - every unanswered send says it can't
+   tell, keeps the picture for Done, and asks every cover of it again.
+2. **The Mac's drop dropped**: no `pictureDrop` on the box's cover, no lit edge, the Mac's line the phone's ("With
+   none, it shows its albums' covers.", not the board's "Or drop a picture on it…"). Check 1126 says there's no drop.
+
+**+851 / -35 = 886** after both (`git diff --numstat -- '*.swift' ':!ios/DeadwaxKit/Tests'`, new files included) -
+66 over; App Design asked before any third.
+
+| file | + | - |
+| --- | --- | --- |
+| DeadwaxCore/PlaylistPicture.swift (new) | 257 | 0 |
+| App/Models/PlaylistsModel.swift | 240 | 8 |
+| App/Playlists/PlaylistPictureBox.swift (new) | 195 | 0 |
+| App/Shared/CoverImage.swift | 51 | 3 |
+| App/Playlists/PlaylistView.swift | 26 | 2 |
+| App/Edit/OwnPictureSheet.swift | 22 | 8 |
+| DeadwaxCore/OwnPicture.swift | 17 | 4 |
+| DeadwaxCore/OwnPicturePreparing.swift | 15 | 5 |
+| DeadwaxCore/Routes.swift | 15 | 3 |
+| DeadwaxCore/PlaylistFlows.swift | 8 | 0 |
+| DeadwaxCore/PlaylistDownloads.swift | 5 | 2 |
+
+Of the 851 added, 651 are code, 133 comments and 67 blank. **The seeding** (App Design's addition) cost about 14: the
+draw-in block of `CoverCache.changed` (9), `thumbnail` split to take a source (4 changed), and the picture passed (1).
+
+### What differs from the Mac board (MacPlaylistEdit)
+
+App Design's 8: the Picture section in today's shared form; the board's two-column Edit is its own slice after.
+
+- One column, the phone's form: the Picture box is the first row of Edit's first section (under why Done was
+  refused, above Name), not a column beside Name with the songs as a table.
+- Its cover 150 on the Mac (112 on the phone), Choose a Picture… a plain button opening the Open panel at once.
+- No drop on the cover, and no lit edge (the second cut) - and so the board's line "Or drop a picture on it. With none,
+  it shows its albums' covers." is the phone's "With none, it shows its albums' covers."
+- Your Password is the shared sheet, `.macSheet()` and 420 × 320, its field the Mac's own (`PeopleField`); Escape is
+  Cancel.
+
+### Pins moved, each with its reason
+
+- test_ios_contract.py `ROUTE_COUNT` 119 → 123: the four routes (GET, set, remove, the key).
+- test_ios_mac.py `ESCAPES` + `Playlists/PlaylistPictureBox.swift: 1` (Your Password's Cancel, none while it checks);
+  `SHEET_ROOTS` + `Playlists/PlaylistView.swift: 1` (the sheet is presented from the page); the sized sheets +
+  `Playlists/PlaylistView.swift: 1`, with its 420 × 320 pinned.
+- test_ios_own_picture.py `test_no_location_leaves_the_device`: `switch sendable(bytes) {` is now `switch
+  sendable(bytes, within: limit) {`, and the redraw's own `sendable(made, within: limit)` before its Ready is pinned
+  beside it - a Ready still only once `sendable` has passed the very bytes it holds.
+- test_ios_phone_look.py `TEXT_INPUTS` + the box's file `[OWN]` (PeopleField, FieldLook on the phone); `P3B_PAGES` in
+  `SLICES` (the look's buttons and colours, the phone's type).
+- test_ios_square_mac.py `COVER_FRAMES` + the box's chosen picture's ZStack (P3a's shape).
+- tests/fixtures/ios_titled_sites.txt: the box's eight titled sites, written by `DEADWAX_TITLED_SITES_WRITE=1`
+  (additions only); TitleCaseTableTests' five rows and Fixtures/words/titlecase.md regenerated with them.
+- Swift: ClientTests' route count and the four timeouts.
+
+### Tests
+
+- Swift (Core): PlaylistPictureTests - offered; the GET's answers, 3.0.1's and 3.0.3's; Remove's rule; every refusal
+  (`failed`, `keyFailed`); the set answer and its rev; the password's redaction and its one field; the client's four
+  calls through FakeTransport (the raw body and its type, the waits, nothing in an address); the playlist's limit.
+  PlaylistPictureShrinkTests (macOS, ImageIO): a located, turned 4000 × 3000 JPEG of noise - an album's drawn
+  upright at its size and over 10 MB, a playlist's at 2250 × 3000, under the limit, upright, no place; a 2000 × 2000
+  PNG of noise refused in the server's words (nothing to make smaller), and a 3200 × 3200 one refused after its
+  redraw. PlaylistDownloadTests: a playlist whose cover id moved is read again though `changed` stood.
+  PlaylistFlowTests: a save with a picture to follow leaves Edit open on what was saved.
+- Python: tests/test_ios_playlist_picture.py - the limit and words are the server's (PICTURE_MAX_BYTES,
+  PICTURE_TOO_LARGE, PICTURE_TOO_OLD and its why, SAVED_UNREAD, PICTURE_UNKNOWN, the needs_password kind, KeyBody's one
+  field); the picture the body as it is; the password never logged, kept or in an address; the waits worked out from
+  the server's; the box only where offered, a 501 remembered per server; the covers drawn again (the rev in the view
+  key, every size let go, the seeding, the covers before the lists, PlaylistDownloads' compare).
+
+### Mutations
+
+By script, each file put back from a copy and its sha checked.
+
+| mutation | where | caught by |
+| --- | --- | --- |
+| the coverArt compare dropped | PlaylistDownloads | `aPlaylistWhoseCoverIdMovedIsReadAgainThoughChangedStood`, `test_the_covers_of_a_picture_changed_here_draw_again` |
+| the shrink off (no side) | OwnPicture | `aPlaylistsPictureIsUnder10MBAnAlbumsStill25`, `overTenMBItIsDrawnAgainAt3000WithNoPlace`, `test_the_apps_limit_and_words_are_the_servers` |
+| a bare null not needs_password | PlaylistPicture | `theAskAsEditOpensSaysWhichOfFourItIs` |
+| a 504 said as a refusal, not can't tell | PlaylistPicture | `everyRefusalLeavesWhatItShould` |
+| the redraw sent without `sendable` | OwnPicturePreparing | `oneNoSmallerSideFitsIsRefusedInTheServersWords` (its 3200 × 3200 half, added for it), `test_no_location_leaves_the_device` |
+| the rev out of the view key | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| the seeding dropped | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again` (missed until the seed itself was pinned) |
+| the list told before the covers | PlaylistsModel | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| the password kept past the sheet | PlaylistPictureBox | `test_no_password_is_logged_kept_or_put_in_an_address` |
+| the too-large words off the server's | PlaylistPicture | `test_the_apps_limit_and_words_are_the_servers` |
+| the box offered to break-glass | PlaylistPicture | `test_the_box_is_drawn_only_where_it_is_offered` |
+| a 501 not remembered | PlaylistsModel | `test_the_box_is_drawn_only_where_it_is_offered` |
+
+### Not verified
+
+Nothing ran on a phone, a simulator or the Mac app, or against a real Navidrome: every claim of look and behaviour is
+read from the code and pinned as text, and the ImageIO half ran in swift test on this Mac only. Checks 1117-1130 ask
+each.
+
+- Whether Navidrome's getCoverArt serves the new picture under the set answer's id at once, or its own cache's old
+  one - the seeding makes the changing device show what it sent either way; another device, after Refresh, is check
+  1122's.
+- The URLCache eviction (`removeCachedResponse` for the request the cover was fetched with) on a device; that a
+  relaunch shows the new picture (1122).
+- A 48 MP photo: its JPEG at full size, and the redraw at 3,000 (about 195 MB to decode, as P3a's).
+- The sheet's Mac look (`.macSheet()`, 420 × 320, PeopleField) and Escape; the phone's detents at the largest text
+  size; the password manager's offer on the field (`.textContentType(.password)`).
+- A real 3.0.1's 409, 501, 502 and 504 bodies through a real proxy; 3.0.3's `unknown` on a real server (read from
+  main's 617181d6, not merged here).
+- That nothing of a dropped picture happens on the Mac (1126) - there is no drop modifier on the box at all.
+
+### The gate (the builder's worktree, 10 Dec)
+
+From the p3b worktree on d7192fa7 with P3b's changes (pytest with the main checkout's .venv, run from the worktree, so
+its own src; no TMPDIR given to it):
+
+- swift test (through build-locked.sh, its own scratch path): `Test run with 3005 tests in 297 suites passed` (2990 and
+  P3b's fifteen, in two new suites), `Test run with 170 tests in 21 suites passed … with 6 known issues`
+  (DamagedCopyTests' own), `Test run with 12 tests in 1 suite passed`. The shrink test's 3200 × 3200 half, added
+  after, run with `--filter PlaylistPicture`: `Test run with 12 tests in 2 suites passed`.
+- xcodebuild, unsigned, each with its own derived data: iOS Debug and Mac Catalyst Release arm64 `** BUILD SUCCEEDED
+  **`, one warning each (appintentsmetadataprocessor's, as before).
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- pytest `-k "ios or playlist_picture or native_key"`: 1817 passed, 1 skipped, 5736 deselected.
+- The five sims that read the guides (debug, discs, player, settings, vocabulary), Node 22.23.4, a scratch TMPDIR: all
+  ok (ui/node_modules a link to the main checkout's, removed after).

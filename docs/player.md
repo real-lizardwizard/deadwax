@@ -979,13 +979,15 @@ a playlist than from its album's page: its track number without "of", and no dis
 album's song count - unless you've played that album from its own page, whose facts it keeps.
 
 **A picture of your own.** From deadwax 3.0.1 the server can give a playlist of yours a picture of your
-own in place of the 2x2 - **for the iPhone and Mac apps, whose button for it comes in a later build of each**;
-the web app doesn't offer it. The picture is kept **in Navidrome**, as the playlist is, so Amperfy and
+own in place of the 2x2 - **from the iPhone and Mac apps**, in the Picture box at the top of a playlist's Edit
+([the app's guide](ios.md#edit-and-delete)); the web app doesn't offer it. The picture is kept **in Navidrome**, as the playlist is, so Amperfy and
 every other app that shows the playlist shows it too.
 
 - **What it takes**: a JPEG, a PNG, a WebP or a GIF, under 10 MB (Navidrome's own limit). deadwax tells
   which it is from the picture itself, never from its name or the type sent with it, and passes it to
-  Navidrome exactly as it was sent - nothing is resized or re-encoded.
+  Navidrome exactly as it was sent - nothing is resized or re-encoded. (The apps make a picture ready first, as
+  for an album's cover - never with a location - and draw one over 10 MB again at 3,000 pixels on its longer
+  side, saying so.)
 - **Whose**: a playlist you can edit - one of yours, not one shared with you, and not one of the
   **From files** group. Taking the picture away brings the 2x2 back.
 - **It needs Navidrome 0.61 or later**, and Navidrome's `EnableArtworkUpload` left on (it is unless

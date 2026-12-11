@@ -818,6 +818,8 @@ ESCAPES = {
     "Artist/ArtistFindParts.swift": 1,
     #? (P3a) Replace the Cover?'s Cancel (a picture of your own) - none while it sends
     "Edit/OwnPictureSheet.swift": 1,
+    #? (P3b) Your Password's Cancel (a playlist's picture) - none while it checks
+    "Playlists/PlaylistPictureBox.swift": 1,
 }
 
 
@@ -1050,6 +1052,8 @@ SHEET_ROOTS = {
     "Mac/Manage/MacPeoplePage.swift": 3,
     #? (P3a) Replace the Cover? / Use This Picture?, a picture of your own asked about - the phone's Artwork and the Mac's
     "Edit/OwnPictureSheet.swift": 1,
+    #? (P3b) Your Password, asked before a playlist's picture is sent - a playlist's Edit, both devices'
+    "Playlists/PlaylistView.swift": 1,
 }
 
 
@@ -2174,10 +2178,13 @@ def test_edit_albums_sheet_is_sized_by_the_window_and_managings_pages_are_readab
     assert {name: bare(text).count(".sizedSheet(") for name, text in app.items()
             if name != PLATFORM and ".sizedSheet(" in bare(text)} == {"Root/DesktopFrame.swift": 1,
                                                                       "EQ/EQNameAlert.swift": 1,
-                                                                      "Edit/OwnPictureSheet.swift": 1}
+                                                                      "Edit/OwnPictureSheet.swift": 1,
+                                                                      "Playlists/PlaylistView.swift": 1}
     assert ".sizedSheet(EQMacPage.nameSheet)" in bare(app["EQ/EQNameAlert.swift"])
     # (P3a) and a picture of your own's question, a sheet of its own size over the editor's
     assert ".sizedSheet(MacFrame.Size(width: 520, height: 470))" in bare(app["Edit/OwnPictureSheet.swift"])
+    # (P3b) and Your Password, a playlist's picture's, a small sheet of its own size over the page
+    assert ".sizedSheet(MacFrame.Size(width: 420, height: 320))" in bare(app["Playlists/PlaylistView.swift"])
     mac, phone = _halves()
     sized = _body(mac, "@ViewBuilder func sizedSheet(_ size: MacFrame.Size) -> some View {")
     assert re.search(r"if #available\(iOS 18\.0, \*\) \{\s*presentationSizing\(WindowSheetSizing\(size: size\)\)\s*\} else \{\s*"
