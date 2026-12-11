@@ -151,6 +151,10 @@ public enum PlaylistPicture {
         return asked
     }
 
+    /// (The second read's) One asked for with the disk allowed whose picture changed here before its answer: what the
+    /// transport kept of it is let go again - by the rev alone (a cover called off by a scroll keeps a good one).
+    public static func keptStale(_ asked: HTTPRequest, rev: String) -> Bool { asked.mayKeepOnDisk && !rev.isEmpty }
+
     /// Done with a picture chosen as it was pressed (PlaylistPageModel.done, its steps passed in): the question waited on;
     /// nothing sent (`refused`) once the box can't take it or deadwax can't be reached; your password first where no key
     /// is kept (`.first`); then the rest when it changed (`saveRest` nil once saved, else Done ends) and the picture.
@@ -204,8 +208,8 @@ public enum PlaylistPicture {
         static let unknown = "Navidrome answered in a way deadwax doesn't know, so it can't tell whether the picture "
             + "changed."
         public static let savedRest = "Everything else is saved - not the picture."
-        public static let cantTell = "Navidrome didn't answer in time, so deadwax can't tell whether your picture was "
-            + "saved. Choose Done to send it again, or Cancel to look."
+        public static let cantTell = "deadwax didn't hear back, so it can't tell whether your picture was saved. Choose "
+            + "Done to send it again, or Cancel to look."
         // the password, asked once (the sheet)
         public static let keyTitle = "Your password"
         public static let keyFirst = "Your Navidrome password, asked once so deadwax can set playlist pictures for you."

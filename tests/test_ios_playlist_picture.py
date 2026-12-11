@@ -170,12 +170,22 @@ def test_the_covers_of_a_picture_changed_here_draw_again():
     load = COVERS[COVERS.index("private func load(client: DeadwaxClient, id: String, size: Int, againAfter"):
                   COVERS.index("func changed(client: DeadwaxClient")]
     assert "client.cover(coverID:" not in load
-    assert "let request = client.coverRequest(coverID: id, size: size)" in load
-    assert "data = try await client.answer(PlaylistPicture.coverAsked(request, rev: CoverRevs.shared.rev(for: id))).body" \
-        in load
+    asked = load[load.index("let asked = PlaylistPicture.coverAsked(client.coverRequest(coverID: id, size: size), "
+                            "rev: CoverRevs.shared.rev(for: id))"):]
+    # (the second read's window) and, its answer in, what the transport kept of it let go again if its picture changed
+    # here while it was out - by the rev alone, never Task.isCancelled (Core's keptStale: PlaylistPictureTests)
+    assert _code(asked[:asked.index("} catch APIFailure.answered(_) {")]).split() == (
+        "let asked = PlaylistPicture.coverAsked(client.coverRequest(coverID: id, size: size), rev: "
+        "CoverRevs.shared.rev(for: id)) data = try await client.answer(asked).body if PlaylistPicture.keptStale(asked, "
+        "rev: CoverRevs.shared.rev(for: id)) { URLSessionTransport.coverCache?.removeCachedResponse(for: "
+        "URLSessionTransport.coverKey(asked)) }").split()
+    assert "isCancelled" not in asked[:asked.index("} catch APIFailure.answered(_) {")]
     # and before any list hears of the new cover id: the covers first, then the page, the list and a download
     took = swift_like(MODEL, "took")
     assert took.index("await CoverCache.shared.changed(") < took.index("playlists.pictured(route.id, now: saved)")
+    # (the second read's 4) and none of it once another person signed in during the covers' await
+    assert took.index("let generation = playlists.generation") < took.index("await CoverCache.shared.changed(") \
+        < took.index("guard generation == playlists.generation else { return .notSent }") < took.index("if let saved {")
     # a downloaded playlist reads again when its cover id moves (App Design's 6)
     downloads = (CORE / "PlaylistDownloads.swift").read_text(encoding="utf-8")
     assert "listed.coverArt != entry.answer?.playlist.coverArt" in downloads
@@ -194,11 +204,12 @@ def test_done_runs_cores_order_as_whoever_is_signed_in_now():
     assert "var unsaved: Done? { self == .saved ? nil : self }" in MODEL
     # (the review's 2) a picture made ready once the box can't take it is never chosen
     assert "guard editing, picture?.takes == true else { return }" in swift_like(MODEL, "choose")
-    # (the review's 4) Done, and the password's Continue, as the one signed in now - not who began Edit
-    assert "self.client = client" in done
+    # (the review's 4) Done, and the password's Continue, as the one signed in now - not who began Edit; (the second
+    # read's 3) the page keeps no client of its own
     assert "model.done(playlists: playlists, client: server.client)" in VIEW
     key = swift_like(MODEL, "keepKey")
-    assert key.lstrip().startswith("guard keyAsk != nil, let client else { return .signedOut }\n        self.client = client")
+    assert key.lstrip().startswith("guard keyAsk != nil, let client else { return .signedOut }\n")
+    assert "private var client" not in MODEL and "self.client" not in MODEL
     assert "await model.keepKey(form, client: server.client)" in sheet()
     assert "picture = picture?.keyKept" in key
 

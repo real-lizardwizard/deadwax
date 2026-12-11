@@ -306,7 +306,6 @@ final class PlaylistPageModel {
     /// The box's words in its buttons' place, by server, for the run (a 501, an older deadwax, logins off).
     private static var unavailable: [String: String] = [:]
     @ObservationIgnored private var asked: Task<Void, Never>?
-    @ObservationIgnored private var client: DeadwaxClient?
     @ObservationIgnored private var seesDetail = false
 
     struct KeyAsk: Identifiable {
@@ -425,7 +424,6 @@ final class PlaylistPageModel {
         asked?.cancel()
         putPictureDown()
         picture = nil
-        self.client = client
         seesDetail = access.seesDetail
         guard PlaylistPicture.offered(access), let client else { return }
         if let words = Self.unavailable[client.server.key] { return picture = .unavailable(words) }
@@ -492,7 +490,6 @@ final class PlaylistPageModel {
     func done(playlists: PlaylistsModel, client: DeadwaxClient?) async -> Done {
         guard !busy else { return .notSent }
         guard pending != nil, let client, editing else { return await saveRest(playlists, then: false) }
-        self.client = client
         sendingPicture = true
         defer { sendingPicture = false }
         pictureLine = nil
@@ -590,7 +587,9 @@ final class PlaylistPageModel {
     private func took(_ saved: PlaylistWithSongs?, rev: String, before: String?, client: DeadwaxClient,
                       playlists: PlaylistsModel) async -> Done {
         let ids = [before, saved?.playlist.coverArt].compactMap { $0 }
+        let generation = playlists.generation
         await CoverCache.shared.changed(client: client, ids: ids, picture: chosen?.bytes, rev: rev)
+        guard generation == playlists.generation else { return .notSent }  // another person since (the second read's 4)
         if let saved { answer = saved }
         failure = nil
         flow.saved()
@@ -637,7 +636,6 @@ final class PlaylistPageModel {
     /// goes on - else what the sheet says; none sent once the sheet was let go (another person). Nothing of it kept here.
     func keepKey(_ form: NavidromeKeyForm, client: DeadwaxClient?) async -> PlaylistPicture.KeyFailed? {
         guard keyAsk != nil, let client else { return .signedOut }
-        self.client = client
         do {
             try await client.keepNavidromeKey(form)
         } catch {

@@ -280,8 +280,12 @@ final class CoverCache {
                     }
                 } else {
                     do {
-                        let request = client.coverRequest(coverID: id, size: size)
-                        data = try await client.answer(PlaylistPicture.coverAsked(request, rev: CoverRevs.shared.rev(for: id))).body
+                        let asked = PlaylistPicture.coverAsked(client.coverRequest(coverID: id, size: size), rev: CoverRevs.shared.rev(for: id))
+                        data = try await client.answer(asked).body
+                        // its picture changed here while it was out: what the transport kept of it let go again
+                        if PlaylistPicture.keptStale(asked, rev: CoverRevs.shared.rev(for: id)) {
+                            URLSessionTransport.coverCache?.removeCachedResponse(for: URLSessionTransport.coverKey(asked))
+                        }
                     } catch APIFailure.answered(_) {
                         // deadwax answered without the cover: a failure that keeps its minute
                     } catch {

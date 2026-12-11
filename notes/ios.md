@@ -40268,8 +40268,9 @@ server change; `__version__` untouched, the app 0.13 (13). The checks are docs/i
   remembered per server (App Design's 9); 400/413/415 put the picture down; deadwax's two 502s are told apart by
   their pinned words (App Design's 7) - SAVED_UNREAD is "it changed, the read after failed" (taken as saved, a rev
   made here), PICTURE_UNKNOWN, a 504, a timeout or a connection lost on the way (`NoAnswer.lost`,
-  `.networkConnectionLost`) are "can't tell": "Navidrome didn't answer in time, so deadwax can't tell whether your
-  picture was saved. Choose Done to send it again, or Cancel to look." (App Design's 4), every cover of the playlist
+  `.networkConnectionLost`) are "can't tell": "deadwax didn't hear back, so it can't tell whether your picture was
+  saved. Choose Done to send it again, or Cancel to look." (App Design's 4, reworded in the second read's commit to be
+  true of a 504, a connection lost after the body went and the phone's own timeout alike), every cover of the playlist
   asked again, the picture kept. No connection made at all (offline but not `lost`) is ErrorWords' offline sentence,
   the picture kept and no cover let go. With the rest saved by the same Done, "Everything else is saved - not the
   picture." heads the line. The page scrolls to the box. Every other refusal keeps the picture for Done.
@@ -40402,6 +40403,10 @@ each.
   size; the password manager's offer on the field (`.textContentType(.password)`).
 - A real 3.0.1's 409, 501, 502 and 504 bodies through a real proxy; 3.0.3's `unknown` on a real server.
 - That nothing of a dropped picture happens on the Mac (1126) - there is no drop modifier on the box at all.
+- **Accepted, not covered** (the second read's 4(b), no lines): the same person signed in again during Edit, with a
+  Continue sent under the old session whose 401 arrives only after the whole sign-in by hand. ServerModel ignores that
+  401 as stale, so the sheet closes with nothing said; Edit keeps the picture, and the next Done asks for the password
+  again. It needs a 401 slower than a sign-in typed by hand.
 
 ### The gate (the builder's worktree, 10 Dec)
 
@@ -40429,8 +40434,8 @@ comments included: one commit on 101e39b4, then both rebased onto 4878320b.
   `server.client`, and sends nothing once the sheet was let go (`guard keyAsk != nil`); Done takes `server.client`
   too. `load(key:)`'s branch for another person cancels the question, lets the sheet go (`keyAsk = nil`), puts the
   picture down and forgets what the box knew (`picture = nil`), so the new person's Edit asks again. The same person
-  signed in again: Continue goes as their new session, so it is kept or says why - never a sheet closing on the old
-  session's 401. Pinned as text (`test_another_person_signing_in_lets_the_last_ones_picture_go`,
+  signed in again: Continue goes as their new session, so it is kept or says why (save one race, accepted - "Not
+  verified" above). Pinned as text (`test_another_person_signing_in_lets_the_last_ones_picture_go`,
   `test_done_runs_cores_order_as_whoever_is_signed_in_now`): the page model is App code, which swift test can't
   build; the part that is Core's (`Known.keyKept`) is tested there.
 - **1 (blocker): a cover asked again after its picture changed here never touches the disk.**
@@ -40441,9 +40446,10 @@ comments included: one commit on 101e39b4, then both rebased onto 4878320b.
   one is set - the base test_ios_queue_covers pins is unchanged for every other cover): a fetch begun before the
   change keeps the key it began with, so it lands where nothing looks (the review's `landed` nit goes with it), and
   `changed()` now draws the seed first and then, with nothing awaited between, lets the old keys go, moves the rev
-  and puts the seed under the new key. One window is left: an old fetch whose bytes were already in hand as it was
-  called off can still be written to the disk under the plain key after the eviction - and no fetch reads that key
-  again this run, the rev being set.
+  and puts the seed under the new key. One window was left: an old fetch whose bytes were already in hand as it was
+  called off could still be written to the disk under the plain key after the eviction. This said nothing read that
+  key again this run - wrong twice over (the second read): the offline branch of CoverCache.load reads it in this
+  run, and a relaunch serves it for up to a day. The second read's commit closes it (below).
 - **7: Done's choice in Core.** `PlaylistPicture.done` holds the order, the page's steps passed in (the question
   waited on, the rest saved, the password asked, refused, sent); the model's `done` is its two guards and the call.
   Tested on every branch (`doneWaitsForTheQuestionThenGoesByItsAnswer`, `yourPasswordFirstThenTheRestThenThePicture`,
@@ -40471,14 +40477,17 @@ comments included: one commit on 101e39b4, then both rebased onto 4878320b.
 - **Nits left, and why.** `CoverRevs` is not reset with `PlaylistsModel.reset()`: the rev is now in the memory key and
   keeps a changed cover off the disk, so a reset would make those covers' keys plain again and let a later fetch of
   an id that didn't move be kept on the disk and drawn after a relaunch - the very thing 1 fixes; the revs are this
-  run's alone, and every key carries the server, so another server's covers never meet them. The redraw's gate words:
+  run's alone, and every key carries the server except `coverAsked`'s disk choice, which is by id alone - a colliding
+  id on another server would only skip the disk, which is harmless (the second read: keep them by id, drop them
+  nowhere - a drop at a sign-out or a server change would reopen 1 for the rest of the run). The redraw's gate words:
   the redraw drops every place, so the gate can't refuse it, and words for it would cost lines over the cap.
   `.task(id: model.chosen)`: no one-line change is also right - a count or a hash of the start in the id would miss a
   different picture of the same size - and Data's `==` compares the counts first, so the whole compare runs only for
   two pictures of one size.
 
 **The count** (`git diff --numstat 4878320b -- '*.swift' ':!ios/DeadwaxKit/Tests'` on the rebased tip, comments
-included): **+889 / -41 = 930**, at the cap; the round alone, against 101e39b4, +124 / -93 = 217. To fit, the slice's
+included): **+889 / -41 = 930**, at the cap; the round alone, against 101e39b4 and against d12c7dde alike, +125 / -93
+= 218 (217 here and in the commit's message before the second read, which counted it). To fit, the slice's
 own comments were trimmed (no code's meaning moved), Done's refusal shares one helper (`refuse`) with the send's, and
 `canChoose` is one line on `Known.takes`.
 
@@ -40530,3 +40539,71 @@ By script, each file put back and its diff's sha checked after: 30 mutations, ev
 | (nit) a non-string unknown is no key | PlaylistPicture | `theAskAsEditOpensSaysWhichOfFourItIs` |
 | (3.0.3) Core reads too_old under another name | PlaylistPicture | `test_the_reasons_for_a_null_are_the_servers` |
 
+
+#### The round's gate (10 Dec, on e0e000c5)
+
+Both commits on 4878320b, from the p3b worktree. **pytest with `python -P`** (the main checkout's .venv, the worktree
+on PYTHONPATH, run from a scratch folder outside any checkout, no TMPDIR given). The slice's gate above was run without
+`-P`, with the worktree as the current folder - which put the worktree's own src and tests first, so its numbers stand,
+but `-P` can't pick up another checkout's.
+
+- swift test (through build-locked.sh, its own scratch path): `Test run with 3009 tests in 297 suites passed` (3005
+  and the round's four), `Test run with 170 tests in 21 suites passed … with 6 known issues` (StreamingATaggedCopyTests'
+  own, as before), `Test run with 12 tests in 1 suite passed`.
+- xcodebuild, unsigned, through the lock, P3b's own derived data: iOS Debug and Mac Catalyst Release arm64 `** BUILD
+  SUCCEEDED **`, one warning each (appintentsmetadataprocessor's), no errors; the project file untouched.
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- pytest `-P … -k "ios or playlist_picture or native_key"`: 1820 passed, 1 skipped, 5736 deselected.
+- The five sims that read the guides (debug, discs, player, settings, vocabulary), Node 22.23.4, a scratch TMPDIR each:
+  all passed (ui/node_modules a link to the main checkout's, removed after).
+
+### The second read (11 Dec)
+
+The same reviewer's second read of the round (deadwax-plans/p3b-review-2.md) and App Design's ruling on it, up to 950
+Swift lines outside tests, comments included, against 4878320b: one new commit on e0e000c5.
+
+- **The window, closed by the rev alone.** CoverCache.load's network branch, its answer in: when the request was
+  allowed the disk and the id has a rev now (`PlaylistPicture.keptStale` - Core, tested: asked before the change and
+  answered after, yes; asked after, no - nothing was kept; no change, no), what the transport kept under that
+  request's key is removed (`URLSessionTransport.coverCache?.removeCachedResponse(for: URLSessionTransport.coverKey(asked))`).
+  Not `Task.isCancelled`: a cover called off by a scroll with its bytes in hand keeps a good one. Load resumes on the
+  main actor after the transport's store, and `changed()`'s eviction and rev move are synchronous there, so one of the
+  two always takes the stale copy away - the 304's re-store and a fetch under another session's flight key too. So the
+  rev's "nothing of it was kept on the disk" (CoverRevs' comment) now holds.
+- **The page's stored `client` removed**: written, never read, since Done and keepKey take the one signed in now. The
+  two pins of its writes went with it; the `server.client` pins in the view and the sheet stay, and one more says the
+  page has no client of its own.
+- **took()'s generation guard** (the second read's 4, in 101e39b4 already): the list's `generation` taken before the
+  covers' await; moved (another person signed in), `.notSent` - A's answer never kept in B's list.
+- **CoverRevs** stays keyed by id alone, dropped nowhere (the nits above say why, corrected).
+- **The can't-tell words** (App Design's own): "deadwax didn't hear back, so it can't tell whether your picture was
+  saved. Choose Done to send it again, or Cancel to look." - true of a 504, a connection lost after the body went, and
+  the phone's own timeout. Core's `Words.cantTell`, its test, docs/ios.md's Edit section and this file. The old
+  sentence was the app's in those four places only. The server's own words are not the app's and are untouched:
+  src/routes/navidrome.py PICTURE_TIMED_OUT ("Navidrome didn't answer in time, so deadwax can't tell whether the
+  picture changed - look at …") and its quote in docs/troubleshooting.md. The offline "not sent" words stay.
+- **4(b)'s race**, accepted with no lines: under "Not verified" above.
+
+**The count** (against 4878320b, outside tests, comments included): **+895 / -41 = 936**; this commit +14 / -8 = 22.
+
+**Pins moved**: test_ios_queue_covers_sooner.py's one cover fetch is now `data = try await client.answer(asked).body`
+with `asked` made once through `coverAsked`; test_ios_playlist_picture.py's load pin is the whole fetch, the remove
+included and no `isCancelled`; its `"self.client = client" in done` dropped and keepKey's `startswith` cut to its
+guard (the dead writes); PlaylistPictureTests' `cantTell`. Added: `keptStale`'s three cases, took()'s guard in order,
+and "no client of its own".
+
+#### The second read's mutations
+
+By script, each file put back and its diff's sha checked after: 9 mutations, every one caught.
+
+| mutation | where | caught by |
+| --- | --- | --- |
+| window: the remove dropped | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| window: by Task.isCancelled, not the rev | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| window: the fetch back through client.cover | CoverImage | `test_the_covers_of_a_picture_changed_here_draw_again`, `test_the_cache_asks_them_two_at_a_time_behind_everything_else` |
+| 4: took() with no generation guard | PlaylistsModel | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| 4: the generation taken after the await | PlaylistsModel | `test_the_covers_of_a_picture_changed_here_draw_again` |
+| 3: the stored client back | PlaylistsModel | `test_done_runs_cores_order_as_whoever_is_signed_in_now` |
+| window: keptStale by the request alone | PlaylistPicture | `aCoverAskedAgainAfterItsPictureChangedHereIsNeverKeptOnDisk` |
+| window: keptStale by the rev alone | PlaylistPicture | `aCoverAskedAgainAfterItsPictureChangedHereIsNeverKeptOnDisk` |
+| words: the old can't-tell sentence | PlaylistPicture | `anUnansweredSendSaysItCantTell` |

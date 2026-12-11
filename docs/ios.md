@@ -2020,10 +2020,10 @@ once the page has been brought up to date. In Edit:
   when a name or the songs changed too). A picture refused for itself - too large, empty, not a picture, or one
   Navidrome couldn't read - is put down: choose another. For any other refusal it stays chosen, and **Done** sends
   it again. If deadwax can't be reached as you press Done, nothing is sent - it says "Can't connect to deadwax.
-  Check your connection, then try again." - and the picture stays chosen. If Navidrome doesn't answer in time, or the connection drops on the way:
-  "Navidrome didn't answer in time, so deadwax can't tell whether your picture was saved. Choose Done to send it
-  again, or Cancel to look." With a Navidrome before 0.61 or a deadwax before 3.0.1 the box says so in place of its
-  buttons.
+  Check your connection, then try again." - and the picture stays chosen. If no answer comes back - Navidrome
+  doesn't answer in time, the connection drops on the way, or the phone gives up waiting: "deadwax didn't hear back,
+  so it can't tell whether your picture was saved. Choose Done to send it again, or Cancel to look." With a
+  Navidrome before 0.61 or a deadwax before 3.0.1 the box says so in place of its buttons.
 - **Name** (a playlist needs one: "A playlist needs a name.", and Done waits; up to 200 letters),
   **Description** (up to 1,000), and **Shared with everyone**: everyone with an account on this
   Navidrome can find it and play it - in deadwax, Navidrome and their other apps. Only you can change

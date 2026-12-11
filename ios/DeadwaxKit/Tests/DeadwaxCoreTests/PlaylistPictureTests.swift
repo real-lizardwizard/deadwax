@@ -127,8 +127,9 @@ import Testing
     }
 
     @Test func anUnansweredSendSaysItCantTell() {
-        // (App Design's 4) the words, ours - with no ask after it (the stop's first cut)
-        #expect(PlaylistPicture.Words.cantTell == "Navidrome didn't answer in time, so deadwax can't tell whether your picture was saved. Choose Done to send it again, or Cancel to look.")
+        // (App Design's 4) the words, ours - with no ask after it (the stop's first cut); (the second read's) true of a
+        // 504, a connection lost after the body went and the phone's own timeout alike
+        #expect(PlaylistPicture.Words.cantTell == "deadwax didn't hear back, so it can't tell whether your picture was saved. Choose Done to send it again, or Cancel to look.")
         #expect(PlaylistPicture.Words.failed("Why.", restSaved: true) == "Everything else is saved - not the picture. Why.")
         #expect(PlaylistPicture.Words.failed("Why.", restSaved: false) == "Why.")
     }
@@ -294,6 +295,12 @@ import Testing
         let same = deadwax.coverRequest(coverID: "pl-pl1_0a1b", size: 400)
         #expect(!CoverDisk.takes(PlaylistPicture.coverAsked(same, rev: "0123456789abcdef")))
         #expect(CoverDisk.takes(PlaylistPicture.coverAsked(same, rev: "")), "a cover not changed here is kept as before")
+        // (the second read's window) one asked before the change - the disk allowed - whose answer came after it: what the
+        // transport kept of it is let go again; asked after, nothing was kept; no change, it stays
+        let before = PlaylistPicture.coverAsked(same, rev: "")
+        #expect(PlaylistPicture.keptStale(before, rev: "0123456789abcdef"))
+        #expect(!PlaylistPicture.keptStale(PlaylistPicture.coverAsked(same, rev: "0123456789abcdef"), rev: "0123456789abcdef"))
+        #expect(!PlaylistPicture.keptStale(before, rev: ""))
     }
 
     // MARK: the client's four calls
